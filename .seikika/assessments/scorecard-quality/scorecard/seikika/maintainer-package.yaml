@@ -2,41 +2,67 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-package
 rubric: scorecard-quality
 subjectHash: df1aa16cc65f
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-06]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Manifest identity, publish intent and dependency reproducibility address
-      the package maintainer responsible for installing and shipping that
-      package. (.seikika/standards/packages.yaml)
-  - criterion: levels-are-a-ladder
+      Manifest identity, dependency ranges, lockfiles and CI installs govern
+      what maintainers install and build. docs/design/package-standards.md
+      scopes the card to application manifests.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Silver requires a lockfile but a CI install that can rewrite it is only
-      detected at gold. docs/design/package-standards.md says reproducibility
-      depends on using the frozen lock. (.seikika/standards/packages.yaml,
-      .seikika/tests/standards.test.yaml)
+      ci-installs-from-the-lockfile only negates detection of an unlocked
+      install. A nested package with no attributed installation passes,
+      although there is no positive evidence CI installed its lockfile.
+      (crates/seikika-connector-workspace/src/npm.rs)
     suggestion: >-
-      Require a lockfile-faithful CI install at the same level that claims
-      reproducibility.
-  - criterion: no-obvious-gap
+      Record the effective workspace install command, and distinguish a frozen
+      install from no observed install.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The check uses package working directories;
-      docs/design/package-standards.md explicitly says root-only CI is not
-      attributed to nested packages. A nested workspace can pass without a
-      verified frozen root install. (.seikika/standards/packages.yaml)
+      has-a-check counts nonblank script strings. A test script consisting of
+      true passes without exercising the package.
+      (crates/seikika-connector-workspace/src/npm.rs)
     suggestion: >-
-      Link each workspace importer to the actual root install job and test
-      frozen and unlocked root installs.
-  - criterion: actionable
+      Exercise the package check against a known regression, or narrow the
+      rule's claim to a declaration.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      For scripts/release/package.json the package skill resolves the
-      workspace lock. Tests distinguish a private manifest missing a lock or a
-      check script and the fixes name package.json and the install invocation.
+      The unsafe fixture has an unbounded requirement and an unlocked install.
+      Replacing the named range and changing an attributed npm install to npm
+      ci address the corresponding fields in
+      crates/seikika-connector-workspace/src/npm.rs.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rationale in .seikika/standards/packages.yaml explicitly separates
+      bounded inputs at bronze, checked-in pins at silver and CI use of those
+      pins at gold. docs/design/package-standards.md documents the same
+      tiering.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The description asks for private applications, but publish-intent
+      accepts every nonempty version as an alternative. An application that
+      retains its version after losing private still passes.
       (.seikika/standards/packages.yaml)
+    suggestion: >-
+      Record which packages are intentionally published, and test a versioned
+      application with private removed.
+contributors: [codex-release-scorecard-assessor, cursor-assessor-06]

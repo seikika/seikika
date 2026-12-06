@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/portal-quality
+rubric: rubric-quality
+subjectHash: 1edf6d96ffd0
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor: {kind: agent, name: claude-code independent assessor, model: ''}
+at: 2026-12-05
+verdicts:
+  - criterion: needs-judgement
+    verdict: fail
+    reason: >-
+      The current honest-exceptions guidance in
+      packages/meta-scoring/fragments/portal.yaml includes a completed
+      campaign left open and an undated campaign. The portal brief already
+      exposes names, dates and numbers short, so those two cases can be
+      evaluated from program facts. Assessing whether a waiver names a
+      reasonable end still needs judgement.
+    suggestion: >-
+      Put the end-date and zero-short checks on Campaign and retain the waiver
+      reasoning in the portal rubric.
+    revision: 1
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      The standalone portal brief does provide rollUps and yielded 5% for the
+      stage-to-layer group. The rubric can apply its threshold now. For a
+      group over the threshold, it still needs to compare the siblings’ source
+      and owner, which the standalone roll-up currently summarizes as an
+      agreement rate. See packages/meta-scoring/fragments/portal.yaml and the
+      augmentation in crates/seikika-cli/src/assess.rs.
+    revision: 1
+    suggestion: >-
+      Include each candidate group’s source and owner in the standalone brief,
+      or cite an exact follow-up command for those facts.
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      docs/design/standards-graph.md §1-§3 and D01M8Y571ZWW2ETYM027VJ8N5AX
+      name these risks: an unscored family, a chain judged twice, refresh cost
+      over budget, criteria a rule could decide, a concern judged nowhere, a
+      rubric placed too low, judgement paid without return, and wrong
+      determinism candidates waived. meta-portal covers the first three
+      (packages/meta-scoring/fragments/portal.yaml:144-222) and
+      meta-rubric/judgement-only covers the fourth. judges-what-needs-it,
+      judges-at-the-root, worth-its-cost and honest-exceptions (waivers) cover
+      the rest. The "Leaf kinds outside the meta families" gap in
+      standards-graph.md §7 is assigned to judges-at-the-root. I found no
+      named risk left unasked.
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass fact is empty: there is one committed assessment,
+      and the Portal brief shows it with three failing criteria and one unsure
+      (`seikika assess brief portal:seikika`;
+      packages/meta-scoring/fragments/portal.yaml:114-126). So no criterion
+      has passed everywhere.
+    revision: 1
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      portal-quality judges the one Portal entity per portal, the root of the
+      graph (docs/design/standards-graph.md §2;
+      crates/seikika-cli/src/standards_graph.rs:292-305). Nothing is coarser.
+      Each criterion's finding names one goal, track, rubric, waiver or
+      campaign to act on (standards-graph.md §2, "The root names a goal, a
+      track, a rubric, a waiver or a campaign").
+    revision: 1
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      crates/seikika-cli/src/standards_graph.rs hashes the portal shape. The
+      rubric additionally asks assessors to revisit charter text, decision
+      files and campaign results, which can change without altering that
+      shape.
+    suggestion: >-
+      Pin the charter, cited decisions and campaign evidence consumed by the
+      questions.
+    revision: 1
+summary: >-
+  The charter questions are substantive. Move mechanical campaign
+  decisions to rules and supply the roll-up and source evidence in the
+  brief.
+contributors: [Codex v0.6 release evidence reviewer]

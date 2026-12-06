@@ -1,0 +1,13 @@
+why: >-
+  Service and Services differ only by a plural.
+patch:
+  +/packages/startup/manifest/kinds:
+    name: Services
+    identityFrom: [connector:wl]
+    fields: {name: {type: string}}
+    sources: {default: [connector:wl]}
+    map:
+      - from: wl/item
+        id: "'services:' + record.name"
+        set: "{'name': record.name}"
+expect: ["view root warning term.near Service, Services"]

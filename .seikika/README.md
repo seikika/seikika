@@ -21,13 +21,19 @@ no Postgres, no OpenFGA, no network.
 | `maintainer-ci-speed` | 1. Maintainer | Workflow | Superseded runs cancelled; p90 ≤ 15 min |
 | `maintainer-action-deps` | 1. Maintainer | ActionDependency | Each third-party action is SHA-pinned in every workflow that uses it |
 | `maintainer-module-coupling` | 1. Maintainer | Module | Rust and npm cycles, forbidden edges, private imports, and fixed deployment links |
+| `maintainer-rust-coverage` | maintainer | Crate | llvm-cov line coverage summed on the crate. Silver means every counted line ran |
+| `maintainer-py-coverage` | maintainer | StandardPackage | coverage.py line coverage summed on the standards package. Silver means every counted line ran |
+| `maintainer-js-coverage` | maintainer | PackageJson | Node test-runner line coverage for each npm package CI already runs. Silver means every counted line in that package ran |
 | `maintainer-testing` | maintainer | TestingContract | Behavior specifications, test paths and CI discovery |
 | `review-testing` | advisory | TestingContract | Current agent review of risk coverage, oracles and execution |
 | `meta-rule` | all (our standards) | Rule | Fix text; tested; decided and both outcomes on fixtures; evidence; no nested loops; readable; at gold, tests pin both outcomes, evidence names what failed and the fix names a place. New rules must reach bronze |
 | `meta-scorecard` | all (our standards) | Scorecard | Tested; no empty level; fixtures reach two levels; every rule tested. New scorecards must reach bronze |
 | `meta-kind`, `meta-field`, `meta-connector` (`PortalConnector`) | all (our model) | Kind, Field, PortalConnector | In fixtures and tested, described, fields described; populated, described, has a shape; records mapped, fixtures, freshness, refreshable (D79) |
-| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described, used, guided, discriminating (D80) |
-| `review-rule`, `review-scorecard`, `review-crate`, `review-assessment` | advisory | Rule, Scorecard, Crate, Assessment | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, no doubts. Never gate (D79, D80) |
+| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described and used, then guided, one question per criterion, short, within a verdict budget and asking nothing a rule could decide, then discriminating (D80, D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX) |
+| `meta-track`, `meta-campaign` | all (our programs) | Track, Campaign | Tracks described with a scorecard, then a linked goal, then few open campaigns; campaigns in a track, described and dated, then bounded, then a milestone when long |
+| `health-campaign` | advisory | Campaign | A campaign past its end and the grace period is re-dated, removed or closed. Reads the date, so it never gates |
+| `meta-portal` | all (our standards graph) | Portal | The root of the graph: scorecards and rules are scored, then every family is scored and no rubric sits under a judged parent, then re-judging the portal fits its verdict budget (D01M8Y571ZWW2ETYM027VJ8N5AX) |
+| `review-scorecard`, `review-crate`, `review-rubric`, `review-portal` | advisory | Scorecard, Crate, Rubric, Portal | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, every reason cited, no doubts. Rules are judged as parts of their scorecard and `rubric-quality` judges every rubric once, itself included; assessments are not reviewed. `portal-quality` asks the root question over `seikika assess brief portal:seikika` (D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX). Never gate (D79, D80) |
 | `review-sdlc-stage` | advisory | SdlcStage | Independent of the stage's declared status, reviews whether an agent can complete the stage and verify its exit |
 | `maintainer-skill` | 1. Maintainer | Skill | Spec-valid frontmatter; description says when, in third person; then a short procedure with an example and a body budget; then limits, eval cases, and no hidden text or hardcoded secrets. New skills must reach bronze |
 | `maintainer-connector` | 1. Maintainer | Connector | Described, config documented, speaks stdio or remote; then named kinds, snapshot and not-found (push-only exempt), a unit test; then CI runs it and no hardcoded secrets. New connectors must reach bronze |
@@ -49,7 +55,7 @@ boundary is in the [component portal assessment](../docs/design/component-portal
 
 ## Maintained Python inventory
 
-The `maintainer-python` scorecard checks its scored subjects against [maintained-python.json](maintained-python.json). Git supplies every tracked Python path outside the top-level archived `experiments/` tree. Ruff's selectors determine which files it scores. CI compares the checked-in roster with Git and also checks the actual lint records independently.
+The `maintainer-python` scorecard checks its scored subjects against [maintained-python.json](maintained-python.json). Git supplies every tracked Python path outside the top-level archived `experiments/` tree. CI checks the committed roster against Git, checks which enrolled paths Ruff selects with its repository configuration, and compares per-file findings with native Ruff output. Run `python3 .seikika/maintained-python-inventory.py --check-ruff` from the checkout root to diagnose a file excluded by Ruff even though it has a clean scorecard record.
 
 After staging an enrollment, rename or retirement, regenerate the roster from the repository root and review the diff:
 
@@ -76,7 +82,7 @@ If the report names a missing file that still belongs in scope, repair the selec
 The [meta-scoring package](../packages/meta-scoring/README.md) supplies the catalog and
 review scorecards. Seikika for Seikika also describes the starter and reference portals so
 their fixture evidence is visible. Its review campaign covers Seikika's own definitions.
-The assessment evidence campaign follows citations and independent reviews of those judgements.
+The rubric campaign, `sharpen-rubrics`, judges each rubric once, which covers every assessment written with it.
 
 A new standard goes in its topic's file, or a new file in `standards/`, which the glob picks up.
 `seikika validate .seikika` names the file and pointer of any problem (D95). Connectors stay in
@@ -117,7 +123,7 @@ seikika report .seikika --skip runner,github-actions -o web --out report        
 pnpm check:coupling                                # architecture gate and evidence
 scripts/self-portal.sh serve                        # live portal on :8090 (API, MCP, UI)
 seikika test .seikika                                 # the standards' own tests, over the curated fixtures
-seikika assess brief rule:seikika/user-mcp/contract-tested --portal .seikika --skip runner,github-actions   # brief your agent
+seikika assess brief scorecard:seikika/user-mcp --portal .seikika --skip runner,github-actions   # brief your agent
 seikika assess check .seikika --skip runner,github-actions                       # validate assessments/: fresh, stale, missing
 ```
 
@@ -146,8 +152,12 @@ To register it in an MCP client (for example Claude Code's `.mcp.json`), use the
 
 | Connector | Records | How | Refresh |
 |---|---|---|---|
-| `workspace` ([crate](../crates/seikika-connector-workspace)) | `crate`, `doc`, `file`, `skill`, `connector`, `dependency`, `agent-doc`, `package-json`, `json-schema`, `example` | `cargo metadata`, a `syn` parse of each crate, markdown and file scans with configurable regex captures and counts, one record per `SKILL.md`, one record per `seikika-connector-*` crate, one record per direct Cargo dependency, one record per `AGENTS.md` and its aliases, one record per `package.json`, one record per JSON Schema, and one record per example or experiment write-up | Re-reads one crate, doc, file, skill, connector, dependency, agent instruction file, npm manifest, schema or example |
+| `workspace` ([crate](../crates/seikika-connector-workspace)) | `crate`, `doc`, `file`, `repo`, `dependency`, `workflow`, `action-ref`, `package-json`, declared data kinds (SDLC stages, benchmarks, testing contracts, decision guards and others) | `cargo metadata`, a `syn` parse of each crate, markdown and file scans with configurable regex captures and counts, one record per direct Cargo dependency, one record per workflow and external action, one record per `package.json`, and the YAML and JSON files declared as data | Re-reads one crate, doc, file, dependency, workflow, npm manifest or declared record |
+| `maintainer` ([crate](../crates/seikika-maintainer-facts), not released) | `skill`, `connector`, `agent-doc`, `plugin`, `standard-package`, `json-schema`, `example`, `site-page`, `doc-conventions` | Facts only this repository reads: one record per `SKILL.md`, `seikika-connector-*` crate, `AGENTS.md` and its aliases, plugin, standard package, JSON Schema, example write-up and docs page, and each Markdown file's status banner, Sources section and decision ids ([workspace-debundling.md](../docs/design/workspace-debundling.md) §3.5) | Re-reads one of them |
+| `seikika-assessments` ([crate](../crates/seikika-connector-assessments), declared by the core) | `assessment`, `finding` | The assessment files under `.seikika/assessments/` and the other assessment directories, checked against this portal's rubrics | Re-reads one assessment |
+| `tokei` ([crate](../crates/seikika-connector-tokei), from the [languages package](../packages/languages)) | `language`, `code-unit` | The tokei library over the checkout: lines of code, comments and blanks per language, and per crate, npm package, standard package, plugin and the repository; `standards/languages.yaml` relates them to those entities | Recounts and returns the named languages or units |
 | `surfaces` (the runner binary) | `command`, `mcp-tool`, `scorecard`, `rule`, `kind`, `field`, `connector`, `rubric`, `sdk-docs` | Runs `seikika describe` and the [SDK documentation check](../scripts/sdk-docs.mjs) | Reruns jobs for the requested record kinds |
+| `meta-signals` (the runner binary, from the meta-scoring package) | `portal`, `scorecard`, `rubric` | Runs [`seikika-meta-signals`](../crates/seikika-meta-signals) on `.seikika`: text heuristics over rubric criteria, criteria every assessment passes, the meta rule that gates each fact, and the meta cards' committed levels | Reruns it |
 | `ci-lint` (the runner binary) | `zizmor`, `actionlint` | Runs both linters over `.github/workflows` and `actions/`; one record per file, clean ones included | Reruns them |
 | `github-actions` (the github binary) | `workflow-runs` | Run history per workflow on `main` from the GitHub API: fail rate, re-runs, failing streak, p90 time | Re-reads it |
 | `runner` ([crate](../crates/seikika-connector-runner)) | `test`, `clippy`, `mcp-calls` | Runs `cargo test -p`, `cargo clippy -p` per crate, and the MCP contract tests with `SEIKIKA_MCP_TRACE` (observed calls per tool) | Reruns one crate's jobs |

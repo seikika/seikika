@@ -1,0 +1,15 @@
+why: >-
+  The same collision, with neither owner named: the message says so and
+  still gives both ways out.
+patch:
+  +/kinds:
+    name: Service
+    identityFrom: [connector:inv]
+    fields: {path: {type: string}}
+    sources: {default: [connector:inv]}
+    map:
+      - from: inv/service
+        id: "'service:' + record.path"
+        set: "{'path': record.path}"
+  /kinds/0/owner: null
+expect: [xref.duplicate /kinds/1]

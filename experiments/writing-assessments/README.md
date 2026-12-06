@@ -26,7 +26,7 @@ target/debug/seikika report .seikika/writing -o web --out /tmp/writing-catalog
 python3 experiments/writing-assessments/lifecycle.py --out /tmp/writing-lifecycle.json
 ```
 
-The lifecycle runner creates a disposable checkout and seeds an assessment at the current revision. It compares the saved report with the author’s CLI output, checks invalidation by page, standard, evidence and rubric changes, and verifies that an unrelated page edit preserves freshness. Its receipt records the observed elapsed time. [Lifecycle results](lifecycle-results.json)
+The lifecycle runner creates a disposable checkout and seeds an assessment at the current revision. It compares the saved report with the author’s CLI output, checks invalidation by page, standard and evidence changes and by a criterion's higher revision, and verifies that rewording a criterion, dropping the record's rubric hash or editing an unrelated page preserves freshness. Its receipt records the observed elapsed time. [Lifecycle results](lifecycle-results.json)
 
 **Rollout decision.** Keep editorial judgments advisory. The demonstrated benefit is that an operator can discover which pages were reviewed, read the reasons and tell when the review expires. Before using a criterion to block publication, repeat the paired experiment on unseen, naturally occurring defects across projects, include other model tiers, and measure independent reader success and token cost.
 

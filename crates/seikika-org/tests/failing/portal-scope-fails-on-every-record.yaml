@@ -1,0 +1,5 @@
+why: >-
+  A scope reading a field no record has fails on each record, and a
+  failing scope drops the record: the portal is silently empty.
+patch: {/portals/squad/scope/git: "record.nope == 'x'"}
+expect: [portal squad scenario.scope-error /scope/git]

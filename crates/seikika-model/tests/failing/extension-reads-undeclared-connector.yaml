@@ -1,0 +1,4 @@
+why: >-
+  An extension map rule reading a connector this portal doesn't declare.
+patch: {/kindExtensions/0/map/0/from: gitlab/pipeline}
+expect: [xref.map-from /kinds/0/map/1/from]

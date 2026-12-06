@@ -2,38 +2,73 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-sdlc-stage
 rubric: scorecard-quality
 subjectHash: 983a58c96d3a
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-05]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-05]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The subject is the evidence behind a stage-quality judgment. Stage
-      declaration and delivered functionality are measured separately by
-      sdlc-stage. (.seikika/standards/sdlc.yaml)
-  - criterion: levels-are-a-ladder
+      assessed and passes-review judge the recorded sdlc-stage-quality review.
+      The separate sdlc-stage card handles structural stage declarations.
+      (.seikika/standards/sdlc.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      .seikika/standards/sdlc.yaml can report a matching stage subject as
+      fresh when the assessment has no rubricHash, regardless of
+      rubricCurrent. A revision-2 criterion can therefore pass assessed with a
+      valid legacy record whose verdict answered revision 1. Editorial
+      guidance changes correctly keep the revisioned rubric current.
+    suggestion: >-
+      Require rubricCurrent for revisioned records even when a legacy
+      whole-rubric hash is absent.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      passes-review equates an empty reviewUncited list with grounding. A
+      reason can cite an existing stage file that does not establish the exit
+      condition it claims. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Require the reason to identify the exit check and the result or
+      assertion that verifies it.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      passes-review tells authors to act on failed criteria. With all criteria
+      passing and one ungrounded reason, that instruction repairs nothing
+      although reviewUncited still blocks gold. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Tell authors how to find and repair ungrounded citations separately and
+      rebrief stale records.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      The stage progresses from no open failures to a current assessment, then
-      to a fully cited assessment without unresolved uncertainty.
-      (.seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      The rule rationales make findings immediately visible at bronze, test
+      freshness at silver and insist on resolved doubts at gold. This is an
+      advisory ordering for stage reviews. (.seikika/standards/sdlc.yaml)
+  - criterion: covers-the-concern
+    revision: 1
     verdict: fail
     reason: >-
-      Gold lacks the independent review requirement found on review-crate and
-      review-scorecard. A self-assessed stage can satisfy the top level
-      through citations alone. (.seikika/standards/sdlc.yaml)
+      assessed is intended to cover currentness, but the no-hash branch in
+      .seikika/standards/sdlc.yaml does not account for a due criterion
+      revision. Current subject hashes and syntactically valid records do not
+      cover that case.
     suggestion: >-
-      Require a current independent assessment-quality record on the stage
-      judgment before gold.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      The fix for a doubt identifies the primary assessment, but the gold
-      repair gives no way to check whether a cited path still supports the
-      claim. (.seikika/standards/sdlc.yaml)
-    suggestion: >-
-      Point to a staged example with a substantive independent review and how
-      to run its check.
+      Test a legacy record with the same subject and an older criterion
+      revision.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

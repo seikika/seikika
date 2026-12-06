@@ -115,7 +115,7 @@ const filtered = computed(() => {
   .cli-ref__label {
     display: inline-block;
     min-width: 4.5rem;
-    opacity: 0.7;
+    color: var(--sl-color-gray-3);
     font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;

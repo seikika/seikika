@@ -70,7 +70,7 @@ try {
             if (output) await writeFile(join(output, route + "-" + (i + 1) + ".json"), JSON.stringify(lhr));
             if (route === "search") {
               await page.waitForFunction(() =>
-                [...document.querySelectorAll(".portal-table tbody a")].some((a) => a.href.includes("#entity/")),
+                [...document.querySelectorAll(".data-grid tbody a")].some((a) => a.href.includes("#entity/")),
               );
             } else {
               await page.waitForFunction(() =>

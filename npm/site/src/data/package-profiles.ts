@@ -16,6 +16,17 @@ interface Profile {
 export const groups = ['Code health', 'Delivery and review', 'Service operations', 'Developer tooling'] as const;
 
 export const profiles: Record<string, Profile> = {
+  'capability-coverage': {
+    group: 'Code health', icon: 'list-format',
+    uses: [
+      ['Find a missed evaluation', 'A reviewer follows each missing path to the team and runner responsible for checking it.'],
+      ['Verify a runner migration', 'An operator compares the same required paths before and after switching providers and sees how many files each engine evaluated.'],
+    ],
+    inputs: 'Git commit, team capability policy and trusted CI check-run bundles',
+    output: 'Per-team file counts, runner and engine contributions, and missing paths',
+    boundary: 'A clean file requires evidence of completed evaluation. A configured plugin or targeted file alone leaves the obligation open.',
+    links: [['SARIF package', '/packages/sarif/'], ['Git tree inventory', 'https://git-scm.com/docs/git-ls-tree']],
+  },
   'file-size': {
     group: 'Code health', icon: 'document',
     uses: [
@@ -81,6 +92,28 @@ export const profiles: Record<string, Profile> = {
     output: 'Workflow security, action pinning, reliability and speed scorecards',
     boundary: 'Local file checks work without run history. Reliability needs the GitHub connector and permission to read Actions runs.',
     links: [['GitHub Actions', 'https://docs.github.com/en/actions']],
+  },
+  'release-retrospective': {
+    group: 'Delivery and review', icon: 'document',
+    uses: [
+      ['Find releases that still need review', 'Reconcile authorized release attempts against the retrospective audit to see who owes a review and when it is due.'],
+      ['Decide what to change next time', 'Read the recorded delivery timings alongside the operator’s assessment of interventions, repairs and the previous action.'],
+    ],
+    inputs: 'An independent release roster, one NDJSON observation per attempt and saved assessments',
+    output: 'Per-release coverage and three evidence-linked retrospective judgments',
+    boundary: 'A timely, candid review can pass even when publication failed.',
+    links: [['Assessment guide', '/operators/assessments/']],
+  },
+  languages: {
+    group: 'Code health', icon: 'magnifier',
+    uses: [
+      ['Scope a toolchain change', 'A platform engineer opens a Language page to see which code units contain it, and which are mostly written in it, before planning a compiler or linter upgrade.'],
+      ['Route a directory to its standards', 'An operator reads each code unit’s primary language and share to decide which standards package or reviewer group should own it.'],
+    ],
+    inputs: 'The tokei connector over a checkout, with optional directory globs as units',
+    output: 'Language entities with line counts, and CodeUnit entities related to their languages',
+    boundary: 'Line counts measure size, not quality or ownership. Relate units to your own kinds with a kind extension.',
+    links: [['tokei', 'https://github.com/XAMPPRocky/tokei'], ['Tokei connector', '/connectors/tokei/']],
   },
   'local-code-review': {
     group: 'Delivery and review', icon: 'approve-check-circle',

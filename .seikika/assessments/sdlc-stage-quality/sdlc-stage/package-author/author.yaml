@@ -1,48 +1,52 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/author
 rubric: sdlc-stage-quality
-subjectHash: 756b6ea682ae
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: dd5e81f502de
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-22, Codex]
-at: 2026-11-30
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: pass
+    verdict: fail
     reason: >-
-      packages/github-actions/tests/seikika.yaml includes the package for
-      validation and tests. Its packaged rule fixtures passed with seikika
-      test, and docs/design/package-author-sdlc.md describes the author loop.
+      The only listed check is packages/github-actions/seikika-package.yaml,
+      which declares what to include without invoking validation. The
+      package-author guide identifies seikika validate on the consumer test
+      portal as the real schema gate.
+    suggestion: >-
+      List an executable check that validates the package through an including
+      portal.
+    revision: 1
   - criterion: agent-can-complete
     verdict: pass
     reason: >-
       The checklist in docs/design/package-author-sdlc.md directs authors to
       copy an existing package and validate its consumer portal. The package
       manifest and fixtures are present in packages/github-actions.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: pass
     reason: >-
       The package YAML and test portal can run with the installed CLI; they
       required no build to run the checks for packages/github-actions/tests
       and packages/file-size/tests.
+    revision: 1
   - criterion: decoupled-from-core
     verdict: pass
     reason: >-
       The independent package directories packages/file-size and
       packages/github-actions define typed standards with manifests and
       fixtures. New standards of these forms need no Rust changes.
+    revision: 1
   - criterion: fast-feedback
     verdict: pass
     reason: >-
-      The two local package checks completed in 0.069 seconds for
-      packages/file-size/tests and 0.129 seconds for
-      packages/github-actions/tests, giving direct feedback while authoring.
-  - criterion: beyond-one-reference
-    verdict: pass
-    reason: >-
-      packages/github-actions/tests/standards.test.yaml exercises workflow
-      security findings. The file-size package tests file length and threshold
-      boundaries in a separate portal, and both passed locally.
+      I validated the GitHub Actions and file-size package test portals with
+      the prebuilt v0.6.0 CLI in 0.16 and 0.13 seconds respectively. The
+      command and the same quick feedback are documented in
+      docs/design/package-author-sdlc.md.
+    revision: 1

@@ -1,0 +1,4 @@
+why: >-
+  A field type outside the model's types.
+patch: {/kindExtensions/0/fields/coverage: {type: float}}
+expect: [schema /kindExtensions/0/fields/coverage/type]

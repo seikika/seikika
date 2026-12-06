@@ -80,6 +80,8 @@ def records(inventory, receipts, now, max_age):
             observed = datetime.fromisoformat(
                 receipt["observedAt"].replace("Z", "+00:00")
             )
+            if observed.tzinfo is None or observed.tzinfo.utcoffset(observed) is None:
+                raise ValueError(f"{key} requires a timezone-qualified observedAt")
             age = (now - observed).total_seconds()
             data["observedAt"] = observed.isoformat()
             mismatches = [

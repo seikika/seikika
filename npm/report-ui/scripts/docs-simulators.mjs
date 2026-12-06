@@ -1,0 +1,286 @@
+// Browser tests for the docs site's simulators: the connector workbench, guided tour and fault
+// lab, the federation playground and evolution simulator, and the CLI reference filter. They run
+// against the built site (npm/site/dist) in Chromium, as a reader would use them, and compare what
+// the browser computes with what the build computed natively: the conformance kit's verdicts, the
+// tour's claims, the fault lab's pinned replay hashes and each scenario's tests. Each page must also
+// load without script errors, work from the keyboard, fit a phone's width, and its islands must pass
+// axe-core's serious and critical WCAG A and AA rules. See docs/design/frontend.md, "Interactive docs pages".
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { waitForCount } from "./browser-wait.mjs";
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const docs = resolve(root, "npm/site/dist");
+const generated = join(root, "npm/site/.generated");
+const sandbox = JSON.parse(readFileSync(join(generated, "connector-sandbox.json"), "utf8"));
+const federation = JSON.parse(readFileSync(join(generated, "federation.json"), "utf8"));
+const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+// The table crates/seikika-connect-core/src/sim.rs pins: seed 1 of each profile, natively.
+const pinned = Object.fromEntries([...readFileSync(join(root, "crates/seikika-connect-core/src/sim.rs"), "utf8")
+  .matchAll(/\("(\w+)", "([0-9a-f]{16})"\)/g)].map(m => [m[1], m[2]]));
+assert(pinned.bad && pinned.calm, "sim.rs pins the fault lab's replay hashes");
+
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
+  ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".wasm": "application/wasm" };
+const site = createServer(async (request, response) => {
+  const pathname = new URL(request.url, "http://localhost").pathname;
+  const file = resolve(docs, "." + decodeURIComponent(pathname), ...(pathname.endsWith("/") ? ["index.html"] : []));
+  if (!file.startsWith(docs + sep)) return response.writeHead(404).end();
+  try {
+    const contents = await readFile(file);
+    response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" }).end(contents);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((ok, fail) => site.once("error", fail).listen(0, "127.0.0.1", ok));
+const origin = `http://127.0.0.1:${site.address().port}/`;
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+const only = process.argv.slice(2);
+const failures = [];
+
+async function check(name, path, body) {
+  if (only.length && !only.some(o => name.includes(o))) return;
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  const started = Date.now();
+  try {
+    await page.goto(origin + path);
+    await body(page);
+    await accessible(page);
+    await fits(page, path);
+    assert.deepEqual(errors, [], "no script errors");
+    console.log(`ok ${name} (${Date.now() - started} ms)`);
+  } catch (e) {
+    failures.push(name);
+    console.error(`not ok ${name}: ${e.message}`);
+  } finally {
+    await page.close();
+  }
+}
+
+/** Serious and critical axe-core violations of WCAG 2.0–2.2 A and AA inside the page's islands, in their current
+ * state, in the light theme and then the dark one. */
+async function accessible(page) {
+  await page.addScriptTag({ content: axeSource });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    assert.deepEqual(await violations(page), [], `axe-core finds no serious or critical violation (${theme})`);
+  }
+}
+
+async function violations(page) {
+  return page.evaluate(async () => {
+    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+    // The islands only: Starlight's own markup is checked with the rest of the site.
+    const r = await window.axe.run({ include: ["astro-island"] }, { resultTypes: ["violations"], runOnly: { type: "tag", values: tags } });
+    return r.violations.filter(v => v.impact === "serious" || v.impact === "critical")
+      .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(" ")).join(", ")}`);
+  });
+}
+
+/** At a phone's width, the page scrolls vertically only; wide tables and code scroll inside themselves. */
+async function fits(page, path) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + path);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert(overflow <= 1, `the page is ${overflow}px wider than a 390px screen`);
+}
+
+const tabCount = (page, label) => page.getByRole("tab", { name: new RegExp(`^${label} \\(`) });
+const countIn = async (locator) => (await locator.textContent()).match(/\((\d+)(?:\/(\d+))?\)/).slice(1).map(Number);
+
+await check("workbench runs a card and resyncs", "connector-sandbox/", async page => {
+  const cards = page.getByRole("group", { name: "Test cards" }).getByRole("button");
+  assert.equal(await cards.count(), sandbox.cards.length);
+  assert.equal(await cards.first().getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByText(/registered as /).waitFor();
+  await page.getByRole("button", { name: `Resync ${sandbox.cards[0].records.join(", ")}` }).click();
+  await page.waitForFunction(() => /Catalog \([1-9]/.test(document.querySelector("[role=tab]:nth-child(2)")?.textContent ?? ""));
+  await page.getByRole("tab", { name: /^Commands/ }).click();
+  await page.getByRole("cell", { name: "succeeded" }).first().waitFor({ timeout: 20_000 });
+  await page.getByRole("tab", { name: /^Catalog/ }).click();
+  const [records] = await countIn(tabCount(page, "Catalog"));
+  await waitForCount(page.locator("table tbody tr"), records);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByText("Press Run to start the connector.").waitFor();
+});
+
+// A failing card's conformance run in the browser must give the verdicts the build computed.
+for (const key of ["steady", "liar"]) {
+  await check(`workbench conformance matches the build for ${key}`, `connector-sandbox/?card=${key}`, async page => {
+    const card = sandbox.cards.find(c => c.key === key);
+    const kit = sandbox.kit[key];
+    const pressed = page.getByRole("group", { name: "Test cards" }).getByRole("button", { pressed: true });
+    await pressed.filter({ hasText: card.title }).waitFor();
+    await page.getByRole("button", { name: "Run conformance" }).click();
+    const passed = kit.filter(c => c.passed).length;
+    await page.getByRole("tab", { name: `Conformance (${passed}/${kit.length})` }).waitFor({ timeout: 60_000 });
+    const verdicts = await page.locator("table tbody tr").evaluateAll(rows => rows.map(r =>
+      [r.cells[1].textContent.trim(), r.cells[0].textContent.includes("pass")]));
+    assert.deepEqual(verdicts, kit.map(c => [c.name, c.passed]));
+  });
+}
+
+await check("workbench is operable from the keyboard", "connector-sandbox/", async page => {
+  const liar = sandbox.cards.find(c => c.key === "liar");
+  await page.getByRole("group", { name: "Test cards" }).getByRole("button").first().focus();
+  for (let i = sandbox.cards.indexOf(liar); i > 0; i--) await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\?card=liar$/);
+  await page.getByRole("button", { name: new RegExp(`^${liar.title}`), pressed: true }).waitFor();
+  // The source is a CodeMirror editor once it loads: a textbox that shows the card's code, unedited.
+  const source = page.getByRole("textbox", { name: "Connector source" });
+  await page.locator(".cm-editor").waitFor();
+  assert((await source.textContent()).includes(liar.code.split("\n")[0]), "the editor shows the card's code");
+  const reset = page.getByRole("button", { name: "Reset code" });
+  await waitForCount(reset, 0);
+  // Tab indents and stays in the editor; Escape, then Tab, moves on to Run (WCAG 2.1.2).
+  await source.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Tab");
+  assert(await source.evaluate(e => e.contains(document.activeElement)), "Tab stays in the editor");
+  await reset.waitFor(); // the Tab indented the last line, so the code is edited
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  assert(await page.getByRole("button", { name: "Run", exact: true }).evaluate(b => b === document.activeElement), "Escape, then Tab, leaves");
+  // A syntax error is marked in the text before anything runs.
+  await source.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nconst = 1;");
+  await page.locator(".cm-lint-marker-error").first().waitFor();
+  await reset.click();
+  await waitForCount(reset, 0);
+  await waitForCount(page.locator(".cm-lint-marker-error"), 0);
+  // The session views are tabs: arrows move between them, and only the selected one is a Tab stop.
+  await page.getByRole("tab", { name: "Timeline" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.getByRole("tab", { name: /^Conformance/, selected: true }).waitFor();
+  assert(await page.getByRole("tab", { name: /^Conformance/ }).evaluate(t => t === document.activeElement));
+  await page.getByRole("tabpanel").getByText("Press Run conformance.", { exact: false }).waitFor();
+  await page.keyboard.press("Home");
+  await page.getByRole("tab", { name: "Timeline", selected: true }).waitFor();
+});
+
+await check("tour replays its chapters in the browser", "connector-sandbox/tour/", async page => {
+  const chapters = page.locator("ol.cx-steps > li");
+  assert.equal(await chapters.count(), sandbox.tour.length);
+  // As built, every claim held.
+  assert.equal(await page.getByLabel("What this chapter claims").getByText("✗").count(), 0);
+  for (const key of ["round-trip", "quarantine", "at-scale"]) {
+    const chapter = page.locator(`li#${key}`);
+    await chapter.getByRole("button", { name: "Play it here" }).click();
+    await chapter.getByText("Checked in your browser just now.").waitFor({ timeout: 90_000 });
+    const claims = chapter.getByLabel("What this chapter claims");
+    assert.equal(await claims.getByText("✗").count(), 0, `${key}: every claim holds in the browser`);
+    assert(await claims.getByText("✓").count() > 0, `${key}: it makes a claim`);
+    await chapter.getByRole("button", { name: "Play it again" }).waitFor();
+  }
+});
+
+await check("fault lab replays the pinned hashes", "connector-sandbox/fault-lab/", async page => {
+  const hash = page.locator("p", { hasText: "Replay hash" }).locator("code");
+  const profiles = page.getByRole("group", { name: "Fault profiles" });
+  const preset = sandbox.profiles.find(p => p.key === "bad");
+  await profiles.getByRole("button", { name: preset.title, pressed: true }).waitFor();
+  await page.waitForFunction(want => document.querySelector(".fed-muted code")?.textContent === want, pinned.bad);
+  await profiles.getByRole("button", { name: "Calm" }).click();
+  await page.waitForFunction(want => document.querySelector(".fed-muted code")?.textContent === want, pinned.calm);
+  await page.getByRole("button", { name: "Next seed" }).click();
+  await page.waitForFunction(was => { const h = document.querySelector(".fed-muted code")?.textContent; return h && h !== was; }, pinned.calm);
+  assert.notEqual(await hash.textContent(), pinned.calm);
+  const chart = page.getByRole("img", { name: /^Catalog freshness over virtual time/ });
+  assert.equal(await chart.locator("path.series").count(), 2, "both arms are drawn");
+  const invariants = page.locator("table", { has: page.getByRole("columnheader", { name: "Invariant" }) }).locator("tbody tr");
+  assert(await invariants.count() > 0);
+  assert.equal(await invariants.locator("td:nth-child(2) [data-s=fail]").count(), 0, "every invariant holds for Seikika");
+  await chart.hover();
+  await page.locator(".cx-tip").waitFor();
+});
+
+await check("fault lab opens a linked profile", "connector-sandbox/fault-lab/?profile=hostile", async page => {
+  await page.getByRole("group", { name: "Fault profiles" }).getByRole("button", { name: "Hostile upstream", pressed: true }).waitFor();
+  await page.waitForFunction(want => document.querySelector(".fed-muted code")?.textContent === want, pinned.hostile);
+});
+
+await check("playground evaluates each scenario", "federation/playground/", async page => {
+  const banner = page.getByRole("status").filter({ hasText: "Evaluated in" });
+  await banner.waitFor();
+  const select = page.getByRole("combobox", { name: "Load a scenario" });
+  const reset = page.getByRole("button", { name: "Reset" });
+  for (const s of [federation.scenarios[0], federation.scenarios.find(x => x.name === "holacracy")]) {
+    await select.selectOption(s.name);
+    const n = s.result.assertions.length;
+    await page.getByRole("tab", { name: `Tests (${n}/${n})` }).waitFor();
+    // Reset is disabled while the editor holds the scenario as published.
+    assert(await reset.isDisabled());
+  }
+  const editor = page.getByRole("textbox", { name: /^Scenario YAML/ });
+  await page.locator(".cm-editor").waitFor();
+  await editor.fill("portals: [}");
+  await page.locator(".fed-banner[data-s=error]").waitFor();
+  // The engine's parse error is marked where it is, with its message.
+  await page.locator(".cm-lint-marker-error").hover();
+  await page.locator(".cm-tooltip-lint").getByText(/at line 1 column \d+/).waitFor();
+  await reset.click();
+  await banner.waitFor();
+  assert(await reset.isDisabled());
+  await waitForCount(page.locator(".cm-lint-marker-error"), 0);
+});
+
+await check("scenario page hydrates its views", "federation/acquisition/", async page => {
+  const s = federation.scenarios.find(x => x.name === "acquisition");
+  const n = s.result.assertions.length;
+  const views = page.getByRole("tablist", { name: "Scenario views" });
+  await views.scrollIntoViewIfNeeded();
+  const tests = views.getByRole("tab", { name: `Tests (${n}/${n})` });
+  await tests.click();
+  await page.getByRole("tabpanel").getByText(s.result.assertions[0].name, { exact: false }).first().waitFor();
+  await page.keyboard.press("ArrowRight");
+  await views.getByRole("tab", { name: "Organization", selected: true }).waitFor();
+});
+
+await check("evolution simulator steps through a change", "federation/evolution/", async page => {
+  const step = page.getByRole("slider", { name: "Step" });
+  assert.equal(await step.inputValue(), "0");
+  await page.getByRole("button", { name: "Forward" }).click();
+  assert.equal(await step.inputValue(), "1");
+  await page.getByRole("button", { name: "Last" }).click();
+  assert.equal(await step.inputValue(), await step.getAttribute("max"));
+  const protocol = page.getByRole("region", { name: "As a protocol" });
+  await page.waitForFunction(() => { const s = document.querySelector("[aria-label=Step]"); return s && s.value === s.max; });
+  // settled: the slider shows the last step, and both regions render from the same state.
+  assert.equal(await protocol.getByRole("listitem").filter({ hasText: "✗" }).count(), 0, "the protocol keeps every invariant");
+  await page.getByRole("tab", { name: "Reorganize" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("tab", { name: "Change a standard", selected: true }).waitFor();
+  assert.equal(await step.inputValue(), "0");
+  const examples = page.getByRole("radiogroup", { name: "Example" }).getByRole("radio");
+  await examples.first().focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await examples.nth(1).getAttribute("aria-checked"), "true");
+});
+
+await check("CLI reference filters commands", "start/cli/", async page => {
+  const search = page.getByRole("searchbox");
+  await search.fill("connector test");
+  await page.waitForFunction(() => /\b1\b/.test(document.querySelector(".cli-ref__count")?.textContent ?? ""));
+  await search.fill("");
+});
+
+await browser.close();
+site.close();
+if (failures.length) {
+  console.error(`${failures.length} simulator check(s) failed: ${failures.join("; ")}`);
+  process.exit(1);
+}

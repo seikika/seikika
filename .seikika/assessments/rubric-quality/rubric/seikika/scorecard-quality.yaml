@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/scorecard-quality
+rubric: rubric-quality
+subjectHash: 7ff127fd7fcc
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-05
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      The current six questions in
+      packages/meta-scoring/fragments/catalog.yaml ask whether the check
+      measures the intended outcome, how it can be gamed, whether repairs
+      work, and how the card fits together. fixes-lead-to-pass now says
+      metadata is decided by meta-rule. It asks whether the actual change
+      succeeds.
+    revision: 1
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The guidance in packages/meta-scoring/fragments/catalog.yaml names the
+      card definition, linked design, relevant fixture and connector inputs.
+      It defines the decision line for thresholds and qualitative level
+      assignments and limits missing coverage to risks named in those sources.
+    revision: 1
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The current rubric checks false passes, bypasses, ineffective repairs,
+      level justification and omitted risks. Its levels-justified guidance
+      explicitly treats a floor-level risk placed at gold as a failure,
+      covering the previous review’s concern. See levels-justified and
+      covers-the-concern in packages/meta-scoring/fragments/catalog.yaml.
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: unsure
+    reason: >-
+      The candidate has 60 recorded scorecard assessments under the older
+      criterion set. Their fail distribution cannot calibrate
+      rules-measure-intent, hard-to-game, fixes-lead-to-pass, levels-justified
+      or covers-the-concern before the new verdicts are collected. See the
+      revised criteria in packages/meta-scoring/fragments/catalog.yaml and the
+      prior records under .seikika/assessments/scorecard-quality/scorecard/.
+    suggestion: >-
+      Review paired pass and fail examples and compare live verdict
+      distributions after the release batch.
+    revision: 1
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      The queue counts 60 scorecard assessments and 360 verdicts for the
+      revised six-question rubric. Each finding can identify a named rule in a
+      single card. This avoids turning every rule into a separately refreshed
+      subjective record. See the assessment scope and rule-level guidance in
+      packages/meta-scoring/fragments/catalog.yaml.
+    revision: 1
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      The current rubric expressly reads fixtures and connector code in
+      addition to the card. Changing a connector fact can change whether a
+      rule measures intent while its CEL and linked paths stay the same. The
+      scorecard content identity described in
+      packages/meta-scoring/fragments/catalog.yaml does not bind those inputs.
+    suggestion: >-
+      Bind each judgement to the fixtures and connector fact implementation it
+      uses.
+    revision: 1
+summary: >-
+  The new rubric tests rule intent, bypasses and repairs. Its calibration
+  against newly reviewed scorecards and its evidence fingerprints remain
+  open.
+contributors: [Codex v0.6 release evidence reviewer]

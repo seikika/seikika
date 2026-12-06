@@ -1,32 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 4cc4db2a3925
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release integration, model: GPT-6}
-at: 2026-12-01
+subjectHash: 6a2467ecf439
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/impact.test.ts checks reciprocal edges and all directed
-      three-node topologies. scripts/test-npm-changesets.py exercises a mixed
-      SDK cascade, unchanged UI bytes, and invalid plans without writes.
+      scripts/release/impact.test.ts compares three-node topologies to an
+      independently calculated closure. scripts/test-npm-changesets.py
+      exercises a real Rust binary packaged for npm, compatible internal
+      ranges, and rejected graphs with unchanged inputs.
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/test-npm-changesets.py builds a Rust executable and checks the
-      version reported after installing local npm tarballs in a clean
-      consumer. scripts/release/hosted-order.test.ts rejects a schedule the
-      hosted jobs cannot execute.
+      scripts/test-npm-changesets.py verifies dry-run/apply parity, a second
+      no-op apply, lockfile alignment and installation from local tarballs.
+      The rebuilt bb7d473c candidate also passed the output-digest assertion
+      in scripts/test-version-packages.py.
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      The release-tools check and scripts/test-npm-changesets.py ran locally
-      without a public publish. .github/workflows/ci.yml invokes both; the
-      candidate-only digest check is exercised on the reserved PR and also
-      passed in a disposable candidate checkout.
-summary: >-
-  Planner and consumer observations cover the configured relationships. A
-  new distribution service still needs a verifier and publication
-  authorization.
+      .github/workflows/ci.yml invokes the release-tools and Changesets
+      suites. All 16 TypeScript tests and 19 applicator cases passed locally.
+      The candidate .changeset/release-plan.json selects @seikika/ui 0.3.0 and
+      @seikika/astro-report 0.4.0 alongside Seikika 0.6.0.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

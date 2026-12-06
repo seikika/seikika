@@ -22,7 +22,7 @@ The questions worth separating:
 | Does CI actually run it, and is a credential pasted into the tree? | A `connector test` line, or an acceptance script for a push connector; secret shapes | gold |
 | Is it healthy in production? | Lag, error rate, a permission probe | **Not gated.** That is `connector-health` in [meta-catalog.md](./meta-catalog.md), and it needs a live portal |
 
-The workspace connector emits one `connector` record per `crates/seikika-connector-*/Cargo.toml`.
+The maintainer connector (`builtin:maintainer`, [workspace-debundling.md](./workspace-debundling.md) §3.5; the workspace connector before it) emits one `connector` record per `crates/seikika-connector-*/Cargo.toml`.
 It reports facts. `.seikika/standards/connectors.yaml` holds the thresholds. A connector added after this baseline
 must reach bronze.
 
@@ -55,7 +55,7 @@ for the pull connectors.
 
 ## 3. The catalog
 
-`workspace` grows an opt-in `connectors` glob (this portal: `crates/seikika-connector-*/Cargo.toml`).
+`maintainer` (originally `workspace`) has an opt-in `connectors` glob (this portal: `crates/seikika-connector-*/Cargo.toml`).
 One `connector` record per manifest. The id is `connector:<crate directory>`.
 
 | Fact | What it is |
@@ -67,6 +67,7 @@ One `connector` record per manifest. The id is `connector:<crate directory>`.
 | `pushOnly` | The crate doc says push-only, or the crate calls `run_remote` and not `run_stdio` |
 | `documentedKinds`, `genericKinds` | Kinds from `record("…")`, `snapshot_complete("…")`, `"kind": "…"`, and doc bullets. `genericKinds` is set when the doc says kinds come from job config (`kind \`<\`` or `declares their \`kinds\``), which is how the runner works |
 | `snapshotComplete`, `reportsNotFound` | The source contains those calls. A push connector is not required to |
+| `refreshesByIds` | The source, outside comments and tests, spells the `"external_ids"` refresh scope |
 | `tests` | Count of `#[test]` (including `#[tokio::test]`) in the crate's `.rs` files |
 | `conformanceMentions`, `ciMentions` | Lines under `scripts/` or `.github/workflows/` that name the package and `connector test`, and files there that name the package at all |
 | `secretHits` | High-precision shapes only (`AKIA…`, `ghp_…`, `github_pat_…`, `sk-ant-` / `sk-proj-` / `sk-live-`, `xox[baprs]-`), as `file:line kind`, with the secret left out |
@@ -84,7 +85,7 @@ the authors of these connectors.
 | bronze | `speaks-the-protocol` | `transport` is `stdio`, `remote` or `both` |
 | silver | `names-its-kinds` | At least one documented kind, or the runner's generic-kinds note |
 | silver | `closes-snapshots` | The source sends `snapshot_complete`, or the connector is push-only |
-| silver | `reports-missing-ids` | The source sends `not_found`, or the connector is push-only |
+| silver | `reports-missing-ids` | The source sends `not_found`, or the connector is push-only, or it declares no `external_ids` refresh (a scan-only adapter, such as the Singer adapter) |
 | silver | `has-tests` | At least one `#[test]` |
 | gold | `exercised-in-ci` | A CI line runs `connector test` on the binary, or the connector is push-only and an acceptance script starts it |
 | gold | `no-hardcoded-secrets` | No secret shape in the crate sources |

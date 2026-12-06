@@ -1,0 +1,4 @@
+why: >-
+  A note is prose.
+patch: {/federation/terms/Service/note: 5}
+expect: [schema /federation/terms/Service/note]

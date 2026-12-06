@@ -48,6 +48,11 @@
           "description": "Per-rubric directories for shared assessment files, relative to this portal. Omitted rubrics use assessments/<rubric>.",
           "propertyNames": {"$ref": "#/$defs/name"},
           "additionalProperties": {"type": "string", "minLength": 1, "pattern": "^(?!/|[A-Za-z]:|.*\\\\).+"}
+        },
+        "describes": {
+          "type": "array",
+          "description": "Other portals, relative to this one, that the core describes alongside it, so their standards are scored here too (docs/design/reserved-kinds.md).",
+          "items": {"type": "string", "minLength": 1}
         }
       }
     },
@@ -66,6 +71,29 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/kind"
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How this portal arranges federated entity pages. It orders and hides what other owners define and never redefines it (entity-pages.md §8.2).",
+      "properties": {
+        "focus": {"$ref": "#/$defs/fieldName", "description": "The namespace this portal is about: its card comes first."},
+        "namespaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "order": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespace cards in this order, then the rest."},
+            "hide": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespaces whose cards are left out."}
+          }
+        }
+      }
+    },
+    "kindExtensions": {
+      "type": "array",
+      "description": "Fields a team adds to a kind another team owns, under a namespace it owns (D01M8W1HS7H5R80QYAAWY2MXASE). They fold into the kind as `<namespace>.<field>`; CEL reads `entity.<namespace>.<field>`. Two owners can't share a namespace on one kind.",
+      "items": {
+        "$ref": "#/$defs/kindExtension"
       }
     },
     "scorecards": {
@@ -128,9 +156,26 @@
             "type": "boolean",
             "description": "Treat assessments without a rubric hash as stale."
           },
+          "requireQuotes": {
+            "type": "boolean",
+            "description": "Every verdict must quote the text it rests on (`quotes`), and `seikika assess check` finds each quote in the file it cites (D01M92BWVDKYNJ0Z8V319RV4E96)."
+          },
+          "calibration": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Held-out cases an assessor answers before its verdicts on this rubric count as qualified, and the bars it must meet (`seikika assess calibrate`, D01M92BWVM0DGQ2WAM3F7CZGK53).",
+            "required": ["cases"],
+            "properties": {
+              "cases": {"type": "string", "description": "Directory of calibration cases, relative to the portal."},
+              "minAgreement": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest chance-corrected agreement (Gwet's AC1) with the expected verdicts. Default 0.6."},
+              "minFailRecall": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest share of expected fails the assessor also fails. Default 0.7."},
+              "minStability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest agreement of an assessor with itself across repeated runs, when it has more than one. Default 0.85."}
+            }
+          },
           "scopeField": {
-            "$ref": "#/$defs/fieldName",
-            "description": "When set, only entities whose boolean field is true are subjects of this rubric."
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*([.][a-z][A-Za-z0-9]*)?$",
+            "description": "When set, only entities whose boolean field is true are subjects of this rubric. A namespaced field is written `ns.field`."
           },
           "subject": {
             "$ref": "#/$defs/fieldName",
@@ -167,6 +212,31 @@
                 },
                 "guidance": {
                   "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The criterion's meaning, counted. Set it on every criterion of a rubric or on none. Verdicts record the revision they answered, so rewording keeps them and only a new revision makes the criterion due (D01M92BWVFY8EDK7BBMXPY80K1G). `seikika assess impact` lists rewordings for review."
+                },
+                "replaces": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {"$ref": "#/$defs/name"},
+                  "description": "Earlier names of this criterion, newest first. Verdicts recorded under them answer this one; a criterion that means something new gets a new name and no `replaces`."
+                },
+                "examples": {
+                  "type": "array",
+                  "description": "Representative cases with the verdict each should get: calibration fixtures that show where the criterion draws its line. meta-rubric's discriminates rule asks for a passing and a failing example. They are not assessments and don't change the rubric's hash.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["verdict", "case"],
+                    "properties": {
+                      "verdict": {"enum": ["pass", "fail"], "description": "The verdict an assessor should give this case."},
+                      "case": {"type": "string", "pattern": "\\S", "description": "The situation, described so an assessor can recognise it in a real subject."},
+                      "reason": {"type": "string", "description": "Why the case gets this verdict."}
+                    }
+                  }
                 }
               }
             }
@@ -302,7 +372,7 @@
               "gitlab-ci",
               "http"
             ],
-            "description": "github-actions (workflow_dispatch, run tracked by id, record from the seikika-run artifact), gitlab-ci (a pipeline with typed inputs, record from the seikika job's artifact), or http: a service that speaks the executor protocol (run, status, cancel) and bridges to any other CI; its result's outputs.record is the child's run record."
+            "description": "github-actions (workflow_dispatch, run tracked by id, record from the seikika-run artifact), gitlab-ci (a pipeline with typed inputs, record from the seikika job's artifact), or http: a service that speaks the connector protocol over HTTP and bridges to any other CI. Seikika POSTs a welcome and one command (run, refresh or cancel) as NDJSON, and the service answers with its register and its replies. A run that carries on names the record that tracks it (complete.tracks), whose data.outputs.record is the child's run record once data.state ends."
           },
           "url": {
             "type": "string",
@@ -396,7 +466,7 @@
         },
         "children": {
           "type": "array",
-          "description": "A parent's child portals, by git repository. Each is cloned into the state directory and kept at its branch: the portal offers the actions committed there, and syncs the clone again before each preview and run, so only what is on the branch counts. Listing a child also lets `seikika serve` run it in that clone (`runners.local.portals`) unless `runners.local` is declared. Declares, unless already declared, the `federation` connector (builtin:workspace) and the `Portal` kind its records map to.",
+          "description": "A parent's child portals, by git repository. Each is cloned into the state directory and kept at its branch: the portal offers the actions committed there, and syncs the clone again before each preview and run, so only what is on the branch counts. Listing a child also lets `seikika serve` run it in that clone (`runners.local.portals`) unless `runners.local` is declared. Declares, unless already declared, the `federation` connector (builtin:federation) and the `Portal` kind its records map to.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -437,18 +507,58 @@
         },
         "reportSources": {
           "type": "object",
-          "description": "Read-only report artifacts staged by the parent, keyed by namespace.",
+          "description": "Read-only child publications, keyed by namespace, read from a staged file (path), a file at a git ref (git and path), a served portal (url) or a command (docs/design/federated-storage.md).",
           "propertyNames": { "pattern": "^[a-z0-9][a-z0-9._/-]{0,199}$" },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["path", "title"],
+            "required": ["title"],
+            "oneOf": [
+              { "required": ["path"], "not": { "anyOf": [{ "required": ["url"] }, { "required": ["git"] }, { "required": ["command"] }] } },
+              { "required": ["git", "path"], "not": { "anyOf": [{ "required": ["url"] }, { "required": ["command"] }] } },
+              { "required": ["url"], "not": { "anyOf": [{ "required": ["path"] }, { "required": ["git"] }, { "required": ["command"] }] } },
+              { "required": ["command"], "not": { "anyOf": [{ "required": ["path"] }, { "required": ["git"] }, { "required": ["url"] }] } }
+            ],
             "properties": {
-              "path": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$", "format": "path" },
+              "path": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$", "format": "path", "description": "A staged file relative to the manifest directory, or the file within the git repository." },
               "title": { "type": "string", "minLength": 1 },
-              "public": { "type": "boolean", "description": "Include the artifact in guest and offline reports. Review the artifact before publication." }
+              "public": { "type": "boolean", "description": "Include the artifact in guest and offline reports (audience public). Review the artifact before publication." },
+              "url": { "type": "string", "pattern": "^https?://", "description": "A served child portal; the parent reads its /v1/views/report as the token's principal." },
+              "token": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$", "description": "Environment variable holding the bearer token for url." },
+              "git": { "type": "string", "minLength": 1, "description": "A git repository (relative path or URL) holding path." },
+              "ref": { "type": "string", "pattern": "^[^-\\s][^\\s]*$", "description": "The git ref to read (default HEAD). A new commit must descend from the last one read." },
+              "command": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "A command whose standard output is the publication, run with a cleared environment." },
+              "env": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }, "description": "Environment variables passed to command." },
+              "digest": { "type": "string", "pattern": "^sha256:[0-9a-fA-F]{64}$", "description": "Refuse any other bytes." },
+              "maxStaleness": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How old the source's data may be before it shows as stale." },
+              "refresh": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How often a server reads the source again (default 60s)." },
+              "audience": { "type": "string", "pattern": "^(public|members|admins|group:\\S+)$", "description": "Who in this portal sees the source (default admins)." }
             }
           }
+        },
+        "terms": {
+          "type": "object",
+          "description": "What kind names mean across this portal and the portals below it (D01M8W1HS7H5R80QYAAWY2MXASE). A shared term merges into one kind in this view; a distinct term keeps homonyms apart. Undeclared words two owners use are reported as collisions.",
+          "propertyNames": {"$ref": "#/$defs/kindName"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["meaning"],
+            "properties": {
+              "meaning": {"enum": ["shared", "distinct"]},
+              "steward": {"$ref": "#/$defs/entityRef"},
+              "aliases": {
+                "type": "object",
+                "description": "Source path → that source's kind name for this concept.",
+                "additionalProperties": {"$ref": "#/$defs/kindName"}
+              },
+              "note": {"type": "string"}
+            }
+          }
+        },
+        "strictTerms": {
+          "type": "boolean",
+          "description": "Report an undeclared collision as an error instead of a warning."
         },
         "catalogAliases": {
           "type": "array",
@@ -631,6 +741,10 @@
         "records"
       ],
       "properties": {
+        "reserved": {
+          "const": true,
+          "description": "Set by the core on the connectors that feed reserved kinds."
+        },
         "name": {
           "$ref": "#/$defs/name"
         },
@@ -720,9 +834,9 @@
             "type",
             "claim",
             "rules",
-            "path",
-            "teamField"
+            "path"
           ],
+          "description": "CODEOWNERS authority (D17). A team such as @acme/payments matches the reserved Group whose externalIds hold github:acme/payments or gitlab:acme/payments.",
           "properties": {
             "type": {
               "const": "codeowners"
@@ -735,16 +849,17 @@
             },
             "path": {
               "type": "string"
-            },
-            "teamField": {
-              "type": "string",
-              "pattern": "^[A-Z][A-Za-z0-9]*\\.[a-z][A-Za-z0-9]*$"
             }
           }
         },
         "description": {
           "type": "string",
           "description": "What this means, for people and agents reading entities (shown by get and in the UI)."
+        },
+        "deprecated": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the field is going and what replaces it. Seikika marks a reserved kind's field deprecated for at least one minor release before removing it; `seikika validate` warns about every rule and computed field that still reads it (reserved.deprecated, D01M91JBYV2Z4TGTJ6YQ1XVXJ61)."
         }
       },
       "allOf": [
@@ -818,6 +933,71 @@
         }
       }
     },
+    "kindExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "namespace"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/kindName"},
+        "namespace": {
+          "$ref": "#/$defs/fieldName",
+          "description": "The extension's namespace on the kind, e.g. `ci`. Its fields read as `entity.ci.<field>`."
+        },
+        "owner": {"$ref": "#/$defs/entityRef"},
+        "description": {"type": "string"},
+        "fields": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/fieldName"},
+          "additionalProperties": {"$ref": "#/$defs/field"}
+        },
+        "relations": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["to"], "properties": {"to": {"$ref": "#/$defs/kindName"}, "many": {"type": "boolean"}, "unresolved": {"enum": ["report", "ignore"], "description": "Edges whose target is no entity are dropped; `report` (default) lists them as a derive diagnostic, `ignore` is for candidate relations (e.g. every code span that might name a tool)."}}}},
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "default": {"type": "array", "items": {"$ref": "#/$defs/sourceId"}},
+            "fields": {
+              "type": "object",
+              "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceId"}}
+            }
+          },
+          "description": "Precedence for the extension's fields; default: the sources of its map rules, in order."
+        },
+        "map": {
+          "type": "array",
+          "description": "Rules that set the extension's fields (keys without the namespace). They decorate entities the kind's identity sources create, never create entities.",
+          "items": {"$ref": "#/$defs/mapRule"}
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How the namespace reads on an entity's page: a card with a title and featured facts. It may name only the extension's own fields, without the namespace (entity-pages.md §8.2).",
+          "properties": {
+            "label": {"type": "string", "description": "The card's title; the namespace when unset."},
+            "facts": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "oneOf": [
+                  {"$ref": "#/$defs/fieldName"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["field"],
+                    "properties": {
+                      "field": {"$ref": "#/$defs/fieldName"},
+                      "label": {"type": "string"},
+                      "unit": {"type": "string"},
+                      "better": {"enum": ["lower", "higher"]}
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "kind": {
       "type": "object",
       "additionalProperties": false,
@@ -830,6 +1010,18 @@
       "properties": {
         "name": {
           "$ref": "#/$defs/kindName"
+        },
+        "owner": {
+          "$ref": "#/$defs/entityRef",
+          "description": "Who owns this kind's meaning: its identity and base fields. Other teams add fields with kindExtensions."
+        },
+        "extensible": {
+          "type": "boolean",
+          "description": "false closes the kind to kindExtensions (default open)."
+        },
+        "reserved": {
+          "const": true,
+          "description": "Set by the core on the kinds it declares in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W). A portal can't declare a reserved kind."
         },
         "title": {
           "type": "string",
@@ -916,8 +1108,75 @@
           "items": {
             "$ref": "#/$defs/mapRule"
           }
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What readers see first. `facts` are shown on each entity's card, as the grid's default columns and at the top of the entity's page; readers can still add, hide and reorder columns.",
+          "properties": {
+            "summary": {"$ref": "#/$defs/displayField", "description": "A text field shown under each entity's name. Defaults to `description`."},
+            "facts": {
+              "type": "array",
+              "maxItems": 8,
+              "description": "The fields that answer what matters most about an entity of this kind, most important first.",
+              "items": {
+                "oneOf": [
+                  {"$ref": "#/$defs/displayField"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["field"],
+                    "properties": {
+                      "field": {"$ref": "#/$defs/displayField"},
+                      "label": {"type": "string", "description": "The words readers see; defaults to the field name split into words."},
+                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."},
+                      "better": {"enum": ["lower", "higher"], "description": "Which way the value improves. Entity pages tint the peers it beats. Left out, it is inferred from scorecard checks that compare the field with a number."}
+                    }
+                  }
+                ]
+              }
+            },
+            "groupBy": {"$ref": "#/$defs/displayField", "description": "The field the grid groups by when a reader first opens it."},
+            "template": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The page template the kind's entities use: `guide` (the default)."},
+            "about": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "description": "What the kind is, in its owner's words, shown first on each entity's page.",
+              "properties": {
+                "text": {"type": "string", "minLength": 1, "description": "One or two sentences on what an entity of this kind is."},
+                "link": {"type": "string", "pattern": "^https?://", "description": "Where to read more: an absolute http(s) address."}
+              }
+            },
+            "relations": {
+              "type": "object",
+              "description": "The words readers see for each relation, by name; `^name` is the inbound side (entities of other kinds that point here). `false` leaves a relation off the page.",
+              "propertyNames": {"pattern": "^\\^?[A-Za-z][A-Za-z0-9_-]*$"},
+              "additionalProperties": {"oneOf": [{"type": "string", "minLength": 1}, {"const": false}]}
+            },
+            "questions": {
+              "type": "object",
+              "description": "The question a page section answers, by section id, in the kind's own words (`what: What does this crate do?`).",
+              "additionalProperties": {"type": "string", "minLength": 1}
+            },
+            "hide": {
+              "type": "array",
+              "uniqueItems": true,
+              "description": "Page sections to leave out, by id.",
+              "items": {"type": "string"}
+            },
+            "page": {
+              "type": "object",
+              "description": "A page spec patching the template (entity-pages.md §4): `extends`, then `sections` by id. An entry with an existing id replaces the keys it sets, a new id goes `after:` a section, and `remove: true` drops one. Blocks are one-key maps; text may hold `${…}` CEL, a block may hold `when:`. Checked against the page-spec schema in seikika-model."
+            }
+          }
         }
       }
+    },
+    "displayField": {
+      "type": "string",
+      "description": "A field of the kind, including one added by a kind extension (`ci.coverage`).",
+      "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)?$"
     },
     "scorecard": {
       "type": "object",
@@ -1305,12 +1564,40 @@
         "scorecard",
         "rule",
         "decision",
-        "reason"
+        "reason",
+        "expires"
       ],
       "properties": {
         "entity": {
           "type": "string",
           "description": "Entity id the waiver applies to."
+        },
+        "category": {
+          "enum": ["waiver", "mitigated"],
+          "description": "waiver (the default): the failure is accepted for now. mitigated: other rules on the entity, named in mitigations, meet the rule's intent."
+        },
+        "expires": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Last day the waiver holds (UTC, YYYY-MM-DD). After it the rule fails again, so the ratchet asks for a decision (D01M8Z2FXGPT86NTKBEAVKGYMW1)."
+        },
+        "until": {
+          "type": "array",
+          "description": "Files the waiver depends on. It lapses as soon as one no longer has this SHA-256.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "sha256"],
+            "properties": {
+              "file": {"type": "string", "minLength": 1, "description": "Path from the portal root."},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        },
+        "mitigations": {
+          "type": "array",
+          "description": "For a mitigated waiver: rules on the same entity, as scorecard/rule, that meet the waived rule's intent.",
+          "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"}
         },
         "scorecard": {
           "$ref": "#/$defs/name"
@@ -1465,32 +1752,20 @@
             "type": {
               "enum": [
                 "command",
-                "in-image",
+                "connector",
                 "change",
                 "github-workflow",
                 "gitlab-pipeline",
-                "http",
                 "webhook"
               ]
             },
-            "command": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "in-image: the executor protocol v1 program; with package, the arguments the released binary gets."
-            },
-            "package": {
-              "type": "string",
-              "description": "in-image: a released executor, github:owner/repo[/app]@version, which seikika install downloads and pins in seikika.lock (D90), as it does connectors."
-            },
-            "verify": {
-              "type": "boolean",
-              "description": "in-image and http: the executor answers protocol verify with a read-back of the run's effect, which Seikika asks for when the action declares no expect."
+            "connector": {
+              "$ref": "#/$defs/name",
+              "description": "connector: the portal connector that carries out the action. It must list the action in its registration's capabilities.actions, and gets preview and run as commands on its connector session."
             },
             "url": {
               "type": "string",
-              "description": "http: where Seikika POSTs each protocol message and reads the replies (NDJSON or one JSON value). webhook: where it POSTs the protocol run message, and only its status counts."
+              "description": "webhook: where Seikika POSTs the action's run command, and only the response status counts."
             },
             "workflow": {
               "type": "string"
@@ -1499,14 +1774,15 @@
               "enum": [
                 "user",
                 "service"
-              ]
+              ],
+              "description": "connector: who the action acts for, user (the requester) or service (the portal). Only the principal is sent; the connector acts with its own credentials."
             },
             "secrets": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "command, change and in-image: environment variables the executor gets beyond the base set (PATH, HOME, locale, proxies, git identity). Executors start with a cleared environment."
+              "description": "command and change: environment variables the executor gets beyond the base set (PATH, HOME, locale, proxies, git identity). Executors start with a cleared environment."
             },
             "run": {
               "oneOf": [
@@ -1696,34 +1972,6 @@
           "required": [
             "unverified"
           ]
-        },
-        {
-          "required": [
-            "executor"
-          ],
-          "properties": {
-            "executor": {
-              "required": [
-                "type",
-                "verify"
-              ],
-              "properties": {
-                "type": {
-                  "anyOf": [
-                    {
-                      "const": "in-image"
-                    },
-                    {
-                      "const": "http"
-                    }
-                  ]
-                },
-                "verify": {
-                  "const": true
-                }
-              }
-            }
-          }
         },
         {
           "required": [

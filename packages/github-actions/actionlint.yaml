@@ -1,7 +1,7 @@
 # A starting point for a repository's .github/actionlint.yaml, read by actionlint itself, with or
 # without Seikika. GitHub ships permission scopes and workflow keys before actionlint knows them,
 # and larger or self-hosted runner labels are per organisation; these were the three "unknown name"
-# findings on the out-of-box forks (docs/research-log.md, *Out-of-box R2*). Copy what applies.
+# findings on the out-of-box forks (docs/research-log/2026-11-21-out-of-box-r2.md). Copy what applies.
 self-hosted-runner: {labels: []}
 paths:
   .github/workflows/**/*.{yml,yaml}:

@@ -65,7 +65,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 
 ## Assessment
 
-Rubric `writing-quality` (sha256:252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
+Rubric `writing-quality` (sha256:e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
 
 ```sh
 seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md' --portal '.seikika/writing/seikika.yaml' --rubric 'writing-quality'
@@ -100,7 +100,7 @@ The [connector publishing standard](https://github.com/seikika/seikika/blob/main
 1. Name the version or source revision, tools, operating system or shell, working directory, and permissions when they affect the outcome.
 2. Use small, copyable, language-tagged code blocks. Separate commands from output. Name the terminals explicitly if a service needs to keep running. Label placeholders and supply safe example values.
 3. Show what success looks like and what to do if the most likely step fails. Teach in fixtures or a disposable checkout. Explain data changes and add cleanup steps when needed.
-4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/blob/main/docs/research-log.md).
+4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/tree/main/docs/research-log).
 5. Mark availability using the release, the source revision, or “planned.” Check the release assets and the current command before making availability claims. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits.
 
 ## Write for accessibility

@@ -1,29 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/monitor
 rubric: sdlc-stage-quality
-subjectHash: 75fb27b316e3
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 831c01b839f7
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors: [cursor-cloud-agent, Codex]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: unsure
+    revision: 1
+    verdict: fail
+    since: 2026-11-28
     reason: >-
-      .seikika/sdlc/stages/operator.yaml lists the m4 acceptance script, while
-      the pinned collector in experiments/otel-testbed/scripts/score.sh
-      exercises OTLP separately.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
-      verifies released Prometheus output on the reference portal.
+      scripts/m4-acceptance.sh is the only check listed for monitoring in
+      .seikika/sdlc/stages/operator.yaml and has no OTLP or /metrics
+      assertion. A separate CI job runs
+      experiments/otel-testbed/scripts/score.sh with gRPC and HTTP and
+      verifies lag before the scrape.
     suggestion: >-
-      Bind both metric transport checks to the exit, including an OTLP run
-      from the released artifact.
+      Register the testbed for this stage and include assertions for the
+      operator-facing freshness and diagnostics named in its exit.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
       The operator stage in .seikika/sdlc/stages/operator.yaml gives the serve
       command and observability design. The local released-artifact check uses
       a fixture portal and no remote connector credentials.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: unsure
+    since: 2026-11-28
     reason: >-
       docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
       proves v0.2.1 can be monitored through its published Prometheus
@@ -33,32 +43,25 @@ verdicts:
       Verify release OTLP export using the pinned collector and the same
       released CLI.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       docs/design/observability.md describes configured exporters and standard
       metrics emitted by the current runtime, so an operator can use released
       features without changing core behavior.
   - criterion: fast-feedback
-    verdict: unsure
-    reason: >-
-      experiments/otel-testbed/scripts/score.sh contains readiness and scrape
-      checks, but the released artifact replay recorded two outputs rather
-      than a baseline time for the complete stage.
-    suggestion: >-
-      Measure time to readiness and stable results separately for the released
-      Prometheus and OTLP checks.
-  - criterion: beyond-one-reference
+    revision: 1
     verdict: fail
+    since: 2026-11-28
     reason: >-
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
-      verifies the released endpoint on examples/reference-portal. The current
-      stage in .seikika/sdlc/stages/operator.yaml has no second portal check.
+      experiments/otel-testbed/README.md gives two runnable local transport
+      checks but records no elapsed time for them. The 7.9-second M4 timing in
+      docs/design/maintainer-sdlc.md is for an acceptance script with no
+      telemetry assertions.
     suggestion: >-
-      Add another independently configured portal to the operator monitoring
-      acceptance checks.
+      Record a timed successful local testbed run with the pinned collector
+      and identify when the first exporter failure is visible.
 summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
-contributors: [Codex]
+  The CI testbed checks native telemetry before the Prometheus scrape. The
+  registered M4 test checks other outcomes and would still pass if a
+  telemetry exporter broke.

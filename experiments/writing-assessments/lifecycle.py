@@ -99,14 +99,20 @@ def exercise(root, binary):
     receipt.write_bytes(old)
     rubric = root / ".seikika/writing-rubric.yaml"
     old = rubric.read_text()
+    # Criteria carry revisions (D01M92BWVFY8EDK7BBMXPY80K1G): rewording one keeps its verdict,
+    # and only a higher revision asks the question again.
     rubric.write_text(old.replace("Can the intended reader", "Can the specified reader"))
-    check("rubric definition changed", "stale")
+    check("rubric criterion reworded", "fresh", "unsure")
+    revised = old.replace("- name: audience-fit\n      revision: 1", "- name: audience-fit\n      revision: 2")
+    require(revised != old, "audience-fit revision")
+    rubric.write_text(revised)
+    check("rubric criterion revised", "stale")
     rubric.write_text(old)
-    # Current assessments use YAML. Dropping the optional legacy field makes
-    # this version-bound profile stale, even when every remaining byte matches.
+    # Under a revisioned rubric each verdict carries the revision it answered (1 when absent), so
+    # a record without the whole rubric's hash is judged by its verdicts and stays current.
     record.write_bytes(b"".join(line for line in saved.splitlines(keepends=True)
                                if not line.startswith(b"rubricHash:")))
-    check("legacy record lacks rubric version", "stale")
+    check("record without a rubric hash", "fresh", "unsure")
     record.write_bytes(saved)
     unrelated = root / "npm/site/src/content/docs/operators/compiled-skills.md"
     unrelated.write_text(unrelated.read_text() + "\nUnrelated prose change.\n")

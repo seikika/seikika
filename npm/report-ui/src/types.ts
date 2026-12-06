@@ -44,6 +44,8 @@ export interface ScorecardDef {
   rules: Record<string, RuleDef>;
   compare?: unknown;
   appliesTo?: string;
+  /** `meta` when it rates part of the portal's own model, from the core. Older reports leave it out. */
+  role?: "standard" | "meta" | null;
 }
 
 export interface Score {
@@ -53,6 +55,73 @@ export interface Score {
   measures?: Record<string, number | null>;
   evidence?: Record<string, string | string[]>;
 }
+
+/** The next step on one scorecard, decided in the core (crates/seikika-api/src/view/next.rs). */
+export interface ViewNext {
+  state: "unrun" | "top" | "blocked" | "none";
+  level?: Level;
+  rules?: string[];
+}
+
+/** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
+export interface EntityViewFacts {
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" | "steward"; team?: string | null };
+  location?: { url: string; repository?: string; path?: string | null; from: string };
+  next?: Record<string, ViewNext>;
+  /** The page's display expressions evaluated for this entity, keyed `section/index`. */
+  blocks?: Record<string, BlockValue>;
+  /** Federated views (v2): what the word means here, and the term's steward. */
+  term?: ViewTerm;
+  /** Federated views (v2): each visible portal that reports the entity, the primary first. */
+  sources?: ViewSource[];
+  /** Federated views (v2): one card per extension namespace, in the viewing portal's order. */
+  namespaces?: ViewNamespace[];
+  /** Federated views (v2): federation findings about visible sources only. */
+  findings?: ViewFinding[];
+  /** Federated views (v2): an aliased source's own fields, under its own kind. */
+  foreign?: { portal: string; kind: string; fields: Record<string, unknown> }[];
+  /** Federated views (v2): per field, what each source reported where more than one did. */
+  reported?: Record<string, { values: Record<string, unknown>; conflict: boolean }>;
+  /** Federated views (v2): per scorecard, each source's level and whether they agree. */
+  results?: Record<string, { agreement: boolean; sources: { portal: string; level: string }[] }>;
+}
+
+export interface ViewTerm {
+  name: string;
+  meaning: "shared" | "inherited" | "distinct" | "unique" | "collision";
+  qualifier?: string | null;
+  steward?: string | null;
+  uses?: { portal: string; kind: string }[];
+}
+
+export interface ViewSource {
+  portal: string;
+  title?: string | null;
+  team?: string | null;
+  owner?: string | null;
+  kind: string;
+  primary?: boolean;
+  packages?: { name: string; version?: string | null }[];
+}
+
+export interface ViewNamespace {
+  namespace: string;
+  label: string;
+  owner?: string | null;
+  package?: string | null;
+  versions?: Record<string, string>;
+  facts: { field: string; label: string; unit?: string | null; value: unknown; from: string }[];
+}
+
+export interface ViewFinding {
+  code: string;
+  severity: "info" | "warning" | "error";
+  message: string;
+  sources?: string[];
+}
+
+/** One evaluated block: its parameters with every expression filled in, hidden by `when`, or the error. */
+export type BlockValue = { params: Record<string, unknown> } | { hidden: true } | { error: string };
 
 export interface Comparison {
   subject: string;
@@ -124,6 +193,41 @@ export interface Track {
 export interface Kind {
   title?: string | null;
   description?: string | null;
+  /** Each field's type and meaning. Reports from before fields were published leave it out. */
+  fields?: Record<string, KindField>;
+  /** What readers see first, from the manifest. */
+  display?: KindDisplayHints | null;
+  /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
+  model?: string | null;
+  /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
+  page?: import("./entity-page/types").PageSpec | null;
+  /** The fields its scorecards read, featured when its display names no facts (tier 0). */
+  inferredFacts?: string[];
+}
+
+/** One field of a kind as the manifest declares it. */
+export interface KindField {
+  type: string;
+  items?: string | null;
+  values?: string[] | null;
+  description?: string | null;
+}
+
+/** A kind's display hints: the summary field, the featured facts in order, and the grid's grouping. */
+export interface KindDisplayHints {
+  summary?: string | null;
+  facts?: (string | { field: string; label?: string | null; unit?: string | null; better?: "lower" | "higher" | null })[];
+  groupBy?: string | null;
+  /** The page template (`guide` when unset). */
+  template?: string | null;
+  /** What the kind is, in its owner's words, with a link to read more. */
+  about?: { text?: string | null; link?: string | null } | null;
+  /** Words for each relation (`^name` inbound); `false` leaves it off the page. */
+  relations?: Record<string, string | false>;
+  /** The question each section answers, by section id. */
+  questions?: Record<string, string>;
+  /** Sections left off the page, by id. */
+  hide?: string[];
 }
 
 export interface KindGroup {
@@ -186,6 +290,18 @@ export interface ReportData {
   campaigns?: Record<string, Campaign>;
   scorecards: Record<string, ScorecardDef>;
   scores: Record<string, Record<string, Score>>;
+  /** Owner, location and next steps per entity, from the core. Older reports leave it out. */
+  views?: Record<string, EntityViewFacts>;
+  /** A portal with components: the federation keys its composed view gives each entity, written
+   * once per entity in `pages` and found by the reporting portal's source path (`""` for itself,
+   * `web/ui` for a nested component) and that portal's own entity id, with the results of the
+   * scorecards that portal runs. `seikika report --tree` writes it; older reports leave it out. */
+  federated?: {
+    pages?: EntityViewFacts[];
+    views?: Record<string, Record<string, { page: number; results?: EntityViewFacts["results"] }>>;
+  };
+  /** The page specs that ship with Seikika, by name (entity-pages.md §4). Older reports leave it out. */
+  pageTemplates?: Record<string, import("./entity-page/types").PageSpec>;
   unassessed?: Record<string, string[]>;
   comparisons?: Record<string, Comparison>;
   repoRollup?: string[] | null;

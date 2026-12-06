@@ -139,3 +139,66 @@ fn config_and_install_take_the_one_pin() {
     );
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// `seikika report` says which declared tools are missing or off their pins before connectors run
+/// them, so off-pin findings are not mistaken for regressions; fixture runs start no tool.
+#[test]
+fn report_warns_about_tools_off_their_pins() {
+    let root = repo("report-pins");
+    let bin = root.join("bin");
+    write(&root, "bin/ruff", "#!/bin/sh\necho ruff 0.16.9\n");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(bin.join("ruff"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let portal = root.join(".seikika");
+    let run = |extra: &[&str]| {
+        let mut args = vec!["report", portal.to_str().unwrap(), "--skip", "lint"];
+        args.extend_from_slice(extra);
+        let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(&args)
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&o.stderr).into_owned()
+    };
+    let live = run(&[]);
+    assert!(
+        live.contains("WARN  WRONG   tool ruff: wants 0.14.0, found \"ruff 0.16.9\""),
+        "{live}"
+    );
+    assert!(
+        live.contains("WARN  MISSING tool actionlint 1.7.12"),
+        "{live}"
+    );
+    let fixtures = run(&["--fixtures"]);
+    assert!(!fixtures.contains("WARN  WRONG"), "{fixtures}");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// `tools config` without `--for` names the installer the repository already uses, and the
+/// command for it, instead of clap's bare usage line (#318).
+#[test]
+fn config_without_for_names_this_repositorys_installer() {
+    let root = repo("config-installer");
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    let portal = root.join(".seikika");
+    let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
+    assert!(!ok);
+    assert!(
+        out.contains("--for names the installer whose input to print: mise, aqua or pypi"),
+        "{out}"
+    );
+    write(&root, "aqua.yaml", "packages: []\n");
+    let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
+    assert!(!ok);
+    assert!(
+        out.contains("this repository uses aqua (")
+            && out.contains("aqua.yaml): seikika tools config --for aqua "),
+        "{out}"
+    );
+    let (ok, out) = seikika(&["tools", "config", "--for", "aqua", portal.to_str().unwrap()]);
+    assert!(ok, "{out}");
+    std::fs::remove_dir_all(root).unwrap();
+}

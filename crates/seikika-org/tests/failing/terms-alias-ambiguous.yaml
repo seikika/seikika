@@ -1,0 +1,9 @@
+why: >-
+  One kind aliased to two words.
+patch:
+  /portals/root/terms/Asset: {meaning: shared, aliases: {startup: Workload}}
+  /portals/root/terms/Service:
+    meaning: shared
+    steward: group:cto
+    aliases: {startup: Workload}
+expect: [view root error term.alias-ambiguous Service]

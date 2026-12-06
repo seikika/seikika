@@ -11,13 +11,13 @@ const reportData = process.env.SEIKIKA_REPORT_DATA ||
 export default defineConfig({
   site: 'https://seikika.com',
   integrations: [
-    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
+    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
     starlight({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',
       favicon: '/favicon.svg',
-      logo: { src: './public/favicon.svg' },
-      customCss: ['./src/styles/reader-tasks.css'],
+      logo: { light: './public/brand/lockup.svg', dark: './public/brand/lockup-on-ink.svg', alt: 'Seikika', replacesTitle: true },
+      customCss: ['./src/styles/brand.css', './src/styles/reader-tasks.css'],
       components: {
         PageFrame: './src/components/ProjectPageFrame.astro',
         MarkdownContent: './src/components/GuideContent.astro',
@@ -48,7 +48,17 @@ export default defineConfig({
           ],
         },
         { label: 'Examples', items: ['examples'] },
-        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
+        {
+          label: 'Federation',
+          items: [
+            { label: 'Find your organization', link: '/federation/' },
+            { label: 'Playground', link: '/federation/playground/' },
+            { label: 'Evolution simulator', link: '/federation/evolution/' },
+            'concepts/federation',
+            'concepts/federation-evolution',
+          ],
+        },
+        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/change-without-a-coordinator', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
         {
           label: 'Reference',
           items: [
@@ -57,10 +67,27 @@ export default defineConfig({
             'authors/npm', 'operators/manifest', 'reference/contracts',
           ],
         },
-        { label: 'Connectors', items: [{ autogenerate: { directory: 'connectors', collapsed: true } }] },
+        {
+          label: 'Connectors',
+          items: [
+            { label: 'Workbench', link: '/connector-sandbox/' },
+            { label: 'Protocol tour', link: '/connector-sandbox/tour/' },
+            { label: 'Fault lab', link: '/connector-sandbox/fault-lab/' },
+            { autogenerate: { directory: 'connectors', collapsed: true } },
+          ],
+        },
         { label: 'Packages', items: [{ autogenerate: { directory: 'packages', collapsed: true } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
-        { label: 'Compare', items: [{ autogenerate: { directory: 'compare' } }] },
+        {
+          label: 'Compare',
+          // Listed by hand so the protocols group gets a label and follows the pages; add new compare pages here.
+          items: [
+            'compare', 'compare/backstage', 'compare/port', 'compare/cortex', 'compare/opslevel',
+            'compare/betterer', 'compare/openssf-scorecard', 'compare/dx-fabric',
+            'compare/linters-and-formatters', 'compare/acknowledgments',
+            { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },
+          ],
+        },
         { label: 'Demo', items: [{ autogenerate: { directory: 'demo' } }] },
       ],
     }),

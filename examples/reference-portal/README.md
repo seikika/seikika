@@ -21,8 +21,8 @@ need the Seikika binary are specified precisely enough to implement against.
 | Scorecards with levels, `skipped`, facets | `scorecards` | D15 |
 | Authorization tuples derived from the catalog; public by default | `authz.tuples`, [`authz/model.fga`](./authz/model.fga) | D7, D15, D26, D38 |
 | Self-service action with options, approval, preview, confirm and verification | `actions[install-approved-app]` | D40, D49 |
-| Connector control (scoped refresh for verification) | `connectors[].refresh`, [`protocol/install-approved-app.connector.ndjson`](./protocol/install-approved-app.connector.ndjson) | D48 |
-| In-image executor | [`executors/github-apps/`](./executors/github-apps/README.md), [`protocol/install-approved-app.executor.ndjson`](./protocol/install-approved-app.executor.ndjson) | D40, D49 |
+| Connector control (scoped refresh for verification) | `connectors[].refresh`, [`protocol/install-approved-app.ndjson`](./protocol/install-approved-app.ndjson) | D48 |
+| One connector reads and acts: actions as connector commands | `executor: {type: connector}`, [`actions/`](./actions/README.md), [`protocol/install-approved-app.ndjson`](./protocol/install-approved-app.ndjson) | D49, D01M93WWPNRQ4ZACJ7HX61CPY54 |
 | Custom action UI through the UI extension contract | [`ui/install-approved-app/`](./ui/install-approved-app/README.md) | D40 |
 | One image, deployed to Cloud Run by the operator SDLC | [`Dockerfile`](./Dockerfile), [`.github/workflows/portal.yml`](./.github/workflows/portal.yml) | D33, D34 |
 
@@ -102,7 +102,7 @@ cargo run -q -p seikika-cli -- validate .   # the same checks in Rust, plus CEL,
 fga model test --tests authz/model.fga.yaml # OpenFGA over the derived tuples
 ```
 
-Results on 2026-11-20 (recorded in [docs/research-log.md](../../docs/research-log.md)):
+Results on 2026-11-20 (recorded in the research log: [schemas](../../docs/research-log/2026-11-20-reference-portal-manifest-and-messages-against-the-schemas.md), [oracle](../../docs/research-log/2026-11-20-reference-portal-pipeline-oracle.md), [OpenFGA](../../docs/research-log/2026-11-20-reference-portal-openfga-model-over-derived-tuples.md)):
 - validate: 0 errors
 - reference: 20/20 assertions pass, outputs unchanged
 - OpenFGA: 3/3 tests, 16/16 checks, 3/3 ListObjects
@@ -118,8 +118,8 @@ fixtures/*.ndjson, native.json     connector records (valid connector messages) 
 tests/*.test.yaml                  hand-written expectations (CEL over entity/score/options/orphans)
 expected/, authz/tuples.expected.json   generated oracle outputs
 authz/model.fga, model.fga.yaml    OpenFGA model and tests over the derived tuples
-protocol/*.ndjson                  golden executor and connector conversations
-executors/github-apps/             in-image executor specification
+protocol/*.ndjson                  golden connector conversation: preview, run and the verifying refresh
+actions/                           the github connector's actions (specification)
 ui/install-approved-app/           UI bundle specification
 Dockerfile, .github/workflows/     one image; operator SDLC to Cloud Run
 tools/                             reference.py (oracle), validate.py (schemas + cross-references)

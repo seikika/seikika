@@ -19,6 +19,9 @@ image = "./Dockerfile"
 instance_type = "standard-2"
 max_instances = 1
 
+[containers.observability]
+enabled = true
+
 [[durable_objects.bindings]]
 name = "SEIKIKA"
 class_name = "SeikikaContainer"

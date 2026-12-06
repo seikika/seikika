@@ -1,6 +1,7 @@
 //! Executable connectors and tools (D90), end to end through the binary: `seikika install`
 //! downloads a released connector from a local release server, pins it in seikika.lock, refuses a
-//! tampered archive, and `seikika doctor` reports connectors, executor packages and tools.
+//! tampered archive, and `seikika doctor` reports connectors and tools. A connector that carries
+//! out an action is the same package: nothing else is installed for it.
 
 use std::io::{Read, Write};
 use std::path::Path;
@@ -115,7 +116,7 @@ actions:
     description: Poke a thing.
     unverified: true
     inputs: {type: object}
-    executor: {type: in-image, package: "github:acme/conns/fake@1.0.0"}
+    executor: {type: connector, connector: fake}
 tools:
   sh-tool: {version: "9.9.9", mise: "aqua:acme/sh-tool"}
 "#,
@@ -143,10 +144,7 @@ tools:
         .unwrap()
         .to_owned();
     assert_eq!(pinned.len(), 64);
-    assert_eq!(
-        lock["executors"]["github:acme/conns/fake@1.0.0"][target].as_str(),
-        Some(pinned.as_str())
-    );
+    assert!(lock.get("executors").is_none(), "{lock}");
     let bin = cache.join(format!("connectors/acme/conns/1.0.0/{target}/fake"));
     assert!(bin.is_file(), "{}", bin.display());
 
@@ -154,11 +152,6 @@ tools:
     let o = seikika(&["doctor", p], &env);
     assert_eq!(o.status.code(), Some(1), "{}", text(&o));
     assert!(text(&o).contains("ok      connector fake"), "{}", text(&o));
-    assert!(
-        text(&o).contains("ok      executor github:acme/conns/fake@1.0.0 (action poke)"),
-        "{}",
-        text(&o)
-    );
     assert!(
         text(&o).contains("MISSING tool sh-tool 9.9.9"),
         "{}",
@@ -400,4 +393,32 @@ fn install_git_package_tag_branch_and_commit() {
     assert!(o.status.success(), "{}", text(&o));
 
     let _ = std::fs::remove_dir_all(&base);
+}
+
+/// A missing built-in connector gets a way to obtain it and the `--skip` list that works until
+/// then (#316). Outside a Seikika checkout there is no crate to build, so the hint is a release.
+#[test]
+fn doctor_names_the_skip_list_and_how_to_get_a_missing_connector() {
+    let root = std::env::temp_dir().join(format!("seikika-doctor-missing-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(
+        root.join("seikika.yaml"),
+        "apiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: nowhere, package: \"builtin:nowhere\", runtime: in-image, records: [thing]}\n  - {name: elsewhere, package: \"builtin:elsewhere\", runtime: in-image, records: [thing]}\nkinds:\n  - name: Thing\n    identityFrom: [connector:nowhere]\n    fields: {name: {type: string}}\n    sources: {default: [connector:nowhere]}\n    map: [{from: nowhere/thing, id: \"'thing:' + record.name\", set: \"{'name': record.name}\"}]\n",
+    )
+    .unwrap();
+    let o = seikika(&["doctor", root.to_str().unwrap()], &[]);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}");
+    assert!(
+        out.contains("MISSING connector nowhere (builtin:nowhere): seikika-connector-nowhere not found; install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "until then, run commands that start connectors with --skip nowhere,elsewhere"
+        ),
+        "{out}"
+    );
+    std::fs::remove_dir_all(root).unwrap();
 }

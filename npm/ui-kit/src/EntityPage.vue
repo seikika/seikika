@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PageHeader from "./PageHeader.vue";
-import type { EntityOverview } from "./entity";
+import { principalLabel, type EntityOverview } from "./entity";
 
 /** Displays an entity's identity, ownership, and links with slots for portal-specific details. */
 interface Props {
@@ -34,8 +34,8 @@ defineProps<Props>();
       <p v-if="entity.owner || entity.ownershipStatus">
         <strong>Owner</strong>{{ " " }}
         <template v-if="entity.owner">
-          <a v-if="ownerHref" :href="ownerHref">{{ entity.owner }}</a>
-          <template v-else>{{ entity.owner }}</template>
+          <a v-if="ownerHref" :href="ownerHref" :title="entity.owner">{{ principalLabel(entity.owner) }}</a>
+          <span v-else :title="entity.owner">{{ principalLabel(entity.owner) }}</span>
         </template>
         <template v-else>Unassigned</template>
         <span v-if="entity.ownershipStatus" class="seikika-meta"> ({{ entity.ownershipStatus }})</span>

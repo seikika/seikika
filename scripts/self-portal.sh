@@ -5,7 +5,7 @@
 #                                                 in-process and re-read on refresh (default :8090)
 #   scripts/self-portal.sh report [ARGS]          = seikika report .seikika ARGS: run the connectors
 #                                                 once, recompute, print every scorecard with evidence
-#                                                 (--skip runner: no cargo test/clippy, about 1 s)
+#                                                 (--skip runner: no per-crate cargo test or clippy. Line coverage still runs its own job.)
 #   scripts/self-portal.sh snapshot DIR [--static] write the connectors' records to DIR/*.ndjson
 #
 # Agents: start `serve`, then use `seikika mcp --url http://127.0.0.1:8090 --as maintainer`
@@ -17,7 +17,9 @@ PORTAL=.seikika
 
 build() {
   pnpm build
-  cargo build -q -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner
+  cargo build -q -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner -p seikika-meta-signals \
+    -p seikika-connector-tokei -p seikika-connector-assessments -p seikika-connector-federation \
+    -p seikika-maintainer-facts
 }
 
 # The connector's config from the manifest, as JSON.

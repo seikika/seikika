@@ -6,8 +6,10 @@ mod authoring;
 mod causes;
 mod client;
 mod connector_snapshot;
+mod coverage;
 #[cfg(unix)]
 mod detach;
+mod display;
 mod find;
 mod init;
 mod install;
@@ -20,12 +22,15 @@ mod rebellion;
 mod report;
 mod run;
 mod server;
+mod standards_graph;
 mod tools;
+mod voice;
+mod waivers;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 
 /// mimalloc, not the system allocator: the recompute allocates from every thread, and glibc's
-/// malloc was 38% of its profile (docs/research-log.md, *Scale profile*).
+/// malloc was 38% of its profile (docs/research-log/2026-11-20-scale-profile.md).
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 use std::path::PathBuf;
@@ -131,6 +136,9 @@ enum Command {
     },
     /// Compile an agent skill or check one draft entity against its recipe.
     Skills(authoring::Options),
+    /// How a kind's entities are shown: `display show KIND` prints its display keys, and
+    /// `--resolved` the page its entities get, marking the file that set each key.
+    Display(display::Options),
     /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
     Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
@@ -378,6 +386,40 @@ enum AssessWhat {
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
+    /// What a rubric edit does to the assessments made with it: each criterion's change against a
+    /// base portal (added, removed, renamed, revised, reworded) and how many assessments become
+    /// due. Reworded criteria keep their verdicts; review that they still ask the same thing.
+    Impact(assess::Impact),
+    /// The open findings of the portal's assessments (each fail or unsure verdict, with a stable
+    /// id), who owns each and whether it awaits a fresh pass; with --changed-since, how each
+    /// finding closed since the base, failing when one closed without a fresh pass.
+    Findings(assess::Findings),
+    /// Whether an assessor can be trusted on a rubric: with --brief, the rubric's calibration
+    /// cases without their expected verdicts; otherwise each assessor's runs scored for agreement
+    /// (Gwet's AC1), fail recall and stability against the rubric's bars.
+    Calibrate(assess::Calibrate),
+    /// Re-pin an existing assessment to the entity's current version after you re-read the
+    /// sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds
+    /// you to `contributors`. Edit the verdicts instead when one no longer holds.
+    Refresh {
+        /// Entity id, e.g. crate:seikika-api.
+        entity: String,
+        /// Who re-checked the verdicts (added to `contributors`), e.g. claude-code.
+        #[arg(long)]
+        by: String,
+        /// Rubric name (default: the only rubric for the entity's kind).
+        #[arg(long)]
+        rubric: Option<String>,
+        /// A portal directory (containing seikika.yaml) or a manifest file.
+        #[arg(long, default_value = ".")]
+        portal: PathBuf,
+        /// Use the portal's fixtures instead of running its connectors.
+        #[arg(long)]
+        fixtures: bool,
+        /// Connectors not to run (comma-separated), e.g. a slow runner.
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
+    },
     /// Validate assessment files and push them to a running server as `assessment` records of a
     /// remote connector (for portals whose assessments live in Postgres, not in a repository).
     Submit {
@@ -390,8 +432,9 @@ enum AssessWhat {
         /// The running server.
         #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
         url: String,
-        /// The remote connector the records belong to (dev servers, without a token).
-        #[arg(long, default_value = "assessments")]
+        /// The connector the records belong to (dev servers, without a token): by default the
+        /// core's, which feeds the reserved `Assessment` kind.
+        #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
         #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]
@@ -511,6 +554,8 @@ enum ConnectorCommand {
 
 #[derive(Subcommand)]
 enum ToolsCommand {
+    /// Discover applicable tools, review scorecard coverage, or compare team check runs.
+    Coverage(find::coverage::Options),
     /// Install every tool the portal pins that isn't already on the PATH at its version, by
     /// running an installer: mise, uv, pipx or pip (auto: the first available that the tool
     /// declares an id for). Then run `seikika doctor`.
@@ -531,9 +576,10 @@ enum ToolsCommand {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// mise, aqua or pypi.
+        /// mise, aqua or pypi. Without it, the command names the installer this repository's
+        /// files show (mise.toml, .tool-versions, aqua.yaml) and stops.
         #[arg(long = "for")]
-        installer: String,
+        installer: Option<String>,
     },
     /// List the tools a repository already uses (config files, CI and hook commands, package
     /// manifests), whether each is in the portal's box, and the slot that would carry it. Evidence
@@ -561,6 +607,13 @@ enum TokenCommand {
         /// A note to recognise the token by.
         #[arg(long)]
         label: Option<String>,
+        /// Narrow the token to one scope: `report:read` lets it read the report and nothing
+        /// else (a parent portal's reader token).
+        #[arg(long)]
+        scope: Option<String>,
+        /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
+        #[arg(long)]
+        expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
         #[arg(long, env = "DATABASE_URL")]
         database_url: String,
@@ -662,8 +715,12 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
 /// `seikika tools …`: find, pin and install the box's tools.
 fn tools_command(command: ToolsCommand) -> ExitCode {
     match command {
+        ToolsCommand::Coverage(opts) => find::coverage::run(opts),
         ToolsCommand::Install { path, via, dry_run } => tools::install(&path, &via, dry_run),
-        ToolsCommand::Config { path, installer } => tools::config(&path, &installer),
+        ToolsCommand::Config { path, installer } => match installer {
+            Some(installer) => tools::config(&path, &installer),
+            None => tools::config_needs_installer(&path),
+        },
         ToolsCommand::Find {
             path,
             portal,
@@ -694,13 +751,25 @@ fn serve_command(o: ServeArgs) -> ExitCode {
     if o.stop {
         return detach::stop(&o.path);
     } else if o.detach {
-        return detach::start(&o.path, &listen, o.database_url, o.fixtures);
+        return detach::start(
+            &o.path,
+            &listen,
+            o.database_url,
+            o.store_command,
+            o.fixtures,
+        );
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
         return fail("--detach and --stop need a Unix host; use a service manager");
     }
-    server::serve(&o.path, &listen, o.database_url, o.fixtures)
+    server::serve(
+        &o.path,
+        &listen,
+        o.database_url,
+        o.store_command,
+        o.fixtures,
+    )
 }
 
 #[derive(clap::Args)]
@@ -716,6 +785,10 @@ struct ServeArgs {
     /// Postgres URL; without it the store is in memory and lost on exit.
     #[arg(long, env = "DATABASE_URL")]
     database_url: Option<String>,
+    /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
+    /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
+    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
     fixtures: bool,
@@ -769,42 +842,52 @@ fn main() -> ExitCode {
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
         Command::Skills(o) => authoring::run(o),
+        Command::Display(o) => display::run(&o),
         Command::Rebellion(o) => rebellion::run(o),
         Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
         Command::Mcp { remote } => client::bridge(&remote.target()),
-        Command::Connector {
-            command:
-                ConnectorCommand::Test {
-                    name,
-                    portal,
-                    config,
-                    program,
-                },
-        } => connector_test(&name, &portal, config.as_deref(), &program),
-        Command::Connector {
-            command: ConnectorCommand::Records { name, portal },
-        } => report::connector_records(&portal, &name),
-        Command::Connector {
-            command:
-                ConnectorCommand::Drive {
-                    kinds,
-                    config,
-                    format,
-                    out,
-                    program,
-                },
-        } => connector_drive(&kinds, config.as_deref(), &format, out.as_deref(), &program),
-        Command::Token {
-            command:
-                TokenCommand::Create {
-                    user,
-                    label,
-                    database_url,
-                },
-        } => server::create_token(&user, label.as_deref(), &database_url),
+        Command::Connector { command } => connector_command(command),
+        Command::Token { command } => token_command(command),
         _ => unreachable!("read commands are handled by read_call"),
+    }
+}
+
+fn connector_command(command: ConnectorCommand) -> ExitCode {
+    match command {
+        ConnectorCommand::Test {
+            name,
+            portal,
+            config,
+            program,
+        } => connector_test(&name, &portal, config.as_deref(), &program),
+        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Drive {
+            kinds,
+            config,
+            format,
+            out,
+            program,
+        } => connector_drive(&kinds, config.as_deref(), &format, out.as_deref(), &program),
+    }
+}
+
+fn token_command(command: TokenCommand) -> ExitCode {
+    match command {
+        TokenCommand::Create {
+            user,
+            label,
+            scope,
+            expires_in,
+            database_url,
+        } => server::create_token(
+            &user,
+            label.as_deref(),
+            scope.as_deref(),
+            expires_in.as_deref(),
+            &database_url,
+        ),
     }
 }
 
@@ -840,8 +923,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
                                    "authz_tests": authz_tests});
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
     } else {
+        let source = seikika_model::load::load(path).ok();
         for d in &derived.diagnostics {
-            println!("WARN  {}: {} [{}]", d.location, d.message, d.code);
+            let defined = source
+                .as_ref()
+                .and_then(|src| computed_field_file(src, &local.manifest, &derived, d))
+                .unwrap_or_default();
+            println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
         }
         for r in &results {
             let err = r
@@ -849,8 +937,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
                 .as_ref()
                 .map(|e| format!("  ({e})"))
                 .unwrap_or_default();
+            let file = if r.passed {
+                String::new()
+            } else {
+                format!("  [{}]", r.file)
+            };
             println!(
-                "{}  {}: {}{err}",
+                "{}  {}: {}{err}{file}",
                 if r.passed { "PASS" } else { "FAIL" },
                 r.suite,
                 r.name
@@ -858,7 +951,7 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         }
         println!("{} passed, {failed} failed", results.len() - failed);
     }
-    let authz_failed = authz_failures(&local.root, &authz_tests);
+    let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
         ExitCode::SUCCESS
     } else {
@@ -866,8 +959,31 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
     }
 }
 
+/// For a computed field that failed on an entity (`<id>.<field>`), where that field is declared:
+/// ` (Kind.field in <file>)`, so the reader knows which portal file to edit.
+fn computed_field_file(
+    src: &seikika_model::load::Source,
+    manifest: &seikika_model::Manifest,
+    derived: &seikika_derive::Derived,
+    d: &seikika_derive::Diagnostic,
+) -> Option<String> {
+    if d.code != "computed.error" {
+        return None;
+    }
+    let (id, field) = d.location.rsplit_once('.')?;
+    let kind = &derived.entities.get(id)?.kind;
+    let index = manifest.kinds.iter().position(|k| &k.name == kind)?;
+    let (file, _) = src.locate(&format!("/kinds/{index}/fields/{field}"));
+    Some(format!(" ({kind}.{field} in {file})"))
+}
+
 /// Run the `.fga.yaml` files through the Authorizer, printing each; how many failed.
-fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
+fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> usize {
+    // Preserve machine-readable stdout when a fixture portal also has OpenFGA tests.
+    let emit = |line: String| match format {
+        Format::Json => eprintln!("{line}"),
+        _ => println!("{line}"),
+    };
     let mut authz_failed = 0;
     if !tests.is_empty() {
         let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
@@ -875,12 +991,12 @@ fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
             match rt.block_on(seikika_authz::fgatest::run_file(&root.join(t))) {
                 Ok(r) => {
                     for f in &r.failures {
-                        println!(
+                        emit(format!(
                             "FAIL  {t}: {}: {} (expected {}, got {})",
                             f.test, f.assertion, f.expected, f.got
-                        );
+                        ));
                     }
-                    println!(
+                    emit(format!(
                         "{}  {t}: tests {}/{}, checks {}/{}, list_objects {}/{}",
                         if r.ok() { "PASS" } else { "FAIL" },
                         r.tests_passed,
@@ -889,11 +1005,11 @@ fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
                         r.checks,
                         r.list_objects_passed,
                         r.list_objects
-                    );
+                    ));
                     authz_failed += usize::from(!r.ok());
                 }
                 Err(e) => {
-                    println!("FAIL  {t}: {e}");
+                    emit(format!("FAIL  {t}: {e}"));
                     authz_failed += 1;
                 }
             }
@@ -983,6 +1099,9 @@ fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
         Format::Text => {
             for d in &report.errors {
                 println!("ERROR {d}");
+            }
+            for d in &report.warnings {
+                println!("WARNING {d}");
             }
             let included = if report.included.is_empty() {
                 String::new()
@@ -1213,6 +1332,24 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             &output,
         ),
         AssessWhat::Check(options) => assess::check(options),
+        AssessWhat::Impact(options) => assess::impact(&options),
+        AssessWhat::Findings(options) => assess::findings(&options),
+        AssessWhat::Calibrate(options) => assess::calibrate(&options),
+        AssessWhat::Refresh {
+            entity,
+            by,
+            rubric,
+            portal,
+            fixtures,
+            skip,
+        } => assess::refresh(&assess::Refresh {
+            portal,
+            entity,
+            rubric,
+            by,
+            fixtures,
+            skip,
+        }),
         AssessWhat::Submit {
             files,
             portal,

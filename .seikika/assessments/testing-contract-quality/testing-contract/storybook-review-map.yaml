@@ -1,38 +1,50 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: cc9fa1649df1
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+subjectHash: 519f61a7525d
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release 0.5 assessor
+  - Codex release contract reviewer
+  - claude-code
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs checks missing story links, a
-      missing state, duplicate IDs and a missing journey purpose, but does not
-      exercise an incomplete scenario's label, context or state. Those fields
-      are explicitly rejected by npm/report-ui/scripts/review-map.mjs and are
-      part of the declared contract.
-    suggestion: >-
-      Add negative tests for each required scenario field, including a missing
-      context note.
+      npm/report-ui/scripts/review-map.test.mjs covers missing destinations
+      and states, duplicate IDs, a missing journey purpose and now a scenario
+      with an empty ID or an empty or whitespace-only name, note or state.
+      npm/report-ui/scripts/probe.mjs compares every rendered review-map link
+      and its accessible name with the scenarios in
+      npm/report-ui/stories/review-map.json, not only the first.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs expects no problems for the
-      complete fixture and matches specific diagnostics for broken links,
-      state coverage, duplicate IDs and missing purpose.
-      npm/report-ui/scripts/probe.mjs also checks the built index and follows
-      a keyboard-accessible review link to a story.
+      Disabling the scenario guard in npm/report-ui/scripts/review-map.mjs
+      failed the test at the empty ID, and dropping its trim on name failed it
+      at a whitespace-only name. Pointing every link in
+      npm/report-ui/stories/review-board.stories.ts at the first story failed
+      the probe's "Every scenario links to its declared story" assertion at
+      all four views.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml installs locked dependencies and Chromium,
-      builds Storybook, runs review-map.test.mjs with node --test and runs the
-      Storybook probe; probe.mjs exits nonzero for failed views or invalid
-      review-map links. The current CI changes affect release preflight and
-      concurrency, not these Storybook steps.
+      .github/workflows/ci.yml builds Storybook, runs
+      npm/report-ui/scripts/review-map.test.mjs and then invokes pnpm
+      storybook:probe. I reran the validator tests locally.
+      npm/report-ui/scripts/probe.mjs exercises the built journey navigation
+      and compares its destinations with the mapped stories.
+    revision: 1
 summary: >-
-  The existing checks verify built links and key failure cases, but do not
-  directly test rejection of incomplete scenario fields.
+  The review-map checker is now tested on each incomplete scenario field
+  and the browser probe checks every scenario link, with mutations showing
+  both oracles fail on the regressions they target. Reassessed after
+  porting #248; the verdicts that changed need an independent review.

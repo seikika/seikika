@@ -10,7 +10,6 @@
 //! records) are described like any other — so the meta scorecard scores itself — but their *live*
 //! outcomes are left out, so describing never depends on its own previous output.
 
-use seikika_model::Manifest;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -32,30 +31,6 @@ fn test_mentions(
         cards.insert(assertion.card);
     }
     (rules, cards)
-}
-
-/// Kinds that describe portals themselves (fed by `describe portal` records).
-fn meta_kinds(m: &Manifest) -> BTreeSet<String> {
-    // `connector` is also a common record name (e.g. connector crates), so it counts only from a
-    // connector that also sends `scorecard` records: the one running `describe portal`.
-    const META: [&str; 6] = ["scorecard", "rule", "kind", "field", "connector", "rubric"];
-    let describers: BTreeSet<&str> = m
-        .kinds
-        .iter()
-        .flat_map(|k| &k.map)
-        .filter(|r| r.from_parts().1 == "scorecard")
-        .map(|r| r.from_parts().0)
-        .collect();
-    m.kinds
-        .iter()
-        .filter(|k| {
-            k.map.iter().any(|r| {
-                let (conn, rec) = r.from_parts();
-                (describers.contains(conn) && META.contains(&rec)) || rec == "assessment"
-            })
-        })
-        .map(|k| k.name.clone())
-        .collect()
 }
 
 /// `[pass, fail, unknown]` (or `[entities, fail, unknown]` for live results) per (scorecard, rule).
@@ -128,17 +103,9 @@ fn words(s: Option<&str>) -> usize {
     s.map_or(0, |s| s.split_whitespace().count())
 }
 
-fn read_live(f: &Path, meta_cards: &BTreeSet<String>) -> Result<RuleCounts, String> {
+fn read_results(f: &Path) -> Result<Value, String> {
     let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
-    let v: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
-    Ok(live_outcomes(&v, meta_cards))
-}
-
-fn review_rubric_hash(m: &Manifest, name: &str) -> Option<String> {
-    m.rubrics
-        .iter()
-        .find(|rubric| rubric.name == name)
-        .map(seikika_api::assess::rubric_hash)
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))
 }
 
 fn rules_per_level(sc: &seikika_model::manifest::Scorecard) -> Map<String, Value> {
@@ -149,6 +116,41 @@ fn rules_per_level(sc: &seikika_model::manifest::Scorecard) -> Map<String, Value
             (level.clone(), json!(count))
         })
         .collect()
+}
+
+/// The `scorecard` record: its manifest facts, test and fixture coverage, and the content hash
+/// its assessments are keyed to.
+fn scorecard_record(
+    portal: &str,
+    sc: &seikika_model::manifest::Scorecard,
+    tested: bool,
+    meta: bool,
+    fixture_levels: BTreeMap<String, u64>,
+) -> Value {
+    json!({
+        "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
+        "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
+        "appliesTo": sc.applies_to.is_some(), "tested": tested, "meta": meta,
+        "described": crate::model::filled(&sc.description),
+        "explained": crate::model::filled(&sc.rationale),
+        "links": sc.links.len(), "fixtureLevels": fixture_levels,
+        "track": sc.track, "title": sc.title,
+        // What a column header or chip has to fit (docs/design/meta-standards.md S5, S6).
+        "titleChars": sc.title.as_deref().unwrap_or(&sc.name).chars().count(),
+        "maxRulesPerLevel": sc.levels.iter()
+            .map(|l| sc.rules.iter().filter(|r| r.level == *l).count()).max().unwrap_or(0),
+        "hash": crate::model::hash(sc),
+    })
+}
+
+/// Add each campaign's progress from the committed results; without them both stay unknown.
+fn campaign_progress(out: &mut [(String, String, Value)], results: Option<&Value>) {
+    for (_, _, data) in out.iter_mut().filter(|(kind, _, _)| kind == "campaign") {
+        let row =
+            results.and_then(|r| r["campaigns"].get(data["name"].as_str().unwrap_or_default()));
+        data["inScope"] = row.map_or(Value::Null, |r| r["inScope"].clone());
+        data["short"] = row.map_or(Value::Null, |r| r["short"].clone());
+    }
 }
 
 /// Records for one portal: `(kind, external id, data)`.
@@ -166,17 +168,18 @@ fn describe_portal(
     )?;
     let (tested_rules, tested_cards) = test_mentions(coverage.scores);
     let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
-    let meta = meta_kinds(m);
+    let model = seikika_derive::model_kinds::model_kinds(m);
     let meta_cards: BTreeSet<String> = m
         .scorecards
         .iter()
-        .filter(|s| meta.contains(&s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&model, &s.kind))
         .map(|s| s.name.clone())
         .collect();
-    let live = results.map(|f| read_live(f, &meta_cards)).transpose()?;
+    let committed_results = results.map(read_results).transpose()?;
+    let live = committed_results
+        .as_ref()
+        .map(|v| live_outcomes(v, &meta_cards));
     let judged = crate::judged::judged_rules(m);
-    let rule_rubric_hash = review_rubric_hash(m, "rule-quality");
-    let scorecard_rubric_hash = review_rubric_hash(m, "scorecard-quality");
     let mut out = Vec::new();
     for sc in &m.scorecards {
         let card_id = format!("{portal}/{}", sc.name);
@@ -184,21 +187,16 @@ fn describe_portal(
             .as_ref()
             .filter(|_| !meta_cards.contains(&sc.name))
             .map(|l| l.get(&(sc.name.clone(), String::new())).map_or(0, |c| c[0]));
-        let mut data = json!({
-            "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
-            "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
-            "appliesTo": sc.applies_to.is_some(), "tested": tested_cards.contains(&sc.name),
-            "meta": meta_cards.contains(&sc.name),
-            "described": crate::model::filled(&sc.description),
-            "explained": crate::model::filled(&sc.rationale),
-            "links": sc.links.len(),
-            "fixtureLevels": fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
-            "reviewRubricHash": scorecard_rubric_hash,
-        });
+        let mut data = scorecard_record(
+            &portal,
+            sc,
+            tested_cards.contains(&sc.name),
+            meta_cards.contains(&sc.name),
+            fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
+        );
         if let Some(n) = live_entities {
             data["liveEntities"] = json!(n);
         }
-        data["hash"] = json!(crate::model::hash(sc));
         out.push(("scorecard".into(), format!("scorecard:{card_id}"), data));
         for r in &sc.rules {
             let key = (sc.name.clone(), r.name.clone());
@@ -213,7 +211,6 @@ fn describe_portal(
                 "testedOutcomes": tested_rules.get(&key).cloned().unwrap_or_default(),
                 "fixture": {"pass": f[0], "fail": f[1], "unknown": f[2]},
                 "explained": crate::model::filled(&r.rationale),
-                "reviewRubricHash": rule_rubric_hash,
                 "links": r.links.len(),
                 "basis": if judged.contains(&key) { "judged" } else { "measured" },
             });
@@ -227,7 +224,26 @@ fn describe_portal(
         }
     }
     out.extend(crate::model::records(&local, &coverage.entities));
+    finish(&local, &mut out, committed_results.as_ref());
     Ok(out)
+}
+
+/// The records that read the committed results: campaign progress, waivers, and the root last,
+/// since it rolls up every record before it (docs/design/standards-graph.md).
+fn finish(
+    local: &crate::portal::Local,
+    out: &mut Vec<(String, String, Value)>,
+    committed: Option<&Value>,
+) {
+    campaign_progress(out, committed);
+    let today = seikika_derive::utc_ymd_today();
+    out.extend(crate::waivers::records(local, committed, &today));
+    let mut root = crate::standards_graph::root(local, out, committed);
+    // Outside the hash: the journal changes with every hearing, and the voice card reads the clock.
+    if let Some(data) = root.2.as_object_mut() {
+        data.extend(crate::voice::facts(local, committed, crate::voice::now()));
+    }
+    out.push(root);
 }
 
 /// Print `scorecard` and `rule` records for each portal; `results` pairs a portal path with its

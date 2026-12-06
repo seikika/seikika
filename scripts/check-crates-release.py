@@ -2,6 +2,8 @@
 """Check the packaged SDK and exercise Seikika installed from crates.io."""
 
 import argparse
+import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -30,15 +32,18 @@ BINARIES = [
 ]
 
 
-def latest_version():
+def registry_entries():
     request = Request(
         "https://index.crates.io/se/ik/seikika-cli",
         headers={"User-Agent": "Seikika registry smoke (https://github.com/seikika/seikika)"},
     )
     with urlopen(request, timeout=30) as response:
-        entries = [json.loads(line) for line in response]
+        return [json.loads(line) for line in response]
+
+
+def latest_version():
     versions = [
-        item["vers"] for item in entries
+        item["vers"] for item in registry_entries()
         if not item["yanked"] and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", item["vers"])
     ]
     if not versions:
@@ -46,10 +51,29 @@ def latest_version():
     return max(versions, key=lambda version: tuple(map(int, version.split("."))))
 
 
-def cargo_env():
+def registry_source(version):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise SystemExit(f"Expected a stable CLI version, got {version}")
+    entry = next((entry for entry in registry_entries() if entry["vers"] == version), None)
+    if entry is None or entry["yanked"]:
+        raise SystemExit(f"{CLI} {version} is absent or yanked")
+    crate = f"{CLI}-{version}"
+    with urlopen(f"https://static.crates.io/crates/{CLI}/{crate}.crate", timeout=30) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != entry["cksum"]:
+        raise SystemExit(f"Registry checksum mismatch for {crate}")
+    with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as archive:
+        with archive.extractfile(f"{crate}/.cargo_vcs_info.json") as metadata:
+            commit = json.load(metadata)["git"]["sha1"]
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise SystemExit(f"Invalid Cargo source revision for {crate}")
+    return commit
+
+
+def cargo_env(source_root=REPO):
     env = os.environ.copy()
     env.pop("CARGO_REGISTRY_TOKEN", None)
-    with (REPO / "rust-toolchain.toml").open("rb") as manifest:
+    with (source_root / "rust-toolchain.toml").open("rb") as manifest:
         env.setdefault("RUSTUP_TOOLCHAIN", tomllib.load(manifest)["toolchain"]["channel"])
     env.update(CARGO_PROFILE_DEV_DEBUG="0", CARGO_INCREMENTAL="0")
     return env
@@ -71,7 +95,7 @@ def copy_scaffold(destination, dependency):
 def check_packaged_sdk(archives, work):
     with (REPO / "Cargo.toml").open("rb") as manifest:
         version = tomllib.load(manifest)["workspace"]["package"]["version"]
-    packages = [SDK, "seikika-model", "seikika-expr"]
+    packages = [SDK, "seikika-connect-core", "seikika-model", "seikika-expr"]
     for package in packages:
         with tarfile.open(archives / f"{package}-{version}.crate") as archive:
             archive.extractall(work, filter="data")
@@ -86,23 +110,41 @@ def check_packaged_sdk(archives, work):
     subprocess.run(["cargo", "check"], cwd=consumer, env=cargo_env(), check=True)
 
 
-def smoke_registry(version, resolution, full, work):
-    env = cargo_env()
+def ships_tokei(source_root):
+    manifest = source_root / "crates/seikika-connector-tokei/Cargo.toml"
+    if not manifest.is_file():
+        return False
+    with manifest.open("rb") as stream:
+        publish = tomllib.load(stream)["package"].get("publish", True)
+    if publish == {"workspace": True}:
+        with (source_root / "Cargo.toml").open("rb") as stream:
+            publish = tomllib.load(stream)["workspace"]["package"]["publish"]
+    return "crates-io" in publish if isinstance(publish, list) else publish is True
+
+
+def smoke_registry(version, resolution, full, work, source_root):
+    env = cargo_env(source_root)
     env.update(CARGO_HOME=str(work / "cargo"), CARGO_TARGET_DIR=str(work / "target"))
     install = work / "install"
     command = [
-        "cargo", "install", "--debug", "--registry", "crates-io",
+        "cargo", "install", "--registry", "crates-io",
         "--version", f"={version}", "--root", str(install),
     ]
+    # The standard Windows install uses an optimized binary. A debug build can
+    # exhaust the executable's main-thread stack before argument parsing.
+    if os.name != "nt":
+        command.append("--debug")
     if resolution == "locked":
         command.append("--locked")
-    subprocess.run([*command, *BINARIES], cwd=work, env=env, check=True)
+    has_tokei = ships_tokei(source_root)
+    binaries = [*BINARIES, "seikika-connector-tokei"] if has_tokei else BINARIES
+    subprocess.run([*command, *binaries], cwd=work, env=env, check=True)
 
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = install / "bin"
     cli = bin_dir / f"seikika{suffix}"
-    starter = REPO / "examples/repo-portal-starter"
-    reference = REPO / "examples/reference-portal"
+    starter = source_root / "examples/repo-portal-starter"
+    reference = source_root / "examples/reference-portal"
     installed = subprocess.check_output([cli, "--version"], cwd=work, text=True).strip()
     if installed != f"seikika {version}":
         raise SystemExit(f"Expected seikika {version}, got {installed}")
@@ -112,6 +154,21 @@ def smoke_registry(version, resolution, full, work):
     fixture = work / "repo-fixture"
     fixture.mkdir()
     (fixture / "README.md").write_text("# Registry smoke fixture\n", encoding="utf-8")
+    (fixture / "main.rs").write_text("fn main() {}\n", encoding="utf-8")
+    if has_tokei:
+        report = subprocess.check_output(
+            [cli, "connector", "drive", "--kinds", "language",
+             "--config", json.dumps({"root": str(fixture)}),
+             "--", bin_dir / f"seikika-connector-tokei{suffix}"],
+            cwd=work, text=True, timeout=30,
+        )
+        records = map(json.loads, report.splitlines())
+        if not any(
+            record["kind"] == "language" and record["externalId"] == "language:rust"
+            and record["data"]["files"] == 1
+            for record in records
+        ):
+            raise SystemExit("tokei did not count the installed Rust fixture")
     subprocess.run(
         [cli, "connector", "test", "--name", "workspace", "--portal", starter,
          "--config", json.dumps({"root": str(fixture)}),
@@ -143,7 +200,8 @@ def smoke_registry(version, resolution, full, work):
         subprocess.run([cli, "test", reference], cwd=work, env=env, check=True, timeout=120)
         subprocess.run(
             ["bash", REPO / "scripts/m4-connectors-smoke.sh"],
-            env={**env, "T": str(bin_dir), "SEIKIKA_STATE_DIR": str(work / "state")},
+            env={**env, "T": str(bin_dir), "SEIKIKA_STATE_DIR": str(work / "state"),
+                 "SEIKIKA_REFERENCE_PORTAL": str(reference)},
             check=True, timeout=180,
         )
 
@@ -152,15 +210,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("latest", help="print the latest non-yanked stable CLI version")
+    source = commands.add_parser("source", help="print the checksum-verified CLI source commit")
+    source.add_argument("version")
     sdk = commands.add_parser("sdk", help="compile the scaffold with packaged SDK archives")
     sdk.add_argument("archives", type=Path)
     smoke = commands.add_parser("install", help="install and exercise one public version")
     smoke.add_argument("version")
     smoke.add_argument("--resolution", choices=("locked", "fresh"), default="locked")
     smoke.add_argument("--full", action="store_true", help="run the Linux integration tests")
+    smoke.add_argument("--source-root", type=Path, default=REPO,
+                       help="source checkout for this version's toolchain and fixtures")
     args = parser.parse_args()
     if args.command == "latest":
         print(latest_version())
+        return
+    if args.command == "source":
+        print(registry_source(args.version))
         return
 
     with tempfile.TemporaryDirectory(prefix="seikika-crates-") as temp:
@@ -168,7 +233,7 @@ def main():
         if args.command == "sdk":
             check_packaged_sdk(args.archives, work)
         else:
-            smoke_registry(args.version, args.resolution, args.full, work)
+            smoke_registry(args.version, args.resolution, args.full, work, args.source_root.resolve())
 
 
 if __name__ == "__main__":

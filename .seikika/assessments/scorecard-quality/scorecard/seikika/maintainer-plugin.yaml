@@ -2,39 +2,67 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-plugin
 rubric: scorecard-quality
 subjectHash: 337e0954aa35
-assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
-at: 2026-11-28
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/plugins.yaml is scoped to one concern, an operator
-      plugin that compliant harnesses can load and run.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      .seikika/standards/plugins.yaml separates manifest structure, then
-      compatible MCP commands, then path and credential checks.
-      crates/seikika-model/src/schema.rs validates the actual Agent Plugins
-      schemas.
-  - criterion: no-obvious-gap
+      Agent harnesses install the plugin directory as a package.
+      docs/design/plugin-standards.md assigns skill content to a separate
+      scorecard and leaves package declarations here.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The lexical path checks in
-      crates/seikika-connector-workspace/src/plugins.rs and the vendored
-      schema address declaration portability. They do not run representative
-      plugins in a second harness.
+      no-secret-headers tests header values with secret_shape, which detects
+      selected shapes. A header containing a client-specific credential
+      outside those shapes can pass despite the rule's prohibition.
+      (crates/seikika-maintainer-facts/src/plugins.rs)
     suggestion: >-
-      Add a pinned harness compatibility test for representative packaged
-      stdio and remote components.
-  - criterion: actionable
+      Treat authentication headers explicitly and exercise a representative
+      non-pattern credential in a fixture.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      manifest-valid only requires a nonempty description in addition to name
+      and schema validity. A punctuation-only description can satisfy the
+      stated description requirement without describing the plugin.
+      (.seikika/standards/plugins.yaml)
+    suggestion: >-
+      Add a negative fixture for a placeholder and require a meaningful short
+      description.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/plugins.yaml names the manifest, command and portable
-      skill locations, and lists problematic paths and headers in evidence.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+      The unsafe plugin fixture exercises malformed commands, escaping paths
+      and credential-shaped headers. Moving arguments into args, correcting
+      the listed segments and removing the indicated header affect the exact
+      fields in crates/seikika-maintainer-facts/src/plugins.rs.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      no-secret-headers is gold although its rationale says a credential ships
+      to everyone; no-hardcoded-secrets treats that same distribution risk as
+      a bronze blocker. (.seikika/standards/plugins.yaml)
+    suggestion: >-
+      Align the level of the two credential checks, or document the different
+      acceptance decision for headers.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/plugin-standards.md expressly limits this card to manifest,
+      component layout, declared MCP, secret and path checks. Each has a rule;
+      installing in multiple harnesses belongs to the separate verification it
+      describes.
+contributors: [Codex, cursor-assessor-06]

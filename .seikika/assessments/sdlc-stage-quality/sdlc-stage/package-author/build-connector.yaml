@@ -1,27 +1,31 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/build-connector
 rubric: sdlc-stage-quality
-subjectHash: f27ea7afa321
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: f110b2665668
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-22, Codex]
-at: 2026-11-30
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
     verdict: pass
     reason: >-
-      examples/connector-scaffold/README.md specifies conformance and drive.
-      .github/workflows/ci.yml also invokes scripts/check-crates-release.py
-      sdk to compile a standalone scaffold against the packaged SDK archives.
+      The conformance API retained in
+      crates/seikika-connect/src/conformance.rs delegates to
+      seikika-connect-core. The listed test entry point checks protocol
+      behavior of a standalone child. The packaged SDK probe also compiles the
+      independent scaffold with the core present.
+    revision: 1
   - criterion: agent-can-complete
     verdict: pass
     reason: >-
       examples/connector-scaffold/README.md supplies a sample implementation,
       portal and commands for its standalone Cargo workspace. Its README
       explains the dependency edit required on copying it out of the monorepo.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: fail
     reason: >-
@@ -32,23 +36,21 @@ verdicts:
     suggestion: >-
       Set a released version as the copied scaffold's default dependency and
       test the unmodified starter outside this tree.
+    revision: 1
   - criterion: decoupled-from-core
     verdict: pass
     reason: >-
       examples/connector-scaffold defines its own workspace and exchanges
       connector protocol messages. The author can implement a source using the
       published connector SDK without registering a new core crate.
+    revision: 1
   - criterion: fast-feedback
     verdict: pass
     reason: >-
-      The same connector test entry point used by
-      examples/connector-scaffold/README.md completed 11 protocol checks
-      against git-files in 0.104 seconds here. This measures a built
-      executable, excluding compilation.
-  - criterion: beyond-one-reference
-    verdict: pass
-    reason: >-
-      scripts/m4-acceptance.sh checks GitHub and Git-files executables;
-      scripts/service-catalog-acceptance.sh also runs the Cloudflare and
-      Grafana connectors. The conformance surface is shared across these
-      sources.
+      The exact v0.6.0 candidate ran its author-facing seikika connector test
+      against the matching workspace connector and a disposable README. All 18
+      assertions, including deadline and cancellation, passed in 2.889 seconds
+      with an already-built binary. See the local invocation in
+      examples/connector-scaffold/README.md and the conformance checks in
+      crates/seikika-connect-core/src/conformance.rs.
+    revision: 1

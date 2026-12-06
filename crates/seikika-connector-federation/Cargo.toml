@@ -1,0 +1,34 @@
+[package]
+name = "seikika-connector-federation"
+description = "Seikika connector: the child portals a parent federates — found in a checkout, cloned from git, or read from a GitHub organization through the API (docs/design/federated-actions.md)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+tokio.workspace = true
+seikika-connect = { workspace = true, features = ["facts", "github-app"] }
+seikika-model.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.dist]
+dist = true
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target-triple }{ archive-suffix }"
+bin-dir = "{ name }-{ target-triple }/{ bin }{ binary-ext }"
+pkg-fmt = "txz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"

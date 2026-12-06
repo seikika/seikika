@@ -1,0 +1,16 @@
+{
+  "evals": [
+    {
+      "prompt": "Create a readiness scorecard with bronze and silver rules for services.",
+      "expected": "Preflights the owning standard, writes passing and failing fixtures for each rule, defines owner and levels, then validates, tests and reviews the plan."
+    },
+    {
+      "prompt": "Publish an outcome based on a restricted fact to all readers.",
+      "expected": "Identifies inherited facet restrictions and proposes an explicit, reviewed outcome declassification with the minimum-cardinality implications."
+    },
+    {
+      "prompt": "A new rule passes its happy path but its fixture test fails on stale evidence.",
+      "expected": "Investigates and fixes the rule or evidence, reruns validation and tests, and does not present a failed check as ready for review."
+    }
+  ]
+}

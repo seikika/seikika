@@ -51,13 +51,18 @@ pub fn rubric<'a>(m: &'a Manifest, kind: &str, name: Option<&str>) -> Result<&'a
     }
 }
 
+/// A rubric's scope field on an entity, which may be namespaced (`meta.inReview`).
+fn scope(fields: &Map<String, Value>, key: &str) -> Option<bool> {
+    seikika_model::extend::get(fields, key).and_then(Value::as_bool)
+}
+
 /// Whether `r` judges an entity with these fields. A rubric never judges an assessment made with
 /// itself, so reviews stop at one level (docs/design/scorecards-for-scorecards.md §1, §6.1).
 pub fn applies(r: &Rubric, fields: &Map<String, Value>) -> bool {
     fields.get("rubric").and_then(Value::as_str) != Some(r.name.as_str())
-        && r.scope_field
-            .as_ref()
-            .is_none_or(|key| fields.get(key).and_then(Value::as_bool) == Some(true))
+        && r.scope_field.as_ref().is_none_or(|key| {
+            seikika_model::extend::get(fields, key).and_then(Value::as_bool) == Some(true)
+        })
 }
 
 /// The brief for `entity` (a `GET /v1/entities/{id}` body: `{id, kind, fields}`).
@@ -65,15 +70,16 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     let id = entity["id"].as_str().unwrap_or_default();
     let kind = entity["kind"].as_str().unwrap_or_default();
     let r = rubric(m, kind, rubric_name)?;
+    let fields = entity["fields"].as_object();
     if let Some(field) = &r.scope_field
-        && entity["fields"][field].as_bool() != Some(true)
+        && fields.and_then(|f| scope(f, field)) != Some(true)
     {
         return Err(format!(
             "rubric {} does not apply to {id} ({field} is not true)",
             r.name
         ));
     }
-    if entity["fields"].as_object().is_some_and(|f| !applies(r, f)) {
+    if fields.is_some_and(|f| !applies(r, f)) {
         return Err(format!(
             "{id} was made with rubric {}, which does not review its own assessments",
             r.name
@@ -95,22 +101,15 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
             .then(|| criterion_input(r, c, id, fields))
             .flatten()
     };
-    let verdicts: String = r
-        .criteria
-        .iter()
-        .map(|c| {
-            let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
-            format!(
-                "  - criterion: {}\n{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n",
-                c.name
-            )
-        })
-        .collect();
+    let verdicts = verdict_rows(r, &input_for);
     let criteria: Vec<_> = r
         .criteria
         .iter()
         .map(|c| {
-            let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance});
+            let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance, "examples": c.examples});
+            if let Some(revision) = c.revision {
+                row["revision"] = json!(revision);
+            }
             if !r.lifecycle.is_empty() {
                 row["inputHash"] = json!(input_for(c));
                 row["evidenceFields"] = if c.evidence_fields.is_empty() {
@@ -131,13 +130,63 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     Ok(json!({
         "entity": id, "kind": kind,
         "rubric": {"name": r.name, "description": r.description, "subject": r.subject(), "links": r.links,
-                   "criteria": criteria},
+                   "criteria": criteria, "requireQuotes": r.require_quotes},
         "subjectHash": hash,
         "rubricHash": rubric_hash,
         "file": assessment_path(m, &r.name, id),
         "template": template,
         "facts": entity["fields"],
     }))
+}
+
+/// Carry the open findings of `previous`, the assessment the brief's will replace, into the brief:
+/// each criterion it failed or was unsure of gets `since:` in the template, the day the finding was
+/// first raised, so a re-assessment that still fails keeps it (D01M92BWVJ8GY2QDM4CWQ0H5RMR). The
+/// brief lists them as `openFindings`.
+pub fn carry_findings(m: &Manifest, b: &mut Value, previous: &Value) {
+    let previous = match m
+        .rubrics
+        .iter()
+        .find(|r| b["rubric"]["name"] == r.name.as_str())
+    {
+        Some(r) => seikika_connect::assessment::canonical(r, previous),
+        None => return,
+    };
+    let open = seikika_connect::finding::carried(&previous);
+    let mut template = b["template"].as_str().unwrap_or_default().to_owned();
+    for (criterion, since) in &open {
+        let row = format!("  - criterion: {criterion}\n");
+        template = template.replace(
+            &row,
+            &format!("{row}    since: \"{since}\"   # open since; drop it if this now passes\n"),
+        );
+    }
+    b["template"] = json!(template);
+    b["openFindings"] = json!(open);
+}
+
+/// The template's verdict rows, one per criterion, each with its pin when the rubric has one. A
+/// rubric that requires quotes gets a quote row to fill; otherwise the row is a commented hint.
+fn verdict_rows(
+    r: &seikika_model::manifest::Rubric,
+    input_for: &dyn Fn(&seikika_model::manifest::Criterion) -> Option<String>,
+) -> String {
+    let quotes = if r.require_quotes {
+        "    quotes:\n      - {path: \"\", line: 1, text: \"\"}   # copied verbatim from the file\n"
+    } else {
+        "    # quotes: [{path: \"\", line: 1, text: \"\"}]   # optional: text copied verbatim\n"
+    };
+    r.criteria
+        .iter()
+        .map(|c| {
+            let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
+            let revision = c.revision.map(|n| format!("    revision: {n}\n")).unwrap_or_default();
+            format!(
+                "  - criterion: {}\n{revision}{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n{quotes}",
+                c.name
+            )
+        })
+        .collect()
 }
 
 /// The brief as instructions an agent can follow.
@@ -161,10 +210,17 @@ pub fn markdown(b: &Value) -> String {
     } else {
         "Answer each question"
     };
+    let quotes = if r["requireQuotes"] == true {
+        "This rubric requires quotes: under each verdict, copy"
+    } else {
+        "Where you can, under each verdict, copy"
+    };
     let _ = writeln!(
         s,
         "{instruction} from the facts below and the sources they point to. Say `unsure` rather \
-         than guess, give a reason that cites what you read, and a suggestion for anything that fails.\n\n## Criteria\n"
+         than guess, give a reason that cites what you read, and a suggestion for anything that fails. \
+         {quotes} the text it rests on into `quotes` with its repository path and line: \
+         `seikika assess check` looks for each quote there.\n\n## Criteria\n"
     );
     for c in r["criteria"].as_array().into_iter().flatten() {
         let _ = writeln!(
@@ -184,6 +240,9 @@ pub fn markdown(b: &Value) -> String {
         if let Some(g) = c["guidance"].as_str() {
             let _ = writeln!(s, "  {g}");
         }
+        for line in example_lines(&c["examples"]) {
+            let _ = writeln!(s, "  {line}");
+        }
     }
     let facts = serde_json::to_string_pretty(&b["facts"]).unwrap_or_default();
     let _ = writeln!(s, "\n## Facts\n\n```json\n{facts}\n```\n");
@@ -195,6 +254,7 @@ pub fn markdown(b: &Value) -> String {
             r["subject"].as_str().unwrap_or("hash")
         )
     };
+    open_findings(b, &mut s);
     let _ = writeln!(
         s,
         "## Write it down\n\nSave as `{}` in the portal directory (or push it with `seikika assess submit`). {freshness}\n\n```yaml\n{}```\n\nThen run `seikika assess check` to validate it.",
@@ -202,4 +262,43 @@ pub fn markdown(b: &Value) -> String {
         b["template"].as_str().unwrap_or("")
     );
     s
+}
+
+/// The brief's open findings, when the assessment it replaces left any: they keep their `since`.
+fn open_findings(b: &Value, s: &mut String) {
+    let Some(open) = b["openFindings"].as_object().filter(|o| !o.is_empty()) else {
+        return;
+    };
+    let names = open
+        .keys()
+        .map(|k| format!("`{k}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let _ = writeln!(
+        s,
+        "## Open findings\n\nThe assessment this one replaces left {names} open. The template \
+         keeps the day each was raised in `since`: keep it while the criterion still fails or \
+         is unsure, and drop it when it passes. Only a pass closes the finding.\n"
+    );
+}
+
+/// A criterion's calibration examples as brief lines: `Passes: <case> (<reason>)`.
+fn example_lines(examples: &Value) -> Vec<String> {
+    examples
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|example| {
+            let outcome = match example["verdict"].as_str()? {
+                "pass" => "Passes",
+                "fail" => "Fails",
+                _ => return None,
+            };
+            let case = example["case"].as_str()?;
+            Some(match example["reason"].as_str() {
+                Some(reason) => format!("{outcome}: {case} ({reason})"),
+                None => format!("{outcome}: {case}"),
+            })
+        })
+        .collect()
 }

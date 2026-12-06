@@ -2,39 +2,73 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-benchmark
 rubric: scorecard-quality
 subjectHash: b8dc725c832a
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-08]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-08]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Maintainers assess the evidentiary value of a benchmark, from declared
-      hypothesis and pinned repo through a published result. The protocol-2
-      rules concern that same experiment. (.seikika/standards/benchmarks.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      A blocked benchmark can reach silver without pretending to have results.
-      Gold additionally demands outcomes and follow-up; the archived and
-      blocked fixtures exercise that distinction.
-      (.seikika/standards/benchmarks.yaml, .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      The scorecard measures whether one benchmark provides credible
+      comparative evidence. Registration, counterpart, run and publication
+      describe successive parts of that same maintainer decision. See
+      .seikika/standards/benchmarks.yaml, docs/design/dx-benchmarks.md,
+      .seikika/tests/standards.test.yaml.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      A named rival and measured result still do not establish that the task
-      and grader measure the claim. docs/design/dx-benchmarks.md asks for a
-      fit audit and the compiled authoring loop asks for an independent
-      challenge. (.seikika/standards/benchmarks.yaml)
+      pre-registered reads hypothesisGaps, which only requires a nonblank
+      hypothesis. It does not verify a numerical or qualitative decision bar
+      was registered before the trial. See .seikika/standards/benchmarks.yaml,
+      docs/design/dx-benchmarks.md.
     suggestion: >-
-      Exercise a fixture where the grader can pass without performing the
-      task; require a substantive, traceable claim-fit challenge and its
-      disposition.
-  - criterion: actionable
+      Bind the pre-run commit and the specific hypothesis/bar in the
+      registration, then compare the results to that frozen bar.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      open-source-pinned recognizes owner/name@hex by syntax. It does not
+      establish that the revision exists or that the team did not write this
+      supposedly independent comparison repository. See
+      .seikika/standards/benchmarks.yaml, docs/design/dx-benchmarks.md.
+    suggestion: >-
+      Validate the revision and record evidence for the external-repository
+      requirement.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The named missing paths, pin requirements and method gaps in the fixture
-      point back to the declaration and protocol. The prescribed rerun is
-      credible for a new record; historical observations remain
-      distinguishable by protocol. (.seikika/standards/benchmarks.yaml)
+      Supplying a missing documented rival, hypotheses and a valid pinned
+      repository clears the corresponding structural gaps. The
+      method-registered fix also gives the minimum runs, committed prompts and
+      distinct roles required by the protocol. See
+      .seikika/standards/benchmarks.yaml, docs/design/dx-benchmarks.md.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/dx-benchmarks.md §4.1 ties repeat runs and independent
+      adjudication to earlier reversals. The bronze declaration, silver
+      registration before work and gold publication follow those explicitly
+      sequenced decisions. See .seikika/standards/benchmarks.yaml,
+      docs/design/dx-benchmarks.md, .seikika/tests/standards.test.yaml.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The linked protocol requires an unchanged bar from before execution.
+      pre-registered accepts a result-time statement without checking its
+      registration history; that leaves hindsight bias untested. See
+      .seikika/standards/benchmarks.yaml, docs/design/dx-benchmarks.md,
+      .seikika/tests/standards.test.yaml.
+    suggestion: >-
+      Verify the committed pre-run protocol and identify post-run edits to
+      decision criteria.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

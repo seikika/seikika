@@ -20,7 +20,7 @@ verify, and user SDLC discover.
 Both arms get the same machine: Docker, a local registry, Postgres, and the façade URL from the
 design. The portal is not started for them. Neither arm gets a GCP, AWS or Azure account. Neither
 arm gets the probe source, this file's expected-value section (there is none: values are computed
-at score time), or `docs/research-log.md`.
+at score time), or the research log (`docs/research-log/`; `docs/research-log.md` when this ran).
 
 | | Seikika | Backstage |
 |---|---|---|

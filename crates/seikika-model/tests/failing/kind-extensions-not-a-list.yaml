@@ -1,0 +1,4 @@
+why: >-
+  `kindExtensions` is a list.
+patch: {/kindExtensions: {kind: Service}}
+expect: [schema /kindExtensions]

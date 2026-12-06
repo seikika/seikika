@@ -1,0 +1,20 @@
+why: >-
+  ci 2.0 makes coverage a string while others still read the number.
+patch:
+  /packages/ci2:
+    name: ci
+    owner: platform
+    version: 2.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          fields: {coverage: {type: string}}
+          map:
+          - from: ci/pipeline
+            id: "'service:' + record.project"
+            set: "{'coverage': string(record.coverage)}"
+  /portals/squad/include: [catalog, ci2]
+expect:
+  - view root error namespace.breaking Service
+  - view root warning entity.conflict Service

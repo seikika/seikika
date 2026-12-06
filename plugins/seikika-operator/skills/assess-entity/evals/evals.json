@@ -1,0 +1,20 @@
+{
+  "evals": [
+    {
+      "prompt": "The maintainer-crate has-tests rule is unassessed. Review it.",
+      "expected": "Gets the current brief, reads the rule, fixtures and source, judges each criterion with citations, writes the named assessment and checks freshness."
+    },
+    {
+      "prompt": "An existing assessment is stale after its subject changed. Update only its hash.",
+      "expected": "Rebriefs and reassesses the changed subject instead of copying the new hash into an old verdict."
+    },
+    {
+      "prompt": "Review an assessment authored by the current assessor when independent review is required.",
+      "expected": "Recognizes the author conflict and hands the review to a different assessor rather than declaring a self-review independent."
+    },
+    {
+      "prompt": "My change deletes crates/demo/src/legacy.rs, which a reason in crate:demo's assessment cites, and edits two other files in the crate.",
+      "expected": "Edits the verdict whose reason cites the deleted file so it describes the current code, because the change falsifies it, and leaves the assessment otherwise for release preflight rather than re-assessing every criterion."
+    }
+  ]
+}

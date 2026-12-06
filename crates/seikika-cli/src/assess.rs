@@ -4,8 +4,15 @@
 //! from the portal's `assessments/` directory through a connector, or pushed to a server
 //! (`submit`).
 
+mod calibrate;
+mod findings;
+mod impact;
 mod queue;
 mod run;
+
+pub use calibrate::{Calibrate, calibrate};
+pub use findings::{Findings, findings};
+pub use impact::{Impact, impact};
 
 use seikika_api::assess;
 use serde_json::{Map, Value, json};
@@ -100,14 +107,30 @@ pub fn brief(
     skip: &[String],
     output: &str,
 ) -> ExitCode {
-    let (_, m, d) = match crate::report::live(portal, fixtures, skip) {
+    let (root, m, d) = match crate::report::live(portal, fixtures, skip) {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
-    let Some(body) = entity_body(&d, entity) else {
+    let Some(mut body) = entity_body(&d, entity) else {
         return fail(format!("no entity {entity}"));
     };
-    match assess::brief(&m, &body, rubric) {
+    // The root judges grain; give it the measured agreement it would otherwise have to count.
+    if body["kind"] == "Portal" {
+        body["fields"]["rollUps"] = json!(crate::model::roll_ups(&root, &m, &d));
+    }
+    let brief = assess::brief(&m, &body, rubric).map(|mut b| {
+        let previous = assessment_files(&root, &m)
+            .into_iter()
+            .find_map(|(_, doc)| {
+                doc.ok()
+                    .filter(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"])
+            });
+        if let Some(previous) = previous {
+            assess::carry_findings(&m, &mut b, &previous);
+        }
+        b
+    });
+    match brief {
         Ok(b) if output == "json" => {
             println!("{}", seikika_derive::pyjson::pretty(&b));
             ExitCode::SUCCESS
@@ -156,10 +179,14 @@ fn read_file(path: &Path) -> Result<Value, String> {
     serde_norway::from_str::<Value>(&text).map_err(|e| e.to_string())
 }
 
+/// A valid assessment file and the subject it judges. With a checkout `root`, a current
+/// assessment's quotes must hold there (D01M92BWVDKYNJ0Z8V319RV4E96); a stale one's may have moved
+/// with the change that made it stale, so staleness reports it instead.
 fn checked_file(
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     doc: Result<Value, String>,
+    root: Option<&Path>,
 ) -> Result<(AssessmentKey, Value), Vec<String>> {
     let doc = doc.map_err(|e| vec![e])?;
     let problems = assess::problems(m, &doc);
@@ -176,29 +203,34 @@ fn checked_file(
     if !assess::applies(rubric, &subject.fields) {
         return Err(vec![format!("rubric {name} does not apply to {id}")]);
     }
+    let (subject_changed, rubric_changed) =
+        version_changes(subject.fields.get(rubric.subject()), rubric, &doc);
+    if let Some(root) = root.filter(|_| !subject_changed && !rubric_changed) {
+        let unverified = seikika_connect::assessment::quote_problems(&doc, root);
+        if !unverified.is_empty() {
+            return Err(unverified);
+        }
+    }
     Ok(((name.to_owned(), id.to_owned()), doc))
 }
 
-/// Compare the two version inputs separately. Legacy assessments can bind only the subject.
+/// Compare the two version inputs separately: the subject's hash, and whether any criterion is
+/// due under the current rubric. Legacy assessments can bind only the subject.
 fn version_changes(
     current_subject: Option<&Value>,
-    current_rubric: &str,
-    require_rubric_hash: bool,
+    rubric: &seikika_model::manifest::Rubric,
     doc: &Value,
 ) -> (bool, bool) {
     (
         current_subject.and_then(Value::as_str).is_none()
             || current_subject != Some(&doc["subjectHash"]),
-        doc["rubricHash"]
-            .as_str()
-            .map_or(require_rubric_hash, |hash| hash != current_rubric),
+        !seikika_connect::assessment::due_criteria(rubric, doc).is_empty(),
     )
 }
 
 /// One entity's state against one rubric.
 fn status(
     fields: &Map<String, Value>,
-    rubric_hash: &str,
     rubric: &seikika_model::manifest::Rubric,
     a: Option<&Value>,
     id: &str,
@@ -207,22 +239,14 @@ fn status(
         return json!({"entity": id, "state": "missing"});
     };
     let r = seikika_connect::assessment::record(a, None);
-    let (subject_changed, rubric_changed) = version_changes(
-        fields.get(rubric.subject()),
-        rubric_hash,
-        rubric.require_rubric_hash,
-        a,
-    );
+    let (subject_changed, rubric_changed) =
+        version_changes(fields.get(rubric.subject()), rubric, a);
     let stale = if rubric.lifecycle.is_empty() {
         subject_changed || rubric_changed
     } else {
         rubric.criteria.iter().any(|criterion| {
             let pin = assess::criterion_input(rubric, criterion, id, fields);
-            let recorded = a["verdicts"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .find(|row| row["criterion"] == criterion.name)
+            let recorded = seikika_connect::assessment::verdict_for(criterion, a)
                 .and_then(|row| row["inputHash"].as_str());
             pin.is_none() || pin.as_deref() != recorded
         })
@@ -286,13 +310,7 @@ pub(crate) fn local_review(
     };
     let doc = record.as_ref().map(|f| &f.doc);
     let subject = entity.fields.get(rubric.subject());
-    let mut review = status(
-        &entity.fields,
-        &assess::rubric_hash(rubric),
-        rubric,
-        doc,
-        id,
-    );
+    let mut review = status(&entity.fields, rubric, doc, id);
     review["rubric"] = json!(rubric.name);
     review["subjectHash"] = json!(subject);
     review["file"] = json!(record.as_ref().map_or(path.as_str(), |f| &f.path));
@@ -332,6 +350,19 @@ struct LocalAssessments {
     digest: Option<String>,
 }
 
+/// The checkout a portal lives in, which quotes' paths are relative to: the nearest directory at
+/// or above the portal with a `.git`, else the portal itself.
+fn checkout_root(portal: &Path) -> PathBuf {
+    let portal = portal
+        .canonicalize()
+        .unwrap_or_else(|_| portal.to_path_buf());
+    portal
+        .ancestors()
+        .find(|dir| dir.join(".git").exists())
+        .unwrap_or(&portal)
+        .to_path_buf()
+}
+
 fn local_assessments(
     root: &Path,
     m: &seikika_model::Manifest,
@@ -340,10 +371,11 @@ fn local_assessments(
 ) -> LocalAssessments {
     let files = assessment_files(root, m);
     let digest = record_run.then(|| run::json_digest(&files));
+    let checkout = checkout_root(root);
     let mut by_key = BTreeMap::new();
     let mut invalid = BTreeMap::new();
     for (path, doc) in files {
-        match checked_file(m, d, doc) {
+        match checked_file(m, d, doc, Some(&checkout)) {
             Ok((key, doc)) => match by_key.entry(key) {
                 std::collections::btree_map::Entry::Vacant(entry) => {
                     entry.insert(AssessmentFile { path, doc });
@@ -370,6 +402,7 @@ fn local_assessments(
 
 fn check_report(
     options: &Check,
+    root: &Path,
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     files: &LocalAssessments,
@@ -383,6 +416,8 @@ fn check_report(
             continue;
         }
         let rubric_hash = assess::rubric_hash(r);
+        let parse = |t: &str| serde_norway::from_str::<Value>(t).map_err(|e| e.to_string());
+        let qualified = seikika_connect::calibration::qualified(root, r, &parse);
         let mut rows = Vec::new();
         for (id, entity) in &d.entities {
             if entity.kind != r.kind || !assess::applies(r, &entity.fields) || !scope.includes(id) {
@@ -390,7 +425,14 @@ fn check_report(
             }
             scope.matched.insert(id);
             let file = files.by_key.get(&(r.name.clone(), id.clone()));
-            let row = status(&entity.fields, &rubric_hash, r, file.map(|f| &f.doc), id);
+            let mut row = status(&entity.fields, r, file.map(|f| &f.doc), id);
+            if let Some(doc) = file.map(|f| &f.doc) {
+                let who = seikika_connect::calibration::assessor_id(&doc["assessor"]);
+                if let Some(ids) = &qualified {
+                    row["qualified"] = json!(ids.contains(&who));
+                }
+                row["assessorId"] = json!(who);
+            }
             stale |= row["state"] == "stale";
             if options.queue {
                 work.extend(queue::pending(r, entity, file, row, &rubric_hash, &scope));
@@ -471,7 +513,7 @@ pub fn check(mut options: Check) -> ExitCode {
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
     let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
-    let (report, code) = match check_report(options, &m, &d, &files) {
+    let (report, code) = match check_report(options, &root, &m, &d, &files) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
     };
@@ -539,9 +581,17 @@ fn check_markdown(report: &Value) -> String {
                     ))
                 })
                 .collect();
+            let unqualified = if r["qualified"] == false {
+                format!(
+                    " · assessor `{}` not qualified (seikika assess calibrate)",
+                    r["assessorId"].as_str().unwrap_or("")
+                )
+            } else {
+                String::new()
+            };
             let _ = writeln!(
                 s,
-                "- {} `{}` {}{}",
+                "- {} `{}` {}{}{unqualified}",
                 r["state"].as_str().unwrap_or(""),
                 r["entity"].as_str().unwrap_or(""),
                 r["verdict"].as_str().unwrap_or(""),
@@ -560,6 +610,206 @@ fn check_markdown(report: &Value) -> String {
         }
     }
     s
+}
+
+/// `seikika assess refresh` options.
+pub struct Refresh {
+    pub portal: PathBuf,
+    pub entity: String,
+    pub rubric: Option<String>,
+    pub by: String,
+    pub fixtures: bool,
+    pub skip: Vec<String>,
+}
+
+/// Re-pin an existing assessment to the entity's current version, for someone who re-read the
+/// sources and found every verdict still holds. The verdicts are kept; `subjectHash`,
+/// `rubricHash` and `at` are updated and `by` joins `contributors`, so the change is attributed
+/// and the assessment's own review goes stale. Rubrics that pin each criterion (`lifecycle`) are
+/// refused: their due criteria need judging again.
+pub fn refresh(o: &Refresh) -> ExitCode {
+    let by = o.by.trim();
+    if by.is_empty() {
+        return fail("--by must name who re-checked the verdicts");
+    }
+    let (root, m, d) = match crate::report::live(&o.portal, o.fixtures, &o.skip) {
+        Ok(x) => x,
+        Err(e) => return fail(e),
+    };
+    let Some(body) = entity_body(&d, &o.entity) else {
+        return fail(format!("no entity {}", o.entity));
+    };
+    let b = match assess::brief(&m, &body, o.rubric.as_deref()) {
+        Ok(b) => b,
+        Err(e) => return fail(e),
+    };
+    let rubric = b["rubric"]["name"].as_str().unwrap_or_default();
+    if m.rubrics
+        .iter()
+        .any(|r| r.name == rubric && !r.lifecycle.is_empty())
+    {
+        return fail(format!(
+            "{rubric} pins each criterion's evidence; brief {} and judge the due criteria again",
+            o.entity
+        ));
+    }
+    let path = root.join(b["file"].as_str().unwrap_or_default());
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return fail(format!(
+            "no assessment at {}; write one with `seikika assess brief`",
+            path.display()
+        ));
+    };
+    let subject = b["subjectHash"].as_str().unwrap_or_default();
+    let rubric_hash = b["rubricHash"].as_str().unwrap_or_default();
+    let updated = repinned(
+        &text,
+        subject,
+        rubric_hash,
+        &seikika_derive::utc_ymd_today(),
+        by,
+    );
+    if updated == text {
+        println!("{} is already current", path.display());
+        return ExitCode::SUCCESS;
+    }
+    let doc = match serde_norway::from_str::<Value>(&updated) {
+        Ok(doc) => doc,
+        Err(e) => return fail(format!("{}: {e}", path.display())),
+    };
+    let mut problems = seikika_api::assess::problems(&m, &doc);
+    // A re-pin claims every verdict still holds; a quote that moved says one may not.
+    problems.extend(seikika_connect::assessment::quote_problems(
+        &doc,
+        &checkout_root(&root),
+    ));
+    if !problems.is_empty() {
+        return fail(format!("{}: {}", path.display(), problems.join("; ")));
+    }
+    if let Err(e) = std::fs::write(&path, updated) {
+        return fail(format!("{}: {e}", path.display()));
+    }
+    println!(
+        "refreshed {} to subjectHash {subject}; verdicts unchanged, {by} recorded as a contributor",
+        path.display()
+    );
+    ExitCode::SUCCESS
+}
+
+/// The assessment text with its top-level version keys re-pinned and `by` among `contributors`,
+/// leaving every other line (verdicts, comments, layout) as written. A refresh that changes no
+/// version leaves the text unchanged.
+fn repinned(text: &str, subject: &str, rubric_hash: &str, today: &str, by: &str) -> String {
+    let value = |key: &str| {
+        text.lines()
+            .find_map(|line| top(line, key))
+            .map(|v| v.trim_matches('"').to_owned())
+    };
+    if value("subjectHash").as_deref() == Some(subject)
+        && value("rubricHash").as_deref() == Some(rubric_hash)
+    {
+        return text.to_owned();
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    let mut names = contributors(&lines);
+    if !names.iter().any(|n| n == by) {
+        names.push(by.to_owned());
+    }
+    // Flow style while it fits on one 80-column line, as YAML formatters keep it; a block list after.
+    let items: Vec<String> = names.iter().map(|n| flow_scalar(n)).collect();
+    let flow = format!("contributors: [{}]", items.join(", "));
+    let contributors_line = if flow.len() <= 80 {
+        flow
+    } else {
+        std::iter::once("contributors:".to_owned())
+            .chain(items.iter().map(|n| format!("  - {n}")))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let has_rubric_hash = lines.iter().any(|l| top(l, "rubricHash").is_some());
+    let has_contributors = lines.iter().any(|l| top(l, "contributors").is_some());
+    let mut out = Vec::with_capacity(lines.len() + 2);
+    let mut in_contributors = false;
+    for line in lines {
+        if in_contributors {
+            if line.trim_start().starts_with("- ") && line.starts_with([' ', '-']) {
+                continue;
+            }
+            in_contributors = false;
+        }
+        if top(line, "subjectHash").is_some() {
+            out.push(format!("subjectHash: {}", flow_scalar(subject)));
+            if !has_rubric_hash {
+                out.push(format!("rubricHash: {}", flow_scalar(rubric_hash)));
+            }
+        } else if top(line, "rubricHash").is_some() {
+            out.push(format!("rubricHash: {}", flow_scalar(rubric_hash)));
+        } else if top(line, "at").is_some() {
+            if !has_contributors {
+                out.push(contributors_line.clone());
+            }
+            out.push(format!("at: {today}"));
+        } else if let Some(rest) = top(line, "contributors") {
+            in_contributors = rest.is_empty();
+            out.push(contributors_line.clone());
+        } else {
+            out.push(line.to_owned());
+        }
+    }
+    let mut text = out.join("\n");
+    text.push('\n');
+    text
+}
+
+/// The value of a top-level `key:` line, trimmed.
+fn top<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    line.strip_prefix(key)
+        .and_then(|rest| rest.strip_prefix(':'))
+        .map(str::trim)
+}
+
+/// The names in a top-level `contributors:` key, written as a flow or a block sequence.
+fn contributors(lines: &[&str]) -> Vec<String> {
+    let Some(at) = lines.iter().position(|l| l.starts_with("contributors:")) else {
+        return Vec::new();
+    };
+    let mut block = String::from(lines[at]);
+    for line in &lines[at + 1..] {
+        if !(line.trim_start().starts_with("- ") && line.starts_with([' ', '-'])) {
+            break;
+        }
+        block.push('\n');
+        block.push_str(line);
+    }
+    serde_norway::from_str::<Value>(&block)
+        .ok()
+        .and_then(|v| v["contributors"].as_array().cloned())
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// A name as a YAML flow-sequence item, quoted when plain style would change its meaning.
+fn flow_scalar(name: &str) -> String {
+    // A plain scalar YAML would read as a number, boolean or null must be quoted to stay a
+    // string: a hex hash such as `892756835991` or `1234e5678901` is all digits or a float.
+    let typed = name.parse::<f64>().is_ok()
+        || matches!(
+            name.to_ascii_lowercase().as_str(),
+            "true" | "false" | "yes" | "no" | "on" | "off" | "null" | "~"
+        );
+    let plain = !typed
+        && !name.is_empty()
+        && !name.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c) || c.is_whitespace())
+        && !name.contains([',', '[', ']', '{', '}', '#'])
+        && !name.contains(": ")
+        && !name.ends_with([':', ' ']);
+    if plain {
+        name.to_owned()
+    } else {
+        serde_json::to_string(name).unwrap_or_default()
+    }
 }
 
 /// `seikika assess submit` options.
@@ -593,12 +843,15 @@ pub fn submit(o: &Submit) -> ExitCode {
         if !problems.is_empty() {
             return fail(format!("{}: {}", f.display(), problems.join("; ")));
         }
-        if let Some(hash) = doc["rubricHash"].as_str()
-            && m.rubrics.iter().any(|r| {
-                Some(r.name.as_str()) == doc["rubric"].as_str() && assess::rubric_hash(r) != hash
-            })
-        {
-            return fail(format!("{}: rubric changed since the brief", f.display()));
+        if let Some(r) = m.rubrics.iter().find(|r| doc["rubric"] == r.name.as_str()) {
+            let due = seikika_connect::assessment::due_criteria(r, &doc);
+            if !due.is_empty() {
+                return fail(format!(
+                    "{}: the rubric changed since the brief; answer {} again",
+                    f.display(),
+                    due.join(", ")
+                ));
+            }
         }
         let external_id = seikika_connect::assessment::external_id(&doc);
         if !submitted.insert(external_id.clone()) {
@@ -699,5 +952,84 @@ mod skill_review_tests {
         let duplicate = review(&entity);
         assert_eq!(duplicate["state"], "invalid");
         assert!(duplicate["verdict"].is_null());
+    }
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::*;
+
+    const FLOW: &str = "apiVersion: seikika.com/assessment/v1\nentity: crate:demo\nrubric: crate-design\nsubjectHash: aaaaaaaaaaaa\nrubricHash: old\nassessor: {kind: agent, name: first}\ncontributors: [Codex release 0.5 assessor]\nat: 2026-11-01\nverdicts:\n  - criterion: useful\n    verdict: pass\n    reason: >-\n      It cites src/lib.rs. # kept\nsummary: kept\n";
+
+    #[test]
+    fn a_hash_yaml_would_read_as_a_number_stays_a_string() {
+        for subject in ["892756835991", "1234e5678901"] {
+            let out = repinned(FLOW, subject, "new", "2026-12-02", "claude-code");
+            let doc: serde_json::Value = serde_norway::from_str(&out).unwrap();
+            assert_eq!(doc["subjectHash"], subject, "{out}");
+        }
+        let plain = repinned(FLOW, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(plain.contains("subjectHash: bbbbbbbbbbbb\n"), "{plain}");
+    }
+
+    #[test]
+    fn repins_versions_and_attributes_without_touching_verdicts() {
+        let out = repinned(FLOW, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(
+            out.contains("subjectHash: bbbbbbbbbbbb\nrubricHash: new\n"),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                "contributors: [Codex release 0.5 assessor, claude-code]\nat: 2026-12-02\n"
+            ),
+            "{out}"
+        );
+        let verdicts = |t: &str| t[t.find("verdicts:").unwrap()..].to_owned();
+        assert_eq!(verdicts(&out), verdicts(FLOW));
+        let doc: Value = serde_norway::from_str(&out).unwrap();
+        assert_eq!(doc["assessor"]["name"], "first");
+        // Refreshing again by the same person adds nothing.
+        let again = repinned(&out, "cccccccccccc", "new", "2026-12-03", "claude-code");
+        assert_eq!(again.matches("claude-code").count(), 1);
+    }
+
+    #[test]
+    fn a_long_contributor_list_is_written_as_a_block() {
+        let long = FLOW.replace(
+            "[Codex release 0.5 assessor]",
+            "[Codex release 0.5 assessor, Codex release contract reviewer]",
+        );
+        let out = repinned(&long, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(
+            out.contains("contributors:\n  - Codex release 0.5 assessor\n  - Codex release contract reviewer\n  - claude-code\nat: "),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_current_assessment_is_left_as_written() {
+        assert_eq!(
+            repinned(FLOW, "aaaaaaaaaaaa", "old", "2026-12-02", "x"),
+            FLOW
+        );
+    }
+
+    #[test]
+    fn block_assessor_and_contributors_stay_valid_yaml() {
+        let block = "entity: crate:demo\nsubjectHash: \"aaaaaaaaaaaa\"\nassessor:\n  kind: agent\n  name: first\ncontributors:\n  - one\n  - \"two: second\"\nat: 2026-11-01\nverdicts: []\n";
+        let out = repinned(block, "bbbbbbbbbbbb", "new", "2026-12-02", "me, myself");
+        let doc: Value = serde_norway::from_str(&out).unwrap_or_else(|e| panic!("{e}\n{out}"));
+        assert_eq!(doc["assessor"]["name"], "first");
+        assert_eq!(doc["rubricHash"], "new");
+        assert_eq!(
+            doc["contributors"],
+            serde_json::json!(["one", "two: second", "me, myself"])
+        );
+        let none = "entity: crate:demo\nsubjectHash: a\nassessor:\n  kind: agent\nat: 2026-11-01\nverdicts: []\n";
+        let doc: Value =
+            serde_norway::from_str(&repinned(none, "b", "r", "2026-12-02", "me")).unwrap();
+        assert_eq!(doc["contributors"], serde_json::json!(["me"]));
+        assert_eq!(doc["assessor"]["kind"], "agent");
     }
 }

@@ -1,0 +1,588 @@
+{
+  "$description": "Dark color context. Same keys as the light color group.",
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$description": "Page canvas. Brand paper in light, deepest ink in dark.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.071,
+          0.078,
+          0.071
+        ],
+        "hex": "#121412"
+      }
+    },
+    "fg": {
+      "$type": "color",
+      "$description": "Primary text. Brand ink in light, paper in dark.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.949,
+          0.937,
+          0.902
+        ],
+        "hex": "#f2efe6"
+      }
+    },
+    "muted": {
+      "$type": "color",
+      "$description": "Secondary text, captions and table chrome.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.714,
+          0.702,
+          0.659
+        ],
+        "hex": "#b6b3a8"
+      }
+    },
+    "subtle": {
+      "$type": "color",
+      "$description": "Tertiary text: timestamps, ids beside a name. Never for a sentence the reader must read.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.604,
+          0.592,
+          0.549
+        ],
+        "hex": "#9a978c"
+      }
+    },
+    "line": {
+      "$type": "color",
+      "$description": "Hairline dividers between rows and around cards.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.188,
+          0.204,
+          0.184
+        ],
+        "hex": "#30342f"
+      }
+    },
+    "line-strong": {
+      "$type": "color",
+      "$description": "Boundaries of inputs and controls. Meets 3:1 against the canvas and the card.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.424,
+          0.443,
+          0.408
+        ],
+        "hex": "#6c7168"
+      }
+    },
+    "card": {
+      "$type": "color",
+      "$description": "Raised surface for sections and cards.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.106,
+          0.118,
+          0.106
+        ],
+        "hex": "#1b1e1b"
+      }
+    },
+    "tint": {
+      "$type": "color",
+      "$description": "Subtle fill: table headers, chips, hovered rows.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.141,
+          0.157,
+          0.141
+        ],
+        "hex": "#242824"
+      }
+    },
+    "raised": {
+      "$type": "color",
+      "$description": "Floating surfaces: popovers, menus, the drawer.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.149,
+          0.165,
+          0.149
+        ],
+        "hex": "#262a26"
+      }
+    },
+    "ink": {
+      "$type": "color",
+      "$description": "The brand bar and other ink panels.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.047,
+          0.051,
+          0.047
+        ],
+        "hex": "#0c0d0c"
+      }
+    },
+    "on-ink": {
+      "$type": "color",
+      "$description": "Text and marks on an ink panel.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.949,
+          0.937,
+          0.902
+        ],
+        "hex": "#f2efe6"
+      }
+    },
+    "accent": {
+      "$type": "color",
+      "$description": "Interactive color: links, selected controls, focus. Calibration blue.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.576,
+          0.749,
+          0.91
+        ],
+        "hex": "#93bfe8"
+      }
+    },
+    "accent-strong": {
+      "$type": "color",
+      "$description": "Hovered or pressed interactive color.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.718,
+          0.835,
+          0.945
+        ],
+        "hex": "#b7d5f1"
+      }
+    },
+    "accent-bg": {
+      "$type": "color",
+      "$description": "Selected or highlighted surface paired with accent text.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.114,
+          0.165,
+          0.216
+        ],
+        "hex": "#1d2a37"
+      }
+    },
+    "brand": {
+      "$type": "color",
+      "$description": "Vermilion checkpoint. The mark, the active-page marker and brand moments. Never a status, never body text.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.937,
+          0.467,
+          0.365
+        ],
+        "hex": "#ef775d"
+      }
+    },
+    "brand-bg": {
+      "$type": "color",
+      "$description": "A quiet vermilion wash for brand moments such as the first-run hero.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.227,
+          0.122,
+          0.098
+        ],
+        "hex": "#3a1f19"
+      }
+    },
+    "focus": {
+      "$type": "color",
+      "$description": "Focus ring.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.576,
+          0.749,
+          0.91
+        ],
+        "hex": "#93bfe8"
+      }
+    },
+    "success": {
+      "$type": "color",
+      "$description": "Pass status. Not the brand.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.455,
+          0.784,
+          0.588
+        ],
+        "hex": "#74c896"
+      }
+    },
+    "success-bg": {
+      "$type": "color",
+      "$description": "Surface behind a pass message.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.09,
+          0.161,
+          0.118
+        ],
+        "hex": "#17291e"
+      }
+    },
+    "danger": {
+      "$type": "color",
+      "$description": "Fail status and errors.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.941,
+          0.541,
+          0.502
+        ],
+        "hex": "#f08a80"
+      }
+    },
+    "danger-bg": {
+      "$type": "color",
+      "$description": "Surface behind an error or a failure.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.2,
+          0.125,
+          0.114
+        ],
+        "hex": "#33201d"
+      }
+    },
+    "warning": {
+      "$type": "color",
+      "$description": "Unknown, provisional or stale.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.847,
+          0.761,
+          0.478
+        ],
+        "hex": "#d8c27a"
+      }
+    },
+    "warning-bg": {
+      "$type": "color",
+      "$description": "Surface behind a warning.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.18,
+          0.161,
+          0.086
+        ],
+        "hex": "#2e2916"
+      }
+    },
+    "judged": {
+      "$type": "color",
+      "$description": "Agent-judged evidence, as opposed to tool-checked.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.765,
+          0.682,
+          0.961
+        ],
+        "hex": "#c3aef5"
+      }
+    },
+    "judged-bg": {
+      "$type": "color",
+      "$description": "Surface behind agent-judged evidence.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.165,
+          0.137,
+          0.251
+        ],
+        "hex": "#2a2340"
+      }
+    },
+    "meta": {
+      "$type": "color",
+      "$description": "Meta-standard ink, the same as muted: the frame and double line around anything about the standards themselves. Deliberately neutral, not a hue: a hue would collide with the medals and with judged purple (report-ux §7).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.714,
+          0.702,
+          0.659
+        ],
+        "hex": "#b6b3a8"
+      }
+    },
+    "meta-bg": {
+      "$type": "color",
+      "$description": "Surface behind a meta-standard panel, card or banner: the same as tint, so the double line, not a color, is the cue.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.141,
+          0.157,
+          0.141
+        ],
+        "hex": "#242824"
+      }
+    },
+    "medal": {
+      "none": {
+        "$type": "color",
+        "$description": "Fill for the none level (fails the first level).",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.878,
+            0.4,
+            0.357
+          ],
+          "hex": "#e0665b"
+        }
+      },
+      "none-ink": {
+        "$type": "color",
+        "$description": "Text for the none level.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.953,
+            0.604,
+            0.569
+          ],
+          "hex": "#f39a91"
+        }
+      },
+      "bronze": {
+        "$type": "color",
+        "$description": "Fill for bronze.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.827,
+            0.604,
+            0.361
+          ],
+          "hex": "#d39a5c"
+        }
+      },
+      "bronze-ink": {
+        "$type": "color",
+        "$description": "Text for bronze.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.914,
+            0.725,
+            0.522
+          ],
+          "hex": "#e9b985"
+        }
+      },
+      "silver": {
+        "$type": "color",
+        "$description": "Fill for silver.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.667,
+            0.71,
+            0.757
+          ],
+          "hex": "#aab5c1"
+        }
+      },
+      "silver-ink": {
+        "$type": "color",
+        "$description": "Text for silver.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.796,
+            0.831,
+            0.867
+          ],
+          "hex": "#cbd4dd"
+        }
+      },
+      "gold": {
+        "$type": "color",
+        "$description": "Fill for gold.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.902,
+            0.753,
+            0.298
+          ],
+          "hex": "#e6c04c"
+        }
+      },
+      "gold-ink": {
+        "$type": "color",
+        "$description": "Text for gold.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.941,
+            0.835,
+            0.494
+          ],
+          "hex": "#f0d57e"
+        }
+      },
+      "skipped": {
+        "$type": "color",
+        "$description": "Fill for an entity outside the scorecard's scope.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.361,
+            0.361,
+            0.345
+          ],
+          "hex": "#5c5c58"
+        }
+      },
+      "skipped-ink": {
+        "$type": "color",
+        "$description": "Text for skipped.",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.69,
+            0.686,
+            0.659
+          ],
+          "hex": "#b0afa8"
+        }
+      },
+      "$description": "Level colors. A level's word always accompanies its color; the fill is never the only cue."
+    },
+    "category": {
+      "1": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.498,
+            0.69,
+            1
+          ],
+          "hex": "#7fb0ff"
+        }
+      },
+      "2": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.361,
+            0.812,
+            0.753
+          ],
+          "hex": "#5ccfc0"
+        }
+      },
+      "3": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.953,
+            0.655,
+            0.369
+          ],
+          "hex": "#f3a75e"
+        }
+      },
+      "4": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.733,
+            0.608,
+            1
+          ],
+          "hex": "#bb9bff"
+        }
+      },
+      "5": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.945,
+            0.549,
+            0.71
+          ],
+          "hex": "#f18cb5"
+        }
+      },
+      "6": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.561,
+            0.827,
+            0.478
+          ],
+          "hex": "#8fd37a"
+        }
+      },
+      "7": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.89,
+            0.765,
+            0.353
+          ],
+          "hex": "#e3c35a"
+        }
+      },
+      "8": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.655,
+            0.706,
+            0.784
+          ],
+          "hex": "#a7b4c8"
+        }
+      },
+      "$description": "Categorical series for charts and source colors. Order is fixed so a series keeps its color across views; never encode a level or a status with these."
+    }
+  }
+}

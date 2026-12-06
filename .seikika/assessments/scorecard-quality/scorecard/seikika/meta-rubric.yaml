@@ -1,48 +1,72 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: c04747ac4d0b
-assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 3f74255d7225
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml concerns one audience and
-      one area: whether a rubric has defined guidance and observed use of its
-      decision boundaries.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      packages/meta-scoring/fragments/catalog.yaml orders description and use,
-      guidance, then multiple cases that supply both outcomes.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
-      records a representative rubric with silver prerequisites and one gold
-      criterion missing a decisive observation.
-  - criterion: no-obvious-gap
+      packages/meta-scoring/fragments/catalog.yaml groups description, cost,
+      question form, guidance and examples around one audience: operators
+      maintaining the judgment contract for assessors.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The current rule in packages/meta-scoring/fragments/catalog.yaml checks
-      verdict diversity from assessment counts.
-      docs/design/meta-standards-review.md and
-      docs/design/scorecards-for-scorecards.md describe calibration across
-      independent assessors, which the card does not measure.
+      one-question validates the question mark count and position, so a
+      compound question joined by and can look like one question.
+      docs/design/meta-standards.md B3 calls this a form proxy and assigns
+      meaning to B9.
     suggestion: >-
-      Record two independent judgments per sampled subject, aggregate
-      agreement by criterion, and report the eligible-pair count and agreement
-      threshold separately from observed outcome diversity.
-  - criterion: actionable
+      Label the rule as a question-form check and point its evidence to the
+      separate B9 judgment.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      discriminates accepts paired examples based on verdict labels and
+      minimum word counts. Opposite labels on the same sufficiently long case
+      with the same explanation pass the check in
+      crates/seikika-cli/src/model.rs.
+    suggestion: >-
+      Add a negative control for indistinguishable opposed examples and
+      request semantic assessment of their boundary.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      guided's fix asks for guidance saying what counts as fail but omits the
+      minimum length and lexical condition signal in
+      crates/seikika-cli/src/model.rs. Concise, accurate guidance can still
+      fail.
+    suggestion: >-
+      Include the measured minimum and required signal, with a short worked
+      example.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml now directs the author to
-      assess representative cases with passing and failing outcomes.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
-      names fix-leads-to-pass as the absent contrast in the fixture, giving
-      the author a specific criterion to exercise.
-summary: >-
-  Updated against the current source and pinned observations in
-  docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md.
-  Attribution for the original judgment is retained. The revised
-  assessment requires independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+      docs/design/thresholds.md derives the eight-word case and three-word
+      reason floors from the actual example population.
+      docs/design/meta-standards.md B6–B8 explains the criteria and refresh
+      budgets and the cost rationale.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The rationale asks for representative examples showing distinct
+      verdicts. discriminates never compares the two cases or asks an assessor
+      to discriminate them, permitting contradictory examples.
+      (crates/seikika-cli/src/model.rs)
+    suggestion: >-
+      Link a blinded calibration or independent rubric review verifying the
+      example pair actually distinguishes the outcomes.
+contributors: [Codex, claude-code, cursor-assessor-03]

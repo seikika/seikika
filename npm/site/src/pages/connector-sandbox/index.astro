@@ -1,0 +1,29 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Workbench from '../../components/connectors/Workbench.vue';
+import { sandbox } from '../../lib/connectors/data';
+
+const data = sandbox();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{
+  title: 'Connector workbench',
+  description: 'Write a connector in JavaScript and run it against Seikika\'s real connector rules in your browser: commands, crashes, bad output, deadlines and the conformance kit.',
+  template: 'splash',
+}}>
+  <div class="fed">
+    <p>
+      A connector is a process that reads a source and answers Seikika's commands over
+      {' '}<a href={`${base}/reference/connector-protocol/`}>protocol v1</a>. Here, each process is a Web Worker running a
+      JavaScript card, and the portal side is Seikika's own connector core compiled to WebAssembly: the command hub,
+      framing, validation, quarantine and reconciliation that <code>seikika serve</code> runs, with your browser's clock.
+      Pick a card, press Run, then send commands. Break the code and watch what Seikika does. The
+      {' '}<a href={`${base}/connector-sandbox/tour/`}>guided tour</a> walks through the rules, and the
+      {' '}<a href={`${base}/connector-sandbox/fault-lab/`}>fault lab</a> runs hours of faults in a second.
+    </p>
+  </div>
+  <style is:global>
+    :root { --sl-content-width: 100rem; }
+  </style>
+  <Workbench client:load cards={data.cards} runtime={data.runtime} kit={data.kit} wasm={`${base}/connectors/seikika-connect.wasm`} />
+</StarlightPage>

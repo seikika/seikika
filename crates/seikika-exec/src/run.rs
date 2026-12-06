@@ -82,6 +82,11 @@ pub fn basis(entity: &Value, related: &Map<String, Value>) -> String {
         .to_owned()
 }
 
+/// The digest of an executor's `plan`, which the confirm token covers with the facts.
+pub fn digest(text: &str) -> String {
+    sha(&[text])[..16].to_owned()
+}
+
 /// What a confirm token is bound to: the preview a person saw, who saw it, and on what.
 #[derive(Clone, Copy)]
 pub struct Confirmed<'a> {
@@ -374,6 +379,101 @@ pub trait Observer {
     fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String>;
 }
 
+/// What one `expect.refresh` asks its connector to re-read.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Scope {
+    /// `ids`: the records with these external ids.
+    Ids(Vec<String>),
+    /// `selector`: the records whose fields equal these values, as `refresh … selector` takes it.
+    Selector(Map<String, Value>),
+}
+
+/// The scope of `r` for `run`, evaluated over `entity`, the run's inputs and outputs and
+/// `policies`. `ids` is CEL that yields a list of strings. `selector` is one or more
+/// `field == expression` joined by `&&`: the field is a record field (a bare name), and the
+/// expression is evaluated like `ids`.
+///
+/// # Errors
+///
+/// When the expression does not evaluate, a selector is not of that form, or neither is set.
+pub fn refresh_scope(
+    r: &seikika_model::manifest::Refresh,
+    entity: &Value,
+    run: &Run,
+    policies: &Map<String, Value>,
+) -> Result<Scope, String> {
+    let eval =
+        |src: &str| crate::check::eval(src, entity, &run.inputs, policies, Some(&run.outputs));
+    if let Some(ids) = &r.ids {
+        let v = eval(ids)?;
+        let list = match &v {
+            Value::String(s) => vec![s.clone()],
+            Value::Array(a) => a
+                .iter()
+                .map(|x| {
+                    x.as_str()
+                        .map(str::to_owned)
+                        .ok_or_else(|| format!("ids yields {x}, not a string"))
+                })
+                .collect::<Result<_, _>>()?,
+            other => return Err(format!("ids yields {other}, not a list of strings")),
+        };
+        return Ok(Scope::Ids(list));
+    }
+    let src = r
+        .selector
+        .as_deref()
+        .ok_or("expect.refresh names neither ids nor selector")?;
+    let mut fields = Map::new();
+    for part in conjuncts(src) {
+        let (field, expr) = part
+            .split_once("==")
+            .ok_or_else(|| format!("selector term `{part}` is not `field == expression`"))?;
+        let field = field.trim();
+        let bare = field
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !bare {
+            return Err(format!(
+                "selector field `{field}` is not a bare record field name"
+            ));
+        }
+        fields.insert(field.to_owned(), eval(expr.trim())?);
+    }
+    Ok(Scope::Selector(fields))
+}
+
+/// `src` split on the `&&` outside quotes and brackets.
+fn conjuncts(src: &str) -> Vec<&str> {
+    let (mut parts, mut depth, mut quote, mut start) = (vec![], 0i32, None, 0);
+    let b = src.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        match quote {
+            Some(_) if c == b'\\' => i += 1,
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None => match c {
+                b'"' | b'\'' => quote = Some(c),
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth -= 1,
+                b'&' if depth == 0 && b.get(i + 1) == Some(&b'&') => {
+                    parts.push(src[start..i].trim());
+                    start = i + 2;
+                    i += 1;
+                }
+                _ => {}
+            },
+        }
+        i += 1;
+    }
+    parts.push(src[start..].trim());
+    parts
+}
+
 /// Evaluate the postcondition once.
 pub fn postcondition_holds(
     expect: &Expect,
@@ -523,7 +623,7 @@ pub fn execute(
     if run.outputs["changed"] == false && !already_on_base(run, &ctx.cwd) {
         return;
     }
-    done(run, exec, expect, policies, obs, every, &ctx.cwd);
+    done(run, expect, policies, obs, every);
 }
 
 /// A change that committed nothing is observed when its base, fetched again, is still the commit
@@ -579,12 +679,10 @@ fn on_base(run: &mut Run, cwd: &std::path::Path) -> bool {
 /// its base needs none: its effect is the commit, and the base has it.
 fn done(
     run: &mut Run,
-    exec: &dyn Executor,
     expect: Option<&Expect>,
     policies: &Map<String, Value>,
     obs: &mut dyn Observer,
     every: Duration,
-    cwd: &std::path::Path,
 ) {
     let on_base = run.verification.take();
     match expect {
@@ -592,7 +690,7 @@ fn done(
             run.verification = on_base;
             run.set("succeeded", None, None);
         }
-        None => unobserved(run, exec, cwd),
+        None => unobserved(run),
         Some(e) => {
             verify(run, e, policies, obs, every, true);
             if let (Some(b), Some(Value::Object(v))) = (on_base, run.verification.as_mut()) {
@@ -602,35 +700,13 @@ fn done(
     }
 }
 
-/// No postcondition: the executor's own read-back (`verify`), if it has one; else `unverified`.
-/// A read-back that could not be made leaves the run unverified, not failed.
-fn unobserved(run: &mut Run, exec: &dyn Executor, cwd: &std::path::Path) {
-    let Some(said) = exec.verify(run, cwd) else {
-        run.set(
-            "unverified",
-            None,
-            Some("the action declares no postcondition (expect)".into()),
-        );
-        return;
-    };
-    run.set("verifying", None, None);
-    match said {
-        Ok((held, observed)) => {
-            run.verification = Some(json!({"by": "executor", "held": held, "observed": observed}));
-            if held {
-                run.set("succeeded", None, None);
-            } else {
-                run.fail("the executor read back the run's effect and did not find it");
-            }
-        }
-        Err(e) => run.set(
-            "unverified",
-            None,
-            Some(format!(
-                "the executor could not read back the run's effect: {e}"
-            )),
-        ),
-    }
+/// No postcondition and not a change: nothing observes the effect, so the run is `unverified`.
+fn unobserved(run: &mut Run) {
+    run.set(
+        "unverified",
+        None,
+        Some("the action declares no postcondition (expect)".into()),
+    );
 }
 
 /// Re-check a run that is waiting on the world: a `proposed` change (merged yet?), a `dispatched`
@@ -654,7 +730,7 @@ pub fn recheck(
     }
     let Some(expect) = expect else {
         if run.state == "executor_succeeded" {
-            unobserved(run, exec, cwd);
+            unobserved(run);
         }
         return run.state != before;
     };
@@ -714,6 +790,67 @@ mod tests {
             deadline: None,
             held_before: false,
         }
+    }
+
+    #[test]
+    fn a_refresh_scope_is_ids_or_an_equality_selector() {
+        use seikika_model::manifest::Refresh;
+        let mut r = run();
+        r.inputs.insert("app".into(), json!("renovate"));
+        r.outputs = json!({"installation": "inst_9"});
+        let entity = json!({"id": "repository:a", "name": "a"});
+        let policies = Map::new();
+        let scope = |selector: Option<&str>, ids: Option<&str>| {
+            refresh_scope(
+                &Refresh {
+                    connector: "github".into(),
+                    kind: "installation".into(),
+                    selector: selector.map(str::to_owned),
+                    ids: ids.map(str::to_owned),
+                },
+                &entity,
+                &r,
+                &policies,
+            )
+        };
+        assert_eq!(
+            scope(Some("app == inputs.app"), None),
+            Ok(Scope::Selector(
+                json!({"app": "renovate"}).as_object().unwrap().clone()
+            ))
+        );
+        assert_eq!(
+            scope(
+                Some("app == inputs.app && repo == 'x && y' && n == size([1, 2])"),
+                None
+            ),
+            Ok(Scope::Selector(
+                json!({"app": "renovate", "repo": "x && y", "n": 2})
+                    .as_object()
+                    .unwrap()
+                    .clone()
+            ))
+        );
+        assert_eq!(
+            scope(None, Some("[outputs.installation, entity.name]")),
+            Ok(Scope::Ids(vec!["inst_9".into(), "a".into()]))
+        );
+        assert!(
+            scope(Some("entity.app == inputs.app"), None)
+                .unwrap_err()
+                .contains("bare record field")
+        );
+        assert!(
+            scope(Some("inputs.app"), None)
+                .unwrap_err()
+                .contains("field == expression")
+        );
+        assert!(
+            scope(None, Some("[1]"))
+                .unwrap_err()
+                .contains("not a string")
+        );
+        assert!(scope(None, None).is_err());
     }
 
     #[test]

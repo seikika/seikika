@@ -1,0 +1,21 @@
+[package]
+name = "seikika-org"
+description = "Seikika: organization scenarios. Compose many portals in memory, check their federated vocabulary and scores, and assert on the result (docs/design/enterprise-federation.md)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+seikika-expr.workspace = true
+seikika-model.workspace = true
+seikika-derive.workspace = true
+seikika-store.workspace = true
+
+[lints]
+workspace = true

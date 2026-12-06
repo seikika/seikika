@@ -2,45 +2,78 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-capabilities
 rubric: scorecard-quality
 subjectHash: b796ae7a0edb
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-15]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-15]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: fail
     reason: >-
-      The community-size rule combines ecosystem health with whether
-      user-facing capabilities work. These are different adoption questions in
-      experiments/backstage-compare/RESEARCH.md.
-      (.seikika/standards/backstage-comparison.yaml)
-    suggestion: Report project/community health separately from functional coverage.
-  - criterion: levels-are-a-ladder
-    verdict: fail
-    reason: >-
-      A single bronze requires many features of radically different cost and a
-      community threshold. One missing integration can hide progress on all
-      other capability probes. (.seikika/standards/backstage-comparison.yaml,
-      .seikika/tests/standards.test.yaml,
-      experiments/backstage-compare/RESULTS.md)
+      Catalog browsing, ownership and templates are product behaviors. The
+      community rule measures contributors even if no supported user workflow
+      changes. (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Report a baseline scenario set and additional tiers or show capability
-      counts independently.
-  - criterion: no-obvious-gap
+      Move contributor health to a separately named project sustainability
+      card.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      scorecards counts Backstage Tech Insights configured in code while the
+      description promises features available by configuration alone. A
+      passing capScorecards can therefore mean something different across
+      arms. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Define baseline and add-on scenarios separately and require the same
+      installation and configuration constraints.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      capTemplates and other feature facts originate as manually maintained
+      judgments in experiments/backstage-compare/facts.yaml. A favorable
+      Boolean does not require a generated component that the catalog can
+      read. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Score templates from a reproducible creation and subsequent inventory
+      lookup against both pinned products.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      community tells authors to improve CONTRIBUTING.md and issues. The
+      historical Seikika contributor count can remain below ten after those
+      changes because participation depends on independent people.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Publish contributor activity as context with a date and window and
+      reserve author-actionable fixes for product behavior.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESULTS.md discloses that the
+      ten-contributor minimum was chosen after smoke rounds. The rationale
+      explains the value of participation without establishing why nine and
+      ten imply different risk. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Ground this threshold in an adopter requirement or report the count
+      without a pass boundary.
+  - criterion: covers-the-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The card includes the dozen functional scenarios enumerated in the
-      comparison brief, including browsing, ownership, permissions and MCP
-      reads. They cover the specified F1 corpus.
-      (.seikika/standards/backstage-comparison.yaml,
-      experiments/backstage-compare/RESEARCH.md)
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      A failing community threshold has no product change an agent can make to
-      acquire external contributors. Several failing capability probes
-      similarly require substantial new products.
+      All twelve parity scenarios named in the published audit, including
+      permission rules, docs search, templates and MCP reads, have their own
+      rule; contributor count is also visible as its own result.
       (.seikika/standards/backstage-comparison.yaml)
-    suggestion: >-
-      Separate observations from actionable engineering checks and link each
-      engineering gap to a bounded acceptance scenario.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

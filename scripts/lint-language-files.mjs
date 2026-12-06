@@ -1,0 +1,84 @@
+// Both native linters use Git's tracked and nonignored inventory, including local additions.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
+import { NpmPackageJsonLint } from "npm-package-json-lint";
+import stylelint from "stylelint";
+
+async function files(pathspecs) {
+  const raw = execFileSync("git", [
+    "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs,
+  ], { encoding: "utf8" });
+  const result = [];
+  for (const path of new Set(raw.split("\0").filter(Boolean))) {
+    try {
+      if ((await lstat(path)).isFile() && await realpath(path) === resolve(path)) result.push(path);
+    } catch (error) {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    }
+  }
+  return result.sort();
+}
+
+// The optional receipt comes from each engine's result rows, including ignored inputs.
+const receipt = process.env.SEIKIKA_LANGUAGE_RESULTS;
+const cssSubjects = [];
+const manifestSubjects = [];
+const styles = await files(["*.css"]);
+for (const path of styles) {
+  const result = await stylelint.lint({
+    code: await readFile(path, "utf8"), codeFilename: path, formatter: "string",
+  });
+  if (receipt) {
+    const [row] = result.results;
+    assert.equal(result.results.length, 1);
+    assert.equal(resolve(row.source), resolve(path));
+    const rules = [...new Set(row.warnings.map(warning => warning.rule))].sort();
+    const state = row.ignored ? "skipped" : rules.length ? "findings" : "evaluated";
+    cssSubjects.push(state === "findings" ? { path, state, rules } : { path, state });
+  }
+  if (result.report) process.stderr.write(result.report);
+  if (result.errored) process.exitCode = 1;
+}
+console.log(`Stylelint checked ${styles.length} standalone CSS files.`);
+
+// The two experiment families contain frozen third-party scaffolds.
+const manifests = await files([
+  "package.json", "*/package.json",
+  ":(exclude)experiments/connector-ab/**", ":(exclude)experiments/connector-repair-ab/**",
+]);
+if (manifests.length) {
+  const result = new NpmPackageJsonLint({
+    patterns: manifests.map(path => "./" + path),
+    config: JSON.parse(await readFile(".npmpackagejsonlintrc.json", "utf8")),
+  }).lint();
+  assert.deepEqual(result.results.map(row => relative(".", row.filePath)).sort(), manifests);
+  assert.equal(result.ignoreCount, 0);
+  for (const row of result.results) {
+    if (receipt) {
+      const path = relative(".", row.filePath);
+      const rules = [...new Set(row.issues.map(issue => issue.lintId))].sort();
+      manifestSubjects.push(rules.length ? { path, state: "findings", rules } : { path, state: "evaluated" });
+    }
+    for (const issue of row.issues) {
+      console.error(`${relative(".", row.filePath)}: ${issue.lintId} — ${issue.lintMessage}`);
+    }
+  }
+  if (result.errorCount || result.warningCount) process.exitCode = 1;
+}
+console.log(`npm-package-json-lint checked ${manifests.length} maintained manifests.`);
+
+if (receipt) {
+  const runs = [];
+  for (const [capability, engine, subjects] of [
+    ["stylesheet-lint", "stylelint", cssSubjects],
+    ["manifest-lint", "npm-package-json-lint", manifestSubjects],
+  ]) {
+    const { version } = JSON.parse(await readFile(`node_modules/${engine}/package.json`, "utf8"));
+    runs.push({ id: engine, team: "maintainers", capability, provider: "direct", engine,
+      providerVersion: version, engineVersion: version, scope: "full", status: "completed",
+      source: { kind: "outcomes", subjects } });
+  }
+  await writeFile(receipt, JSON.stringify(runs));
+}

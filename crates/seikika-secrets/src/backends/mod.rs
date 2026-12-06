@@ -1,7 +1,6 @@
 //! Secret backend implementations.
 
 mod env;
-mod file;
 
 #[cfg(feature = "aws")]
 pub mod aws;
@@ -13,7 +12,6 @@ pub mod gcp;
 pub mod vault;
 
 pub use env::EnvBackend;
-pub use file::FileBackend;
 
 use crate::bytes::SecretBytes;
 use crate::error::SecretError;
@@ -30,4 +28,28 @@ pub(crate) fn mapped<'a>(
     logical: &'a str,
 ) -> &'a str {
     map.get(logical).map(String::as_str).unwrap_or(logical)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mapped;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn mapped_name_or_the_logical_name() {
+        let mut map = BTreeMap::new();
+        assert_eq!(
+            mapped(&map, "github-app-private-key"),
+            "github-app-private-key"
+        );
+        map.insert(
+            "github-app-private-key".into(),
+            "seikika-github-app-pem".into(),
+        );
+        assert_eq!(
+            mapped(&map, "github-app-private-key"),
+            "seikika-github-app-pem"
+        );
+        assert_eq!(mapped(&map, "other"), "other");
+    }
 }

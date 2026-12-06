@@ -1,0 +1,12 @@
+why: >-
+  A second team's package also takes the ci namespace, in a portal that
+  includes both.
+patch:
+  /packages/design:
+    owner: other
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - {kind: Service, namespace: ci, fields: {minutes: {type: integer}}}
+  /portals/squad/include: [catalog, ci, design]
+expect: [portal squad extension.namespace /kindExtensions/1/namespace]

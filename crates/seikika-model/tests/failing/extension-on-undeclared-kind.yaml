@@ -1,0 +1,7 @@
+why: >-
+  Extending a kind this portal doesn't declare: include the package that
+  owns it first.
+patch: {/kindExtensions/0/kind: Component}
+expect:
+  - cel.field /scorecards/0/rules/0/check
+  - extension.kind /kindExtensions/0/kind

@@ -72,7 +72,7 @@ standard: a claim that Seikika makes something easier needs a benchmark behind i
 | **Independent truth** | Correctness is judged by a script or a recorded adjudication with evidence, not by the arm's own report. The adjudicator did not design the experiment or change the product (P7) | Agents' self-reports overstate success, and so do designers |
 | **Cost** | Tokens, tool calls, wall time, and lines of glue per phase | Equal correctness at higher cost is a loss |
 | **Friction** | Each arm is asked for developer-experience feedback the same way. It is triaged into fixed, deferred or rejected, with a reason | Friction is the most useful output |
-| **A result, published** | `RESULTS.md` or the README's results section, a row in [research-log.md](../research-log.md), and the catalog entry | A loss we hide is a loss we repeat |
+| **A result, published** | `RESULTS.md` or the README's results section, an entry in [research-log/](../research-log/README.md), and the catalog entry | A loss we hide is a loss we repeat |
 
 **It is not a test.** `cargo test`, the acceptance scripts and the S4S ratchet check that Seikika
 behaves as specified. A DX Benchmark checks whether that specification helps the agents that use
@@ -257,4 +257,4 @@ because its harness and its truth are reused.
 - Noda, Storey, Forsgren, Greiler, "DevEx: What Actually Drives Productivity" (ACM Queue, 2023); Forsgren et al., "DevEx in Action" (CACM)
 - TechEmpower Framework Benchmarks, `TechEmpower/FrameworkBenchmarks` (secondary: read through forks and round posts)
 - "When AI Benchmarks Plateau: A Systematic Study of Benchmark Saturation" (2026), arXiv 2602.16763; Epoch AI benchmarking hub (secondary)
-- This repository: [repo-value.md](./repo-value.md), [experiments/](../../experiments/README.md), [research-log.md](../research-log.md)
+- This repository: [repo-value.md](./repo-value.md), [experiments/](../../experiments/README.md), [research-log/](../research-log/README.md)

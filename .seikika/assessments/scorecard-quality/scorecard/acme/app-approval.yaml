@@ -2,41 +2,76 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:acme/app-approval
 rubric: scorecard-quality
 subjectHash: b4b16e80f5fa
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-18]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-18]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Security compares the permission snapshot of an approved app with its
-      current permissions. apps.test.yaml exercises the drifted and
-      out-of-scope cases. (examples/reference-portal/seikika.yaml)
-  - criterion: levels-are-a-ladder
+      The only rule compares an approved app's permission map with the
+      security team's snapshot. Its appliesTo excludes new apps; the companion
+      repository card handles installations. See
+      examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml,
+      docs/examples/approved-github-apps.md.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      permissions-match-snapshot compares maps for equality, yet its fix and
+      rationale describe increased privileges. Removing a previously requested
+      permission also fails. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml.
+    suggestion: >-
+      Decide whether reductions require approval and align the rule text and
+      comparison. Add fixtures for additions, reductions and changed access
+      levels.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      permissions-match-snapshot trusts the approvedApps entry as its
+      comparison value. The approved-app policy carries a steward and review
+      date, but the check does not establish that security approved the
+      changed snapshot. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml.
+    suggestion: >-
+      Bind policy changes to a reviewed approval record and test an unreviewed
+      snapshot replacement.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      permissions-match-snapshot tells security to reapprove a drifted app.
+      The fixture remains failed until the stored permission map changes;
+      recording a new date or steward alone does nothing. See
+      examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml.
+    suggestion: >-
+      Name the policy entry and changed permission, then require an approved
+      update to the stored permission map.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      A single yes/no comparison warrants one level. The reference portal
-      awards bronze to an unchanged approved app and withholds it from a
-      drifted one. (examples/reference-portal/seikika.yaml,
-      examples/reference-portal/tests/apps.test.yaml)
-  - criterion: no-obvious-gap
-    verdict: fail
+      The sole bronze rule is a binary approval condition. The rule rationale
+      explains why a vendor's newly requested access invalidates existing
+      approval. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml,
+      docs/examples/approved-github-apps.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
     reason: >-
-      The approved-app policy records review dates and a steward, but the only
-      rule compares permissions. An unchanged approval can age indefinitely.
-      docs/examples/approved-github-apps.md describes periodic review.
-      (examples/reference-portal/seikika.yaml)
-    suggestion: >-
-      Add a policy-defined review interval and test an unchanged but expired
-      approval.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      A mismatch produces a generic reapproval instruction without the changed
-      permissions. I could identify the app in the fixture but the rule
-      supplied no permission diff to send to security.
-      (examples/reference-portal/seikika.yaml)
-    suggestion: >-
-      Include the old and current permission values and the snapshot path in
-      the finding.
+      The app-level card covers drift in the approved permission snapshot.
+      docs/examples/approved-github-apps.md describes optional grant expiry
+      and periodic cadence under repository eligibility and grants. Its
+      snapshot section ties re-approval to increased access, which the
+      compared permission maps detect.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

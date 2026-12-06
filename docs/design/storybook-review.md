@@ -22,6 +22,8 @@ Reviewers should try a complete task rather than only inspect a static frame. Ch
 
 The **Start here / Review Map** story groups the portal's existing stories into service discovery, standards progress, access or availability, and assessment evidence. It includes Seikika for Seikika and OpenFGA fixtures, and a simulated action preview and dispatch. These are local fixtures, not production data. Open the linked story to interact with it; the embedded previews are visual orientation, not the interactive test surface.
 
+The docs site's interactive pages are outside this Storybook: the report's packages may not import the site. They are tested on the built site instead ([frontend.md](./frontend.md#interactive-docs-pages), [D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)).
+
 The map is an initial review set, not a full product inventory. In particular, real approval decisions and representative research with real readers remain open. The assessment comparison story shows interactive wide and narrow frames; the wide frame is constrained on smaller screens and neither frame emulates device hardware. Individual stories may cover additional states outside the map. A future review should compare the map against the live product and add or explicitly defer missing journeys.
 
 ## Journey coverage and next review

@@ -1,0 +1,111 @@
+/* The docs wear the Calibration brand: paper and ink neutrals, the calibration blue for links and
+   the vermilion checkpoint for the current page. Every value is a Seikika token; Starlight's own
+   variables are pointed at them. The homepage keeps its editorial layout in homepage.css. */
+@import "@seikika/ui/tokens.css";
+
+/* Dark is Starlight's default context. */
+:root {
+  --sl-color-white: var(--palette-neutral-100);
+  --sl-color-gray-1: var(--palette-neutral-200);
+  --sl-color-gray-2: var(--palette-neutral-300);
+  --sl-color-gray-3: var(--palette-neutral-400);
+  --sl-color-gray-4: var(--palette-neutral-500);
+  --sl-color-gray-5: var(--palette-neutral-700);
+  --sl-color-gray-6: var(--palette-neutral-800);
+  --sl-color-black: var(--palette-neutral-950);
+  --sl-color-bg-nav: var(--palette-neutral-950);
+  --sl-color-bg-sidebar: var(--palette-neutral-950);
+  --sl-color-hairline: var(--palette-neutral-800);
+  --sl-color-hairline-light: var(--palette-neutral-700);
+  --sl-color-hairline-shade: var(--palette-neutral-950);
+  --sl-color-accent-low: var(--palette-blue-800);
+  --sl-color-accent: var(--palette-blue-300);
+  --sl-color-accent-high: var(--palette-blue-100);
+  --sl-color-text-accent: var(--palette-blue-300);
+  --sl-color-red-low: var(--palette-red-800); --sl-color-red: var(--palette-red-300); --sl-color-red-high: var(--palette-red-50);
+  --sl-color-green-low: var(--palette-green-800); --sl-color-green: var(--palette-green-300); --sl-color-green-high: var(--palette-green-50);
+  --sl-color-orange-low: var(--palette-amber-800); --sl-color-orange: var(--palette-amber-300); --sl-color-orange-high: var(--palette-amber-50);
+  --sl-color-purple-low: var(--palette-violet-800); --sl-color-purple: var(--palette-violet-300); --sl-color-purple-high: var(--palette-violet-50);
+  --sl-color-blue-low: var(--palette-blue-800); --sl-color-blue: var(--palette-blue-300); --sl-color-blue-high: var(--palette-blue-50);
+  --sl-font: var(--font-family-body);
+  --sl-font-mono: var(--font-family-code);
+  --sl-text-h1: 2.5rem; --sl-text-h2: 1.75rem; --sl-text-h3: 1.375rem; --sl-text-h4: 1.125rem;
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 17.5rem;
+  --sl-nav-height: 3.75rem;
+  --sk-checkpoint: var(--palette-vermilion-300);
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: var(--palette-neutral-900);
+  --sl-color-gray-1: var(--palette-neutral-800);
+  --sl-color-gray-2: var(--palette-neutral-700);
+  --sl-color-gray-3: var(--palette-neutral-600);
+  --sl-color-gray-4: var(--palette-neutral-500);
+  --sl-color-gray-5: var(--palette-neutral-300);
+  --sl-color-gray-6: var(--palette-neutral-150);
+  --sl-color-gray-7: var(--palette-neutral-50);
+  --sl-color-black: var(--palette-neutral-100);
+  --sl-color-bg-nav: var(--palette-neutral-100);
+  --sl-color-bg-sidebar: var(--palette-neutral-100);
+  --sl-color-bg-inline-code: var(--palette-neutral-150);
+  --sl-color-hairline: var(--palette-neutral-200);
+  --sl-color-hairline-light: var(--palette-neutral-200);
+  --sl-color-hairline-shade: var(--palette-neutral-300);
+  --sl-color-accent-low: var(--palette-blue-100);
+  --sl-color-accent: var(--palette-blue-600);
+  --sl-color-accent-high: var(--palette-blue-700);
+  --sl-color-text-accent: var(--palette-blue-600);
+  --sl-color-red-low: var(--palette-red-50); --sl-color-red: var(--palette-red-600); --sl-color-red-high: var(--palette-red-800);
+  --sl-color-green-low: var(--palette-green-50); --sl-color-green: var(--palette-green-600); --sl-color-green-high: var(--palette-green-800);
+  --sl-color-orange-low: var(--palette-amber-50); --sl-color-orange: var(--palette-amber-600); --sl-color-orange-high: var(--palette-amber-800);
+  --sl-color-purple-low: var(--palette-violet-50); --sl-color-purple: var(--palette-violet-600); --sl-color-purple-high: var(--palette-violet-800);
+  --sl-color-blue-low: var(--palette-blue-50); --sl-color-blue: var(--palette-blue-600); --sl-color-blue-high: var(--palette-blue-800);
+  --sk-checkpoint: var(--palette-vermilion-600);
+}
+
+/* Headings use the homepage's heavy, tightly tracked sans. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5),
+:is(h1#_top, .sl-container h1) {
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-tracking-display);
+  text-wrap: balance;
+}
+h1#_top { font-size: clamp(2rem, 3.2vw, var(--sl-text-h1)); line-height: var(--font-line-height-tight); }
+.sl-markdown-content :is(p, li) { text-wrap: pretty; }
+.sl-markdown-content a:not(:where(.not-content *)) { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.sl-markdown-content a:not(:where(.not-content *)):hover { text-decoration-thickness: 2px; }
+
+/* Header: a hairline, the lockup, and the site title as the wordmark when the logo replaces it. */
+header.header { border-block-end: 1px solid var(--sl-color-hairline); }
+.site-title { gap: var(--space-2); font-weight: var(--font-weight-bold); letter-spacing: var(--font-tracking-wordmark); }
+.site-title img { height: 2rem; width: auto; }
+
+/* Sidebar: the current page carries the vermilion checkpoint, as in the report's navigation. */
+nav.sidebar a[aria-current="page"],
+nav.sidebar a[aria-current="page"]:hover,
+nav.sidebar a[aria-current="page"]:focus {
+  position: relative;
+  color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
+  font-weight: var(--font-weight-bold);
+}
+nav.sidebar a[aria-current="page"]::before {
+  content: ""; position: absolute; inset-inline-start: -.6rem; top: 50%;
+  width: 6px; height: 6px; margin-top: -3px; background: var(--sk-checkpoint);
+}
+nav.sidebar :is(summary .group-label, .large) { font-weight: var(--font-weight-bold); letter-spacing: -.01em; }
+
+/* Table of contents mirrors the sidebar. */
+starlight-toc a[aria-current="true"] { color: var(--sl-color-white); font-weight: var(--font-weight-semibold); box-shadow: inset 2px 0 var(--sk-checkpoint); }
+
+/* Asides and cards on brand radii. */
+.starlight-aside { border-radius: var(--radius-md); border-inline-start-width: 3px; }
+.sl-markdown-content :is(.card, .sl-link-card) { border-radius: var(--radius-section); }
+.sl-markdown-content table:not(:where(.not-content *)) { font-variant-numeric: tabular-nums; }
+.sl-markdown-content :is(th):not(:where(.not-content *)) { background: var(--sl-color-gray-6); }
+.expressive-code .frame { --ec-brdRad: var(--radius-md); }
+
+/* The pagination cards end the page with the same quiet card as the report. */
+.pagination-links a { border-radius: var(--radius-section); box-shadow: none; }
+.pagination-links a:hover { border-color: var(--sl-color-accent); }

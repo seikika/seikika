@@ -1,29 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/build-connector
 rubric: sdlc-stage-quality
-subjectHash: 9765559d19e1
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: c9d4c89313fd
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release stage reviewer
   model: GPT-6
-contributors: [cursor-cloud-agent]
-at: 2026-11-30
+contributors: [Codex release crate and stage assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/conformance.rs checks on-wire messages and
-      targeted completion. scripts/m4-acceptance.sh runs a connector
-      executable through that kit before serving its portal.
+      crates/seikika-connect/src/conformance.rs drives the shared Kit in
+      crates/seikika-connect-core/src/conformance.rs over the child process.
+      scripts/m4-acceptance.sh exercises real in-image and remote connectors
+      on a served portal.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      examples/connector-scaffold/README.md gives build, conformance and drive
-      commands. The candidate CLI successfully ran the Git-files conformance
-      kit with a temporary local catalog and no provider credential.
+      extensions/connectors/verification.md records Python, Node and Go
+      passing 11 shared host conformance checks on a loopback fixture.
+      examples/connector-scaffold/README.md gives a separate Rust build,
+      conformance and drive path with no hosted credential.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       The operator can install a pinned connector, but
       examples/connector-scaffold/Cargo.toml still points to
@@ -33,20 +39,22 @@ verdicts:
       Use the published SDK version in the consumer-facing scaffold and
       compile it unchanged from outside the workspace.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
-      examples/connector-scaffold/Cargo.toml declares an independent
-      workspace. The generated records enter the portal through the connector
-      schema rather than a new builtin.
+      extensions/connectors/verification.md records external Python, Node and
+      Go implementations passing the host kit.
+      crates/seikika-connect-core/src/lib.rs places the host protocol behind
+      the wire contract, allowing a connector to be implemented outside the
+      core.
   - criterion: fast-feedback
+    revision: 1
     verdict: pass
     reason: >-
       A local Git-files fixture completed all 11 conformance checks in 0.104
       seconds using the connector test command documented in
       examples/connector-scaffold/README.md.
-  - criterion: beyond-one-reference
-    verdict: pass
-    reason: >-
-      scripts/m4-acceptance.sh runs the kit against both github and git-files.
-      scripts/service-catalog-acceptance.sh also drives cloudflare and grafana
-      against their own source fixtures.
+summary: >-
+  The host now drives a shared conformance state machine. Native and
+  non-Rust SDKs use the same wire checks; the copied Rust scaffold still
+  requires a path edit.

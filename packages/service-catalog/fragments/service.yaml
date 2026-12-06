@@ -139,10 +139,18 @@ kinds:
       relations: {environmentOf: "['service:' + record.service]"}
     - from: cloudflare/worker-deployments
       id: "'service-environment:' + record.target"
-      set: "{'cloudflareObservation': record}"
+      set: >-
+        {'cloudflareObservation': {'target': record.target, 'worker':
+        record.worker, 'recent': record.recent, 'observedAt': observedAt}}
     - from: cloudflare/worker-schedules
       id: "'service-environment:' + record.target"
-      set: "{'scheduleObservation': record}"
+      set: >-
+        {'scheduleObservation': {'target': record.target, 'worker':
+        record.worker, 'cron': record.cron, 'observedAt': observedAt}}
     - from: grafana/grafana-observation
       id: "'service-environment:' + record.target"
-      set: "{'grafanaObservation': record}"
+      set: >-
+        {'grafanaObservation': {'target': record.target, 'serviceName':
+        record.serviceName, 'dashboardUid': record.dashboardUid, 'dashboardUrl':
+        has(record.dashboardUrl) ? record.dashboardUrl : null, 'metrics':
+        record.metrics, 'observedAt': observedAt}}

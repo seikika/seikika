@@ -65,7 +65,7 @@ registry; repository metadata from the GitHub search API, 2026-11-20.*
 **First catch.** The first time CI's ratchet ran locally, it caught the author of this document:
 - a change had raised a runner function's cyclomatic complexity to 16;
 - the cause was fixed (`execute` split into named steps); the baseline was not edited
-  ([research-log.md](../research-log.md)).
+  ([research log](../research-log/2026-11-20-core-gaps-closed-d66.md)).
 
 ## 4. Should Seikika for Seikika use Betterer directly?
 

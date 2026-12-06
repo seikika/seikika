@@ -6,6 +6,10 @@
     "onboarding": ["python3", "scripts/assessment-probes.py", "onboarding"],
     "module-coupling": ["node", "scripts/check-coupling.test.mjs"],
     "report-states": ["pnpm", "storybook:probe", "--", "--contracts-only"],
+    "reserved-kinds": ["cargo", "test", "-q", "-p", "seikika-model", "reserved"],
+    "findings-closed": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "findings", ".seikika", "--skip", "runner,github-actions", "--changed-since", "origin/main"],
+    "rubric-impact": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "impact", ".seikika", "--changed-since", "origin/main"],
+    "calibration": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "calibrate", ".seikika"],
     "sdk-docs": ["python3", "scripts/assessment-probes.py", "sdk"]
   },
   "routes": [
@@ -30,6 +34,7 @@
         "crates/seikika-cli/src/init.rs",
         "crates/seikika-cli/src/init-catalog.yaml",
         "crates/seikika-connector-workspace/*",
+        "crates/seikika-connector-assessments/*",
         "examples/repo-portal-starter/*",
         "docs/RELEASING.md",
         "scripts/assessment-probes.py",
@@ -77,6 +82,53 @@
       "checks": ["report-states"],
       "criteria": {
         "reader-task": "Can a reader understand and act on the changed report state without inferring facts absent from the evidence?"
+      }
+    },
+    {
+      "id": "reserved-kinds",
+      "subject": "The reserved kinds' decisions (guards in .seikika/guards/reserved-kinds.yaml)",
+      "paths": ["crates/seikika-model/reserved/*", "crates/seikika-model/src/reserved.rs", "crates/seikika-model/src/reserved/*", "crates/seikika-cli/src/meta.rs", "crates/seikika-cli/src/model.rs", "crates/seikika-model/src/page.rs", "crates/seikika-derive/src/model_kinds.rs", "crates/seikika-meta-signals/*", "docs/design/reserved-kinds.md", "packages/meta-scoring/*", ".seikika/guards/reserved-kinds.yaml"],
+      "owner": "group:maintainers",
+      "risk": "high",
+      "checks": ["reserved-kinds"],
+      "criteria": {
+        "needed-by-core": "Does core code outside the model crate depend on the meaning of each reserved kind this change adds or keeps, rather than reserving a useful default (D01M91JBXQ58ZQ5ECCKPE4DJB9W)?",
+        "facts-not-opinions": "Do reserved kinds still carry facts only, with every threshold and judgement left to a package such as meta-scoring (D01M91JBZYCJTWTDF6KFTVT5YPK)?",
+        "pages-keep-questions": "Can an operator still arrange a reserved kind's page without rewording the questions Seikika ships, with shipped section ids unchanged (D01M91JBYV2Z4TGTJ6YQ1XVXJ61)?"
+      }
+    },
+    {
+      "id": "rubric-wording",
+      "subject": "Rubric criteria whose wording changed without a new revision (D01M92BWVFY8EDK7BBMXPY80K1G)",
+      "paths": [".seikika/writing-rubric.yaml", ".seikika/author-benchmark/authoring.yaml", ".seikika/standards/*.yaml", "packages/*/fragments/*.yaml"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["rubric-impact"],
+      "criteria": {
+        "reworded-keeps-meaning": "Does every criterion the rubric-impact check lists as reworded still ask what the verdicts recorded at its revision answered, with a raised revision or a new name wherever the meaning changed (D01M92BWVFY8EDK7BBMXPY80K1G)?"
+      }
+    },
+    {
+      "id": "assessment-findings",
+      "subject": "Findings closed by the change",
+      "paths": [".seikika/assessments/*"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["findings-closed"],
+      "criteria": {
+        "closed-by-a-fresh-pass": "Did every finding the findings-closed check lists as passed close because a new assessment re-read the subject and found the problem fixed, not because the verdict was softened (D01M92BWVJ8GY2QDM4CWQ0H5RMR)?"
+      }
+    },
+    {
+      "id": "calibration",
+      "subject": "Calibration cases and the runs that qualify assessors (D01M92BWVM0DGQ2WAM3F7CZGK53)",
+      "paths": [".seikika/calibration/*"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["calibration"],
+      "criteria": {
+        "labels-not-tuned": "Does every changed expected verdict follow from the case and the criterion as written, rather than from an assessor's answers it would make qualify?",
+        "runs-answered-blind": "Was every added run written from the calibration brief alone, by an assessor that had not read the case files?"
       }
     }
   ]

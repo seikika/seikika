@@ -24,6 +24,10 @@ kinds:
   - name: ${param:kind}
     description: A shell source file checked by ShellCheck and shfmt.
     identityFrom: ["connector:${param:name}"]
+    display:
+      facts:
+        - {field: findings, label: ShellCheck findings}
+        - {field: formatted, label: Formatted by shfmt}
     fields:
       path: {type: string, description: Path relative to the checkout root.}
       findings:

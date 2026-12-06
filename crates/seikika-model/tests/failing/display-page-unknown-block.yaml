@@ -1,0 +1,6 @@
+why: >-
+  The page places a block that does not exist. Use a built-in block, or an
+  extension block's full name (it has a /).
+patch:
+  /kinds/0/display: {page: {sections: [{id: what, blocks: [{verdict: {}}]}]}}
+expect: [xref.display /kinds/0/display/page/sections/0/blocks/0/verdict]

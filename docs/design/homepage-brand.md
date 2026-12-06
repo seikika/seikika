@@ -1,6 +1,6 @@
 # Brand and homepage design for Seikika
 
-*Status:* Calibration identity and lifecycle walkthroughs implemented in the public Astro site.
+*Status:* Calibration identity and lifecycle walkthroughs implemented in the public Astro site. The site chrome accent is the shared kit token `color.accent` (`#2f5d8a` on paper, `#8fbbe6` on dark panels). The mark and the calibration illustration keep their painted checkpoint.
 
 Choose **Calibration**. A reference line and one changed result tie the mark to the product: compare what happened in this change with a baseline the team established. Carry that same idea from the favicon to a larger editorial illustration. Lead the homepage with the repository workflow and show how the same evidence becomes useful across repositories.
 

@@ -34,6 +34,9 @@ function containerEnvironment(env) {
   const publicCatalog = env.SEIKIKA_PUBLIC_REPOSITORIES
     ? { SEIKIKA_PUBLIC_REPOSITORIES: env.SEIKIKA_PUBLIC_REPOSITORIES }
     : {};
+  const predecessor = env.SEIKIKA_REPLACES_POLICY
+    ? { SEIKIKA_REPLACES_POLICY: env.SEIKIKA_REPLACES_POLICY }
+    : {};
   const organization = Object.fromEntries(
     GITHUB_APP_BINDINGS.filter(name => env[name]).map(name => [name, env[name]]),
   );
@@ -44,6 +47,7 @@ function containerEnvironment(env) {
     return {
       ...organization,
       ...publicCatalog,
+      ...predecessor,
       DATABASE_URL,
       SEIKIKA_SIGNING_KEY,
       SEIKIKA_AUTH_MODE: "cloudflare-access",
@@ -55,7 +59,7 @@ function containerEnvironment(env) {
   const catalog = env.SEIKIKA_CLOUDFLARE_CATALOG_TOKEN
     ? { SEIKIKA_CLOUDFLARE_CATALOG_TOKEN: env.SEIKIKA_CLOUDFLARE_CATALOG_TOKEN }
     : {};
-  const values = { ...organization, ...catalog, DATABASE_URL, SEIKIKA_SIGNING_KEY, SEIKIKA_AUTH_MODE };
+  const values = { ...organization, ...catalog, ...predecessor, DATABASE_URL, SEIKIKA_SIGNING_KEY, SEIKIKA_AUTH_MODE };
   if (SEIKIKA_AUTH_MODE === "cloudflare-access") {
     const { SEIKIKA_CF_TEAM_DOMAIN, SEIKIKA_AUDIENCE } = env;
     if (!SEIKIKA_CF_TEAM_DOMAIN || !SEIKIKA_AUDIENCE) {

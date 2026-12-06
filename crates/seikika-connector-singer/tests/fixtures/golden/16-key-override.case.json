@@ -1,0 +1,21 @@
+{
+  "streams": {
+    "products": {
+      "kind": "product",
+      "key": [
+        "sku"
+      ],
+      "discoveredKey": [
+        "id"
+      ]
+    }
+  },
+  "mode": {
+    "resync": [
+      "product"
+    ]
+  },
+  "end": {
+    "exited": 0
+  }
+}

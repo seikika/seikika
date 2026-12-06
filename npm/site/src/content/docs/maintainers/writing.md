@@ -87,7 +87,7 @@ Generate signatures, command flags, and schema fields from the code that impleme
 1. Name the version or source revision, tools, operating system or shell, working directory, and permissions when they affect the outcome.
 2. Use small, copyable, language-tagged code blocks. Separate commands from output. Name the terminals explicitly if a service needs to keep running. Label placeholders and supply safe example values.
 3. Show what success looks like and what to do if the most likely step fails. Teach in fixtures or a disposable checkout. Explain data changes and add cleanup steps when needed.
-4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/blob/main/docs/research-log.md).
+4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/tree/main/docs/research-log).
 5. Mark availability using the release, the source revision, or “planned.” Check the release assets and the current command before making availability claims. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits.
 
 ## Write for accessibility

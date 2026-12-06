@@ -1,0 +1,4 @@
+why: >-
+  A typo'd team key (`typ`).
+patch: {/teams/3/typ: platform}
+expect: [issue error scenario.parse typ]

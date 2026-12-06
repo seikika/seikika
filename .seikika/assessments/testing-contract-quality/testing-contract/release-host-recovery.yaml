@@ -1,33 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: e63a54ab331c
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release integration, model: GPT-6}
-at: 2026-12-01
+subjectHash: aa452b066b85
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts rejects a mismatched producer, a
-      conflicting remote checksum and a corrupted local archive.
-      scripts/test-publication-integrity.py interrupts a two-package upload
-      and resumes it.
+      scripts/release/dist-host.test.ts covers a moved tag, a changed source
+      manifest and interrupted GitHub Release uploads. For crates,
+      .github/workflows/publish-crates.yml restores the checksum artifact from
+      the approved original run and requires the entire rebuilt inventory to
+      match before the publishing job can run.
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      The loopback registry in scripts/test-publication-integrity.py counts
-      real npm writes and computes integrity from the received archive. A
-      conflicting second package and an incorrect version both leave the
-      upload list empty.
+      scripts/test-publication-integrity.py executes the workflow’s inventory
+      commands and rejects a changed digest or an absent pending crate. In a
+      separate loopback run, reordering identical entries passed, while
+      changing the actual unpublished CLI archive after recording the original
+      inventory failed with its filename.
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/package.json discovers dist-host.test.ts and
-      .github/workflows/ci.yml runs the release-tools and loopback suites.
-      Both passed locally. GitHub transport and permissions still need a
-      hosted run.
-summary: >-
-  The tested recovery operations preserve approved content and prevent
-  duplicate uploads. A successful simulation does not establish a live
-  token has the required permission.
+      .github/workflows/ci.yml invokes the release-tools, merged-release and
+      loopback publication suites. I ran all 16 release-tool tests, all eight
+      gate cases and both registry cases; the updated inventory comparison ran
+      locally without live registry credentials.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

@@ -1,0 +1,5 @@
+why: >-
+  Two packages that are the same name at the same version.
+patch:
+  /packages/ci-again: {name: ci, owner: platform, version: 1.0.0, manifest: {}}
+expect: [issue error package.duplicate, issue warning package.unused]

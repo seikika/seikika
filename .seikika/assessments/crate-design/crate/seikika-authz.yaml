@@ -1,14 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: 2d6ee85228e3
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+subjectHash: 8831b5ea320b
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-19]
-at: 2026-11-30
+contributors:
+  - cursor-assessor-19
+  - Claude Code
+  - Codex release crate and stage assessor
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -19,28 +22,29 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/server.rs calls install_tuple_view with pg.pool
-      and the selected OpenFGA store ID. crates/seikika-authz/src/openfga.rs
-      exposes sqlx::PgPool in that public function, making the caller cross
-      both implementation boundaries.
+      crates/seikika-cli/src/server.rs passes its bootstrap transaction to
+      tuple_view_store and install_tuple_view_on, then binds the selected
+      OpenFGA store ID. Both functions expose sqlx::PgConnection in
+      crates/seikika-authz/src/openfga.rs.
     suggestion: >-
-      Move tuple-view establishment behind a documented storage/authorizer
-      initialization interface that hides the pool and FGA store ID from the
-      caller.
+      Provide one initialization operation that owns tuple-view discovery and
+      installation without exposing SQLx or the engine store ID to the caller.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      Individual checks use the Authorizer trait. The production startup in
-      crates/seikika-cli/src/server.rs still calls the OpenFGA-specific
-      tuple-view installer from crates/seikika-authz/src/openfga.rs with an
-      SQLx pool, so swapping the default changes the caller.
+      Request checks use Authorizer, but crates/seikika-cli/src/server.rs
+      constructs OpenFga with start_bound and coordinates its store ID with
+      PgStore inside the same bootstrap transaction. Replacing the engine
+      would change that consumer.
     suggestion: >-
-      Provide a backend-neutral initialization hook for the authorization
-      store as well as the check interface.
+      Let the host select a backend through a Seikika-owned initializer that
+      handles any engine-specific binding.
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-authz/tests/authn.rs rejects wrong-audience and expired
-      identities and tests token mode ignoring the dev header. tests/fga.rs
-      checks unsupported DSL and parity, and crates/seikika-api/tests/authz.rs
-      exercises revocation across the API.
+      crates/seikika-authz/tests/authn.rs checks issuer, audience and email
+      verification during identity mapping. crates/seikika-authz/tests/fga.rs
+      verifies recovery after partial tuple publication against OpenFGA and
+      compares the offline Local checker with OpenFGA for user IDs that differ
+      only in case, and crates/seikika-api/tests/authz.rs exercises
+      revocation.

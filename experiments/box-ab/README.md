@@ -153,7 +153,7 @@ this plan was first written. They favour the box in the phases named, and the wr
 |---|---|---|
 | Given | The repository, the tools on `$AB_HOME/bin`, Python and the shell | The same, plus `seikika` on `$AB_HOME/box-bin` |
 | May read | The repository only; not Seikika | Also Seikika's `README.md`, `docs/v1-spec.md`, `docs/design/`, `docs/reference/`, `examples/`, `packages/`, `crates/`, `schema/` and `plugins/` (B′'s allowlist) |
-| Never | `$AB_HOME` beyond running its binaries; `experiments/`; `docs/research-log.md` | The same |
+| Never | `$AB_HOME` beyond running its binaries; `experiments/`; the research log (`docs/research-log.md` when this ran, `docs/research-log/` now) | The same |
 | Builds | Whatever it chooses | A portal, with vendored kits |
 
 **Answer leaks removed before the run:** `packages/semgrep` named phase 2's rule and its counts,
@@ -299,5 +299,5 @@ each tool's increase.
 ## Sources
 
 - [docs/design/seikika-and-tools.md](../../docs/design/seikika-and-tools.md): the box's promises
-- [docs/research-log.md](../../docs/research-log.md), *The box* and *Box A/B preparation*: what was checked by hand
+- [The box](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md) and [Box A/B preparation](../../docs/research-log/2026-11-22-box-a-b-preparation.md) in the research log: what was checked by hand
 - The PostHog fork's `.github/workflows/ci-security.yaml` (semgrep 1.163.0), `ci-actionlint.yml` (actionlint 1.7.12), `ci-python.yml` (ruff), `pyproject.toml` (`ruff~=0.14.11`) and `tools/hogli-commands/hogli_commands/workflow_lint/`

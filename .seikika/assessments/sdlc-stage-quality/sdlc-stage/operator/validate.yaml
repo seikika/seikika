@@ -1,50 +1,56 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/validate
 rubric: sdlc-stage-quality
-subjectHash: b45a4fb48ae5
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: a6e80fd66f85
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release stage reviewer
   model: GPT-6
-contributors: [cursor-assessor-21, Codex]
-at: 2026-11-30
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
       scripts/validate-parity.py compares the CLI against the reference
       validator on the accepted reference and mutated negative cases. The
       command emits an error count and exit status.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      seikika validate examples/repo-portal-starter and seikika validate
-      examples/reference-portal both succeeded here. docs/v1-spec.md describes
-      the schema, reference and expression checks that explain failures.
+      The pre-#380 0.6.0 CLI validated examples/repo-portal-starter and
+      examples/reference-portal with zero errors. The 0.5.0 executable
+      rejected the current reference schema and reported the affected kind
+      paths.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: pass
     reason: >-
       The validation command needs the CLI and manifest files; its schemas
       ship in crates/seikika-model/src/schema.rs. It installed no external
       validator during these two runs.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       Validation consumes portal YAML and its includes, as seen in
       examples/repo-portal-starter/seikika.yaml. Operators can correct invalid
       references without adding a core type.
   - criterion: fast-feedback
+    revision: 1
     verdict: pass
     reason: >-
-      On this candidate, validation took 0.071 seconds for
-      examples/repo-portal-starter/seikika.yaml and 0.086 seconds for
-      examples/reference-portal/seikika.yaml and listed the number of fixture
-      messages.
-  - criterion: beyond-one-reference
-    verdict: pass
-    reason: >-
-      The two independent manifests in examples/reference-portal and
-      examples/repo-portal-starter validated locally.
-      scripts/validate-parity.py separately exercises mutations and expected
-      negative results.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv
+      records three local reference validations under 0.07 seconds. I measured
+      0.45 seconds for the current examples/reference-portal on the pre-#380
+      0.6.0 CLI.
+summary: >-
+  CLI validation and the mutation-based parity check cover the canonical
+  manifest and its relationships. The examples establish the required CLI
+  version.

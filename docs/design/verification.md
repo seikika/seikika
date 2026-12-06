@@ -21,7 +21,7 @@ and the outputs must match byte for byte.
 Keep the `Env` seam (clock, randomness, network, store, process spawning behind one crate) from day one,
 so the deferred deterministic simulation stays possible without a rewrite.
 
-**When the deferred stack comes back:** multi-instance concurrency beyond workflow recovery appears
+**When the deferred stack comes back:** multi-instance concurrency beyond leased run records appears
 (Phase 3 automations, leases), or a concurrency bug escapes the property tests. Then `seikika-sim`,
 turmoil and the campaigns in the appendix apply.
 
@@ -165,8 +165,8 @@ liveness phase):**
     diffs the traces.
 11. **Engines under simulation:**
     - The DBSP circuit runs single-worker and steps on `Env` time.
-    - The DBOS-style durable runtime is substituted by an in-memory durable store with **crash
-      injection between every pair of steps**.
+    - The run store (run records and leases; durable workflows are out of core, D01M938EYJJEDCA61SXAB3YS1F7) is
+      substituted by an in-memory store with **crash injection between every pair of run steps**.
     - Embedded OpenFGA runs with `GOMAXPROCS=1` as a synchronous pure function of the circuit's
       tuple index.
 12. **Structured history log** (`cfg(sim)` and opt-in in production) of every client operation and

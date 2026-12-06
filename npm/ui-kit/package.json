@@ -1,6 +1,6 @@
 {
   "name": "@seikika/ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Vue design system, entity pages, and scorecard components for Seikika Astro portals.",
   "license": "MIT",
   "type": "module",
@@ -8,8 +8,30 @@
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/ui-kit" },
   "publishConfig": { "access": "public" },
   "files": ["src"],
-  "exports": { "./components/*.vue": "./src/*.vue", "./theme.css": "./src/theme.css", "./entity": "./src/entity.ts", "./relations": "./src/relations.ts", "./hierarchy": "./src/hierarchy.ts" },
-  "scripts": { "check": "vue-tsc --noEmit" },
+  "exports": {
+    "./components/*.vue": "./src/*.vue",
+    "./theme.css": "./src/theme.css",
+    "./tokens.css": "./src/tokens.css",
+    "./entity": "./src/entity.ts",
+    "./relations": "./src/relations.ts",
+    "./hierarchy": "./src/hierarchy.ts",
+    "./data-grid": "./src/data-grid.ts",
+    "./grid-view": "./src/grid-view.ts",
+    "./cascade-select": "./src/cascade-select.ts",
+    "./standard-role": "./src/standard-role.ts",
+    "./collection-view": "./src/collection-view.ts",
+    "./scope-tree": "./src/scope-tree.ts",
+    "./distribution": "./src/distribution.ts",
+    "./components.css": "./src/components.css"
+  },
+  "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs distribution.test.mjs grid-view.test.mjs standard-role.test.mjs" },
   "peerDependencies": { "vue": "^3.5.0" },
+  "dependencies": {
+    "@ark-ui/vue": "5.40.1",
+    "@tanstack/vue-table": "^9.3.1",
+    "@tanstack/vue-virtual": "^3.13.57",
+    "@zag-js/cascade-select": "1.49.0",
+    "@zag-js/vue": "1.49.0"
+  },
   "devDependencies": { "typescript": "5.9.3", "vue": "^3.5.0", "vue-tsc": "^3.0.0" }
 }

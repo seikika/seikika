@@ -21,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
+mod cache;
 mod connector;
 mod coverage;
 pub(crate) mod tree;
@@ -42,10 +43,19 @@ pub struct Options {
     /// Connectors not to run (comma-separated), e.g. a slow runner.
     #[arg(long, value_delimiter = ',')]
     pub skip: Vec<String>,
+    /// Print how long each connector and the scoring took, on stderr.
+    #[arg(long)]
+    pub timings: bool,
+    /// Reuse a connector's last result when the checkout is unchanged: the same HEAD tree, diff
+    /// and untracked files, connector and PATH. Local loops only; files Git ignores and tool
+    /// versions are outside the key. Entries live in SEIKIKA_REPORT_CACHE_DIR, else
+    /// $XDG_CACHE_HOME/seikika/report, else ~/.cache/seikika/report.
+    #[arg(long, conflicts_with = "fixtures")]
+    pub cache: bool,
     /// Output: md (default), json (scores, ratchet results and campaigns), failures (a JSON
     /// list of every failing rule: scorecard, rule, entity, path, the entity's scalar fields,
-    /// measure, evidence, fix),
-    /// html (one self-contained page), or web (a directory with that page, its client
+    /// measure, evidence, fix), standard (STANDARD.md from the manifest alone: no connector
+    /// runs and no gate), html (one self-contained page), or web (a directory with that page, its client
     /// bundle, and report.json for the Astro integration). Pass --out DIR for web.
     /// With --baseline or --against and neither -o nor --out, the
     /// verdict is the output, on stdout: a gate says what changed, not every scorecard.
@@ -95,7 +105,7 @@ pub struct Options {
     pub against: Option<String>,
 }
 
-const FORMAT: &str = "seikika-report/v1";
+pub(crate) const FORMAT: &str = "seikika-report/v1";
 
 pub(crate) struct EvaluationError {
     pub stage: &'static str,
@@ -111,6 +121,38 @@ impl EvaluationError {
             message: message.to_string(),
         }
     }
+}
+
+/// One connector's resync, or its cached result when `reuse` holds the cache and the checkout key.
+fn resync_one(
+    c: &seikika_model::manifest::Connector,
+    reuse: Option<&(PathBuf, String)>,
+    cwd: Option<&std::path::Path>,
+) -> Result<Vec<Value>, String> {
+    let started = std::time::Instant::now();
+    let program = seikika_api::connectors::binary_for(&c.package);
+    let config =
+        seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+    let run = cache::Run {
+        name: &c.name,
+        program: &program,
+        config: &config,
+        kinds: &c.records,
+        cwd,
+    };
+    let key = reuse.map(|(_, state)| cache::key(&run, state));
+    if let (Some((dir, _)), Some(key)) = (reuse, &key)
+        && let Some(batch) = cache::load(dir, key)
+    {
+        timing(&format!("connector {}", c.name), started, " (cached)");
+        return Ok(batch);
+    }
+    let result = resync(&c.name, &program, &config, &c.records, cwd);
+    if let (Some((dir, _)), Some(key), Ok(batch)) = (reuse, &key, &result) {
+        cache::store(dir, key, batch);
+    }
+    timing(&format!("connector {}", c.name), started, "");
+    result
 }
 
 /// Inputs from the connectors (in parallel) or the fixtures.
@@ -135,18 +177,16 @@ fn inputs(
             c.name
         );
     }
+    let reuse = CACHE
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .then(|| Some((cache::dir()?, cache::checkout(cwd.unwrap_or(root))?)))
+        .flatten();
     let results: Vec<_> = std::thread::scope(|scope| {
         let handles: Vec<_> = jobs
             .iter()
             .map(|c| {
-                let handle = scope.spawn(move || {
-                    let program = seikika_api::connectors::binary_for(&c.package);
-                    let config = seikika_api::connectors::resolve_config(
-                        &c.name,
-                        c.config.as_ref().unwrap_or(&Value::Null),
-                    );
-                    resync(&c.name, &program, &config, &c.records, cwd)
-                });
+                let reuse = reuse.as_ref();
+                let handle = scope.spawn(move || resync_one(c, reuse, cwd));
                 (&c.name, handle)
             })
             .collect();
@@ -1102,6 +1142,19 @@ fn html_page(data_json: &str) -> String {
         .replace("/*DATA*/", &embedded)
 }
 
+/// The self-contained page, opened on `route` (such as `#entity/crate:x`) unless the address
+/// already names one.
+pub(crate) fn html_page_at(data_json: &str, route: &str) -> String {
+    let route = serde_json::to_string(route)
+        .unwrap_or_default()
+        .replace('<', "\\u003c");
+    html_page(data_json).replacen(
+        "<head>",
+        &format!("<head><script>if(!location.hash)location.hash={route}</script>"),
+        1,
+    )
+}
+
 /// One-file `index.html`, its client bundle, and `report.json` for an Astro host.
 pub(crate) fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -1202,6 +1255,9 @@ fn campaign_lines(n: &str, c: &Value) {
             c["meeting"], c["inScope"], c["percent"]
         );
     }
+    for line in short_lines(c) {
+        println!("{line}");
+    }
     let since = &c["sinceStart"];
     for (label, key) in [("entities short", "entitiesShort"), ("measure", "measure")] {
         if let Some(x) = since.get(key) {
@@ -1219,6 +1275,44 @@ fn campaign_lines(n: &str, c: &Value) {
     if since.is_null() {
         println!("  no recorded start: pass --baseline (written by report --update)");
     }
+}
+
+/// How many short entities a campaign's text names before pointing at `-o json` for the rest.
+const SHORT_SHOWN: usize = 10;
+
+/// The entities still short of a campaign, each with the gaps that keep it short: the first
+/// [`SHORT_SHOWN`], then how many more `-o json` lists.
+fn short_lines(c: &Value) -> Vec<String> {
+    let short: Vec<(&String, &Value)> = c["entities"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, e)| e["meeting"] == false)
+        .collect();
+    let mut lines: Vec<String> = short
+        .iter()
+        .take(SHORT_SHOWN)
+        .map(|(id, e)| {
+            let gaps: Vec<&str> = e["gaps"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            if gaps.is_empty() {
+                format!("  short: {id}")
+            } else {
+                format!("  short: {id} ({})", gaps.join("; "))
+            }
+        })
+        .collect();
+    if short.len() > SHORT_SHOWN {
+        lines.push(format!(
+            "  and {} more short (-o json lists every entity)",
+            short.len() - SHORT_SHOWN
+        ));
+    }
+    lines
 }
 
 /// A portal's manifest and derived state from one run of its in-image connectors (or its fixtures),
@@ -1248,8 +1342,43 @@ pub(crate) fn live_inputs(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
+    if !fixtures {
+        warn_off_pin_tools(&manifest);
+    }
     let store = inputs(fixtures, skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
+}
+
+/// Tools found missing or off their pins, checked once per process before connectors first run.
+static OFF_PIN_TOOLS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Say which declared tools are missing or at another version before connectors run them: their
+/// findings then differ from CI's, and a missing one surfaces only as a connector error.
+fn warn_off_pin_tools(manifest: &seikika_model::Manifest) {
+    if OFF_PIN_TOOLS.get().is_some() {
+        return;
+    }
+    let off: Vec<(String, String)> = crate::install::tool_pins(manifest)
+        .into_iter()
+        .filter_map(|(name, status)| status.err().map(|line| (name, line)))
+        .collect();
+    for (_, line) in &off {
+        eprintln!(
+            "WARN  {line}; connectors that run it may report what CI would not (seikika doctor)"
+        );
+    }
+    let _ = OFF_PIN_TOOLS.set(off.into_iter().map(|(name, _)| name).collect());
+}
+
+/// A note for a regression summary when tools were off their pins in this run.
+fn off_pin_note() -> String {
+    match OFF_PIN_TOOLS.get() {
+        Some(names) if !names.is_empty() => format!(
+            "; tools not at their pins in this run ({}) may explain them: see the WARN lines or seikika doctor",
+            names.join(", ")
+        ),
+        _ => String::new(),
+    }
 }
 
 pub(crate) fn derive_live(
@@ -1448,8 +1577,9 @@ fn decide(
     if !v.comparison.regressions.is_empty() {
         (v.result, v.code) = ("regressed", 1);
         return Ok(format!(
-            "{} regression(s) against {shown}",
-            v.comparison.regressions.len()
+            "{} regression(s) against {shown}{}",
+            v.comparison.regressions.len(),
+            off_pin_note()
         ));
     }
     if unexpected > 0 && (o.ci || o.update || o.fail_on_unknown) {
@@ -1843,8 +1973,32 @@ fn failures(m: &seikika_model::Manifest, d: &Derived) -> Value {
     Value::Array(rows.into_iter().map(|r| r.2).collect())
 }
 
-/// Run the report and print or record errors as configured.
+/// Set once from the command line, read where connectors run (`inputs` has several callers).
+static TIMINGS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CACHE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn timing(what: &str, since: std::time::Instant, note: &str) {
+    if TIMINGS.load(std::sync::atomic::Ordering::Relaxed) {
+        eprintln!(
+            "timing  {what}: {:.1} s{note}",
+            since.elapsed().as_secs_f64()
+        );
+    }
+}
+
+/// Run `seikika report` with `o` and return its exit code: 0 when the gate passes, 1 on a
+/// regression or incomplete coverage, 2 on an error (the verdict file says which).
 pub fn run(o: &Options) -> ExitCode {
+    TIMINGS.store(o.timings, std::sync::atomic::Ordering::Relaxed);
+    CACHE.store(o.cache, std::sync::atomic::Ordering::Relaxed);
+    let started = std::time::Instant::now();
+    let code = run_options(o);
+    timing("report", started, "");
+    code
+}
+
+/// Run the report and print or record errors as configured.
+fn run_options(o: &Options) -> ExitCode {
     match execute(o) {
         Ok(code) => code,
         Err(message) => {
@@ -1885,13 +2039,64 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         }
         return tree::evaluate(o);
     }
-    let (root, manifest, derived) = live(&o.path, o.fixtures, &o.skip)?;
+    let (root, manifest, inputs) =
+        live_inputs(&o.path, o.fixtures, &o.skip).map_err(|e| e.message)?;
+    let started = std::time::Instant::now();
+    let derived = derive_live(&manifest, &inputs);
+    timing("scoring", started, "");
     Ok(tree::Evaluation {
         root,
         manifest,
         derived,
         children: Vec::new(),
+        as_of: seikika_store::oldest_observation(&inputs),
+        federated: None,
     })
+}
+
+/// Every report source of a portal, each read once now: an offline report has no server to
+/// read them again later. A remote git source is cloned under the state directory.
+pub(crate) fn read_publications(
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+) -> ReportPublications {
+    let publications = ReportPublications::load(root, m);
+    let pending = m
+        .federation
+        .iter()
+        .flat_map(|f| f.report_sources.values())
+        .any(|s| s.path.is_none() || s.git.is_some());
+    if pending {
+        let dir = seikika_api::actions::served_dir(&m.portal.name);
+        match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => {
+                let public = seikika_api::report::Viewer::default();
+                rt.block_on(publications.refresh_for(true, &dir, Some(&public)));
+            }
+            Err(e) => eprintln!("WARN  report sources: {e}"),
+        }
+    }
+    publications
+}
+
+/// The offline report document: the evaluation, its components and its sources, stamped with
+/// the oldest observation below it so a parent can tell how old the data is.
+pub(crate) fn offline_snapshot(
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    children: Vec<Value>,
+    as_of: Option<&str>,
+) -> Result<Value, String> {
+    let publications = read_publications(root, m);
+    let mut report = component_snapshot(m, d, starts, &publications, children)?;
+    report["publication"] =
+        seikika_api::report::publication_block(&m.portal.name, None, as_of, &report);
+    Ok(report)
 }
 
 fn gate_verdict(
@@ -1927,12 +2132,43 @@ fn gate_verdict(
     Ok(v)
 }
 
+/// `-o standard`: STANDARD.md comes from the manifest alone, so no connector runs and no gate.
+fn standard_only(o: &Options) -> Result<ExitCode, String> {
+    let gate = o.against.is_some()
+        || o.update
+        || o.ci
+        || o.fail_on_unknown
+        || !o.accept.is_empty()
+        || o.verdict.is_some()
+        || o.html.is_some();
+    if gate {
+        return Err(concat!(
+            "-o standard describes the manifest: it runs no gate and writes no page ",
+            "(--against, --update, --ci, --fail-on-unknown, --accept, --verdict, --html)"
+        )
+        .into());
+    }
+    let src = seikika_model::load::load(&o.path).map_err(|e| format!("manifest: {e}"))?;
+    let m = crate::portal::manifest_from(&src).map_err(|e| format!("manifest: {e}"))?;
+    let body = standard(o, &m);
+    match &o.out {
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
+        None => print!("{body}"),
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
+    if o.output.as_deref() == Some("standard") && !o.tree {
+        return standard_only(o);
+    }
     let tree::Evaluation {
         root,
         manifest: m,
         derived: d,
         children,
+        as_of,
+        federated,
     } = evaluate_report(o)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
@@ -1947,8 +2183,11 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
-        let publications = ReportPublications::load(&root, &m);
-        component_snapshot(&m, &d, &v.starts, &publications, children)?.to_string()
+        let mut snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
+        if let Some(f) = federated {
+            snapshot["federated"] = f;
+        }
+        snapshot.to_string()
     } else {
         String::new()
     };
@@ -1977,20 +2216,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "standard" => standard(o, &m),
         "html" => html_page(&web),
         "snapshot" if o.tree => web,
-        "md" => {
-            let mut body = markdown(&m, &d, o.all);
-            if !v.coverage.is_empty() {
-                body.push_str("\n## Expected subject coverage\n\n");
-                for (card, row) in &v.coverage {
-                    body.push_str("- ");
-                    body.push_str(&row.summary(card));
-                }
-            }
-            if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
-                decisions_md(&mut body, &local);
-            }
-            body
-        }
+        "md" => markdown_body(o, &m, &d, &v, &decisions),
         other => {
             return Err(format!(
                 "-o {other}: expected md, json, failures, standard, html or web"
@@ -2005,6 +2231,29 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     Ok(code)
 }
 
+/// The Markdown report: every scorecard, then expected subject coverage and the portal's own
+/// standard decisions where there are any.
+fn markdown_body(
+    o: &Options,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    v: &Verdict,
+    decisions: &LocalDecisions,
+) -> String {
+    let mut body = markdown(m, d, o.all);
+    if !v.coverage.is_empty() {
+        body.push_str("\n## Expected subject coverage\n\n");
+        for (card, row) in &v.coverage {
+            body.push_str("- ");
+            body.push_str(&row.summary(card));
+        }
+    }
+    if let Some(local) = decisions.publication(d, m, |_, _| true) {
+        decisions_md(&mut body, &local);
+    }
+    body
+}
+
 fn report_json(
     options: &Options,
     m: &seikika_model::Manifest,
@@ -2013,8 +2262,28 @@ fn report_json(
     v: &Verdict,
     decisions: &LocalDecisions,
 ) -> String {
+    let dir = if options.path.is_dir() {
+        Some(options.path.as_path())
+    } else {
+        options.path.parent()
+    };
+    let revision = dir
+        .and_then(|p| {
+            Command::new("git")
+                .arg("-C")
+                .arg(p)
+                .args(["rev-parse", "--verify", "HEAD"])
+                .output()
+                .ok()
+        })
+        .filter(|r| r.status.success())
+        .map(|r| String::from_utf8_lossy(&r.stdout).trim().to_owned());
     let mut doc = json!({
         "format":FORMAT,
+        "sourceRevision":revision,
+        "fixtures":options.fixtures,
+        "skippedConnectors":options.skip,
+        "portal":m.portal.name,
         "snapshot":d.snapshot,
         "scores":d.scores,
         "results":now,
@@ -2401,6 +2670,7 @@ kinds:
         computed: 'inbound.assesses.size() == 0 ? [] : inbound.assesses[0].failing'
     map: [{from: ws/crate, id: record.id, set: record}]
   - name: Assessment
+    reserved: true
     identityFrom: [connector:ws]
     sources: {default: [connector:ws]}
     fields:
@@ -2423,6 +2693,7 @@ scorecards:
             kind: kind.into(),
             external_id: data["id"].as_str().unwrap().into(),
             data,
+            observed_at: None,
         };
         let inputs = seikika_store::InputSnapshot {
             version: 1,
@@ -2442,5 +2713,33 @@ scorecards:
             Value::Object(unassessed(&m, &d)),
             json!({"crate": ["crate:b"]})
         );
+    }
+
+    /// A campaign's text names the entities still short with their gaps, the first ten of them,
+    /// and points at `-o json` for the rest (#317).
+    #[test]
+    fn campaign_text_names_the_entities_still_short() {
+        let mut entities = serde_json::Map::new();
+        entities.insert("thing:done".into(), json!({"meeting": true}));
+        for i in 0..12 {
+            entities.insert(
+                format!("thing:t{i:02}"),
+                json!({"meeting": false, "gaps": ["testing:atLeast bronze (none)"]}),
+            );
+        }
+        entities.insert("thing:quiet".into(), json!({"meeting": false}));
+        let lines = short_lines(&json!({"entities": entities}));
+        assert_eq!(lines.len(), SHORT_SHOWN + 1, "{lines:#?}");
+        assert_eq!(lines[0], "  short: thing:quiet");
+        assert_eq!(
+            lines[1],
+            "  short: thing:t00 (testing:atLeast bronze (none))"
+        );
+        assert!(!lines.iter().any(|l| l.contains("thing:done")));
+        assert_eq!(
+            lines[SHORT_SHOWN],
+            "  and 3 more short (-o json lists every entity)"
+        );
+        assert!(short_lines(&json!({"entities": {"thing:done": {"meeting": true}}})).is_empty());
     }
 }

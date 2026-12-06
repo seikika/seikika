@@ -65,7 +65,7 @@ where it runs best:
 | Field mappings (record → fragment) | **CEL with map/list construction** + `optional` types | Kubernetes **MutatingAdmissionPolicy** precedent: CEL builds partial objects (apply configurations) declaratively. Same language and type checker as rules; missing-field semantics defined by the spec | Typed against both the connector's `discover` schema and the target kind |
 | Complex transforms (recursion, grouping, folds, heavy reshaping) | **TypeScript or Rust functions compiled to WASM** (Javy/StarlingMonkey for TS; native for Rust/Go) | Deterministic, fuel-limited, sandboxed (Shopify model); unit-testable in the author's language; no service to host | `seikika ext new transform --lang ts`; fixtures; property tests |
 | Authorization model | **OpenFGA DSL** | The evaluator *is* OpenFGA ([authorization.md](../authorization.md)) | `fga model test` + `seikika test` |
-| Connectors, action executors | **Any language** (connector protocol; DBOS SDKs for durable steps) | I/O-heavy and vendor-SDK-heavy; out of process by nature | SDKs, conformance kit |
+| Connectors, action executors | **Any language** (connector protocol; an executor may use its own durable engine, such as Temporal, for multi-step work, D01M938EYJJEDCA61SXAB3YS1F7) | I/O-heavy and vendor-SDK-heavy; out of process by nature | SDKs, conformance kit |
 | Operator UI extensions | **React/TSX** on `@seikika/ui`; Web Component island as an escape hatch | One design system, one test stack; agent fluency ([frontend.md](./frontend.md) §4) | `@seikika/ui`, Storybook 10, story-based tests |
 | Ad-hoc graph queries (agents, later) | Read-only **GQL** subset | ISO standard, Cypher-like, familiar to agents | — |
 

@@ -5,8 +5,12 @@ import ObservedTime from "./ObservedTime.vue";
 import ReactGrid from "./CatalogGrid.jsx";
 import SvelteGrid from "./CatalogGrid.svelte";
 import VueGrid from "./CatalogGrid.vue";
+import PermissionList from "./PermissionList.jsx";
+import AppPage from "./AppPage.vue";
 import timeCss from "./release-time.css?inline";
 import gridCss from "./grid.css?inline";
+import permissionCss from "./permission-list.css?inline";
+import pageCss from "./app-page.css?inline";
 import { formatInstant } from "./datetime.mjs";
 
 function adoptStyles(element, css) {
@@ -37,6 +41,15 @@ function grid(id, kind, render) {
   };
 }
 
+// Version 2: a block the GitHubApp page spec places as `example/permission-list`, and the page
+// that arranges the GitHubApp sections. Each declares the kind it was written for.
+function styled(render, css) {
+  return (element, props, signal) => {
+    adoptStyles(element, css);
+    render(element, props, signal);
+  };
+}
+
 export default [
   dateField("example/release-time", "releasedAt", reactComponent(ReleaseTime), timeCss),
   dateField("example/review-time", "nextReviewAt", svelteComponent(ReviewTime)),
@@ -44,4 +57,9 @@ export default [
   grid("example/catalog-grid", "Repository", svelteComponent(SvelteGrid)),
   grid("example/group-grid", "Group", reactComponent(ReactGrid)),
   grid("example/user-grid", "User", vueComponent(VueGrid)),
+  {
+    apiVersion: 2, id: "example/permission-list", target: "block", kind: "GitHubApp", requires: ["fields.permissions"],
+    mount: styled(reactComponent(PermissionList), permissionCss),
+  },
+  { apiVersion: 2, id: "example/app-page", target: "page", kind: "GitHubApp", mount: styled(vueComponent(AppPage), pageCss) },
 ];

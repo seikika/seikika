@@ -59,13 +59,10 @@ connectors:
     freshness: {user: 1h, group: 1h}
 
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): the core declares their fields,
+  # and these entries without `fields` bind the identity provider to them.
   - name: Group
     identityFrom: [connector:idp]
-    fields:
-      title: {type: string}
-      parent: {type: ref, to: Group}
-      githubTeam: {type: string}
-      members: {type: list, items: string}
     sources: {default: [connector:idp]}
     map:
     - from: idp/group
@@ -73,17 +70,16 @@ kinds:
       set: >-
         {'title': record.displayName,
          'parent': has(record.parent) ? 'group:' + record.parent : null,
-         'githubTeam': record.githubTeam,
+         'externalIds': ['github:' + record.githubTeam],
          'members': record.members}
 
   - name: User
     identityFrom: [connector:idp]
-    fields: {displayName: {type: string}, email: {type: string, facet: contact}}
     sources: {default: [connector:idp]}
     map:
     - from: idp/user
       id: "'user:' + record.login"
-      set: "{'displayName': record.name, 'email': record.email}"
+      set: "{'name': record.name, 'email': record.email}"
 
   - name: Repository
     identityFrom: [connector:github] # catalog-info for a repo GitHub doesn't report creates nothing
@@ -102,8 +98,7 @@ kinds:
           type: codeowners
           claim: ownerClaim
           rules: codeowners
-          path: catalog-info.yaml
-          teamField: Group.githubTeam
+          path: catalog-info.yaml # CODEOWNERS teams match Group.externalIds
       installedApps:
         type: list
         items: string
@@ -281,24 +276,17 @@ scorecards:
 authz:
   model: authz/model.fga
   tests: [authz/model.fga.yaml]
-  tuples: # derived, never written separately (D26, D38)
+  # Derived, never written separately (D26, D38). The core adds group membership and CODEOWNERS
+  # ownership itself, because the model has `group#member` and `repository#owner`.
+  tuples:
     - static:
       - {user: user:*, relation: viewer, object: portal:acme}
       - {user: group:platform#member, relation: admin, object: portal:acme}
-    - kind: Group
-      emit: >-
-        entity.members.map(m, {'user': 'user:' + m, 'relation': 'member',
-        'object': entity.id})
-    - kind: Group
-      emit: >-
-        has(entity.parent) ? [{'user': entity.id + '#member', 'relation':
-        'member', 'object': entity.parent}] : []
     - kind: Repository
       emit: >-
-        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]
-        + (entity.ownership.status in ['verified', 'inferred']
-             ? [{'user': entity.ownership.owner, 'relation': 'owner', 'object': entity.id}] : [])
-        + entity.admins.map(a, {'user': 'user:' + a, 'relation': 'gh_admin', 'object': entity.id})
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        entity.admins.map(a, {'user': 'user:' + a, 'relation': 'gh_admin',
+        'object': entity.id})
 
 actions:
   - name: install-approved-app
@@ -324,11 +312,10 @@ actions:
         kind: GitHubAppInstallation
         where: candidate.app == inputs.app
     preconditions: [inputs.app in policy.approvedApps, "!entity.archived"]
-    executor:
-      type: in-image
-      command: [/portal/executors/github-apps/bin/github-apps]
-      identity: user # on-behalf-of token (offline_access)
-      secrets: [github-app-private-key]
+    executor: # the connector that reads installations also changes them
+      type: connector
+      connector: github
+      identity: user # acts for the requester; the connector holds its own credentials
     expect:
       postcondition: inputs.app in entity.installedApps
       refresh:
@@ -351,11 +338,7 @@ actions:
       installation:
         kind: GitHubAppInstallation
         where: candidate.app == inputs.app
-    executor:
-      type: in-image
-      command: [/portal/executors/github-apps/bin/github-apps]
-      identity: user
-      secrets: [github-app-private-key]
+    executor: {type: connector, connector: github, identity: user}
     expect:
       postcondition: "!(inputs.app in entity.installedApps)"
       refresh:

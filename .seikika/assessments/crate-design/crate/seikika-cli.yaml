@@ -1,37 +1,50 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: a4f2207be120
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+subjectHash: 75cba1a63393
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [Codex]
-at: 2026-11-30
+contributors:
+  - Codex release 0.5 assessor
+  - Codex release crate and stage assessor
+  - Codex
+  - claude-code
+  - cursor-agent
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs defines the server and client subcommands
-      of the seikika binary. Its server, report and run modules implement that
-      composition role from docs/v1-spec.md §4.
+      crates/seikika-cli/src/authoring/preflight/consumer.rs matches
+      portal-owned verification recipes to prospective paths. The CLI prints
+      the recipes and leaves execution to the operator. This is consistent
+      with the existing path-preflight command.
+    revision: 1
   - criterion: small-contract
     verdict: pass
     reason: >-
       The candidate crate-design brief lists no dependent crate.
       crates/seikika-cli/src/main.rs exposes commands, and src/client.rs
       handles remote reads rather than exporting a Rust SDK.
+    revision: 1
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/server.rs selects storage and authentication for
-      the application. It can start on a fixture-backed memory store or use
-      the Postgres implementation behind the storage API.
+      The crate-design brief lists no dependent Rust crate.
+      crates/seikika-cli/src/server.rs selects memory or PostgreSQL and
+      initializes OpenFGA internally, while crates/seikika-cli/src/main.rs
+      exposes the operator-facing command interface.
+    revision: 1
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks that regressions fail the
-      binary and produce a cause. tests/install.rs exercises installation, and
-      scripts/m5-acceptance.sh checks action preview, authorization and
-      ref-preserving rejection through the operator entry point.
+      crates/seikika-cli/tests/assess.rs exercises indexed pre-commit evidence
+      and verifies that only the changed judgment becomes due.
+      crates/seikika-cli/tests/ratchet.rs checks that removing an expected
+      subject cannot improve the reported gate, and
+      crates/seikika-cli/src/authoring/preflight/consumer.rs tests recipe
+      selection for prospective paths.
+    revision: 1

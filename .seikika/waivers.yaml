@@ -1,27 +1,19 @@
-# Accepted failures. Each cites a decision file. Removing a waiver makes a still-failing rule
-# a regression. Closing the gap, so the rule passes without the waiver, is a new decision.
+# Accepted failures. Each cites a decision file and ends: `expires:` is required, and `until:`
+# pins files whose change lapses it (D01M8Z2FXGPT86NTKBEAVKGYMW1). A lapsed waiver waives
+# nothing, so its rule fails again. Removing a waiver makes a still-failing rule a regression.
 waivers:
-  - entity: workflow:.github/workflows/release.yml
-    scorecard: maintainer-ci-security
-    rule: no-high-findings
-    decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0
+  # tokei 15 depends on table_formatter, which needs thiserror 1, whatever features we pick. Lapses
+  # when the connector's dependency on tokei changes, so a tokei upgrade re-checks it.
+  - entity: dependency:cargo:thiserror
+    scorecard: maintainer-dependency
+    rule: one-version
+    decision: D01M92F2SKX621PH8DS7DBGBWTM
     reason: >-
-      release.yml is the bytes dist generates (D98). zizmor's high findings
-      there are the template's workflow-level contents:write, template
-      injection, and an unpinned container expression that is null for this
-      repo's targets. The file is not edited by hand.
-  - entity: workflow:.github/workflows/release.yml
-    scorecard: maintainer-ci-security
-    rule: no-medium-findings
-    decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0
-    reason: >-
-      The medium template-injection finding is in the same generated file
-      (D98). It stays visible as waived.
-  - entity: workflow:.github/workflows/release.yml
-    scorecard: maintainer-ci-security
-    rule: zizmor-clean
-    decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0
-    reason: >-
-      Gold requires every zizmor finding gone. The remaining ones are the
-      generated template's (D98), and they stay listed on the waived rules
-      above.
+      thiserror 1.0 is compiled only into seikika-connector-tokei, through
+      tokei 15's unconditional table_formatter dependency, which the library
+      never calls. Every crate of ours requires thiserror 2. It ends when a
+      tokei release puts table_formatter behind its cli feature.
+    expires: 2027-06-01
+    until:
+    - file: ../crates/seikika-connector-tokei/Cargo.toml
+      sha256: b3f53bd66962ce61c9ac3c6bd08e090f892d92b7d91168c0b152651a595076e6

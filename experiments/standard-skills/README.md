@@ -25,7 +25,7 @@ The routine schema writer in the skill arm showed that an invalid acknowledgment
 
 In the last pair, both agents ran the revised reference validator, saw it reject the incomplete repair, and restored the required field. Both arms had the exact same new check. This shows the combined procedure worked in two fresh sessions. It cannot isolate a skill-format effect, and the new check was designed after seeing the earlier result. All twelve subjects used their respective scoped CLI routes. Eleven artifacts satisfied the independent behavioral and structural criteria.
 
-The schema scorecard checks the document and whether consumers reference it. The reference validator checks message instances. Live dispatch has its own parsing path. A passing run of this experiment establishes a schema property only. [Executor protocol implementation](../../crates/seikika-exec/src/executor/protocol.rs)
+The schema scorecard checks the document and whether consumers reference it. The reference validator checks message instances. Live dispatch has its own parsing path. A passing run of this experiment establishes a schema property only. The executor protocol it measured was later folded into the connector protocol ([D01M93WWPNRQ4ZACJ7HX61CPY54](../../docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)).
 
 ## Scope of adoption
 

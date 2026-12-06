@@ -1,0 +1,6 @@
+{"type":"SCHEMA","stream":"services","schema":{"properties":{"id":{"type":["string","null"]},"name":{"type":["string","null"]},"owner":{"type":["string","null"]},"tier":{"type":["string","null"]},"oncall":{"type":["string","null"]},"runbook":{"type":["string","null"]}},"type":"object","$schema":"https://json-schema.org/draft/2020-12/schema"},"key_properties":["id"]}
+{"type":"ACTIVATE_VERSION","stream":"services","version":1796516025}
+{"type":"RECORD","stream":"services","record":{"id":"checkout","name":"Checkout","owner":"team-payments","tier":"1","oncall":"payments-primary","runbook":"https://wiki.example.com/runbooks/checkout"},"version":1796516025,"time_extracted":"2026-12-06T00:13:45.143130+00:00"}
+{"type":"RECORD","stream":"services","record":{"id":"search","name":"Search","owner":"team-discovery","tier":"2","oncall":"discovery-primary","runbook":"https://wiki.example.com/runbooks/search"},"version":1796516025,"time_extracted":"2026-12-06T00:13:45.143182+00:00"}
+{"type":"RECORD","stream":"services","record":{"id":"mailer","name":"Mailer","owner":"","tier":"3","oncall":"","runbook":""},"version":1796516025,"time_extracted":"2026-12-06T00:13:45.143218+00:00"}
+{"type":"STATE","value":{"bookmarks":{"services":{}}}}

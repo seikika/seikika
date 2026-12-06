@@ -2,38 +2,65 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-sdk-docs
 rubric: scorecard-quality
 subjectHash: c8c96b1e0d64
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The three rules in .seikika/standards/sdk-docs.yaml address discoverable
-      SDK entry points, item comments and package references for consumers.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Entry point, documented items and reference coverage are assigned
-      bronze, silver and gold in .seikika/standards/sdk-docs.yaml;
-      .seikika/tests/standards.test.yaml exercises each level.
-  - criterion: no-obvious-gap
+      Public SDK maintainers have one consumer-facing task here: expose import
+      paths with discoverable caller documentation. The scorecard covers the
+      Rust and npm entry points in .seikika/standards/sdk-docs.yaml.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      scripts/sdk-docs.mjs checks nonblank comments and selected reference
-      markers but cannot establish correct behavior, failure modes and
-      examples required by docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md.
-    suggestion: Add an evidence-backed review of public API behavior and examples.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      scripts/sdk-docs.mjs can emit missing export targets and a missing
-      docs.rs link, but the reference-complete fix in
-      .seikika/standards/sdk-docs.yaml mentions only diagnostics and missing
-      README content.
+      documented-items treats any nonblank TypeScript JSDoc comment as
+      coverage. scripts/sdk-docs.mjs does not establish that the summary gives
+      the caller-facing detail the fix asks for.
     suggestion: >-
-      Extend the fix to cover broken export targets and the Cargo
-      documentation URL.
-summary: >-
-  The review records the scorecard scope, level structure, coverage and
-  actionable evidence.
+      Add sampled content review or narrow the check to comment presence and
+      route content adequacy to a separate rubric.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      A punctuation-only JSDoc comment over an exported TypeScript declaration
+      defeats documented-items; scripts/sdk-docs.mjs tests trim() truthiness.
+    suggestion: >-
+      Reject placeholders and give the consumer example a deliberately
+      empty-information comment as a negative case.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs reports both missing runtime export targets and a
+      missing Cargo.toml documentation URL. The reference-complete fix only
+      mentions rustdoc diagnostics and README gaps.
+    suggestion: >-
+      Direct the maintainer to restore the named export file or map and add
+      the docs.rs URL in Cargo.toml as appropriate.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      .seikika/standards/sdk-docs.yaml orders a usable import path before item
+      comments, then adds reference coverage for things an editor cannot
+      explain on its own.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md expects caller-facing
+      explanations; scripts/sdk-docs.mjs verifies presence and selected
+      reference markers without checking whether the explanation is accurate.
+    suggestion: >-
+      Add a separate review of representative public declarations against a
+      consumer example.
+contributors: [codex]
