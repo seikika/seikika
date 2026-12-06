@@ -48,7 +48,7 @@ relative link does not resolve, or `docs/research-log.md` exists again.
 
 ## History
 
-Until 2026-12-06 the log was one file, `docs/research-log.md`. Its 231 entries were copied into
+Until 2026-12-06 the log was one file, `docs/research-log.md`. Its 232 entries were copied into
 this directory unchanged apart from link paths. Entries that did not state a date take the date
 of the commit that first added them; every migrated entry records that commit, and its pull request
 where one exists. The format and the comparison with towncrier, changesets and Jekyll are

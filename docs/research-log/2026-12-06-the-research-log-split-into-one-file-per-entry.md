@@ -24,8 +24,11 @@ date: 2026-12-06
   READMEs, code comments and benchmark entries now name the entry or the directory.
   Decision files and benchmark prompts still name the old path: decisions are not edited, and a
   prompt records what an agent was told.
+- **The conflict, once more.** While this change was open, #387 appended *Sandbox code editor* to
+  the old file, and merging `main` conflicted on it (modify/delete) and on `.seikika/results.json`.
+  The entry became [its own file](./2026-12-05-sandbox-code-editor.md) in the merge.
 - **Self-portal.** `seikika report .seikika --skip runner,github-actions --baseline
-  .seikika/results.json`: no regressions. The 232 entries and the README are catalogued as `Doc`
+  .seikika/results.json`: no regressions. The entries and the README are catalogued as `Doc`
   and skipped by `maintainer-docs`, as the old file was; the design doc scores silver; the new
   guard `research-log-one-file-per-entry` is at `guarding`.
 - **Industry practice.** towncrier fragments, CPython's `blurb`, changesets and GitLab's 2018

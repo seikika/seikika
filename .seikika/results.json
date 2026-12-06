@@ -7822,6 +7822,9 @@
       "doc:docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M94B8SPAKTTEG6RPF0DBZXRV.md": {
         "level": "skipped"
       },
@@ -8849,6 +8852,9 @@
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-pr-361s-ci-what-the-reserved-kinds-broke-elsewhere.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-sandbox-code-editor.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-skill-quality-findings-evals-for-report-and-validate.md": {

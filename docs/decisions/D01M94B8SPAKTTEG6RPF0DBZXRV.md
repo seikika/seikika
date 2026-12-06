@@ -23,7 +23,8 @@ D01M7XKEXQH4HG5371629M50E2G. A new file is a change no other branch touches.
   The directory listing is the index.
 - **Reference pages** that describe the method rather than one piece of work stay undated in the
   same directory: `environment.md`, `primary-sources.md` and `rerun.md`.
-- **Migration.** The 231 entries were copied out of the old file, not rewritten. An entry dated in
+- **Migration.** The 231 entries at `6fdca7b`, and one that #387 appended while this change was
+  open, were copied out of the old file, not rewritten. An entry dated in
   its heading or row keeps that date; the others take the date of the commit that first added
   them, and every migrated entry records that commit and, where one exists, its pull request.
 
