@@ -51,6 +51,19 @@ impl Drop for Scratch {
     }
 }
 
+fn copy_package(source: &Path, cached: &Path) {
+    fs::create_dir_all(cached).unwrap();
+    for entry in fs::read_dir(source).unwrap() {
+        let entry = entry.unwrap();
+        let dest = cached.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_package(&entry.path(), &dest);
+        } else {
+            fs::copy(entry.path(), dest).unwrap();
+        }
+    }
+}
+
 #[test]
 fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let temp = Scratch::new();
@@ -148,20 +161,7 @@ fn init_combines_connectors_and_packages_into_an_installable_portal() {
             .join("cache/packages/seikika/seikika")
             .join(spec.version)
             .join(subdir);
-        fs::create_dir_all(cached.join("fragments")).unwrap();
-        fs::copy(
-            source.join("seikika-package.yaml"),
-            cached.join("seikika-package.yaml"),
-        )
-        .unwrap();
-        for entry in fs::read_dir(source.join("fragments")).unwrap() {
-            let entry = entry.unwrap();
-            fs::copy(
-                entry.path(),
-                cached.join("fragments").join(entry.file_name()),
-            )
-            .unwrap();
-        }
+        copy_package(&source, &cached);
     }
     temp.ok(&["install", "new portal"], "");
     temp.ok(&["install", "new portal", "--frozen"], "");

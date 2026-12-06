@@ -4396,11 +4396,6 @@
           "7ddaadeb"
         ]
       },
-      "command:get": {
-        "exercised": [
-          "6a7fec10"
-        ]
-      },
       "command:graph": {
         "exercised": [
           "2d609f28"
@@ -14295,10 +14290,7 @@
         "level": "bronze"
       },
       "command:get": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:graph": {
         "failing": {

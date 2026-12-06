@@ -2,7 +2,10 @@
 
 use super::{read, shell_arg, write_rule_guidance};
 use clap::{Args, ValueEnum};
-use seikika_model::{Manifest, manifest::Scorecard};
+use seikika_model::{
+    Manifest,
+    manifest::{GuidancePreflight, Scorecard, StandardGuidance},
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
@@ -39,6 +42,16 @@ fn digest(value: &impl serde::Serialize) -> String {
     output
 }
 
+fn preflight_subject(guide: &StandardGuidance) -> (&'static [&'static str], &'static str) {
+    match guide.preflight.unwrap_or(GuidancePreflight::Path) {
+        GuidancePreflight::Path => (&["PATH"], "replace PATH with the file to check"),
+        GuidancePreflight::Entity => (
+            &["--entity", "ENTITY"],
+            "replace ENTITY with the catalog ID of the subject to check",
+        ),
+    }
+}
+
 pub(super) fn index(m: &Manifest, card: &Scorecard, portal: &Path) -> Option<Value> {
     let guide = card.guidance.as_ref()?;
     let rubric = guide.rubric.as_deref().and_then(|name| {
@@ -52,6 +65,10 @@ pub(super) fn index(m: &Manifest, card: &Scorecard, portal: &Path) -> Option<Val
             "seikika", "skills", "publish", card.name, "--portal", portal_arg, "--format", format
         ])
     };
+    let (subject, _) = preflight_subject(guide);
+    let mut preflight = vec!["seikika", "skills", "preflight"];
+    preflight.extend_from_slice(subject);
+    preflight.extend_from_slice(&["--portal", portal_arg.as_ref()]);
     Some(json!({
         "format": "seikika-standard-guidance/v1",
         "id": guide.id,
@@ -68,7 +85,7 @@ pub(super) fn index(m: &Manifest, card: &Scorecard, portal: &Path) -> Option<Val
         "referenceAnchor": format!("guidance-for-{}", card.name),
         "referenceCommand": render("reference"),
         "skillCommand": render("skill"),
-        "preflightCommand": ["seikika", "skills", "preflight", "PATH", "--portal", portal_arg.as_ref()],
+        "preflightCommand": preflight,
     }))
 }
 
@@ -134,7 +151,8 @@ fn render(m: &Manifest, card: &Scorecard, portal: &Path, format: Format) -> Resu
     for paragraph in [&card.description, &card.rationale].into_iter().flatten() {
         writeln!(out, "{}\n", paragraph.trim()).unwrap();
     }
-    writeln!(out, "## Check an assignment\n\nFrom the consumer checkout, replace PATH with the file to check. Inspect the matching scorecard's state and the local consumer checks.\n\n```sh\nseikika skills preflight PATH --portal {}\n```\n", shell_arg(&portal.to_string_lossy())).unwrap();
+    let (subject, instructions) = preflight_subject(guide);
+    writeln!(out, "## Check an assignment\n\nFrom the consumer checkout, {instructions}. Inspect the matching scorecard's state and the local consumer checks.\n\n```sh\nseikika skills preflight {} --portal {}\n```\n", subject.join(" "), shell_arg(&portal.to_string_lossy())).unwrap();
     write_rule_guidance(&mut out, card);
     if let Some(name) = &guide.rubric {
         let rubric = seikika_api::assess::rubric(m, &card.kind, Some(name))?;

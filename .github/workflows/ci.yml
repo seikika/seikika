@@ -150,6 +150,10 @@ jobs:
         run: >-
           target/debug/seikika skills compile .seikika/writing-skill.json --check
           .agents/skills/write-seikika-docs/SKILL.md
+      - name: Operator get skill matches the shipped CLI
+        run: |
+          python3 scripts/render-get-skill.py target/debug/seikika > "$RUNNER_TEMP/get-skill.md"
+          diff -u plugins/seikika-operator/skills/get/SKILL.md "$RUNNER_TEMP/get-skill.md"
       - name: Compiled npm and schema guidance matches its sources
         run: |
           for domain in package schema; do

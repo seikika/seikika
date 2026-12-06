@@ -614,10 +614,21 @@ pub struct StandardGuidance {
     pub id: String,
     pub description: String,
     pub procedure: String,
+    /// How a consumer looks up the subject of this standard before editing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preflight: Option<GuidancePreflight>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rubric: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<GuidanceSource>,
+}
+
+/// Subject input expected by a standard's published preflight command.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GuidancePreflight {
+    Path,
+    Entity,
 }
 
 /// The owning package and file recorded when an include resolves its guidance.

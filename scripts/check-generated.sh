@@ -56,6 +56,7 @@ generated() {
 # The standard comes from the manifest alone; `-o standard` runs no connectors.
 generated .seikika/STANDARD.md "$seikika" report .seikika -o standard
 generated .seikika/maintained-python.json python3 .seikika/maintained-python-inventory.py
+generated plugins/seikika-operator/skills/get/SKILL.md python3 scripts/render-get-skill.py "$seikika"
 
 # Compiled skills: `--check` compares bytes; `--out-dir` rewrites the installed copy.
 skill() {

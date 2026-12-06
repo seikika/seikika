@@ -1209,6 +1209,7 @@
             "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"},
             "description": {"type": "string", "minLength": 1, "maxLength": 1024},
             "procedure": {"type": "string", "minLength": 1},
+            "preflight": {"enum": ["path", "entity"], "description": "How a consumer looks up this standard's subject. Defaults to a checkout-relative file path."},
             "rubric": {"$ref": "#/$defs/name"},
             "source": {
               "type": "object",

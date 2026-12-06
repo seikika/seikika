@@ -71,6 +71,7 @@
     "maintainer-python:scripts/federation-storage-acceptance.py",
     "maintainer-python:scripts/line_coverage.py",
     "maintainer-python:scripts/py_coverage.py",
+    "maintainer-python:scripts/render-get-skill.py",
     "maintainer-python:scripts/research-log.py",
     "maintainer-python:scripts/rust_coverage.py",
     "maintainer-python:scripts/scale-gate.py",

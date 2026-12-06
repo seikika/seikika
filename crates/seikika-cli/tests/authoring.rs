@@ -9,6 +9,46 @@ const CARD: &str = ".seikika/standards/site.yaml";
 const PORTAL: &str = ".seikika/writing/seikika.yaml";
 const INSTALLED: &str = ".agents/skills/write-seikika-docs/SKILL.md";
 
+#[test]
+fn published_preflight_uses_the_standard_subject_in_every_format() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (card, portal, args) in [
+        ("module-size", "packages/file-size/tests", &["PATH"][..]),
+        (
+            "pnpm-workspace",
+            "packages/pnpm-expo/tests",
+            &["--entity", "ENTITY"][..],
+        ),
+    ] {
+        let render = |format| {
+            let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .current_dir(&root)
+                .args([
+                    "skills", "publish", card, "--portal", portal, "--format", format,
+                ])
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let mut command = vec!["seikika", "skills", "preflight"];
+        command.extend_from_slice(args);
+        command.extend_from_slice(&["--portal", portal]);
+        let index: serde_json::Value = serde_json::from_str(&render("json")).unwrap();
+        assert_eq!(index["preflightCommand"], serde_json::json!(command));
+        let snippet = format!(
+            "```sh\n{} '{}'\n```",
+            command[..command.len() - 1].join(" "),
+            portal
+        );
+        for format in ["reference", "skill"] {
+            let markdown = render(format);
+            assert!(markdown.contains(&snippet), "{markdown}");
+            assert_eq!(markdown.matches("seikika skills preflight ").count(), 1);
+        }
+    }
+}
+
 fn compile(root: &Path, args: &[&str], status: i32) -> Output {
     let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
         .current_dir(root)
