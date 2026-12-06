@@ -1,0 +1,25 @@
+records:
+  - id: standard-lifecycle
+    title: Engineer and adopt two versions of a writing standard
+    question: >-
+      Can fresh consumers make correct decisions through a policy and evidence
+      change?
+    layers: [maintainer, package-author, user]
+    stages: [maintainer/plan, maintainer/test]
+    hypotheses: [standard-lifecycle-quality]
+    rival: Author and maintain the standard with ordinary docs, scripts and CI.
+    repos: [seikika/seikika@0c81ee77]
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/standard-lifecycle/README.md
+    results: experiments/standard-lifecycle/calibration.json
+    protocol: 2
+    prompts: experiments/standard-lifecycle/lifecycle.py
+    runsPerArm: 3
+    measure: Count successful teams through two releases and record stage effort.
+    designer: Benchmark coordinator
+    adjudicator: Independent downstream readers and release reviewer

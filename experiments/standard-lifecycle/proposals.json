@@ -1,0 +1,67 @@
+[
+  {
+    "id": "writing-standard-lifecycle",
+    "claim": "Evaluate whether two independently adopted releases of a writing standard support correct publication and migration decisions; compare per-stage effort for three paired teams.",
+    "task": "Engineer two releases in sequence, using a real editorial disagreement, a policy change and selective evidence refresh. Two independent downstream readers use only the release and their page packets.",
+    "measurement": "Count team successes with all downstream decisions correct, completed milestones within budget and an independent release handoff review. Run a paired comparison against the same domain requirements implemented with ordinary docs, scripts and CI.",
+    "unit": "One maintainer and two downstream consumers through two releases; three paired slots per arm.",
+    "threshold": "At least two successful Seikika teams and two more successes than the native arm. Every missing slot stays in denominator.",
+    "limits": [
+      "Open synthetic controls test evaluator behavior only.",
+      "One bounded writing decision and two releases cannot establish broad product value or organic adoption.",
+      "Manual review and checkpoint timing depend on independent custody."
+    ],
+    "sharedConditions": [
+      "Same pinned incident, reference guide excerpt, private case bank, model, role budgets, tool permissions, downstream tasks, review and stopping rule.",
+      "Both teams start from stakeholder decisions before receiving a finished standard; Seikika arm additionally gets the pinned CLI, connectors and generic docs."
+    ],
+    "heldOut": "The published cases are open calibration. Freeze a new independently labeled bank and commitment before a scored study; keep evaluator and subsequent releases off author/adopter machines.",
+    "artifact": "Two sealed release bundles, reader decisions, independent review, checkpoint and timing receipts.",
+    "controlRoles": {
+      "positive": "working",
+      "targetMiss": "refresh-all",
+      "invalidSuccess": "stale-policy"
+    },
+    "expected": {
+      "working": true,
+      "stale-policy": false,
+      "refresh-all": false,
+      "missing": false,
+      "obsolete-review": false
+    },
+    "observations": {
+      "working": {
+        "pointer": "/working/accepted",
+        "equals": true
+      },
+      "stale-policy": {
+        "pointer": "/stale-policy/accepted",
+        "equals": true
+      },
+      "refresh-all": {
+        "pointer": "/refresh-all/accepted",
+        "equals": true
+      },
+      "missing": {
+        "pointer": "/missing/accepted",
+        "equals": true
+      },
+      "obsolete-review": {
+        "pointer": "/obsolete-review/accepted",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/standard-lifecycle/lifecycle.py",
+    "receipt": "experiments/standard-lifecycle/calibration.json",
+    "replayFiles": [
+      "experiments/standard-lifecycle/README.md",
+      "experiments/standard-lifecycle/REVIEW.md",
+      "experiments/standard-lifecycle/author1.md",
+      "experiments/standard-lifecycle/author2.md",
+      "experiments/standard-lifecycle/cases.json",
+      "experiments/standard-lifecycle/calibrate.py",
+      "experiments/standard-lifecycle/compare.py"
+    ],
+    "replayCommand": "python3 experiments/standard-lifecycle/calibrate.py --check"
+  }
+]
