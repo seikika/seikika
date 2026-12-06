@@ -1,0 +1,15 @@
+# Guards for what the ratchet baseline stores. See reserved-kinds.yaml for the format.
+records:
+  - id: baseline-stores-no-skipped-only-entities
+    name: skipped_entities_stay_out_of_the_baseline
+    decision: D01M94WTBR0D754M0GZ3H6W3AVV
+    decisionDoc: docs/decisions/D01M94WTBR0D754M0GZ3H6W3AVV.md
+    statement: >-
+      An entity a scorecard skips and says nothing else about adds no line to
+      the baseline, a baseline that still holds one is not stale for it, and
+      --update drops it.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope:
+    - crates/seikika-cli/src/report.rs
+    - crates/seikika-cli/tests/ratchet.rs

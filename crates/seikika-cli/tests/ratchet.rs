@@ -1111,3 +1111,43 @@ fn the_standard_comes_from_the_manifest_alone() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn skipped_entities_stay_out_of_the_baseline() {
+    // D01M94WTBR0D754M0GZ3H6W3AVV: an entity a scorecard skips adds no line to the baseline, so
+    // two branches that each add one do not conflict there, and adding one never makes it stale.
+    let dir = std::env::temp_dir().join(format!("seikika-skipped-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    let applies = MANIFEST.replace(
+        "    levels: [bronze, silver]\n",
+        "    levels: [bronze, silver]\n    appliesTo: entity.tested\n",
+    );
+    std::fs::write(dir.join("seikika.yaml"), &applies).unwrap();
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    // An untested thing is out of scope: skipped, and nothing for the baseline to record.
+    portal(&dir, &[("a", true, &[]), ("b", false, &[])]);
+    std::fs::write(dir.join("seikika.yaml"), &applies).unwrap();
+    let (code, v) = report(&dir, &["--ci"]);
+    assert_eq!((code, v["result"].as_str()), (0, Some("pass")), "{v}");
+    let stored: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("results.json")).unwrap()).unwrap();
+    assert!(stored["results"]["quality"].get("thing:b").is_none());
+    // A baseline written before the rule, with the skipped row in it, is not stale either.
+    let mut old = stored.clone();
+    old["results"]["quality"]["thing:b"] = serde_json::json!({"level": "skipped"});
+    std::fs::write(
+        dir.join("results.json"),
+        serde_json::to_string_pretty(&old).unwrap(),
+    )
+    .unwrap();
+    let (code, v) = report(&dir, &["--ci"]);
+    assert_eq!((code, v["result"].as_str()), (0, Some("pass")), "{v}");
+    // --update drops it.
+    let (code, v) = report(&dir, &["--update"]);
+    assert_eq!((code, &v["written"]), (0, &true.into()), "{v}");
+    let stored: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("results.json")).unwrap()).unwrap();
+    assert!(stored["results"]["quality"].get("thing:b").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
