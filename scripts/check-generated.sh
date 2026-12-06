@@ -58,24 +58,29 @@ generated .seikika/STANDARD.md "$seikika" report .seikika -o standard
 generated .seikika/maintained-python.json python3 .seikika/maintained-python-inventory.py
 generated plugins/seikika-operator/skills/get/SKILL.md python3 scripts/render-get-skill.py "$seikika"
 
-# Compiled skills: `--check` compares bytes; `--out-dir` rewrites the installed copy.
+# Compiled skills and review rules: `--check` compares bytes; `--out-dir` rewrites the installed
+# copy. A skill installs as DIR/NAME/SKILL.md, a review rule as DIR/NAME.md.
 skill() {
-  local recipe=$1 installed=$2
-  if "$seikika" skills compile "$recipe" --check "$installed" >/dev/null 2>&1; then
+  local recipe=$1 installed=$2 format=${3:-skill} out
+  out=$(dirname "$installed")
+  [ "$format" = skill ] && out=$(dirname "$out")
+  if "$seikika" skills compile "$recipe" --format "$format" --check "$installed" >/dev/null 2>&1; then
     echo "ok      $installed"
   elif $write; then
-    "$seikika" skills compile "$recipe" --out-dir "$(dirname "$(dirname "$installed")")" >/dev/null
+    "$seikika" skills compile "$recipe" --format "$format" --out-dir "$out" >/dev/null
     echo "wrote   $installed"
   else
     stale+=("$installed")
-    echo "STALE   $installed (regenerate: seikika skills compile $recipe --out-dir .agents/skills)"
+    echo "STALE   $installed (regenerate: seikika skills compile $recipe --format $format --out-dir $out)"
   fi
 }
 skill .seikika/author-benchmark/recipe.json .agents/skills/author-benchmark/SKILL.md
 skill .seikika/writing-skill.json .agents/skills/write-seikika-docs/SKILL.md
-for domain in package schema; do
+for domain in package schema shell; do
   skill ".seikika/edit-$domain/recipe.json" ".agents/skills/edit-seikika-$domain/SKILL.md"
 done
+# The checklist Open Code Review reads for shell files (.opencodereview/rule.json).
+skill .seikika/edit-shell/recipe.json .opencodereview/rules/edit-seikika-shell.md review-rule
 
 # The site's CLI reference, fingerprinted against the binary's command tree (pages workflow).
 if (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then

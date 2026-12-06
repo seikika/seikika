@@ -46,6 +46,56 @@ review trailer in the message. For the first commit the helper uses an
 empty base. For a merge commit, review the result relative to its first
 parent.
 
+## Review against your standards
+
+OCR adds a review checklist to the prompt for each file. Without
+configuration, it picks a built-in checklist by file type. Open Code
+Review 1.14.9 has no shell checklist. A `.sh` file gets the generic one,
+which asks about SQL injection and XSS. OCR also skips files before the
+review starts: `.bats` and `.md` files (unsupported extensions), and
+paths that match its default exclusions, such as `**/tests/**/*.rs` and
+`**/fixtures/**`. The preview lists each skipped file with its reason.
+
+A project file, `.opencodereview/rule.json`, replaces the checklist for
+the paths it names and brings skipped files back with `include`. Compile
+the checklist from the same scorecard and rubric your CI and agents use,
+so the three cannot drift:
+
+```sh
+seikika skills compile RECIPE --format review-rule --out-dir .opencodereview/rules
+```
+
+The checklist lists the rules tools already enforce, so the reviewer
+leaves those to the tools. Then it lists each rubric criterion with its
+question, guidance and a passing and a failing example, then the guide
+sections the recipe names. Point `rule.json` at the file:
+
+```json
+{
+  "rules": [
+    {"path": "**/*.{sh,bash,bats}", "rule": ".opencodereview/rules/edit-seikika-shell.md"}
+  ],
+  "include": ["**/*.bats"]
+}
+```
+
+`ocr rules check PATH` shows the checklist that applies to a path.
+OCR reads these rules as follows:
+
+- Precedence: `--rule` beats the project file, which beats
+  `~/.opencodereview/rule.json`, which beats the built-in rules.
+- Within one file, the first `path` that matches wins.
+- A matching rule replaces the built-in checklist. To keep both, set
+  `merge_system_rule: true`.
+- `include` and `exclude` come from the highest-priority file that sets
+  either one, and are not merged with lower files. A project `include`
+  therefore makes OCR ignore your global `exclude`.
+- `ocr rules check` ignores `include` and `exclude`. Use
+  `ocr delegate preview` to see which files OCR selects.
+
+Seikika's own checkout does this for its shell scripts and Bats suite.
+`scripts/check-generated.sh` fails when the compiled checklist is stale.
+
 ## Score a commit
 
 Include the package from a pinned revision. Seikika runs its own review

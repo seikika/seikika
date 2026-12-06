@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/sync-main.sh
+rubric: maintainer-shell-review
+subjectHash: ff4bf9584192
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: claude-code}
+at: 2026-12-06T16:20:00Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      The script runs under errexit, nounset and pipefail. The failure it
+      expects, a merge conflict, is handled where it happens: it lists the
+      conflicting files on stderr, aborts the merge and exits 1. A failed
+      regeneration is reported on stderr with exit 1 and leaves the merge
+      staged rather than claiming success. The rubric's passing example is
+      drawn from this script, so the verdict does not test that example.
+    quotes:
+    - {path: scripts/sync-main.sh, line: 18, text: set -euo pipefail}
+    - {path: scripts/sync-main.sh, line: 46, text: git merge --abort}
+    - path: scripts/sync-main.sh
+      line: 56
+      text: >-
+        echo "regeneration failed: the merge is staged, fix what it reports
+        before committing" >&2
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The script refuses to start while tracked files have uncommitted
+      changes, before it fetches or merges. It overwrites only the ratchet
+      baseline, with the base branch's copy, and only when that file is the
+      sole conflict. It never commits: the merge is left staged for the
+      maintainer's review and trailer. An untracked file in the merge's way
+      makes git refuse the merge, which the Bats suite covers.
+    quotes:
+    - path: scripts/sync-main.sh
+      line: 25
+      text: if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    - path: scripts/sync-main.sh
+      line: 49
+      text: git checkout -q --theirs -- "$baseline"
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header gives the usage with the optional BASE, the
+      SEIKIKA_SYNC_REGENERATE override, the tools it needs and what exit 0, 1
+      and 2 mean. The first draft of this assessment failed the criterion: the
+      header named no exit statuses or tools. This change adds them, so the
+      verdict is on the updated header.
+    quotes:
+    - path: scripts/sync-main.sh
+      line: 4
+      text: '#   scripts/sync-main.sh [BASE]   BASE defaults to main'
+    - path: scripts/sync-main.sh
+      line: 15
+      text: >-
+        # Exit status: 0 when the merge is staged or the branch already contains
+        BASE; 1 when a conflict
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      tests/shell/sync-main.bats has a case for each outcome: a baseline-only
+      conflict (status 0, staged merge, main's copy, regeneration ran, and the
+      printed trailer commits the merge), any other conflict (status 1, file
+      named, no merge, HEAD unchanged), an untracked file in the way, already
+      up to date, a dirty tree (status 2), and a failed regeneration (status
+      1, merge still staged). Each case asserts the status and a side effect,
+      so a regression in any branch fails one. The cases use BATS_TEST_TMPDIR,
+      a local bare origin and a stub regeneration command.
+    quotes:
+    - path: tests/shell/sync-main.bats
+      line: 84
+      text: '@test "uncommitted changes stop the script before it fetches" {'
+    - path: tests/shell/sync-main.bats
+      line: 21
+      text: "  export SEIKIKA_SYNC_REGENERATE='echo regenerated >>regenerated.log'"
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      scripts/sync-main.sh has no ShellCheck directives, and ShellCheck at
+      warning severity reports nothing for it.

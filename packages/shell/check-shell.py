@@ -2,6 +2,7 @@
 """Report ShellCheck and shfmt results through Seikika's NDJSON runner slot."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shlex
@@ -82,6 +83,8 @@ def main():
             "externalId": f"file:{path}",
             "data": {
                 "path": path,
+                # The content an assessment under the package's review rubric is versioned by.
+                "hash": hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12],
                 "findings": findings,
                 "formatted": formatted,
                 "lintCommand": shlex.join(lint),

@@ -1,0 +1,32 @@
+# Guards for compiling review checklists from the standards. See reserved-kinds.yaml for the format.
+records:
+  - id: review-rules-compiled
+    name: edit-seikika-shell.md
+    decision: D01M9616437CTVT76DEVSKSVGVW
+    decisionDoc: docs/decisions/D01M9616437CTVT76DEVSKSVGVW.md
+    statement: >-
+      The checklist Open Code Review reads for shell files is compiled from
+      the shell recipe, and CI fails when the committed copy differs.
+    basis: measured
+    check: scripts/check-generated.sh
+    scope: [.opencodereview, .seikika/edit-shell, packages/shell]
+  - id: review-rules-format
+    name: a_review_rule_lists_enforced_rules_then_judged_criteria
+    decision: D01M9616437CTVT76DEVSKSVGVW
+    decisionDoc: docs/decisions/D01M9616437CTVT76DEVSKSVGVW.md
+    statement: >-
+      A review rule lists the tool-enforced rules before the judged criteria,
+      with each criterion's examples, and installs as NAME.md.
+    basis: measured
+    check: crates/seikika-cli/tests/authoring.rs
+    scope: [crates/seikika-cli/src/authoring.rs]
+  - id: review-rules-shellcheck-bats
+    name: SC2314
+    decision: D01M9616437CTVT76DEVSKSVGVW
+    decisionDoc: docs/decisions/D01M9616437CTVT76DEVSKSVGVW.md
+    statement: >-
+      The fast shell check runs ShellCheck over the Bats suite as well as the
+      scripts, so a bare `!` that cannot fail a test (SC2314) fails the check.
+    basis: measured
+    check: tests/shell/check-shell.bats
+    scope: [scripts/check-shell.py, mise.toml, tests/shell]

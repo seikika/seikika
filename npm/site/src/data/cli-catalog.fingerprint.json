@@ -1599,7 +1599,7 @@
     },
     {
       "name": "skills compile",
-      "about": "Print a portable SKILL.md derived from the recipe, guide and loaded scorecard",
+      "about": "Print a portable SKILL.md derived from the recipe, guide and loaded scorecard, or with `--format review-rule` the same standard as a code reviewer's checklist",
       "mcpTool": null,
       "args": [
         {
@@ -1615,6 +1615,11 @@
         {
           "name": "check",
           "long": "check",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
           "positional": false
         }
       ],

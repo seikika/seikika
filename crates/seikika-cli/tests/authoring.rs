@@ -130,6 +130,56 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     assert!(String::from_utf8_lossy(&error.stderr).contains("missing guide heading"));
 }
 
+/// The review-rule format renders the same sources as a reviewer's checklist: tool-enforced rules
+/// to leave alone, then each rubric criterion with its examples, then the guide sections.
+#[test]
+fn a_review_rule_lists_enforced_rules_then_judged_criteria() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in [RECIPE, GUIDE, CARD, PORTAL, ".seikika/writing-rubric.yaml"] {
+        let dest = root.join(name);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(source.join(name), dest).unwrap();
+    }
+    let format = ["--format", "review-rule"];
+    let installed = ".opencodereview/rules/write-seikika-docs.md";
+    let body = String::from_utf8(compile(root, &format, 0).stdout).unwrap();
+    let order = [
+        "# ",
+        "--format review-rule` from scorecard",
+        "## Enforced by tools: do not comment on these",
+        "passes when `entity.title.size() >= 3`",
+        "## Review criteria",
+        "### audience-fit",
+        "- Passes: ",
+        "- Fails: ",
+        "## Review a change",
+    ];
+    let mut at = 0;
+    for expected in order {
+        let found = body[at..].find(expected);
+        assert!(found.is_some(), "{expected} after byte {at}:\n{body}");
+        at += found.unwrap();
+    }
+    assert!(
+        !body.starts_with("---"),
+        "a review rule has no skill front matter"
+    );
+
+    let check = [&format[..], &["--check", installed]].concat();
+    compile(root, &check, 1);
+    compile(
+        root,
+        &[&format[..], &["--out-dir", ".opencodereview/rules"]].concat(),
+        0,
+    );
+    compile(root, &check, 0);
+    assert_eq!(fs::read_to_string(root.join(installed)).unwrap(), body);
+    // A skill's path is not a review rule's: --check names the file it compares.
+    compile(root, &[&format[..], &["--check", INSTALLED]].concat(), 2);
+}
+
 /// seikika skills preflight must work before the file or a connector binary exists.
 #[test]
 fn preflight_identifies_a_prospective_page_and_its_review_scope() {
