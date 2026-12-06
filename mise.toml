@@ -162,8 +162,8 @@ run = "bats tests/shell"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:shell"]
-description = "Check the Bats suite's shfmt formatting"
-run = "shfmt -i 2 -ci -d tests/shell"
+description = "Check the maintained shell scripts and Bats suite with ShellCheck and shfmt"
+run = "python3 scripts/check-shell.py"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:reference:schemas"]

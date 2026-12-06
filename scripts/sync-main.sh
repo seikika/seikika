@@ -10,7 +10,11 @@
 # prints the candidate to review and the commit command instead of writing the trailer itself.
 #
 # SEIKIKA_SYNC_REGENERATE replaces the regeneration command (default: cargo build, then
-# scripts/check-generated.sh --write).
+# scripts/check-generated.sh --write). Needs git and python3, plus cargo for the default.
+#
+# Exit status: 0 when the merge is staged or the branch already contains BASE; 1 when a conflict
+# needs resolving by hand, git refuses the merge, or regeneration fails (the merge stays staged);
+# 2 when tracked files have uncommitted changes.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

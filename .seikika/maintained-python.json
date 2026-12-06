@@ -70,6 +70,7 @@
     "maintainer-python:scripts/assessment-probes.py",
     "maintainer-python:scripts/check-crates-release.py",
     "maintainer-python:scripts/check-mise.py",
+    "maintainer-python:scripts/check-shell.py",
     "maintainer-python:scripts/check-yaml.py",
     "maintainer-python:scripts/clean-target.py",
     "maintainer-python:scripts/decision-id.py",

@@ -1667,6 +1667,11 @@
           "6997dad5"
         ]
       },
+      "skill:.agents/skills/edit-seikika-shell": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
       "skill:.agents/skills/write-seikika-docs": {
         "has-evals": [
           "6997dad5"
@@ -8894,6 +8899,12 @@
         },
         "level": "silver"
       },
+      "skill:.agents/skills/edit-seikika-shell": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
       "skill:.agents/skills/write-seikika-docs": {
         "failing": {
           "has-evals": 1
@@ -9540,6 +9551,9 @@
         "level": "gold"
       },
       "assessment:maintainer-package-contract-review/package:packages/task-runner": {
+        "level": "gold"
+      },
+      "assessment:maintainer-shell-review/maintainer-shell:scripts/sync-main.sh": {
         "level": "gold"
       },
       "assessment:portal-quality/portal:seikika": {
@@ -12005,6 +12019,9 @@
       "field:seikika/ShellScript.formatted": {
         "level": "gold"
       },
+      "field:seikika/ShellScript.hash": {
+        "level": "gold"
+      },
       "field:seikika/ShellScript.lintCommand": {
         "level": "gold"
       },
@@ -12805,6 +12822,9 @@
         "level": "gold"
       },
       "rubric:seikika/maintainer-package-contract-review": {
+        "level": "gold"
+      },
+      "rubric:seikika/maintainer-shell-review": {
         "level": "gold"
       },
       "rubric:seikika/portal-quality": {
