@@ -164,6 +164,10 @@ jobs:
         run: >-
           python3 experiments/writing-assessments/lifecycle.py --out
           /tmp/writing-lifecycle.json
+      - name: Publish guidance for the file-size package fixture
+        run: |
+          target/debug/seikika skills publish module-size --portal packages/file-size/tests --format json |
+            jq -e '.id == "file-size/within-limit" and .rules[0].check == "entity.lines <= 800"'
       - name: Rehearse package-author and consumer skill verification
         run: >-
           PATH="$PWD/target/debug:$PATH"

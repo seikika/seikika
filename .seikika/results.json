@@ -212,6 +212,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:standards-publishing": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:writing-assessments": {
         "sound-method": [
           "9a88adff"
@@ -4690,6 +4695,12 @@
         },
         "level": "silver"
       },
+      "benchmark:standards-publishing": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:writing-assessments": {
         "failing": {
           "sound-method": 1
@@ -7378,6 +7389,9 @@
       "doc:docs/design/standards-graph.md": {
         "level": "silver"
       },
+      "doc:docs/design/standards-publishing.md": {
+        "level": "silver"
+      },
       "doc:docs/design/storybook-review.md": {
         "level": "silver"
       },
@@ -7591,6 +7605,9 @@
       "doc:experiments/standards-coverage/README.md": {
         "level": "silver"
       },
+      "doc:experiments/standards-publishing/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/typescript-builder/README.md": {
         "level": "silver"
       },
@@ -7757,6 +7774,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/skills-preflight/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/skills-publish/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/test/SKILL.md": {
@@ -8075,6 +8095,9 @@
         "level": "gold"
       },
       "example:experiments/standards-coverage/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/standards-publishing/README.md": {
         "level": "gold"
       },
       "example:experiments/typescript-builder/README.md": {
@@ -9042,6 +9065,9 @@
           "states-boundaries": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/skills-publish": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/test": {
         "failing": {
@@ -14003,6 +14029,9 @@
         "level": "silver"
       },
       "command:skills-preflight": {
+        "level": "silver"
+      },
+      "command:skills-publish": {
         "level": "silver"
       },
       "command:test": {
