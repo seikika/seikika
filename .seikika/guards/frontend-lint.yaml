@@ -38,8 +38,8 @@ records:
     basis: measured
     check: crates/seikika-model/src/manifest.rs
     scope:
-      - crates/seikika-model/src/manifest.rs
-      - crates/seikika-model/src/validate.rs
+    - crates/seikika-model/src/manifest.rs
+    - crates/seikika-model/src/validate.rs
   - id: fixture-repositories-keep-their-yaml-style
     name: yamark-fixture-exclusions
     decision: D01M9100RE1QDDNE6ADBP92W5PS
