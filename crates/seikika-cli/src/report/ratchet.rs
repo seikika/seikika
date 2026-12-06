@@ -95,6 +95,45 @@ fn unexpected_unknowns(m: &seikika_model::Manifest, skip: &[String], now: &Value
     n
 }
 
+/// One line per skipped connector that scorecard rules read (`dataFrom`): how many rule outcomes
+/// it leaves unknown, and in which scorecards. A gate skips a connector on purpose; a review that
+/// copied the gate's flags should see what it did not check.
+fn not_checked(m: &seikika_model::Manifest, skip: &[String], now: &Value) -> String {
+    let mut by: BTreeMap<&str, (usize, BTreeSet<&str>)> = BTreeMap::new();
+    for sc in &m.scorecards {
+        let rows = now.get(&sc.name).and_then(Value::as_object);
+        for r in &sc.rules {
+            let Some(src) = r
+                .data_from
+                .as_deref()
+                .filter(|s| skip.iter().any(|k| k == s))
+            else {
+                continue;
+            };
+            let n = rows.into_iter().flatten().filter(|(_, row)| {
+                row["unknown"]
+                    .as_array()
+                    .is_some_and(|u| u.iter().any(|x| x.as_str() == Some(r.name.as_str())))
+            });
+            let n = n.count();
+            if n > 0 {
+                let entry = by.entry(src).or_default();
+                entry.0 += n;
+                entry.1.insert(sc.name.as_str());
+            }
+        }
+    }
+    by.into_iter()
+        .map(|(src, (n, cards))| {
+            let cards: Vec<&str> = cards.into_iter().collect();
+            format!(
+                "not checked: --skip {src} leaves {n} rule outcome(s) unknown in {}\n",
+                cards.join(", ")
+            )
+        })
+        .collect()
+}
+
 /// `--accept` needs `--update` and names scorecards that exist.
 fn check_accept(o: &Options, m: &seikika_model::Manifest) -> Result<(), String> {
     if !o.accept.is_empty() && !o.update {
@@ -445,7 +484,11 @@ pub(super) fn ratchet(
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
     let text = gate.settle(&mut v, &b, &file, had_skipped)?;
-    v.summary = format!("{}\nbaseline: {text}\n", change_lines(&v, m, d).join("\n"));
+    v.summary = format!(
+        "{}\nbaseline: {text}\n{}",
+        change_lines(&v, m, d).join("\n"),
+        not_checked(m, &o.skip, now)
+    );
     Ok(v)
 }
 
@@ -570,6 +613,26 @@ pub(super) fn against(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_each_skipped_connector_and_what_it_leaves_unknown() {
+        let m: seikika_model::Manifest = serde_norway::from_str(
+            "apiVersion: seikika.com/v1\nportal: {name: t, owner: group:t, seikika: \">=0.1\"}\nscorecards:\n  - name: ci\n    kind: Workflow\n    owner: group:t\n    levels: [bronze]\n    rules:\n      - {name: green, level: bronze, check: 'true', dataFrom: runs}\n      - {name: lint, level: bronze, check: 'true'}\n",
+        )
+        .unwrap();
+        let now = json!({"ci": {
+            "workflow:a": {"level": "bronze", "unknown": ["green"]},
+            "workflow:b": {"level": "bronze", "unknown": ["green", "lint"]},
+            "workflow:c": {"level": "bronze"}
+        }});
+        assert_eq!(
+            not_checked(&m, &["runs".to_owned()], &now),
+            "not checked: --skip runs leaves 2 rule outcome(s) unknown in ci\n"
+        );
+        // A skipped connector no rule reads, or nothing skipped, adds nothing.
+        assert_eq!(not_checked(&m, &["other".to_owned()], &now), "");
+        assert_eq!(not_checked(&m, &[], &now), "");
+    }
 
     fn r(rows: Value) -> Value {
         json!({"card": rows})
