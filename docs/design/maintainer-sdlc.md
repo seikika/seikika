@@ -67,10 +67,11 @@ Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR
 | `node scripts/probe.mjs storybook-static --filter <story>` (one story × 4 views) | 4.4 s |
 | `pnpm storybook:probe` (172 stories × 4 views = 688 checks; 4 workers) | 290 s |
 | `node scripts/smoke.mjs` in `report-ui` (hosted portal, offline report, docs site) | 57 s |
-| `pnpm docs:build` (Starlight site and Storybook) | 27 s |
+| `pnpm docs:build` (Starlight site and Storybook; the sandbox and federation checks reuse their last result while their inputs are unchanged) | 15 s; 25 s when the checks rerun |
 | `pnpm check:browser-waits` | 0.1 s |
 
-The UI rows were measured on 2026-12-04. The story probe has regressed from 33 s for 53 stories: it
+The UI rows were measured on 2026-12-04, and the `docs:build` row on 2026-12-06
+([research log](../research-log/2026-12-06-docs-build-cache-and-sandbox-clock.md)). The story probe has regressed from 33 s for 53 stories: it
 now checks 3.2 times as many story views, and each view takes 2.7 times as long (0.42 s against
 0.16 s). While editing one view, probe its stories with `--filter` and leave the full run to CI. This is
 the kind of regression D44 waits for; probing only the stories a change affects is the candidate,
