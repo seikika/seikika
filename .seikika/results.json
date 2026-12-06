@@ -1932,6 +1932,11 @@
           "ccc4726c"
         ]
       },
+      "task:mise:acceptance:backstage": {
+        "portable": [
+          "d74267f9"
+        ]
+      },
       "task:mise:acceptance:gitlab": {
         "portable": [
           "8cb35191"
@@ -5210,6 +5215,9 @@
       "connector:crates/seikika-connector-assessments": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-backstage": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-cloudflare": {
         "level": "gold"
       },
@@ -5316,6 +5324,13 @@
         ]
       },
       "crate:seikika-connector-assessments": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-backstage": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -7590,6 +7605,9 @@
       "doc:examples/acme-live/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-federation/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -7969,6 +7987,9 @@
           "says-how-to-check": 1
         },
         "level": "bronze"
+      },
+      "example:examples/backstage-federation/README.md": {
+        "level": "gold"
       },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
@@ -8357,6 +8378,9 @@
       }
     },
     "maintainer-package-contract": {
+      "package:packages/backstage": {
+        "level": "gold"
+      },
       "package:packages/capability-coverage": {
         "level": "gold"
       },
@@ -8747,6 +8771,15 @@
       "site-page:npm/site/src/content/docs/connectors/assessments/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/backstage/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/backstage/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/backstage/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {
         "level": "gold"
       },
@@ -8913,6 +8946,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/backstage.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/backstage/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/backstage/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/capability-coverage.md": {
@@ -9537,6 +9579,12 @@
     },
     "maintainer-task-runner-tasks": {
       "task:mise:acceptance:argocd": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:backstage": {
         "failing": {
           "portable": 1
         },
