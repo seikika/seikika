@@ -91,7 +91,10 @@ def check_ci_tools(pins):
         if name not in CI_TOOLS:
             pins.problems.append(f"{path}: installs {name}; add it to mise.toml or to CI_ONLY in this script")
             continue
-        found = re.search(r"/(?:download|tags)/v?(\d+(?:\.\d+)+)(?=[/\s]|$)", body, re.M)
+        # A release download or tag (`/download/v1.2.3/`), or an npm tarball (`/-/name-1.2.3.tgz`).
+        found = re.search(r"/(?:download|tags)/v?(\d+(?:\.\d+)+)(?=[/\s]|$)", body, re.M) or re.search(
+            r"/-/[\w.-]+?-(\d+(?:\.\d+)+)\.tgz", body
+        )
         if not found:
             pins.problems.append(f"{path}: no release version in the {name} case")
             continue

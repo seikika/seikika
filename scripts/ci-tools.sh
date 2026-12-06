@@ -72,10 +72,13 @@ for tool in "$@"; do
       install -m 755 "$tmp/shfmt" "$dir/shfmt"
       ;;
     bats)
-      curl -fsSL --retry 3 -o "$tmp/bats.tar.gz" https://codeload.github.com/bats-core/bats-core/tar.gz/refs/tags/v1.12.0
-      echo "e36b020436228262731e3319ed013d84fcd7c4bd97a1b34dee33d170e9ae6bab  $tmp/bats.tar.gz" | sha256sum -c -
-      tar -xzf "$tmp/bats.tar.gz" -C "$tmp"
-      "$tmp/bats-core-1.12.0/install.sh" "$(cd "$dir" && pwd)/bats-core"
+      # The npm registry's release tarball: its bin, lib, libexec and install scripts match the
+      # v1.12.0 tag file for file, and cloud sessions can reach it (codeload.github.com, which
+      # serves the tag's archive, refuses them).
+      curl -fsSL --retry 3 -o "$tmp/bats.tgz" https://registry.npmjs.org/bats/-/bats-1.12.0.tgz
+      echo "cf310f0815f74826cfc1bdd9e8f82b975ae2fb8e861aebdb2d4119de40770a5a  $tmp/bats.tgz" | sha256sum -c -
+      tar -xzf "$tmp/bats.tgz" -C "$tmp"
+      "$tmp/package/install.sh" "$(cd "$dir" && pwd)/bats-core"
       ln -sfn bats-core/bin/bats "$dir/bats"
       ;;
     rustsec-osv)
