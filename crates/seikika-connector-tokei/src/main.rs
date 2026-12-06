@@ -11,6 +11,11 @@
 //! - `units`: directories to break the counts down by, as `[{"group": "crate", "globs":
 //!   ["crates/*"]}]`. Globs match directories relative to `root` (`*` stays in one path segment,
 //!   `**` crosses them, `.` is `root` itself). A file counts toward every unit that contains it.
+//!   `code-unit` records are offered only when `units` is set.
+//! - `files` (default `false`): also offer `source-file` records.
+//!
+//! The connector advertises only the kinds its configuration offers, so a manifest declares only
+//! the kinds it maps. It still answers a command for any of the three.
 //!
 //! Records:
 //! - `language`: `language:<id>` for each language tokei found, where `<id>` is tokei's language
@@ -22,6 +27,9 @@
 //!   `group`, `name` (the directory's own name), `path`, the counts, `primary` (the language
 //!   with the most code) and `languages`, the per-language counts, most code first. Without
 //!   `units` its snapshot is empty.
+//! - `source-file`: `source-file:<path>` for each counted file, the path relative to `root` with
+//!   `/` separators, as `tokei --files` lists it. Data: `path`, `language` (its id), `name` (the
+//!   language's display name) and the file's own `code`, `comments`, `blanks` and `lines`.
 
 use globset::{GlobSet, GlobSetBuilder};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
@@ -34,6 +42,7 @@ use tokei::{CodeStats, Config as TokeiConfig, LanguageType, Languages};
 
 const LANGUAGE: &str = "language";
 const UNIT: &str = "code-unit";
+const FILE: &str = "source-file";
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -50,6 +59,8 @@ struct Config {
     types: Option<Vec<String>>,
     #[serde(default)]
     units: Vec<UnitGroup>,
+    #[serde(default)]
+    files: bool,
 }
 
 #[derive(Deserialize)]
@@ -105,6 +116,8 @@ struct Snapshot {
     root_name: String,
     languages: BTreeMap<String, Language>,
     units: BTreeMap<UnitKey, BTreeMap<String, Counts>>,
+    /// Each counted file's language id and its own counts.
+    files: BTreeMap<String, (String, Counts)>,
 }
 
 /// The counting options, checked once at startup.
@@ -114,6 +127,7 @@ struct Counter {
     excluded: Gitignore,
     tokei: TokeiConfig,
     groups: Vec<(String, GlobSet)>,
+    files: bool,
 }
 
 fn language_id(ty: LanguageType) -> String {
@@ -194,6 +208,7 @@ impl Counter {
             root,
             tokei,
             groups,
+            files: config.files,
         })
     }
 
@@ -219,6 +234,11 @@ impl Counter {
                     continue;
                 };
                 snapshot.add_file(*ty, &report.stats);
+                let mut counts = Counts::default();
+                counts.add(&report.stats);
+                snapshot
+                    .files
+                    .insert(path.clone(), (language_id(*ty), counts));
                 for unit in self.units_of(&path, &mut cache) {
                     let counts = snapshot.units.entry(unit).or_default();
                     counts
@@ -280,11 +300,27 @@ impl Counter {
         units
     }
 
+    /// The record kinds this configuration offers: `code-unit` only with `units` and
+    /// `source-file` only with `files`, so a manifest declares only what it maps.
+    fn kinds(&self) -> Vec<&'static str> {
+        let mut kinds = vec![LANGUAGE];
+        if !self.groups.is_empty() {
+            kinds.push(UNIT);
+        }
+        if self.files {
+            kinds.push(FILE);
+        }
+        kinds
+    }
+
     fn capabilities(&self) -> Value {
-        // Both kinds always resync, so a manifest can declare both; without `units` the
-        // `code-unit` snapshot is empty.
-        json!({"refresh": {(LANGUAGE): ["external_ids"], (UNIT): ["external_ids"]},
-               "resync": [LANGUAGE, UNIT], "max_concurrency": 1})
+        // A kind it does not offer still answers commands; the portal just never resyncs it.
+        let kinds = self.kinds();
+        let refresh: serde_json::Map<String, Value> = kinds
+            .iter()
+            .map(|k| (k.to_string(), json!(["external_ids"])))
+            .collect();
+        json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 }
 
@@ -390,10 +426,23 @@ impl Snapshot {
         Some(data)
     }
 
+    fn file_record(&self, path: &str) -> Option<Value> {
+        let (id, counts) = self.files.get(path)?;
+        let mut data = counts.json();
+        if let Some(map) = data.as_object_mut() {
+            map.remove("files");
+        }
+        data["path"] = json!(path);
+        data["language"] = json!(id);
+        data["name"] = json!(self.languages.get(id).map_or("", |l| l.name));
+        Some(data)
+    }
+
     fn record(&self, kind: &str, external_id: &str) -> Option<Value> {
         let suffix = external_id.strip_prefix(kind)?.strip_prefix(':')?;
         match kind {
             LANGUAGE => self.language_record(suffix),
+            FILE => self.file_record(suffix),
             UNIT => {
                 let (group, path) = suffix.split_once('/')?;
                 self.unit_record(&(group.to_owned(), path.to_owned()))
@@ -414,6 +463,7 @@ impl Snapshot {
                 .keys()
                 .map(|(g, p)| format!("{UNIT}:{g}/{p}"))
                 .collect(),
+            FILE => self.files.keys().map(|p| format!("{FILE}:{p}")).collect(),
             _ => Vec::new(),
         }
     }
@@ -431,7 +481,7 @@ impl Source for Counter {
     }
 
     async fn handle(&mut self, command: &Value, out: &mut Out) -> Result<(), String> {
-        let supported = |kind: &str| kind == LANGUAGE || kind == UNIT;
+        let supported = |kind: &str| [LANGUAGE, UNIT, FILE].contains(&kind);
         match command["command"].as_str() {
             Some("resync") => {
                 let kinds: Vec<&str> = command["kinds"]

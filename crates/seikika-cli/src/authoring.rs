@@ -333,7 +333,7 @@ impl Recipe {
             out.push('\n');
         }
         if let Some(rubric) = self.rubric(&manifest, card)? {
-            writeln!(out, "\n## Review criteria\n\nJudge the changed lines against each criterion. Comment where a change fails one: name the criterion, cite the line, and say what would make it pass. These criteria cover code comments and tests as well as code.").unwrap();
+            writeln!(out, "\n## Review criteria\n\nJudge the changed lines against each criterion. Comment where a change fails one: name the criterion, cite the line, and say what would make it pass. A failed criterion blocks the change; mark any other comment as a suggestion. These criteria cover code comments and tests as well as code.").unwrap();
             for criterion in &rubric.criteria {
                 writeln!(out, "\n### {}\n\n{}", criterion.name, criterion.question).unwrap();
                 if let Some(guidance) = &criterion.guidance {

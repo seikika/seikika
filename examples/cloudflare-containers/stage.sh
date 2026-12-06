@@ -50,7 +50,7 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
     install -D -m 0755 -- "$binaries_dir/seikika-connector-maintainer" "$report_dir/tools/seikika-connector-maintainer"
     (
       cd -- "$repo_dir"
-      bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv mise
+      bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv mise ocr
       python3 -m venv "$report_dir/python"
       # The task-runner and package-contract adapters read YAML.
       "$report_dir/python/bin/python3" -m pip install -q --require-hashes -r scripts/requirements-report.txt

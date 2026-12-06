@@ -240,7 +240,7 @@ jobs:
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
           database
         run: |
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa ocr
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
           echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
@@ -257,6 +257,7 @@ jobs:
           # Packages test themselves, in their own portal with their own parameters (D89)
           node packages/pnpm-expo/tests/app-scope.mjs
           python3 packages/local-code-review/tests/test_review.py
+          mise run test:open-code-review
           mise run test:task-runner
           PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" node --test scripts/retrospectives/pilot.test.mts
           for t in packages/*/tests; do

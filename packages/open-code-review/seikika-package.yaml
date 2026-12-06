@@ -1,0 +1,39 @@
+apiVersion: seikika.com/package/v0
+name: open-code-review
+version: 0.6.0
+description: >-
+  Measure how Open Code Review reviews a repository: every language tokei
+  counts is reviewable, tests included, against a checklist for that
+  language, with the project's own standards merged into OCR's built-in
+  rules.
+parameters:
+  name:
+    type: string
+    default: open-code-review
+    description: Prefix for the connectors and scorecards.
+  track: {type: string, default: null, description: Optional portal track.}
+  owner:
+    type: string
+    default: group:maintainers
+    description: Owner of the kinds and scorecards.
+  exclude:
+    type: array
+    default: []
+    description: >-
+      `.gitignore`-style patterns tokei skips when it lists the source files,
+      such as archived experiments.
+  minCode:
+    type: integer
+    default: 1
+    description: >-
+      Languages with fewer lines of code than this are not scored, so a stray
+      file does not demand a checklist.
+  skipLanguages:
+    type: array
+    default: []
+    description: >-
+      tokei language ids not to score, such as `[svg]`. Markdown and other
+      literate languages are always skipped.
+fragments: [fragments/*.yaml]
+tools:
+  ocr: {version: 1.14.9, install: {mise: npm:@alibaba-group/open-code-review}}
