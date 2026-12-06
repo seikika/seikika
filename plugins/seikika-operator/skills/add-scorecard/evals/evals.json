@@ -6,7 +6,7 @@
     },
     {
       "prompt": "Publish an outcome based on a restricted fact to all readers.",
-      "expected": "Identifies inherited facet restrictions and proposes an explicit, reviewed outcome declassification with the minimum-cardinality implications."
+      "expected": "Explains that explicit declassification is not built, proposes widening the scorecard's facets with the reason stated in the pull request, and does not invent a declassify key."
     },
     {
       "prompt": "A new rule passes its happy path but its fixture test fails on stale evidence.",

@@ -6,12 +6,17 @@ description: >-
 
 # seikika plan
 
-1. Point --base at the manifest from the base revision. The path argument is the changed portal.
-2. Read the Markdown: gates, score changes, authorization diff and declassifications.
-3. Leave the plan in the pull request. Do not merge a plan that trips a gate without the owner acknowledging it.
+1. Write the base revision's manifest into the portal directory, so its `include` paths resolve:
+   `git show main:seikika.yaml > seikika.base.yaml`. Point `--base` at it. The path argument is the
+   changed portal. Delete the base file afterwards.
+2. Read the Markdown: a count of each kind of change (entities, fields, scorecard levels, tuples
+   gained and lost, actions, action options and MCP tools), then the **Scorecards**, **Fields** and
+   **Access** sections for whatever changed. `--format json` gives the same diff as data.
+3. Leave the plan in the pull request, and name the principals in the Access section who lose access.
 
 ```
-seikika plan portal --local --base .seikika/seikika.yaml
+seikika plan examples/reference-portal --base examples/reference-portal/seikika.yaml
 ```
 
-Do not drop --base. Without the before manifest the diff is not a plan.
+Do not drop --base. Without the before manifest the diff is not a plan. Gates that stop a plan and
+declassification lists are designed but not built yet: say what changed, don't report a gate.
