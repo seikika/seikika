@@ -116,6 +116,16 @@ else
   echo "STALE   YAML formatting (regenerate: yamark format FILES)"
 fi
 
+# Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
+# elsewhere that disagrees is reported, never rewritten.
+if python3 scripts/check-pins.py --seikika "$seikika" >"$tmp/pins" 2>&1; then
+  echo "ok      tool pins"
+else
+  stale+=("tool pins")
+  echo "FAIL    tool pins: change each site below to match mise.toml"
+  sed 's/^/  /' "$tmp/pins"
+fi
+
 # The ratchet baseline (D66, D95): never hand-merged, only rewritten by the report.
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
 if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then

@@ -22,6 +22,6 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "24"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Validate evidence rules and calibration cases
-        working-directory: sites/good-standard-bad-standard
-        run: node scripts/verify-scoring.mjs
+        run: mise run check:community-rubric

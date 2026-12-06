@@ -131,10 +131,10 @@ maintainer stage records:
 | # | Item | Status |
 |---|---|---|
 | R1 | Add the §4 tasks to `mise.toml`; point AGENTS.md and maintainer-sdlc.md at them | Done: 45 tasks |
-| R2 | Move CI's check steps to `mise run` (§5). Check on GitHub's runners that `MISE_TASK_RUN_AUTO_INSTALL=false` avoids the resolution delay measured in §3 | The single-command steps are moved; multi-line steps stay inline, and the `maintainer-task-runner` measure counts them. The runner check waits for CI on the pull request |
+| R2 | Move CI's check steps to `mise run` (§5). Check on GitHub's runners that `MISE_TASK_RUN_AUTO_INSTALL=false` avoids the resolution delay measured in §3 | Done: every check a pull request runs is a named task. Loops, redirects and `$RUNNER_TEMP` paths stay in the workflow around `mise run TASK ARGS`; tasks take arguments through `usage` and quote them (`{{usage.x \| quote}}`). The package leaves out post-merge, other-event, consumer-directory, second-checkout and quoted-argument commands |
 | R3 | Check on Windows that the one-command bodies run under `cmd`, and whether mise's Python provides `python3` there | Open |
 | R4 | Tag a task for each SDLC stage (task-runner-standards.md §5.4) | Done through tags and the package's `--stage` list; the stage records are unchanged |
-| R5 | Commit `mise.lock` (`mise lock`), as mise's CI docs recommend | Open: the cloud session that built R1 could not reach mise's version lists |
+| R5 | Commit `mise.lock` (`mise lock`), as mise's CI docs recommend | Open: the cloud sessions that built R1 and the pin check could not reach mise's version lists. Meanwhile `mise run check:pins` holds every other pin site to `mise.toml`'s `[tools]` |
 | R6 | A DX Benchmark before claiming that this makes Seikika easier for agents: agents find and run a repository's checks with stage tasks, against the same fork with a README of commands | Open |
 
 ## Sources

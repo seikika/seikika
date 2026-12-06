@@ -13,9 +13,13 @@ own `mise tasks validate` errors.
 | Task | `task --list-all --json` | `Taskfile.yml`, for command bodies |
 | npm, pnpm, Yarn, Bun | none | `package.json` `scripts` |
 
-It also reads pull request workflows and local composite actions for check commands that have no
-task, and the agent instruction files for `mise run`, `just` and `task` calls to tasks that don't
-exist. The rules and what each runner's docs say behind them are in
+It also reads the workflows that check pull requests, and the local composite actions they use, for
+check commands that have no task. Post-merge workflows (`pull_request: {types: [closed]}`), jobs
+and steps whose `if:` requires another event, steps in a directory outside the checkout (a consumer
+repository a job sets up), scripts run from a second checkout at another commit, and lines inside a
+quoted argument (a script passed to a container) are left out: no contributor runs them before
+pushing, or this checkout's runner cannot list them. It reads the agent instruction files for
+`mise run`, `just` and `task` calls to tasks that don't exist. The rules and what each runner's docs say behind them are in
 [task-runner-standards.md](../../docs/design/task-runner-standards.md), and the choice of mise for
 this repository is D01M94XJB5Q7H95Y1S8HVWW5G2P.
 

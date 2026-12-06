@@ -5,10 +5,11 @@ runs:
   steps:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with: {node-version: 24}
+    - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     - shell: bash
       env: {ASTRO_TELEMETRY_DISABLED: "1"}
       run: |
         corepack enable pnpm
         pnpm install --frozen-lockfile
-        pnpm build
-        bash scripts/check-embedded-assets.sh
+        mise run build:ui
+        mise run check:embedded-assets
