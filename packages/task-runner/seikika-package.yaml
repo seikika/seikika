@@ -1,0 +1,38 @@
+# A Seikika package (D89): task runners in the box (D01M94XJB5Q7H95Y1S8HVWW5G2P,
+# docs/design/task-runner-standards.md). list-tasks.py reads mise, just, Task and package.json
+# scripts through their own listings and prints NDJSON records for the runner connector.
+apiVersion: seikika.com/package/v0
+name: task-runner
+version: 0.1.0
+description: >-
+  Catalog the tasks a repository declares in mise, just, Task or
+  package.json scripts, and score them against what each runner's docs
+  recommend: described, portable, one command, pinned, validated, called
+  from CI and the agent docs, and one task for each SDLC stage.
+parameters:
+  name:
+    type: string
+    default: task-runner
+    description: >-
+      Names the connector and prefixes the two scorecards (`<name>` and
+      `<name>-tasks`).
+  taskKind:
+    type: string
+    default: Task
+    description: The entity kind for tasks (unique per include).
+  runnerKind:
+    type: string
+    default: TaskRunner
+    description: The entity kind for runner configurations (unique per include).
+  track: {type: string, default: null, description: Optional portal track.}
+  owner:
+    type: string
+    default: group:maintainers
+    description: Owner of the scorecards.
+  command:
+    type: array
+    description: >-
+      The list-tasks.py command, run from the checkout root, followed by the
+      root to read and a `--stage LAYER:STAGE` for each SDLC stage that must
+      have a task.
+fragments: [fragments/task-runner.yaml]

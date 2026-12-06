@@ -1817,6 +1817,174 @@ assert:
       'sdk-docs:fixture-reference-gap').rules['documented-items'] == 'pass' &&
       score('maintainer-sdk-docs',
       'sdk-docs:fixture-reference-gap').rules['reference-complete'] == 'fail'
+  # Task runners (D01M94XJB5Q7H95Y1S8HVWW5G2P): fixtures/maintainer-task-runner.ndjson is the
+  # task-runner package's own fixture, list-tasks.py's output for its tests/repository.
+  - name: >-
+      a described task passes and an undescribed one fails; npm scripts have
+      no descriptions
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:check:docs').rules['described'] == 'pass' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:lint').rules['described'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:npm:lint:css').rules['described'] == 'pass'
+  - name: a deprecated mise output setting fails no-deprecated
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:greet').rules['no-deprecated'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:greet').evidence['no-deprecated'] == ['output = "quiet"'] &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:check:docs').rules['no-deprecated'] == 'pass'
+  - name: shell syntax fails portable; a Windows variant and a Unix-only task pass
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:lint').rules['portable'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:lint').evidence['portable'] == ['variable'] &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:serve').rules['portable'] == 'pass' &&
+      score('maintainer-task-runner-tasks',
+      'task:task:unix-only').rules['portable'] == 'pass' &&
+      score('maintainer-task-runner-tasks',
+      'task:just:bundle').rules['portable'] == 'fail'
+  - name: >-
+      four commands fail short-body and a badly cased name fails
+      named-in-groups
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:Build_All').rules['short-body'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:Build_All').measures['short-body'] == 4.0 &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:Build_All').rules['named-in-groups'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:check:docs').rules['short-body'] == 'pass' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:check:docs').rules['named-in-groups'] == 'pass'
+  - name: just's unstable cache fails stable-features
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:just:bundle').rules['stable-features'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:just:fmt').rules['stable-features'] == 'pass'
+  - name: a stage tag whose task runs another seikika command fails stage-command
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:seikika:report').rules['stage-command'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:seikika:report').evidence['stage-command'] == ['tagged
+      operator:monitor but runs seikika test'] &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:seikika:validate').rules['stage-command'] == 'pass'
+  - name: reading $1 fails args-declared
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:greet').rules['args-declared'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:check:docs').rules['args-declared'] == 'pass'
+  - name: a generator without sources fails inputs-declared
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:gen:types').rules['inputs-declared'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:gen:schema').rules['inputs-declared'] == 'pass'
+  - name: a deploy task that does not ask fails destructive-confirmed
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:mise:deploy:docs').rules['destructive-confirmed'] == 'fail' &&
+      score('maintainer-task-runner-tasks',
+      'task:mise:release:notes').rules['destructive-confirmed'] == 'pass' &&
+      score('maintainer-task-runner-tasks',
+      'task:task:clean').rules['destructive-confirmed'] == 'pass'
+  - name: mise tasks validate errors fail config-valid
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['config-valid'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['config-valid'] == 'pass'
+  - name: a runner pinned in config and CI passes; one CI never pins fails
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['runner-pinned'] == 'pass' &&
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['runner-pinned'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').evidence['runner-pinned'] == ['justfile
+      sets no minimum version']
+  - name: >-
+      just's deprecated windows-shell and set unstable fail the runner's
+      settings rules
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['no-deprecated-settings'] == 'fail'
+      && score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['stable-settings'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['no-deprecated-settings'] == 'pass'
+      && score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['stable-settings'] == 'pass'
+  - name: an npm script the primary runner never calls fails one-entry-point
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:npm:package.json').rules['one-entry-point'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:npm:package.json').evidence['one-entry-point'] ==
+      ['lint:css'] && score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['one-entry-point'] == 'pass'
+  - name: >-
+      a check CI runs directly fails ci-calls-tasks with the command as
+      evidence
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['ci-calls-tasks'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').evidence['ci-calls-tasks'] ==
+      ['.github/workflows/ci.yml#check: cargo test --locked'] &&
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['ci-calls-tasks'] == 'pass'
+  - name: >-
+      a missing task and the mise shorthand in an agent doc fail
+      docs-name-tasks
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['docs-name-tasks'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').evidence['docs-name-tasks'] == ['no task
+      named publish-docs', 'write mise run check:docs'] &&
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['docs-name-tasks'] == 'pass'
+  - name: >-
+      an unformatted justfile fails formatted; runners without a formatter
+      pass
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['formatted'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['formatted'] == 'pass'
+  - name: a required stage with no tagged task fails stage-tasks
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['stage-tasks'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').evidence['stage-tasks'] ==
+      ['operator:plan'] && score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['stage-tasks'] == 'pass'
+  - name: mise without a committed lockfile fails locked
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['locked'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:task:Taskfile.yml').rules['locked'] == 'pass'
+  - name: Task's .task/ and override file not ignored fail caches-ignored
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:task:Taskfile.yml').rules['caches-ignored'] == 'fail' &&
+      score('maintainer-task-runner',
+      'task-runner:task:Taskfile.yml').evidence['caches-ignored'] ==
+      ['.task/', 'Taskfile.override.yml'] && score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['caches-ignored'] == 'pass'
   - name: clean shell sources pass both rules
     expect: >-
       score('maintainer-shell', 'maintainer-shell:scripts/clean.sh').level ==

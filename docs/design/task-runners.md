@@ -92,7 +92,7 @@ its versions host unreachable, `mise run` spent 68 s retrying before it ran the 
 | Documentation and CI write `mise run <task>`, never the `mise <task>` shorthand | mise `tasks/running-tasks.md`: a future subcommand could take the name |
 | Tasks with outputs declare `sources` and `outputs` | mise `tasks/caching.md` |
 | Arguments use a `usage` spec, not `$1` | mise `tasks/task-arguments.md` |
-| Groups for CI are `tags`, e.g. `ci:fast` | mise `tasks/task-configuration.md`: "so CI can find a project's checks without guessing from task names" |
+| Each task's `tags` name its SDLC stage, `seikika:<layer>:<stage>` (`seikika:maintainer:test`) | mise `tasks/task-configuration.md`: "so CI can find a project's checks without guessing from task names"; the stage form is [task-runner-standards.md](./task-runner-standards.md) §5 |
 | A task that publishes, releases or deletes sets `confirm` | mise `tasks/task-configuration.md` |
 | The underlying command still works alone: `pnpm check:coupling`, `cargo test`, `python3 scripts/…` | Take-it-out (D01M7ZRAJT47W11X5X3FEJ6QTX8) |
 
@@ -120,18 +120,22 @@ maintainer stage records:
   second pin.
 - Each CI step that runs a check is a task. Setup steps (checkout, caches, artifact upload) stay
   in the workflow.
-- `mise tasks validate` runs in the fast job.
+- `mise tasks validate` runs in the fast job (`mise run check:tasks`).
+- The composite action `.github/actions/mise-tasks` does this for every job that calls a task: mise
+  2026.11.14 through `jdx/mise-action` with nothing installed, and `MISE_TASK_RUN_AUTO_INSTALL=false`,
+  `MISE_OFFLINE=1` and the workspace trusted. `MISE_OFFLINE=1` keeps mise from fetching version
+  lists for the `[tools]` a job did not install; without it a task waits on the network first.
 
 ## 6. Next
 
-| # | Item |
-|---|---|
-| R1 | Add the §4 tasks to `mise.toml`; point AGENTS.md and maintainer-sdlc.md at them |
-| R2 | Move CI's check steps to `mise run` (§5). Check on GitHub's runners that `MISE_TASK_RUN_AUTO_INSTALL=false` avoids the resolution delay measured in §3 |
-| R3 | Check on Windows that the one-command bodies run under `cmd`, and whether mise's Python provides `python3` there |
-| R4 | Add `task:` to the records in `.seikika/sdlc/stages/` (task-runner-standards.md §5.4) |
-| R5 | Commit `mise.lock` (`mise lock`), as mise's CI docs recommend |
-| R6 | A DX Benchmark before claiming that this makes Seikika easier for agents: agents find and run a repository's checks with stage tasks, against the same fork with a README of commands |
+| # | Item | Status |
+|---|---|---|
+| R1 | Add the §4 tasks to `mise.toml`; point AGENTS.md and maintainer-sdlc.md at them | Done: 45 tasks |
+| R2 | Move CI's check steps to `mise run` (§5). Check on GitHub's runners that `MISE_TASK_RUN_AUTO_INSTALL=false` avoids the resolution delay measured in §3 | The single-command steps are moved; multi-line steps stay inline, and the `maintainer-task-runner` measure counts them. The runner check waits for CI on the pull request |
+| R3 | Check on Windows that the one-command bodies run under `cmd`, and whether mise's Python provides `python3` there | Open |
+| R4 | Tag a task for each SDLC stage (task-runner-standards.md §5.4) | Done through tags and the package's `--stage` list; the stage records are unchanged |
+| R5 | Commit `mise.lock` (`mise lock`), as mise's CI docs recommend | Open: the cloud session that built R1 could not reach mise's version lists |
+| R6 | A DX Benchmark before claiming that this makes Seikika easier for agents: agents find and run a repository's checks with stage tasks, against the same fork with a README of commands | Open |
 
 ## Sources
 

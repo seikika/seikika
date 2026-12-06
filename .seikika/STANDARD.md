@@ -1242,6 +1242,53 @@ Scorecard `maintainer-shell` over `ShellScript` entities, owned by group:maintai
 | `shellcheck-clean` | clean | measured | `size(entity.findings) == 0` | ShellCheck warnings identify scripting hazards such as unquoted expansions and masked errors. | Run the record's lintCommand and fix each ShellCheck finding. |
 | `shfmt-clean` | clean | measured | `entity.formatted` | A single format keeps whitespace changes out of behavior reviews. | Run the record's formatCommand to apply the standard formatting. |
 
+## Tasks anyone can find and run
+
+Each task is described, runs as one portable command, uses its runner's stable features and names its arguments, inputs and confirmations.
+
+**Why:** Agents and new contributors find a repository's checks by listing its tasks. A task with no description, a shell-only body or a hidden argument convention works for its author and fails for everyone else.
+
+See [Task runner standards](https://github.com/seikika/seikika/blob/main/docs/design/task-runner-standards.md), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md).
+
+Scorecard `maintainer-task-runner-tasks` over `Task` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `described` | bronze | measured | `entity.runner == 'npm' \|\| entity.description != ''` | The listing is how agents and newcomers find a check; an undescribed task is a name they have to read the source to understand. | Add a one-line description: `description` in mise, a doc comment in a justfile, `desc:` in a Taskfile. |
+| `no-deprecated` | bronze | measured | `size(entity.deprecated) == 0` | Runners remove deprecated features on a published schedule, and the task stops working on the release that removes them. | Replace each deprecated feature in the evidence with the form the runner's docs name as its replacement. |
+| `portable` | silver | measured | `entity.windows in ['portable', 'variant', 'skipped']` | A task that needs sh fails for a contributor on Windows without Git Bash, with an error from the shell instead of the check. | Make the body one command with no shell syntax and move logic into a script, or add a Windows variant (run_windows, a [windows] recipe). |
+| `short-body` | silver | measured | `size(entity.commands) <= 3` | mise and Task both recommend moving multi-line scripts into files, where editors highlight and linters check them. | Move the commands into a script file or a file task, and call it from the task. |
+| `named-in-groups` | silver | measured | `entity.nameParts.all(p, p.matches('^[a-z0-9]+(-[a-z0-9]+)*$'))` | Task's style guide and mise's docs group related tasks with colons, so a listing reads as a tree and wildcards select a group. | Rename the task to lowercase words joined by dashes, grouped with colons, such as check:docs or test:rust. |
+| `stable-features` | silver | measured | `size(entity.unstable) == 0` | Unstable features can change or disappear in any release, and Task's docs advise against them in production. | Replace the experimental or unstable feature in the evidence, or keep it out of tasks CI depends on. |
+| `stage-command` | silver | measured | `!entity.stageMismatch` | A stage tag tells agents which task runs that stage; one that runs a different command sends them to the wrong check. | Run the Seikika command for the tagged stage, or tag the task with the stage its command serves. |
+| `args-declared` | gold | measured | `!entity.rawArgs` | Declared arguments are validated, shown in help and completed; a positional one is a convention only the author knows. | Declare the arguments (a mise usage spec, just parameters, Task requires) and use them by name instead of $1 or $@. |
+| `inputs-declared` | gold | measured | `entity.runner == 'just' \|\| !(entity.nameParts[0] in ['gen', 'generate']) \|\| size(entity.sources) > 0` | A generator has no compiler to track its inputs; mise and Task can skip it only when its sources are declared. | Declare the task's sources and outputs so the runner skips it when nothing it reads has changed. |
+| `destructive-confirmed` | gold | measured | `!(entity.nameParts[0] in ['deploy', 'publish', 'release', 'clean']) \|\| entity.confirm` | mise and just recommend asking before destructive or slow tasks, so a mistyped name does not publish or delete. | Add confirm (mise), [confirm] (just) or prompt (Task) so the runner asks before it runs. |
+
+## One front door for tasks
+
+The repository's task runner is pinned and valid, CI and the agent docs call its tasks by name, and each SDLC stage the portal names has a task.
+
+**Why:** When the same check is written out in the README, the agent docs and CI, the copies drift and nobody can tell which one CI runs. One task name called from every place keeps them the same.
+
+See [Task runner standards](https://github.com/seikika/seikika/blob/main/docs/design/task-runner-standards.md), [Choosing a task runner](https://github.com/seikika/seikika/blob/main/docs/design/task-runners.md).
+
+Scorecard `maintainer-task-runner` over `TaskRunner` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `config-valid` | bronze | measured | `entity.validateErrors == 0` | A reference to a missing task or an unparsable file fails when someone runs the task, not when it was written. | Run the runner's validation (mise tasks validate, just --dump, task --list-all) and fix each error it reports. |
+| `runner-pinned` | bronze | measured | `entity.minVersion != '' && entity.ciPinned` | An unpinned runner changes under the repository, and a feature one contributor's version has fails for another's. | Set the minimum version in the config and the version input of the CI step that installs the runner. |
+| `no-deprecated-settings` | bronze | measured | `size(entity.deprecated) == 0` | A deprecated setting stops working on the release that removes it. | Replace each deprecated setting in the evidence with the replacement the runner's docs name. |
+| `one-entry-point` | silver | measured | `size(entity.undelegated) == 0` | A second runner is fine while the two call each other; a script only reachable from the second is a check the listing hides. | Give each script in the evidence a task in the primary runner that calls it, or remove the script. |
+| `ci-calls-tasks` | silver | measured | `size(entity.inlineCiChecks) == 0` | A check written out in a workflow drifts from the one contributors run locally, and the failure only shows after a push. | Give each command in the evidence a task and call the task from the workflow, so CI and contributors run the same thing. |
+| `docs-name-tasks` | silver | measured | `size(entity.danglingTaskRefs) == 0 && size(entity.shorthandCalls) == 0` | An agent that follows a doc to a missing task stops; the mise shorthand breaks when a subcommand takes the name. | Call tasks that exist, and write `mise run <task>`: mise reserves the shorthand for future subcommands. |
+| `formatted` | silver | measured | `!entity.hasFormatter \|\| entity.formatted` | One format keeps whitespace out of task reviews. | Run the runner's formatter (just --fmt --unstable writes the file) and commit the result. |
+| `stable-settings` | silver | measured | `size(entity.unstable) == 0` | Unstable settings can change incompatibly in any release. | Remove the unstable setting in the evidence, or keep the tasks that need it out of CI. |
+| `stage-tasks` | gold | measured | `size(entity.stagesWithoutTask) == 0` | Agents look for a stage's task by its tag; a stage with none sends them back to reading docs for the command. | Add a task for each stage in the evidence and tag it seikika:<layer>:<stage>, such as seikika:operator:validate. |
+| `locked` | gold | measured | `entity.locked` | mise's CI docs recommend a lockfile so every job installs the same tool binaries, verified by checksum. | Run mise lock, commit mise.lock, and install with mise install --locked in CI. |
+| `caches-ignored` | gold | measured | `size(entity.unignoredCaches) == 0` | Task and just keep fingerprints and caches in the checkout, and their docs say not to commit them. | Add each path in the evidence to .gitignore so runner state is not committed. |
+
 ## Python we maintain passes ruff
 
 Every file ruff checks is clean. The measure is its findings, so a new finding is a regression and a fixed one an improvement; a new file must arrive clean.
@@ -1293,6 +1340,10 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - `../packages/shell`
   - `command`: `["python3","packages/shell/check-shell.py","scripts/*.sh","actions/*.sh","tests/shell/*.bats","plugins/seikika-operator/bin/seikika-mcp"]`
   - `name`: `"maintainer-shell"`
+  - `track`: `"maintainer"`
+- `../packages/task-runner`
+  - `command`: `["python3","packages/task-runner/list-tasks.py",".","--stage","maintainer:build","--stage","maintainer:test","--stage","maintainer:verify","--stage","maintainer:design-review","--stage","maintainer:release","--stage","operator:validate","--stage","operator:test","--stage","operator:monitor","--stage","package-author:test"]`
+  - `name`: `"maintainer-task-runner"`
   - `track`: `"maintainer"`
 - `../packages/sarif`
   - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","--","{files}"]`

@@ -43,6 +43,7 @@ mod agentsmd;
 mod connectors;
 mod conventions;
 mod examples;
+mod mise;
 mod plugins;
 mod site;
 mod skills;
@@ -99,12 +100,13 @@ struct Maintainer {
 
 /// The text of every file in `paths` that `globs` match, joined.
 fn workflow_text(root: &Path, paths: &[String], globs: &[Regex]) -> String {
-    paths
+    let text = paths
         .iter()
         .filter(|p| config::matches(globs, p))
         .filter_map(|p| std::fs::read_to_string(root.join(p)).ok())
-        .collect::<Vec<_>>()
-        .join("\n")
+        .collect::<Vec<_>>();
+    // CI that runs `mise run <task>` runs the task's commands (D01M94XJB5Q7H95Y1S8HVWW5G2P).
+    mise::expand(root, &text.join("\n"))
 }
 
 impl Maintainer {

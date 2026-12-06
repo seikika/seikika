@@ -18,6 +18,7 @@ const captures = [
   ["shell", "packages/shell/tests", "shell:scripts/lint.sh", ".rc-row", "Shellcheck clean"],
   ["sre", "packages/sre/tests", "sre-readiness:checkout@production", ".rc-row", "SRE readiness for checkout (production)"],
   ["storybook", "packages/storybook/tests", "storybook:apps/legacy", ".rule", "Has config"],
+  ["task-runner", "packages/task-runner/tests", "task:mise:lint", ".rc-row", "Tasks anyone can find and run"],
 ];
 
 await captureReports('packages', captures);

@@ -60,24 +60,27 @@ seikika-and-tools.md). `raw` keeps the runner's own object for runner-specific r
 | `windows` | `variant` with `run_windows`; `portable` with no shell syntax; `needs-sh` for a shebang file task with no `.ps1` pair | `variant` with a `[windows]` recipe or shell; `needs-sh` otherwise | `portable` (built-in shell), or `skipped` when `platforms` excludes Windows | `portable` with no shell syntax, else `needs-sh` |
 | `shellSyntax` | The constructs found in `commands`: pipe, `&&`/`\|\|`, redirection, `$(…)`, inline `VAR=` | same | same | same |
 | `programs` | First word of each command | same | same | same |
-| `tags`, `stage` | `tags`; `stage` from a `seikika:<layer>:<stage>` tag | `[group]`; `[metadata("seikika:<layer>:<stage>")]` | none; `stage` from the name | none; from the name |
+| `tags`, `stages` | `tags`; `stages` from `seikika:<layer>:<stage>` tags | `[group]`; `[metadata("seikika:<layer>:<stage>")]` | none; `stages` from the name | none; from the name |
 | `deprecated` | `output = "quiet"`, Tera `arg()`/`option()`/`flag()`, `experimental_monorepo_root` | `windows-shell`, `windows-powershell` | — | — |
 | `unstable` | Features that need `experimental = true` (`cache`, `secrets`, `daemons`) | `set unstable` features (`[cache]`, `lists`, user functions) | `TASK_X_*` experiments | — |
-| `seikika` | `{subcommand, portal, args}` when a command runs `seikika`; else `null` | same | same | same |
+| `seikika`, `stageMismatch` | The subcommand of the first command that runs `seikika` (`""` if none); whether that subcommand serves none of the task's `stages` (§5.4) | same | same | same |
 
 A `TaskRunner` record adds the facts about the setup rather than one task:
 
 | Field | From |
 |---|---|
-| `runner`, `path`, `tasks` | The listing |
+| `runner`, `path`, `tasks`, `undescribed` | The listing |
+| `primary` | The first runner found, in the order mise, just, Task, `package.json` |
 | `minVersion` | mise `min_version`; just `set minimum-version`; Task `version:`; `packageManager` |
 | `ciPinned` | Every `jdx/mise-action`, `extractions/setup-just` or `go-task/setup-task` step in the workflows sets a version input |
 | `validateErrors` | `mise tasks validate --json` issues of severity error; just's dump exit code and `warnings`; Task's exit code 100–111 |
 | `formatted` | `just --fmt --check` for each justfile, modules included (it checks only the root file unless named); `null` for the others, which have no formatter |
 | `locked` | `mise.lock` is tracked (mise only) |
 | `unignoredCaches` | Which of `.task/`, `.justcache/` and `Taskfile.override.yml` the runner uses and Git does not ignore |
-| `inlineCiChecks` | CI `run:` commands that run a check without the runner: a catalog tool or a script under `scripts/`, from `seikika tools find`'s command inventory (finding-tools.md) |
-| `docCommands`, `danglingTaskRefs` | Commands in agent instruction files that are not task calls; task names called from CI or docs that the runner doesn't list |
+| `inlineCiChecks` | Check commands that a workflow run on `pull_request`, or a local composite action, runs without the runner: a test, lint or check tool, a script under `scripts/`, or `seikika` itself. Setup and install commands (`pnpm install`, `cargo build`, `scripts/ci-tools.sh`) don't count |
+| `danglingTaskRefs` | Task names called from CI or agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`) that the runner doesn't list |
+| `deprecated`, `unstable` | Runner-level settings: just's `windows-shell`, `set unstable`; mise `experimental = true` |
+| `hasFormatter` | Whether the runner has a formatter (just only) |
 | `shorthandCalls` | `mise <task>` written where `mise run <task>` is meant |
 | `undelegated` | Tasks in a second runner that the primary runner doesn't call, and that don't call the primary runner |
 | `stagesWithoutTask` | §5.4 |
@@ -97,8 +100,9 @@ agents find and run checks through the listing; it is not in the runner's docs.
 | silver | `short-body` | `size(entity.commands) <= 3` | Task style guide rule 9; mise `toml-tasks.md` ("Move longer scripts to file tasks"). The number is a choice (thresholds.md) |
 | silver | `named-in-groups` | `entity.nameParts.all(p, p.matches('^[a-z0-9]+(-[a-z0-9]+)*$'))` | Task style guide rules 7–8; mise `running-tasks.md` |
 | silver | `stable-features` | `size(entity.unstable) == 0` | Task experiments page ("do not use these features in a production environment"); just `set unstable`; mise experimental flags |
+| silver | `stage-command` | `!entity.stageMismatch` | §5.2 S2: a task tagged for a stage runs the Seikika command that serves it |
 | gold | `args-declared` | `!entity.rawArgs` | mise `task-arguments.md` ("instead of reading `$1`"); Task `agents.md` (`requires:`) |
-| gold | `inputs-declared` | `entity.runner == 'just' \|\| !(entity.nameParts[0] in ['build', 'gen', 'generate']) \|\| size(entity.sources) > 0` | mise `caching.md`; Task `guide/up-to-date.md`. just is exempt while `[cache]` is unstable |
+| gold | `inputs-declared` | `entity.runner == 'just' \|\| !(entity.nameParts[0] in ['gen', 'generate']) \|\| size(entity.sources) > 0` | mise `caching.md`; Task `guide/up-to-date.md`. just is exempt while `[cache]` is unstable. `build` tasks are exempt: compilers such as cargo and Astro track their own inputs, and declaring them twice only goes stale |
 | gold | `destructive-confirmed` | `!(entity.nameParts[0] in ['deploy', 'publish', 'release', 'clean']) \|\| entity.confirm` | mise `task-configuration.md` (`confirm` "for tasks that are destructive or slow"); just `[confirm]` |
 
 ### 4.2 `task-runner` (kind `TaskRunner`)
@@ -107,17 +111,22 @@ agents find and run checks through the listing; it is not in the runner's docs.
 |---|---|---|---|
 | bronze | `config-valid` | `entity.validateErrors == 0` | mise `cli/tasks/validate.md` ("so you can run it in CI") |
 | bronze | `runner-pinned` | `entity.minVersion != '' && entity.ciPinned` | mise `continuous-integration.md`; Task `taskfile-versions.md`; just README, Requiring a Minimum Just Version |
+| bronze | `no-deprecated-settings` | `size(entity.deprecated) == 0` | just README (`windows-shell` replaced by `[windows] set shell`) |
 | silver | `one-entry-point` | `size(entity.undelegated) == 0` | *Seikika* (D01M94XJB5Q7H95Y1S8HVWW5G2P §2): a second runner is fine when the two call each other |
-| silver | `ci-calls-tasks` | `size(entity.inlineCiChecks) == 0` | *Seikika*: one name for each check, in CI and locally |
+| silver | `ci-calls-tasks` | `size(entity.inlineCiChecks) == 0`, measured as the count so the ratchet allows paying it down | *Seikika*: one name for each check, in CI and locally |
 | silver | `docs-name-tasks` | `size(entity.danglingTaskRefs) == 0 && size(entity.shorthandCalls) == 0` | mise `running-tasks.md` (write `mise run`); *Seikika* for dangling names |
 | silver | `formatted` | `entity.formatted != false` | just README, Formatting and dumping justfiles |
+| silver | `stable-settings` | `size(entity.unstable) == 0` | as `stable-features`, for settings that apply to every task |
 | gold | `stage-tasks` | `size(entity.stagesWithoutTask) == 0` | §5.4 |
 | gold | `locked` | `entity.runner != 'mise' \|\| entity.locked` | mise `continuous-integration.md` (commit `mise.lock`, `install --locked`) |
 | gold | `caches-ignored` | `size(entity.unignoredCaches) == 0` | Task `guide/up-to-date.md` and `running-tasks.md`; just README, Cached Recipes |
 
 **How it joins the existing standards.** `maintainer-agent-doc`'s `checks-run-in-ci` (D83) matches
-a command's tool and subcommand. For `mise run <task>`, `just <recipe>` and `task <name>` it should
-match the task name too, or every task call would pass as long as one appears in CI.
+a command's tool and subcommand. For `mise run <task>` it matches the whole task name, so
+`mise run check` doesn't pass because CI runs `mise run check:ui`. A workflow that runs
+`mise run <task>` also counts as running the task's commands and those of its dependencies, read
+statically from `mise.toml` (`crates/seikika-maintainer-facts/src/mise.rs`), and a task whose
+dependencies CI all runs counts as run. `just` and `task` calls are not matched yet.
 
 ## 5. Calling the Seikika CLI from a task
 
@@ -202,31 +211,47 @@ so the local task stays usable for a person reading the report. just recipe name
 
 ### 5.4 How it is scored
 
-Each stage record in `.seikika/sdlc/stages/` gains `task:`, the stage task's name. The `TaskRunner`
-record's `stagesWithoutTask` lists the stages that the portal's layer marks `built` and that have
-a Seikika command but no task. A task also fails when its `seikika.subcommand` differs from the
-stage record's command. `seikika validate` stays `seikika validate`, so a renamed task still has to
-run the stage's command.
+The stages that must have a task are a package parameter: the adapter takes one
+`--stage <layer>:<stage>` for each, and the `TaskRunner` record's `stagesWithoutTask` lists those
+no task is tagged with. The stage records in `.seikika/sdlc/stages/` are unchanged. Adding a
+`task:` field to them would have changed their schema and staled every stage assessment, and a
+repository adopting the package may have no stage records at all.
+
+A task tagged for a stage fails `stage-command` when it runs `seikika` with a subcommand that
+serves none of its stages, for example a task tagged `operator:monitor` that runs `seikika test`.
+`list-tasks.py`'s `STAGE_COMMANDS` holds that map, from the stage records' `commands`. A task that
+doesn't run `seikika` passes, so `pnpm verify:package` can serve `package-author:test`.
 
 ## 6. This repository
 
-Before R1 in task-runners.md, `mise.toml` has no `[tasks]`. Its `TaskRunner` record for mise has
-`tasks: 0`, and for `package.json` it has 12 scripts with no descriptions. `task-runner` would
-pass bronze: `min_version` is set and `.github/workflows/mise.yml` pins the mise version. It would
-fail silver `ci-calls-tasks` (most of ci.yml's 120 `run:` steps) and `one-entry-point` (the root
-scripts are not called from mise), and gold `stage-tasks` and `locked` (no `mise.lock`). The scores are predictions, because the package is not built. The ratchet records
-them as the starting point.
+The predictions, made before the package was built: `task-runner` would pass bronze, fail silver
+`ci-calls-tasks` and `one-entry-point`, and fail gold `stage-tasks` and `locked`.
+
+The result, with the package included in S4S as `maintainer-task-runner` and 45 tasks in
+`mise.toml` (R1, R4):
+
+| Prediction | Result |
+|---|---|
+| bronze | Bronze, as predicted |
+| `ci-calls-tasks` fails | Fails: 129 check commands in pull request workflows still run inline, down from 150 before CI's single-command checks moved to `mise run` (R2). It is a measure, so the ratchet allows the rest to move one at a time |
+| `one-entry-point` fails | Passes: each root `package.json` script is called from a mise task, so `undelegated` is empty |
+| `stage-tasks` fails | Passes: each of the nine stages S4S lists has a tagged task |
+| `locked` fails | Fails: no `mise.lock` (R5) |
+
+Each of the 45 tasks reaches gold on `maintainer-task-runner-tasks` except five at bronze, which
+fail `portable`: `acceptance:m2`–`m5` and `check:generated` run shell scripts. The `package.json`
+scripts are a second runner record at gold.
 
 ## 7. Next
 
-| # | Item |
-|---|---|
-| T1 | Build `packages/task-runner`: the adapter, fixtures for each runner from the configs checked in the [research log](../research-log/2026-12-06-task-runners-mise-just-task-and-the-field.md), the two scorecards, and `seikika test` cases for each rule. Include it in S4S |
-| T2 | `seikika tasks config --for mise\|just\|task`, with a skill under `plugins/seikika-operator/skills/` |
-| T3 | Run the printed tasks on Windows under each runner (checked on Linux only) |
-| T4 | Add `task:` to the stage records and the `stage-tasks` check (§5.4) |
-| T5 | Teach `checks-run-in-ci` to match task names (§4.2) |
-| T6 | Ask upstream for the three listing gaps in §2 |
+| # | Item | Status |
+|---|---|---|
+| T1 | Build `packages/task-runner`: the adapter, fixtures for each runner from the configs checked in the [research log](../research-log/2026-12-06-task-runners-mise-just-task-and-the-field.md), the two scorecards, and `seikika test` cases for each rule. Include it in S4S | Done |
+| T2 | `seikika tasks config --for mise\|just\|task`, with a skill under `plugins/seikika-operator/skills/` | Open |
+| T3 | Run the printed tasks on Windows under each runner (checked on Linux only) | Open |
+| T4 | The `stage-tasks` and `stage-command` checks (§5.4) | Done, through a package parameter instead of stage records |
+| T5 | Teach `checks-run-in-ci` to match task names (§4.2) | Done for mise; `just` and `task` open |
+| T6 | Ask upstream for the three listing gaps in §2 | Open |
 
 ## Sources
 

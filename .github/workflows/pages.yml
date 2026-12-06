@@ -28,6 +28,14 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: {key: pages}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      # The maintainer-task-runner connector lists the tasks through mise and reads the workflows
+      # with PyYAML (D01M94XJB5Q7H95Y1S8HVWW5G2P), as job `rust-self-portal` in ci.yml does.
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: >-
+          python3 -m pip install --require-hashes -r
+          examples/reference-portal/tools/requirements.txt
       # The portal report is generated for this commit, not committed (D92, D01M7YAXH89ZJQ7Q4HP77NMHBX8).
       # `seikika doctor` fails the build if a pinned tool is missing, so no rule turns `unknown`.
       - name: This repository's portal report

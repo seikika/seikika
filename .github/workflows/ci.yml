@@ -31,10 +31,13 @@ jobs:
       - run: >-
           python3 -m pip install --require-hashes -r
           examples/reference-portal/tools/requirements.txt
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Every mise task is valid (D01M94XJB5Q7H95Y1S8HVWW5G2P)
+        run: mise run check:tasks
       - name: Decision ids encode as ULIDs (D01M7XKEXQH4HG5371629M50E2G)
-        run: python3 scripts/decision-id.py --self-test
+        run: mise run check:decisions
       - name: The research log is one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV)
-        run: python3 scripts/research-log.py check
+        run: mise run check:research-log
       - name: Line coverage LCOV becomes portal records
         run: |
           python3 scripts/test_line_coverage.py
@@ -59,9 +62,8 @@ jobs:
       - name: YAML is formatted (yamark 0.6.1, D97)
         run: |
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
-          yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
-      - name: M0 parity with tools/validate.py
-        run: cargo build --locked && python scripts/validate-parity.py
+          mise run check:yaml
+      - {name: M0 parity with tools/validate.py, run: mise run check:parity}
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
@@ -239,10 +241,10 @@ jobs:
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
           echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Seikika for Seikika (D65) — the standards' own tests
         run: |
-          target/debug/seikika validate .seikika
-          target/debug/seikika test .seikika
+          mise run seikika:check
           target/debug/seikika validate examples/repo-portal-starter
           target/debug/seikika test examples/repo-portal-starter
           for t in examples/github-org-federation examples/github-org-federation/children/*; do
@@ -252,6 +254,7 @@ jobs:
           # Packages test themselves, in their own portal with their own parameters (D89)
           node packages/pnpm-expo/tests/app-scope.mjs
           python3 packages/local-code-review/tests/test_review.py
+          mise run test:task-runner
           PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" node --test scripts/retrospectives/pilot.test.mts
           for t in packages/*/tests; do
             target/debug/seikika validate "$t"
@@ -273,8 +276,8 @@ jobs:
           diff -u .seikika/STANDARD.md /tmp/STANDARD.md
       - name: Shell regression tests
         run: |
-          shfmt -i 2 -ci -d tests/shell/*.bats
-          bats tests/shell
+          mise run check:shell
+          mise run test:shell
       - name: Verify the maintained Python roster and rehearse SARIF consumer coverage
         run: |
           python3 .seikika/maintained-python-inventory.py | diff -u .seikika/maintained-python.json -
@@ -355,9 +358,10 @@ jobs:
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - run: mise run check:fmt
+      - run: mise run lint:rust
+      - run: mise run test:rust
   crates-archives:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -445,11 +449,12 @@ jobs:
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
-      - run: cargo build --locked
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - run: mise run build:rust
       - name: >-
           M5 acceptance (self-service actions in repos and through an org portal;
           no network, no Postgres)
-        run: scripts/m5-acceptance.sh
+        run: mise run acceptance:m5
       - name: >-
           Argo CD acceptance (the argocd connector's conformance and a verified
           sync through seikika run, against the stand-in Argo CD; no network)
@@ -727,9 +732,10 @@ jobs:
         run: |
           ../../scripts/ci-tools.sh "$RUNNER_TEMP/tools" fga
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
-      - run: python tools/validate.py
-      - run: python tools/reference.py --check
-      - run: fga model test --tests authz/model.fga.yaml
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - run: mise run check:reference:schemas
+      - run: mise run check:reference:outputs
+      - run: mise run check:reference:authz
   ui:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -741,17 +747,18 @@ jobs:
         with: {node-version: 24}
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # The native lint coverage step above already enforces CSS and npm manifest findings.
-      - run: pnpm check:ui
+      - run: mise run check:ui
       - name: Test report request state
         run: node --test npm/report-ui/scripts/portal-requests.test.mjs
-      - run: pnpm check:coupling
+      - run: mise run check:coupling
       - run: node scripts/check-coupling.test.mjs
       - name: Find browser-test reads that can see the previous page
         run: >-
-          pnpm check:browser-waits && node --test
+          mise run check:browser-waits && node --test
           scripts/check-browser-waits.test.mjs
-      - run: pnpm build
+      - run: mise run build:ui
       - name: Embedded assets stay out of Git
         run: |
           paths=(crates/seikika-api/ui-dist crates/seikika-cli/report-dist)
@@ -768,7 +775,7 @@ jobs:
           chromium
       - name: Check catalog focus and federation in Chromium
         run: node npm/report-ui/scripts/portal-regression.mjs
-      - run: pnpm storybook:build
+      - run: mise run storybook:build
       - name: Verify review map check
         run: >-
           node --test npm/report-ui/scripts/review-map.test.mjs
@@ -780,7 +787,7 @@ jobs:
       - name: Probe every story at desktop and mobile widths in light and dark mode
         env:
           SEIKIKA_PROBE_FAILURES: ${{ runner.temp }}/probe-failures
-        run: pnpm storybook:probe
+        run: mise run storybook:probe
       - name: Archive screenshots of failing story views
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

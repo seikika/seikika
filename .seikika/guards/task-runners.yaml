@@ -1,16 +1,45 @@
 # Guards for the task runner decision. See reserved-kinds.yaml for the format.
 records:
-  - id: task-runners-one-name
-    name: task-runners.one-name
+  - id: task-runners-ci-calls-tasks
+    name: ci-calls-tasks
     decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
     decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
     statement: >-
-      This repository's scripts and checks run through mise tasks, one name
-      each in AGENTS.md, CI and the stage records; each task body is one
-      portable command, and pnpm scripts stay callable without mise.
-    basis: unguarded
-    reason: >-
-      Nothing is built yet: mise.toml has no tasks and the task-runner package
-      does not exist. Its ci-calls-tasks and stage-tasks rules become the
-      measured guard once task-runner-standards.md T1 lands.
-    scope: [mise.toml, AGENTS.md, .github/workflows, .seikika/sdlc/stages]
+      CI calls the checks through mise tasks, one name each, and the count of
+      check commands a pull request workflow still runs inline only falls.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [mise.toml, .github/workflows, .github/actions, packages/task-runner]
+  - id: task-runners-stage-tasks
+    name: stage-tasks
+    decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
+    decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
+    statement: >-
+      Each SDLC stage S4S lists has a task tagged seikika:<layer>:<stage>, and
+      the task runs the Seikika command that serves that stage.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [mise.toml, .seikika/seikika.yaml, packages/task-runner]
+  - id: task-runners-agents-md-runs-in-ci
+    name: this_repository_runs_its_checks_through_tasks
+    decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
+    decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
+    statement: >-
+      A `mise run <task>` that AGENTS.md names runs in CI under that name, and
+      a check CI runs through a task counts as run in CI.
+    basis: measured
+    check: crates/seikika-maintainer-facts/src/mise.rs
+    scope:
+    - AGENTS.md
+    - mise.toml
+    - crates/seikika-maintainer-facts/src/agentsmd.rs
+  - id: task-runners-portable-bodies
+    name: portable
+    decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
+    decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
+    statement: >-
+      Each task body is one command with no shell syntax, or has a Windows
+      variant.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [mise.toml]
