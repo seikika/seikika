@@ -165,16 +165,16 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The subject is the Skill's `hash`, which content_hash in the workspace
-      connector computes over the text files under the skill's own directory
-      only. Two criteria read content outside it: routes-precisely reads the
-      sibling skills' descriptions (58 other SKILL.md files in the operator
-      plugin) and steps-reach-outcome reads each command's help or source. A
-      sibling that starts claiming the same trigger, or a CLI flag renamed,
-      leaves a pass fresh after it stops being true, though the skill's own
-      files are unchanged.
+      The subject is the Skill's `hash`, which content_hash in the
+      maintainer-facts connector computes over the text files under the
+      skill's own directory only. Two criteria read content outside it:
+      routes-precisely reads the sibling skills' descriptions (58 other
+      SKILL.md files in the operator plugin) and steps-reach-outcome reads
+      each command's help or source. A sibling that starts claiming the same
+      trigger, or a CLI flag renamed, leaves a pass fresh after it stops being
+      true, though the skill's own files are unchanged.
     quotes:
-    - path: crates/seikika-connector-workspace/src/skills.rs
+    - path: crates/seikika-maintainer-facts/src/skills.rs
       line: 382
       text: >-
         /// A digest of the skill's text files, path and content, so a review
