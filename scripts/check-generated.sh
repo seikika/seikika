@@ -87,6 +87,17 @@ else
   echo "STALE   npm/site/src/data/cli-catalog.fingerprint.json (regenerate: pnpm --dir npm/site generate:cli-docs)"
 fi
 
+# Rust formatting, across the whole workspace as CI checks it (`-p` misses the other crates).
+if cargo fmt --all --check >/dev/null 2>&1; then
+  echo "ok      Rust formatting"
+elif $write; then
+  cargo fmt --all
+  echo "wrote   Rust formatting"
+else
+  stale+=("Rust formatting")
+  echo "STALE   Rust formatting (regenerate: cargo fmt --all)"
+fi
+
 # YAML formatting (D97), on the files CI checks.
 mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
 if yamark format --check "${yaml[@]}" >"$tmp/yamark" 2>&1; then

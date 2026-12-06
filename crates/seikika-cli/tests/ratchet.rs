@@ -1111,3 +1111,28 @@ fn the_standard_comes_from_the_manifest_alone() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_stale_baseline_says_which_entities_moved() {
+    // A check that fails as stale lists what --update would change, so nobody reruns the
+    // report to find out.
+    let dir = std::env::temp_dir().join(format!("seikika-stale-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &["intro"])]);
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    portal(&dir, &[("a", true, &[]), ("b", true, &[])]);
+    let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&dir)
+        .args(["--fixtures", "--ci", "--baseline"])
+        .arg(dir.join("results.json"))
+        .output()
+        .expect("seikika runs");
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert_eq!(o.status.code(), Some(1), "{out}");
+    assert!(
+        out.contains("is out of date (--ci): run with --update and commit it\n  ~ quality · thing:a\n  + quality · thing:b\n"),
+        "{out}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -99,7 +99,14 @@ def main(argv: list[str]) -> int:
         self_test()
         print("ok")
         return 0
-    print(new_id())
+    decision = new_id()
+    print(decision)
+    # stderr, so `id=$(python3 scripts/decision-id.py)` still captures only the id.
+    print(
+        f"next: write docs/decisions/{decision}.md and cite it from a guard in .seikika/guards/ "
+        "(maintainer-decision-coverage regresses without one)",
+        file=sys.stderr,
+    )
     return 0
 
 
