@@ -16,6 +16,7 @@ on:
     paths:
       - .github/workflows/crates-registry-smoke.yml
       - scripts/check-crates-release.py
+      - scripts/m4-connectors-smoke.sh
   schedule: [{cron: 23 14 * * 1}]
 
 permissions: {contents: read}
@@ -24,7 +25,9 @@ jobs:
   version:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    outputs: {version: "${{ steps.select.outputs.version }}"}
+    outputs:
+      version: ${{ steps.select.outputs.version }}
+      source-sha: ${{ steps.select.outputs.source-sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -34,11 +37,15 @@ jobs:
         id: select
         env:
           RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SOURCE: ${{ inputs.source-sha }}
         run: |
           version="${RELEASE_VERSION:-$(python3 scripts/check-crates-release.py latest)}"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          source="${RELEASE_SOURCE:-$(python3 scripts/check-crates-release.py source "$version")}"
+          [[ "$source" =~ ^[0-9a-f]{40}$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Testing Seikika $version from crates.io" >> "$GITHUB_STEP_SUMMARY"
+          echo "source-sha=$source" >> "$GITHUB_OUTPUT"
+          echo "Testing Seikika $version from crates.io with fixtures from $source" >> "$GITHUB_STEP_SUMMARY"
 
   smoke:
     needs: version
@@ -59,7 +66,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: "${{ inputs.source-sha || format('refs/tags/v{0}', needs.version.outputs.version) }}"
+          ref: ${{ needs.version.outputs.source-sha }}
+      # Operational smoke fixes can run against an already published crate
+      # without changing the release's reviewed toolchain, fixtures or archives.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: smoke-harness
+          sparse-checkout: |
+            scripts/check-crates-release.py
+            scripts/m4-connectors-smoke.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13"}
       - run: rustup show active-toolchain
@@ -79,4 +97,5 @@ jobs:
         run: |
           flags=()
           if [[ "$RUNNER_LABEL" == ubuntu-24.04 ]]; then flags+=(--full); fi
-          python scripts/check-crates-release.py install "$RELEASE_VERSION" --resolution "$RESOLUTION" "${flags[@]}"
+          python smoke-harness/scripts/check-crates-release.py install "$RELEASE_VERSION" \
+            --source-root "$PWD" --resolution "$RESOLUTION" "${flags[@]}"

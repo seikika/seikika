@@ -2,7 +2,8 @@
 //! (docs/design/connector-standards.md).
 //!
 //! One record per crate. Facts only: the description and crate docs, which transport it speaks,
-//! calls to the SDK's `snapshot_complete` and `not_found`, the record kinds named in the
+//! calls to the SDK's `snapshot_complete` and `not_found`, whether it declares an
+//! `external_ids` refresh, the record kinds named in the
 //! source, unit tests, and mentions of the binary in CI. Thresholds
 //! live in the manifest.
 
@@ -42,6 +43,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         "genericKinds": generic_kinds(&doc),
         "snapshotComplete": facts.snapshot_complete,
         "reportsNotFound": facts.not_found,
+        "refreshesByIds": refreshes_by_ids(&sources),
         "tests": facts.tests,
         "conformanceMentions": conformance,
         "ciMentions": ci_files,
@@ -136,6 +138,22 @@ fn transport_of(source: &str) -> &'static str {
 
 fn push_only(source: &str, doc: &str) -> bool {
     doc.contains("push-only") || (source.contains("run_remote") && !source.contains("run_stdio"))
+}
+
+/// A `"external_ids"` string in `src/`, outside comments and `#[cfg(test)]` modules: the refresh
+/// scope a connector declares in its capabilities (usually inside `json!`, which `syn` does not
+/// parse). A scan-only connector, such as an adapter that can only resync, never spells it; its
+/// integration tests may, to check that it refuses such a refresh.
+fn refreshes_by_ids(sources: &[(String, String)]) -> bool {
+    sources
+        .iter()
+        .filter(|(rel, _)| rel.contains("/src/"))
+        .any(|(_, text)| {
+            production_lines(text).iter().any(|(_, line)| {
+                let code = line.split("//").next().unwrap_or("");
+                code.contains("\"external_ids\"")
+            })
+        })
 }
 
 fn documented_kinds(source: &str, doc: &str) -> Vec<String> {
@@ -463,6 +481,28 @@ mod tests {
         assert_eq!(rec["crateDoc"], true);
         assert_eq!(rec["configDocumented"], true);
         assert_eq!(rec["secretHits"], json!([]));
+        assert_eq!(rec["refreshesByIds"], false);
+    }
+
+    #[test]
+    fn a_declared_external_ids_scope_is_a_refresh_by_ids() {
+        let src = "use seikika_connect::sdk::run_stdio;\n// never \"external_ids\" here\nfn caps() { json!({\"refresh\": {\"widget\": [\"external_ids\"]}}); }\n";
+        let tests_only = "use seikika_connector::sdk::run_stdio;\n// \"external_ids\"\nfn caps() {}\n#[cfg(test)]\nmod tests {\n    fn t() { let _ = \"external_ids\"; }\n}\n";
+        for (name, text, want) in [("ids", src, true), ("scan", tests_only, false)] {
+            let tmp = scratch(
+                name,
+                &[
+                    ("crates/demo/Cargo.toml", &cargo("seikika-connector-demo")),
+                    ("crates/demo/src/main.rs", text),
+                    (
+                        "crates/demo/tests/refuse.rs",
+                        "fn t() { json!({\"external_ids\": [\"x\"]}); }\n",
+                    ),
+                ],
+            );
+            let rec = analyse(&tmp.0, "crates/demo/Cargo.toml", "site");
+            assert_eq!(rec["refreshesByIds"], want, "{name}");
+        }
     }
 
     #[test]

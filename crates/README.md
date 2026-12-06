@@ -17,10 +17,12 @@ from the repository root.
 | [seikika-connector-git-files](seikika-connector-git-files/README.md) | Reads catalog files from local checkouts or through the GitHub contents API. |
 | [seikika-connector-github](seikika-connector-github/README.md) | Reads GitHub repositories, CODEOWNERS, apps, and installations. |
 | [seikika-connector-cloudflare](seikika-connector-cloudflare/README.md) | Reads Workers deployments and version traffic splits. |
+| [seikika-connector-argocd](seikika-connector-argocd/README.md) | Reads Argo CD applications and syncs one as a previewed, verified action. |
 | [seikika-connector-grafana](seikika-connector-grafana/README.md) | Reads Prometheus metrics and dashboard links through Grafana. |
 | [seikika-connector-gitlab](seikika-connector-gitlab/README.md) | Reads projects and group membership from GitLab.com or a self-managed GitLab instance. |
 | [seikika-connector-runner](seikika-connector-runner/README.md) | Runs configured local tools and feeds their results into Seikika. |
 | [seikika-connector-scim](seikika-connector-scim/README.md) | Receives user and group changes from an identity provider over System for Cross-domain Identity Management (SCIM) 2.0 and sends them to Seikika. |
+| [seikika-connector-singer](seikika-connector-singer/README.md) | Runs an unmodified Singer tap and translates its output into read-only records, keeping snapshot and cursor guarantees whatever the tap prints. |
 | [seikika-connector-tokei](seikika-connector-tokei/README.md) | Counts lines of code, comments and blanks per language with the tokei library. |
 | [seikika-connector-workspace](seikika-connector-workspace/README.md) | Reads a local checkout and reports facts such as Rust workspace members, Markdown links, and GitHub Actions workflows. |
 | [seikika-derive](seikika-derive/README.md) | Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. |

@@ -17,6 +17,7 @@
     {"name": "context lookup on unknown kind", "set": {"/actions/0/context/installation/kind": "Installation"}, "code": "xref.kind", "python": true},
     {"name": "unknown UI bundle", "set": {"/actions/0/ui/bundle": "nope"}, "code": "xref.ui-bundle", "python": true},
     {"name": "refresh names undeclared record kind", "set": {"/actions/0/expect/refresh/0/kind": "pull-request"}, "code": "xref.refresh", "python": true},
+    {"name": "refresh by a scope its connector does not declare", "set": {"/connectors/0/refresh/installation": ["external_ids"]}, "code": "xref.refresh-scope", "python": false},
     {"name": "fixture refresh command without a scope", "fixture": {"file": "fixtures/github.ndjson", "line": {"type": "command", "command_id": "cmd_1", "command": "refresh", "kind": "installation", "priority": "verification", "deadline": "2026-11-20T09:02:00Z"}}, "code": "fixture.schema", "python": true},
     {"name": "CEL syntax error", "set": {"/scorecards/0/rules/0/check": "entity.("}, "code": "cel.syntax", "python": false},
     {"name": "CEL reads a variable unavailable at the site", "set": {"/scorecards/0/rules/0/check": "inputs.app == 'x'"}, "code": "cel.variable", "python": false},
