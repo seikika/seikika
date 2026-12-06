@@ -6,10 +6,4 @@ portal:
   seikika: "0.1"
 include:
   - package: ./package
-    with:
-      minimum: gold
-      command:
-        - python3
-        - .seikika/package/collect.py
-        - inventory.json
-        - receipts.json
+    with: {minimum: gold, inventory: inventory.json, receipts: receipts.json}

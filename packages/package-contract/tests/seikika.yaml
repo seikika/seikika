@@ -6,5 +6,8 @@ portal:
   seikika: "0.1"
 include:
   - package: ..
-    with: {root: packages/package-contract/tests/repository, guides: guides}
+    with:
+      root: packages/package-contract/tests/repository
+      packages: [pkg-fixture/*]
+      guides: guides
 tests: [standards.test.yaml]

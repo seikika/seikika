@@ -6,89 +6,90 @@ assert:
   - name: typed and described parameters pass; an untyped or undescribed one fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['parameters-described'] == 'pass' &&
+      'package:pkg-fixture/good').rules['parameters-described'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').rules['parameters-described'] == 'fail' &&
+      'package:pkg-fixture/leaky').rules['parameters-described'] == 'fail' &&
       score('package-contract',
-      'package:packages/leaky').evidence['parameters-described'] == ['mode: no
-      checked type', 'command: no description']
+      'package:pkg-fixture/leaky').evidence['parameters-described'] == ['mode:
+      no checked type', 'command: no description']
   - name: >-
       examples that match pass; an undeclared or missing parameter, or no
       example, fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['examples-match-contract'] == 'pass' &&
-      score('package-contract',
-      'package:packages/leaky').rules['examples-match-contract'] == 'fail' &&
-      score('package-contract',
-      'package:packages/leaky').evidence['examples-match-contract'] ==
-      ['packages/leaky/README.md:5 sets undeclared `extra`',
+      'package:pkg-fixture/good').rules['examples-match-contract'] == 'pass'
+      && score('package-contract',
+      'package:pkg-fixture/leaky').rules['examples-match-contract'] == 'fail'
+      && score('package-contract',
+      'package:pkg-fixture/leaky').evidence['examples-match-contract'] ==
+      ['pkg-fixture/leaky/README.md:5 sets undeclared `extra`',
       'guides/leaky.md:3 omits required `command`'] &&
       score('package-contract',
-      'package:packages/bare').rules['examples-match-contract'] == 'fail'
+      'package:pkg-fixture/bare').rules['examples-match-contract'] == 'fail'
   - name: a deprecated parameter is not dead; an unread or undeclared one is
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['no-dead-parameters'] == 'pass' &&
+      'package:pkg-fixture/good').rules['no-dead-parameters'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').evidence['no-dead-parameters'] == ['label: no
-      fragment reads it', 'missing: read but not declared']
+      'package:pkg-fixture/leaky').evidence['no-dead-parameters'] == ['label:
+      no fragment reads it', 'missing: read but not declared']
   - name: a SemVer version passes and a branch name fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['semver-version'] == 'pass' &&
+      'package:pkg-fixture/good').rules['semver-version'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').rules['semver-version'] == 'fail'
+      'package:pkg-fixture/leaky').rules['semver-version'] == 'fail'
   - name: >-
       running shipped code through the package token passes; telling consumers
       to copy it fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['ships-its-own-code'] == 'pass' &&
+      'package:pkg-fixture/good').rules['ships-its-own-code'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').evidence['ships-its-own-code'] ==
+      'package:pkg-fixture/leaky').evidence['ships-its-own-code'] ==
       ['collect.mjs is named in consumer config or a copy step']
   - name: a package test portal that includes .. passes; none fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['tested-at-contract'] == 'pass' &&
+      'package:pkg-fixture/good').rules['tested-at-contract'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').rules['tested-at-contract'] == 'fail'
+      'package:pkg-fixture/leaky').rules['tested-at-contract'] == 'fail'
   - name: Python 3 in the README names python3; an unnamed program fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['prerequisites-named'] == 'pass' &&
+      'package:pkg-fixture/good').rules['prerequisites-named'] == 'pass' &&
       score('package-contract',
-      'package:packages/leaky').evidence['prerequisites-named'] == ['deno runs
-      but the README does not name it']
+      'package:pkg-fixture/leaky').evidence['prerequisites-named'] == ['deno
+      runs but the README does not name it']
   - name: a deprecation that names its replacement passes; an empty one fails
     expect: >-
       score('package-contract',
-      'package:packages/good').rules['deprecations-point-forward'] == 'pass'
-      && score('package-contract',
-      'package:packages/leaky').rules['deprecations-point-forward'] == 'fail'
+      'package:pkg-fixture/good').rules['deprecations-point-forward'] ==
+      'pass' && score('package-contract',
+      'package:pkg-fixture/leaky').rules['deprecations-point-forward'] ==
+      'fail'
   - name: the levels follow the rules
     expect: >-
-      score('package-contract', 'package:packages/good').level == 'gold' &&
-      score('package-contract', 'package:packages/unnamed').level == 'silver'
-      && score('package-contract', 'package:packages/copied').level ==
-      'bronze' && score('package-contract', 'package:packages/bare').level ==
-      'none' && score('package-contract', 'package:packages/leaky').level ==
-      'none'
+      score('package-contract', 'package:pkg-fixture/good').level == 'gold' &&
+      score('package-contract', 'package:pkg-fixture/unnamed').level ==
+      'silver' && score('package-contract',
+      'package:pkg-fixture/copied').level == 'bronze' &&
+      score('package-contract', 'package:pkg-fixture/bare').level == 'none' &&
+      score('package-contract', 'package:pkg-fixture/leaky').level == 'none'
   - name: a current review passes; one of another version fails
     expect: >-
       score('package-contract-review',
-      'package:packages/good').rules['current-review'] == 'pass' &&
+      'package:pkg-fixture/good').rules['current-review'] == 'pass' &&
       score('package-contract-review',
-      'package:packages/leaky').rules['current-review'] == 'fail' &&
+      'package:pkg-fixture/leaky').rules['current-review'] == 'fail' &&
       score('package-contract-review',
-      'package:packages/leaky').evidence['current-review'] ==
+      'package:pkg-fixture/leaky').evidence['current-review'] ==
       ['package-contract-review: stale']
   - name: a review with a failed criterion has a gap
     expect: >-
       score('package-contract-review',
-      'package:packages/good').rules['no-gaps'] == 'pass' &&
+      'package:pkg-fixture/good').rules['no-gaps'] == 'pass' &&
       score('package-contract-review',
-      'package:packages/bare').rules['no-gaps'] == 'fail' &&
+      'package:pkg-fixture/bare').rules['no-gaps'] == 'fail' &&
       score('package-contract-review',
-      'package:packages/bare').evidence['no-gaps'] == ['names-intent']
+      'package:pkg-fixture/bare').evidence['no-gaps'] == ['names-intent']

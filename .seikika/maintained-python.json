@@ -54,7 +54,7 @@
     "maintainer-python:packages/local-code-review/review.py",
     "maintainer-python:packages/local-code-review/tests/test_review.py",
     "maintainer-python:packages/package-contract/inspect-packages.py",
-    "maintainer-python:packages/package-contract/tests/repository/packages/good/adapter.py",
+    "maintainer-python:packages/package-contract/tests/repository/pkg-fixture/good/adapter.py",
     "maintainer-python:packages/package-contract/tests/test_inspect_packages.py",
     "maintainer-python:packages/sarif/tests/coverage.py",
     "maintainer-python:packages/shell/check-shell.py",

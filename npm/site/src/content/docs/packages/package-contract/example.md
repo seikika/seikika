@@ -28,7 +28,7 @@ The first command ends with `11 passed, 0 failed`.
 
 ## Inspect the result
 
-Open the report in a browser and find `package:packages/leaky` in the catalog.
+Open the report in a browser and find `package:pkg-fixture/leaky` in the catalog.
 It is at none on **Packages with a stable contract**. `parameters-described`
 fails with `mode: no checked type` and `command: no description`, and
 `examples-match-contract` names the README example that sets an undeclared
@@ -40,7 +40,7 @@ Open **Ships its own code**: `ships-its-own-code` fails with
 `collect.mjs is named in consumer config or a copy step`. The README tells
 consumers to copy `collect.mjs` and pass its path as `command`, so a rewrite of
 that script would change every consumer's include. Compare
-`package:packages/good`, which runs its adapter from the package directory and
+`package:pkg-fixture/good`, which runs its adapter from the package directory and
 reaches gold.
 
 [Package overview](/packages/package-contract/) · [Parameter reference](/packages/package-contract/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/package-contract/tests)

@@ -48,8 +48,7 @@ The public guide is [Task runner standards](../../npm/site/src/content/docs/pack
   action from another repository, is not seen; local composite actions are read.
 - The public surface is the parameters above, the two scorecards and their rule names, the `Task`
   and `TaskRunner` fields, and the record shape. A renamed parameter keeps working, marked
-  `deprecated:` with its replacement, until the next major version. Version 0.2.0 replaced the
-  unreleased `command` parameter with `root` and `stages`. It needs a Seikika that
+  `deprecated:` with its replacement, until the next major version. It needs a Seikika that
   substitutes the package directory token in fragments
   ([packages.md](../../docs/design/packages.md) §3, D01M95S4SCV0HFGRSW0WHZT89F4).
 

@@ -21,15 +21,18 @@ All 21 expectations should pass. For example, a stack whose cloud preview is mis
 
 ## Connect your inventory
 
-Copy the package to `.seikika/package` in your portal checkout. Add the following entry to the portal's include list. The Python 3 command runs from the checkout root.
+Include the package at a reviewed revision. Seikika runs the package's own adapter from the checkout root, so it needs `python3` on PATH and nothing copied. `inventory` and `receipts` are paths from the checkout root and default to `inventory.json` and `receipts.json`.
 
 ```yaml
 include:
-  - package: ./package
+  - package: github:seikika/seikika/packages/infrastructure@<revision>
     with:
       minimum: silver
-      command: [python3, .seikika/package/collect.py, inventory.json, receipts.json]
+      inventory: inventory.json
+      receipts: receipts.json
 ```
+
+If your portal's `command` names `collect.py`, replace it with `inventory` and `receipts`; until you do, the package runs its own adapter with that command's arguments. Set `command` only to run a producer you own that prints the same stack records.
 
 Put one entry per managed target in `inventory.json`. Give it a stable ID, title, owner, environment, target, framework, full source revision, boolean durability commitment and `policyRevision`. Use the immutable commit or digest of the effective resource policy and configuration. Put its observations in `receipts.json`. At observation time, record the ID, environment, target, revision, owner, durability commitment, framework and policy revision in the receipt. It carries a timestamp, a description of what was measured and the individual control results. The package README documents both JSON formats. Retain failed and unobserved targets in the inventory.
 

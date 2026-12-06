@@ -1635,23 +1635,6 @@
         ]
       }
     },
-    "maintainer-package-contract": {
-      "package:packages/infrastructure": {
-        "ships-its-own-code": [
-          "e5ed8917"
-        ]
-      },
-      "package:packages/local-code-review": {
-        "ships-its-own-code": [
-          "408416c7"
-        ]
-      },
-      "package:packages/shell": {
-        "ships-its-own-code": [
-          "04edc7b2"
-        ]
-      }
-    },
     "maintainer-repo": {
       "repo:seikika/seikika": {
         "constituents-at-least-gold": [
@@ -9067,6 +9050,9 @@
       "doc:docs/research-log/2026-12-06-report-timings-and-a-local-connector-result-cache.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-06-shell-local-code-review-and-infrastructure-run-their-own-code.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-06-task-runner-package-and-mise-tasks-in-this-repository.md": {
         "level": "skipped"
       },
@@ -9901,19 +9887,13 @@
         "level": "gold"
       },
       "package:packages/infrastructure": {
-        "failing": {
-          "ships-its-own-code": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "package:packages/languages": {
         "level": "gold"
       },
       "package:packages/local-code-review": {
-        "failing": {
-          "ships-its-own-code": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "package:packages/meta-scoring": {
         "level": "gold"
@@ -9943,10 +9923,7 @@
         "level": "gold"
       },
       "package:packages/shell": {
-        "failing": {
-          "ships-its-own-code": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "package:packages/sre": {
         "level": "gold"
@@ -9976,7 +9953,7 @@
       },
       "standard-package:packages/infrastructure/seikika-package.yaml": {
         "failing": {
-          "lines-covered": 14
+          "lines-covered": 6
         },
         "level": "bronze"
       },

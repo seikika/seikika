@@ -1374,7 +1374,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `name`: `"maintainer-openssf"`
   - `track`: `"delivery"`
 - `../packages/shell`
-  - `command`: `["python3","packages/shell/check-shell.py","scripts/*.sh","actions/*.sh","tests/shell/*.bats","plugins/seikika-operator/bin/seikika-mcp"]`
+  - `files`: `["scripts/*.sh","actions/*.sh","tests/shell/*.bats","plugins/seikika-operator/bin/seikika-mcp"]`
   - `name`: `"maintainer-shell"`
   - `track`: `"maintainer"`
 - `../packages/task-runner`

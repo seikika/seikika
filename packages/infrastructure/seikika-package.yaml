@@ -13,9 +13,30 @@ parameters:
     type: string
     default: bronze
     description: Required level for new targets (bronze, silver or gold).
+  inventory:
+    type: string
+    default: inventory.json
+    description: >-
+      Path from the checkout root to the protected inventory, a JSON array
+      with one entry per enrolled target.
+  receipts:
+    type: string
+    default: receipts.json
+    description: >-
+      Path from the checkout root to the CI observation receipts, a JSON array
+      keyed by the same ids.
+  maxAge:
+    type: integer
+    default: 86400
+    description: >-
+      Seconds an observation stays current. An older receipt leaves its
+      target's controls unknown.
   command:
     type: array
+    default: []
     description: >-
-      Trusted inventory and observation adapter. Emits one stack record per
-      enrolled target.
+      Your own producer of stack records, run from the checkout root in place
+      of the package's adapter; inventory, receipts and maxAge are then
+      ignored. Leave it empty to use them. A command that names collect.py
+      runs the package's own adapter with its arguments.
 fragments: [fragments/*.yaml]

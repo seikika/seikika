@@ -503,9 +503,7 @@ include:
     with:
       name: maintainer-shell
       track: maintainer
-      command:
-        - python3
-        - packages/shell/check-shell.py
+      files:
         - scripts/*.sh
         - actions/*.sh
         - tests/shell/*.bats

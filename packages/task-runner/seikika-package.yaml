@@ -5,7 +5,7 @@
 # (D01M95S4SCV0HFGRSW0WHZT89F4).
 apiVersion: seikika.com/package/v0
 name: task-runner
-version: 0.2.0
+version: 0.1.0
 description: >-
   Catalog the tasks a repository declares in mise, just, Task or
   package.json scripts, and score them against what each runner's docs

@@ -22,17 +22,18 @@ credentials, network calls, and shared resources out of these tests. Format
 
 ## Use it
 
-Choose a Git commit or release containing this directory. Include the package
-and copy [check-shell.py](check-shell.py) from the same ref into your checkout.
-The adapter uses Python 3 and Git. It checks tracked and unignored untracked
-files matched by the supplied Git pathspecs. List extensionless shell launchers
-explicitly where a pathspec would otherwise miss them.
+Choose a Git commit or release containing this directory and include the
+package. Seikika runs its adapter from the pinned package, so there is nothing to
+copy. The adapter needs `python3` and `git` on PATH. It checks the tracked and
+unignored untracked files that match `files`, Git pathspecs relative to the
+checkout root, and every `.sh` file when `files` is unset. List extensionless
+shell launchers explicitly where a pathspec would otherwise miss them.
 
 ```yaml
 include:
   - package: github:seikika/seikika/packages/shell@<ref>
     with:
-      command: [python3, tools/check-shell.py, "scripts/*.sh"]
+      files: ["scripts/*.sh", bin/launcher]
 ```
 
 From the checkout root, run `seikika install .seikika`, install the pinned tools
@@ -46,6 +47,20 @@ In [CI](https://seikika.com/operators/ci/), require the portal ratchet and add a
 step that runs `shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` from
 the checkout root. Set the path to your Bats suite. Seikika uses these same checks
 in its [maintainer workflow](../../.github/workflows/ci.yml).
+
+## Limits and compatibility
+
+- When no pathspec matches a file, the run fails instead of reporting nothing.
+  A pathspec that matches nothing next to one that does is ignored, so check
+  that the report lists each script you expect. The tools' findings are as
+  ShellCheck and shfmt report them at the pinned versions.
+- While the deprecated `command` is set, `files` is ignored.
+- The public surface is the parameters, the `ShellScript` fields, and the
+  `shellcheck-clean` and `shfmt-clean` rules. A renamed parameter keeps working,
+  marked `deprecated:` with its replacement, until the next major version.
+  `command`, which named the adapter's path, is deprecated in favour of `files`:
+  the pathspecs after `check-shell.py` in it are still checked.
+- It needs a Seikika that substitutes the package directory token in fragments.
 
 ## Verify changes to the package
 

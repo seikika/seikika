@@ -19,7 +19,8 @@ REPOSITORY = HERE / "repository"
 def records(*argv):
     out = io.StringIO()
     with redirect_stdout(out):
-        inspect_packages.main([str(REPOSITORY), *argv])
+        default = [] if "--packages" in argv else ["--packages", "pkg-fixture/*"]
+        inspect_packages.main([str(REPOSITORY), *default, *argv])
     return {json.loads(line)["data"]["name"]: json.loads(line)["data"] for line in out.getvalue().splitlines()}
 
 
@@ -28,13 +29,13 @@ class FixtureMatchesAdapter(unittest.TestCase):
         recorded = [json.loads(line) for line in (HERE / "fixtures/package-contract.ndjson").read_text().splitlines()]
         out = io.StringIO()
         with redirect_stdout(out):
-            inspect_packages.main([str(REPOSITORY), "--packages", "packages/*", "--guides", "guides"])
+            inspect_packages.main([str(REPOSITORY), "--packages", "pkg-fixture/*", "--guides", "guides"])
         self.assertEqual(recorded, [json.loads(line) for line in out.getvalue().splitlines()])
 
     def test_a_json_list_of_globs_is_the_same_as_repeated_flags(self):
         self.assertEqual(
-            records("--packages", '["packages/*"]', "--guides", "guides"),
-            records("--packages", "packages/*", "--guides", "guides"),
+            records("--packages", '["pkg-fixture/*"]', "--guides", "guides"),
+            records("--packages", "pkg-fixture/*", "--guides", "guides"),
         )
 
 

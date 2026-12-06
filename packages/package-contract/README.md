@@ -74,7 +74,7 @@ changing `tests/repository`, regenerate it and review the diff:
 
 ```sh
 python3 packages/package-contract/inspect-packages.py packages/package-contract/tests/repository \
-  --packages 'packages/*' --guides guides > packages/package-contract/tests/fixtures/package-contract.ndjson
+  --packages 'pkg-fixture/*' --guides guides > packages/package-contract/tests/fixtures/package-contract.ndjson
 ```
 
 Then set the `subjectHash` of the fresh reviews in `tests/fixtures/seikika-assessments.ndjson`

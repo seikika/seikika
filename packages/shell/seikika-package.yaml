@@ -18,9 +18,19 @@ parameters:
     type: string
     default: group:maintainers
     description: Owner of the scorecard.
+  files:
+    type: array
+    default: ["*.sh"]
+    description: >-
+      Git pathspecs of the shell sources to check, relative to the checkout
+      root. The default matches every tracked `.sh` file.
   command:
     type: array
+    default: []
+    deprecated: >-
+      Set files to the pathspecs instead; the package runs its own
+      check-shell.py.
     description: >-
-      The check-shell.py command followed by Git pathspecs for production
-      shell sources.
+      Accepted for compatibility. The pathspecs after check-shell.py in it are
+      checked, and the rest is ignored.
 fragments: [fragments/shell.yaml]
