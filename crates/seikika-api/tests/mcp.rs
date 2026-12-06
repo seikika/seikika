@@ -21,7 +21,10 @@ async fn start() -> String {
 /// otherwise run them here, and the tools' results would depend on that shell.
 fn without_installed_connectors(document: &mut Value) {
     for c in document["connectors"].as_array_mut().into_iter().flatten() {
-        if let Some(name) = c["package"].as_str().and_then(|p| p.strip_prefix("builtin:")) {
+        if let Some(name) = c["package"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("builtin:"))
+        {
             c["package"] = json!(format!("seikika-connector-{name}-not-installed"));
         }
     }
