@@ -39,14 +39,17 @@ download() {
     curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256"
   fi
 }
-for app in seikika-cli seikika-connector-workspace seikika-connector-runner seikika-meta-signals seikika-connector-tokei; do
+for app in seikika-cli seikika-connector-workspace seikika-connector-assessments seikika-connector-federation \
+  seikika-connector-runner seikika-meta-signals seikika-connector-tokei; do
   case "$app:$tag" in
     seikika-connector-tokei:v0.[0-5].*) continue ;;
   esac
   file="$app-$target.$ext"
-  # Releases before seikika-meta-signals shipped have no archive for it; the meta-scoring
-  # package is then the only thing that misses it.
-  if [ "$app" = seikika-meta-signals ]; then
+  # Releases before these shipped have no archive for them. A CLI from such a release reads
+  # assessments and child portals with seikika-connector-workspace, and only the meta-scoring
+  # package misses seikika-meta-signals.
+  if [ "$app" = seikika-meta-signals ] || [ "$app" = seikika-connector-assessments ] ||
+    [ "$app" = seikika-connector-federation ]; then
     download "$file" 2>/dev/null || {
       echo "seikika: $tag has no $app; skipped" >&2
       continue

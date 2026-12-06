@@ -13,7 +13,7 @@ It requires no organization credential, hosted database, or Cloudflare deploymen
 
 ```sh
 pnpm build
-cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner
+cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-federation -p seikika-connector-assessments -p seikika-connector-runner
 SEIKIKA_FEDERATION_OUT=/tmp/seikika-federation node npm/report-ui/scripts/federation-parity.mjs
 python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/seikika-federation
 ```
@@ -45,7 +45,7 @@ for the workflow audit and ensure it is on `PATH`.
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner
+cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-federation -p seikika-connector-assessments -p seikika-connector-runner
 target/debug/seikika tools install .seikika --via pipx
 target/debug/seikika validate examples/github-org-federation
 target/debug/seikika test examples/github-org-federation
@@ -150,7 +150,7 @@ The parent reads this file at the same default-branch commit as the repository f
 publication leaves the repository and its organization scores in view. An unreadable publication
 shows an error in the federation source list. A configured Git child uses the same publication
 path at its configured revision. A custom `Portal` kind can read `record.report` and
-`record.reportError` through the Workspace connector's `portal` mapping, as shown in the
+`record.reportError` through the Federation connector's `portal` mapping, as shown in the
 [federated-actions example](../federated-actions/org/seikika.yaml).
 
 ## Verify the trust boundary
@@ -170,4 +170,4 @@ healthy repositories. An inventory error fails the snapshot.
 | [Malformed child](https://github.com/seikika/example-incompetent-repo) | The invalid manifest and report leave all repository scores available. The demo falls below bronze. |
 | [Untrusted child](https://github.com/seikika/example-malicious-repo) | The parent ignores the child's silver claims and rule replacement. Its auxiliary README and missing license fail. The report displays the literal HTML marker and apostrophe in the filename as text. |
 
-See the [federation design](../../docs/design/federation.md) and [Workspace connector reference](../../docs/reference/workspace-connector.md).
+See the [federation design](../../docs/design/federation.md) and [Federation connector reference](../../npm/site/src/content/docs/connectors/federation/reference.md).

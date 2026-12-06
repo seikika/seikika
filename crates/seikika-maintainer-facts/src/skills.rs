@@ -442,14 +442,15 @@ fn scan_files(files: &[(String, String)], windows_re: &Regex) -> (i64, Vec<Strin
     for (path, content) in files {
         let content = strip_bom(content);
         hidden += hidden_count(content);
-        secrets.extend(crate::hygiene::secrets(path, content));
+        secrets.extend(seikika_connect::facts::hygiene::secrets(path, content));
         windows.extend(windows_in(path, content, windows_re));
     }
     (hidden, secrets, windows)
 }
 
 fn hidden_count(text: &str) -> i64 {
-    crate::hygiene::hidden_count(text) + crate::hygiene::html_comments(text)
+    seikika_connect::facts::hygiene::hidden_count(text)
+        + seikika_connect::facts::hygiene::html_comments(text)
 }
 
 fn windows_in(rel: &str, text: &str, re: &Regex) -> Vec<String> {

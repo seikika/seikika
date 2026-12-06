@@ -1,0 +1,33 @@
+[package]
+name = "seikika-maintainer-facts"
+description = "Seikika's own maintainer facts — connector crates, standard packages, JSON Schemas, docs pages, write-ups, skills, agent instruction files, plugins and design-doc conventions — for Seikika for Seikika. Not released (docs/design/workspace-debundling.md §3.5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The portal names it `builtin:maintainer`; outside `crates/seikika-connector-*`, it is not one of
+# the connectors we ship, document and score (maintainer-connector).
+[[bin]]
+name = "seikika-connector-maintainer"
+path = "src/main.rs"
+
+[dependencies]
+regex.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+sha2.workspace = true
+syn.workspace = true
+tokio.workspace = true
+seikika-connect = { workspace = true, features = ["facts"] }
+seikika-model.workspace = true
+walkdir.workspace = true
+pulldown-cmark.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

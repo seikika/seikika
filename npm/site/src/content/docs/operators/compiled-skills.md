@@ -15,7 +15,7 @@ seikika skills preflight npm/site/src/content/docs/operators/assessments.md --po
 
 Read all the returned scorecards, owners and tracks. Campaigns list their lifecycle status and targets. Rubrics list criteria, evidence inputs when available, and the brief command for the saved subject. Use `--entity ID` when you already know the catalog identity. A recipe may set `preflightPortal` to the full consumer portal while keeping its ordinary draft check focused.
 
-For a new file, the lookup uses the workspace connector's path globs and record mappings. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. An excluded path is outside that collector. An existing subject can belong to several scorecards.
+For a new file, the lookup uses the path globs and record mappings of the workspace connector and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. An excluded path is outside that collector. An existing subject can belong to several scorecards.
 
 The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. With one consistent CI skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
 

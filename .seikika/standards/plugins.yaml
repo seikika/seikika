@@ -7,7 +7,7 @@ kinds:
     description: >-
       An Agent Plugins 1.0.0 package: plugin.json, mcp.json, and skills at the
       spec path.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       summary: dir
       facts:
@@ -57,9 +57,9 @@ kinds:
         type: list
         items: string
         description: Secret shapes in plugin.json or mcp.json.
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/plugin
+    - from: maintainer/plugin
       id: "'plugin:' + record.dir"
       set: >-
         {'path': record.path, 'dir': record.dir, 'name': record.name, 'nameOk': record.nameOk,

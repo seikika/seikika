@@ -14,16 +14,16 @@ verdicts:
       The audience uses design and reference documents to find current intent.
       Source links, decisions, status and layer context all address that use.
       See .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+      crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
     reason: >-
-      cites-sources is based on a heading starting with Sources. doc_record
-      does not check that the section contains a citation, so a design can
-      pass while offering no source for a reader to check. See
-      .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      cites-sources is based on a heading starting with Sources. The
+      doc-conventions record does not check that the section contains a
+      citation, so a design can pass while offering no source for a reader to
+      check. See .seikika/standards/docs.yaml,
+      crates/seikika-maintainer-facts/src/conventions.rs.
     suggestion: >-
       Require at least one valid source in the section and distinguish an
       empty heading from a sourced claim.
@@ -34,7 +34,7 @@ verdicts:
       An empty Sources heading satisfies cites-sources. Similarly
       names-sdlc-layer can pass without any SDLC occurrence, so no layer is
       established by that result. See .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      crates/seikika-maintainer-facts/src/conventions.rs.
     suggestion: >-
       Require positive evidence when a layer or source is mandatory and add
       negative fixtures for both omissions.
@@ -46,7 +46,8 @@ verdicts:
       links-resolve and cited-decisions-exist point to the dangling target or
       absent decision ID that must be corrected. See
       .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-maintainer-facts/src/conventions.rs,
+      crates/seikika-connect/src/facts/markdown.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
@@ -56,7 +57,7 @@ verdicts:
       non-design document that satisfies bronze. The rationale explains
       stronger design documentation, but no stronger reference-document
       standard for that shared level. See .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+      crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
     suggestion: >-
       Limit silver to designs or define the corresponding stronger requirement
       for other documents.
@@ -68,7 +69,7 @@ verdicts:
       compares occurrences rather than requiring any layer, so a design can
       lack layer context entirely and still pass. See
       .seikika/standards/docs.yaml,
-      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+      crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
     suggestion: >-
       Add a required layer declaration for documents that the description says
       must identify it.

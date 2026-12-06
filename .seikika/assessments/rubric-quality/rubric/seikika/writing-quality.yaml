@@ -60,9 +60,9 @@ verdicts:
     reason: >-
       The two writing scopes in .seikika/writing-scope.json name evidence and
       source dependencies, including the authoring or rebellion code and the
-      writing style guide. crates/seikika-connector-workspace/src/site.rs
-      derives the writingHash from those inputs and the page, so test evidence
-      or guide changes can trigger a review.
+      writing style guide. crates/seikika-maintainer-facts/src/site.rs derives
+      the writingHash from those inputs and the page, so test evidence or
+      guide changes can trigger a review.
     revision: 1
 summary: >-
   The strongest rubric of the eight. It names its sources, draws fail and

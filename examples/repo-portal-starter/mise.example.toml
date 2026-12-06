@@ -3,8 +3,10 @@ min_version = "2026.11.14"
 
 [tool_alias]
 seikika = "github:seikika/seikika"
+seikika-connector-runner = "github:seikika/seikika"
 seikika-connector-workspace = "github:seikika/seikika"
 
 [tools]
 seikika = { version = "0.2.1", matching = "seikika-cli-" }
+seikika-connector-runner = { version = "0.2.1", matching = "seikika-connector-runner-" }
 seikika-connector-workspace = { version = "0.2.1", matching = "seikika-connector-workspace-" }

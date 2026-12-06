@@ -23,7 +23,7 @@ verdicts:
     reason: >-
       has-id only tests startsWith('https://') on the trimmed schemaId. A
       prefix without a host passes the rule despite the fix promising an
-      absolute HTTPS URI. (crates/seikika-connector-workspace/src/specs.rs)
+      absolute HTTPS URI. (crates/seikika-maintainer-facts/src/specs.rs)
     suggestion: >-
       Parse the URI and require a host; add an invalid prefix-only identifier
       fixture.
@@ -34,7 +34,7 @@ verdicts:
       described and titled count nonblank root strings and do not assess their
       meaning. A single punctuation mark can satisfy both while leaving the
       contract anonymous to readers.
-      (crates/seikika-connector-workspace/src/specs.rs)
+      (crates/seikika-maintainer-facts/src/specs.rs)
     suggestion: >-
       Require meaningful non-placeholder metadata or explicitly restrict the
       judgment to field presence.

@@ -5142,7 +5142,13 @@
       "connector:crates/seikika-connector-argocd": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-assessments": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-cloudflare": {
+        "level": "gold"
+      },
+      "connector:crates/seikika-connector-federation": {
         "level": "gold"
       },
       "connector:crates/seikika-connector-git-files": {
@@ -5244,7 +5250,21 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-connector-assessments": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-connector-cloudflare": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-federation": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -5339,6 +5359,13 @@
         ]
       },
       "crate:seikika-expr": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-maintainer-facts": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -7891,6 +7918,9 @@
       "doc:docs/decisions/D01M94B8SPAKTTEG6RPF0DBZXRV.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M94HAJTXVYWXFT058HMQYGA6.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8186,6 +8216,9 @@
         "level": "silver"
       },
       "doc:docs/design/waivers.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/workspace-debundling.md": {
         "level": "silver"
       },
       "doc:docs/design/writing-assessments.md": {
@@ -8935,10 +8968,16 @@
       "doc:docs/research-log/2026-12-05-the-singer-adapter.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-06-docs-build-cache-and-sandbox-clock.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-06-parallel-test-runs-and-stale-build-outputs.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-06-workspace-connector-debundling-steps-0-3.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/README.md": {
@@ -9846,7 +9885,13 @@
       "crate:seikika-connector-argocd": {
         "level": "skipped"
       },
+      "crate:seikika-connector-assessments": {
+        "level": "skipped"
+      },
       "crate:seikika-connector-cloudflare": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-federation": {
         "level": "skipped"
       },
       "crate:seikika-connector-git-files": {
@@ -9883,6 +9928,9 @@
         "level": "skipped"
       },
       "crate:seikika-expr": {
+        "level": "skipped"
+      },
+      "crate:seikika-maintainer-facts": {
         "level": "skipped"
       },
       "crate:seikika-meta-signals": {
@@ -10035,6 +10083,15 @@
       "site-page:npm/site/src/content/docs/connectors/argocd/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/assessments/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/assessments/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/assessments/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {
         "level": "gold"
       },
@@ -10042,6 +10099,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/federation/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/federation/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/federation/reference.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/git-files/example.md": {
@@ -11323,6 +11389,9 @@
         "level": "gold"
       },
       "connector:seikika/js-coverage": {
+        "level": "gold"
+      },
+      "connector:seikika/maintainer": {
         "level": "gold"
       },
       "connector:seikika/maintainer-advisories": {

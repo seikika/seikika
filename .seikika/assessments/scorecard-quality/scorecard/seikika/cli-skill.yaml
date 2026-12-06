@@ -14,7 +14,7 @@ verdicts:
       has-skill asks whether the command's leaf invocation has discoverable
       guidance. docs/design/cli-skills.md assigns general skill quality to
       maintainer-skill. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connector-workspace/src/text.rs,
       docs/design/cli-skills.md.
   - criterion: rules-measure-intent
     revision: 1
@@ -23,7 +23,7 @@ verdicts:
       has-skill counts a matching SKILL.md invocation. It never verifies the
       flags and exit codes promised by the fix; an obsolete usage example with
       the correct command name passes. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      crates/seikika-connector-workspace/src/text.rs.
     suggestion: >-
       Test a command's documented options and outcomes against the current CLI
       or narrow the claimed behavior.
@@ -34,7 +34,7 @@ verdicts:
       A stray leaf invocation in a SKILL.md is sufficient for has-skill. The
       match does not require that the description would route an agent to this
       command. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      crates/seikika-connector-workspace/src/text.rs.
     suggestion: >-
       Check the intended task and usage on a representative command skill and
       reject an incidental mention.
@@ -46,7 +46,7 @@ verdicts:
       path. The command mapping and leaf match described in
       docs/design/cli-skills.md recognize that file and invocation. See
       .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connector-workspace/src/text.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
@@ -55,7 +55,7 @@ verdicts:
       The definition explicitly chooses one coverage level because
       maintainer-skill grades the file separately. It does not need an
       additional threshold. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connector-workspace/src/text.rs,
       docs/design/cli-skills.md.
   - criterion: covers-the-concern
     revision: 1
@@ -64,7 +64,7 @@ verdicts:
       The design requires the invocation, flags and exit behavior so an agent
       can act. has-skill checks the invocation alone; a file documenting a
       removed option still clears the floor. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connector-workspace/src/text.rs,
       docs/design/cli-skills.md.
     suggestion: >-
       Add CLI/example verification or link an independently observed outcome

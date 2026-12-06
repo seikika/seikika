@@ -7,7 +7,7 @@ kinds:
     description: >-
       An agent instruction file (AGENTS.md, CLAUDE.md and harness aliases):
       its size, the commands it names and whether CI runs them.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       summary: path
       facts:
@@ -33,9 +33,9 @@ kinds:
       missingFiles: {type: list, items: string}
       hiddenChars: {type: integer}
       secretHits: {type: list, items: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/agent-doc
+    - from: maintainer/agent-doc
       id: "'agent-doc:' + record.path"
       set: >-
         {'path': record.path, 'name': record.name, 'canonical': record.canonical,

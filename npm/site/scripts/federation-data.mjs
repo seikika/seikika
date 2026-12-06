@@ -9,13 +9,18 @@
 //    the same module (the evolution simulator), check each against its `expect`, and write
 //    .generated/evolution.json.
 //
+// Steps 3 and 4 are skipped when their inputs have not changed since the last run (data-cache.mjs;
+// SEIKIKA_SITE_CACHE=off or --no-cache runs them anyway).
+//
 // Run from anywhere: `node npm/site/scripts/federation-data.mjs`. Fails if a scenario's own
 // assertions fail, because the catalog advertises them as passing.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { cacheEnabled, dataCache, inputsKey } from './data-cache.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(site, '../..');
@@ -29,6 +34,18 @@ if (!wasm) {
 }
 mkdirSync(join(site, 'public/federation'), { recursive: true });
 copyFileSync(wasm, join(site, 'public/federation/seikika-org.wasm'));
+
+const outputs = ['federation.json', 'evolution.json'].map((f) => join(site, '.generated', f));
+const changesFile = join(repo, 'examples/enterprise-federation/changes.yaml');
+const cache = dataCache('federation');
+const key = inputsKey([
+  wasm, fileURLToPath(import.meta.url), join(site, 'scripts/data-cache.mjs'), changesFile,
+  ...readdirSync(orgs).filter((f) => f.endsWith('.yaml')).map((f) => join(orgs, f)),
+], { yaml: createRequire(import.meta.url)('yaml/package.json').version });
+if (cacheEnabled() && cache.restore(key, outputs)) {
+  console.log(`federation: inputs unchanged (sha256 ${key.slice(0, 12)}), reused the last check's output`);
+  process.exit(0);
+}
 
 const module = await WebAssembly.compile(readFileSync(wasm));
 
@@ -79,7 +96,7 @@ console.log(`federation: ${scenarios.length} scenarios, engine ${(readFileSync(w
 
 // The evolution simulator's presets, run both ways; the outcome each story tells is checked, as
 // crates/seikika-org/tests/evolution.rs checks it.
-const presets = parse(readFileSync(join(repo, 'examples/enterprise-federation/changes.yaml'), 'utf8'));
+const presets = parse(readFileSync(changesFile, 'utf8'));
 const yamlOf = Object.fromEntries(scenarios.map((s) => [s.name, s.yaml]));
 const wrong = [];
 const changes = [];
@@ -106,4 +123,5 @@ if (wrong.length) {
   process.exit(1);
 }
 writeFileSync(join(site, '.generated/evolution.json'), JSON.stringify({ changes, peers }));
+cache.save(key, outputs);
 console.log(`evolution: ${changes.length} changes, ${peers.length} peer networks`);

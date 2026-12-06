@@ -23,7 +23,10 @@ target/debug/seikika connector test --name status-api --portal extensions/connec
 
 It prints 17 `PASS` lines and `status-api: 17 passed, 0 failed`. `SEIKIKA_SANDBOX_SESSION=N` starts a card as its
 Nth restart, which several cards use to misbehave differently on each run. `SEIKIKA_SANDBOX_OFFLINE=1` makes a
-card's `fetch` reject, so `real` uses its bundled sample; both CI scripts set it.
+card's `fetch` reject, so `real` uses its bundled sample; both CI scripts set it. `SEIKIKA_SANDBOX_TIME_SCALE=0.05`
+shortens a card's waits over 100 ms twentyfold, to no less than 100 ms, so `slow`'s 9 s stalls take 450 ms. Both CI
+scripts default to 0.05 and keep the verdicts of real time; set it to 1 to watch the stalls. The browser always runs
+in real time.
 
 CI runs `node extensions/connectors/sandbox/check-native.mjs target/debug/seikika`, then
 `node npm/site/scripts/connector-sandbox-data.mjs`, which runs the same cards through the WebAssembly engine, plays
