@@ -10092,6 +10092,12 @@
       "assessment:rubric-quality/rubric:seikika/crate-design": {
         "level": "gold"
       },
+      "assessment:rubric-quality/rubric:seikika/maintainer-package-contract-review": {
+        "level": "gold"
+      },
+      "assessment:rubric-quality/rubric:seikika/maintainer-shell-review": {
+        "level": "gold"
+      },
       "assessment:rubric-quality/rubric:seikika/portal-quality": {
         "level": "gold"
       },

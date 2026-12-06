@@ -25,8 +25,8 @@ Work test-first. Pass the portal repo root as `workspace` to every `seikika-dev`
    README of `examples/federated-actions`: a repository's action and an org portal over many.
 4. **Check:** run `validate`, then `test`. Use `explain_error` on any diagnostic; errors include a
    suggested fix.
-5. **Plan:** run `plan` against production and read it with the `review-plan` skill. Note any tripped
-   gates and any declassifications.
+5. **Plan:** run `plan` with `--base` set to the base revision's manifest, and read it with the
+   `review-plan` skill. It compares local fixtures; a comparison against production is planned.
 6. **PR:** open a pull request with the plan summary. Never merge it yourself. Review is routed to the
    owners of every touched definition.
 
