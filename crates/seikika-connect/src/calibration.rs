@@ -15,21 +15,37 @@
 //!
 //! An assessor is **qualified** on the rubric when its current runs (on the rubric's version) meet
 //! every bar. Runs on an earlier version are reported, not counted.
+//!
+//! A run may answer the rubric's **checks** instead (`checks`, not `answers`): yes/no observations
+//! a cheap assessor makes to decide whether a criterion needs a full verdict
+//! (docs/design/inspection-programs.md §3.5). Any `abnormal` or `cant-tell` escalates the
+//! criterion. [`score_checks`] measures such an assessor (L1) against the expected verdicts:
+//!
+//! | Measure | Of | Bar (default) |
+//! |---|---|---|
+//! | Escalation recall | Expected fails and unsures it escalated | `minEscalationRecall` (0.95) |
+//! | Pass escalation | Expected passes it escalated | `maxPassEscalation` (0.4) |
+//! | Abstention | Check answers that are `cant-tell` | `maxAbstain` (0.3) |
+//! | Stability | As above, over escalation decisions | `minStability` (0.85) |
 
 use crate::assessment::{identity, rubric_hash};
 use seikika_model::manifest::{Calibration, Rubric};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// One run's verdicts, keyed by `(case, criterion identity)`.
 type Answers = BTreeMap<(String, String), String>;
+/// One assessor's scored runs, the runs set aside with the reason, and the tokens each run spent.
+type ByAssessor<T> = BTreeMap<String, (Vec<T>, Vec<String>, Vec<u64>)>;
 
 /// The verdicts agreement is measured over.
 const VERDICTS: [&str; 3] = ["pass", "fail", "unsure"];
 
-/// Who an assessor is, for calibration: `name`, then `/model`, `@version` and `#config` when given.
-/// Two assessments with the same id were made by the same harness, model and configuration.
+/// Who an assessor is, for calibration: `name`, then `/model`, `@version`, `#config` and `+effort`
+/// when given. Two assessments with the same id were made by the same harness, model,
+/// configuration and effort.
 pub fn assessor_id(assessor: &Value) -> String {
     let part = |k: &str| {
         assessor[k]
@@ -38,7 +54,12 @@ pub fn assessor_id(assessor: &Value) -> String {
             .filter(|s| !s.is_empty())
     };
     let mut id = part("name").unwrap_or_default().to_owned();
-    for (key, sep) in [("model", "/"), ("version", "@"), ("config", "#")] {
+    for (key, sep) in [
+        ("model", "/"),
+        ("version", "@"),
+        ("config", "#"),
+        ("effort", "+"),
+    ] {
         if let Some(v) = part(key) {
             id.push_str(sep);
             id.push_str(v);
@@ -263,8 +284,8 @@ fn round(x: Option<f64>) -> Value {
 pub fn score(r: &Rubric, c: &Calibration, set: &Set) -> BTreeMap<String, Value> {
     let current = rubric_hash(r);
     let (min_agreement, min_recall, min_stability) = c.bars();
-    let mut by: BTreeMap<String, (Vec<Answers>, Vec<String>)> = BTreeMap::new();
-    for (file, run) in &set.runs {
+    let mut by: ByAssessor<Answers> = BTreeMap::new();
+    for (file, run) in set.runs.iter().filter(|(_, run)| !is_check_run(run)) {
         let entry = by.entry(assessor_id(&run["assessor"])).or_default();
         if run["rubricHash"].as_str() != Some(current.as_str()) {
             entry
@@ -273,23 +294,18 @@ pub fn score(r: &Rubric, c: &Calibration, set: &Set) -> BTreeMap<String, Value> 
             continue;
         }
         match answers(r, &set.cases, run) {
-            Ok(a) => entry.0.push(a),
+            Ok(a) => {
+                entry.0.push(a);
+                entry.2.extend(tokens(run));
+            }
             Err(missing) => entry
                 .1
                 .push(format!("{file}: unanswered {}", missing.join(", "))),
         }
     }
-    let expected: BTreeMap<(String, String), &str> = set
-        .cases
-        .iter()
-        .flat_map(|case| {
-            case.expected
-                .iter()
-                .map(|(id, v)| ((case.name.clone(), id.clone()), v.as_str()))
-        })
-        .collect();
+    let expected = expected(set);
     by.into_iter()
-        .map(|(id, (runs, set_aside))| {
+        .map(|(id, (runs, set_aside, spent))| {
             let pairs: Vec<(&str, &str)> = runs
                 .iter()
                 .flat_map(|run| run.iter().map(|(k, v)| (v.as_str(), expected[k])))
@@ -306,6 +322,182 @@ pub fn score(r: &Rubric, c: &Calibration, set: &Set) -> BTreeMap<String, Value> 
             let measured = json!({
                 "runs": runs.len(), "setAside": set_aside, "agreement": round(agreement),
                 "failRecall": round(recall), "stability": round(stability), "qualified": qualified,
+                "meanTokens": mean(&spent),
+            });
+            (id, measured)
+        })
+        .collect()
+}
+
+/// The expected verdict per `(case, criterion identity)`.
+fn expected(set: &Set) -> BTreeMap<(String, String), &str> {
+    set.cases
+        .iter()
+        .flat_map(|case| {
+            case.expected
+                .iter()
+                .map(|(id, v)| ((case.name.clone(), id.clone()), v.as_str()))
+        })
+        .collect()
+}
+
+/// The tokens a run reports spending: `assessor.usage.totalTokens`, or input plus output.
+fn tokens(run: &Value) -> Option<u64> {
+    let usage = &run["assessor"]["usage"];
+    usage["totalTokens"].as_u64().or_else(|| {
+        Some(usage["inputTokens"].as_u64()? + usage["outputTokens"].as_u64().unwrap_or(0))
+    })
+}
+
+fn mean(spent: &[u64]) -> Value {
+    if spent.is_empty() {
+        Value::Null
+    } else {
+        json!(spent.iter().sum::<u64>() / spent.len() as u64)
+    }
+}
+
+/// The answers a check run may give.
+const CHECK_ANSWERS: [&str; 3] = ["normal", "abnormal", "cant-tell"];
+
+/// Whether a run answers the rubric's checks (L1) rather than its criteria.
+pub fn is_check_run(run: &Value) -> bool {
+    run["checks"].is_object() && run["answers"].is_null()
+}
+
+/// The digest of a rubric's checks. A check run answers one version of them; editing a check
+/// requalifies the assessors that answer checks, and leaves verdicts and their assessors alone.
+pub fn checks_hash(r: &Rubric) -> String {
+    let mut checks: Vec<Value> = r
+        .criteria
+        .iter()
+        .filter(|c| !c.checks.is_empty())
+        .map(|c| {
+            let asks: Vec<Value> = c.checks.iter().map(|k| json!([k.id, k.ask])).collect();
+            json!([identity(c), asks])
+        })
+        .collect();
+    checks.sort_by_key(Value::to_string);
+    Sha256::digest(json!(["checks/v1", checks]).to_string())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// One check run: per `(case, criterion identity)`, `escalate` or `settle`, and how many of its
+/// check answers abstained.
+struct Triage {
+    decisions: Answers,
+    abstained: usize,
+    answered: usize,
+}
+
+/// A check run's decisions on the cases' checked criteria, or the checks it left unanswered.
+fn triage(r: &Rubric, cases: &[Case], run: &Value) -> Result<Triage, Vec<String>> {
+    let mut t = Triage {
+        decisions: Answers::new(),
+        abstained: 0,
+        answered: 0,
+    };
+    let mut missing = Vec::new();
+    for case in cases {
+        let checked = r
+            .criteria
+            .iter()
+            .filter(|c| !c.checks.is_empty() && case.expected.contains_key(identity(c)));
+        for c in checked {
+            let given = std::iter::once(c.name.as_str())
+                .chain(c.replaces.iter().map(String::as_str))
+                .map(|n| &run["checks"][&case.name][n])
+                .find(|v| v.is_object());
+            let mut escalate = false;
+            for k in &c.checks {
+                let answer = given
+                    .map(|g| &g[&k.id])
+                    .and_then(|v| v.as_str().or_else(|| v["answer"].as_str()))
+                    .filter(|a| CHECK_ANSWERS.contains(a));
+                match answer {
+                    Some(a) => {
+                        t.answered += 1;
+                        t.abstained += usize::from(a == "cant-tell");
+                        escalate |= a != "normal";
+                    }
+                    None => missing.push(format!("{}/{}/{}", case.name, c.name, k.id)),
+                }
+            }
+            let decision = if escalate { "escalate" } else { "settle" };
+            t.decisions.insert(
+                (case.name.clone(), identity(c).to_owned()),
+                decision.to_owned(),
+            );
+        }
+    }
+    if missing.is_empty() {
+        Ok(t)
+    } else {
+        Err(missing)
+    }
+}
+
+/// Each check-answering (L1) assessor's measures, keyed by [`assessor_id`]: runs counted and set
+/// aside, escalation recall, pass escalation, abstention, stability, mean tokens and whether it is
+/// qualified. Empty when the rubric has no checks.
+pub fn score_checks(r: &Rubric, c: &Calibration, set: &Set) -> BTreeMap<String, Value> {
+    if r.criteria.iter().all(|c| c.checks.is_empty()) {
+        return BTreeMap::new();
+    }
+    let current = checks_hash(r);
+    let (min_recall, max_pass, max_abstain) = c.check_bars();
+    let min_stability = c.bars().2;
+    let mut by: ByAssessor<Triage> = BTreeMap::new();
+    for (file, run) in set.runs.iter().filter(|(_, run)| is_check_run(run)) {
+        let entry = by.entry(assessor_id(&run["assessor"])).or_default();
+        if run["checksHash"].as_str() != Some(current.as_str()) {
+            entry
+                .1
+                .push(format!("{file}: answered another version of the checks"));
+            continue;
+        }
+        match triage(r, &set.cases, run) {
+            Ok(t) => {
+                entry.0.push(t);
+                entry.2.extend(tokens(run));
+            }
+            Err(missing) => entry
+                .1
+                .push(format!("{file}: unanswered {}", missing.join(", "))),
+        }
+    }
+    let expected = expected(set);
+    let share = |hits: usize, of: usize| (of > 0).then(|| hits as f64 / of as f64);
+    by.into_iter()
+        .map(|(id, (runs, set_aside, spent))| {
+            let decisions: Vec<(bool, &str)> = runs
+                .iter()
+                .flat_map(|t| t.decisions.iter())
+                .map(|(k, d)| (d == "escalate", expected[k]))
+                .collect();
+            let flagged = |want: &dyn Fn(&str) -> bool| {
+                let of: Vec<_> = decisions.iter().filter(|(_, w)| want(w)).collect();
+                share(of.iter().filter(|(e, _)| *e).count(), of.len())
+            };
+            let recall = flagged(&|w| w != "pass");
+            let pass_escalation = flagged(&|w| w == "pass");
+            let abstain = share(
+                runs.iter().map(|t| t.abstained).sum(),
+                runs.iter().map(|t| t.answered).sum(),
+            );
+            let all: Vec<Answers> = runs.iter().map(|t| t.decisions.clone()).collect();
+            let stability = stability(&all);
+            let qualified = recall.is_some_and(|x| x >= min_recall)
+                && pass_escalation.is_none_or(|x| x <= max_pass)
+                && abstain.is_some_and(|x| x <= max_abstain)
+                && stability.is_none_or(|s| s >= min_stability);
+            let measured = json!({
+                "runs": runs.len(), "setAside": set_aside,
+                "escalationRecall": round(recall), "passEscalation": round(pass_escalation),
+                "abstain": round(abstain), "stability": round(stability),
+                "meanTokens": mean(&spent), "qualified": qualified,
             });
             (id, measured)
         })
@@ -456,6 +648,95 @@ mod tests {
             qualified(&dir, &r, &json).unwrap(),
             BTreeSet::from(["sharp".to_owned()])
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn check_runs_are_scored_on_what_they_escalate_and_kept_apart_from_verdicts() {
+        let dir = std::env::temp_dir().join(format!("seikika-cal-l1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let r: Rubric = serde_json::from_value(json!({"name": "r", "kind": "Thing",
+            "calibration": {"cases": "cal"},
+            "criteria": [
+                {"name": "clear", "revision": 1, "question": "Clear?", "checks": [
+                    {"id": "one-task", "ask": "Does the page name one task?"},
+                    {"id": "has-example", "ask": "Does it show an example?"}]},
+                {"name": "honest", "revision": 1, "question": "Honest?"}]}))
+        .unwrap();
+        assert_eq!(
+            rubric_hash(&r),
+            rubric_hash(
+                &serde_json::from_value(json!({"name": "r", "kind": "Thing",
+                "calibration": {"cases": "cal"},
+                "criteria": [{"name": "clear", "revision": 1, "question": "Clear?"},
+                             {"name": "honest", "revision": 1, "question": "Honest?"}]}))
+                .unwrap()
+            ),
+            "checks don't change what a verdict answers"
+        );
+        let hash = checks_hash(&r);
+        for (name, clear) in [("good", "pass"), ("vague", "fail"), ("muddled", "unsure")] {
+            write(
+                &dir,
+                &format!("cal/{name}.yaml"),
+                &json!({"expected": {"clear": clear, "honest": "pass"}}).to_string(),
+            );
+        }
+        let run = |name: &str, good: &str, vague: &str, muddled: &str| {
+            json!({"assessor": {"kind": "agent", "name": name, "effort": "low",
+                                "usage": {"totalTokens": 1000}},
+                   "checksHash": hash, "checks": {
+                "good": {"clear": {"one-task": good, "has-example": "normal"}},
+                "vague": {"clear": {"one-task": vague, "has-example": "normal"}},
+                "muddled": {"clear": {"one-task": "normal", "has-example": {"answer": muddled}}}}})
+            .to_string()
+        };
+        // Escalates both problem cases and settles the good one, twice.
+        write(
+            &dir,
+            "cal/runs/keen-1.yaml",
+            &run("keen", "normal", "abnormal", "cant-tell"),
+        );
+        write(
+            &dir,
+            "cal/runs/keen-2.yaml",
+            &run("keen", "normal", "abnormal", "abnormal"),
+        );
+        // Settles everything: misses both.
+        write(
+            &dir,
+            "cal/runs/lax-1.yaml",
+            &run("lax", "normal", "normal", "normal"),
+        );
+        // Escalates everything, including the good case.
+        write(
+            &dir,
+            "cal/runs/jumpy-1.yaml",
+            &run("jumpy", "abnormal", "abnormal", "abnormal"),
+        );
+        write(
+            &dir,
+            "cal/runs/stale-1.yaml",
+            &run("stale", "normal", "abnormal", "abnormal").replace(&hash, "older-checks"),
+        );
+        let set = read(&dir, &r, r.calibration.as_ref().unwrap(), &json);
+        assert!(set.problems.is_empty(), "{:?}", set.problems);
+        let c = r.calibration.as_ref().unwrap();
+        let l1 = score_checks(&r, c, &set);
+        let keen = &l1["keen+low"];
+        assert_eq!(keen["escalationRecall"], 1.0, "{keen:?}");
+        assert_eq!(keen["passEscalation"], 0.0);
+        assert_eq!(keen["abstain"], 0.083);
+        assert_eq!(keen["stability"], 1.0);
+        assert_eq!(keen["meanTokens"], 1000);
+        assert_eq!(keen["qualified"], true);
+        assert_eq!(l1["lax+low"]["escalationRecall"], 0.0);
+        assert_eq!(l1["lax+low"]["qualified"], false);
+        assert_eq!(l1["jumpy+low"]["passEscalation"], 1.0);
+        assert_eq!(l1["jumpy+low"]["qualified"], false);
+        assert_eq!(l1["stale+low"]["runs"], 0);
+        // Check runs are not verdicts: the verdict scores don't count or set them aside.
+        assert!(score(&r, c, &set).is_empty());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

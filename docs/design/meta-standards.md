@@ -228,6 +228,7 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | B8 | A criterion that a CEL rule can decide SHOULD be that rule instead | Cheaper and deterministic (§2.2) | Meta rule over candidates found in the question text, then a review criterion for the rest | `meta-rubric/judgement-only`, silver; `rubric-quality/needs-judgement` ([standards-graph.md](./standards-graph.md) §4) | Built |
 | B9 | Two assessors reading the sources the rubric names SHOULD reach the same verdict | Reproducible judgement | Review criterion | `rubric-quality/answerable` | Built |
 | B10 | A rubric SHOULD judge the coarsest subject that still gives each verdict one place to act: a kind rather than its fields, a rubric rather than its assessments | Grain sets the cost; the same move as the Field rubric this table doesn't have | Review criterion | `rubric-quality/right-grain` | Built |
+| B11 | A criterion SHOULD NOT ask an assessor to predict what a run that can be made would show (a command works, a test passes, an agent following the steps reaches the outcome, a router picks the subject); make the run and check its result | Assessors guess and split where a run proves; round 2 of checklist triage split most on such criteria (D01M960H1N0PSBTJ428TSZG1PFF) | Review criterion; the regex grader counts "would" as judgement, so it cannot yet find these | `rubric-quality/needs-judgement`, revision 2 | Built |
 
 **What is built for B7** is the measured half: `refreshVerdicts`, committed assessments × criteria,
 the verdicts a full re-assessment costs. It needs no constants and reads only the repository. On
@@ -275,7 +276,7 @@ criteria are the judged rows above, and the two that decision added:
 
 | Criterion | Question | Row |
 |---|---|---|
-| `needs-judgement` | Does every criterion ask something only judgement can settle, which no rule, scanner or other criterion on the same kind already settles? | B8 |
+| `needs-judgement` | Does every criterion ask something only judgement can settle, which no rule, scanner, run or other criterion on the same kind settles? | B8, B11 |
 | `answerable` | Would two assessors who read only the sources the rubric names reach the same verdict on each criterion? Covers one ask per criterion, guidance that draws the line and examples that calibrate, whose form `meta-rubric` checks | B3, B4, B9 |
 | `right-grain` | Does the rubric judge the coarsest subject that still gives each verdict one place to act? | B10 |
 | `stable-subject` | Does an assessment under this rubric go stale exactly when something its criteria read has changed? | B5 |
@@ -357,6 +358,11 @@ from nothing. The subject hash of `rubric-quality` was again the same before and
 | `storybook-review-quality` | pass | fail | unsure | pass | pass | fail |
 | `testing-contract-quality` | pass | pass | unsure | pass | pass | fail |
 | `writing-quality` | pass | pass | pass | pass | pass | pass |
+
+These verdicts are on `needs-judgement` revision 1. Revision 2 (B11, D01M960H1N0PSBTJ428TSZG1PFF)
+also fails a criterion that predicts what a run could show, and stales that column until each
+rubric is re-assessed. Under revision 2, `skill-quality` fails `needs-judgement`, `answerable` and
+`stable-subject` (its assessment in `.seikika/assessments/rubric-quality/`).
 
 The findings are recorded, not yet acted on. Each is in its assessment under
 `.seikika/assessments/rubric-quality/`:

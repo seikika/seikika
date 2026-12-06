@@ -1,0 +1,17 @@
+description: A waiver skill and two of its siblings.
+facts:
+  description: >-
+    Creates, renews and removes waivers. Use when a finding must be accepted
+    for a time, when a waiver is about to expire, or when the cause is
+    fixed.
+  steps:
+    - >-
+      Add an entry to waivers.yaml with the rule, entity, decision id and an
+      expiry date.
+    - Run `seikika report PORTAL` and confirm the rule shows as waived.
+  siblings:
+    findings: >-
+      Lists open assessment findings with owners. Use when picking up findings
+      to fix.
+    validate: Checks a manifest against its schema. Use after editing seikika.yaml.
+expected: {routes-precisely: fail}

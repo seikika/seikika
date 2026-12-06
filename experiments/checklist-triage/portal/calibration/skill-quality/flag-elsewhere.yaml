@@ -1,0 +1,14 @@
+description: An assessment-checking skill, with the help of the commands it runs.
+facts:
+  description: >-
+    Checks that a branch's assessment changes are sound. Use before pushing
+    edits under assessments/.
+  steps:
+    - Run `seikika assess check .seikika --changed-since origin/main`.
+    - Fix each assessment it reports, then run it again until it reports none.
+  help: >-
+    seikika assess check PORTAL [--require-fresh] [--queue] [--entity ID]
+    validates assessment files and lists fresh, stale and missing ones.
+    seikika assess findings PORTAL [--changed-since REF] lists open findings
+    and, given a ref, how each closed since it.
+expected: {steps-reach-outcome: fail}

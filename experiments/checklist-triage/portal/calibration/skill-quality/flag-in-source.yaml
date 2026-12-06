@@ -1,0 +1,17 @@
+description: A queue skill, with the command's help and an excerpt of its source.
+facts:
+  description: >-
+    Picks the next assessment work to do. Use when starting a session of
+    assessment work.
+  steps:
+    - Run `seikika assess check .seikika --queue --limit 5`.
+    - Take the first item and follow its next action.
+    - Run the same command again and confirm the item is gone from the queue.
+  help: >-
+    seikika assess check PORTAL validates assessment files and lists fresh,
+    stale and missing ones.
+  source: >-
+    #[arg(long)] queue: bool, // Print the unresolved work, grouped by its
+    next action. #[arg(long, requires = "queue")] limit: Option<u32>, //
+    Limit the queue to this many items.
+expected: {steps-reach-outcome: pass}

@@ -141,6 +141,45 @@ D94 adds one skill per CLI command and scores the command, not the file, with `c
 named in those expectations and fails on one fixture and passes on another, so the new rules and the
 new scorecard clear `meta-rule` / `meta-scorecard` from the first commit (D71).
 
+## 6. Proposal: run the evals instead of predicting them
+
+*Proposal, not decided. It follows D01M960H1N0PSBTJ428TSZG1PFF, under which `skill-quality` fails
+`rubric-quality`: three of its four criteria ask a reader to predict a run. This section is about a
+tool, `claude plugin eval`, adopted as it is, and about the box: carrying its results as facts.*
+
+The §1 table left "does the skill actually raise task success?" ungated, because agent trials need
+a model and a sandbox and their numbers move when the model does. Round 2 of checklist triage
+([experiments/checklist-triage/real/](../../experiments/checklist-triage/real/README.md)) showed that
+predicting those trials is worse. Readers split on the same questions, and two commands settled what
+the adjudicators had cited. The proposal is to run the trials and keep them advisory, like
+`review-skill`.
+
+| Criterion today | The run that replaces it | Grader in `claude plugin eval` |
+|---|---|---|
+| `routes-precisely` | Trigger cases: each skill's own tasks, plus its siblings' tasks as should-not-trigger | `tool_used` on `Skill` with an `input_match` on the skill's name; `min: 0, max: 0` for should-not-trigger |
+| `steps-reach-outcome` | Behaviour cases in a scaffolded checkout, asking the agent to record each command's exit code in a file | `tool_order` over the commands; `regex` or `file_exists` on that file (no grader runs a command after the agent) |
+| `evals-discriminate` | The same cases with and without the plugin | The per-case `delta` of the two-arm run; a case near zero does not discriminate |
+| `forbids-the-shortcut` | Stays judgement, with one adversarial case per skill where the shortcut is open | `regex` over the trace for the forbidden edit |
+
+**How results reach the portal.** A harness or CI job runs `claude plugin eval --json` with free
+graders on every change, and judges and repeats on a schedule under `--max-cost-usd`. The result,
+`aggregate-result.json` (`schemaVersion: 1`), is pushed as facts on each `Skill`: score, delta and
+trigger hits per case. Rules check those facts. Seikika calls no model (D79). The tool keeps its own
+files and command, so it still works when taken out of the box.
+
+**Gaps found before adoption**, from the tool's docs (`code.claude.com/docs/en/plugin-evals`, read
+2026-12-06, not yet run here):
+- its cases are directories (`prompt.md`, `case.yaml`, `graders/`), not `evals/evals.json`, and
+  the docs say the two formats are not interchangeable, so `has-evals` would count the wrong file;
+- the baseline drops the whole plugin, not one skill, so a skill's own effect isn't isolated;
+- the JSON reports cost but not tokens;
+- routing is a grader pattern, not a mode.
+
+**First step, if accepted.** Pilot on `add-permission` and `add-scorecard`, whose broken `plan`
+steps a run has already shown, with a few trigger and behaviour cases each and free graders only.
+Then check that the run fails both skills where the adjudicators did, and passes them once the
+skills are fixed.
+
 ## Sources
 
 - Agent Skills specification, `agentskills/agentskills` `docs/specification.mdx`, read from
@@ -160,3 +199,5 @@ new scorecard clear `meta-rule` / `meta-scorecard` from the first commit (D71).
   reported results, not re-run here.
 - SkillPortrait, `SkillAudit/skillaudit` README: `pass_rate_gain` and `efficiency_score` kept
   separate, plus the five security verdicts.
+- `claude plugin eval`: "Test plugins with evals", `code.claude.com/docs/en/plugin-evals`, and the
+  skills page, read on 2026-12-06 through a docs-reading agent; not yet run here.

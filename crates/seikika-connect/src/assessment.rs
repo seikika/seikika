@@ -39,6 +39,8 @@ pub fn rubric_hash(r: &Rubric) -> String {
     // Examples calibrate assessors; adding one doesn't change what a verdict answers.
     for criterion in &mut definition.criteria {
         criterion.examples.clear();
+        // Checks triage for cheap assessors; they never pass a criterion.
+        criterion.checks.clear();
     }
     let body = serde_json::to_vec(&definition).expect("rubric serializes");
     Sha256::digest(body)

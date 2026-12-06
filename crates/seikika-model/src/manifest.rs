@@ -826,9 +826,40 @@ pub struct Calibration {
         skip_serializing_if = "Option::is_none"
     )]
     pub min_stability: Option<f64>,
+    /// Lowest share of expected fails and unsures that a check-answering (L1) assessor escalates.
+    #[serde(
+        rename = "minEscalationRecall",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_escalation_recall: Option<f64>,
+    /// Highest share of expected passes that a check-answering (L1) assessor escalates.
+    #[serde(
+        rename = "maxPassEscalation",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_pass_escalation: Option<f64>,
+    /// Highest share of check answers that are `cant-tell`.
+    #[serde(
+        rename = "maxAbstain",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_abstain: Option<f64>,
 }
 
 impl Calibration {
+    /// The check-answering (L1) bars, with their defaults: escalation recall, pass escalation and
+    /// abstention.
+    pub fn check_bars(&self) -> (f64, f64, f64) {
+        (
+            self.min_escalation_recall.unwrap_or(0.95),
+            self.max_pass_escalation.unwrap_or(0.4),
+            self.max_abstain.unwrap_or(0.3),
+        )
+    }
+
     /// The agreement, fail-recall and stability bars, with their defaults.
     pub fn bars(&self) -> (f64, f64, f64) {
         (
@@ -870,6 +901,21 @@ pub struct Criterion {
     /// assessments, so they don't change the rubric's hash.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub examples: Vec<CriterionExample>,
+    /// Yes/no observations a cheap assessor answers from the brief (`normal`, `abnormal` or
+    /// `cant-tell`) to decide whether the criterion needs a full verdict. They triage; they never
+    /// pass the criterion, so they don't change the rubric's hash
+    /// (docs/design/inspection-programs.md §3.5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<CriterionCheck>,
+}
+
+/// One yes/no observation that triages a criterion.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CriterionCheck {
+    /// Unique within the criterion.
+    pub id: String,
+    /// The question, answerable from the brief alone.
+    pub ask: String,
 }
 
 /// One representative case for a criterion and the verdict it should get.
