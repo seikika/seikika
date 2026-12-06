@@ -50,9 +50,13 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
     install -D -m 0755 -- "$binaries_dir/seikika-connector-maintainer" "$report_dir/tools/seikika-connector-maintainer"
     (
       cd -- "$repo_dir"
-      bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv
+      bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv mise
       python3 -m venv "$report_dir/python"
+      # The task-runner and package-contract adapters read YAML.
+      "$report_dir/python/bin/python3" -m pip install -q --require-hashes -r scripts/requirements-report.txt
       export PATH="$report_dir/tools:$report_dir/python/bin:$destination/bin:$PATH"
+      # As .github/actions/mise-tasks sets them: mise lists this checkout's tasks and installs nothing.
+      export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
       export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$report_dir/tools"
       seikika tools install .seikika --via pip
       seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json -o web --out "$report_dir"
