@@ -24,7 +24,7 @@ campaign progress. Agents and humans read the same numbers from report, CLI, API
 
 Primary sources: Spotify Soundcheck / Backstage plugin docs and READMEs, Cortex Initiatives docs,
 OpsLevel Campaigns docs, Port Initiatives docs (vendor marketing hosts are often blocked in cloud
-sessions; GitHub and docs mirrors were preferred — see [research-log.md](../research-log.md)).
+sessions; GitHub and docs mirrors were preferred — see [research-log/environment.md](../research-log/environment.md)).
 
 | System | Ongoing | Time-bound | Goal shape | Steal | Skip (v1) |
 |---|---|---|---|---|---|

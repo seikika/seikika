@@ -21,7 +21,7 @@ into Vue components page by page, not in one pass.**
 - The weak point was the report's 5,000 lines of imperative `el()` DOM builders, which the Vue shell
   wrapped and edited by DOM surgery. That made polish slow and inconsistent, whatever library we chose,
   so it was a migration, not a reason to switch. Every report page is now a Vue component, with the
-  same markup the builders produced (see the [research log](../research-log.md)).
+  same markup the builders produced (see the [research log](../research-log/2026-12-03-the-report-ui-without-el.md)).
 
 ## 1. What we had before this change
 

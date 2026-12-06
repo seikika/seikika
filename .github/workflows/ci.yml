@@ -28,6 +28,8 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: Decision ids encode as ULIDs (D01M7XKEXQH4HG5371629M50E2G)
         run: python3 scripts/decision-id.py --self-test
+      - name: The research log is one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV)
+        run: python3 scripts/research-log.py check
       - name: Line coverage LCOV becomes portal records
         run: |
           python3 scripts/test_line_coverage.py

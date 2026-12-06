@@ -73,5 +73,5 @@ baseline holds: move rule files with an `--update`.
 
 ## Sources
 
-- [crates/seikika-connector-runner/src/lint.rs](../../crates/seikika-connector-runner/src/lint.rs): the SARIF slot, checked against semgrep 1.163.0's and zizmor 1.32.0's SARIF (docs/research-log.md)
+- [crates/seikika-connector-runner/src/lint.rs](../../crates/seikika-connector-runner/src/lint.rs): the SARIF slot, checked against semgrep 1.163.0's and zizmor 1.32.0's SARIF ([research log](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md))
 - [docs/design/ratchets.md](../../docs/design/ratchets.md): the ratchet, measures and campaign starts

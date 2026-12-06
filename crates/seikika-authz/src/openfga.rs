@@ -486,7 +486,7 @@ impl OpenFga {
 /// `tuple.GetUserTypeFromUser` (OpenFGA v1.22.1, `pkg/tuple/tuple.go`): a userset (`type:id#rel`) or
 /// a wildcard (`*`, `type:*`) is `userset`, anything else `user`. Some of OpenFGA's reads filter on
 /// it and others don't, so a wrong value denies intermittently, whenever the check takes a path that
-/// filters (docs/research-log.md, *OpenFGA wrong denials*).
+/// filters (docs/research-log/2026-11-21-openfga-wrong-denials.md).
 pub async fn install_tuple_view(pool: &sqlx::PgPool, store: &str) -> Result<(), String> {
     let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
     install_tuple_view_on(&mut tx, store).await?;

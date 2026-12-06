@@ -42,8 +42,8 @@ before running one.
    [docs/questions.md](./docs/questions.md). **This is the source of truth for what's decided.**
 3. [docs/plan.md](./docs/plan.md): architecture and roadmap. §4.7 indexes the detailed designs.
 4. [docs/glossary.md](./docs/glossary.md): shared vocabulary.
-5. [docs/research-log.md](./docs/research-log.md): how research was done, blocked hosts, and what was
-   verified hands-on.
+5. [docs/research-log/](./docs/research-log/README.md): how research was done, blocked hosts, and what was
+   verified hands-on, one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
 
 **Implementing?** Build from [docs/v1-spec.md](./docs/v1-spec.md) (milestones M0–M6, contracts, API,
 MCP, CLI, data model, properties) and test against
@@ -57,7 +57,7 @@ an activated mise shell or prefix them with `mise exec --`. On a fresh checkout,
 Rebuild the assets after frontend edits. Run `pnpm check:coupling` for the Rust and npm module boundaries ([module-coupling.md](./docs/design/module-coupling.md)). Then run `cargo build`, `cargo test`, `cargo clippy
 --all-targets -- -D warnings`, then `target/debug/seikika validate examples/reference-portal`.
 `python scripts/validate-parity.py` checks `seikika validate` against `examples/reference-portal/tools/validate.py`.
-`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G).
+`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G). `python3 scripts/research-log.py check` checks that the research log is one well-formed file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
 `.github/workflows/ci.yml` runs all of this. **M0–M4 are done.** Commands: `validate`, `test`,
 `plan --local --base <manifest>`, `derive`, `serve [--database-url]`, `push`, `token create`, the reads
 (`get`, `query`, `search`, `graph`, `owner`, `explain`, `score`, `scorecard`, `refresh`, `actions`), `mcp` (stdio
@@ -108,7 +108,8 @@ docs/sdlc.md                 the four SDLC layers: maintainer, package author, o
 .seikika/                    Seikika for Seikika: this repo's own portal and standards (D65); .seikika/benchmarks/ catalogs the DX Benchmarks
 docs/design/*.md             one detailed design per capability (maintainer-, user-sdlc.md and sdlc.md = operator)
 docs/examples/*.md           worked examples (e.g. approved GitHub Apps)
-docs/glossary.md, docs/research-log.md
+docs/glossary.md
+docs/research-log/            one file per hands-on check, YYYY-MM-DD-slug.md (D01M94B8SPAKTTEG6RPF0DBZXRV)
 docs/v1-spec.md              the implementation contract for v1
 Cargo.toml, crates/          Rust workspace (v1-spec §4); `seikika-cli` builds the `seikika` binary
 yamark.toml                  YAML formatting (Yamark 0.6.1, D97)
@@ -166,13 +167,14 @@ The full loop, check pyramid and measured timings are in
   design doc, and update `plan.md` §4.7/§8/§10 if affected.
 - **Sources:**
   - Prefer primary sources. Many vendor docs sites are blocked in cloud sessions; read their GitHub
-    repos instead (see [docs/research-log.md](./docs/research-log.md)).
+    repos instead (see [docs/research-log/environment.md](./docs/research-log/environment.md)).
   - Label secondary or unverified claims as such.
   - Put sources at the end of each design doc.
 - **No time estimates** in any document (D25).
 - **Verify what you can:**
   - Runnable examples (OpenFGA models, plugin manifests, skills) must be run or validated before they
-    are committed. Record the result in `docs/research-log.md`.
+    are committed. Record the result in a new file, `python3 scripts/research-log.py new "Title"`;
+    never in one shared file, which every open branch would conflict on.
   - When you change the reference portal, run its three checks from `examples/reference-portal/`
     (`python tools/validate.py`, `python tools/reference.py --check`, `fga model test --tests
     authz/model.fga.yaml`) and regenerate outputs with `--write` only after reviewing the diff.

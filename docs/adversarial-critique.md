@@ -12,7 +12,7 @@ new evidence. Where this document contradicts [research.md](./research.md), §12
 *Evidence labels:* **[P]** primary source read directly (a repository, or code I ran);
 **[S]** secondary (search excerpt, vendor blog, press); **[I]** my inference. Most vendor sites and
 metr.org, dora.dev and thenewstack.io were unreachable from this environment
-([research-log.md](./research-log.md)), so many market figures are [S].
+([research-log/environment.md](./research-log/environment.md)), so many market figures are [S].
 
 ---
 

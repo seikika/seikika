@@ -19,7 +19,7 @@ a point, this document cites it and adds evidence instead of repeating it.*
 
 *Evidence labels:* **[P]** primary source read directly or code I ran; **[S]** secondary (search excerpt,
 vendor page summary); **[I]** my inference. Vendor docs sites are mostly blocked from this environment
-([research-log.md](./research-log.md)); Backstage was read from a clone of `backstage/backstage`
+([research-log/environment.md](./research-log/environment.md)); Backstage was read from a clone of `backstage/backstage`
 at `184acad` (2026-11-19).
 
 ---
@@ -310,7 +310,7 @@ same power.
 
 All runs on the session machine: 4 vCPU Intel Xeon @ 2.1 GHz, 15 GB RAM. Code and pinned versions are
 in [`experiments/`](../experiments/README.md); results are also recorded in
-[research-log.md](./research-log.md).
+[research-log/](./research-log/README.md).
 
 ### 7.1 Full-pipeline recompute at the v1.0 scale target (E4)
 

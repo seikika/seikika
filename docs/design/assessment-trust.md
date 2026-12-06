@@ -317,6 +317,6 @@ rubric on Rule would ask the same questions once per rule and fail `meta-portal`
 
 - [The clean-room assessment design](../clean-room-assessments.md) and its own sources.
 - The review of the rubric and assessment system that preceded it, recorded in the
-  [research log](../research-log.md).
+  [research log](../research-log/README.md).
 - `crates/seikika-connect/src/assessment.rs`, `crates/seikika-cli/src/assess.rs` and
   `crates/seikika-cli/src/lifecycle.rs` for the assessment records and staleness.

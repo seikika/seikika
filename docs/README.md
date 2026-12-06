@@ -23,6 +23,7 @@ or the [open questions](questions.md). For build and review instructions, see [A
 - [docs/technology-critique.md](technology-critique.md) — technology-only critique: sprawl, replaceability by generic components, the Backstage compatibility claim, a minimal architecture
 - [docs/design/dx-benchmarks.md](design/dx-benchmarks.md) — DX Benchmarks: how we benchmark agents' developer experience with Seikika against the alternatives on open source, the prior art, and the catalog
 - [experiments/](../experiments/) — small reproducible experiments cited by the docs, and the DX Benchmarks' harnesses
+- [docs/research-log/](research-log/README.md) — what was run by hand and what it showed, one file per entry; [design/research-log-files.md](design/research-log-files.md) explains the layout
 - Detailed designs:
   - [design/meta-catalog.md](design/meta-catalog.md): the portal catalogs, owns and scores itself
   - [design/incremental-computation.md](design/incremental-computation.md): full recompute in v1, the deferred DBSP circuit, and side effects as recorded runs (durable workflows rejected)

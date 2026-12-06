@@ -50,7 +50,7 @@ Seikika runs in.
 
 On this repository on 2026-12-05, the tokei 15.0.0 CLI and the connector agreed on files, code,
 comments and blanks for all 29 languages with files, and on the embedded counts of 14 languages
-([research log](../research-log.md#languages-from-tokei-2026-12-05)).
+([research log](../research-log/2026-12-05-languages-from-tokei.md)).
 
 ## 4. Connecting languages to a portal's kinds
 

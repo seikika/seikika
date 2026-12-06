@@ -7,7 +7,7 @@ an entity, and how an operator changes that. It extends [kind display](./kind-di
 what is built. The design was prototyped on the real `crate:seikika-api` snapshot and on nine
 federated pages built from the `seikika-org` scenarios in
 [`examples/enterprise-federation`](../../examples/enterprise-federation/README.md)
-([research log](../research-log.md)).*
+([research log](../research-log/2026-12-03-federated-entity-pages.md)).*
 
 ---
 

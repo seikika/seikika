@@ -1,7 +1,7 @@
 # Experiments
 
 Small, reproducible experiments cited by the design docs. Each one records its result in
-[docs/research-log.md](../docs/research-log.md).
+an entry in [docs/research-log/](../docs/research-log/README.md).
 
 **DX Benchmarks.** The agent A/Bs below are DX Benchmarks ([docs/design/dx-benchmarks.md](../docs/design/dx-benchmarks.md)): pre-registered, on open-source forks, with Seikika against its strongest alternative. Each is catalogued in [.seikika/benchmarks/](../.seikika/benchmarks), with its status (complete, blocked or archived) and what it changed.
 

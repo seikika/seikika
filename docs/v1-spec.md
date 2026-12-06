@@ -60,7 +60,7 @@ earlier ones. Tracks in [AGENTS.md](../AGENTS.md) map onto these. Every mileston
 
 | # | Milestone | Delivers | Exit criteria |
 |---|---|---|---|
-| **M0** ✅ | Skeleton | Cargo workspace (§4), `seikika validate` (done 2026-11-20: [research-log.md](./research-log.md)) | Validates the reference `seikika.yaml` with the same results as `tools/validate.py`, including cross-reference errors; rejects the negative cases recorded in [research-log.md](./research-log.md) |
+| **M0** ✅ | Skeleton | Cargo workspace (§4), `seikika validate` (done 2026-11-20: [research log](./research-log/2026-11-20-m0-seikika-validate.md)) | Validates the reference `seikika.yaml` with the same results as `tools/validate.py`, including cross-reference errors; rejects the negative cases recorded in the [research log](./research-log/2026-11-20-reference-portal-manifest-and-messages-against-the-schemas.md) |
 | **M1** ✅ | Derived state | `MemStore`, NDJSON fixture loader, the §6 pipeline behind `DerivedState`, `seikika test`, `seikika plan --local` | **Byte-identical** `expected/*.json` and `authz/tuples.expected.json` vs `tools/reference.py`; all `tests/*.test.yaml` pass; a plan between two manifests lists changed fields, levels, tuples and options; 100k-entity synthetic run under the §10.4 budget |
 | **M2** ✅ | Postgres and API | `PgStore` (§8), ingest endpoint, snapshot loop, REST reads (§7.2), snapshot ids | Same outputs as M1 when fixtures arrive through `POST /v1/ingest`; `min_snapshot` read-your-writes works; restart loses nothing |
 | **M3** ✅ | Authorization | Authn (IAP JWT, OIDC, PAT), OpenFGA co-process over the tuple view, facet shaping, `seikika test` runs `.fga.yaml` | Reference `authz/model.fga.yaml` passes through `Authorizer`; A3/A4/A10 behave as specified; a membership removal is enforced within 60 s |
@@ -543,7 +543,7 @@ Webhooks and MCP share the service URL.
 
 | Measure | Budget | Evidence |
 |---|---|---|
-| Full recompute, 100k entities / 2M relations / 100 rules, 4 vCPU | ≤ 10 s (the prototype measured ~3 s; the pipeline measures 4.8–4.9 s, and 8.0 s on 2 vCPU, after the scale fixes, 8.0–8.6 s before; see [research-log.md](./research-log.md), *Scale profile*). Each push is gated on instruction counts (`scripts/scale-gate.py`), and the budget is timed weekly on 4 vCPU (`scale-slo.yml`) | [technology-critique.md](./technology-critique.md) §7.1 |
+| Full recompute, 100k entities / 2M relations / 100 rules, 4 vCPU | ≤ 10 s (the prototype measured ~3 s; the pipeline measures 4.8–4.9 s, and 8.0 s on 2 vCPU, after the scale fixes, 8.0–8.6 s before; see the [scale profile](./research-log/2026-11-20-scale-profile.md)). Each push is gated on instruction counts (`scripts/scale-gate.py`), and the budget is timed weekly on 4 vCPU (`scale-slo.yml`) | [technology-critique.md](./technology-critique.md) §7.1 |
 | Webhook → visible | p95 ≤ 60 s | plan §6.6 |
 | Check latency (OpenFGA over the view) | p95 ≤ 10 ms in-container | critique §7.2 (2.4 ms p50 over HTTP) |
 | Seikika preview | p95 ≤ 150 ms | [frontend.md](./design/frontend.md) §6 |
@@ -613,7 +613,7 @@ plus every milestone exit in §3.
 All decisions: [decisions.md](./decisions/README.md). Measurements: [technology-critique.md](./technology-critique.md)
 §7 and [experiments/](../experiments/README.md). Reference portal and its validation:
 [examples/reference-portal](../examples/reference-portal/README.md),
-[research-log.md](./research-log.md). GitHub endpoints: `github/rest-api-description` at `c9c95fe`
+[research-log/](./research-log/README.md). GitHub endpoints: `github/rest-api-description` at `c9c95fe`
 (see [examples/approved-github-apps.md](./examples/approved-github-apps.md) §2.6).
 
 ### Lifecycle assessment plans

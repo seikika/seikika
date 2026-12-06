@@ -94,4 +94,4 @@ The example creates a disposable consumer, vendors the package and runs the ordi
 ## Sources
 
 - [docs/reference/runner-connector.md](../../docs/reference/runner-connector.md): the SARIF slot and the record fields
-- [docs/research-log.md](../../docs/research-log.md), *The box*: ruff 0.14.0, semgrep 1.163.0 and zizmor 1.32.0 SARIF, checked
+- [The box: SARIF slot](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md) in the research log: ruff 0.14.0, semgrep 1.163.0 and zizmor 1.32.0 SARIF, checked
