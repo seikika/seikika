@@ -221,7 +221,7 @@ impl ConnectorRustFacts {
 
 impl<'ast> Visit<'ast> for ConnectorRustFacts {
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
-        if crate::rust::is_test_fn(&item.attrs) {
+        if is_test_fn(&item.attrs) {
             self.tests += 1;
         } else {
             syn::visit::visit_item_fn(self, item);
@@ -287,12 +287,14 @@ fn secrets(root: &Path, dir: &str, sources: &[(String, String)]) -> Vec<String> 
         .filter_map(|rel| {
             std::fs::read_to_string(root.join(&rel))
                 .ok()
-                .map(|text| crate::hygiene::secrets(&rel, &text))
+                .map(|text| seikika_connect::facts::hygiene::secrets(&rel, &text))
         })
         .flatten();
     let mut hits: Vec<String> = sources
         .iter()
-        .flat_map(|(rel, text)| crate::hygiene::secrets_in_lines(rel, production_lines(text), true))
+        .flat_map(|(rel, text)| {
+            seikika_connect::facts::hygiene::secrets_in_lines(rel, production_lines(text), true)
+        })
         .chain(data)
         .collect();
     hits.sort();
@@ -350,6 +352,13 @@ fn brace_delta(line: &str) -> i32 {
 
 fn compile(pat: &str) -> Regex {
     Regex::new(pat).unwrap_or_else(|_| panic!("static regex {pat}"))
+}
+
+/// `#[test]`, `#[tokio::test]` or any attribute whose last segment is `test`.
+fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
+    attrs
+        .iter()
+        .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"))
 }
 
 #[cfg(test)]

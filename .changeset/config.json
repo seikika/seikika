@@ -158,6 +158,8 @@
     "checkHostedOrder": true,
     "builtinConnectors": {
       "builtin:workspace": "seikika-connector-workspace",
+      "builtin:federation": "seikika-connector-federation",
+      "builtin:assessments": "seikika-connector-assessments",
       "builtin:grafana": "seikika-connector-grafana",
       "builtin:tokei": "seikika-connector-tokei",
       "builtin:cloudflare": "seikika-connector-cloudflare",

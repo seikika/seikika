@@ -19,7 +19,7 @@ verdicts:
   - criterion: no-obvious-gap
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/org_workflows.rs requires
+      crates/seikika-connector-federation/src/org_workflows.rs requires
       completed zizmor SARIF and classifies its severity property before the
       connector marks an audit available.
       examples/github-org-federation/standards.test.yaml preserves unknown

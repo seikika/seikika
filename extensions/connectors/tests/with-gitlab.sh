@@ -17,7 +17,10 @@ trap cleanup EXIT
 # The shell executor runs as gitlab-runner inside the container.
 install -d -m 755 "$work/bin"
 if [[ ${1:-} == --federation ]]; then
-  install -m 755 "$bin/seikika-connector-workspace" "$work/bin/"
+  # Child portals are the federation connector's; every portal declares the assessments connector.
+  for connector in workspace federation assessments; do
+    install -m 755 "$bin/seikika-connector-$connector" "$work/bin/"
+  done
 fi
 install -m 755 "$bin/seikika" "$work/bin/seikika"
 install -m 644 "$repo/extensions/connectors/python/"{gitlab,seikika_connector}.py "$work/bin/"

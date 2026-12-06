@@ -22,8 +22,8 @@ verdicts:
   - criterion: no-obvious-gap
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/repo.rs recognizes owner
-      identifier syntax and looks for readable text in a root license file.
+      crates/seikika-connect/src/facts/repo.rs recognizes owner identifier
+      syntax and looks for readable text in a root license file.
       examples/github-org-federation/standards.test.yaml covers unavailable
       scans, a blank license, malformed ownership and a later override that
       clears the default. These are static file checks.

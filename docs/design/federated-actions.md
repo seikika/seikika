@@ -24,7 +24,7 @@ succeeds only when its effect is observed.**
   |---|---|---|
   | Standards down | Kinds, scorecards, policies, and now actions | Packages a child `include`s (D89). A package action runs in the child that includes it |
   | Results up | Scorecard results, entities | Committed reports and connector records ([federation.md](./federation.md) §4) |
-  | **Actions up** | Each child's declared actions, as data | The workspace connector's `portal` records. The parent offers them on the child's entity |
+  | **Actions up** | Each child's declared actions, as data | The federation connector's (`builtin:federation`) `portal` records. The parent offers them on the child's entity |
   | **Runs down** | A request to run one, with who asked and who approved | The child runs `seikika run` in its checkout (`runner: local`) or its own CI on whichever forge hosts it (`runner: ci`: a GitHub workflow or a GitLab pipeline, [forges.md](./forges.md)) |
 
 - **One action, one lifecycle, every level.** A repo portal runs its actions with no server
@@ -172,22 +172,22 @@ run` in its checkout, or with `--url <server>`, prints the line to pin. A child 
 error. In a child, an action on `kind: Portal` targets the repository's own portal, with no kind
 to declare.
 
-The longer form names the kind whose entities are its children. The workspace connector finds
+The longer form names the kind whose entities are its children. The federation connector finds
 each child's manifest in sibling checkouts and reports it as a `portal` record, packages
 included:
 
 ```yaml
 # examples/federated-actions/org/seikika.yaml (abridged)
 connectors:
-  - name: workspace
-    package: builtin:workspace
-    config: {root: .., crates: false, portals: ["*/.seikika/seikika.yaml"]}
+  - name: children
+    package: builtin:federation
+    config: {root: .., portals: ["*/.seikika/seikika.yaml"]}
     records: [portal]
 kinds:
   - name: Portal
     fields: {name: …, key: …, path: …, error: …, actions: {type: list, items: object}, runner: {type: object}}
     map:
-    - from: workspace/portal
+    - from: children/portal
       id: "'portal:' + record.key"   # where the child was found, not what it calls itself
 federation:
   portals: Portal

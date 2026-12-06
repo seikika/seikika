@@ -96,7 +96,7 @@ Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
 | `seikika-cli` | The `seikika` binary (server and CLI subcommands) |
 | `seikika-secrets` | Secret backends for connector `${secret:…}` resolution (D55) |
 | `seikika-telemetry` | OpenTelemetry and Prometheus bootstrap, metric catalog, log bridge (§10.5) |
-| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources; `workspace` and `runner` serve Seikika for Seikika. Third-party connectors may be in any language |
+| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources; `workspace` reads a local checkout and `runner` runs local tools; `federation` finds child portals and `assessments` reads every portal's assessment files ([workspace-debundling.md](./design/workspace-debundling.md)). Third-party connectors may be in any language |
 | `executors/*` | First-party executors as separate binaries (any language; Rust or TS) |
 | `ui/` | Embedded Astro/Vue UI (TypeScript) |
 

@@ -15,7 +15,7 @@ verdicts:
       orientation, review routing and reuse. Its rationale explicitly names
       that audience and those three questions. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/repo.rs,
+      crates/seikika-connect/src/facts/repo.rs,
       examples/repo-portal-starter/tests/standards.test.yaml,
       examples/repo-portal-starter/README.md.
   - criterion: rules-measure-intent
@@ -26,7 +26,7 @@ verdicts:
       licenseHasContent for any nonblank contents. An arbitrary placeholder
       cannot tell a reader the permitted uses. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/repo.rs.
+      crates/seikika-connect/src/facts/repo.rs.
     suggestion: >-
       Check for identifiable licensing text or reviewed internal-use terms and
       add a nonempty-placeholder fixture.
@@ -38,7 +38,7 @@ verdicts:
       Filler in either file satisfies the structural evidence without
       answering the corresponding newcomer question. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/repo.rs.
+      crates/seikika-connect/src/facts/repo.rs.
     suggestion: >-
       Add content requirements or a human review for orientation and licensing
       terms, with insufficient-content examples.
@@ -50,7 +50,7 @@ verdicts:
       catch-all syntax, and the allowed handle sets. Applying them to the
       starter's missing-file and mixed-owner fixtures supplies the fields used
       by the checks. See examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/repo.rs,
+      crates/seikika-connect/src/facts/repo.rs,
       examples/repo-portal-starter/README.md.
   - criterion: levels-justified
     revision: 1
@@ -71,7 +71,7 @@ verdicts:
       be reused. A nonempty LICENSE placeholder leaves that question
       unanswered while all rules can pass. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/repo.rs,
+      crates/seikika-connect/src/facts/repo.rs,
       examples/repo-portal-starter/tests/standards.test.yaml,
       examples/repo-portal-starter/README.md.
     suggestion: >-

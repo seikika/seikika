@@ -22,7 +22,7 @@ verdicts:
     verdict: fail
     reason: >-
       The links-resolve rule promises an existing page or route.
-      site_link_exists in crates/seikika-connector-workspace/src/site.rs can
+      site_link_exists in crates/seikika-maintainer-facts/src/site.rs can
       accept a Markdown page by source filename even when its frontmatter
       overrides the published slug, leaving a reader with a broken link.
     suggestion: >-
@@ -44,7 +44,7 @@ verdicts:
     verdict: fail
     reason: >-
       For reachable, adding the named slug and clearing draft still leaves a
-      hidden page unreachable. crates/seikika-connector-workspace/src/site.rs
+      hidden page unreachable. crates/seikika-maintainer-facts/src/site.rs
       checks sidebar.hidden and hidden explicitly.
     suggestion: >-
       Add the hidden flags to the evidence and instructions alongside draft

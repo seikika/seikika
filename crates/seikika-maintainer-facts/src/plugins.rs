@@ -187,7 +187,7 @@ fn secrets(rel: &str, text: &str) -> Vec<String> {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| rel.to_owned());
-    crate::hygiene::secrets(&name, text)
+    seikika_connect::facts::hygiene::secrets(&name, text)
 }
 
 fn compile(src: &str) -> Regex {

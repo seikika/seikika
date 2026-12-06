@@ -27,8 +27,8 @@ pub(crate) fn analyse(root: &Path, rel: &str, workflows: &str) -> Value {
         "pointsAtAgents": text.contains("AGENTS.md"),
         "mentionsDecisions": decision_link(root, rel, &text),
         "ciMissingCommands": ci_missing(&text, workflows),
-        "missingFiles": crate::links_in(root, rel, &text).1,
-        "hiddenChars": crate::hygiene::hidden_count(&text) + crate::hygiene::html_comments(&text),
+        "missingFiles": seikika_connect::facts::markdown::links_in(root, rel, &text).1,
+        "hiddenChars": seikika_connect::facts::hygiene::hidden_count(&text) + seikika_connect::facts::hygiene::html_comments(&text),
         "secretHits": secrets(rel, &text),
     })
 }
@@ -105,12 +105,12 @@ fn decision_link(root: &Path, rel: &str, text: &str) -> bool {
             .split('/')
             .any(|part| matches!(part, "decisions" | "decisions.md"))
             && !target.contains("://")
-            && crate::resolves(root, dir, target)
+            && seikika_connect::facts::markdown::resolves(root, dir, target)
     })
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
-    crate::hygiene::secrets(rel, text)
+    seikika_connect::facts::hygiene::secrets(rel, text)
 }
 
 fn compile(pat: &str) -> Regex {

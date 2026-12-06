@@ -504,7 +504,11 @@ entries. The [starter config](../examples/repo-portal-starter/mise.example.toml)
 workspace connector, and runner connector together.
 
 When updating the recommended operator version, update the starter pins and the matching
-examples in the public docs. After cargo-dist announces a stable release, it calls the
+examples in the public docs. Every portal also runs the core's reserved `seikika-assessments`
+connector, split from the workspace connector by
+[workspace-debundling.md](design/workspace-debundling.md), so a pin past 0.6.0 also needs
+`seikika-connector-assessments` in the starter config and in `APPS` in `scripts/check-mise.py`.
+After cargo-dist announces a stable release, it calls the
 [mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the CLI and
 both connectors on Linux using the starter config, checks connector discovery and the
 report baseline, and resolves the release assets for all five targets with `mise lock`.
@@ -516,9 +520,10 @@ To repeat the check locally for a published tag, run the following from the repo
 mise exec -- python3 scripts/check-mise.py release v0.2.1
 ```
 
-`scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`
-and `seikika-connector-runner` into one directory after checking each
-`.sha256`, for a checkout that already exists (the same layout as
+`scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
+`seikika-connector-assessments`, `seikika-connector-federation`, `seikika-connector-runner`,
+`seikika-meta-signals` and `seikika-connector-tokei` into one directory after checking each
+`.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
 `actions/report/install.sh`).
 
 In CI, set `seikika-version: "0.2.1"` on `seikika/seikika/actions/report` so the action

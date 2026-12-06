@@ -2,7 +2,7 @@ kinds:
   - name: StandardPackage
     title: Standards package
     description: A first-party package declared by a Seikika package manifest.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       summary: path
       facts:
@@ -40,14 +40,14 @@ kinds:
         type: integer
         description: Count of counted lines with no hit, summed across the package.
     sources:
-      default: [connector:workspace]
+      default: [connector:maintainer]
       fields:
         tool: [connector:py-coverage]
         linePercent: [connector:py-coverage]
         uncoveredLines: [connector:py-coverage]
         uncoveredLineCount: [connector:py-coverage]
     map:
-    - from: workspace/standard-package
+    - from: maintainer/standard-package
       id: "'standard-package:' + record.path"
       set: >-
         {'path': record.path, 'name': record.name, 'version': record.version,

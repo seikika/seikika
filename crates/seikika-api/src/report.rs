@@ -1917,9 +1917,9 @@ mod tests {
             "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
             "kinds": [],
             "connectors": [
-                {"name": "public-feed", "package": "builtin:workspace", "runtime": "in-image", "records": ["federated-repo"],
+                {"name": "public-feed", "package": "builtin:federation", "runtime": "in-image", "records": ["federated-repo"],
                     "config": {"githubOrg": {"organization": "demo", "reports": true, "publicOnly": true}}},
-                {"name": "internal-feed", "package": "builtin:workspace", "runtime": "in-image", "records": ["federated-repo"],
+                {"name": "internal-feed", "package": "builtin:federation", "runtime": "in-image", "records": ["federated-repo"],
                     "config": {"githubOrg": {"organization": "demo", "reports": true}}}
             ]
         })).unwrap();

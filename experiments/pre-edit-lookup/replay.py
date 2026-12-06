@@ -223,19 +223,56 @@ def compare(case, prediction, observed):
 # connector that feeds each record. A portal from before then declared some of them itself, which
 # today's binary refuses (reserved.redeclared).
 RESERVED = {"Assessment": "seikika-assessments/assessment"}
+# Keys builtin:workspace stopped reading when it was split by audience
+# (docs/design/workspace-debundling.md); builtin:maintainer reads them now.
+MAINTAINER_KEYS = {
+    "skills",
+    "connectors",
+    "agentDocs",
+    "plugins",
+    "standardPackages",
+    "schemas",
+    "schemaSources",
+    "examples",
+    "pages",
+    "pageReview",
+    "siteDir",
+}
+SHARED_KEYS = {"root", "exclude", "lastChange"}
+
+
+def current_connectors(doc):
+    """A workspace connector configured only for records the maintainer connector reads now
+    becomes that connector under the same name, so kinds that read its records still do. A
+    connector that mixes those keys with workspace keys is left to fail, naming the moved key."""
+    changed = False
+    for c in doc.get("connectors") or []:
+        cfg = c.get("config") or {}
+        if c.get("package") != "builtin:workspace" or not MAINTAINER_KEYS & cfg.keys():
+            continue
+        if set(cfg) - MAINTAINER_KEYS - SHARED_KEYS - {"crates"}:
+            continue
+        c["package"] = "builtin:maintainer"
+        cfg.pop("crates", None)
+        changed = True
+    return changed
 
 
 def current_contract(root):
-    """Rewrite a historical checkout's own declarations of reserved kinds as today's portals
-    write them (docs/design/reserved-kinds.md): drop the kind and the connector that fed it, and
-    keep its relations as an extension of the core's kind, so the rules that read them still do."""
+    """Rewrite a historical checkout's portals as today's portals write them. Moved workspace keys
+    go to the maintainer connector (current_connectors). Declarations of reserved kinds
+    (docs/design/reserved-kinds.md) drop the kind and the connector that fed it, and keep its
+    relations as an extension of the core's kind, so the rules that read them still do."""
     for path in sorted((root / ".seikika").rglob("*.y*ml")):
         doc = yaml.safe_load(path.read_text())
-        kinds = doc.get("kinds") if isinstance(doc, dict) else None
-        if not isinstance(kinds, list):
+        if not isinstance(doc, dict):
             continue
+        moved = current_connectors(doc)
+        kinds = doc.get("kinds") if isinstance(doc.get("kinds"), list) else []
         dropped = [k for k in kinds if k.get("name") in RESERVED and "fields" in k]
         if not dropped:
+            if moved:
+                path.write_text(yaml.safe_dump(doc, sort_keys=False))
             continue
         doc["kinds"] = [k for k in kinds if k not in dropped]
         feeders = {
