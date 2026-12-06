@@ -8,7 +8,7 @@ kinds:
     description: >-
       An agent skill we ship in a plugin: its SKILL.md frontmatter, trigger
       cues, size, steps, evals and the files it links.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       facts:
         - {field: bodyLines, label: Body, unit: lines}
@@ -62,9 +62,9 @@ kinds:
           inbound.assessesSkill.size() == 0 ? [] :
           inbound.assessesSkill[0].failing + inbound.assessesSkill[0].unsure +
           inbound.assessesSkill[0].uncited
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/skill
+    - from: maintainer/skill
       id: "'skill:' + record.dir"
       set: >-
         {'path': record.path, 'dir': record.dir, 'name': record.name, 'plugin': record.plugin,

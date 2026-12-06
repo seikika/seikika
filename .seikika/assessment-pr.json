@@ -34,6 +34,7 @@
         "crates/seikika-cli/src/init.rs",
         "crates/seikika-cli/src/init-catalog.yaml",
         "crates/seikika-connector-workspace/*",
+        "crates/seikika-connector-assessments/*",
         "examples/repo-portal-starter/*",
         "docs/RELEASING.md",
         "scripts/assessment-probes.py",

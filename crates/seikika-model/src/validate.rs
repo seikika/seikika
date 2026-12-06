@@ -835,6 +835,14 @@ impl Checker {
         }
         let declared =
             |conn: &str, rec: &str| connectors.get(conn).is_some_and(|r| r.contains(rec));
+        let scopes = |conn: &str, rec: &str| -> Vec<&str> {
+            m.connectors
+                .iter()
+                .find(|c| c.name == conn)
+                .and_then(|c| c.refresh.get(rec))
+                .map(|s| s.iter().map(String::as_str).collect())
+                .unwrap_or_default()
+        };
 
         self.duplicates(
             "connector",
@@ -1234,6 +1242,24 @@ impl Checker {
                                 a.name
                             ),
                         );
+                        continue;
+                    }
+                    // A verification refresh the connector cannot serve fails every run.
+                    let scopes = scopes(&r.connector, &r.kind);
+                    for (scope, used) in [
+                        ("external_ids", r.ids.is_some()),
+                        ("selector", r.selector.is_some()),
+                    ] {
+                        if used && !scopes.contains(&scope) {
+                            self.push(
+                                "xref.refresh-scope",
+                                format!("/actions/{ai}/expect/refresh/{ri}"),
+                                format!(
+                                    "action {}: connector {} does not declare refresh.{}: [{scope}]",
+                                    a.name, r.connector, r.kind
+                                ),
+                            );
+                        }
                     }
                 }
             }

@@ -23,8 +23,8 @@ verdicts:
     reason: >-
       has-example counts code fences, so unrelated text in a fence need not
       illustrate any command or result.
-      crates/seikika-connector-workspace/src/skills.rs never compares the
-      example with the skill's task.
+      crates/seikika-maintainer-facts/src/skills.rs never compares the example
+      with the skill's task.
     suggestion: >-
       Exercise at least one representative example or explicitly call this a
       structural code-block check.
@@ -33,8 +33,8 @@ verdicts:
     verdict: fail
     reason: >-
       states-boundaries accepts a boundary cue extracted by
-      crates/seikika-connector-workspace/src/skills.rs; a stray use of the
-      word never passes without stating a usable constraint.
+      crates/seikika-maintainer-facts/src/skills.rs; a stray use of the word
+      never passes without stating a usable constraint.
     suggestion: >-
       Check sample boundary statements in the skill review, including a cue
       with no limit.

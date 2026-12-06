@@ -16,7 +16,7 @@ portal:
 
 connectors:
   - name: github-org
-    package: builtin:workspace
+    package: builtin:federation
     runtime: in-image
     config: {githubOrg: {organization: seikika, workflows: true, reports: true}}
     records: [federated-repo, federated-workflow]

@@ -16,6 +16,20 @@ async fn start() -> String {
     start_with(|_| {}).await
 }
 
+/// Point each built-in connector at a program that does not exist. A `builtin:` package resolves
+/// through `SEIKIKA_CONNECTORS_DIR` and `PATH`, so a developer who built the connectors would
+/// otherwise run them here, and the tools' results would depend on that shell.
+fn without_installed_connectors(document: &mut Value) {
+    for c in document["connectors"].as_array_mut().into_iter().flatten() {
+        if let Some(name) = c["package"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("builtin:"))
+        {
+            c["package"] = json!(format!("seikika-connector-{name}-not-installed"));
+        }
+    }
+}
+
 /// Start a server on the reference portal with its manifest document changed by `edit`.
 async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
     start_portal(edit, None).await
@@ -31,6 +45,7 @@ async fn start_portal_task(
     guard: Option<&mut RunTestServer>,
 ) -> String {
     let mut src = seikika_model::load::load(&portal()).unwrap();
+    without_installed_connectors(&mut src.document);
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty(), "{errors:?}");

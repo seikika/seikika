@@ -39,6 +39,8 @@ jobs:
         run: |
           python3 scripts/test_line_coverage.py
           node --test scripts/js-coverage.test.mjs
+      - name: clean-target.py removes only replaced build outputs
+        run: python3 scripts/test_clean_target.py
       - name: >-
           Every pinned dist download is the cargo-dist-version dist-workspace.toml
           names
@@ -80,6 +82,9 @@ jobs:
           connector must pass)
         run: |
           target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
+          target/debug/seikika connector test --name maintainer --portal .seikika -- target/debug/seikika-connector-maintainer
+          target/debug/seikika connector test --name seikika-assessments --portal .seikika -- target/debug/seikika-connector-assessments
+          target/debug/seikika connector test --name children --portal examples/federated-actions/org -- target/debug/seikika-connector-federation
           target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
           target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
           target/debug/seikika connector test --name tokei --portal .seikika -- target/debug/seikika-connector-tokei
@@ -150,7 +155,7 @@ jobs:
           for domain in package schema; do
             target/debug/seikika skills compile ".seikika/edit-$domain/recipe.json" --check ".agents/skills/edit-seikika-$domain/SKILL.md"
           done
-      - name: Check a working draft with the installed workspace connector
+      - name: Check a working draft with the built maintainer connector
         run: >-
           SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
           check .seikika/writing-skill.json
@@ -457,6 +462,14 @@ jobs:
           M5 acceptance (self-service actions in repos and through an org portal;
           no network, no Postgres)
         run: scripts/m5-acceptance.sh
+      - name: >-
+          Argo CD acceptance (the argocd connector's conformance and a verified
+          sync through seikika run, against the stand-in Argo CD; no network)
+        run: scripts/argocd-acceptance.sh
+      - name: >-
+          Singer acceptance (the singer adapter's conformance and a live read of
+          the example's tap through seikika report; no network)
+        run: scripts/singer-acceptance.sh
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
@@ -511,7 +524,8 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-workspace -p seikika-connector-runner
+          seikika-connector-workspace -p seikika-connector-assessments -p
+          seikika-connector-federation -p seikika-connector-runner
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: scripts/gitlab/harness.sh up
       - name: >-

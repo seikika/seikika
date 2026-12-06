@@ -466,7 +466,7 @@
         },
         "children": {
           "type": "array",
-          "description": "A parent's child portals, by git repository. Each is cloned into the state directory and kept at its branch: the portal offers the actions committed there, and syncs the clone again before each preview and run, so only what is on the branch counts. Listing a child also lets `seikika serve` run it in that clone (`runners.local.portals`) unless `runners.local` is declared. Declares, unless already declared, the `federation` connector (builtin:workspace) and the `Portal` kind its records map to.",
+          "description": "A parent's child portals, by git repository. Each is cloned into the state directory and kept at its branch: the portal offers the actions committed there, and syncs the clone again before each preview and run, so only what is on the branch counts. Listing a child also lets `seikika serve` run it in that clone (`runners.local.portals`) unless `runners.local` is declared. Declares, unless already declared, the `federation` connector (builtin:federation) and the `Portal` kind its records map to.",
           "items": {
             "type": "object",
             "additionalProperties": false,

@@ -22,7 +22,7 @@ verdicts:
     verdict: fail
     reason: >-
       public-guide checks publication metadata, routes and navigation through
-      crates/seikika-connector-workspace/src/site.rs. A published page with no
+      crates/seikika-maintainer-facts/src/site.rs. A published page with no
       adoption instructions can satisfy it.
     suggestion: >-
       Distinguish a discoverable landing page from an adoption guide verified
@@ -34,7 +34,7 @@ verdicts:
       A page containing only a title and description can pass public-guide
       when the directory is already published and reachable. The connector
       never reads the guide body.
-      (crates/seikika-connector-workspace/src/site.rs)
+      (crates/seikika-maintainer-facts/src/site.rs)
     suggestion: >-
       Add an empty-body negative case and review the guide against the
       documented pilot steps.
@@ -43,7 +43,7 @@ verdicts:
     verdict: fail
     reason: >-
       public-guide tells the maintainer to publish the package page.
-      crates/seikika-connector-workspace/src/site.rs also requires the
+      crates/seikika-maintainer-facts/src/site.rs also requires the
       packages/index.mdx directory to be published, so a correct page alone
       can still fail.
     suggestion: >-

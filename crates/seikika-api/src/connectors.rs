@@ -327,7 +327,7 @@ pub fn reads_children(s: &AppState) -> bool {
 }
 
 pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> bool {
-    connector.package == "builtin:workspace"
+    connector.package == "builtin:federation"
         && connector
             .config
             .as_ref()
@@ -798,6 +798,28 @@ mod tests {
     use seikika_store::{MemStore, SharedMem};
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
+
+    /// Only the federation connector's GitHub organization mode is handed a GitHub token
+    /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.
+    #[test]
+    fn only_the_federation_connector_reads_a_github_organization() {
+        let connector =
+            |package: &str, config: serde_json::Value| seikika_model::manifest::Connector {
+                name: "org".into(),
+                reserved: false,
+                package: package.into(),
+                runtime: "in-image".into(),
+                config: Some(config),
+                records: vec!["federated-repo".into()],
+                refresh: BTreeMap::new(),
+                freshness: BTreeMap::new(),
+            };
+        let org = serde_json::json!({"githubOrg": {"organization": "acme"}});
+        assert!(is_github_org(&connector("builtin:federation", org.clone())));
+        assert!(!is_github_org(&connector("builtin:workspace", org)));
+        let children = serde_json::json!({"portals": ["*/.seikika/seikika.yaml"]});
+        assert!(!is_github_org(&connector("builtin:federation", children)));
+    }
 
     #[tokio::test]
     async fn resync_holds_deletes_at_the_threshold_and_applies_smaller_changes() {

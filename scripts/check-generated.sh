@@ -53,7 +53,8 @@ generated() {
   fi
 }
 
-generated .seikika/STANDARD.md "$seikika" report .seikika "${skip[@]}" -o standard
+# The standard comes from the manifest alone; `-o standard` runs no connectors.
+generated .seikika/STANDARD.md "$seikika" report .seikika -o standard
 generated .seikika/maintained-python.json python3 .seikika/maintained-python-inventory.py
 
 # Compiled skills: `--check` compares bytes; `--out-dir` rewrites the installed copy.
@@ -105,17 +106,22 @@ baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
 if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
   echo "ok      .seikika/results.json"
 elif grep -q "out of date" "$tmp/ratchet"; then
-  if $write; then
-    "$seikika" "${baseline[@]}" --update >/dev/null 2>&1
-    echo "wrote   .seikika/results.json"
-  else
+  if ! $write; then
     stale+=(".seikika/results.json")
     echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
+  elif "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1; then
+    echo "wrote   .seikika/results.json"
+  else
+    # --update refuses what --ci accepts under a local hold: say so rather than stop silently.
+    stale+=("ratchet")
+    echo "FAIL    ratchet: $(grep '^baseline' "$tmp/update" || tail -1 "$tmp/update")"
   fi
 else
   # A regression or an unexplained unknown is never written: read its evidence instead.
   stale+=("ratchet")
   echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet")"
+  # Each rule that got worse, with the evidence lines indented under it.
+  awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
 fi
 

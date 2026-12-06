@@ -126,6 +126,7 @@ def immutable_files(project):
     files.append(project / "tools/seikika")
     files.append(project / "tools/cargo")
     files.append(project / "tools/seikika-connector-runner")
+    files.append(project / "tools/seikika-connector-assessments")
     if (project / "CONTACT.md").exists():
         files.append(project / "CONTACT.md")
     return {str(p.relative_to(project)): digest(p) for p in sorted(files)}
@@ -144,8 +145,14 @@ def install_tools(project, args):
     for skill in skills:
         shutil.copytree(ROOT / "plugins/seikika-operator/skills" / skill, tool_dir / "skills" / skill)
     # Isolate binaries as well as worktrees. A subject write must never modify the source build.
-    # The runner feeds the core's own kinds (the `seikika` describer) in every portal.
-    for tool in ("seikika", "seikika-connector-workspace", "seikika-connector-runner"):
+    # The runner feeds the core's own kinds (the `seikika` describer) in every portal, and the
+    # assessments connector its Assessment records.
+    for tool in (
+        "seikika",
+        "seikika-connector-workspace",
+        "seikika-connector-runner",
+        "seikika-connector-assessments",
+    ):
         src = args.bin_dir / tool
         dest = tool_dir / ("seikika-bin" if tool == "seikika" else tool)
         shutil.copy2(src, dest)

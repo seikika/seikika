@@ -13,6 +13,8 @@
 pub mod assessment;
 pub mod calibration;
 pub mod conformance;
+#[cfg(feature = "facts")]
+pub mod facts;
 pub mod files;
 pub mod finding;
 #[cfg(feature = "github-app")]

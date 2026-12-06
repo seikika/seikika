@@ -3002,6 +3002,7 @@ version = "0.6.0"
 dependencies = [
  "jsonschema",
  "jsonwebtoken",
+ "pulldown-cmark",
  "regex",
  "reqwest",
  "seikika-connect-core",
@@ -3009,6 +3010,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "tokio",
  "walkdir",
 ]
@@ -3035,6 +3037,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-argocd"
+version = "0.6.0"
+dependencies = [
+ "axum",
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "seikika-connector-assessments"
+version = "0.6.0"
+dependencies = [
+ "regex",
+ "seikika-connect",
+ "seikika-model",
+ "serde_json",
+ "serde_norway",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-cloudflare"
 version = "0.6.0"
 dependencies = [
@@ -3042,6 +3069,21 @@ dependencies = [
  "seikika-connect",
  "serde",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "seikika-connector-federation"
+version = "0.6.0"
+dependencies = [
+ "regex",
+ "reqwest",
+ "seikika-connect",
+ "seikika-model",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "tempfile",
  "tokio",
 ]
 
@@ -3110,6 +3152,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-singer"
+version = "0.6.0"
+dependencies = [
+ "rustix",
+ "seikika-connect",
+ "seikika-connect-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-tokei"
 version = "0.6.0"
 dependencies = [
@@ -3128,11 +3183,8 @@ name = "seikika-connector-workspace"
 version = "0.6.0"
 dependencies = [
  "proc-macro2",
- "pulldown-cmark",
  "regex",
- "reqwest",
  "seikika-connect",
- "seikika-model",
  "serde",
  "serde_json",
  "serde_norway",
@@ -3179,6 +3231,23 @@ version = "0.6.0"
 dependencies = [
  "cel",
  "serde_json",
+]
+
+[[package]]
+name = "seikika-maintainer-facts"
+version = "0.6.0"
+dependencies = [
+ "pulldown-cmark",
+ "regex",
+ "seikika-connect",
+ "seikika-model",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "syn 3.0.10",
+ "tempfile",
+ "tokio",
+ "walkdir",
 ]
 
 [[package]]

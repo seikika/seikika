@@ -46,6 +46,11 @@ sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.
 aws-lc-rs = "1.19"
 walkdir = "2"
+# Markdown parsing for the connector SDK's `facts` (links, README words, hidden comments).
+pulldown-cmark = { version = "0.13", default-features = false }
+# Rust source parsing for the workspace connector's `crate` records and the maintainer connector.
+syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "tls-rustls-aws-lc-rs-native-roots"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "process", "io-util", "io-std", "net", "fs"] }
 seikika-api = { path = "crates/seikika-api", version = "=0.6.0" }

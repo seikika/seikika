@@ -24,7 +24,7 @@ verdicts:
       no-secret-headers tests header values with secret_shape, which detects
       selected shapes. A header containing a client-specific credential
       outside those shapes can pass despite the rule's prohibition.
-      (crates/seikika-connector-workspace/src/plugins.rs)
+      (crates/seikika-maintainer-facts/src/plugins.rs)
     suggestion: >-
       Treat authentication headers explicitly and exercise a representative
       non-pattern credential in a fixture.
@@ -46,7 +46,7 @@ verdicts:
       The unsafe plugin fixture exercises malformed commands, escaping paths
       and credential-shaped headers. Moving arguments into args, correcting
       the listed segments and removing the indicated header affect the exact
-      fields in crates/seikika-connector-workspace/src/plugins.rs.
+      fields in crates/seikika-maintainer-facts/src/plugins.rs.
   - criterion: levels-justified
     revision: 1
     verdict: fail

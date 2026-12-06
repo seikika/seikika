@@ -15,7 +15,7 @@ verdicts:
       README records a result. The same gold design-traceability and
       runnable-procedure level is used for audiences with different decisions.
       See .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs,
+      crates/seikika-maintainer-facts/src/examples.rs,
       docs/design/example-standards.md.
     suggestion: >-
       Distinguish reusable examples from archived experiment reports and score
@@ -29,7 +29,7 @@ verdicts:
       decision-shaped token. A generic reference to a documentation directory
       does not establish a link to the applicable design. See
       .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs.
+      crates/seikika-maintainer-facts/src/examples.rs.
     suggestion: >-
       Resolve a link to a specific design document or existing decision and
       verify its purpose in the write-up.
@@ -40,7 +40,7 @@ verdicts:
       says-how-to-check counts matching command text anywhere on a line. A
       mention in prose can clear the rule without giving a copyable
       verification command. See .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs.
+      crates/seikika-maintainer-facts/src/examples.rs.
     suggestion: >-
       Parse a runnable code example and bind it to the example's validation
       result.
@@ -52,7 +52,7 @@ verdicts:
       and a real design link all create the corresponding recognized evidence.
       The example fixtures include a missing target and an apparent
       credential. See .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs,
+      crates/seikika-maintainer-facts/src/examples.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
@@ -62,7 +62,7 @@ verdicts:
       verification procedure at silver, and authoritative design traceability
       at gold. The stages have distinct documented purposes. See
       .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs,
+      crates/seikika-maintainer-facts/src/examples.rs,
       docs/design/example-standards.md.
   - criterion: covers-the-concern
     revision: 1
@@ -71,7 +71,7 @@ verdicts:
       docs/design/example-standards.md calls an example a procedure someone
       can follow. says-how-to-check does not establish that its named command
       succeeds or verifies the example. See .seikika/standards/examples.yaml,
-      crates/seikika-connector-workspace/src/examples.rs,
+      crates/seikika-maintainer-facts/src/examples.rs,
       docs/design/example-standards.md.
     suggestion: >-
       Exercise the declared command in a disposable example checkout and

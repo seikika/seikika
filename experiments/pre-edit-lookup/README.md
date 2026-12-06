@@ -29,10 +29,10 @@ The lookup writer called `skills preflight` first. The other writer assembled th
 
 ## Reproduce
 
-Use Python 3.12+, Git, a source-built Seikika CLI and its workspace connector in the same binary directory. The checkout must have history containing `ac0522c9`, `a5d9f656` and `a41a4021`. The replay makes a temporary local clone, checks out actual first parents and merge results, and creates a separate synthetic consumer for controlled mutations. Run from the repository root:
+Use Python 3.12+, Git, a source-built Seikika CLI and its workspace and maintainer connectors in the same binary directory. The checkout must have history containing `ac0522c9`, `a5d9f656` and `a41a4021`. The replay makes a temporary local clone, checks out actual first parents and merge results, and creates a separate synthetic consumer for controlled mutations. Run from the repository root:
 
 ```sh
-cargo build --locked -p seikika-cli -p seikika-connector-workspace
+cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-maintainer-facts
 python3 experiments/pre-edit-lookup/replay.py --binary target/debug/seikika --out /tmp/pre-edit-results.json
 ```
 

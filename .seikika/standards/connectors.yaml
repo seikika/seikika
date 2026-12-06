@@ -8,7 +8,7 @@ kinds:
     description: >-
       A first-party connector binary we ship: its docs, transport, the kinds
       it emits, its tests and where CI runs its conformance suite.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       facts:
         - transport
@@ -37,14 +37,19 @@ kinds:
       genericKinds: {type: boolean} # kinds come from config, as the runner's jobs do
       snapshotComplete: {type: boolean}
       reportsNotFound: {type: boolean}
+      refreshesByIds:
+        type: boolean
+        description: >-
+          The source declares an external_ids refresh scope. A scan-only
+          connector, such as the Singer adapter, does not.
       tests: {type: integer}
       conformanceMentions: {type: integer} # lines that run `connector test` on this binary
       ciMentions: {type: integer} # CI scripts or workflows that name the binary
       secretHits: {type: list, items: string}
       lastChange: {type: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/connector
+    - from: maintainer/connector
       id: "'connector:' + record.dir"
       set: >-
         {'path': record.path, 'dir': record.dir, 'name': record.name,
@@ -54,6 +59,7 @@ kinds:
          'transport': record.transport, 'pushOnly': record.pushOnly,
          'documentedKinds': record.documentedKinds, 'genericKinds': record.genericKinds,
          'snapshotComplete': record.snapshotComplete, 'reportsNotFound': record.reportsNotFound,
+         'refreshesByIds': record.refreshesByIds,
          'tests': record.tests, 'conformanceMentions': record.conformanceMentions,
          'ciMentions': record.ciMentions, 'secretHits': record.secretHits,
          'lastChange': record.lastChange}
@@ -168,11 +174,16 @@ scorecards:
         deleted upstream stay in the catalog.
     - name: reports-missing-ids
       level: silver
-      check: entity.pushOnly || entity.reportsNotFound
-      evidence: "['refresh never sends not_found']"
+      check: >-
+        entity.pushOnly || !entity.refreshesByIds || entity.reportsNotFound
+      evidence: >-
+        [entity.refreshesByIds ? 'refreshes by external_ids but never sends
+        not_found' : 'no external_ids refresh']
       fix: >-
         Send `not_found` when a refresh names an unknown external id. A
-        push-only connector is exempt: the provider sends deletes.
+        push-only connector is exempt: the provider sends deletes. So is a
+        scan-only connector that declares no `external_ids` refresh: no refresh
+        names an id it could miss.
       rationale: >-
         A refresh never deletes by omission, so without `not_found` an entity
         deleted upstream stays in the catalog and the requester sees it as

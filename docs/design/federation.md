@@ -4,7 +4,7 @@
 
 > **Partly built (D01M86BY3YQX3SA1W99QXF1QA1H):** [federated-actions.md](./federated-actions.md)
 > revises this design and builds two flows: *actions up* (a parent offers its children's declared
-> actions, read through the workspace connector's `portal` records) and *runs down* (a run is
+> actions, read through the federation connector's `portal` records) and *runs down* (a run is
 > dispatched to the child that owns the effect, through a runner the parent allows, with
 > approvals the parent signs). Children are keyed by where they are found. "No runtime coupling"
 > becomes "no portal queries another; a run is the one call that goes down".
