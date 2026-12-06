@@ -173,17 +173,22 @@ fn rejects_invalid_configuration() {
 }
 
 #[test]
-fn advertises_every_kind_and_resyncs_no_units_without_config() {
+fn offers_units_and_files_only_when_configured() {
     let dir = checkout();
     let without = counter(dir.path(), json!({"units": []})).unwrap();
+    assert_eq!(without.capabilities()["resync"], json!([LANGUAGE]));
     assert_eq!(
-        without.capabilities()["resync"],
-        json!([LANGUAGE, UNIT, FILE])
+        counter(dir.path(), json!({})).unwrap().capabilities()["resync"],
+        json!([LANGUAGE, UNIT])
     );
+    let files = counter(dir.path(), json!({"units": [], "files": true})).unwrap();
+    assert_eq!(files.capabilities()["resync"], json!([LANGUAGE, FILE]));
     assert_eq!(
-        without.capabilities()["refresh"][UNIT],
+        files.capabilities()["refresh"][FILE],
         json!(["external_ids"])
     );
+    // Without `files` the portal never asks for a record per file.
+    assert!(without.capabilities()["refresh"].get(FILE).is_none());
     let snapshot = without.count().unwrap();
     assert!(snapshot.external_ids(UNIT).is_empty());
     assert_eq!(

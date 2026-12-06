@@ -11,6 +11,11 @@
 //! - `units`: directories to break the counts down by, as `[{"group": "crate", "globs":
 //!   ["crates/*"]}]`. Globs match directories relative to `root` (`*` stays in one path segment,
 //!   `**` crosses them, `.` is `root` itself). A file counts toward every unit that contains it.
+//!   `code-unit` records are offered only when `units` is set.
+//! - `files` (default `false`): also offer `source-file` records.
+//!
+//! The connector advertises only the kinds its configuration offers, so a manifest declares only
+//! the kinds it maps. It still answers a command for any of the three.
 //!
 //! Records:
 //! - `language`: `language:<id>` for each language tokei found, where `<id>` is tokei's language
@@ -54,6 +59,8 @@ struct Config {
     types: Option<Vec<String>>,
     #[serde(default)]
     units: Vec<UnitGroup>,
+    #[serde(default)]
+    files: bool,
 }
 
 #[derive(Deserialize)]
@@ -120,6 +127,7 @@ struct Counter {
     excluded: Gitignore,
     tokei: TokeiConfig,
     groups: Vec<(String, GlobSet)>,
+    files: bool,
 }
 
 fn language_id(ty: LanguageType) -> String {
@@ -200,6 +208,7 @@ impl Counter {
             root,
             tokei,
             groups,
+            files: config.files,
         })
     }
 
@@ -291,12 +300,27 @@ impl Counter {
         units
     }
 
+    /// The record kinds this configuration offers: `code-unit` only with `units` and
+    /// `source-file` only with `files`, so a manifest declares only what it maps.
+    fn kinds(&self) -> Vec<&'static str> {
+        let mut kinds = vec![LANGUAGE];
+        if !self.groups.is_empty() {
+            kinds.push(UNIT);
+        }
+        if self.files {
+            kinds.push(FILE);
+        }
+        kinds
+    }
+
     fn capabilities(&self) -> Value {
-        // Every kind always resyncs, so a manifest can declare any of them; without `units` the
-        // `code-unit` snapshot is empty.
-        json!({"refresh": {(LANGUAGE): ["external_ids"], (UNIT): ["external_ids"],
-                           (FILE): ["external_ids"]},
-               "resync": [LANGUAGE, UNIT, FILE], "max_concurrency": 1})
+        // A kind it does not offer still answers commands; the portal just never resyncs it.
+        let kinds = self.kinds();
+        let refresh: serde_json::Map<String, Value> = kinds
+            .iter()
+            .map(|k| (k.to_string(), json!(["external_ids"])))
+            .collect();
+        json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 }
 

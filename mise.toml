@@ -134,8 +134,11 @@ run = "python3 packages/task-runner/tests/test_list_tasks.py"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:open-code-review"]
-description = "Run the open-code-review package's coverage fitting against a scratch repository with the pinned OCR"
-run = "python3 -m unittest discover -s packages/open-code-review/tests"
+description = "Run the open-code-review package's coverage fitting against a scratch repository with the pinned OCR, and its tokei connector's conformance cards on this checkout (needs target/debug)"
+run = [
+  "python3 -m unittest discover -s packages/open-code-review/tests",
+  "target/debug/seikika connector test --name maintainer-review-tokei --portal .seikika -- target/debug/seikika-connector-tokei",
+]
 tags = ["seikika:package-author:test"]
 
 [tasks."check:ui"]

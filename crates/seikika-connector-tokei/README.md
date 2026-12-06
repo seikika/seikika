@@ -20,6 +20,7 @@ optional:
 | `hidden`, `noIgnore`, `treatDocStringsAsComments` | tokei's options of the same names |
 | `types` | tokei language names to count, such as `["Rust", "TypeScript"]` |
 | `units` | `[{group, globs}]`: directories to break the counts down by, such as `{group: crate, globs: ["crates/*"]}` |
+| `files` | `true` to also offer `source-file` records. Default `false` |
 
 It emits three record kinds:
 
@@ -27,9 +28,11 @@ It emits three record kinds:
   `blanks`, `lines`, `codeShare`, the `embedded` counts of blocks inside other files, and the
   per-unit counts in `units`.
 - `code-unit` (`code-unit:<group>/<path>`): one per unit directory with counted files, with its
-  totals, `primary` language and per-language `languages` rows. Its snapshot is empty without `units`.
+  totals, `primary` language and per-language `languages` rows. Offered only with `units`.
 - `source-file` (`source-file:<path>`): one per counted file, as `tokei --files` lists them, with
   its `language` id, the language's `name`, and the file's `code`, `comments`, `blanks` and `lines`.
+  Offered only with `files: true`. The connector advertises only the kinds its configuration
+  offers, so a manifest declares only the kinds it maps.
 
 ```sh
 seikika connector drive --kinds language,code-unit \

@@ -22,7 +22,7 @@ connectors:
   - name: ${param:name}-tokei
     package: builtin:tokei # reads files only: no build, no network, no history walk
     runtime: in-image
-    config: {root: ., exclude: '${param:exclude}'}
+    config: {root: ., exclude: '${param:exclude}', files: true}
     records: [language, source-file]
     refresh: {language: [external_ids], source-file: [external_ids]}
     freshness: {language: 15m, source-file: 15m}
