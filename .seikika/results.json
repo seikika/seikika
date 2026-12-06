@@ -302,6 +302,20 @@
           "01146f49"
         ]
       },
+      "crate:seikika-connector-argocd": {
+        "short-functions": [
+          "7cd0c9bb"
+        ]
+      },
+      "crate:seikika-connector-singer": {
+        "fully-documented": [
+          "7580974b",
+          "a25cab16"
+        ],
+        "short-functions": [
+          "98fb13fb"
+        ]
+      },
       "crate:seikika-derive": {
         "bounded-complexity": [
           "fb7573c0"
@@ -5125,6 +5139,9 @@
       }
     },
     "maintainer-connector": {
+      "connector:crates/seikika-connector-argocd": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-cloudflare": {
         "level": "gold"
       },
@@ -5144,6 +5161,9 @@
         "level": "gold"
       },
       "connector:crates/seikika-connector-scim": {
+        "level": "gold"
+      },
+      "connector:crates/seikika-connector-singer": {
         "level": "gold"
       },
       "connector:crates/seikika-connector-tokei": {
@@ -5214,6 +5234,16 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-connector-argocd": {
+        "failing": {
+          "short-functions": 1
+        },
+        "level": "silver",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-connector-cloudflare": {
         "level": "gold",
         "unknown": [
@@ -5258,6 +5288,17 @@
       },
       "crate:seikika-connector-scim": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-singer": {
+        "failing": {
+          "fully-documented": 2,
+          "short-functions": 1
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -7841,6 +7882,9 @@
       "doc:docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md": {
         "level": "skipped"
       },
@@ -7881,6 +7925,9 @@
         "level": "silver"
       },
       "doc:docs/design/component-portals.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/connector-adapters.md": {
         "level": "silver"
       },
       "doc:docs/design/connector-control.md": {
@@ -8864,6 +8911,9 @@
       "doc:docs/research-log/2026-12-05-building-steps-5-and-6-action-and-the-reserved-kind-pages.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-05-connector-adapters-and-portal-coverage.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-05-connector-protocols-compared.md": {
         "level": "skipped"
       },
@@ -8877,6 +8927,12 @@
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-skill-quality-findings-evals-for-report-and-validate.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-the-argo-cd-connector-against-a-real-argo-cd.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-the-singer-adapter.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
@@ -9784,6 +9840,9 @@
       "crate:seikika-connect-wasm": {
         "level": "skipped"
       },
+      "crate:seikika-connector-argocd": {
+        "level": "skipped"
+      },
       "crate:seikika-connector-cloudflare": {
         "level": "skipped"
       },
@@ -9803,6 +9862,9 @@
         "level": "skipped"
       },
       "crate:seikika-connector-scim": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-singer": {
         "level": "skipped"
       },
       "crate:seikika-connector-tokei": {
@@ -9961,6 +10023,15 @@
       "site-page:npm/site/src/content/docs/concepts/standards-and-meta-standards.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/argocd/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/argocd/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/argocd/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {
         "level": "gold"
       },
@@ -10025,6 +10096,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/scim/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/singer/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/singer/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/singer/reference.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/tokei/example.md": {
@@ -11830,6 +11910,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Connector.refreshesByIds": {
+        "level": "gold"
       },
       "field:seikika/Connector.reportsNotFound": {
         "failing": {
