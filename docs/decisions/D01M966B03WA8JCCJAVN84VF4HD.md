@@ -42,6 +42,10 @@ checklist for shell. The research behind the practices is in
    blocks the change. Any other comment is marked as a suggestion.
 7. **Review rules are named by a file-safe key**, such as `rs` for `**/*.rs`, because an
    assessment is stored at a path built from the entity id.
+8. **A language's evidence lists kinds of file, not files.** Each entry is an extension and an
+   example path, one per review outcome, such as `*.yaml (such as actions/report/action.yml)`.
+   The ratchet compares evidence counts, so per-file evidence would turn every new file in a
+   language without a project rule into a regression. A new kind of gap still counts as one.
 
 Rejected:
 - **Reusing the languages package's `Language` kind.** A portal that includes only this package

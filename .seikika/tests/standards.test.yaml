@@ -2426,8 +2426,8 @@ assert:
       score('maintainer-review-languages',
       'review-language:rust').rules['tests-reviewed'] == 'fail' &&
       score('maintainer-review-languages',
-      'review-language:rust').evidence['tests-reviewed'] == ['tests/api.rs']
-      && score('maintainer-review-languages',
+      'review-language:rust').evidence['tests-reviewed'] == ['*.rs (such as
+      tests/api.rs)'] && score('maintainer-review-languages',
       'review-language:rust').rules['keeps-system-rules'] == 'pass' &&
       score('maintainer-review-languages',
       'review-language:rust').rules['project-standards'] == 'pass'
@@ -2438,8 +2438,8 @@ assert:
       score('maintainer-review-languages',
       'review-language:python').rules['generated-skipped'] == 'fail' &&
       score('maintainer-review-languages',
-      'review-language:python').evidence['generated-skipped'] ==
-      ['api_pb2.py'] && score('maintainer-review-languages',
+      'review-language:python').evidence['generated-skipped'] == ['*.py (such
+      as api_pb2.py)'] && score('maintainer-review-languages',
       'review-language:python').rules['tests-reviewed'] == 'pass' &&
       score('maintainer-review-languages',
       'review-language:python').rules['project-standards'] == 'fail'
@@ -2449,7 +2449,8 @@ assert:
       'reviewed' && score('maintainer-review-languages',
       'review-language:vue').rules['language-checklist'] == 'fail' &&
       score('maintainer-review-languages',
-      'review-language:vue').evidence['language-checklist'] == ['web/App.vue']
+      'review-language:vue').evidence['language-checklist'] == ['*.vue (such
+      as web/App.vue)']
   - name: >-
       OCR review, >- a project rule that replaces OCR's language checklist
       fails keeps-system-rules
@@ -2547,8 +2548,8 @@ assert:
     expect: >-
       score('maintainer-review-languages', 'review-language:typescript').level
       == 'checklisted' && score('maintainer-review-languages',
-      'review-language:typescript').evidence['project-standards'] ==
-      ['web/app.ts']
+      'review-language:typescript').evidence['project-standards'] == ['*.ts
+      (such as web/app.ts)']
   - name: OCR review, a merged, owned checklist written by hand stops at grounded
     expect: >-
       score('maintainer-review-rules', 'review-rule:sql').level == 'grounded'
@@ -2569,3 +2570,10 @@ assert:
       entity('review-file:tests/api.rs').test &&
       entity('review-file:src/lib.rs').merged &&
       entity('review-file:src/lib.rs').pattern == '**/*.rs'
+  - name: OCR review, another file of a kind that already fails adds no evidence
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:rust').measures['tests-reviewed'] == 1.0 &&
+      entity('review-file:tests/cli.rs').excluded == 'default_path' &&
+      !entity('review-file:tests/cli.rs').lead &&
+      entity('review-file:tests/api.rs').lead

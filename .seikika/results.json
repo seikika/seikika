@@ -8358,7 +8358,7 @@
     "maintainer-review-languages": {
       "review-language:astro": {
         "failing": {
-          "project-standards": 45
+          "project-standards": 1
         },
         "level": "checklisted"
       },
@@ -8370,8 +8370,8 @@
       },
       "review-language:css": {
         "failing": {
-          "language-checklist": 18,
-          "project-standards": 18
+          "language-checklist": 1,
+          "project-standards": 1
         },
         "level": "reviewed"
       },
@@ -8384,38 +8384,38 @@
       },
       "review-language:go": {
         "failing": {
-          "project-standards": 9
+          "project-standards": 2
         },
         "level": "checklisted"
       },
       "review-language:hcl": {
         "failing": {
-          "project-standards": 4
+          "project-standards": 2
         },
         "level": "checklisted"
       },
       "review-language:javascript": {
         "failing": {
-          "project-standards": 122
+          "project-standards": 4
         },
         "level": "checklisted"
       },
       "review-language:jq": {
         "failing": {
-          "language-checklist": 2,
-          "project-standards": 2
+          "language-checklist": 1,
+          "project-standards": 1
         },
         "level": "reviewed"
       },
       "review-language:json": {
         "failing": {
-          "project-standards": 201
+          "project-standards": 2
         },
         "level": "checklisted"
       },
       "review-language:jsx": {
         "failing": {
-          "project-standards": 3
+          "project-standards": 1
         },
         "level": "checklisted"
       },
@@ -8447,10 +8447,7 @@
         "level": "reviewed"
       },
       "review-language:python": {
-        "failing": {
-          "project-standards": 235
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "review-language:ruby": {
         "failing": {
@@ -8466,40 +8463,39 @@
       },
       "review-language:sql": {
         "failing": {
-          "project-standards": 12
+          "project-standards": 1
         },
         "level": "checklisted"
       },
       "review-language:svelte": {
         "failing": {
-          "language-checklist": 2,
-          "project-standards": 2
+          "language-checklist": 1,
+          "project-standards": 1
         },
         "level": "reviewed"
       },
       "review-language:toml": {
         "failing": {
-          "language-checklist": 15,
-          "project-standards": 62
+          "project-standards": 1
         },
-        "level": "reviewed"
+        "level": "checklisted"
       },
       "review-language:typescript": {
         "failing": {
-          "project-standards": 156
+          "project-standards": 4
         },
         "level": "checklisted"
       },
       "review-language:vue": {
         "failing": {
-          "language-checklist": 222,
-          "project-standards": 222
+          "language-checklist": 1,
+          "project-standards": 1
         },
         "level": "reviewed"
       },
       "review-language:yaml": {
         "failing": {
-          "project-standards": 414
+          "project-standards": 1
         },
         "level": "checklisted"
       }
@@ -12073,7 +12069,13 @@
       "field:seikika/ReviewFile.generated": {
         "level": "gold"
       },
+      "field:seikika/ReviewFile.group": {
+        "level": "gold"
+      },
       "field:seikika/ReviewFile.language": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.lead": {
         "level": "gold"
       },
       "field:seikika/ReviewFile.merged": {

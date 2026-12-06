@@ -55,7 +55,9 @@ languages are skipped.
 ## Configure OCR to pass
 
 1. Run `seikika report .seikika --all` and open `<name>-languages`. Each
-   failing rule lists the files as evidence.
+   failing rule lists one entry per kind of file, such as `*.rs (such as
+   tests/api.rs)`, so another file of a kind that already fails does not grow
+   the evidence the ratchet compares.
 2. For a language OCR cannot review, add its glob to `include` in
    `.opencodereview/rule.json` and a rule entry with a checklist for it.
 3. Add the test globs OCR's defaults exclude to `include`, and the

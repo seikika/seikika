@@ -24,7 +24,7 @@ include:
 
 ## Read the report
 
-**Every language is reviewed against its own checklist** has one row per language tokei counts. Markdown and other prose languages are left out. Each failing rule lists the files as evidence.
+**Languages under AI review** has one row per language tokei counts. Markdown and other prose languages are left out. Each failing rule lists one entry per kind of file with an example path, such as `*.rs (such as tests/api.rs)`. Adding another file of a kind that already fails does not count as a regression.
 
 | Level | Rule | Fails when |
 | --- | --- | --- |

@@ -1,5 +1,6 @@
 {"data":{"blanks":0,"code":40,"comments":0,"language":"rust","lines":40,"name":"Rust","path":"src/lib.rs"},"externalId":"source-file:src/lib.rs","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":20,"comments":0,"language":"rust","lines":20,"name":"Rust","path":"tests/api.rs"},"externalId":"source-file:tests/api.rs","kind":"source-file","type":"record"}
+{"data":{"blanks":0,"code":20,"comments":0,"language":"rust","lines":20,"name":"Rust","path":"tests/cli.rs"},"externalId":"source-file:tests/cli.rs","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":30,"comments":0,"language":"python","lines":30,"name":"Python","path":"app.py"},"externalId":"source-file:app.py","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":10,"comments":0,"language":"python","lines":10,"name":"Python","path":"test_app.py"},"externalId":"source-file:test_app.py","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":90,"comments":0,"language":"python","lines":90,"name":"Python","path":"api_pb2.py"},"externalId":"source-file:api_pb2.py","kind":"source-file","type":"record"}
@@ -8,7 +9,7 @@
 {"data":{"blanks":0,"code":12,"comments":0,"language":"sh","lines":12,"name":"Shell","path":"scripts/run.sh"},"externalId":"source-file:scripts/run.sh","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":8,"comments":0,"language":"cue","lines":8,"name":"CUE","path":"schema/portal.cue"},"externalId":"source-file:schema/portal.cue","kind":"source-file","type":"record"}
 {"data":{"blanks":0,"code":0,"comments":0,"language":"markdown","lines":0,"name":"Markdown","path":"README.md"},"externalId":"source-file:README.md","kind":"source-file","type":"record"}
-{"data":{"code":60,"files":2,"id":"rust","literate":false,"name":"Rust"},"externalId":"language:rust","kind":"language","type":"record"}
+{"data":{"code":80,"files":3,"id":"rust","literate":false,"name":"Rust"},"externalId":"language:rust","kind":"language","type":"record"}
 {"data":{"code":130,"files":3,"id":"python","literate":false,"name":"Python"},"externalId":"language:python","kind":"language","type":"record"}
 {"data":{"code":25,"files":1,"id":"vue","literate":false,"name":"Vue"},"externalId":"language:vue","kind":"language","type":"record"}
 {"data":{"code":15,"files":1,"id":"go","literate":false,"name":"Go"},"externalId":"language:go","kind":"language","type":"record"}

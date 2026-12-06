@@ -17,11 +17,11 @@ seikika test packages/open-code-review/tests
 seikika report packages/open-code-review/tests --fixtures -o html --out open-code-review-report.html
 ```
 
-The test run ends with `16 passed, 0 failed`.
+The test run ends with `18 passed, 0 failed`.
 
 ## Inspect the result
 
-Open the generated report in a browser and find `review-language:rust` in the catalog. It fails **Test files are reviewed** with `tests/api.rs` as evidence, because OCR's default exclusions skip `**/tests/**/*.rs`. Its merged project rule passes **Project rules merge with OCR's language checklist**.
+Open the generated report in a browser and find `review-language:rust` in the catalog. It fails **Test files are reviewed** with `*.rs (such as tests/api.rs)` as evidence, because OCR's default exclusions skip `**/tests/**/*.rs`. Its merged project rule passes **Project rules merge with OCR's language checklist**.
 
 ![The Rust language fails tests-reviewed with tests/api.rs as evidence.](/packages/screens/open-code-review.png)
 

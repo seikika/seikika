@@ -77,3 +77,14 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/authoring.rs
     scope: [crates/seikika-cli/src/authoring.rs]
+  - id: review-coverage-evidence-by-kind
+    name: another file of a kind that already fails adds no evidence
+    decision: D01M966B03WA8JCCJAVN84VF4HD
+    decisionDoc: docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md
+    statement: >-
+      A language's gap evidence lists one entry per kind of file and review
+      outcome, so adding a file of a kind that already fails is not a
+      regression.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/open-code-review]

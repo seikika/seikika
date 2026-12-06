@@ -21,6 +21,7 @@ COMPILED = (
 FILES = {
     "src/lib.rs": "pub fn one() -> u8 { 1 }\n",
     "tests/api.rs": "#[test]\nfn one() { assert_eq!(1, 1); }\n",
+    "tests/cli.rs": "#[test]\nfn two() { assert_eq!(2, 2); }\n",
     "cmd/main.go": "package main\n\nfunc main() {}\n",
     "schema/portal.cue": "name: string\n",
     "api_pb2.py": "X = 1\n",
@@ -91,6 +92,15 @@ class ReviewCoverage(unittest.TestCase):
             (api["reviewed"], api["excluded"], api["test"]),
             (False, "default_path", True),
         )
+
+    def test_one_lead_per_kind_of_file_and_outcome(self):
+        api, cli, lib = (
+            self.files[p] for p in ("tests/api.rs", "tests/cli.rs", "src/lib.rs")
+        )
+        self.assertEqual(
+            (api["group"], api["lead"], cli["lead"]), ("*.rs", True, False)
+        )
+        self.assertTrue(lib["lead"], "a reviewed .rs file has a different outcome")
 
     def test_generated_file_is_marked(self):
         self.assertTrue(self.files["api_pb2.py"]["generated"])

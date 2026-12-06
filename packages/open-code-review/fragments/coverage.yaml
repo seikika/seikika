@@ -85,6 +85,17 @@ kinds:
       generated:
         type: boolean
         description: Whether .gitattributes marks the file linguist-generated.
+      group:
+        type: string
+        description: >-
+          The kind of file, *.ext by extension, or the path itself when it has
+          none; tokei assigns each extension to one language.
+      lead:
+        type: boolean
+        description: >-
+          Whether the file is the first, by path, of its group with the same
+          review outcome. Language gaps list lead files only, so adding another
+          file of a kind already failing does not grow the evidence.
     sources:
       default: ["connector:${param:name}"]
       fields:
@@ -102,7 +113,7 @@ kinds:
         {'reviewed': record.reviewed, 'excluded': record.excluded, 'source':
         record.source, 'pattern': record.pattern, 'merged': record.merged,
         'systemPattern': record.systemPattern, 'test': record.test, 'generated':
-        record.generated}
+        record.generated, 'group': record.group, 'lead': record.lead}
 
   - name: ReviewLanguage
     title: Reviewed language
@@ -145,54 +156,50 @@ kinds:
         type: list
         items: string
         description: >-
-          Files OCR skips because it does not review their extension at all.
+          Kinds of file OCR skips because it does not review their extension at all, one entry per kind with an example path.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.excluded) && f.excluded ==
-          'unsupported_ext').map(f, f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.excluded == 'unsupported_ext').map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
       skippedTests:
         type: list
         items: string
         description: >-
-          Test files OCR skips by its default path exclusions, such as
-          `**/tests/**/*.rs`.
+          Kinds of test file OCR skips by its default path exclusions, such as **/tests/**/*.rs, one entry per kind with an example path.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.excluded) && f.test && f.excluded
-          == 'default_path').map(f, f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.test && f.excluded == 'default_path').map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
       reviewedGenerated:
         type: list
         items: string
         description: >-
-          Files marked linguist-generated that OCR still reviews, which spends
-          the review on output nobody edits.
+          Kinds of file marked linguist-generated that OCR still reviews, which spends the review on output nobody edits.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.generated) && f.generated &&
-          f.reviewed).map(f, f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.generated && f.reviewed).map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
       generic:
         type: list
         items: string
         description: >-
-          Reviewed files that get only OCR's generic checklist, because neither a
-          built-in nor a project rule matches them.
+          Kinds of reviewed file that get only OCR's generic checklist, because neither a built-in nor a project rule matches them.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.pattern) && f.reviewed && f.source
-          == 'system' && f.pattern == 'default').map(f, f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.reviewed && f.source == 'system' && f.pattern == 'default').map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
       replaced:
         type: list
         items: string
         description: >-
-          Reviewed files where a project rule replaces OCR's built-in checklist
-          for the language instead of merging with it.
+          Kinds of reviewed file where a project rule replaces OCR's built-in checklist for the language instead of merging with it.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.merged) && f.reviewed && f.source
-          == 'project' && !f.merged && f.systemPattern != 'default').map(f,
-          f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.reviewed && f.source == 'project' && !f.merged && f.systemPattern != 'default').map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
       withoutProjectRule:
         type: list
         items: string
-        description: Reviewed files that no project rule in rule.json reaches.
+        description: >-
+          Kinds of reviewed file that no project rule in rule.json reaches.
         computed: >-
-          inbound.inLanguage.filter(f, has(f.source) && f.reviewed && f.source
-          != 'project').map(f, f.path)
+          inbound.inLanguage.filter(f, has(f.lead) && f.lead && f.reviewed && f.source != 'project').map(f,
+          f.group == f.path ? f.path : f.group + ' (such as ' + f.path + ')')
     sources: {default: ["connector:${param:name}-tokei"]}
     map:
     - from: ${param:name}-tokei/language
