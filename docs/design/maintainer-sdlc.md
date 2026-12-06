@@ -176,6 +176,10 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
+The checks are moving to mise tasks, so that AGENTS.md, CI and the stage records name the same task
+([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). Until those tasks land, run the
+commands as written.
+
 The checkout generates the hosted portal and offline report before compiling the Rust binary.
 Release builders run the same frontend build and package the resulting assets. [Embedded asset build decision](../decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md)
 
