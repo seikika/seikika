@@ -554,8 +554,8 @@ author.
   [meta-catalog](./meta-catalog.md) design (a portal catalogues its own configuration, "including the
   scorecards that score scorecards").
 - Implementation: `crates/seikika-expr/src/analysis.rs`, `crates/seikika-cli/src/meta.rs` and
-  `model.rs` (`describe portal`), `crates/seikika-cli/src/report.rs` (`newEntitiesAtLeast`,
-  `advisory`), `crates/seikika-cli/src/assess.rs`, `crates/seikika-api/src/assess.rs`
+  `model.rs` (`describe portal`), `crates/seikika-cli/src/report/compare.rs` (`newEntitiesAtLeast`)
+  and `report.rs` (`advisory`), `crates/seikika-cli/src/assess.rs`, `crates/seikika-api/src/assess.rs`
   (`assessment_brief`), `crates/seikika-connect/src/assessment.rs`,
   [`crates/seikika-model/schema/assessment.schema.json`](../../crates/seikika-model/schema/assessment.schema.json), `.seikika/seikika.yaml`
   (`Kind`, `Field`, `Connector`, `Assessment`, the meta and review scorecards, the rubrics),
