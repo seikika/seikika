@@ -302,8 +302,10 @@ impl<'m> Pipeline<'m> {
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
         // borrow the manifest, so an edge allocates only its target.
         let mut edges: Vec<(String, Vec<(&str, String)>)> = Vec::new();
-        for kind in &self.m.kinds {
+        for (ki, kind) in self.m.kinds.iter().enumerate() {
             for (ri, rule) in kind.map.iter().enumerate() {
+                // Where the rule was written: a wildcard rule's expansions share it.
+                let at = self.m.map_rule_at(ki, ri).0;
                 let (conn, rkind) = rule.from_parts();
                 let source = rule.source_label();
                 let recs: Vec<&seikika_store::Record> = inputs
@@ -320,7 +322,11 @@ impl<'m> Pipeline<'m> {
                             &r.observed_at.as_deref().map_or(Value::Null, Value::from),
                         );
                         with_vars(
-                            &[("record", &record), ("observedAt", &observed_at)],
+                            &[
+                                ("record", &record),
+                                ("observedAt", &observed_at),
+                                ("policy", &self.policy),
+                            ],
                             |ctx| {
                                 let id = match self.json_in(&rule.id, ctx)? {
                                     Value::String(s) => s,
@@ -385,7 +391,7 @@ impl<'m> Pipeline<'m> {
                                 if !unknown.is_empty() {
                                     d.diagnostics.push(Diagnostic {
                                         code: "map.unknown-field",
-                                        location: format!("kinds[{}].map[{ri}]", kind.name),
+                                        location: format!("kinds[{}].map[{at}]", kind.name),
                                         message: format!(
                                             "sets {}, which kind {} doesn't declare; the value is dropped",
                                             unknown.join(", "),
@@ -421,13 +427,13 @@ impl<'m> Pipeline<'m> {
                         }
                         Err(e) => d.diagnostics.push(Diagnostic {
                             code: "map.error",
-                            location: format!("kinds[{}].map[{ri}]", kind.name),
+                            location: format!("kinds[{}].map[{at}]", kind.name),
                             message: e,
                         }),
                     }
                 }
                 if !ids_decorated.is_empty() {
-                    decorated.push((format!("kinds[{}].map[{ri}]", kind.name), ids_decorated));
+                    decorated.push((format!("kinds[{}].map[{at}]", kind.name), ids_decorated));
                 }
             }
         }

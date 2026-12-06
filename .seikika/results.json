@@ -7245,6 +7245,9 @@
       "doc:docs/design/backstage-comparison.md": {
         "level": "silver"
       },
+      "doc:docs/design/backstage-compatibility.md": {
+        "level": "silver"
+      },
       "doc:docs/design/benchmark-authoring.md": {
         "level": "silver"
       },
@@ -7648,6 +7651,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-compare/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/backstage-compat/README.md": {
         "level": "silver"
       },
       "doc:experiments/benchmark-authoring/README.md": {
@@ -8110,6 +8116,9 @@
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-compat/README.md": {
         "level": "gold"
       },
       "example:experiments/benchmark-authoring/README.md": {

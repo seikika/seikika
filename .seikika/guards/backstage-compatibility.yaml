@@ -1,0 +1,33 @@
+# Guards for compatibility with Backstage and federation as connectors. See reserved-kinds.yaml
+# for the format.
+records:
+  - id: backstage-compat-stable-seams
+    name: backstage-compat-stable-seams
+    decision: D01M96M10XSZJYC4C76G674BR14
+    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
+    statement: >-
+      Seikika's Backstage compatibility stays at the entity envelope, the
+      Catalog REST API (reads only) and the EntityProvider seam; no Backstage
+      plugin is loaded by Seikika, and the adapters ship outside the image.
+    basis: unguarded
+    reason: >-
+      The proofs in experiments/backstage-compat install Backstage from npm,
+      which CI does not do, and nothing in core depends on Backstage yet; a
+      measured guard belongs to the first built route or connector.
+    scope:
+    - experiments/backstage-compat
+    - docs/design/backstage-compatibility.md
+  - id: map-rules-over-every-entry
+    name: every_entry_feeds_one_kind_and_declaration_order_is_precedence
+    decision: D01M96RQE7Z3Y49AQTJZNDGBAZ7
+    decisionDoc: docs/decisions/D01M96RQE7Z3Y49AQTJZNDGBAZ7.md
+    statement: >-
+      A '*/<record kind>' map rule expands to one rule per connector entry
+      that declares the record kind, keeping each entry's own source label,
+      and 'connector:*' expands in declaration order, so declaration order is
+      precedence; a wildcard matching no entry fails validation.
+    basis: measured
+    check: crates/seikika-derive/tests/entries.rs
+    scope:
+    - crates/seikika-model/src/entries.rs
+    - crates/seikika-model/src/manifest.rs

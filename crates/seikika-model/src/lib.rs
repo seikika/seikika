@@ -8,6 +8,7 @@
 pub mod artifacts;
 pub mod ci;
 pub mod diagnostics;
+pub mod entries;
 pub mod executors;
 pub mod extend;
 pub mod federation;

@@ -1,0 +1,58 @@
+# Globex's Backstage, acquired by Acme. Its own `payments` is a different team and service.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: payments, title: Globex Payments}
+spec: {type: team, children: []}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: web, title: Globex Web}
+spec: {type: team, children: []}
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: jpark}
+spec:
+  profile: {displayName: Jun Park, email: jun@acme.example}
+  memberOf: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: maria}
+spec:
+  profile: {displayName: Maria Silva, email: maria@globex.example}
+  memberOf: [web]
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: {name: billing, title: Billing}
+spec: {owner: group:payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  title: Globex payments gateway
+  annotations: {github.com/project-slug: globex/payments}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  system: billing
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: ledger, annotations: {github.com/project-slug: globex/ledger}}
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:payments
+  system: billing
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shared-ui
+  title: Shared UI (Acme design system)
+  annotations: {github.com/project-slug: acme/design-system}
+spec: {type: library, lifecycle: production, owner: group:web}

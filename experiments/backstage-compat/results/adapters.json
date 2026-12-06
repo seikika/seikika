@@ -1,0 +1,45 @@
+{
+  "claims": [
+    {
+      "claim": "an unmodified Backstage entity provider passes the Seikika connector conformance kit",
+      "pass": true,
+      "detail": "puppetdb: 12 passed, 0 failed"
+    },
+    {
+      "claim": "Seikika scores what the Backstage provider reported",
+      "pass": true,
+      "detail": "{'host:db-01.acme.example': 'none', 'host:web-01.acme.example': 'bronze', 'host:web-02.acme.example': 'bronze'}"
+    },
+    {
+      "claim": "a Seikika connector binary feeds a Backstage catalog",
+      "pass": true,
+      "detail": "git-files \u2192 Component:checkout, Component:search, API:cart"
+    },
+    {
+      "claim": "a Backstage plugin's data, scored by Seikika, returns to Backstage with its level",
+      "pass": true,
+      "detail": "db-01 annotations {\"seikika.com/entity\": \"host:db-01.acme.example\", \"seikika.com/source-path\": \"hosts\", \"seikika.com/level-config-management\": \"none\"}"
+    },
+    {
+      "claim": "a failed scan removes nothing from Backstage",
+      "pass": true,
+      "detail": "6 entities before the publication vanished, 6 after"
+    }
+  ],
+  "measured": {
+    "providerReportS": 1.18,
+    "hostLevels": {
+      "host:db-01.acme.example": "none",
+      "host:web-01.acme.example": "bronze",
+      "host:web-02.acme.example": "bronze"
+    },
+    "backstageEntities": [
+      "API:cart",
+      "Component:checkout",
+      "Component:db-01.acme.example",
+      "Component:search",
+      "Component:web-01.acme.example",
+      "Component:web-02.acme.example"
+    ]
+  }
+}

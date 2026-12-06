@@ -166,7 +166,7 @@ prose and the model disagree, fix one of them in the same commit.
 
 | Stage | Input | Output | CEL variables |
 |---|---|---|---|
-| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record`, `observedAt` (the envelope's `observed_at`, or null; D01M8VRYSQN2FXT38V61ZXJZSGP) |
+| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record`, `observedAt` (the envelope's `observed_at`, or null; D01M8VRYSQN2FXT38V61ZXJZSGP), `policy` (D01M96RQE7Z3Y49AQTJZNDGBAZ7) |
 | 2. Native | Native values | Fragments with source `native` | — |
 | 3. Existence | Fragments | Entities (only if a source in `identityFrom` has a fragment); orphans | — |
 | 4. Merge | Fragments | Field values + provenance per field | — |
@@ -177,6 +177,8 @@ prose and the model disagree, fix one of them in the same commit.
 | 8b. Campaigns | Scorecard results | Per campaign: status, `inScope` / `meeting` / `percent`, per-entity gaps | (from scores) |
 | 9. Tuples | Entities | Sorted, de-duplicated OpenFGA tuples | `entity`, `policy` |
 | 10. Options | Entities | Sorted `enumFrom` options per action input and entity | `entity`, `policy` |
+
+Before stage 1, a rule `from: '*/<record kind>'` becomes one rule per connector entry whose `records` list that kind, in declaration order, and `connector:*` in `identityFrom` and `sources` becomes those entries' labels in the same order, so the order entries are declared is their precedence (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
 
 Rules, in order of importance:
 

@@ -745,7 +745,7 @@
     },
     "sourceId": {
       "type": "string",
-      "pattern": "^(connector:[a-z0-9-]+|git:[a-z0-9-]+|native)$"
+      "pattern": "^(connector:([a-z0-9-]+|\\*)|git:[a-z0-9-]+|native)$"
     },
     "connector": {
       "type": "object",
@@ -928,8 +928,8 @@
       "properties": {
         "from": {
           "type": "string",
-          "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
-          "description": "<connector>/<record kind>"
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>; `*/<record kind>` is one rule per connector entry that declares the record kind, in declaration order (D01M96RQE7Z3Y49AQTJZNDGBAZ7)"
         },
         "source": {
           "$ref": "#/$defs/sourceId",

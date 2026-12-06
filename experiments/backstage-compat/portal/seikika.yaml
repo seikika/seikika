@@ -1,0 +1,194 @@
+# One Seikika portal over three Backstage deployments: Acme and the two companies it acquired.
+# Each deployment is an ordinary connector entry running the same executable, so it has its own
+# snapshot, freshness and precedence label. Identity across deployments is decided in `map`:
+# a repository slug joins components, an email joins people, and an approved alias table in
+# alias table joins an API one company catalogued as a stub of another's. Map rules cannot read
+# `policy` today, so the reviewed table is a CEL literal: {'<deployment>/<api>': '<canonical>'}.
+# (docs/design/backstage-compatibility.md §4)
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme-group
+  title: Acme group (three Backstage deployments)
+  owner: group:acme/platform
+  seikika: "0.1"
+
+connectors:
+  - name: acme
+    package: connectors/backstage-catalog.mjs
+    runtime: in-image
+    config:
+      deployment: acme
+      url: ${env:ACME_BACKSTAGE_URL}
+      token: ${env:ACME_BACKSTAGE_TOKEN}
+      kinds: [component, api, system, group, user]
+    records: [component, api, system, group, user]
+    refresh: {component: [external_ids]}
+    freshness: {component: 15m, api: 15m, system: 1h, group: 1h, user: 1h}
+  - name: globex
+    package: connectors/backstage-catalog.mjs
+    runtime: in-image
+    config:
+      deployment: globex
+      url: ${env:GLOBEX_BACKSTAGE_URL}
+      token: ${env:GLOBEX_BACKSTAGE_TOKEN}
+      kinds: [component, api, system, group, user]
+    records: [component, api, system, group, user]
+    refresh: {component: [external_ids]}
+    freshness: {component: 15m, api: 15m, system: 1h, group: 1h, user: 1h}
+  - name: initech
+    package: connectors/backstage-catalog.mjs
+    runtime: in-image
+    config:
+      deployment: initech
+      url: ${env:INITECH_BACKSTAGE_URL}
+      token: ${env:INITECH_BACKSTAGE_TOKEN}
+      kinds: [component, api, system, group, user]
+    records: [component, api, system, group, user]
+    refresh: {component: [external_ids]}
+    freshness: {component: 15m, api: 15m, system: 1h, group: 1h, user: 1h}
+
+kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md). Teams stay per deployment:
+  # Acme's payments team and Globex's are different teams with the same name.
+  - name: Group
+    identityFrom: [connector:acme, connector:globex, connector:initech]
+    sources: {default: [connector:acme, connector:globex, connector:initech]}
+    map:
+    - from: acme/group
+      id: &group-id "'group:' + record.deployment + '/' + record.name"
+      set: &group-set >-
+        {'title': has(record.metadata.title) ? record.metadata.title : record.name,
+         'type': record.deployment == 'acme' ? record.spec.type : 'acquired',
+         'members': record.memberEmails}
+    - {from: globex/group, id: *group-id, set: *group-set}
+    - {from: initech/group, id: *group-id, set: *group-set}
+
+  # People are one entity across deployments: the login is the email.
+  - name: User
+    identityFrom: [connector:acme, connector:globex, connector:initech]
+    sources: {default: [connector:acme, connector:globex, connector:initech]}
+    map:
+    - from: acme/user
+      id: &user-id "'user:' + record.spec.profile.email"
+      set: &user-set "{'name': record.spec.profile.displayName, 'email': record.spec.profile.email}"
+    - {from: globex/user, id: *user-id, set: *user-set}
+    - {from: initech/user, id: *user-id, set: *user-set}
+
+  - name: System
+    identityFrom: [connector:acme, connector:globex, connector:initech]
+    fields: {title: {type: string}, owner: {type: ref, to: Group}}
+    sources: {default: [connector:acme, connector:globex, connector:initech]}
+    map:
+    - from: acme/system
+      id: &system-id "'system:' + record.deployment + '/' + record.name"
+      set: &system-set >-
+        {'title': has(record.metadata.title) ? record.metadata.title : record.name,
+         'owner': record.relations.exists(r, r.type == 'ownedBy')
+           ? 'group:' + record.deployment + '/' + record.relations.filter(r, r.type == 'ownedBy')[0].target.name
+           : null}
+    - {from: globex/system, id: *system-id, set: *system-set}
+    - {from: initech/system, id: *system-id, set: *system-set}
+
+  # A component is its repository where it names one, so two deployments that catalog the same
+  # repository describe one component, and two that reuse a name for different repositories
+  # describe two. Acme's values win where both say something (sources order).
+  - name: Component
+    identityFrom: [connector:acme, connector:globex, connector:initech]
+    fields:
+      title: {type: string}
+      type: {type: string}
+      lifecycle: {type: enum, values: [experimental, production, deprecated]}
+      owner: {type: ref, to: Group}
+      system: {type: ref, to: System}
+      backstageRef: {type: string}
+    relations:
+      consumesApi: {to: API, many: true}
+      providesApi: {to: API, many: true}
+    sources: {default: [connector:acme, connector:globex, connector:initech]}
+    map:
+    - from: acme/component
+      id: &component-id >-
+        has(record.metadata.annotations) && 'github.com/project-slug' in record.metadata.annotations
+          ? 'component:' + record.metadata.annotations['github.com/project-slug']
+          : 'component:' + record.deployment + '/' + record.name
+      set: &component-set >-
+        {'title': has(record.metadata.title) ? record.metadata.title : record.name,
+         'type': record.spec.type,
+         'lifecycle': record.spec.lifecycle,
+         'owner': record.relations.exists(r, r.type == 'ownedBy')
+           ? 'group:' + record.deployment + '/' + record.relations.filter(r, r.type == 'ownedBy')[0].target.name
+           : null,
+         'system': record.relations.exists(r, r.type == 'partOf' && r.target.kind == 'system')
+           ? 'system:' + record.deployment + '/' + record.relations.filter(r, r.type == 'partOf' && r.target.kind == 'system')[0].target.name
+           : null,
+         'backstageRef': record.deployment + ':' + record.ref}
+      relations: &component-relations
+        consumesApi: >-
+          record.relations.filter(r, r.type == 'consumesApi')
+            .map(r, record.deployment + '/' + r.target.name)
+            .map(k, 'api:' + (k in {'initech/acme-identity': 'acme/identity'} ? {'initech/acme-identity': 'acme/identity'}[k] : k))
+        providesApi: >-
+          record.relations.filter(r, r.type == 'providesApi')
+            .map(r, record.deployment + '/' + r.target.name)
+            .map(k, 'api:' + (k in {'initech/acme-identity': 'acme/identity'} ? {'initech/acme-identity': 'acme/identity'}[k] : k))
+    - from: globex/component
+      id: *component-id
+      set: *component-set
+      relations: *component-relations
+    - from: initech/component
+      id: *component-id
+      set: *component-set
+      relations: *component-relations
+
+  - name: API
+    identityFrom: [connector:acme, connector:globex, connector:initech]
+    fields:
+      type: {type: string}
+      lifecycle: {type: enum, values: [experimental, production, deprecated]}
+      definition: {type: string}
+      owner: {type: ref, to: Group}
+      consumers:
+        type: list
+        items: string
+        computed: inbound.consumesApi.map(c, c.id)
+    sources: {default: [connector:acme, connector:globex, connector:initech]}
+    map:
+    - from: acme/api
+      id: &api-id >-
+        [record.deployment + '/' + record.name].map(k, 'api:' + (k in {'initech/acme-identity': 'acme/identity'} ? {'initech/acme-identity': 'acme/identity'}[k] : k))[0]
+      set: &api-set >-
+        {'type': record.spec.type,
+         'lifecycle': record.spec.lifecycle,
+         'definition': record.spec.definition,
+         'owner': 'group:' + record.deployment + '/' + record.relations.filter(r, r.type == 'ownedBy')[0].target.name}
+    - {from: globex/api, id: *api-id, set: *api-set}
+    - {from: initech/api, id: *api-id, set: *api-set}
+
+scorecards:
+  - name: group-catalog
+    kind: Component
+    rationale: >-
+      After an acquisition the parent answers for every component, so each one
+      needs an owner, a system and a live lifecycle wherever it was
+      catalogued.
+    owner: group:acme/platform
+    levels: [bronze, silver]
+    rules:
+    - name: owned
+      level: bronze
+      check: has(entity.owner)
+      fix: Set spec.owner in the component's catalog-info.yaml.
+      rationale: A component without an owner has nobody to answer for it.
+    - name: in-a-system
+      level: silver
+      check: has(entity.system)
+      fix: Set spec.system in the component's catalog-info.yaml.
+      rationale: A system groups the components one team runs together.
+    - name: not-deprecated
+      level: silver
+      check: entity.lifecycle != 'deprecated'
+      fix: Retire the component or set its lifecycle.
+      rationale: >-
+        A deprecated component still in the catalog is a migration nobody
+        finished.
