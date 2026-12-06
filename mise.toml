@@ -281,6 +281,12 @@ description = "Test the assessment planner, result validation and admission fixt
 run = "python3 scripts/test-assessment-pr.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:rust:crate"]
+description = "Run one crate's tests with every feature on, as a workspace run would (e.g. seikika-connect's facts tests)"
+usage = 'arg "<crate>" help="The crate to test, e.g. seikika-connect"'
+run = "cargo test --locked --all-features -p {{usage.crate | quote}}"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:rust:authz"]
 description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; Landlock a Linux kernel)"
 run = "cargo test --locked -p seikika-authz -p seikika-api"
