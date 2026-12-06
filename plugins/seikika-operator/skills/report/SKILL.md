@@ -24,6 +24,8 @@ Read the root cause under each `✗ worse` line before changing anything: the ev
 
 To work the failures, `-o failures` prints each one as JSON with its path, fields, measure, evidence, fix and the connector records it came from. `-o json` adds `campaigns`, and with --baseline each one's paydown since its recorded start. The default Markdown lists only entities with a failing or unknown rule; `--all` lists every one.
 
+When you run the report more than once on the same checkout (the gate, then `-o md` or `-o failures`), add `--cache` to reuse each connector's result. Any edit Git can see runs them all again. Keep `--cache` out of CI. `--timings` shows which connector sets the wall time.
+
 To see what one change did, use `--against <commit>` (for example `HEAD~1`, or a pull request's base). It scores the portal at that commit in a temporary worktree and compares, without a baseline file.
 
 `-o standard` prints the portal's STANDARD.md from its manifest: rules, fixes, package parameters, campaigns, commands and a CI workflow. Regenerate it rather than editing it.

@@ -7891,6 +7891,9 @@
       "doc:docs/decisions/D01M94B8SPAKTTEG6RPF0DBZXRV.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M94KN8R42HC18AW9MQAXDDP3.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8933,6 +8936,9 @@
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-the-singer-adapter.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-06-report-timings-and-a-local-connector-result-cache.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
