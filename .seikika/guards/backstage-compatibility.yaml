@@ -1,0 +1,19 @@
+# Guards for compatibility with Backstage and federation as connectors. See reserved-kinds.yaml
+# for the format.
+records:
+  - id: backstage-compat-stable-seams
+    name: backstage-compat-stable-seams
+    decision: D01M96M10XSZJYC4C76G674BR14
+    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
+    statement: >-
+      Seikika's Backstage compatibility stays at the entity envelope, the
+      Catalog REST API (reads only) and the EntityProvider seam; no Backstage
+      plugin is loaded by Seikika, and the adapters ship outside the image.
+    basis: unguarded
+    reason: >-
+      The proofs in experiments/backstage-compat install Backstage from npm,
+      which CI does not do, and nothing in core depends on Backstage yet; a
+      measured guard belongs to the first built route or connector.
+    scope:
+    - experiments/backstage-compat
+    - docs/design/backstage-compatibility.md
