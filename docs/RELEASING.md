@@ -570,7 +570,8 @@ target/debug/seikika assess check .seikika --skip runner,github-actions --requir
 
 Resolve stale assessments and have a different reviewer review the refreshed judgments before
 tagging. For a high-risk pull request, apply `require-fresh-assessments` to run the strict check
-in CI. A label change triggers CI.
+in CI. Adding or removing that label re-runs ci on the head commit; other labels don't start
+or cancel it.
 
 ## Review each release
 
