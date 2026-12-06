@@ -8974,6 +8974,9 @@
       "doc:docs/research-log/2026-12-06-docs-build-cache-and-sandbox-clock.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-06-parallel-test-runs-and-stale-build-outputs.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-06-report-timings-and-a-local-connector-result-cache.md": {
         "level": "skipped"
       },
