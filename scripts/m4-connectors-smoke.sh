@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 T=${T:-target/debug}
-PORTAL=examples/reference-portal
+T=$(cd "$T" && pwd)
+PORTAL=${SEIKIKA_REFERENCE_PORTAL:-examples/reference-portal}
 WORK=$(mktemp -d)
 API=127.0.0.1:${API_PORT:-18082}
 URL=http://$API
@@ -14,6 +15,7 @@ SCIM=127.0.0.1:${SCIM_PORT:-19100}
 PIDS=()
 cleanup() {
   kill "${PIDS[@]}" 2>/dev/null || true
+  wait "${PIDS[@]}" 2>/dev/null || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -26,8 +28,21 @@ for l in open(f"{sys.argv[1]}/fixtures/git-files.ndjson"):
         d = json.loads(l)["data"]; os.makedirs(f"{sys.argv[2]}/{d['repo']}", exist_ok=True)
         json.dump(d["content"], open(f"{sys.argv[2]}/{d['repo']}/{d['path']}", "w"))
 PY
-export SEIKIKA_CONNECTORS_DIR="$PWD/$T"
-export SEIKIKA_CONNECTOR_CONFIG_OVERRIDES="{\"github\":{\"apiUrl\":\"http://127.0.0.1:$GH\"},\"git-files\":{\"root\":\"$WORK/catalog\"}}"
+export SEIKIKA_CONNECTORS_DIR="$T"
+# The fixture covers GitHub, the catalog checkout and SCIM. Keep the injected
+# self-description job out of this comparison regardless of what's on PATH.
+SEIKIKA_CONNECTOR_CONFIG_OVERRIDES=$(
+  python3 - "$GH" "$WORK/catalog" <<'PY'
+import json, sys
+
+print(json.dumps({
+    "github": {"apiUrl": f"http://127.0.0.1:{sys.argv[1]}"},
+    "git-files": {"root": sys.argv[2]},
+    "seikika": {"jobs": []},
+}))
+PY
+)
+export SEIKIKA_CONNECTOR_CONFIG_OVERRIDES
 "$T/seikika" serve "$PORTAL" --listen "$API" >"$WORK/server.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 100); do
@@ -42,32 +57,48 @@ for _ in $(seq 50); do
 done
 python3 "$PORTAL/tools/scim_feed.py" "http://$SCIM/scim/v2"
 # Wait for the in-image connectors' initial resyncs (both connectors read every declared kind).
+N=0
 for _ in $(seq 200); do
-  N=$(
-    f=$(mktemp)
-    curl -fs -H x-seikika-user:dave "$URL/v1/connectors" -o "$f"
-    python3 -c 'import json,sys; d=json.load(sys.stdin); print(sum(1 for c in d["connectors"] for v in c["last_read"].values() if v))' <"$f"
-    rm -f "$f"
-  )
-  [ "$N" -ge 5 ] && break
+  if curl -fs -H x-seikika-user:dave "$URL/v1/connectors" -o "$WORK/connectors.json"; then
+    N=$(
+      python3 - "$WORK/connectors.json" <<'PY'
+import json, sys
+
+with open(sys.argv[1]) as response:
+    connectors = json.load(response)["connectors"]
+print(sum(bool(read) for connector in connectors if connector["name"] in ("github", "git-files")
+          for read in connector["last_read"].values()))
+PY
+    )
+    [ "$N" -ge 5 ] && break
+  fi
   sleep 0.1
 done
+[ "$N" -ge 5 ] || {
+  echo "GitHub and git-files did not complete their initial reads" >&2
+  cat "$WORK/server.log" "$WORK/scim.log" >&2
+  exit 1
+}
 curl -fs -X PUT -H x-seikika-user:dave -H content-type:application/json \
   --data '{"value":"1","reason":"Runs shared CI and DNS; tier agreed in the platform review"}' \
-  "$URL/v1/entities/repository:platform-infra/native/tier" >/dev/null
-V=$(
-  f=$(mktemp)
-  curl -fs -H x-seikika-user:dave "$URL/v1/snapshot" -o "$f"
-  python3 -c 'import json,sys; print(json.load(sys.stdin)["input_version"])' <"$f"
-  rm -f "$f"
-)
-sleep 1
-curl -fs -H x-seikika-user:dave "$URL/v1/ops/derived?min_snapshot=$((V + 1))" >"$WORK/derived.json" || curl -fs -H x-seikika-user:dave "$URL/v1/ops/derived" >"$WORK/derived.json"
+  "$URL/v1/entities/repository:platform-infra/native/tier" >"$WORK/tier-write.json"
+V=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["input_version"])' <"$WORK/tier-write.json")
+curl -fs -H x-seikika-user:dave "$URL/v1/ops/derived?min_snapshot=$V" >"$WORK/derived.json"
 python3 - "$WORK/derived.json" "$PORTAL" <<'PY'
 import json, sys
-d = json.load(open(sys.argv[1])); bad = 0
-for rel, text in sorted(d["files"].items()):
-    same = open(f"{sys.argv[2]}/{rel}").read() == text; bad += not same
+from pathlib import Path
+
+portal = Path(sys.argv[2])
+expected = {str(path.relative_to(portal)) for path in (portal / "expected").glob("*.json")}
+expected.add("authz/tuples.expected.json")
+d = json.loads(Path(sys.argv[1]).read_text())
+files = d["files"]
+if set(files) != expected:
+    sys.exit(f"Unexpected derived paths: missing {sorted(expected - set(files))}, extra {sorted(set(files) - expected)}")
+bad = 0
+for rel, text in sorted(files.items()):
+    same = (portal / rel).read_bytes() == text.encode()
+    bad += not same
     print(f"  {'identical' if same else 'DIFFERENT'} {rel}")
 print(f"  snapshot {d['snapshot']}")
 sys.exit(1 if bad else 0)
