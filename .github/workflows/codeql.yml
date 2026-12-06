@@ -6,6 +6,11 @@ on:
   pull_request:
   schedule: [{cron: 0 6 * * 1}]
 permissions: {contents: read}
+# A pull request's new push supersedes its analysis in progress, as in ci.yml. Each main commit keeps
+# its own analysis, which pull requests are compared against.
+concurrency:
+  group: "${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   analyze:
     runs-on: ubuntu-24.04-arm
