@@ -114,7 +114,7 @@ def check_inputs(project, meta):
             raise ValueError(f"Changed hearing input: {name}")
     tools = project / "tools"
     allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-workspace", "seikika-connector-runner",
-               "commands.jsonl", "command-costs.jsonl", "skills"}
+               "seikika-connector-assessments", "commands.jsonl", "command-costs.jsonl", "skills"}
     if any(p.name not in allowed for p in tools.iterdir()) or (project / ".cargo").exists():
         raise ValueError("Unexpected executable or Cargo configuration")
     for folder in (project / "publisher", project / ".seikika/package"):
@@ -152,8 +152,10 @@ def prepare(args):
     project = copy_project(source_project, run)
     set_role(project, "stewards")
     original_event = journal["events"][0]
-    # The completed pilot can predate the historical roll-up reader. Pin both build artifacts.
-    for program, dest in [("seikika", "seikika-bin"), ("seikika-connector-workspace", "seikika-connector-workspace")]:
+    # The completed pilot can predate the historical roll-up reader and the assessments connector.
+    # Pin these build artifacts.
+    for program, dest in [("seikika", "seikika-bin"), ("seikika-connector-workspace", "seikika-connector-workspace"),
+                          ("seikika-connector-assessments", "seikika-connector-assessments")]:
         shutil.copy2(args.bin_dir / program, project / "tools" / dest)
     install_cargo(project, args)
     reset_command_measurements(project)
@@ -165,7 +167,7 @@ def prepare(args):
     write(project / PARENT, parent)
     pins = {name: digest(project / name) for name in (
         "tools/seikika-bin", "tools/seikika-connector-workspace", "tools/seikika-connector-runner",
-        "tools/cargo", "tools/seikika",
+        "tools/seikika-connector-assessments", "tools/cargo", "tools/seikika",
         ".seikika/seikika.yaml", PARENT, "Cargo.toml", "TEAM.md")}
     definition = read(project / "publisher/seikika-package.yaml")
     definition.pop("version")
