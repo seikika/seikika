@@ -17,3 +17,17 @@ records:
     scope:
     - experiments/backstage-compat
     - docs/design/backstage-compatibility.md
+  - id: map-rules-over-every-entry
+    name: every_entry_feeds_one_kind_and_declaration_order_is_precedence
+    decision: D01M96RQE7Z3Y49AQTJZNDGBAZ7
+    decisionDoc: docs/decisions/D01M96RQE7Z3Y49AQTJZNDGBAZ7.md
+    statement: >-
+      A '*/<record kind>' map rule expands to one rule per connector entry
+      that declares the record kind, keeping each entry's own source label,
+      and 'connector:*' expands in declaration order, so declaration order is
+      precedence; a wildcard matching no entry fails validation.
+    basis: measured
+    check: crates/seikika-derive/tests/entries.rs
+    scope:
+    - crates/seikika-model/src/entries.rs
+    - crates/seikika-model/src/manifest.rs

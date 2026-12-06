@@ -111,7 +111,7 @@ def main():
         check(results, "a Backstage plugin's data, scored by Seikika, returns to Backstage with its level",
               ann.get("seikika.com/level-config-management") == "none"
               and ann.get("seikika.com/entity") == "host:db-01.acme.example",
-              f"db-01 annotations {json.dumps({k: v for k, v in ann.items() if k.startswith('seikika.com')})}")
+              f"db-01 annotations {json.dumps({k: v for k, v in ann.items() if k.split('/', 1)[0] == 'seikika.com'})}")
 
         before = len(ents)
         log_at = (stack.WORK / "hub.log").stat().st_size

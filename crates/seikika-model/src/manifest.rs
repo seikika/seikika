@@ -67,9 +67,31 @@ pub struct Manifest {
     pub extension_conflicts: Vec<crate::extend::Conflict>,
 }
 
+impl Manifest {
+    /// Where kind `ki`'s map rule `ri` was written, for diagnostics, and whether it is an
+    /// expansion of a wildcard rule after the first, whose expressions were already checked
+    /// (D01M96RQE7Z3Y49AQTJZNDGBAZ7). A kind's own rule is at its authored index; a rule folded in
+    /// from an extension keeps its index in the folded list, as it always has.
+    /// An index out of range is its own place and no repeat.
+    pub fn map_rule_at(&self, ki: usize, ri: usize) -> (usize, bool) {
+        match self.kinds.get(ki).and_then(|k| k.map.get(ri)) {
+            Some(MapRule {
+                namespace: None,
+                authored: Some(at),
+                repeat,
+                ..
+            }) => (*at, *repeat),
+            Some(r) => (ri, r.repeat),
+            None => (ri, false),
+        }
+    }
+}
+
 impl<'de> Deserialize<'de> for Manifest {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let mut doc = Value::deserialize(d)?;
+        // Before the fold, so an extension's sources are checked against its expanded rules.
+        crate::entries::expand(&mut doc);
         let conflicts = crate::extend::fold(&mut doc);
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
         m.extension_conflicts = conflicts;
@@ -551,6 +573,13 @@ pub struct MapRule {
     pub set: String,
     #[serde(default)]
     pub relations: BTreeMap<String, String>,
+    /// The rule's index in the `map` it was written in, kept when a wildcard rule beside it
+    /// expanded (`crate::entries::AT`).
+    #[serde(default, rename = "$at", skip_serializing)]
+    pub authored: Option<usize>,
+    /// An expansion of a wildcard rule after the first (`crate::entries::REPEAT`).
+    #[serde(default, rename = "$repeat", skip_serializing)]
+    pub repeat: bool,
 }
 
 impl MapRule {
