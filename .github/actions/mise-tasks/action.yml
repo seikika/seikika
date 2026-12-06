@@ -3,6 +3,13 @@
 # reads no version lists over the network. The version is the minimum mise.toml supports.
 name: mise tasks
 description: Install the pinned mise so a job can call `mise run <task>`.
+inputs:
+  export-env:
+    description: >-
+      Write the three MISE_ variables below to the job's environment. A
+      composite action that calls tasks passes "false" and sets them on its
+      own steps, so the job's later steps can still install tools with mise.
+    default: "true"
 runs:
   using: composite
   steps:
@@ -14,7 +21,8 @@ runs:
         env: false
         export_path: false
         add_shims_to_path: false
-    - shell: bash
+    - if: inputs.export-env == 'true'
+      shell: bash
       run: |
         {
           echo "MISE_TASK_RUN_AUTO_INSTALL=false"

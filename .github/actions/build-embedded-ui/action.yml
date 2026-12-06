@@ -5,9 +5,16 @@ runs:
   steps:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with: {node-version: 24}
+    # Only these steps run tasks offline: the caller's later steps may still install tools with mise
+    # (image-rehearsal.yml installs cargo-dist after this action).
     - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      with: {export-env: "false"}
     - shell: bash
-      env: {ASTRO_TELEMETRY_DISABLED: "1"}
+      env:
+        ASTRO_TELEMETRY_DISABLED: "1"
+        MISE_TASK_RUN_AUTO_INSTALL: "false"
+        MISE_OFFLINE: "1"
+        MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
       run: |
         corepack enable pnpm
         pnpm install --frozen-lockfile
