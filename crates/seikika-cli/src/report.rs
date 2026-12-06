@@ -54,8 +54,8 @@ pub struct Options {
     pub cache: bool,
     /// Output: md (default), json (scores, ratchet results and campaigns), failures (a JSON
     /// list of every failing rule: scorecard, rule, entity, path, the entity's scalar fields,
-    /// measure, evidence, fix),
-    /// html (one self-contained page), or web (a directory with that page, its client
+    /// measure, evidence, fix), standard (STANDARD.md from the manifest alone: no connector
+    /// runs and no gate), html (one self-contained page), or web (a directory with that page, its client
     /// bundle, and report.json for the Astro integration). Pass --out DIR for web.
     /// With --baseline or --against and neither -o nor --out, the
     /// verdict is the output, on stdout: a gate says what changed, not every scorecard.
@@ -2132,7 +2132,36 @@ fn gate_verdict(
     Ok(v)
 }
 
+/// `-o standard`: STANDARD.md comes from the manifest alone, so no connector runs and no gate.
+fn standard_only(o: &Options) -> Result<ExitCode, String> {
+    let gate = o.against.is_some()
+        || o.update
+        || o.ci
+        || o.fail_on_unknown
+        || !o.accept.is_empty()
+        || o.verdict.is_some()
+        || o.html.is_some();
+    if gate {
+        return Err(concat!(
+            "-o standard describes the manifest: it runs no gate and writes no page ",
+            "(--against, --update, --ci, --fail-on-unknown, --accept, --verdict, --html)"
+        )
+        .into());
+    }
+    let src = seikika_model::load::load(&o.path).map_err(|e| format!("manifest: {e}"))?;
+    let m = crate::portal::manifest_from(&src).map_err(|e| format!("manifest: {e}"))?;
+    let body = standard(o, &m);
+    match &o.out {
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
+        None => print!("{body}"),
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
+    if o.output.as_deref() == Some("standard") && !o.tree {
+        return standard_only(o);
+    }
     let tree::Evaluation {
         root,
         manifest: m,
