@@ -515,7 +515,7 @@ tags = ["seikika:maintainer:design-review"]
 description = "Stage the Cloudflare preview build context, self-report included, from target/debug"
 depends = ["build:rust"]
 usage = 'arg "<destination>" help="An empty directory for the Wrangler build context"'
-run = "examples/cloudflare-containers/stage.sh examples/cloudflare-containers/seikika-forks {{usage.destination | quote}} target/debug"
+run = "bash examples/cloudflare-containers/stage.sh examples/cloudflare-containers/seikika-forks {{usage.destination | quote}} target/debug"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."check:crates"]
