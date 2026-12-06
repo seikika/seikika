@@ -17,6 +17,7 @@ use seikika_api::report::{
 use seikika_api::report::{public_entity_overviews, unassessed};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
@@ -1545,6 +1546,16 @@ fn apply_holds(v: &mut Verdict, holds: &GateHolds) {
     });
 }
 
+/// What the baseline should hold: what is stored now, except that under a local hold its held rows
+/// keep their recorded value.
+fn expected_results<'a>(before: &Value, stored: &'a Value, held: &[Change]) -> Cow<'a, Value> {
+    if held.is_empty() {
+        Cow::Borrowed(stored)
+    } else {
+        Cow::Owned(strict_results(before, stored, held))
+    }
+}
+
 /// Compare a throwaway projection for strict freshness only. Never persist this view:
 /// the actual results, levels, evidence and original baseline remain independently visible.
 fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
@@ -1753,11 +1764,8 @@ fn ratchet(
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
     let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
-    let differs = if v.held.is_empty() {
-        b["results"] != doc["results"]
-    } else {
-        b["results"] != strict_results(&b["results"], &doc["results"], &v.held)
-    } || recorded != v.starts;
+    let target = expected_results(&b["results"], &doc["results"], &v.held);
+    let differs = b["results"] != *target || recorded != v.starts;
     let unexpected = unexpected_unknowns(m, &o.skip, now);
     let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
     let mut text = decide_with_holds(
@@ -1769,6 +1777,9 @@ fn ratchet(
         new_held_failure,
         &write,
     )?;
+    if v.result == "stale" {
+        text.push_str(&stale_detail(&b["results"], &target, recorded != v.starts));
+    }
     tidy(
         o,
         &mut v,
@@ -1778,6 +1789,42 @@ fn ratchet(
     )?;
     v.summary = format!("{}\nbaseline: {text}\n", change_lines(&v, m, d).join("\n"));
     Ok(v)
+}
+
+/// What `--update` would change in a stale baseline, one line per entity (`+` added, `-` gone,
+/// `~` changed), so a failing check says what to look at without a second run.
+fn stale_detail(before: &Value, after: &Value, campaigns: bool) -> String {
+    const SHOWN: usize = 20;
+    let empty = Map::new();
+    let (b, a) = (
+        before.as_object().unwrap_or(&empty),
+        after.as_object().unwrap_or(&empty),
+    );
+    let cards: BTreeSet<&String> = b.keys().chain(a.keys()).collect();
+    let mut lines = Vec::new();
+    for card in cards {
+        let was = b.get(card.as_str()).and_then(Value::as_object);
+        let now = a.get(card.as_str()).and_then(Value::as_object);
+        let ids: BTreeSet<&String> = was.into_iter().chain(now).flat_map(Map::keys).collect();
+        for id in ids {
+            let mark = match (was.and_then(|m| m.get(id)), now.and_then(|m| m.get(id))) {
+                (None, Some(_)) => '+',
+                (Some(_), None) => '-',
+                (x, y) if x != y => '~',
+                _ => continue,
+            };
+            lines.push(format!("\n  {mark} {card} · {id}"));
+        }
+    }
+    if campaigns {
+        lines.push("\n  ~ campaign starting points".to_owned());
+    }
+    let more = lines.len().saturating_sub(SHOWN);
+    let mut text: String = lines.into_iter().take(SHOWN).collect();
+    if more > 0 {
+        text.push_str(&format!("\n  and {more} more"));
+    }
+    text
 }
 
 /// Keys explain; they never fail a check. A baseline from before D01M94WTBR0D754M0GZ3H6W3AVV
@@ -2538,6 +2585,22 @@ mod tests {
             s(&c.improvements),
             ["card · a: no longer reported (fixed, or the file is gone)"]
         );
+    }
+
+    #[test]
+    fn a_stale_baseline_lists_what_would_change() {
+        let before = r(json!({"a": {"level": "bronze"}, "b": {"level": "silver"}}));
+        let after = r(json!({"a": {"level": "silver"}, "c": {"level": "bronze"}}));
+        assert_eq!(
+            stale_detail(&before, &after, true),
+            "\n  ~ card · a\n  - card · b\n  + card · c\n  ~ campaign starting points"
+        );
+        let many: Map<String, Value> = (0..23)
+            .map(|i| (format!("e{i:02}"), json!({"level": "bronze"})))
+            .collect();
+        let text = stale_detail(&r(json!({})), &json!({"card": many}), false);
+        assert_eq!(text.lines().count(), 1 + 20 + 1, "{text}");
+        assert!(text.ends_with("\n  and 3 more"), "{text}");
     }
 
     #[test]
