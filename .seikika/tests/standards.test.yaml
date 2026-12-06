@@ -487,6 +487,11 @@ assert:
       'connector:crates/demo/focused').rules['exercised-in-ci'] == 'pass' &&
       score('maintainer-connector',
       'connector:crates/demo/focused').rules['no-hardcoded-secrets'] == 'pass'
+  - name: a scan-only connector needs no not_found to reach gold
+    expect: >-
+      score('maintainer-connector', 'connector:crates/demo/scan').level ==
+      'gold' && score('maintainer-connector',
+      'connector:crates/demo/scan').rules['reports-missing-ids'] == 'pass'
   - name: a connector with crate documentation alone fails the public guide rule
     expect: >-
       score('maintainer-connector', 'connector:crates/demo/unlisted').level ==
@@ -504,7 +509,8 @@ assert:
       ['resync never sends snapshot_complete'] &&
       score('maintainer-connector',
       'connector:crates/demo/partial').evidence['reports-missing-ids'] ==
-      ['refresh never sends not_found'] && score('maintainer-connector',
+      ['refreshes by external_ids but never sends not_found'] &&
+      score('maintainer-connector',
       'connector:crates/demo/partial').evidence['has-tests'] == ['0 #[test]
       functions'] && score('maintainer-connector',
       'connector:crates/demo/partial').evidence['exercised-in-ci'] == ['0

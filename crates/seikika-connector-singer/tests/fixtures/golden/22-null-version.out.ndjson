@@ -1,0 +1,2 @@
+{"code":"invalid_message","message":"line 2: stream `orders`: ACTIVATE_VERSION without a version; the snapshot stays open","type":"error"}
+{"status":"partial","type":"outcome"}

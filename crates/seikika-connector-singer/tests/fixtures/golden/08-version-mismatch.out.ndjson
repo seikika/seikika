@@ -1,0 +1,5 @@
+{"data":{"id":1},"externalId":"shop:orders/1","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
+{"data":{"id":2},"externalId":"shop:orders/2","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
+{"cursor":"{\"pos\":2}","kind":"order","type":"state"}
+{"cursor":"{\"bookmarks\":{\"orders\":{\"pos\":2}}}","type":"state"}
+{"status":"succeeded","type":"outcome"}

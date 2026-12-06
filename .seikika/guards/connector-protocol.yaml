@@ -107,3 +107,23 @@ records:
     basis: measured
     check: crates/seikika-model/tests/cases.json
     scope: [crates/seikika-model/schema/manifest.schema.json]
+  - id: adapters-never-act
+    name: it_registers_what_the_catalog_allows
+    decision: D01M944WKK8VSJEPRFPPDH137R7
+    decisionDoc: docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md
+    statement: >-
+      The Singer adapter registers resync, and since where the catalog allows
+      it; it never declares actions or a refresh by external id.
+    basis: measured
+    check: crates/seikika-connector-singer/tests/conformance.rs
+    scope: [crates/seikika-connector-singer/src]
+  - id: adapters-delete-only-after-a-complete-read
+    name: a_tap_that_exits_non_zero_mid_stream_fails_and_keeps_nothing
+    decision: D01M944WKK8VSJEPRFPPDH137R7
+    decisionDoc: docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md
+    statement: >-
+      A tap that fails part way closes no snapshot and keeps no cursor, so a
+      partial read removes no record.
+    basis: measured
+    check: crates/seikika-connector-singer/tests/faults.rs
+    scope: [crates/seikika-connector-singer/src]
