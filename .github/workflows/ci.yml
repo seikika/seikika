@@ -804,10 +804,9 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
         with: {seikika-version: "${{ steps.pin.outputs.version }}"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: The audit's portal and its package's tests, with that release
-        run: |
-          seikika validate .seikika/release-retrospectives
-          seikika test packages/release-retrospective/tests
+        run: mise run check:pinned-release
   merge-readiness:
     if: ${{ always() }}
     needs:
