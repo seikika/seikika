@@ -172,6 +172,14 @@ file when that has another name). Seikika substitutes it after the parameters, s
 package declares names its portal from wherever the connector runs, as the core's own describer
 does (docs/design/reserved-kinds.md). `meta-scoring`'s `portal` parameter defaults to it.
 
+**The package's own files.** A fragment can write `${seikika:package}`, the package directory as
+Seikika resolved it from the same place: the include path joined to the portal for a local
+package, or the cache checkout for a git package. A job runs a script the package ships with
+`[python3, "${seikika:package}/adapter.py", …]`, so consumers neither copy the script nor name
+it, and `seikika.lock` pins it with the rest of the package. Rewriting the adapter in another
+language then changes the package, not every consumer's `with:` block
+([package-contract-charter.md](./package-contract-charter.md)).
+
 **CEL in scorecard `evidence:` / `check:`.** There is no `join()`. Build strings with `.map(...)`
 (and `+` / list concat). `seikika validate` rejects undeclared functions early; copying JS-ish
 `join` fails as `cel.function` if you skip validate. Authoring checklist:

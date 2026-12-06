@@ -1,0 +1,12 @@
+set windows-shell := ["pwsh.exe", "-NoLogo", "-Command"]
+set unstable
+
+# Format the sources
+fmt:
+    python3 scripts/fmt.py
+
+# Bundle the sources, cached
+[cache(inputs = "src/main.py")]
+[script]
+bundle:
+    python3 scripts/bundle.py

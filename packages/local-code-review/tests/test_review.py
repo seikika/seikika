@@ -48,6 +48,53 @@ class LocalReviewTest(unittest.TestCase):
         self.git("commit", "--allow-empty", "-qm", "Copied", "--trailer", trailer)
         self.assertFalse(json.loads(self.review("evidence"))["data"]["reviewed"])
 
+    def commit_twice(self):
+        (self.repo / "file").write_text("one")
+        self.git("add", "file")
+        self.git("commit", "-qm", "One")
+        first = self.git("rev-parse", "HEAD")
+        self.git("commit", "--allow-empty", "-qm", "Two")
+        return first
+
+    def test_the_package_passes_the_revision_after_a_separator(self):
+        first = self.commit_twice()
+        record = json.loads(self.review("evidence", "--legacy-command=[]", "--", "HEAD~1"))
+        self.assertEqual(record["data"]["revision"], first)
+
+    def test_a_deprecated_evidence_command_still_selects_its_revision(self):
+        first = self.commit_twice()
+        legacy = json.dumps(["python3", "tools/review.py", "evidence", "HEAD~1"])
+        done = subprocess.run([sys.executable, HELPER, "evidence", "--legacy-command=" + legacy, "--", "HEAD"],
+                              cwd=self.repo, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(done.stdout)["data"]["revision"], first)
+        self.assertIn("deprecated", done.stderr)
+
+    def test_a_deprecated_command_of_your_own_runs_as_the_producer(self):
+        self.commit_twice()
+        legacy = json.dumps([sys.executable, "-c", "print('{\"own\": 1}')"])
+        out = self.review("evidence", "--legacy-command=" + legacy)
+        self.assertEqual(json.loads(out), {"own": 1})
+
+    def test_a_producer_whose_name_ends_like_the_helper_is_still_your_own(self):
+        own = self.repo / "ocr-review.py"
+        own.write_text("print('{\"own\": 2}')\n")
+        out = self.review("evidence", "--legacy-command=" + json.dumps([sys.executable, str(own)]))
+        self.assertEqual(json.loads(out), {"own": 2})
+
+    def test_a_missing_producer_is_named_not_a_traceback(self):
+        done = subprocess.run([sys.executable, HELPER, "evidence", "--legacy-command=" + json.dumps(["/nonexistent/x"])],
+                              cwd=self.repo, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("cannot run /nonexistent/x", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
+    def test_a_legacy_helper_command_without_evidence_is_a_usage_error(self):
+        legacy = json.dumps(["python3", "review.py", "candidate"])
+        done = subprocess.run([sys.executable, HELPER, "evidence", "--legacy-command=" + legacy],
+                              cwd=self.repo, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("set `revision`", done.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

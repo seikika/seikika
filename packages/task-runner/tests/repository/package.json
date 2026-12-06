@@ -1,0 +1,2 @@
+{"name": "fixture", "private": true, "packageManager": "pnpm@11.25.0",
+ "scripts": {"check:docs": "mise run check:docs", "lint:css": "stylelint src/**/*.css"}}

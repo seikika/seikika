@@ -1,0 +1,92 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/task-runner
+rubric: maintainer-package-contract-review
+subjectHash: 32a29abd126a
+rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
+assessor: {kind: agent, name: claude-code}
+at: 2026-12-06
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The two parameters a consumer sets for the measurement are the checkout
+      to read and the SDLC stages that must have a task; the fragment builds
+      the adapter's argv from them. The earlier `command` parameter, which
+      carried the adapter's path and its `--stage` flags, is gone. name, kind
+      and owner name the portal's own entities, not the adapter's.
+    quotes:
+    - path: packages/task-runner/seikika-package.yaml
+      line: 44
+      text: SDLC stages, as LAYER:STAGE, that must each have a task tagged
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 15
+      text: '- --stages=${param:stages}'
+  - criterion: survives-a-rewrite
+    revision: 1
+    verdict: pass
+    reason: >-
+      The fragment runs list-tasks.py from the package directory, and no
+      consumer example or default names it, so replacing the Python adapter
+      with another language changes the fragment only. The adapter also runs
+      alone with the same root and stages, as the README shows.
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 13
+      text: '- ${seikika:package}/list-tasks.py'
+    - path: packages/task-runner/README.md
+      line: 25
+      text: >-
+        the adapter from the package's own directory, so there is nothing to
+        copy. List each SDLC stage
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Every parameter has a default, so an include with no `with:` reads the
+      checkout Seikika runs in and scores every task and runner. Only the gold
+      stage rule depends on stages, and with none listed it has nothing to
+      require. No parameter is a threshold, so there is nothing to loosen.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 35
+      text: >-
+        Every parameter is optional. `root` (default `.`) is the checkout to
+        read, relative to where
+    - path: packages/task-runner/seikika-package.yaml
+      line: 42
+      text: 'default: []'
+  - criterion: compatibility-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README names the public surface, says renamed parameters stay
+      deprecated until the next major version, names the minimum Seikika
+      capability it needs, and pins the runner versions the fixture was
+      recorded with.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 49
+      text: >-
+        - The public surface is the parameters above, the two scorecards and
+        their rule names, the `Task`
+    - path: packages/task-runner/README.md
+      line: 51
+      text: >-
+        `deprecated:` with its replacement, until the next major version. It
+        needs a Seikika that
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README says a missing runner produces no records rather than a pass,
+      and that commands hidden in scripts or remote actions are not seen.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 46
+      text: >-
+        until the runner is installed: a missing runner never reads as a pass.
+summary: >-
+  After moving the adapter inside the package, consumers set only root and
+  stages. Reviewed by the agent that made the change, so a second reader
+  should re-check names-intent.

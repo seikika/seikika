@@ -51,13 +51,18 @@ MCP, CLI, data model, properties) and test against
 `expected/` outputs byte for byte, and its acceptance scenarios define "done".
 
 **Building:** run `mise trust` and `mise install` for the development toolchain (see
-[local prerequisites](./docs/design/maintainer-sdlc.md#5-local-prerequisites)). Run the checks in
-an activated mise shell or prefix them with `mise exec --`. On a fresh checkout, run
-`pnpm install --frozen-lockfile` and `pnpm build` to generate the Rust-embedded UI and offline report.
-Rebuild the assets after frontend edits. Run `pnpm check:coupling` for the Rust and npm module boundaries ([module-coupling.md](./docs/design/module-coupling.md)). Then run `cargo build`, `cargo test`, `cargo clippy
---all-targets -- -D warnings`, then `target/debug/seikika validate examples/reference-portal`.
-`python scripts/validate-parity.py` checks `seikika validate` against `examples/reference-portal/tools/validate.py`.
-`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G). `python3 scripts/research-log.py check` checks that the research log is one well-formed file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
+[local prerequisites](./docs/design/maintainer-sdlc.md#5-local-prerequisites)). The checks are mise
+tasks with the names CI calls ([task-runners.md](./docs/design/task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P):
+`mise tasks ls` lists them. On a fresh checkout, run `pnpm install --frozen-lockfile` and `mise run build`
+to generate the Rust-embedded UI and offline report and build `target/debug`; rebuild after frontend edits.
+`mise run check` runs the fast checks: the task definitions, Yamark formatting (yamark 0.6.1, D97, pinned
+in `scripts/requirements-yamark.txt`) of every tracked `.yaml` and `.yml` except the generated
+`pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98), the ULID encoding
+of decision ids (D01M7XKEXQH4HG5371629M50E2G), one research-log file per entry
+(D01M94B8SPAKTTEG6RPF0DBZXRV), the Rust and npm module boundaries
+([module-coupling.md](./docs/design/module-coupling.md)) and `cargo fmt`. Then run `mise run test:rust`,
+`mise run lint:rust`, `mise run check:parity` (`seikika validate` against
+`examples/reference-portal/tools/validate.py`) and `target/debug/seikika validate examples/reference-portal`.
 `.github/workflows/ci.yml` runs all of this. **M0–M4 are done.** Commands: `validate`, `test`,
 `plan --local --base <manifest>`, `derive`, `serve [--database-url]`, `push`, `token create`, the reads
 (`get`, `query`, `search`, `graph`, `owner`, `explain`, `score`, `scorecard`, `refresh`, `actions`), `mcp` (stdio
@@ -67,7 +72,7 @@ acceptance scripts `scripts/m2…m4-acceptance.sh` need Postgres 16; M3 and M4 a
 `SEIKIKA_OPENFGA_BIN`, and M4 needs Node with Playwright. **M5 (actions) is built with federation (D01M86BY3YQX3SA1W99QXF1QA1H)**: the `run` command lists, previews, runs and verifies actions in a checkout, through a parent portal or against a served one (`--url`), and `scripts/m5-acceptance.sh` (no network, no Postgres) is its exit check; the UI pages and the `github` connector's actions remain. Meanwhile [`portal/`](.seikika/README.md) is Seikika for Seikika: `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json` (with zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 installed; `seikika doctor .seikika` checks) scores this repo against the three SDLC layers' standards (D65), including the agent skills in `plugins/` (`maintainer-skill`, D72) and one skill per CLI command (`cli-skill`, D94) and the first-party connectors (`maintainer-connector`, D73) and direct Cargo dependencies (`maintainer-dependency`, D74) and agent instruction files (`maintainer-agent-doc`, D75) and npm manifests (`maintainer-package`, D76) and the JSON Schemas it compiles (`maintainer-schema`, D77) and the example write-ups agents copy (`maintainer-example`, D78) and the agent plugin packages it ships (`maintainer-plugin`, D81) and harness aliases plus the check commands named in `AGENTS.md` (`maintainer-agent-doc`, D82, D83) and cited decision ids (`maintainer-docs`, D84) and GitHub Advanced Security config (`maintainer-supply-chain`, D85) and the repository level, which is the lowest of those scorecards (`maintainer-repo`, D86) and the public docs pages (`maintainer-site`, D91) and the Python it maintains, through ruff in the SARIF slot (`maintainer-python`) and the HTML report the site publishes (`seikika report`, D92; host slots, D93), and CI fails on regressions (D66); if you improve something, rerun with `--update` and commit `.seikika/results.json`. After the adoption audit, pilot repos can run the selected checks with the `actions/report` GitHub Action and `examples/repo-portal-starter` (D69). Scorecards are scored too (`meta-rule`, `meta-scorecard`, D71): a new rule must be tested, explained and decided on fixtures from its first commit. Judgement is pushed, not pulled: brief yourself with `seikika assess brief`, write the assessment to `.seikika/assessments/`, and run `seikika assess check .seikika` (D79, D80; skill `assess-entity`). Every layer's stages are catalogued in `.seikika/sdlc/` and scored (`sdlc-stage`, `sdlc-layer`, D87). Federation's actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H); the rest is design (D68); packages are git-first with an OCI mirror (D89; `packages/` holds ours, included by S4S and tested in their own `tests/` portals), and Seikika, connectors and tools are distributed per D90.
 
 Shell script checks use [the shell standards package](./packages/shell/README.md). Run
-`shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` for the isolated regression suite.
+`mise run check:shell` and `mise run test:shell` for the isolated regression suite.
 
 Before editing, identify the standards that govern the change, including applicable rules, tracks, campaign targets, assessment criteria and CI checks. For routine edits where those assignments are known, you may establish scope from the current policy and authoritative checks. One discovery step can cover several files with the same assignments. In the handoff, name the scope and policy used, the checks actually run, their results and any missing or uncertain evidence.
 
@@ -176,9 +181,9 @@ The full loop, check pyramid and measured timings are in
   - Runnable examples (OpenFGA models, plugin manifests, skills) must be run or validated before they
     are committed. Record the result in a new file, `python3 scripts/research-log.py new "Title"`;
     never in one shared file, which every open branch would conflict on.
-  - When you change the reference portal, run its three checks from `examples/reference-portal/`
-    (`python tools/validate.py`, `python tools/reference.py --check`, `fga model test --tests
-    authz/model.fga.yaml`) and regenerate outputs with `--write` only after reviewing the diff.
+  - When you change the reference portal, run its three checks (`mise run check:reference:schemas`,
+    `mise run check:reference:outputs`, `mise run check:reference:authz`) and regenerate outputs
+    with `python3 tools/reference.py --write` only after reviewing the diff.
 - **Plugin changes:** validate `plugin.json`/`mcp.json` against the official 1.0.0 schemas, and every
   skill with `skills-ref validate`. Use `"license": "MIT"` (D88).
 - **Writing style:** state conclusions first, then evidence. Prefer tables for comparisons. Keep docs

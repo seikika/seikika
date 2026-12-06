@@ -21,3 +21,260 @@ cargo-dist = "0.34.0"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:mvdan/sh" = "3.12.0"
 "aqua:bats-core/bats-core" = "1.12.0"
+
+# Tasks (D01M94XJB5Q7H95Y1S8HVWW5G2P, docs/design/task-runners.md §4). One name each in AGENTS.md,
+# CI and the stage records; `mise run` lists them. Each body is one command that also runs alone.
+# Tags name the SDLC stage a task serves, as seikika:<layer>:<stage>.
+[env]
+# Seikika for Seikika runs the CLI and connectors this checkout builds.
+_.path = ["{{config_root}}/target/debug"]
+
+[tasks.setup]
+description = "Install the npm workspace's dependencies from the lockfile"
+run = "pnpm install --frozen-lockfile"
+tags = ["seikika:maintainer:build"]
+
+[tasks."build:ui"]
+description = "Build the hosted portal UI and offline report that the Rust binary embeds"
+run = "pnpm build"
+tags = ["seikika:maintainer:build"]
+
+[tasks."build:rust"]
+description = "Build the seikika CLI and connectors into target/debug"
+run = "cargo build --locked"
+tags = ["seikika:maintainer:build"]
+
+[tasks.build]
+description = "Build the embedded UI, then the Rust workspace"
+run = [{ task = "build:ui" }, { task = "build:rust" }]
+tags = ["seikika:maintainer:build"]
+
+[tasks."build:docs"]
+description = "Build the public docs site and its Storybook"
+run = "pnpm docs:build"
+tags = ["seikika:maintainer:build"]
+
+[tasks."test:rust"]
+description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
+run = "cargo test --locked"
+tags = ["seikika:maintainer:test"]
+
+[tasks."lint:rust"]
+description = "Run clippy on all targets with warnings as errors"
+run = "cargo clippy --all-targets --locked -- -D warnings"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:fmt"]
+description = "Check that Rust sources are rustfmt-formatted"
+run = "cargo fmt --all --check"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:yaml"]
+description = "Check Yamark formatting of every tracked YAML file (D97)"
+run = "python3 scripts/check-yaml.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:tasks"]
+description = "Validate these task definitions"
+run = "mise tasks validate"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:decisions"]
+description = "Check the ULID encoding of decision ids"
+run = "python3 scripts/decision-id.py --self-test"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:research-log"]
+description = "Check that the research log is one well-formed file per entry"
+run = "python3 scripts/research-log.py check"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:coupling"]
+description = "Check the Rust and npm module boundaries"
+run = "pnpm check:coupling"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:parity"]
+description = "Check seikika validate against the reference portal's validator"
+depends = ["build:rust"]
+run = "python3 scripts/validate-parity.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:generated"]
+description = "Check the files CI regenerates and diffs; run before pushing"
+depends = ["build:rust"]
+run = "scripts/check-generated.sh"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:mise"]
+description = "Check that mise selects the pinned Rust and pnpm"
+run = "python3 scripts/check-mise.py maintainer"
+tags = ["seikika:maintainer:build"]
+
+[tasks."check:web"]
+description = "Run every npm workspace check: UI types, browser waits, CSS and manifests"
+run = "pnpm check"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:release"]
+description = "Plan the cargo-dist release without building it"
+run = "dist plan"
+tags = ["seikika:maintainer:release"]
+
+[tasks."test:task-runner"]
+description = "Unit-test the task-runner package's adapter"
+run = "python3 packages/task-runner/tests/test_list_tasks.py"
+tags = ["seikika:package-author:test"]
+
+[tasks."check:ui"]
+description = "Type-check every UI package and its bundles"
+run = "pnpm check:ui"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:browser-waits"]
+description = "Find browser-test reads that can see the page an action left"
+run = "pnpm check:browser-waits"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:files"]
+description = "Lint standalone CSS and the maintained npm manifests"
+run = "pnpm lint:files"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."storybook:build"]
+description = "Build every UI story"
+run = "pnpm storybook:build"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."storybook:probe"]
+description = "Probe every built story at desktop and mobile, light and dark"
+run = "pnpm storybook:probe"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."dev:storybook"]
+description = "Serve Storybook for the report UI on port 6006"
+run = "pnpm storybook"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."test:shell"]
+description = "Run the Bats regression suite for the shell scripts"
+run = "bats tests/shell"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:shell"]
+description = "Check the Bats suite's shfmt formatting"
+run = "shfmt -i 2 -ci -d tests/shell"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:reference:schemas"]
+description = "Validate the reference portal with its Python oracle"
+dir = "examples/reference-portal"
+run = "python3 tools/validate.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:reference:outputs"]
+description = "Check the reference portal's expected outputs against its oracle"
+dir = "examples/reference-portal"
+run = "python3 tools/reference.py --check"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:reference:authz"]
+description = "Test the reference portal's OpenFGA model with the fga CLI"
+dir = "examples/reference-portal"
+run = "fga model test --tests authz/model.fga.yaml"
+tags = ["seikika:maintainer:test"]
+
+[tasks."acceptance:m2"]
+description = "M2 acceptance: Postgres, the ingest API and reads (needs Postgres 16)"
+run = "scripts/m2-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:m3"]
+description = "M3 acceptance: Postgres and OpenFGA (needs SEIKIKA_OPENFGA_BIN)"
+run = "scripts/m3-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:m4"]
+description = "M4 acceptance: real connectors, Postgres, OpenFGA and Chromium"
+run = "scripts/m4-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:m5"]
+description = "M5 acceptance: self-service actions in a checkout (no services)"
+depends = ["build:rust"]
+run = "scripts/m5-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks.check]
+description = "The fast checks to run before a push"
+depends = [
+  "check:tasks",
+  "check:yaml",
+  "check:decisions",
+  "check:research-log",
+  "check:coupling",
+  "check:fmt",
+]
+tags = ["seikika:maintainer:test"]
+
+# Seikika stage tasks (docs/design/task-runner-standards.md §5): one seikika command each,
+# the portal path written out, extra arguments appended (`mise run seikika:report -- --ci`).
+[tasks."seikika:validate"]
+description = "Validate the Seikika-for-Seikika portal's manifest, schemas and CEL"
+depends = ["build:rust"]
+run = "seikika validate .seikika"
+tags = ["seikika:operator:validate"]
+
+[tasks."seikika:test"]
+description = "Run the Seikika-for-Seikika standards' fixture tests"
+depends = ["build:rust"]
+run = "seikika test .seikika"
+tags = ["seikika:operator:test"]
+
+[tasks."seikika:check"]
+description = "Validate and test the Seikika-for-Seikika portal"
+depends = ["seikika:validate", "seikika:test"]
+tags = ["seikika:operator:test"]
+
+[tasks."seikika:doctor"]
+description = "Check every connector resolves and every tool is at its pin"
+depends = ["build:rust"]
+run = "seikika doctor .seikika"
+tags = ["seikika:operator:build-connector"]
+
+[tasks."seikika:tools"]
+description = "Install the portal's pinned PyPI tools with pip"
+depends = ["build:rust"]
+run = "seikika tools install .seikika --via pip"
+tags = ["seikika:operator:build-connector"]
+
+[tasks."seikika:report"]
+description = "Score this repository and ratchet against the committed baseline"
+depends = ["build:rust"]
+run = "seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json"
+tags = ["seikika:operator:monitor"]
+
+[tasks."seikika:report:update"]
+description = "Write improvements to the committed baseline after reading the diff"
+depends = ["build:rust"]
+run = "seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json --update"
+tags = ["seikika:operator:monitor"]
+
+[tasks."seikika:assess"]
+description = "Check the committed agent assessments are fresh and well-formed"
+depends = ["build:rust"]
+run = "seikika assess check .seikika --skip runner,github-actions"
+tags = ["seikika:operator:monitor"]
+
+[tasks."seikika:package:test"]
+description = "Validate and test one standards package in its own portal"
+depends = ["build:rust"]
+usage = 'arg "<tests>" help="The package tests directory, e.g. packages/shell/tests"'
+run = "seikika test {{usage.tests}}"
+tags = ["seikika:package-author:test"]
+
+[tasks."seikika:package:verify"]
+description = "Check a first-party package's fixtures and follow its published guide"
+usage = 'arg "<slug>" help="The package slug, e.g. file-size"'
+run = "pnpm --silent verify:package {{usage.slug}}"
+tags = ["seikika:package-author:test"]

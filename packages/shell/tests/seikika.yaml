@@ -4,7 +4,5 @@ portal:
   title: Shell standard package tests
   owner: group:maintainers
   seikika: "0.1"
-include:
-  - package: ..
-    with: {command: [python3, packages/shell/check-shell.py, "*.sh"]}
+include: [{package: .., with: {files: ["*.sh"]}}]
 tests: [standards.test.yaml]

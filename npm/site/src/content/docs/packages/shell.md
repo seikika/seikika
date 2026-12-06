@@ -12,16 +12,21 @@ Bats runs as a separate CI step and checks script behavior.
 
 ## Configure the package
 
-Use the source revision in the include below. Copy
-`packages/shell/check-shell.py` from that same ref to `tools/check-shell.py` in
-your repository. Use Git pathspecs to select your maintained shell sources.
+Use the source revision in the include below. Set `files` to the Git
+pathspecs of your maintained shell sources; without it, every `.sh` file is
+checked. Seikika runs the package's own adapter, which needs `python3` and
+`git` on PATH.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/shell@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
+  - package: github:seikika/seikika/packages/shell@<revision>
     with:
-      command: [python3, tools/check-shell.py, "scripts/*.sh"]
+      files: ["scripts/*.sh"]
 ```
+
+If your portal still sets `command`, replace it with `files`. The pathspecs
+after `check-shell.py` in a `command` value keep working until the next major
+version.
 
 From your checkout root, follow the package install steps and run
 `seikika report .seikika --all`. Look for the **Shell script quality** scorecard

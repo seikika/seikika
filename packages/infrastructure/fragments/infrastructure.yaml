@@ -6,7 +6,15 @@ connectors:
       root: .
       jobs:
         - name: stack-observations
-          command: ${param:command}
+          command:
+          - python3
+          # No bytecode: a git package runs from its pinned cache, which must not change.
+          - -B
+          - ${seikika:package}/collect.py
+          - ${param:inventory}
+          - ${param:receipts}
+          - --max-age=${param:maxAge}
+          - --producer=${param:command}
           parse: ndjson
           kinds: [stack]
     records: [stack]

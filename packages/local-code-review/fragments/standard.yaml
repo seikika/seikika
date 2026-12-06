@@ -6,7 +6,15 @@ connectors:
       name: local-code-review
       jobs:
         - name: commit-review
-          command: ${param:evidenceCommand}
+          command:
+          - python3
+          # No bytecode: a git package runs from its pinned cache, which must not change.
+          - -B
+          - ${seikika:package}/review.py
+          - evidence
+          - --legacy-command=${param:evidenceCommand}
+          - --
+          - ${param:revision}
           parse: ndjson
           kinds: [commit]
     records: [commit]

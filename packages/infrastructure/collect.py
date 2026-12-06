@@ -5,6 +5,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 
 IMMUTABLE_REVISION = re.compile(r"(?:[a-fA-F0-9]{40}|(?:sha256:)?[a-fA-F0-9]{64})")
@@ -140,14 +142,50 @@ def records(inventory, receipts, now, max_age):
         }
 
 
-def main():
+def producer(parser, value):
+    try:
+        command = json.loads(value)
+    except json.JSONDecodeError as error:
+        parser.error(f"--producer is not JSON: {error}")
+    if not isinstance(command, list) or not all(isinstance(a, str) for a in command):
+        parser.error("--producer must be a JSON list of strings")
+    return command
+
+
+def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
     parser.add_argument("receipts", type=Path)
     parser.add_argument(
         "--max-age", type=int, default=86400, help="maximum observation age in seconds"
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--producer",
+        default="[]",
+        metavar="JSON-LIST",
+        help="run this command, which prints stack records itself, instead of reading the inputs",
+    )
+    args = parser.parse_args(argv)
+    command = producer(parser, args.producer)
+    adapter = next((i for i, part in enumerate(command) if Path(part).name == "collect.py"), None)
+    if adapter is not None:
+        # A portal from before 0.7 ran a copy of this adapter: run the pinned one with its arguments.
+        print(
+            "the infrastructure package runs its own adapter: set inventory, receipts and "
+            "maxAge and drop command",
+            file=sys.stderr,
+        )
+        return arguments(command[adapter + 1 :])
+    return args, command
+
+
+def main():
+    args, command = arguments()
+    if command:
+        try:
+            sys.exit(subprocess.run(command, check=False).returncode)
+        except OSError as error:
+            sys.exit(f"cannot run {command[0]}: {error}")
     for record in records(
         indexed(args.inventory),
         indexed(args.receipts),

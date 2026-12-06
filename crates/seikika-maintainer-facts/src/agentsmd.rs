@@ -34,13 +34,15 @@ pub(crate) fn analyse(root: &Path, rel: &str, workflows: &str) -> Value {
 }
 
 /// Backtick invocations (`cargo test`, `seikika validate`, `python scripts/…`) whose tool and
-/// subcommand do not appear in `workflows`. Table rows are the track index, not the check
-/// procedure, so a command that exists only there is not required to run in CI.
+/// subcommand do not appear in `workflows`, and `mise run <task>` calls whose full task name does
+/// not (`mise::expand` adds the tasks CI runs through others). Table rows are the track index, not
+/// the check procedure, so a command that exists only there is not required to run in CI.
 fn ci_missing(text: &str, workflows: &str) -> Vec<String> {
     let tick = compile(r"`([^`]{1,400})`");
     let inv = compile(
         r"(?i)^(?:(?:\./)?(?:target/debug/)?)?(cargo|npm|pnpm|yarn|pytest|python3?|fga|seikika)\s+([A-Za-z][A-Za-z0-9-]*)",
     );
+    let task = compile(r"^mise\s+run\s+(?:-{1,2}[A-Za-z-]+\s+)*([A-Za-z0-9][A-Za-z0-9:_.-]*)");
     let low = workflows.to_lowercase();
     let mut missing = Vec::new();
     for cap in tick.captures_iter(text) {
@@ -54,11 +56,20 @@ fn ci_missing(text: &str, workflows: &str) -> Vec<String> {
             .get(1)
             .map(|m| m.as_str().trim().lines().next().unwrap_or("").trim())
             .unwrap_or("");
-        let Some(hit) = inv.captures(body) else {
+        // A task name must match whole; a tool's subcommand is a prefix (`pnpm check` of
+        // `pnpm check:coupling`), as before tasks.
+        let (needle, found) = if let Some(hit) = task.captures(body) {
+            let needle = format!("mise run {}", hit[1].to_lowercase());
+            let found = mentions(&low, &needle);
+            (needle, found)
+        } else if let Some(hit) = inv.captures(body) {
+            let needle = format!("{} {}", hit[1].to_lowercase(), hit[2].to_lowercase());
+            let found = low.contains(&needle);
+            (needle, found)
+        } else {
             continue;
         };
-        let needle = format!("{} {}", hit[1].to_lowercase(), hit[2].to_lowercase());
-        if !low.contains(&needle) {
+        if !found {
             missing.push(needle);
         }
     }
@@ -67,9 +78,16 @@ fn ci_missing(text: &str, workflows: &str) -> Vec<String> {
     missing
 }
 
+/// Whether `needle` occurs in `text` as whole words: `mise run check` is not `mise run check:ui`.
+fn mentions(text: &str, needle: &str) -> bool {
+    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-');
+    text.match_indices(needle)
+        .any(|(at, _)| !text[at + needle.len()..].starts_with(word))
+}
+
 fn command_lines(text: &str) -> i64 {
     let invocation = compile(
-        r"^(?:mise exec -- )?(?:(?:\./)?(?:target/debug/)?)?(?:(?:cargo|npm|pnpm|yarn|go|make|just|uv|bun|gradle|mvn|seikika)\s+[A-Za-z0-9_./-]+|pytest(?:\s|$))",
+        r"^(?:mise exec -- )?(?:(?:\./)?(?:target/debug/)?)?(?:(?:cargo|npm|pnpm|yarn|go|make|just|uv|bun|gradle|mvn|seikika)\s+[A-Za-z0-9_./-]+|mise\s+run\s+[A-Za-z0-9:_.-]+|pytest(?:\s|$))",
     );
     let mut fenced = false;
     let mut count = 0;
@@ -211,6 +229,7 @@ mod tests {
             .filter_map(|e| std::fs::read_to_string(e.path()).ok())
             .collect::<Vec<_>>()
             .join("\n");
+        let workflows = crate::mise::expand(&root, &workflows);
         let agents = analyse(&root, "AGENTS.md", &workflows);
         assert_eq!(agents["canonical"], true);
         assert_eq!(agents["missingFiles"], json!([]));
@@ -227,14 +246,21 @@ mod tests {
 
     #[test]
     fn a_check_command_missing_from_workflows_is_named_and_a_cursor_rule_is_an_alias() {
-        let body =
-            "# Agents\n\nRun `cargo test` and `seikika nope`.\n| Operator | `seikika dev` |\n";
+        let body = "# Agents\n\nRun `cargo test`, `pnpm check:coupling`, `seikika nope`, `mise run check` and `mise run lint`.\n| Operator | `seikika dev` |\n";
         let tmp = scratch(
             "ci",
             &[("AGENTS.md", body), (".cursorrules", "See AGENTS.md\n")],
         );
-        let agents = analyse(&tmp.0, "AGENTS.md", "cargo test\n");
-        assert_eq!(agents["ciMissingCommands"], json!(["seikika nope"]));
+        let agents = analyse(
+            &tmp.0,
+            "AGENTS.md",
+            "cargo test\npnpm check:coupling\nmise run check:ui\nmise run lint\n",
+        );
+        assert_eq!(
+            agents["ciMissingCommands"],
+            json!(["mise run check", "seikika nope"])
+        );
+        assert_eq!(agents["commandLines"], 6);
         let alias = analyse(&tmp.0, ".cursorrules", "");
         assert_eq!(alias["canonical"], false);
         assert_eq!(alias["pointsAtAgents"], true);

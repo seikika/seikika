@@ -11,6 +11,8 @@ interface Parameter {
   description: string;
   default?: unknown;
   tighten?: 'lower' | 'higher';
+  /** Set when the parameter is retired: what to use instead. It still validates until the next major version. */
+  deprecated?: string;
 }
 interface Manifest {
   name: string;

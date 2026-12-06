@@ -1,0 +1,463 @@
+connectors:
+  - name: ${param:name}
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: ${param:name}
+          command:
+          - python3
+          # No bytecode: a git package runs from its pinned cache, which must not change.
+          - -B
+          - ${seikika:package}/inspect-packages.py
+          - ${param:root}
+          - --packages=${param:packages}
+          - --guides=${param:guides}
+          parse: ndjson
+          kinds: [package]
+    records: [package]
+    refresh: {package: [external_ids]}
+    freshness: {package: 5m}
+kinds:
+  - name: ${param:kind}
+    description: >-
+      A Seikika package a repository authors, read as its consumers see it:
+      the manifest's parameters, the fragments that use them, and the README
+      and guide examples that set them.
+    identityFrom: ["connector:${param:name}"]
+    display:
+      summary: description
+      facts:
+        - version
+        - {field: parameters, label: Parameters}
+        - {field: leakedFiles, label: Files consumers name}
+    fields:
+      path:
+        type: string
+        description: The package directory, relative to the root.
+      name: {type: string, description: The name its manifest declares.}
+      version: {type: string, description: The version its manifest declares.}
+      semver:
+        type: boolean
+        description: The version is a SemVer 2.0.0 version.
+      description:
+        type: string
+        description: The description its manifest declares.
+      parameters:
+        type: list
+        items: string
+        description: Declared parameter names.
+      requiredParameters:
+        type: list
+        items: string
+        description: Parameters with no default, which every include must set.
+      untypedParameters:
+        type: list
+        items: string
+        description: Parameters with no type, or a type the loader does not check.
+      undescribedParameters:
+        type: list
+        items: string
+        description: Parameters with no description.
+      unusedParameters:
+        type: list
+        items: string
+        description: >-
+          Parameters no fragment reads with a param token and that are not marked
+          deprecated: setting them changes nothing.
+      undeclaredReferences:
+        type: list
+        items: string
+        description: >-
+          Names fragments read with a param token that the manifest does not
+          declare.
+      deprecatedParameters:
+        type: list
+        items: string
+        description: Parameters marked `deprecated:`.
+      deprecatedWithoutReplacement:
+        type: list
+        items: string
+        description: Deprecated parameters whose `deprecated:` text is empty.
+      examples:
+        type: integer
+        description: >-
+          YAML blocks in the README and guide pages that include this package.
+      exampleErrors:
+        type: list
+        items: string
+        description: >-
+          Where an example sets an undeclared parameter or omits a required one,
+          as `file:line sets undeclared ...`.
+      guides:
+        type: list
+        items: string
+        description: The public guide pages read.
+      scripts:
+        type: list
+        items: string
+        description: >-
+          Code files the package ships to run (not tests, fragments or examples/
+          templates).
+      leakedFiles:
+        type: list
+        items: string
+        description: >-
+          Shipped scripts a consumer is shown by name: in an example's `with:`, a
+          parameter default, or an instruction to copy one.
+      runsOwnCode:
+        type: boolean
+        description: A fragment runs a shipped file through the package directory token.
+      programs:
+        type: list
+        items: string
+        description: Programs the package's own jobs run, when a fragment fixes them.
+      unnamedPrograms:
+        type: list
+        items: string
+        description: Programs among those that the README does not name.
+      tested:
+        type: boolean
+        description: >-
+          `tests/seikika.yaml` includes the package as a consumer would (`package:
+          ..`).
+      hash:
+        type: string
+        description: >-
+          Digest of the package's files, so its review goes stale when one of them
+          changes.
+      reviewState:
+        type: string
+        description: Whether the current package was reviewed against ${param:name}-review.
+        computed: >-
+          inbound.assesses${param:kind}.size() == 0 ? 'missing' :
+          (inbound.assesses${param:kind}[0].subjectHash == entity.hash &&
+          inbound.assesses${param:kind}[0].rubricValid &&
+          inbound.assesses${param:kind}[0].rubricCurrent ? 'fresh' : 'stale')
+      reviewGaps:
+        type: list
+        items: string
+        description: Failed, uncertain or uncited criteria of its review.
+        computed: >-
+          inbound.assesses${param:kind}.size() == 0 ? [] :
+          inbound.assesses${param:kind}[0].failing +
+          inbound.assesses${param:kind}[0].unsure +
+          inbound.assesses${param:kind}[0].uncited
+    sources: {default: ["connector:${param:name}"]}
+    map:
+    - from: ${param:name}/package
+      id: "'package:' + record.path"
+      set: >-
+        {'path': record.path, 'name': record.name, 'version': record.version,
+        'semver': record.semver, 'description': record.description,
+        'parameters': record.parameters, 'requiredParameters':
+        record.requiredParameters, 'untypedParameters':
+        record.untypedParameters, 'undescribedParameters':
+        record.undescribedParameters, 'unusedParameters':
+        record.unusedParameters, 'undeclaredReferences':
+        record.undeclaredReferences, 'deprecatedParameters':
+        record.deprecatedParameters, 'deprecatedWithoutReplacement':
+        record.deprecatedWithoutReplacement, 'examples': record.examples,
+        'exampleErrors': record.exampleErrors, 'guides': record.guides,
+        'scripts': record.scripts, 'leakedFiles': record.leakedFiles,
+        'runsOwnCode': record.runsOwnCode, 'programs': record.programs,
+        'unnamedPrograms': record.unnamedPrograms, 'tested': record.tested,
+        'hash': record.hash}
+
+# A review of a package links to it, so its review state can read the review. Assessment is a
+# reserved kind; the relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: packageContract
+    owner: ${param:owner}
+    description: Links a ${param:name}-review assessment to the package it judged.
+    relations:
+      assesses${param:kind}:
+        to: ${param:kind}
+        many: false
+        unresolved: ignore
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assesses${param:kind}: >-
+          record.rubric == '${param:name}-review' &&
+          record.entity.startsWith('package:') ? [record.entity] : []
+
+scorecards:
+  - name: ${param:name}
+    title: Packages with a stable contract
+    description: >-
+      Each package's parameters are typed, described and used; its examples
+      match them; consumers never name a file it ships; and what it runs and
+      retires is stated.
+    rationale: >-
+      A consumer's `with:` block is the package's interface. When it names the
+      adapter's file or flags, or sets a parameter that does nothing, every
+      change inside the package becomes a change every consumer has to make.
+    links:
+    - title: What a good Seikika package looks like
+      url: https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md
+    - title: Decision
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
+    kind: ${param:kind}
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: bronze}
+    rules:
+    - name: parameters-described
+      level: bronze
+      check: >-
+        size(entity.untypedParameters) == 0 &&
+        size(entity.undescribedParameters) == 0
+      evidence: >-
+        entity.untypedParameters.map(p, p + ': no checked type') +
+        entity.undescribedParameters.map(p, p + ': no description')
+      fix: >-
+        Give each parameter in the evidence one of the loader's types (string,
+        integer, number, boolean, array, object) and a description that says
+        what changes when a consumer sets it.
+      rationale: >-
+        The manifest is the only reference a consumer has; an untyped or
+        undescribed parameter sends them to read the fragments.
+    - name: examples-match-contract
+      level: bronze
+      check: entity.examples > 0 && size(entity.exampleErrors) == 0
+      evidence: >-
+        entity.examples == 0 ? ['no include example in the README or guide'] :
+        entity.exampleErrors
+      fix: >-
+        Show one `include:` example in the README and make every example set
+        each required parameter and only declared ones, as the manifest says.
+      rationale: >-
+        Consumers copy the example first. One that sets a removed parameter or
+        omits a required one fails `seikika validate` on their first try.
+    - name: no-dead-parameters
+      level: bronze
+      check: >-
+        size(entity.unusedParameters) == 0 && size(entity.undeclaredReferences)
+        == 0
+      evidence: >-
+        entity.unusedParameters.map(p, p + ': no fragment reads it') +
+        entity.undeclaredReferences.map(p, p + ': read but not declared')
+      fix: >-
+        Use the parameter in a fragment, or mark it `deprecated:` with what
+        replaces it. Declare each name a fragment reads.
+      rationale: >-
+        A parameter that changes nothing lets a consumer believe a check is
+        configured when it is not.
+    - name: semver-version
+      level: bronze
+      check: entity.semver
+      evidence: "['version: ' + entity.version]"
+      fix: >-
+        Set `version:` to MAJOR.MINOR.PATCH, as SemVer 2.0.0 defines it.
+      rationale: >-
+        Consumers decide whether an upgrade can break them from the version;
+        that only works when the number follows a rule.
+    - name: ships-its-own-code
+      level: silver
+      check: size(entity.leakedFiles) == 0
+      evidence: >-
+        entity.leakedFiles.map(f, f + ' is named in consumer config or a copy
+        step')
+      fix: >-
+        Run the file from the fragment through the package directory token
+        (packages.md §3) and replace the parameter that carried its path with
+        parameters for what the consumer wants measured. Deprecate the old
+        parameter instead of removing it.
+      rationale: >-
+        A consumer who names the adapter's file must change their config when
+        the adapter moves or is rewritten, and a copied file drifts from the
+        pinned package.
+    - name: tested-at-contract
+      level: silver
+      check: entity.tested
+      evidence: "['tests/seikika.yaml does not include the package as package: ..']"
+      fix: >-
+        Add `tests/seikika.yaml` with `include: [{package: ..}]` and fixtures
+        that make every rule pass and fail.
+      rationale: >-
+        Only a portal that includes the package the way a consumer does tests
+        the parameters and names consumers depend on.
+    - name: prerequisites-named
+      level: gold
+      check: size(entity.unnamedPrograms) == 0
+      evidence: >-
+        entity.unnamedPrograms.map(p, p + ' runs but the README does not name
+        it')
+      fix: >-
+        Name each program in the evidence, with the version you test, where the
+        README says what the package needs.
+      rationale: >-
+        A consumer's CI image has to provide every program the package runs; an
+        unnamed one shows up as a failed or unknown result.
+    - name: deprecations-point-forward
+      level: gold
+      check: size(entity.deprecatedWithoutReplacement) == 0
+      evidence: >-
+        entity.deprecatedWithoutReplacement.map(p, p + ': deprecated with no
+        replacement')
+      fix: >-
+        Write what replaces the parameter in its `deprecated:` text.
+      rationale: >-
+        A deprecation that doesn't say what to use instead leaves a consumer
+        unable to move off it before it is removed.
+    facets: {summary: public, details: public}
+  - name: ${param:name}-review
+    title: Package contracts reviewed
+    description: >-
+      Each package has a current review against the ${param:name}-review
+      rubric with no failed, uncertain or uncited criteria.
+    rationale: >-
+      Whether a parameter names an intent or a mechanism, and whether the
+      adapter could be rewritten without consumers noticing, takes reading the
+      package as its consumers do.
+    links:
+    - title: What a good Seikika package looks like
+      url: https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md
+    kind: ${param:kind}
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver]
+    # Advisory: a review goes stale whenever any file of the package changes.
+    ratchet: {advisory: true}
+    rules:
+    - name: current-review
+      level: bronze
+      check: entity.reviewState == 'fresh'
+      evidence: "['${param:name}-review: ' + entity.reviewState]"
+      fix: >-
+        Brief the package (`seikika assess brief package:PATH --portal PORTAL
+        --rubric ${param:name}-review`), read it as a consumer would, and write
+        the review with a quote for each verdict.
+      rationale: >-
+        A review of an earlier version judged parameters and files consumers no
+        longer see.
+    - name: no-gaps
+      level: silver
+      check: entity.reviewGaps.size() == 0
+      evidence: entity.reviewGaps
+      fix: >-
+        Fix the package where the review fails or is unsure, then re-assess it;
+        never edit a verdict to pass.
+      rationale: >-
+        Each gap is a change inside the package that its consumers would have to
+        make too, or a result they cannot read.
+    facets: {summary: public, details: public}
+
+rubrics:
+  - name: ${param:name}-review
+    kind: ${param:kind}
+    description: >-
+      Read seikika-package.yaml, the fragments, the README, the public guide
+      and the adapter's usage, as a consumer about to include the package
+      would.
+    requireQuotes: true
+    criteria:
+    - name: names-intent
+      revision: 1
+      question: >-
+        Does each parameter ask for what the consumer wants measured, rather
+        than how the package measures it?
+      guidance: >-
+        Fail when a parameter carries the adapter's argv, flags, file paths or
+        interpreter, or a value only the package's internals give meaning to. A
+        command is right only when the consumer owns the program it runs (a lint
+        tool, their own readiness script); then pass if the record shape is
+        documented. Quote the parameter.
+      examples:
+      - verdict: pass
+        case: >-
+          `stages: [maintainer:test]` lists the SDLC stages that must have a task;
+          the fragment builds the adapter's arguments from it.
+        reason: The consumer states a requirement; the package keeps its flags.
+      - verdict: fail
+        case: >-
+          `command: [python3, tools/list-tasks.py, ., --stage, maintainer:test]`
+          is the only way to set the stages.
+        reason: The consumer's config encodes the adapter's file, language and flags.
+    - name: survives-a-rewrite
+      revision: 1
+      question: >-
+        Could the adapter be rewritten in another language, or its files
+        renamed, without any consumer changing their include?
+      guidance: >-
+        Trace every value a consumer sets to where the package uses it. Fail
+        when a consumer example or default names a file inside the package, when
+        setup says to copy one, or when output field names follow the
+        implementation's internals. Check the adapter also runs alone with the
+        same arguments (take-it-out). Quote the line that ties the two.
+      examples:
+      - verdict: pass
+        case: >-
+          The fragment runs inspect-packages.py from the package directory;
+          consumers set `packages` and `guides` only.
+        reason: Replacing the script changes the package, not its consumers.
+      - verdict: fail
+        case: >-
+          The README says "Copy check-shell.py to tools/ and pass its path as
+          command".
+        reason: Every consumer holds a copy and a path that a rewrite breaks.
+    - name: safe-defaults
+      revision: 1
+      question: >-
+        Does including the package with only its required parameters give a
+        useful result that is no looser than most consumers want?
+      guidance: >-
+        Read each default. Fail when a required parameter could have a safe
+        default, when the defaults measure nothing useful, or when a threshold
+        can be loosened without a `tighten:` direction. Quote the parameter.
+      examples:
+      - verdict: pass
+        case: >-
+          `packages` defaults to `[packages/*]` and `guides` to none; an include
+          with no `with:` scores every package in the conventional place.
+        reason: The common case needs no configuration.
+      - verdict: fail
+        case: >-
+          A failure-rate threshold has no `tighten:`, so a consumer can raise it
+          to 100.
+        reason: A mandatory include can be silently loosened.
+    - name: compatibility-stated
+      revision: 1
+      question: >-
+        Can a consumer tell what is public, what a version bump means for them,
+        and which Seikika and tool versions the package needs?
+      guidance: >-
+        Look for the version, the minimum Seikika, the tools and their tested
+        versions, and how parameters are retired. Fail when an upgrade could
+        rename a scorecard, rule, kind or parameter without the README or a
+        `deprecated:` saying so. Quote what is stated or the gap.
+      examples:
+      - verdict: pass
+        case: >-
+          The README names Python 3 with PyYAML and says renamed parameters stay
+          deprecated until the next major version.
+        reason: A consumer can plan an upgrade.
+      - verdict: fail
+        case: A parameter was renamed in a minor release with no deprecation.
+        reason: Consumers' includes fail validation after a routine upgrade.
+    - name: limits-stated
+      revision: 1
+      question: >-
+        Does the guide say what the package cannot see, and when a result means
+        unknown rather than pass or fail?
+      guidance: >-
+        Fail when a missing tool, file or input would read as a pass or a fail
+        without the guide saying so, or when the package claims to measure
+        something its adapter only approximates. Quote the limit or the claim.
+      examples:
+      - verdict: pass
+        case: >-
+          The guide says examples are found only in fenced YAML blocks with an
+          `include:` key, so prose instructions are not checked.
+        reason: A consumer knows what a pass does not prove.
+      - verdict: fail
+        case: >-
+          The guide says every parameter is checked for use, but parameters read
+          only by the adapter are reported as unused.
+        reason: A consumer would trust a result the package cannot give.

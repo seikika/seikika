@@ -203,4 +203,26 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Fixture coverage and a current review establish different things. Claims about adoption still need evidence from consumers.',
     links: [['Seikika assessments', '/operators/assessments/']],
   },
+  'package-contract': {
+    group: 'Developer tooling', icon: 'puzzle',
+    uses: [
+      ['Keep consumers’ configuration stable while a package changes', 'A package author finds each parameter, example or copy step that ties consumers to the adapter’s files, and moves it inside the package before the next release.'],
+      ['Check a package before publishing it', 'A reviewer sees whether every parameter is typed, described and used, every example validates, and every retired parameter names its replacement.'],
+    ],
+    inputs: 'Each seikika-package.yaml with its fragments, README and public guide pages',
+    output: 'A contract scorecard and an advisory review scorecard for each package',
+    boundary: 'It reads files, so it sees examples in fenced YAML blocks and parameter use in fragments. Whether a parameter names an intent rather than a mechanism is a reviewer’s judgement, recorded as an assessment.',
+    links: [['Semantic Versioning', 'https://semver.org/'], ['Hyrum’s law', 'https://www.hyrumslaw.com/']],
+  },
+  'task-runner': {
+    group: 'Developer tooling', icon: 'list-format',
+    uses: [
+      ['Find the checks CI runs that contributors cannot', 'A maintainer reads each workflow command that has no task and adds one, so a local run and CI run the same thing.'],
+      ['Require a task for each SDLC stage', 'An operator checks that validate, test and report each have a tagged task that runs the matching Seikika command before pointing agents at them.'],
+    ],
+    inputs: 'The mise, just, Task or package.json task listings, pull request workflows and agent instruction files',
+    output: 'A scorecard for each task and one for each runner configuration',
+    boundary: 'The listing needs the runner itself. A task that passes is well declared; whether its command does the right thing is up to the command’s own checks.',
+    links: [['mise tasks', 'https://mise.jdx.dev/tasks/'], ['just', 'https://just.systems/man/en/'], ['Task', 'https://taskfile.dev/']],
+  },
 };

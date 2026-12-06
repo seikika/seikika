@@ -11,6 +11,7 @@ parameters:
   expoAppGlobs:
     type: string
     default: apps/*/app.json
+    deprecated: Set config.expoApps on the consuming workspace connector.
     description: >-
       Accepted for compatibility. Set config.expoApps on the consuming
       workspace connector to select app paths. Package fragments do not read
