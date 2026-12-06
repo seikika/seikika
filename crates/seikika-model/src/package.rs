@@ -19,7 +19,7 @@
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// A git-hosted package: repository, optional subdirectory, version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -303,6 +303,13 @@ pub fn fragments(
             substitute(&mut doc, &vals).map_err(|e| format!("{rel}: {e}"))?;
             substitute_token(&mut doc, PORTAL, portal);
             substitute_token(&mut doc, PACKAGE, &package);
+            if let Some(cards) = doc.get_mut("scorecards").and_then(Value::as_array_mut) {
+                for card in cards {
+                    if let Some(guide) = card.get_mut("guidance").and_then(Value::as_object_mut) {
+                        resolve_guidance(dir, &meta, guide).map_err(|e| format!("{rel}: {e}"))?;
+                    }
+                }
+            }
             out.push((
                 format!("{}:{rel}", meta["name"].as_str().unwrap_or("package")),
                 doc,
@@ -312,10 +319,117 @@ pub fn fragments(
     Ok(out)
 }
 
+fn resolve_guidance(
+    dir: &Path,
+    meta: &Value,
+    guide: &mut Map<String, Value>,
+) -> Result<(), String> {
+    if guide.contains_key("source") {
+        return Err("guidance.source is supplied by package resolution".into());
+    }
+    let Some(file) = guide.remove("file") else {
+        return Ok(());
+    };
+    let file = file
+        .as_str()
+        .ok_or("guidance.file must be a package-relative Markdown path")?;
+    let relative = Path::new(file);
+    if relative.extension().and_then(|s| s.to_str()) != Some("md")
+        || !relative
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+        || guide.contains_key("procedure")
+    {
+        return Err(
+            "guidance.file must name a package Markdown file and cannot be combined with procedure"
+                .into(),
+        );
+    }
+    let root = dir
+        .canonicalize()
+        .map_err(|e| format!("guidance package: {e}"))?;
+    let path = root
+        .join(relative)
+        .canonicalize()
+        .map_err(|e| format!("guidance.file {file}: {e}"))?;
+    if !path.starts_with(&root) || !path.is_file() {
+        return Err(format!(
+            "guidance.file {file} must be a file inside the package"
+        ));
+    }
+    let body = std::fs::read_to_string(path).map_err(|e| format!("guidance.file {file}: {e}"))?;
+    let body = if let Some(section) = guide.remove("section") {
+        let section = section
+            .as_str()
+            .ok_or("guidance.section must be a string")?;
+        guidance_section(&body, section).map_err(|e| format!("guidance.file {file}: {e}"))?
+    } else {
+        &body
+    };
+    if body.trim().is_empty() {
+        return Err(format!("guidance.file {file} is empty"));
+    }
+    guide.insert("procedure".into(), body.into());
+    guide.insert(
+        "source".into(),
+        serde_json::json!({
+            "package": meta["name"], "version": meta["version"], "file": file
+        }),
+    );
+    Ok(())
+}
+
+fn guidance_section<'a>(body: &'a str, section: &str) -> Result<&'a str, String> {
+    if section.is_empty()
+        || !section
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err(format!("invalid guidance section {section:?}"));
+    }
+    let start = format!("<!-- seikika:guide {section} -->");
+    let end = format!("<!-- /seikika:guide {section} -->");
+    let parts: Vec<_> = body.match_indices(&start).collect();
+    let ends: Vec<_> = body.match_indices(&end).collect();
+    if let ([(start_at, _)], [(end_at, _)]) = (parts.as_slice(), ends.as_slice())
+        && let Some(section) = body.get(start_at + start.len()..*end_at)
+    {
+        return Ok(section.trim());
+    }
+    Err(format!(
+        "expected exactly one ordered pair of guidance markers for {section}"
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn guidance_uses_stable_markers_and_rejects_ambiguous_sections() {
+        let body = "## Heading can change\n<!-- seikika:guide verify -->\nCheck the result.\n<!-- /seikika:guide verify -->\n";
+        assert_eq!(
+            guidance_section(body, "verify").unwrap(),
+            "Check the result."
+        );
+        assert!(guidance_section(&body.repeat(2), "verify").is_err());
+        assert!(guidance_section(body, "missing").is_err());
+    }
+
+    #[test]
+    fn guidance_rejects_paths_outside_the_package() {
+        let root = Path::new(".");
+        let mut input = json!({"file": "../private.md"});
+        assert!(resolve_guidance(root, &json!({}), input.as_object_mut().unwrap()).is_err());
+    }
+
+    #[test]
+    fn package_guidance_cannot_declare_its_own_provenance() {
+        let root = Path::new(".");
+        let mut input = json!({"procedure":"Check it.", "source":{"package":"other"}});
+        assert!(resolve_guidance(root, &json!({}), input.as_object_mut().unwrap()).is_err());
+    }
 
     #[test]
     fn list_and_map_parameters_substitute_as_cel_literals() {

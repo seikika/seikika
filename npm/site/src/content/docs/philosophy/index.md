@@ -1,11 +1,11 @@
 ---
 title: Seikika project charter
-description: Why Seikika exists and how teams discover, test, share, challenge, and improve software standards.
+description: Why Seikika exists and how teams can make standards auditable, easy to follow, and easy to share.
 ---
 
-Seikika exists to help people and agents make good software. That requires good standards, engineered with the same care as the software they govern. The command-line interface (CLI) lets a team examine evidence in one repository. A catalog and a shared developer portal let other teams find that evidence, understand what it means, and decide which standards to adopt.
+Seikika exists to help people and agents make good software by improving the standards they rely on. Most standards are too vague to use. A team can agree to “switch from npm to pnpm” and still disagree about which repositories move, when the change takes effect, whether Bun is allowed, and what counts as a regression. Good standards make those choices explicit, explain why they matter, and give people a way to tell whether the change worked.
 
-For an example where teams reached different conclusions about the same requirement, follow the [two-team release policy hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence). To evaluate a practice in your own project, start with the audit below.
+Three ideas guide Seikika. Make standards auditable. Make the approved way easy to follow and enforce requirements where the evidence supports a gate. Make standards easier to write, adopt, and share. The command-line interface (CLI) lets a team examine evidence in one repository. A catalog and a shared developer portal help teams find that evidence and decide which standards to adopt. [Two-team release policy hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
 
 ## Start by auditing one repository
 
@@ -15,13 +15,15 @@ The people responsible for the software decide what matters. Helping teams make 
 
 ## Write standards as executable documentation
 
-A standard should let two readers reach the same decision. Before changing a file, a developer or agent should be able to say who the requirement applies to, what outcome it protects, what is required, and what evidence would change the decision. Name the owner who can resolve an ambiguous case. A reader should be able to find those answers without learning the expression language used by the checker.
+A standard should give two readers the same basis for a decision. Before changing a file, a developer or agent should be able to say who the requirement applies to, when it applies, what outcome it protects, and what evidence would change the decision. State whether it is required, recommended, or optional. Name who owns exceptions and ambiguous cases. A reader should be able to find those answers without learning the expression language used by the checker. The internet's RFCs use explicit keywords for the strength of an obligation. Standards also need evidence and a way to try the behavior. [RFC 2119 and 8174, Best Current Practice 14](https://www.rfc-editor.org/info/bcp14)
+
+Prefer a repeatable check when the available evidence can decide the question. A lockfile, a pinned package manager, and the install command in CI can provide evidence about the pnpm rollout. Define which evidence would count as a regression and what an approved exception covers. For something that needs judgment, publish a rubric with observable criteria and examples. Asking whether everyone believes in the migration can tell you what people report. The install and its artifacts tell you what happened.
 
 For example, a package author can require a Python module to stay within a configured line limit. Give the operator a passing file, an over-limit file, the command to run and the finding to expect. Then try a different change: replace addition with subtraction on the same line. The size check still passes. The consumer's arithmetic test catches the defect. Stating both outcomes tells a reader exactly how much confidence to place in each check. [File-size package](/packages/file-size/) · [Executable consumer example](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
 
 Keep the tools that work in the software’s own ecosystem. For example, a Python team can run its linter directly with its usual configuration and reproduce the finding outside Seikika. Scorecards and packages give the requirement, evidence, and repair guidance a common form that teams can share across languages and kinds of software. [Use findings from an existing tool](/packages/sarif/)
 
-Maintain the obligation, scope, rationale and repair guidance alongside the executable rule. Generate the long-form reference and task skills from those sources. When a decision requires judgment, publish the rubric and record the reviewer, evidence and revision. An agent can use the skill to start its work and a human can inspect the same requirement or challenge its reasoning. [Generated skills](/operators/compiled-skills/) · [Assessments](/operators/assessments/)
+Give every standard prose that explains what it asks and why. Maintain the explanation, examples and repair guidance alongside the executable rule. Use runnable fixtures or a simulator to show what changes when an input changes. When a decision requires judgment, record the rubric, reviewer, evidence and revision. People and agents can use the same sources to act on a requirement or challenge its reasoning. [Generated skills](/operators/compiled-skills/) · [Assessments](/operators/assessments/) · [Federation evolution simulator](/federation/evolution/)
 
 Apply the same discipline to the standards themselves. A passing fixture shows what a check did on that input. A consumer trial shows whether following the advice helped someone finish the task. A claim of independent adoption or cross-harness portability needs its own evidence. [Review a standard](/packages/meta-scoring/#review-the-advice-a-standard-gives) · [Good Standard, Bad Standard methodology](https://goodstandardbadstandard.com/about/)
 
@@ -40,6 +42,20 @@ Consider a guide that tells a reader to find the score in the `level` field of a
 ## Raise the floor from the real baseline
 
 A team can have a reliable coverage tool and still need to choose a sensible target. If coverage is 30% today, a 90% gate tomorrow would block changes that improve the software. Record the baseline, catch new regressions, and choose an achievable next step, such as exercising the untested recovery path. Once the tests are in place, record the improvement as the new floor. This is a **ratchet**. Deciding how fast to raise that floor is separate from deciding what the tool can measure. [Gate pull requests against a baseline](/operators/ci/)
+
+## Make the approved way easy to follow
+
+A check can reveal drift. A starter, framework, or local command can prevent it by producing the right setup in the first place. For a pnpm migration, the team can pin pnpm, provide a command to install dependencies, and use that same command in CI. A clear gate can then catch an in-scope regression and show how to fix it. The team still owns the rollout date, exceptions, and decisions about where to enforce the rule.
+
+Storybook's installer is an example of a tool that helps a team get to a working setup. Where a tool leaves that work to each team, a Seikika package can be a place to bring the setup guide, agent skill or plugin, CI check, and local commands for Mise or npm scripts together. Start with tools that teams can still run directly. [Storybook installation](https://storybook.js.org/docs/get-started/install) · [Author a standards package](/authors/)
+
+## Author a standard once and publish it where people work
+
+Writing a standard, getting it adopted, and keeping it current are hard. We ran into that problem while building Seikika. We needed standards for our own code and found that they were hard to find and enforce. We use Seikika on this repository to learn where coverage reports, scorecards, assessments, and generated skills help and where the workflow still asks too much of authors and adopters. [Seikika’s own report](/report/)
+
+Our goal is one source that links a versioned requirement and its rationale to examples, tools, rubrics, and adoption evidence. Javadoc keeps explanations close to the API they describe and builds a reference from them. MDN brings reference pages, browser support, and examples people can try into the same experience. A standard should be just as easy to look up, try, and share. [Javadoc tool](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javadoc.html) · [MDN compatibility data](https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Page_structures/Compatibility_tables) · [MDN Playground](https://developer.mozilla.org/en-US/play)
+
+Authors should be able to choose a practical source format. A build should turn it into linked, searchable pages or printable reference for people, and focused Markdown, skills, README sections, or `AGENTS.md` guidance for agents. Source should carry the relationships so a CLI or an agent can look up the applicable requirement, its exact revision, why it applies, and how to check it without asking a model to reconstruct those links each time. The portal and report already show standards and adoption through scorecards, tracks, and campaigns. Generated skills and preflight are starting points for delivering the same guidance where agents edit. [Scorecards](/concepts/scorecards/) · [Generated skills and preflight](/operators/compiled-skills/)
 
 ## Share a standard after proving it locally
 

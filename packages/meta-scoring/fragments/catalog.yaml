@@ -795,6 +795,13 @@ scorecards:
   - name: meta-rubric
     title: Rubrics are well-formed
     kind: Rubric
+    guidance:
+      id: meta-scoring/rubric-review
+      description: >-
+        Use when authoring or reviewing a rubric and deciding which criteria
+        need judgment.
+      file: rubric-review.md
+      rubric: rubric-quality
     description: >-
       Each rubric agents judge with: described, used, guided with what counts
       as fail, and shown to discriminate by a passing and a failing fixture

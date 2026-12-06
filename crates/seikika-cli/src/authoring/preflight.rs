@@ -101,6 +101,7 @@ struct Lookup<'a> {
     d: &'a Derived,
     advisory: BTreeSet<String>,
     portal: String,
+    portal_path: &'a Path,
     skip: String,
 }
 
@@ -255,9 +256,13 @@ impl Lookup<'_> {
         let evidence = id
             .and_then(|subject| self.d.scores.get(&c.name)?.get(subject))
             .map(|score| &score.evidence);
-        json!({"name":c.name,"kind":c.kind,"entity":id,"state":state,"owner":c.owner,"track":c.track,
+        let mut row = json!({"name":c.name,"kind":c.kind,"entity":id,"state":state,"owner":c.owner,"track":c.track,
             "observedEvidence":evidence,
-            "selector":c.applies_to,"next":if state=="pending" {"Save the file and rerun preflight to resolve mapping or selector facts."}else{"Review the rule conditions against the intended change."},"rules":c.rules,"ratchet":c.ratchet,"ci":if self.advisory.contains(&c.name) {"advisory"} else {"can block a baseline or change-comparison gate"} })
+            "selector":c.applies_to,"next":if state=="pending" {"Save the file and rerun preflight to resolve mapping or selector facts."}else{"Review the rule conditions against the intended change."},"rules":c.rules,"ratchet":c.ratchet,"ci":if self.advisory.contains(&c.name) {"advisory"} else {"can block a baseline or change-comparison gate"} });
+        if let Some(guidance) = super::publish::index(self.m, c, self.portal_path) {
+            row["guidance"] = guidance;
+        }
+        row
     }
 }
 
@@ -415,28 +420,36 @@ fn planned_subjects(
     }
 }
 
+fn resolve_skip_policy(gates: &[Value], skip: &mut Vec<String>) -> &'static str {
+    if !skip.is_empty() {
+        return "command line";
+    }
+    let policies: BTreeSet<_> = gates
+        .iter()
+        .filter(|g| g["mode"] == "ci" || g["mode"] == "check")
+        .filter_map(|g| g["skip"].as_str())
+        .collect();
+    if policies.len() != 1 {
+        return "portal default";
+    }
+    skip.extend(
+        policies
+            .into_iter()
+            .flat_map(|policy| policy.split(','))
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned),
+    );
+    "matching CI report action"
+}
+
 pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
+    options
+        .portal
+        .to_str()
+        .ok_or("use a UTF-8 portal path for preflight")?;
     let path = options.path.as_deref().map(relative).transpose()?;
     let gates = ci::gates(&options.portal)?;
-    let mut skip_source = "command line";
-    if options.skip.is_empty() {
-        let policies: BTreeSet<_> = gates
-            .iter()
-            .filter(|g| g["mode"] == "ci" || g["mode"] == "check")
-            .filter_map(|g| g["skip"].as_str())
-            .collect();
-        skip_source = "portal default";
-        if policies.len() == 1 {
-            options.skip = policies
-                .first()
-                .unwrap()
-                .split(',')
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-                .collect();
-            skip_source = "matching CI report action";
-        }
-    }
+    let skip_source = resolve_skip_policy(&gates, &mut options.skip);
     let existing = path.as_ref().is_none_or(|p| p.is_file());
     let (m, d) = if existing {
         let (_, m, d) = report::live(&options.portal, false, &options.skip)?;
@@ -458,6 +471,7 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
         d: &d,
         advisory: report::advisory(&m),
         portal: portal.clone(),
+        portal_path: &options.portal,
         skip: skip.clone(),
     };
     let mut rows = Rows::default();

@@ -1654,6 +1654,34 @@
       "usage": "seikika skills preflight [OPTIONS] <ONE_FILE|--entity <ENTITY>>"
     },
     {
+      "name": "skills publish",
+      "about": "Render a package standard as Markdown, an Agent Skill, or a JSON index entry",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "scorecard",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        },
+        {
+          "name": "check",
+          "long": "check",
+          "positional": false
+        }
+      ],
+      "usage": "seikika skills publish [OPTIONS] <SCORECARD>"
+    },
+    {
       "name": "test",
       "about": "Recompute derived state from the portal's fixtures and run its expectation files (tests/*.test.yaml), and the action cases its manifest lists under `tests`. Exit code 1 if any expectation fails",
       "mcpTool": null,

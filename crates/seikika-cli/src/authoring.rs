@@ -1,5 +1,6 @@
 //! Compile owner-reviewed guidance and evaluate a draft using its own portal.
 mod preflight;
+pub(crate) mod publish;
 pub(crate) use preflight::definitions;
 
 use clap::{Args, Subcommand, ValueEnum};
@@ -27,6 +28,8 @@ pub struct Options {
 enum Operation {
     /// Discover standards for one checkout-relative file or catalog entity before editing.
     Preflight(preflight::Options),
+    /// Render a package standard as Markdown, an Agent Skill, or a JSON index entry.
+    Publish(publish::Options),
     /// Print a portable SKILL.md derived from the recipe, guide and loaded scorecard, or with
     /// `--format review-rule` the same standard as a code reviewer's checklist.
     Compile {
@@ -180,18 +183,21 @@ fn write_rule_guidance(out: &mut String, card: &Scorecard) {
     }
 }
 
+fn valid_skill_name(name: &str) -> bool {
+    name.len() <= 64
+        && name.split('-').all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        })
+}
+
 impl Recipe {
     fn load(path: &Path) -> Result<Self, String> {
         let r: Self =
             serde_json::from_str(&read(path)?).map_err(|e| format!("{}: {e}", path.display()))?;
-        if r.name.len() > 64
-            || !r.name.split('-').all(|part| {
-                !part.is_empty()
-                    && part
-                        .bytes()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            })
-        {
+        if !valid_skill_name(&r.name) {
             return Err("invalid Agent Skills name".into());
         }
         if r.description.trim().is_empty()
@@ -494,6 +500,7 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
 pub fn run(o: Options) -> ExitCode {
     let result = match o.command {
         Operation::Preflight(options) => preflight::run(options),
+        Operation::Publish(options) => publish::run(options),
         Operation::Compile {
             recipe,
             check,

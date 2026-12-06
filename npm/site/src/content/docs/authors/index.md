@@ -76,6 +76,10 @@ Record your disposition and its reason on the originating case. For a correction
 
 ## Supply editing guidance with a package
 
+To tie a procedure to the resolved scorecard, add `guidance` to that scorecard in the package fragment. Give it a stable `id` such as `file-size/within-limit`, a task `description`, and a package-relative Markdown `file`. For one section of a larger file, add `section` and mark the text with `<!-- seikika:guide SECTION -->` and `<!-- /seikika:guide SECTION -->`. Use the same section name in both markers. An optional `rubric` must refer to a rubric for the scorecard's entity kind.
+
+Keep the procedure useful after vendoring. Reference a native check or fixture the adopter can run and name the evidence it establishes. Package guidance can explain a migration. The operator still chooses local parameters, exceptions, and gates. Verify the rendered reference, skill, and preflight entry in a consumer that uses different parameters from the package example. [Publish package-authored guidance](/operators/compiled-skills/#publish-guidance-carried-by-a-package)
+
 Put a reviewed verification procedure beside the standard so operators can compile it against their local package parameters. Exercise a healthy consumer and a counterexample before distribution. [Author and operator walkthrough](/operators/compiled-skills/)
 
 ## List a first-party package

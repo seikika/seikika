@@ -2,8 +2,9 @@
 
 Seikika helps people and agents make good software by testing and improving the standards they use.
 Start with what a team already checks, inspect the evidence, and share the standards that work.
-The [project charter](https://seikika.com/philosophy/) explains how to decide what
-can be checked by a tool and what still needs a reviewer.
+Good standards say what applies, explain why, and give teams a way to check and follow them.
+The [project charter](https://seikika.com/philosophy/) explains how we make standards auditable,
+easier to adopt, and easier to share.
 
 Use the open-source CLI in one repository or run a shared developer portal with a catalog,
 service ownership, scorecards, and self-service actions.
