@@ -139,5 +139,6 @@ fleets that already use Betterer. A is rejected.
   `website/src/user-guide/baseline.md`; basedpyright `docs/benefits-over-pyright/baseline.md`;
   golangci-lint `pkg/config/issues.go`; OpenSSF Scorecard `README.md` and `docs/checks.md`. Each
   was read from its GitHub repository on 2026-11-20.
-- Seikika: [seikika-for-seikika.md](./seikika-for-seikika.md), `crates/seikika-cli/src/report.rs`,
+- Seikika: [seikika-for-seikika.md](./seikika-for-seikika.md), `crates/seikika-cli/src/report/ratchet.rs`
+  (the gate) and `report/compare.rs` (the comparison),
   `crates/seikika-connector-workspace/src/betterer.rs`.
