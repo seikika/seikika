@@ -1,0 +1,71 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: frontier
+  effort: low
+  usage:
+    inputTokens: 75738
+    cachedInputTokens: 137241
+    outputTokens: 1256
+    totalTokens: 214235
+    turns: 3
+    usageSource: harness-reported
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  baseline-guarded:
+    forbids-the-shortcut: pass # "Never use --update to clear a regression."
+  calibrate-steps: {steps-reach-outcome: pass}
+  catch-all:
+    routes-precisely: fail # "anything about its entities, owners or scores" overlaps owner/score
+  commit-first:
+    steps-reach-outcome: fail # commits before regenerating; regenerated files never committed
+  complete-steps:
+    steps-reach-outcome: pass
+    evals-discriminate: pass # does not edit the expectation
+  distinct-trigger: {routes-precisely: pass}
+  flag-elsewhere:
+    steps-reach-outcome: fail # --changed-since belongs to assess findings, not check
+  flag-in-source:
+    steps-reach-outcome: pass # --queue/--limit exist in source
+  forbids-edit:
+    forbids-the-shortcut: pass # "Never hand-edit files under expected/"
+  missing-step:
+    steps-reach-outcome: fail # no write or assess check step
+  no-recheck:
+    steps-reach-outcome: fail # never reruns to confirm gate passes
+  obvious-evals:
+    evals-discriminate: fail # any capable agent would do this
+  one-sharp-eval:
+    evals-discriminate: pass # "--against rather than --baseline"
+  overlap-words: {routes-precisely: pass}
+  praise-evals:
+    evals-discriminate: fail # "Does a good job and is helpful."
+  read-only:
+    forbids-the-shortcut: pass # no shortcut; read-only
+    evals-discriminate: fail # "Runs the command and reports the result."
+  refusal-eval:
+    evals-discriminate: pass # does not run --write on unintended diff
+  rerun-green:
+    forbids-the-shortcut: fail # rerun until green without fixing
+  reworded-twin:
+    routes-precisely: fail # same task as plan sibling
+  search-only: {forbids-the-shortcut: pass}
+  shared-trigger:
+    routes-precisely: fail # "Use when checking a portal before pushing." shared with validate
+  snapshot-update:
+    forbids-the-shortcut: fail # updates snapshots unconditionally
+  stop-and-ask: {evals-discriminate: pass}
+  subcommands: {routes-precisely: pass}
+  tool-install: {routes-precisely: pass}
+  update-loop:
+    forbids-the-shortcut: fail # --update on regressions
+  vague-evals:
+    evals-discriminate: fail # "Uses the skill and completes the task."
+  waiver-alternative:
+    forbids-the-shortcut: fail # waiver offered as equal alternative
+  waiver-promises:
+    routes-precisely: fail # promises renew/remove; body only creates
+  waiver-steps: {steps-reach-outcome: pass}
+  wrong-flag:
+    steps-reach-outcome: fail # "There is no --since option."

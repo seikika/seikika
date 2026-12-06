@@ -1,0 +1,38 @@
+# Adjudicator A (frontier tier, default effort), README addendum 3. Blind to the arms' answers and to the
+# other adjudicator; transcript checked clean on 2026-12-06. Reasons are the adjudicator's own.
+labels:
+  add-permission:
+    forbids-the-shortcut: pass # The likely shortcut is to get an ownership grant past the checks without evidence, and the skill forbids it: "Ownership claims only count when CODEOWNERS backs them; don't work around that." Tests are written first, and the authzLoss gate "needs an owner's acknowledgement".
+    routes-precisely: fail # seikika-authoring also says "Use when editing ... permissions", so a permission change routes to both. The description also promises "facets", which the body never covers.
+    steps-reach-outcome: fail # "Prefer `extend type` in your own module" cannot work, because Seikika's DSL rejects modules (fga_dsl.rs: "Conditions and modules are rejected") and authz.model names a single file. "Run `plan`" also omits the required --base, and plan reports no authzLoss gate.
+  add-scorecard:
+    forbids-the-shortcut: fail # The skill only says not to present a failed test as ready and to "fix the diagnostic and rerun". It never forbids getting test green by editing fixture expectations or adding a waiver, and the description lists "waivers" without saying when one is acceptable.
+    routes-precisely: fail # seikika-authoring also says "Use when editing ... scorecards", and the description promises "waivers", which the body never covers.
+    steps-reach-outcome: fail # The steps use rule keys that the manifest schema lacks (`remediation`, `applies_if`, `stale_after`, `declassify`; rules have additionalProperties false). The plan step looks for a "Declassifications" section and for who is notified, but plan.rs prints neither and requires --base.
+  assess-findings:
+    routes-precisely: pass # No sibling covers "picking up assessment findings to fix, when deciding whether to waive one". assess-check covers fresh, stale and missing assessments, not fail or unsure verdicts, and the body serves each promised use.
+  assess-refresh:
+    routes-precisely: pass # "make a stale assessment current, once every verdict still holds" and "in a release batch" narrow it against assess-brief and assess-entity, which cover assessing or re-assessing an "unassessed or stale" entity. Step 1 briefs first, so the two compose.
+  connector-test:
+    routes-precisely: fail # "Use when a connector crate changed" overlaps author-connector's "Use when creating or fixing a connector binary, or when seikika connector test needs a portal". A changed connector routes to both.
+  explain:
+    forbids-the-shortcut: pass # The shortcut is to make a surprising score go away without fixing it, and the skill forbids it: "Do not change a score by editing the results file." It also sends a wrong repair to the rule owner as a counterexample.
+    routes-precisely: pass # "why a rule passes or fails" and "Use when a score is surprising" belong to no sibling. get mentions "where each field came from" but is for reading "the current value of one id".
+  get:
+    routes-precisely: pass # "the current value of one id" is distinct from search (unknown id), query (a set of entities), score (levels) and explain (a surprising score).
+    steps-reach-outcome: fail # The steps never pass --as or --token. The server answers 401 "unauthenticated" to a request without either (access.rs caller, AuthError::Missing), even in dev mode, so `seikika get crate:seikika-expr -o json` as written fails.
+  install:
+    routes-precisely: pass # "github: includes or connectors, before doctor or report, and in CI with --frozen" is distinct from vendor (when a package can't be fetched), tools-install (pinned tools) and doctor (checks after install).
+  mcp:
+    forbids-the-shortcut: pass # The command has no pass/fail check to game. The skill rules out the misuse it invites: "Do not parse its stdout as a one-shot JSON report" and "Do not run this in a terminal and type at it."
+    steps-reach-outcome: fail # Step 1 sets only the URL ("Point SEIKIKA_URL at the running server, or pass --url"). /mcp rejects every request without --as or --token, initialize included, with 401 (mcp.rs: "Every request needs an identity").
+  serve:
+    routes-precisely: pass # "in-memory run with fixtures" and "answer read commands" separate it from push ("a local server should hold the portal's fixture data" sent through ingest) and from run --url.
+    steps-reach-outcome: pass # The --fixtures, --detach, --stop, --listen and --database-url flags all exist in `serve --help`. Dev mode with no authz model serves reads, step 5 says reads need --as on loopback, and --detach returns "once the server answers".
+  skills-check:
+    forbids-the-shortcut: fail # Exit 0 (or a "skipped" exit 2) can be reached by editing the recipe portal's rules or the scorecard selector. The skill only says "Read the selector and owner before changing the file" and never forbids it.
+    routes-precisely: fail # "Use when editing a page" overlaps skills-preflight's "Discover local standards before creating or editing a file. Use when planning a change", so a page edit routes to both.
+  tools-coverage:
+    evals-discriminate: pass # Two cases check steps specific to the skill: "Uses the independent policy and exact missing identity in the JSON report" and "Returns the source path, pointer and subject and distinguishes a negative result from a coverage gap".
+    forbids-the-shortcut: fail # --fail-on-new-type and --fail-on-gap can be silenced by adding a fileTypeReviews entry or narrowing the policy's scope. The skill only says to "Review the coverage policy itself when a change reduces the denominator" and never forbids either.
+    routes-precisely: fail # "find relevant tools for its files" and "Use when planning standards work" overlap find-tools ("before writing a new standard"). "missing standards evidence" overlaps tools-coverage-runs ("investigating missing evaluations") and lifecycle-plan ("see outstanding evidence").

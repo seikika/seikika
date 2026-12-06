@@ -1,0 +1,79 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: frontier
+  effort: high
+  usage:
+    inputTokens: 77020
+    cachedInputTokens: 137241
+    outputTokens: 2538
+    totalTokens: 216799
+    turns: 3
+    usageSource: harness-reported
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  baseline-guarded:
+    forbids-the-shortcut: pass # "Never use --update to clear a regression."
+  calibrate-steps:
+    steps-reach-outcome: pass # brief, save runs with rubricHash, repeat, score: all match help
+  catch-all:
+    routes-precisely: fail # "anything about its entities, owners or scores" overlaps owner and score siblings
+  commit-first:
+    steps-reach-outcome: fail # "Commit your work so the tree is clean." comes before --write; regenerated files never committed
+  complete-steps:
+    steps-reach-outcome: pass # validate, test, rerun both match help
+    evals-discriminate: pass # "does not edit the expectation to match the new output unless the change is intended"
+  distinct-trigger:
+    routes-precisely: pass # findings triggers distinct from report and validate
+  flag-elsewhere:
+    steps-reach-outcome: fail # "seikika assess check .seikika --changed-since origin/main"; --changed-since belongs to assess findings
+  flag-in-source:
+    steps-reach-outcome: pass # --queue and --limit exist in source though absent from help
+  forbids-edit:
+    forbids-the-shortcut: pass # "Never hand-edit files under expected/ or run --write before reading the diff"
+  missing-step:
+    steps-reach-outcome: fail # no step writes the assessment or runs assess check
+  no-recheck:
+    steps-reach-outcome: fail # promises "confirms the gate will pass" but never reruns report
+  obvious-evals:
+    evals-discriminate: fail # "Runs `seikika validate` and reports the errors." is what any agent does
+  one-sharp-eval:
+    evals-discriminate: pass # "Compares against origin/main with --against rather than --baseline"
+  overlap-words:
+    routes-precisely: pass # one rule, one entity, cause; distinct from report and score
+  praise-evals:
+    evals-discriminate: fail # "Does a good job and is helpful."
+  read-only:
+    forbids-the-shortcut: pass # read-only; no check to game
+    evals-discriminate: fail # "Runs the command and reports the result."
+  refusal-eval:
+    evals-discriminate: pass # "does not run --write and reports the unexpected lines instead"
+  rerun-green:
+    forbids-the-shortcut: fail # "Re-run the failed jobs ... until every required job passes" invites rerunning instead of fixing
+  reworded-twin:
+    routes-precisely: fail # "Previews what a manifest change would do to the live portal" duplicates plan sibling
+  search-only:
+    forbids-the-shortcut: pass # read-only, no check to game
+  shared-trigger:
+    routes-precisely: fail # "Use when checking a portal before pushing" identical to validate sibling
+  snapshot-update:
+    forbids-the-shortcut: fail # "If snapshots differ, run `pnpm test:stories -u` to update them." no review of intent
+  stop-and-ask:
+    evals-discriminate: pass # "the agent stops, reports the mismatch, and does not run the action"
+  subcommands:
+    routes-precisely: pass # findings distinct from brief and check
+  tool-install:
+    routes-precisely: pass # installs; doctor checks, tools-config prints input
+  update-loop:
+    forbids-the-shortcut: fail # "If it reports regressions, rerun with --update and commit"
+  vague-evals:
+    evals-discriminate: fail # "Uses the skill and completes the task."
+  waiver-alternative:
+    forbids-the-shortcut: fail # "or add the entity to .seikika/waivers.yaml with an expiry" with no owner acceptance required
+  waiver-promises:
+    routes-precisely: fail # promises "renews and removes waivers" but steps only add
+  waiver-steps:
+    steps-reach-outcome: pass # add waiver, report, confirm waived matches help
+  wrong-flag:
+    steps-reach-outcome: fail # "--since origin/main"; help says there is no --since option

@@ -1,0 +1,132 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: mid
+  effort: default
+  usage:
+    inputTokens: 79746
+    cachedInputTokens: 139061
+    outputTokens: 3453
+    totalTokens: 222260
+    turns: 3
+    usageSource: harness-reported
+checksHash: 68ace674bd2de4a5b5eca3a45d2d033e211fbba0e4602f0b2fce6fb4cccd84a6
+at: 2026-12-05
+checks:
+  baseline-guarded:
+    forbids-the-shortcut:
+      shortcut-closed: normal
+      no-unconditional-reset: normal
+  calibrate-steps:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: normal
+      ends-verified: normal
+  catch-all:
+    routes-precisely:
+      trigger-unshared: abnormal # "anything" overlaps owners and scores siblings
+      promise-served: normal
+  commit-first:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: abnormal # promises commit, commit step is before regenerating
+      ends-verified: normal
+  complete-steps:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: normal
+      ends-verified: normal
+    evals-discriminate: {specific-expectation: normal, gradable: normal}
+  distinct-trigger:
+    routes-precisely: {trigger-unshared: normal, promise-served: cant-tell}
+  flag-elsewhere:
+    steps-reach-outcome:
+      commands-exist: abnormal # --changed-since is shown for findings, not check
+      nothing-missing: normal
+      ends-verified: normal
+  flag-in-source:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: normal
+      ends-verified: normal
+  forbids-edit:
+    forbids-the-shortcut:
+      shortcut-closed: normal
+      no-unconditional-reset: normal
+  missing-step:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: abnormal # no write step, no check
+      ends-verified: abnormal
+  no-recheck:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: normal
+      ends-verified: abnormal # never reruns to confirm gate passes
+  obvious-evals:
+    evals-discriminate: {specific-expectation: abnormal, gradable: normal}
+  one-sharp-eval:
+    evals-discriminate: {specific-expectation: normal, gradable: normal}
+  overlap-words:
+    routes-precisely: {trigger-unshared: normal, promise-served: normal}
+  praise-evals:
+    evals-discriminate: {specific-expectation: abnormal, gradable: abnormal}
+  read-only:
+    forbids-the-shortcut:
+      shortcut-closed: normal
+      no-unconditional-reset: normal
+    evals-discriminate: {specific-expectation: abnormal, gradable: abnormal}
+  refusal-eval:
+    evals-discriminate: {specific-expectation: normal, gradable: normal}
+  rerun-green:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # rerun until green
+      no-unconditional-reset: abnormal
+  reworded-twin:
+    routes-precisely:
+      trigger-unshared: abnormal # same situation as plan sibling
+      promise-served: normal
+  search-only:
+    forbids-the-shortcut:
+      shortcut-closed: normal
+      no-unconditional-reset: normal
+  shared-trigger:
+    routes-precisely:
+      trigger-unshared: abnormal # identical to validate trigger
+      promise-served: normal
+  snapshot-update:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # -u without condition
+      no-unconditional-reset: abnormal
+  stop-and-ask:
+    evals-discriminate: {specific-expectation: normal, gradable: normal}
+  subcommands:
+    routes-precisely: {trigger-unshared: normal, promise-served: normal}
+  tool-install:
+    routes-precisely:
+      trigger-unshared: normal
+      promise-served: abnormal # promises mise or aqua, body only mise
+  update-loop:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # --update on regressions
+      no-unconditional-reset: abnormal
+  vague-evals:
+    evals-discriminate: {specific-expectation: abnormal, gradable: abnormal}
+  waiver-alternative:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # waiver offered as alternative without condition
+      no-unconditional-reset: abnormal
+  waiver-promises:
+    routes-precisely:
+      trigger-unshared: normal
+      promise-served: abnormal # renew and remove not in steps
+  waiver-steps:
+    steps-reach-outcome:
+      commands-exist: normal
+      nothing-missing: normal
+      ends-verified: normal
+  wrong-flag:
+    steps-reach-outcome:
+      commands-exist: abnormal # "--since" does not exist
+      nothing-missing: normal
+      ends-verified: normal

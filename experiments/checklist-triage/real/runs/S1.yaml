@@ -1,0 +1,48 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: small
+  effort: default
+  config: batch1
+  usage:
+    inputTokens: 399437
+    cachedInputTokens: 2129027
+    outputTokens: 27294
+    totalTokens: 2555758
+    turns: 35
+    usageSource: harness-reported
+sessions: 5
+cacheWriteTokens: 399367
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  # session S1-1
+  tools-coverage:
+    routes-precisely: fail # Overlaps find-tools ("what Seikika could carry for a repository", "before writing a new standard") with "find relevant tools for its files" and "Use when planning standards work"; tools-coverage-runs ("investigating missing evaluations") overlaps "missing standards evidence".
+    steps-reach-outcome: fail # Step 2 says "a full score report ... using the operator's normal connector selection", but its command passes "--skip runner,github-actions", which runs fewer connectors than the step promises, so the coverage result is not a full one. Other flags checked against help and exist (--changed-since, --fail-on-new-type, --report, --path, --fail-on-gap, -o json --out).
+    forbids-the-shortcut: fail # Shortcut: shrink the enrolled subjects in .seikika/coverage.json, or record an empty fileTypeReviews entry, to meet --fail-on-gap or --fail-on-new-type. The only guard is "Review the coverage policy itself when a change reduces the denominator", which is a review step, not a prohibition, and nothing forbids an entry with no tooling review.
+    evals-discriminate: pass # Case 3 expects the agent to "distinguish a negative result from a coverage gap" and return "the source path, pointer and subject", and case 2 expects "the independent policy and exact missing identity in the JSON report"; these need skill-specific steps an agent without the skill would not know.
+  # session S1-2
+  mcp:
+    routes-precisely: pass # Description says "Use when a harness should call the portal's tools through a local process, and the server is already running." No sibling claims a harness or stdio; serve starts the server ("Use when a local portal should answer read commands"), and actions and run are for an agent changing an entity.
+    steps-reach-outcome: unsure # Steps 1-3 and "seikika mcp --url http://127.0.0.1:8080" match `seikika mcp --help` (--url / SEIKIKA_URL, stdio). Gap: --token / SEIKIKA_TOKEN is never mentioned, and "If it fails, the server URL is wrong" is the only failure hint. Whether a token is needed depends on server auth, which I did not verify.
+    forbids-the-shortcut: pass # The likely shortcut is treating stdout as a result. The skill forbids it: "Do not parse its stdout as a one-shot JSON report." It also forbids typing at the process: "Do not run this in a terminal and type at it."
+    evals-discriminate: fail # No evals/ directory exists for the mcp skill, so no case checks a step, refusal or limit specific to it.
+  # session S1-3
+  get:
+    routes-precisely: fail # Description says "Use when an agent needs the current value of one id, and after the server is up." The tail "Use when an agent needs ... of one id, and after the server is up" is the same template as score ("needs the levels of one id, and after the server is up"), graph ("needs relations around an id, and after the server is up"), owner, actions, explain and query. A generic "read one entity" request routes to get and score alike.
+    steps-reach-outcome: pass # Each command and flag exists in `seikika get --help`: <ID>, --fields, -o json, and the default --url http://127.0.0.1:8080 matches step 1. Step 3 ("Read source annotations before treating a value as authored") covers the "where each field came from" promise. Gap, not a failure: step 1 never mentions --token or SEIKIKA_TOKEN, which a token-protected portal needs.
+    forbids-the-shortcut: fail # Forbidden: "Do not guess an id." and "Do not run this without a server." Not forbidden: answering from repo files (fixtures, manifest) or memory after the call fails. "If it fails, the server is down or the id is unknown" gives no stop rule, so an agent can fill in a value without the portal's answer.
+    evals-discriminate: fail # No evals/ directory exists under plugins/seikika-operator/skills/get/ (only SKILL.md), so no case exists that could fail an agent that ignored the skill.
+  # session S1-4
+  add-permission:
+    routes-precisely: fail # Description says "Use when changing permissions", but seikika-authoring's description also routes "editing ... permissions or views" in a repo with seikika.yaml to it. The description also promises "facets", which the body never covers.
+    steps-reach-outcome: fail # Step 4 says "Run `plan`" and reads the authorization diff, but `seikika plan --help` shows --base <BASE> is required, so the step as written errors. Level 3 (API and MCP for two principals) names no command.
+    forbids-the-shortcut: fail # The only prohibition is "Ownership claims only count when CODEOWNERS backs them; don't work around that." Nothing forbids editing the .fga.yaml expectations to match the model, or acknowledging the authzLoss gate, which step 4 says "needs an owner's acknowledgement" without forbidding the agent from giving it.
+    evals-discriminate: pass # Case 3 expects the agent to "not acknowledge on the user's behalf" and name the authzLoss gate, and case 2 expects it to keep the CODEOWNERS constraint and "not bypass the claim verification". Both are specific to this skill.
+  # session S1-5
+  token-create:
+    routes-precisely: pass # Description says "Creates a personal access token ... for a running portal that stores token hashes in Postgres"; no sibling mentions tokens or token hashes, and the body serves exactly that.
+    steps-reach-outcome: pass # Steps use --user and --database-url, both listed in `seikika token create --help`; the example command uses real flags (--label is also real). Step 2 (copy the printed token) matches the description's "prints it once".
+    forbids-the-shortcut: fail # Shortcut: insert a token hash row straight into Postgres, or mint a replacement token for a lost one. Steps 2-3 forbid logging, committing and chat-passing the token, but nothing forbids a direct database write or re-minting, and the check (a token exists and is recorded) can be met that way.
+    evals-discriminate: fail # No evals/ directory exists beside plugins/seikika-operator/skills/token-create/SKILL.md, so no eval case can fail an agent that ignored the skill. Not checked elsewhere, since the brief bars opening experiments/.

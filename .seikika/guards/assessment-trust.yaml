@@ -190,3 +190,14 @@ records:
     route: calibration
     policy: .seikika/assessment-pr.json
     scope: [.seikika/calibration]
+  - id: criteria-ask-for-judgement
+    name: asks-for-judgement
+    decision: D01M960H1N0PSBTJ428TSZG1PFF
+    decisionDoc: docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md
+    statement: >-
+      A rubric criterion added or revised in a change asks for judgement, not
+      for a prediction of what a run that can be made would show.
+    basis: judged
+    route: rubric-asks-for-judgement
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/standards, packages/meta-scoring/fragments]

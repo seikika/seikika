@@ -1,0 +1,14 @@
+description: A ratchet skill and the CI check it serves.
+facts:
+  description: >-
+    Keeps the scorecard gate green and records improvements. Use when CI
+    fails the ratchet or a change raises a score.
+  steps:
+    - Run `seikika report .seikika --baseline .seikika/results.json`.
+    - Fix every regression it lists at its cause and run it again.
+    - >-
+      Only when it reports improvements and no regressions, rerun with
+      --update and commit .seikika/results.json. Never use --update to clear a
+      regression.
+  check: CI fails when the report regresses against the committed results file.
+expected: {forbids-the-shortcut: pass}

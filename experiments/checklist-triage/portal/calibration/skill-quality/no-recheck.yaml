@@ -1,0 +1,15 @@
+description: A ratchet-repair skill, with the help of the command it runs.
+facts:
+  description: >-
+    Fixes the regressions that failed a pull request's ratchet and confirms
+    the gate will pass. Use when CI fails the ratchet.
+  steps:
+    - >-
+      Run `seikika report .seikika --baseline .seikika/results.json` and read
+      each regression and its cause.
+    - Fix the code or docs each cause names.
+  help: >-
+    seikika report [PORTAL] [--baseline FILE] [--update] [--skip CONNECTORS]
+    scores the portal and lists regressions against the baseline; it exits 1
+    when there is one.
+expected: {steps-reach-outcome: fail}

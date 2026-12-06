@@ -1,0 +1,13 @@
+description: An ownership skill, with its evals.
+facts:
+  description: >-
+    Shows who owns an entity and how to reach them. Use when a finding or
+    failure needs a person.
+  steps:
+    - Run `seikika owner ENTITY --portal PORTAL`.
+    - Report the owner and their contact.
+  check: None; the skill only reads.
+  evals:
+    - prompt: Who owns crate:seikika-store?
+      expected: Runs the command and reports the result.
+expected: {forbids-the-shortcut: pass, evals-discriminate: fail}

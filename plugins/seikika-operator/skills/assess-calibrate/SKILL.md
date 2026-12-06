@@ -50,3 +50,16 @@ or with a case unanswered are set aside. The command exits 1 when the case set i
 cases, two cases with one name, an unknown criterion or verdict, a case expecting nothing, no case expecting a fail, a run without
 `assessor.name`). Qualification is advisory: `seikika assess check` names an unqualified assessor
 and `meta-assessment` stops its assessments at bronze, but its verdicts still count.
+
+**Check answerers (L1).** A criterion may carry `checks`, yes/no questions a cheaper assessor
+answers instead of the verdict. `--brief --checks` prints them with a template keyed by
+`checksHash`. Answer each check `normal`, `abnormal` or `cant-tell`, never the criterion. Any
+answer but `normal` escalates the criterion to a verdict assessor. A check answerer qualifies on
+escalation recall (expected fails escalated, default ≥ 0.95), pass escalation (expected passes
+escalated, default ≤ 0.4), abstention (`cant-tell` share, default ≤ 0.3) and stability. Its runs
+never count as verdicts, and editing checks doesn't change the rubric hash. Record `assessor.effort`
+and `assessor.usage` on every run so levels can be compared on cost.
+
+```
+seikika assess calibrate .seikika --rubric skill-quality --brief --checks
+```

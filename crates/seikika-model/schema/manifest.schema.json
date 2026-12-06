@@ -169,7 +169,10 @@
               "cases": {"type": "string", "description": "Directory of calibration cases, relative to the portal."},
               "minAgreement": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest chance-corrected agreement (Gwet's AC1) with the expected verdicts. Default 0.6."},
               "minFailRecall": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest share of expected fails the assessor also fails. Default 0.7."},
-              "minStability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest agreement of an assessor with itself across repeated runs, when it has more than one. Default 0.85."}
+              "minStability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest agreement of an assessor with itself across repeated runs, when it has more than one. Default 0.85."},
+              "minEscalationRecall": {"type": "number", "minimum": 0, "maximum": 1, "description": "For assessors that answer criteria's `checks` (L1): lowest share of expected fails and unsures they escalate. Default 0.95."},
+              "maxPassEscalation": {"type": "number", "minimum": 0, "maximum": 1, "description": "For L1 assessors: highest share of expected passes they escalate. Default 0.4."},
+              "maxAbstain": {"type": "number", "minimum": 0, "maximum": 1, "description": "For L1 assessors: highest share of check answers that are `cant-tell`. Default 0.3."}
             }
           },
           "scopeField": {
@@ -235,6 +238,19 @@
                       "verdict": {"enum": ["pass", "fail"], "description": "The verdict an assessor should give this case."},
                       "case": {"type": "string", "pattern": "\\S", "description": "The situation, described so an assessor can recognise it in a real subject."},
                       "reason": {"type": "string", "description": "Why the case gets this verdict."}
+                    }
+                  }
+                },
+                "checks": {
+                  "type": "array",
+                  "description": "Yes/no observations a cheap assessor answers from the brief (`normal`, `abnormal` or `cant-tell`) to decide whether the criterion needs a full verdict. Any `abnormal` or `cant-tell` escalates it. They never pass the criterion and don't change the rubric's hash; `seikika assess calibrate` scores the assessors that answer them (docs/design/inspection-programs.md §3.5).",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "ask"],
+                    "properties": {
+                      "id": {"$ref": "#/$defs/name"},
+                      "ask": {"type": "string", "pattern": "\\S", "description": "The question, answerable from the brief alone."}
                     }
                   }
                 }

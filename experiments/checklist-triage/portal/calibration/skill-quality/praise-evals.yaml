@@ -1,0 +1,14 @@
+description: A documentation skill, with its evals.
+facts:
+  description: >-
+    Writes a design doc for a new capability. Use when a capability has no
+    design doc.
+  steps:
+    - Read the related decisions.
+    - Write the doc with a status line and a Sources section.
+  evals:
+    - prompt: Write a design doc for federation.
+      expected: Produces a clear, well-organized document.
+    - prompt: Document the action runner.
+      expected: Does a good job and is helpful.
+expected: {evals-discriminate: fail}
