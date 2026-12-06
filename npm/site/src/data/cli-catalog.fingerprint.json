@@ -1232,6 +1232,16 @@
           "positional": false
         },
         {
+          "name": "timings",
+          "long": "timings",
+          "positional": false
+        },
+        {
+          "name": "cache",
+          "long": "cache",
+          "positional": false
+        },
+        {
           "name": "output",
           "long": "output",
           "positional": false

@@ -21,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
+mod cache;
 mod connector;
 mod coverage;
 pub(crate) mod tree;
@@ -42,6 +43,15 @@ pub struct Options {
     /// Connectors not to run (comma-separated), e.g. a slow runner.
     #[arg(long, value_delimiter = ',')]
     pub skip: Vec<String>,
+    /// Print how long each connector and the scoring took, on stderr.
+    #[arg(long)]
+    pub timings: bool,
+    /// Reuse a connector's last result when the checkout is unchanged: the same HEAD tree, diff
+    /// and untracked files, connector and PATH. Local loops only; files Git ignores and tool
+    /// versions are outside the key. Entries live in SEIKIKA_REPORT_CACHE_DIR, else
+    /// $XDG_CACHE_HOME/seikika/report, else ~/.cache/seikika/report.
+    #[arg(long, conflicts_with = "fixtures")]
+    pub cache: bool,
     /// Output: md (default), json (scores, ratchet results and campaigns), failures (a JSON
     /// list of every failing rule: scorecard, rule, entity, path, the entity's scalar fields,
     /// measure, evidence, fix), standard (STANDARD.md from the manifest alone: no connector
@@ -113,6 +123,38 @@ impl EvaluationError {
     }
 }
 
+/// One connector's resync, or its cached result when `reuse` holds the cache and the checkout key.
+fn resync_one(
+    c: &seikika_model::manifest::Connector,
+    reuse: Option<&(PathBuf, String)>,
+    cwd: Option<&std::path::Path>,
+) -> Result<Vec<Value>, String> {
+    let started = std::time::Instant::now();
+    let program = seikika_api::connectors::binary_for(&c.package);
+    let config =
+        seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+    let run = cache::Run {
+        name: &c.name,
+        program: &program,
+        config: &config,
+        kinds: &c.records,
+        cwd,
+    };
+    let key = reuse.map(|(_, state)| cache::key(&run, state));
+    if let (Some((dir, _)), Some(key)) = (reuse, &key)
+        && let Some(batch) = cache::load(dir, key)
+    {
+        timing(&format!("connector {}", c.name), started, " (cached)");
+        return Ok(batch);
+    }
+    let result = resync(&c.name, &program, &config, &c.records, cwd);
+    if let (Some((dir, _)), Some(key), Ok(batch)) = (reuse, &key, &result) {
+        cache::store(dir, key, batch);
+    }
+    timing(&format!("connector {}", c.name), started, "");
+    result
+}
+
 /// Inputs from the connectors (in parallel) or the fixtures.
 fn inputs(
     fixtures: bool,
@@ -135,18 +177,16 @@ fn inputs(
             c.name
         );
     }
+    let reuse = CACHE
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .then(|| Some((cache::dir()?, cache::checkout(cwd.unwrap_or(root))?)))
+        .flatten();
     let results: Vec<_> = std::thread::scope(|scope| {
         let handles: Vec<_> = jobs
             .iter()
             .map(|c| {
-                let handle = scope.spawn(move || {
-                    let program = seikika_api::connectors::binary_for(&c.package);
-                    let config = seikika_api::connectors::resolve_config(
-                        &c.name,
-                        c.config.as_ref().unwrap_or(&Value::Null),
-                    );
-                    resync(&c.name, &program, &config, &c.records, cwd)
-                });
+                let reuse = reuse.as_ref();
+                let handle = scope.spawn(move || resync_one(c, reuse, cwd));
                 (&c.name, handle)
             })
             .collect();
@@ -1933,8 +1973,32 @@ fn failures(m: &seikika_model::Manifest, d: &Derived) -> Value {
     Value::Array(rows.into_iter().map(|r| r.2).collect())
 }
 
-/// Run the report and print or record errors as configured.
+/// Set once from the command line, read where connectors run (`inputs` has several callers).
+static TIMINGS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CACHE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn timing(what: &str, since: std::time::Instant, note: &str) {
+    if TIMINGS.load(std::sync::atomic::Ordering::Relaxed) {
+        eprintln!(
+            "timing  {what}: {:.1} s{note}",
+            since.elapsed().as_secs_f64()
+        );
+    }
+}
+
+/// Run `seikika report` with `o` and return its exit code: 0 when the gate passes, 1 on a
+/// regression or incomplete coverage, 2 on an error (the verdict file says which).
 pub fn run(o: &Options) -> ExitCode {
+    TIMINGS.store(o.timings, std::sync::atomic::Ordering::Relaxed);
+    CACHE.store(o.cache, std::sync::atomic::Ordering::Relaxed);
+    let started = std::time::Instant::now();
+    let code = run_options(o);
+    timing("report", started, "");
+    code
+}
+
+/// Run the report and print or record errors as configured.
+fn run_options(o: &Options) -> ExitCode {
     match execute(o) {
         Ok(code) => code,
         Err(message) => {
@@ -1977,7 +2041,9 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
     }
     let (root, manifest, inputs) =
         live_inputs(&o.path, o.fixtures, &o.skip).map_err(|e| e.message)?;
+    let started = std::time::Instant::now();
     let derived = derive_live(&manifest, &inputs);
+    timing("scoring", started, "");
     Ok(tree::Evaluation {
         root,
         manifest,
