@@ -9,6 +9,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 import time
 
 import yaml
@@ -34,6 +35,21 @@ def git(root, *args):
     return subprocess.run(
         ["git", *args], cwd=root, text=True, capture_output=True, check=True
     ).stdout.strip()
+
+
+def missing_history(root):
+    """The replayed merges, or their first parents, that this clone does not have."""
+    missing = []
+    for _, merge, _ in MERGES:
+        for rev in (merge, merge + "^1"):
+            found = subprocess.run(
+                ["git", "cat-file", "-e", rev + "^{commit}"],
+                cwd=root,
+                capture_output=True,
+            )
+            if found.returncode != 0:
+                missing.append(rev)
+    return missing
 
 
 def run(binary, cwd, *args, expected=0):
@@ -587,6 +603,13 @@ if __name__ == "__main__":
     p.add_argument("--binary", type=Path, default=ROOT / "target/debug/seikika")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
+    missing = missing_history(ROOT)
+    if missing:
+        shallow = git(ROOT, "rev-parse", "--is-shallow-repository") == "true"
+        sys.exit(
+            f"replay: this {'shallow ' if shallow else ''}clone lacks {', '.join(missing)}, the "
+            "merges it replays; run `git fetch --unshallow` (or fetch those commits), then rerun"
+        )
     start = time.monotonic()
     with TemporaryDirectory() as tmp:
         rows = historical(a.binary.resolve(), Path(tmp))
