@@ -219,6 +219,17 @@ mod tests {
             eprintln!("skipped: this kernel has no Landlock");
             return;
         }
+        // Root's capabilities open another process's environment whatever Landlock scopes, as in a
+        // container that runs as root. The confinement is for connectors run by an unprivileged
+        // server; CI runs this test as a regular user.
+        if rustix::process::geteuid().is_root() {
+            assert!(
+                std::env::var_os("SEIKIKA_REQUIRE_LANDLOCK").is_none(),
+                "SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"
+            );
+            eprintln!("skipped: running as root");
+            return;
+        }
         // A dumpable same-user process, as OpenFGA is.
         let mut sibling = std::process::Command::new("sleep")
             .arg("30")
