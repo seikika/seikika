@@ -46,6 +46,8 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
   else
     report_dir=$(mktemp -d)
     trap 'rm -rf -- "$report_dir"' EXIT
+    # Seikika's own portal reads the unreleased maintainer connector; the image does not ship it.
+    install -D -m 0755 -- "$binaries_dir/seikika-connector-maintainer" "$report_dir/tools/seikika-connector-maintainer"
     (
       cd -- "$repo_dir"
       bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv
