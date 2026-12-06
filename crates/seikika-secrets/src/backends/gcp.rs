@@ -22,6 +22,7 @@ pub struct GcpSecretManager {
 }
 
 impl GcpSecretManager {
+    /// Configure the project, optional endpoint override, name map, transport and token source.
     pub fn new(
         project: impl Into<String>,
         endpoint: Option<String>,

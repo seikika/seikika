@@ -42,8 +42,8 @@ before running one.
    [docs/questions.md](./docs/questions.md). **This is the source of truth for what's decided.**
 3. [docs/plan.md](./docs/plan.md): architecture and roadmap. §4.7 indexes the detailed designs.
 4. [docs/glossary.md](./docs/glossary.md): shared vocabulary.
-5. [docs/research-log.md](./docs/research-log.md): how research was done, blocked hosts, and what was
-   verified hands-on.
+5. [docs/research-log/](./docs/research-log/README.md): how research was done, blocked hosts, and what was
+   verified hands-on, one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
 
 **Implementing?** Build from [docs/v1-spec.md](./docs/v1-spec.md) (milestones M0–M6, contracts, API,
 MCP, CLI, data model, properties) and test against
@@ -57,25 +57,29 @@ an activated mise shell or prefix them with `mise exec --`. On a fresh checkout,
 Rebuild the assets after frontend edits. Run `pnpm check:coupling` for the Rust and npm module boundaries ([module-coupling.md](./docs/design/module-coupling.md)). Then run `cargo build`, `cargo test`, `cargo clippy
 --all-targets -- -D warnings`, then `target/debug/seikika validate examples/reference-portal`.
 `python scripts/validate-parity.py` checks `seikika validate` against `examples/reference-portal/tools/validate.py`.
-`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G).
+`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G). `python3 scripts/research-log.py check` checks that the research log is one well-formed file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
 `.github/workflows/ci.yml` runs all of this. **M0–M4 are done.** Commands: `validate`, `test`,
 `plan --local --base <manifest>`, `derive`, `serve [--database-url]`, `push`, `token create`, the reads
 (`get`, `query`, `search`, `graph`, `owner`, `explain`, `score`, `scorecard`, `refresh`, `actions`), `mcp` (stdio
 bridge), `connector test`, `describe`, `report` (repo portals and the ratchet, D66) and `run` (self-service actions, federated). The server also hosts `/mcp` and the UI at `/`, and supervises the
 `seikika-connector-{github,git-files}` binaries; `seikika-connector-scim` runs remotely. The
 acceptance scripts `scripts/m2…m4-acceptance.sh` need Postgres 16; M3 and M4 also need
-`SEIKIKA_OPENFGA_BIN`, and M4 needs Node with Playwright. **M5 (actions) is built with federation (D01M86BY3YQX3SA1W99QXF1QA1H)**: the `run` command lists, previews, runs and verifies actions in a checkout, through a parent portal or against a served one (`--url`), and `scripts/m5-acceptance.sh` (no network, no Postgres) is its exit check; durable runs, the UI pages and the `github-apps` executor remain. Meanwhile [`portal/`](.seikika/README.md) is Seikika for Seikika: `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json` (with zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 installed; `seikika doctor .seikika` checks) scores this repo against the three SDLC layers' standards (D65), including the agent skills in `plugins/` (`maintainer-skill`, D72) and one skill per CLI command (`cli-skill`, D94) and the first-party connectors (`maintainer-connector`, D73) and direct Cargo dependencies (`maintainer-dependency`, D74) and agent instruction files (`maintainer-agent-doc`, D75) and npm manifests (`maintainer-package`, D76) and the JSON Schemas it compiles (`maintainer-schema`, D77) and the example write-ups agents copy (`maintainer-example`, D78) and the agent plugin packages it ships (`maintainer-plugin`, D81) and harness aliases plus the check commands named in `AGENTS.md` (`maintainer-agent-doc`, D82, D83) and cited decision ids (`maintainer-docs`, D84) and GitHub Advanced Security config (`maintainer-supply-chain`, D85) and the repository level, which is the lowest of those scorecards (`maintainer-repo`, D86) and the public docs pages (`maintainer-site`, D91) and the Python it maintains, through ruff in the SARIF slot (`maintainer-python`) and the HTML report the site publishes (`seikika report`, D92; host slots, D93), and CI fails on regressions (D66); if you improve something, rerun with `--update` and commit `.seikika/results.json`. After the adoption audit, pilot repos can run the selected checks with the `actions/report` GitHub Action and `examples/repo-portal-starter` (D69). Scorecards are scored too (`meta-rule`, `meta-scorecard`, D71): a new rule must be tested, explained and decided on fixtures from its first commit. Judgement is pushed, not pulled: brief yourself with `seikika assess brief`, write the assessment to `.seikika/assessments/`, and run `seikika assess check .seikika` (D79, D80; skill `assess-entity`). Every layer's stages are catalogued in `.seikika/sdlc/` and scored (`sdlc-stage`, `sdlc-layer`, D87). Federation's actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H); the rest is design (D68); packages are git-first with an OCI mirror (D89; `packages/` holds ours, included by S4S and tested in their own `tests/` portals), and Seikika, connectors and tools are distributed per D90.
+`SEIKIKA_OPENFGA_BIN`, and M4 needs Node with Playwright. **M5 (actions) is built with federation (D01M86BY3YQX3SA1W99QXF1QA1H)**: the `run` command lists, previews, runs and verifies actions in a checkout, through a parent portal or against a served one (`--url`), and `scripts/m5-acceptance.sh` (no network, no Postgres) is its exit check; the UI pages and the `github` connector's actions remain. Meanwhile [`portal/`](.seikika/README.md) is Seikika for Seikika: `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json` (with zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 installed; `seikika doctor .seikika` checks) scores this repo against the three SDLC layers' standards (D65), including the agent skills in `plugins/` (`maintainer-skill`, D72) and one skill per CLI command (`cli-skill`, D94) and the first-party connectors (`maintainer-connector`, D73) and direct Cargo dependencies (`maintainer-dependency`, D74) and agent instruction files (`maintainer-agent-doc`, D75) and npm manifests (`maintainer-package`, D76) and the JSON Schemas it compiles (`maintainer-schema`, D77) and the example write-ups agents copy (`maintainer-example`, D78) and the agent plugin packages it ships (`maintainer-plugin`, D81) and harness aliases plus the check commands named in `AGENTS.md` (`maintainer-agent-doc`, D82, D83) and cited decision ids (`maintainer-docs`, D84) and GitHub Advanced Security config (`maintainer-supply-chain`, D85) and the repository level, which is the lowest of those scorecards (`maintainer-repo`, D86) and the public docs pages (`maintainer-site`, D91) and the Python it maintains, through ruff in the SARIF slot (`maintainer-python`) and the HTML report the site publishes (`seikika report`, D92; host slots, D93), and CI fails on regressions (D66); if you improve something, rerun with `--update` and commit `.seikika/results.json`. After the adoption audit, pilot repos can run the selected checks with the `actions/report` GitHub Action and `examples/repo-portal-starter` (D69). Scorecards are scored too (`meta-rule`, `meta-scorecard`, D71): a new rule must be tested, explained and decided on fixtures from its first commit. Judgement is pushed, not pulled: brief yourself with `seikika assess brief`, write the assessment to `.seikika/assessments/`, and run `seikika assess check .seikika` (D79, D80; skill `assess-entity`). Every layer's stages are catalogued in `.seikika/sdlc/` and scored (`sdlc-stage`, `sdlc-layer`, D87). Federation's actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H); the rest is design (D68); packages are git-first with an OCI mirror (D89; `packages/` holds ours, included by S4S and tested in their own `tests/` portals), and Seikika, connectors and tools are distributed per D90.
 
 Shell script checks use [the shell standards package](./packages/shell/README.md). Run
 `shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` for the isolated regression suite.
 
-Use the standards authoring workflow for every internal build session. Before editing, identify the scorecard, track, active campaign targets and assessment criteria that apply to your change. Use an installed task skill when one matches. For each existing or proposed file, run `seikika skills preflight PATH --portal .seikika` from the checkout root. Check the returned rules, campaign targets, rubric and CI action. Re-run pending assignments after saving the file or changing policy. Record the checks you actually ran and any ambiguous scope, missing evidence or misleading guidance in your normal PR handoff. Use concrete findings to propose revisions to the standard or the workflow. [File-size trial and examples](experiments/file-size-authoring/README.md)
+Before editing, identify the standards that govern the change, including applicable rules, tracks, campaign targets, assessment criteria and CI checks. For routine edits where those assignments are known, you may establish scope from the current policy and authoritative checks. One discovery step can cover several files with the same assignments. In the handoff, name the scope and policy used, the checks actually run, their results and any missing or uncertain evidence.
 
-For a change to our standards, run preflight on the owning YAML fragment under `.seikika/standards/`. Read the assignments for the scorecard and each rule you plan to change. For an included new path, review the pending checks and repeat after the first save. [Meta-scoring walkthrough](npm/site/src/content/docs/packages/meta-scoring.md)
+Use `seikika skills preflight PATH --portal .seikika` from the checkout root when a new path, overlapping standards or a policy change makes scope uncertain. For changes to standards themselves, start with the owning YAML fragment and inspect the assignments for each affected definition. Resolve pending assignments after saving or changing policy. Run the applicable checks on the saved change whichever discovery method you use. [File-size examples](experiments/file-size-authoring/README.md) · [Meta-scoring walkthrough](npm/site/src/content/docs/packages/meta-scoring.md) · [Steward hearing](https://github.com/seikika/seikika/issues/211)
 
 Before designing or revising a benchmark, use the [benchmark authoring skill](.agents/skills/author-benchmark/SKILL.md) to register the task, challenge its grader and request an independent claim-fit review.
 
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
+
+For first-party standard packages, run `pnpm --silent verify:package SLUG` to check fixtures and follow the published guide from a fresh build.
+
+When introducing a language or file format into maintained code, review the tools and evidence for its scope and record the decision in `.seikika/coverage.json`. Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR merge base. [Maintainer tooling standard](docs/design/maintainer-sdlc.md#tooling-for-each-maintained-language-and-file-format)
 
 When maintaining Seikika's npm manifests, use the [package skill](.agents/skills/edit-seikika-package/SKILL.md). For contracts in `crates/seikika-model/schema/`, use the [JSON Schema skill](.agents/skills/edit-seikika-schema/SKILL.md). Record the result from the relevant consumer as well as the scorecard.
 
@@ -104,7 +108,8 @@ docs/sdlc.md                 the four SDLC layers: maintainer, package author, o
 .seikika/                    Seikika for Seikika: this repo's own portal and standards (D65); .seikika/benchmarks/ catalogs the DX Benchmarks
 docs/design/*.md             one detailed design per capability (maintainer-, user-sdlc.md and sdlc.md = operator)
 docs/examples/*.md           worked examples (e.g. approved GitHub Apps)
-docs/glossary.md, docs/research-log.md
+docs/glossary.md
+docs/research-log/            one file per hands-on check, YYYY-MM-DD-slug.md (D01M94B8SPAKTTEG6RPF0DBZXRV)
 docs/v1-spec.md              the implementation contract for v1
 Cargo.toml, crates/          Rust workspace (v1-spec §4); `seikika-cli` builds the `seikika` binary
 yamark.toml                  YAML formatting (Yamark 0.6.1, D97)
@@ -127,6 +132,9 @@ The full loop, check pyramid and measured timings are in
 - **Branching** (D01M8BGV74Y3HZ8FGVER94F2JXG). Start from current `main`, open a focused PR, and wait for the applicable
   checks before merging. Keep commits scoped and update the branch when changes to its base
   invalidate its checks.
+- **Before each commit**, stage the intended hunks and run Open Code Review on the staged candidate.
+  Inspect the findings, review again after restaging, and record the matching Git trailer.
+  Follow the [local commit review workflow](packages/local-code-review/README.md).
 - **DX Benchmarks:** follow [dx-benchmarks.md](./docs/design/dx-benchmarks.md) §4:
   - pre-register the bar before the run, and pick the strongest rival arm;
   - run on open-source forks at pinned commits;
@@ -134,7 +142,9 @@ The full loop, check pyramid and measured timings are in
   - triage the friction into fixes;
   - add or update the entry in `.seikika/benchmarks/`. Archive it, with `servedValue`, once it has
     served its value.
-- **Generated files:** never hand-merge `.seikika/results.json`. On a conflict, take upstream's copy
+- **Generated files:** before pushing, run `scripts/check-generated.sh`. It checks what CI regenerates and diffs
+  (`STANDARD.md`, the maintained-Python roster, compiled skills, the site's CLI reference, YAML
+  formatting, the ratchet baseline); `--write` regenerates the stale ones. Never hand-merge `.seikika/results.json`. On a conflict, take upstream's copy
   and rerun `--update` ([.seikika/README.md](.seikika/README.md#layout), D95). After OpenSSF greening
   (or any change that improves `maintainer-openssf`), commit the same baseline CI uses:
   `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json --update`
@@ -144,6 +154,10 @@ The full loop, check pyramid and measured timings are in
   (installs the same zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 pins as pages CI) — a bare
   `report … -o web` without those tools writes `unknown` for ci-lint rules. New S4S standards go in
   `.seikika/standards/<topic>.yaml`.
+- **Stale assessments:** leave them stale in a feature change unless it falsifies a verdict (a cited
+  file removed or renamed, or the described behavior changed). PR CI reports staleness without
+  failing, and release preflight re-assesses stale entities in one batch
+  (D01M8VWHQNYQF2KWY07D1WS0X6V).
 - **YAML format:** before you push workflow or manifest edits, run `yamark format` on the files you
   touched (yamark 0.6.1, D97). CI’s `yamark format --check` covers every tracked `.yaml`/`.yml`
   except `.github/workflows/release.yml` (cargo-dist / D98); whitespace-only CI edits still fail
@@ -153,13 +167,14 @@ The full loop, check pyramid and measured timings are in
   design doc, and update `plan.md` §4.7/§8/§10 if affected.
 - **Sources:**
   - Prefer primary sources. Many vendor docs sites are blocked in cloud sessions; read their GitHub
-    repos instead (see [docs/research-log.md](./docs/research-log.md)).
+    repos instead (see [docs/research-log/environment.md](./docs/research-log/environment.md)).
   - Label secondary or unverified claims as such.
   - Put sources at the end of each design doc.
 - **No time estimates** in any document (D25).
 - **Verify what you can:**
   - Runnable examples (OpenFGA models, plugin manifests, skills) must be run or validated before they
-    are committed. Record the result in `docs/research-log.md`.
+    are committed. Record the result in a new file, `python3 scripts/research-log.py new "Title"`;
+    never in one shared file, which every open branch would conflict on.
   - When you change the reference portal, run its three checks from `examples/reference-portal/`
     (`python tools/validate.py`, `python tools/reference.py --check`, `fga model test --tests
     authz/model.fga.yaml`) and regenerate outputs with `--write` only after reviewing the diff.
@@ -190,7 +205,7 @@ These design constraints support the [project charter](npm/site/src/content/docs
    - *package authors* test packages and connectors against released Seikika versions, then distribute them;
    - *operators* change a portal with validate → test → plan → preview → deploy → verify;
    - *users* build apps on stable, versioned API/MCP contracts with reproducible reads.
-3. **Replaceable components:** Astro and Vue, DBOS, OpenFGA packaging and the derived-state engine are defaults
+3. **Replaceable components:** Astro and Vue, OpenFGA packaging and the derived-state engine are defaults
    behind Seikika-owned contracts, not lock-ins. Respect the sprawl budget (D45).
 
 ## Parallel work: independent tracks
@@ -202,15 +217,14 @@ docs put their current v1 design first and keep deferred material in a labelled 
 |---|---|---|
 | Derived state | Full-recompute pipeline from a real manifest behind `DerivedState`; `plan` as two recomputes + diff; extend `experiments/derived-state-scale` | incremental-computation, technology-critique §7–8 |
 | Authorization | OpenFGA inside one container: co-process vs c-archive (Q11); tuple view; conditions and wildcards; `.fga.yaml` corpus through `Authorizer` | authorization |
-| Durable runtime | `Durable` on the DBOS-compatible schema (`experiments/durable-schema`); DBOS Rust SDK spike (Q4); crash between steps; cross-instance recovery after scale-in (Q13) | v1-spec §8.1, incremental-computation |
-| Deployment | One image on Cloud Run + Cloud SQL with a UI bundle and an in-image executor; instance-based billing; rollback by image | plan §6.2 |
+| Deployment | One image on Cloud Run + Cloud SQL with a UI bundle and an in-image connector that carries out actions; instance-based billing; rollback by image | plan §6.2 |
 | Maintainer SDLC | Keep the check pyramid green and fast; raise the Seikika-for-Seikika scorecards (`scripts/self-portal.sh`); property tests over generated portals; acceptance scripts for M5–M6 | maintainer-sdlc, verification, developer-velocity |
 | Operator SDLC | `seikika dev` / `plan --remote` / `build` / `verify` / preview deploys; dev-loop benchmark with SLOs | sdlc, developer-velocity |
 | User SDLC | Per-portal OpenAPI + typed clients; service identities; generated user plugin; stability and deprecation policy | user-sdlc, agent-plugins |
-| Connectors & actions runtime | Control channel (stdio / long-poll) with scoped refresh and completion; action run lifecycle with preview tokens and postcondition verification; in-image and GitHub Actions executors | connector-control, action-runs |
+| Connectors & actions runtime | Control channel (stdio / long-poll) with scoped refresh and completion; action run lifecycle with preview tokens and postcondition verification; actions as connector commands (D01M93WWPNRQ4ZACJ7HX61CPY54) and GitHub Actions executors | connector-control, action-runs |
 | Expressions | CEL conformance (Q10); fixture-based output validation against JSON Schemas | extensibility |
 | Config | Canonical manifest, `include`, `seikika validate`; the `@seikika/manifest` builder from the prototype in `experiments/typescript-builder` | typescript-builder, v1-spec §5 |
-| Frontend | Minimal UI pages and view endpoints; UI extension contract; shared Vue kit (`@seikika/ui`, Storybook 10); one non-React bundle through the same contract | minimal-ui, frontend |
+| Frontend | Minimal UI pages and view endpoints; UI extension contract; shared Vue kit (`@seikika/ui`, Storybook 11); one non-React bundle through the same contract | minimal-ui, frontend |
 | Verification | Differential tests (Rust vs SQL, OpenFGA vs SQL); property catalogue | verification |
 | DX Benchmarks | Pre-registered agent A/Bs on open-source forks against the strongest alternative; a shared harness; blinded adjudication; the catalog in `.seikika/benchmarks/` | dx-benchmarks, repo-value |
 | Backstage parity audit | D47: Phase 1 features vs Backstage 1.57 + plugins | technology-critique §4 |

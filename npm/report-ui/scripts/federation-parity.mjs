@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
+import { checkOrganizationChildren } from "../../site/src/data/organization-children.mjs";
+
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const binary = resolve(process.env.SEIKIKA_BIN ?? join(root, "target/debug/seikika"));
 const scratch = await mkdtemp(join(tmpdir(), "seikika-federation-parity-"));
@@ -37,6 +39,20 @@ try {
   const { aggregateReport, entitySourceKeys } = await vite.ssrLoadModule("/npm/report-ui/src/lib/federation.ts");
   const { assessmentIndex } = await vite.ssrLoadModule("/npm/report-ui/src/lib/assessments.ts");
   const { campaignStanding } = await vite.ssrLoadModule("/npm/report-ui/src/lib/campaigns.ts");
+  const { relationHierarchy } = await vite.ssrLoadModule("/npm/ui-kit/src/hierarchy.ts");
+  const nodes = ["core", "payments", "web", "shared", "isolated"].map(id => ({ id, label: "Team", href: "#" + id }));
+  const graph = relationHierarchy(nodes, [
+    { parent: "core", child: "payments" }, { parent: "core", child: "web" },
+    { parent: "payments", child: "shared" }, { parent: "web", child: "shared" },
+    { parent: "shared", child: "core" }, { parent: "isolated", child: "hidden" },
+  ]);
+  const pending = [...graph], visits = [];
+  while (pending.length) {
+    const row = pending.pop(); visits.push(row); pending.push(...(row.children ?? []));
+  }
+  assert.equal(visits.filter(row => row.context === "Reference").length, 2);
+  assert.equal(new Set(visits.map(row => row.key)).size, visits.length);
+  assert.deepEqual(new Set(visits.map(row => row.href)), new Set(["#core", "#payments", "#shared", "#web"]));
   const source = await read(publication);
   const snapshot = await read(join(output, "report.json"));
   const published = snapshot.children.find(child => child.key === "seikika/seikika");
@@ -44,6 +60,60 @@ try {
   const { actions, children, ...publicSource } = source;
   assert.deepEqual(published.report, { ...publicSource, children });
   const parent = aggregateReport(snapshot);
+  const monorepo = join(scratch, "component-report");
+  run("report", "examples/nested-monorepo/.seikika", "--tree", "-o", "web", "--out", monorepo);
+  const components = aggregateReport(await read(join(monorepo, "report.json")));
+  assert.equal(components.scores["@payments/runtime/file-size"]["@payments/runtime/file-size:src/lib.rs"].level, "within-limit");
+  assert.equal(components.scores["@web/file-size"]["@web/file-size:src/app.ts"].level, "none");
+  const meta = components.scores["@payments/runtime/meta-rule"]["@payments/runtime/rule:app/file-size/within-limit"];
+  assert.equal(meta.level, "gold");
+  assert.equal(meta.rules["pins-both-outcomes"], "pass");
+  assert.equal(components.scorecards["@web/meta-rule"], undefined);
+  // Every intermediate portal can declare aliases in its own namespace.
+  const small = (id, children = [], catalogAliases = []) => ({
+    portal: id, catalog: { Repository: [id] }, scorecards: {}, scores: {}, children, catalogAliases,
+  });
+  let deep = small("leaf");
+  const path = Array(24).fill("subgroup");
+  for (const key of path) deep = small("group", [{ key, report: deep }]);
+  const rule = (source, from, to) => ({ source, kind: "Repository", from, to });
+  deep.catalogAliases = [rule(path, "leaf", "group")];
+  const nested = aggregateReport(small("root", [{ key: "division", report: deep }],
+    [rule(["division"], "group", "root")]));
+  const leafSource = 'child:' + JSON.stringify(["division", ...path]);
+  assert(nested.entityObservations.root.some(row => row.source === leafSource && row.original === "leaf"));
+  assert.equal(nested.entityRedirects["@" + ["division", ...path, "leaf"].join("/")], "root");
+
+  const table = path.map((_, i) => ({ parent: i, key: "subgroup", report: small(i === path.length - 1 ? "leaf" : "group") }));
+  const indexed = aggregateReport({ ...small("root"), sourceTree: table,
+    catalogAliases: [rule(path, "leaf", "root")] });
+  assert.equal(indexed.entityRedirects["@" + [...path, "leaf"].join("/")], "root");
+
+  const inventory = new Set(["app"]);
+  for (const envelope of [{ children: [{ key: "app" }] }, { sourceTree: [{ key: "app", parent: 0 }, { key: "team", parent: 1 }] }]) {
+    checkOrganizationChildren(envelope, inventory);
+    assert.throws(() => checkOrganizationChildren(envelope, new Set()), /public GitHub repository/);
+  }
+
+  const { scopeReport, explorerEntries, filterChoices, groupKey } = await vite.ssrLoadModule("/npm/report-ui/src/lib/explore.ts");
+  const scoped = scopeReport(parent, key);
+  const repository = explorerEntries(scoped).find(row => row.id === canonical);
+  assert.equal(repository.source, key);
+  assert.deepEqual(scoped.entities[canonical].fields, source.entities[original].fields);
+  assert.deepEqual(parent.entities[canonical].fields, snapshot.entities[canonical].fields);
+  const siblings = ["east", "west"].map(key => ({ key, title: "Engineering", report: {
+    portal: "Engineering", scores: {}, scorecards: {}, catalog: { Team: ["team:core"], Service: ["service:api"] },
+    entityOverview: { "team:core": { title: "Platform" } },
+    entities: { "service:api": { fields: {}, relations: { in: [], out: [{ relation: "ownedBy", to: "team:core" }] } } },
+  }}));
+  const twins = aggregateReport({ portal: "Org", scores: {}, scorecards: {}, catalog: {}, children: siblings });
+  const services = explorerEntries(twins).filter(row => row.kind === "Service");
+  for (const dimension of ["source", "relation:ownedBy"]) {
+    const choices = filterChoices(twins, services, dimension);
+    assert.equal(new Set(choices.map(choice => choice.label)).size, 2);
+    for (const choice of choices) assert.equal(services.filter(row => groupKey(twins, row, dimension) === choice.key).length, 1);
+  }
+
   const local = aggregateReport(source);
   assert.equal(parent.sources[key].title, "Seikika for Seikika");
   assert.equal(parent.sources[key].error, undefined);

@@ -1,71 +1,63 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/build
 rubric: sdlc-stage-quality
-subjectHash: 5d797c4fd3e7
-assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: dbc3c060b59a
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
     verdict: fail
     reason: >-
-      The exit criterion is a typed client compiled from the portal's OpenAPI.
-      No crate generates OpenAPI (`rg -i openapi crates/` finds nothing),
-      though docs/v1-spec.md:96 and §7.2 (line 291) assign it to seikika-api.
-      The only check, crates/seikika-api/tests/mcp.rs, tests MCP tool schemas
-      and results (tools_list_describes_every_input at line 80), not a REST
-      contract or a client.
+      The exit in .seikika/sdlc/stages/user.yaml is a typed client generated
+      from the portal OpenAPI. crates/seikika-api/tests/mcp.rs checks MCP
+      calls rather than a generated client's compilation.
     suggestion: >-
-      Generate /v1/openapi.json per portal in seikika-api. Add a test that
-      generates a TypeScript client from it for the reference portal and
-      type-checks a small app against it, and list that test as the check.
+      Generate an OpenAPI client from a live fixture and compile a consumer
+      that queries its portal-specific kinds.
+    revision: 1
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
-      An agent can build on MCP today (described inputs, mcp.rs:80-121) or on
-      `seikika query -o json`. It cannot reach the exit criterion, because
-      there is no OpenAPI document and no client generator, and no generated
-      user plugin (docs/design/user-sdlc.md:47-48, "Planned").
+      seikika query --help exposes a runtime filter and output format, not
+      client generation. docs/design/user-sdlc.md explicitly lists the
+      per-portal typed contract as planned.
     suggestion: >-
-      Once OpenAPI exists, document the generator invocation in user-sdlc.md
-      and add a skill, so an agent goes from portal URL to compiled client in
-      one documented path.
+      Publish a generator and a complete sample consumer build with pinned
+      dependencies.
+    revision: 1
   - criterion: reuses-artifacts
-    verdict: pass
+    verdict: unsure
     reason: >-
-      An app calls a running portal over /v1 or /mcp, or through the released
-      `seikika mcp` bridge. Nothing in Seikika is rebuilt (user-sdlc.md §2,
-      lines 33-41).
+      docs/design/user-sdlc.md describes stable read surfaces, but no
+      generated client or package is provided for the stated typed-client
+      exit. Runtime CLI reuse does not settle the SDK packaging question.
+    suggestion: >-
+      Ship a versioned generated client fixture and demonstrate the
+      clean-consumer install.
+    revision: 1
   - criterion: decoupled-from-core
     verdict: fail
     reason: >-
-      The typed-client exit cannot be met without adding OpenAPI generation to
-      seikika-api (docs/v1-spec.md:96, user-sdlc.md §5 item 1, line 78). A
-      user cannot produce the document from outside, since REST response
-      shapes are defined only in Rust (crates/seikika-api/src/routes.rs).
+      The planned per-portal OpenAPI document in docs/design/user-sdlc.md is
+      missing. A consumer cannot generate that authoritative contract by using
+      an existing query command alone.
     suggestion: >-
-      Ship the OpenAPI document from the server, so users generate clients
-      with off-the-shelf tools and never touch this repository.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      Expose the generated per-portal document through a versioned server
+      endpoint.
+    revision: 1
   - criterion: fast-feedback
     verdict: fail
     reason: >-
-      .seikika/sdlc/stages/user.yaml lists seikika query. docs/design/user-
-      sdlc.md gives no measured local time to the stage exit.
+      crates/seikika-api/tests/mcp.rs exercises runtime calls. The typed
+      contract and generated clients in docs/design/user-sdlc.md are still
+      listed as planned, and the stage has no measured local gate for a
+      generated client.
     suggestion: >-
-      Measure and record the fastest local check that demonstrates this stage
-      exit in docs/design/user-sdlc.md.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/user.yaml lists crates/seikika-api/tests/mcp.rs as
-      evidence. The declared checks name no second exercised reference for
-      this stage exit.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/user.yaml.
-summary: >-
-  Partial. Apps can be built today on MCP, whose tool schemas are
-  contract-tested, but the stage's exit, a typed client from per-portal
-  OpenAPI, needs core work that has not started. OpenAPI generation is the
-  single change that would flip three criteria.
+      Build a client from one live fixture contract and measure the compile in
+      a local test.
+    revision: 1

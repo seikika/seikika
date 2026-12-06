@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: storybook-review:portal
+rubric: storybook-review-quality
+subjectHash: 15e3f8378019
+rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+contributors: [claude-code, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
+verdicts:
+  - criterion: reader-navigation
+    verdict: pass
+    reason: >-
+      npm/report-ui/stories/review-board.stories.ts still exposes a Start here
+      map linking named journeys to story IDs, and
+      docs/design/storybook-review.md tells readers to open those links for
+      interaction. The previous keyboard receipt covers the unchanged jump
+      behavior.
+    revision: 1
+  - criterion: task-and-state-coverage
+    verdict: pass
+    reason: >-
+      npm/report-ui/scripts/probe.mjs exercises restricted ownership and an
+      uncertain dispatch result in the rendered scenarios, supporting the
+      access and failure states named by the map.
+      docs/design/storybook-review.md separately identifies real approval
+      decisions as unrepresented.
+    revision: 1
+  - criterion: responsive-and-accessible
+    verdict: pass
+    reason: >-
+      npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
+      and desktop widths and in both themes, with overflow and axe checks. The
+      review map has a keyboard navigation receipt. The guide identifies
+      screen-reader and user research as separate work.
+    revision: 1
+  - criterion: evidence-honesty
+    verdict: pass
+    reason: >-
+      The coverage note in npm/report-ui/stories/review-board.stories.ts names
+      real approvals and representative reader research as open.
+      docs/design/storybook-review.md distinguishes fixtures and automated
+      checks from user validation.
+    revision: 1

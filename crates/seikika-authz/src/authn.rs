@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
+/// Selects which credentials the server accepts and validates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {
     Dev,
@@ -30,6 +31,7 @@ pub enum Mode {
 }
 
 impl Mode {
+    /// Parse a configured mode name; reject unknown names.
     pub fn parse(s: &str) -> Result<Mode, String> {
         match s {
             "dev" => Ok(Mode::Dev),
@@ -44,6 +46,7 @@ impl Mode {
     }
 }
 
+/// Authentication mode, JWT validation settings, and static personal-access-token hashes.
 #[derive(Debug, Clone)]
 pub struct AuthConfig {
     pub mode: Mode,
@@ -56,9 +59,188 @@ pub struct AuthConfig {
     /// Personal access tokens known without a database (`SEIKIKA_PATS=alice=tbx_…`), as
     /// sha256(token) hex → subject.
     pub static_pats: HashMap<String, String>,
+    /// What a static token may do and until when, by hash (`alice=tbx_…;scope=report:read;
+    /// expires=2027-01-01T00:00:00Z`); a token not listed is unlimited.
+    pub pat_limits: HashMap<String, Limits>,
+    /// Entries of `SEIKIKA_PATS` that could not be read; `validate` refuses to start with any.
+    pub pat_errors: Vec<String>,
+}
+
+/// What a token may do: one scope (or everything the subject may do) until an instant (or for
+/// ever). Limits narrow a token; the subject's authorization still decides what it sees.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Limits {
+    /// The one kind of request the token may make; `None` is everything its subject may do.
+    pub scope: Option<Scope>,
+    /// Unix seconds after which the token is refused.
+    pub expires_at: Option<u64>,
+}
+
+/// A token scope: the requests a narrowed token may make.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Read the portal's report (`GET /v1/views/report` and one child of it), and nothing else:
+    /// what a parent portal's reader token needs.
+    ReportRead,
+}
+
+impl Scope {
+    /// The scope written as `report:read`.
+    pub fn parse(s: &str) -> Option<Scope> {
+        match s {
+            "report:read" => Some(Scope::ReportRead),
+            _ => None,
+        }
+    }
+
+    /// The scope's written name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Scope::ReportRead => "report:read",
+        }
+    }
+
+    /// Whether a request (its method and matched route) is within the scope.
+    pub fn allows(self, method: &str, route: &str) -> bool {
+        match self {
+            Scope::ReportRead => {
+                matches!(method, "GET" | "HEAD")
+                    && matches!(
+                        route,
+                        "/v1/views/report" | "/v1/views/report/children/{key}"
+                    )
+            }
+        }
+    }
+}
+
+/// Unix seconds of a UTC instant written `YYYY-MM-DDTHH:MM:SSZ` (RFC 3339, no offset or
+/// fraction), or `None`.
+pub fn unix_seconds(at: &str) -> Option<u64> {
+    let separators = [
+        (4, b'-'),
+        (7, b'-'),
+        (10, b'T'),
+        (13, b':'),
+        (16, b':'),
+        (19, b'Z'),
+    ];
+    let b = at.as_bytes();
+    if b.len() != 20 || separators.iter().any(|&(i, c)| b[i] != c) {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| at.get(r)?.parse::<i64>().ok();
+    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    if !valid_date(y, m, d) || hh > 23 || mm > 59 || ss > 59 {
+        return None;
+    }
+    u64::try_from(days_from_civil(y, m, d) * 86_400 + hh * 3600 + mm * 60 + ss).ok()
+}
+
+/// Whether day `d` of month `m` exists in year `y` (Gregorian).
+fn valid_date(y: i64, m: i64, d: i64) -> bool {
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days_in = match m {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return false,
+    };
+    (1..=days_in).contains(&d)
+}
+
+/// Days from 1970-01-01 to a valid civil date (Howard Hinnant's algorithm).
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The static tokens in a `SEIKIKA_PATS` value: subjects and limits by token hash, and the
+/// entries that could not be read (named by position, never by their text, which holds a token).
+#[allow(clippy::type_complexity)]
+pub fn parse_static_pats(
+    value: &str,
+) -> (
+    HashMap<String, String>,
+    HashMap<String, Limits>,
+    Vec<String>,
+) {
+    let (mut static_pats, mut pat_limits, mut pat_errors) =
+        (HashMap::new(), HashMap::new(), Vec::new());
+    for (i, entry) in value
+        .split(',')
+        .filter(|e| !e.trim().is_empty())
+        .enumerate()
+    {
+        match static_pat(entry) {
+            Ok((hash, user, limits)) => {
+                if limits != Limits::default() {
+                    pat_limits.insert(hash.clone(), limits);
+                }
+                static_pats.insert(hash, user);
+            }
+            Err(e) => pat_errors.push(format!("SEIKIKA_PATS entry {}: {e}", i + 1)),
+        }
+    }
+    (static_pats, pat_limits, pat_errors)
+}
+
+/// One `SEIKIKA_PATS` entry: `subject=token`, then `;scope=…` and `;expires=<RFC 3339>`.
+fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
+    let mut parts = entry.split(';');
+    let (user, token) = parts
+        .next()
+        .and_then(|p| p.split_once('='))
+        .ok_or("write subject=token")?;
+    let mut limits = Limits::default();
+    for attribute in parts {
+        match attribute.trim().split_once('=') {
+            Some(("scope", s)) => {
+                limits.scope = Some(
+                    Scope::parse(s.trim()).ok_or(format!("unknown scope {s:?} (report:read)"))?,
+                )
+            }
+            Some(("expires", at)) => {
+                limits.expires_at = Some(
+                    unix_seconds(at.trim())
+                        .ok_or("expires must be a UTC instant like 2027-01-01T00:00:00Z")?,
+                )
+            }
+            _ => return Err(format!("unknown attribute {attribute:?} (scope, expires)")),
+        }
+    }
+    Ok((pat_hash(token.trim()), user.trim().to_owned(), limits))
 }
 
 impl AuthConfig {
+    /// Check the trust configuration before accepting shared JWT credentials.
+    pub fn validate(&self) -> Result<(), String> {
+        if let Some(e) = self.pat_errors.first() {
+            return Err(e.clone());
+        }
+        if matches!(
+            self.mode,
+            Mode::Oidc | Mode::IapGoogle | Mode::CloudflareAccess
+        ) {
+            for (setting, value) in [
+                ("SEIKIKA_ISSUER", self.issuer.as_deref()),
+                ("SEIKIKA_AUDIENCE", self.audience.as_deref()),
+                ("SEIKIKA_JWKS_URL", self.jwks.as_deref()),
+            ] {
+                if value.is_none_or(|s| s.trim().is_empty()) {
+                    return Err(format!("{setting} is required for {:?}", self.mode));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Defaults per mode, overridable with SEIKIKA_JWKS_URL, SEIKIKA_ISSUER, SEIKIKA_AUDIENCE,
     /// SEIKIKA_SUBJECT_CLAIM and SEIKIKA_PATS.
     pub fn from_env(mode: Mode) -> AuthConfig {
@@ -77,16 +259,8 @@ impl AuthConfig {
             }
             _ => (None, None),
         };
-        let static_pats = env("SEIKIKA_PATS")
-            .map(|v| {
-                v.split(',')
-                    .filter_map(|p| {
-                        p.split_once('=')
-                            .map(|(user, tok)| (pat_hash(tok.trim()), user.trim().to_owned()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let (static_pats, pat_limits, pat_errors) =
+            parse_static_pats(&env("SEIKIKA_PATS").unwrap_or_default());
         AuthConfig {
             mode,
             jwks: env("SEIKIKA_JWKS_URL").or(jwks),
@@ -94,6 +268,8 @@ impl AuthConfig {
             audience: env("SEIKIKA_AUDIENCE"),
             subject_claim: env("SEIKIKA_SUBJECT_CLAIM").unwrap_or_else(|| "email".into()),
             static_pats,
+            pat_limits,
+            pat_errors,
         }
     }
 }
@@ -105,14 +281,22 @@ pub struct Identity {
     pub subject: String,
     /// `iap`, `oidc`, `pat` or `dev`.
     pub method: &'static str,
+    /// What the credential may do and until when (a personal access token's scope and expiry).
+    pub limits: Limits,
 }
 
+/// An authentication attempt lacked credentials or supplied invalid credentials.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthError {
     /// No credentials were presented.
     Missing,
     /// Credentials were presented and rejected.
     Invalid(String),
+    /// A token was presented after its expiry.
+    Expired(String),
+    /// The credentials could not be checked (the token store is out of reach): try again,
+    /// rather than treat the caller as refused.
+    Unavailable(String),
 }
 
 impl std::fmt::Display for AuthError {
@@ -120,6 +304,8 @@ impl std::fmt::Display for AuthError {
         match self {
             AuthError::Missing => write!(f, "no credentials"),
             AuthError::Invalid(m) => write!(f, "invalid credentials: {m}"),
+            AuthError::Expired(m) => write!(f, "expired credentials: {m}"),
+            AuthError::Unavailable(m) => write!(f, "credentials could not be checked: {m}"),
         }
     }
 }
@@ -146,9 +332,13 @@ pub fn new_pat() -> std::io::Result<String> {
 /// Looks up a PAT hash; implemented over Postgres by the server.
 #[async_trait::async_trait]
 pub trait PatLookup: Send + Sync {
-    async fn subject_for(&self, hash: &str) -> Option<String>;
+    /// The subject of an unrevoked token hash and its limits (an expired token included, so it
+    /// can be refused as expired), `None` for an unknown or revoked one, or an error when the
+    /// lookup could not be made (the database is out of reach).
+    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String>;
 }
 
+/// Authenticates requests using the configured mode, cached signing keys, and optional PAT lookup.
 pub struct Authenticator {
     pub config: AuthConfig,
     http: reqwest::Client,
@@ -157,6 +347,7 @@ pub struct Authenticator {
 }
 
 impl Authenticator {
+    /// Create an authenticator; `pats` adds a persistent lookup alongside configured static PATs.
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
         Authenticator {
             config,
@@ -207,17 +398,35 @@ impl Authenticator {
         };
         let key = DecodingKey::from_jwk(jwk).map_err(|e| format!("bad JWK: {e}"))?;
         let mut v = Validation::new(header.alg);
-        match &self.config.audience {
-            Some(aud) => v.set_audience(&[aud]),
-            None => v.validate_aud = false,
-        }
-        if let Some(iss) = &self.config.issuer {
-            v.set_issuer(&[iss]);
-        }
+        let issuer = self
+            .config
+            .issuer
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or("missing trusted issuer")?;
+        let audience = self
+            .config
+            .audience
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or("missing expected audience")?;
+        v.set_issuer(&[issuer]);
+        v.set_audience(&[audience]);
+        v.set_required_spec_claims(&["exp", "iss", "aud"]);
         let data = decode::<Value>(token, &key, &v).map_err(|e| format!("JWT rejected: {e}"))?;
+        if self.config.mode == Mode::Oidc
+            && self.config.subject_claim == "email"
+            && data
+                .claims
+                .get("email_verified")
+                .is_some_and(|verified| verified != &Value::Bool(true))
+        {
+            return Err("OIDC provider marked email unverified".into());
+        }
         data.claims
             .get(&self.config.subject_claim)
             .and_then(Value::as_str)
+            .filter(|v| !v.is_empty() && v.trim() == *v)
             .map(str::to_owned)
             .ok_or_else(|| format!("JWT has no `{}` claim", self.config.subject_claim))
     }
@@ -241,6 +450,7 @@ impl Authenticator {
                 .map(|subject| Identity {
                     subject,
                     method: "iap",
+                    limits: Limits::default(),
                 })
                 .map_err(AuthError::Invalid);
         }
@@ -248,24 +458,7 @@ impl Authenticator {
             header("authorization").and_then(|v| v.strip_prefix("Bearer ").map(str::to_owned))
         {
             if bearer.starts_with("tbx_") {
-                let hash = pat_hash(&bearer);
-                if let Some(s) = self.config.static_pats.get(&hash) {
-                    return Ok(Identity {
-                        subject: s.clone(),
-                        method: "pat",
-                    });
-                }
-                if let Some(p) = &self.pats
-                    && let Some(s) = p.subject_for(&hash).await
-                {
-                    return Ok(Identity {
-                        subject: s,
-                        method: "pat",
-                    });
-                }
-                return Err(AuthError::Invalid(
-                    "unknown or revoked personal access token".into(),
-                ));
+                return self.personal_access_token(&bearer).await;
             }
             if self.config.mode == Mode::Oidc {
                 return self
@@ -274,6 +467,7 @@ impl Authenticator {
                     .map(|subject| Identity {
                         subject,
                         method: "oidc",
+                        limits: Limits::default(),
                     })
                     .map_err(AuthError::Invalid);
             }
@@ -287,8 +481,46 @@ impl Authenticator {
             return Ok(Identity {
                 subject: u,
                 method: "dev",
+                limits: Limits::default(),
             });
         }
         Err(AuthError::Missing)
+    }
+
+    /// The identity behind a personal access token: a static one from `SEIKIKA_PATS` first, then
+    /// a stored one, refused once it has expired.
+    async fn personal_access_token(&self, token: &str) -> Result<Identity, AuthError> {
+        let hash = pat_hash(token);
+        let grant = match self.config.static_pats.get(&hash) {
+            Some(s) => Some((
+                s.clone(),
+                self.config
+                    .pat_limits
+                    .get(&hash)
+                    .copied()
+                    .unwrap_or_default(),
+            )),
+            None => match &self.pats {
+                Some(p) => p.grant_for(&hash).await.map_err(AuthError::Unavailable)?,
+                None => None,
+            },
+        };
+        let Some((subject, limits)) = grant else {
+            return Err(AuthError::Invalid(
+                "unknown or revoked personal access token".into(),
+            ));
+        };
+        if let Some(at) = limits.expires_at
+            && at <= jsonwebtoken::get_current_timestamp()
+        {
+            return Err(AuthError::Expired(
+                "the personal access token has expired".into(),
+            ));
+        }
+        Ok(Identity {
+            subject,
+            method: "pat",
+            limits,
+        })
     }
 }

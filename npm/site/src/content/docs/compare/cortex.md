@@ -22,3 +22,7 @@ Cortex offers a hosted software catalog and scorecards. Use Cortex if your team 
 If you use both systems, choose which one owns each standard. A Seikika [repo portal](/start/quickstart/) can check a repository alongside a Cortex catalog. A migration requires mapping the descriptors and rules you use.
 
 See [Cortex documentation](https://docs.cortex.io/) for current product options and [Seikika scorecards](/concepts/scorecards/) for local levels and baselines.
+
+## Compare one rule before translating it
+
+Choose a service with a scored field and one with the field missing. With your team’s current Cortex rule and a proposed Seikika rule, record how each handles both services. Decide which team owns the definition and whether a repository reviewer needs the result before merge.

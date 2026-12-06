@@ -1,0 +1,6 @@
+{"level":"info","message":"ignoring stream `customers`: not selected by this command","type":"log"}
+{"data":{"id":1},"externalId":"shop:orders/1","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
+{"kind":"order","type":"snapshot_complete"}
+{"cursor":"{\"pos\":1}","kind":"order","type":"state"}
+{"cursor":"{\"bookmarks\":{\"orders\":{\"pos\":1}}}","type":"state"}
+{"status":"succeeded","type":"outcome"}

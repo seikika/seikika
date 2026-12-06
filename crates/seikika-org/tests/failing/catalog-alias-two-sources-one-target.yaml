@@ -1,0 +1,17 @@
+why: >-
+  Two entities of one source aliased to one parent entity: a source
+  contributes one observation per entity.
+patch:
+  /portals/root/aliases:
+    - source: squad
+      kind: Service
+      from: service:org/squad-web
+      to: service:org/squad-web
+    - source: squad
+      kind: Service
+      from: service:org/squad-api
+      to: service:org/squad-web
+expect:
+  - portal root duplicate /federation/catalogAliases/1/to
+  - view root error alias.to Service
+  - view root warning entity.conflict Service

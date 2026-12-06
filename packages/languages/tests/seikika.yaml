@@ -1,0 +1,19 @@
+# The package's test portal: includes the package as a consumer would. The fixture is one run of
+# seikika-connector-tokei over a small polyglot monorepo with this configuration (see the README).
+# Run: seikika test packages/languages/tests
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: languages-package
+  title: Languages (package tests)
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ..
+    with:
+      exclude: [vendor, services/*/fixtures]
+      units:
+        - {group: service, globs: [services/*]}
+        - {group: library, globs: [libs/*]}
+        - {group: docs, globs: [docs]}
+        - {group: repository, globs: [.]}
+tests: [languages.test.yaml]

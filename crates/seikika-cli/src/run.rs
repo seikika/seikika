@@ -260,6 +260,35 @@ fn effect_line(e: &Value) -> String {
     }
 }
 
+/// Let `connector` executors reach this checkout's in-image connectors: each command starts the
+/// connector, as `seikika report` does, and stops it after.
+pub(crate) fn install_line(portal: &Path, m: &Manifest) {
+    let connectors = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image")
+        .map(|c| {
+            let config = seikika_api::connectors::resolve_config(
+                &c.name,
+                c.config.as_ref().unwrap_or(&Value::Null),
+            );
+            let mut env = seikika_api::connectors::connector_env();
+            env.push(("SEIKIKA_CONNECTOR_CONFIG".into(), config.to_string()));
+            let spawn = seikika_exec::line::Spawn {
+                program: seikika_api::connectors::binary_for(&c.package),
+                env,
+                kinds: c.records.clone(),
+            };
+            (c.name.clone(), spawn)
+        })
+        .collect();
+    let cwd = seikika_exec::executor::portal_repo_dir(&portal_dir(portal));
+    seikika_exec::line::install(
+        &m.portal.name,
+        std::sync::Arc::new(seikika_exec::line::Once::new(connectors, cwd)),
+    );
+}
+
 /// Re-reads the portal's facts (all its in-image connectors) for verification.
 struct Local {
     portal: PathBuf,
@@ -408,6 +437,7 @@ pub fn run(o: &Options) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(&portal, &m);
     let all = federation::offered(&m, &d);
     match &o.action {
         None => list(o, &portal, &m, &all, &d),
@@ -538,6 +568,7 @@ fn decide(o: &Options, portal: &Path, id: &str) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(portal, &m);
     let mut run = match waiting_run(&m, id) {
         Ok(r) => r,
         Err(e) => return error(o, 2, e),
@@ -904,7 +935,50 @@ fn granted(
             wrong.join(", ")
         ));
     }
+    spend(&runs_dir().join("grants"), token, g.expires)?;
     Ok(g.approvals)
+}
+
+/// Record a grant as used, once: a parent's approval starts one run, however often its grant is
+/// presented before it expires (CWE-294). The record is created atomically, so two presentations
+/// at once can't both pass. Records of grants that have expired are no longer needed and are
+/// removed. A grant counts as used once accepted, even if its run then fails: the parent approves
+/// again rather than this portal guessing whether the first attempt did anything.
+fn spend(ledger: &Path, token: &str, expires: u64) -> Result<(), String> {
+    let unwritable = |e: std::io::Error| {
+        format!(
+            "the record of spent approval grants, {}, is not writable ({e}); set SEIKIKA_STATE_DIR to a directory this portal keeps",
+            ledger.display()
+        )
+    };
+    std::fs::create_dir_all(ledger).map_err(unwritable)?;
+    let now = lifecycle::now_secs();
+    for entry in std::fs::read_dir(ledger).into_iter().flatten().flatten() {
+        let lapsed = std::fs::read_to_string(entry.path())
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .is_some_and(|until| until < now);
+        if lapsed {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+    let name = seikika_exec::grant::digest(token).ok_or("the approval grant is malformed")?;
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(ledger.join(name))
+    {
+        Ok(mut file) => {
+            use std::io::Write;
+            file.write_all(expires.to_string().as_bytes())
+                .map_err(unwritable)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(
+            "this approval grant was already used for a run; approve the run through the parent again"
+                .into(),
+        ),
+        Err(e) => Err(unwritable(e)),
+    }
 }
 
 /// `--input k=v` for each input, quoted for a shell.
@@ -1065,6 +1139,7 @@ fn verify_file(o: &Options, portal: &Path, file: &Path) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(portal, &m);
     let all = federation::offered(&m, &d);
     let Some(off) = all.iter().find(|x| {
         x.action.name == run.action && x.entity.as_ref().is_none_or(|e| e == &run.entity)

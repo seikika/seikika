@@ -2,7 +2,7 @@
 //! through the Authorizer (M3 exit criterion). Needs the `openfga` binary (SEIKIKA_OPENFGA_BIN or
 //! PATH); skips with a message when it isn't available.
 
-use seikika_authz::{fga_dsl, fgatest};
+use seikika_authz::{Authorizer, fga_dsl, fgatest};
 use std::path::Path;
 
 fn fixture(name: &str) -> std::path::PathBuf {
@@ -72,4 +72,90 @@ async fn reference_fga_tests_pass_through_the_authorizer() {
     let r = fgatest::run_file(&path).await.unwrap();
     assert!(r.ok(), "{:#?}", r.failures);
     assert_eq!((r.tests, r.checks, r.list_objects), (3, 16, 3));
+}
+
+#[tokio::test]
+async fn retrying_tuple_publication_converges_after_partial_progress() {
+    if !openfga_available() {
+        assert!(std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none());
+        return;
+    }
+    let model = fga_dsl::to_json(
+        "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define reader: [user]\n",
+    )
+    .unwrap();
+    let engine = seikika_authz::OpenFga::start(seikika_authz::Datastore::Memory, "retry", model)
+        .await
+        .unwrap();
+    let tuples: Vec<_> = (0..102)
+        .map(|i| {
+            (
+                "user:alice".to_owned(),
+                "reader".to_owned(),
+                format!("doc:{i}"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        engine.stored_tuples().await.unwrap(),
+        Some(Default::default())
+    );
+    engine.write_tuples(&tuples[..100], &[]).await.unwrap();
+    engine.write_tuples(&tuples, &[]).await.unwrap();
+    assert_eq!(
+        engine.stored_tuples().await.unwrap(),
+        Some(tuples.iter().cloned().collect())
+    );
+    assert!(
+        engine
+            .check("user:alice", "reader", "doc:101")
+            .await
+            .unwrap()
+    );
+    engine.write_tuples(&[], &tuples[..100]).await.unwrap();
+    engine.write_tuples(&[], &tuples).await.unwrap();
+    assert!(
+        !engine
+            .check("user:alice", "reader", "doc:101")
+            .await
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn offline_checks_match_openfga_for_distinct_user_id_case() {
+    if !openfga_available() {
+        assert!(std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none());
+        eprintln!("skipping: openfga binary not found (set SEIKIKA_OPENFGA_BIN)");
+        return;
+    }
+    let model = fga_dsl::to_json(
+        "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define member: [user]\n",
+    )
+    .unwrap();
+    let fga = seikika_authz::OpenFga::start(
+        seikika_authz::Datastore::Memory,
+        "case-sensitive-users",
+        model.clone(),
+    )
+    .await
+    .unwrap();
+    fga.write_tuples(
+        &[("user:alice".into(), "member".into(), "group:team".into())],
+        &[],
+    )
+    .await
+    .unwrap();
+    let tuples = vec![
+        serde_json::json!({"user": "user:alice", "relation": "member", "object": "group:team"}),
+    ];
+    let local = seikika_authz::local::Local::new(&model, &tuples);
+    for user in ["user:alice", "user:Alice"] {
+        let server = fga.check(user, "member", "group:team").await.unwrap();
+        assert_eq!(
+            local.check(user, "member", "group:team").unwrap(),
+            server,
+            "{user}"
+        );
+    }
 }

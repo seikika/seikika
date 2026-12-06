@@ -40,11 +40,18 @@ def main():
         parent_id=group["id"],
         visibility="private",
     )
+    runtime = create(
+        "/groups",
+        name="Runtime",
+        path="runtime",
+        parent_id=team["id"],
+        visibility="private",
+    )
     project = create(
         "/projects",
         name="Runner",
         path="runner",
-        namespace_id=team["id"],
+        namespace_id=runtime["id"],
         visibility="private",
         initialize_with_readme=True,
     )
@@ -120,7 +127,7 @@ def main():
         top_id = f"gitlab:group/{name}"
         team_id = f"{top_id}/platform"
         project_id = f"gitlab:project/{project['id']}"
-        assert len(records) == len(by_id) == 3
+        assert len(records) == len(by_id) == 4
         groups = by_id[top_id]["data"]
         assert (
             groups["access"][reader["username"]] == 30
@@ -133,7 +140,10 @@ def main():
             and subgroup["access"][guest["username"]] == 10
         )
         assert guest["username"] not in subgroup["members"]
-        assert by_id[project_id]["data"]["path"] == name + "/platform/runner"
+        assert by_id[team_id + "/runtime"]["data"]["parent"] == name + "/platform"
+        assert by_id[project_id]["data"]["id"] == project["id"]
+        assert by_id[project_id]["data"]["path"] == name + "/platform/runtime/runner"
+        assert by_id[project_id]["data"]["namespace"] == name + "/platform/runtime"
         for kind, existing, missing in [
             ("group", team_id, "gitlab:group/missing"),
             ("project", project_id, "gitlab:project/99999999"),
@@ -171,7 +181,7 @@ def main():
             }
         actual[impl] = by_id
         print(
-            f"{impl} GitLab: {kit.decode().splitlines()[-1]}; 2 groups, 1 project, both scoped refreshes passed",
+            f"{impl} GitLab: {kit.decode().splitlines()[-1]}; 3 groups, 1 project, both scoped refreshes passed",
             flush=True,
         )
     assert actual["Python"] == actual["Rust"]

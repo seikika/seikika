@@ -9,6 +9,7 @@ use crate::federation::{self, Offered};
 use crate::run::{self, Approval, Run, TokenError};
 use seikika_derive::Derived;
 use seikika_model::Manifest;
+use seikika_model::manifest::Action;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -67,6 +68,66 @@ pub struct Request<'a> {
     pub program: &'a Path,
 }
 
+/// Combine the parent's checks and executor preview with a child's requirements.
+fn preview_requirements(checked: &Checked, preview: &Preview) -> (Vec<String>, Vec<Value>) {
+    let mut blockers = checked.blockers.clone();
+    blockers.extend(preview.blockers.iter().cloned());
+    let mut approvers = checked.approvers.clone();
+    if let Some(child) = &preview.child {
+        for approver in child["approval"]["approvers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            if !approvers.contains(approver) {
+                approvers.push(approver.clone());
+            }
+        }
+        blockers.extend(
+            child["blockers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|b| format!("child portal: {b}")),
+        );
+    }
+    (blockers, approvers)
+}
+
+/// Whether the action's postcondition holds before it runs; if so, warn that the run may change
+/// nothing and ends unverified.
+fn already_holds(
+    action: &Action,
+    entity: &Value,
+    inputs: &Map<String, Value>,
+    m: &Manifest,
+    warnings: &mut Vec<String>,
+) -> bool {
+    let Some(e) = action.expect.as_ref() else {
+        return false;
+    };
+    let held =
+        run::postcondition_holds(e, entity, inputs, &m.policies, &json!({})).unwrap_or(false);
+    if held {
+        warnings.push(format!(
+            "the postcondition already holds ({}): running it may change nothing, and the run ends unverified",
+            e.postcondition
+        ));
+    }
+    held
+}
+
+/// The facts the confirmation covers. The executor's plan travels with the run, so the
+/// confirmation covers it as it covers the facts the preview read.
+fn basis_with_plan(checked: &Checked, preview: &Preview) -> String {
+    let basis = run::basis(&checked.entity, &checked.related);
+    match &preview.plan {
+        Some(plan) => format!("{basis}+plan:{}", run::digest(&plan.to_string())),
+        None => basis,
+    }
+}
+
 /// Resolve, check, and preview a run.
 pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, Refused> {
     let all = federation::offered(m, d);
@@ -94,44 +155,20 @@ pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, 
         related: checked.related.clone(),
         grant: None,
         cwd: req.cwd,
+        plan: None,
+        idempotent: action
+            .annotations
+            .as_ref()
+            .is_some_and(|a| a["idempotent"] == true),
     };
-    let preview = match exec.preview(&ctx) {
-        Ok(p) => p,
-        Err(e) => Preview {
-            blockers: vec![format!("the executor's preview failed: {e}")],
-            ..Preview::default()
-        },
-    };
-    let mut warnings = preview.warnings.clone();
-    let held_before = action.expect.as_ref().is_some_and(|e| {
-        run::postcondition_holds(e, &checked.entity, &inputs, &m.policies, &json!({}))
-            .unwrap_or(false)
+    let preview = exec.preview(&ctx).unwrap_or_else(|e| Preview {
+        blockers: vec![format!("the executor's preview failed: {e}")],
+        ..Preview::default()
     });
-    if let Some(e) = action.expect.as_ref().filter(|_| held_before) {
-        warnings.push(format!(
-            "the postcondition already holds ({}): running it may change nothing, and the run ends unverified",
-            e.postcondition
-        ));
-    }
-    let mut blockers = checked.blockers.clone();
-    blockers.extend(preview.blockers.iter().cloned());
-    let mut approvers = checked.approvers.clone();
-    if let Some(c) = &preview.child {
-        for a in c["approval"]["approvers"].as_array().into_iter().flatten() {
-            if !approvers.contains(a) {
-                approvers.push(a.clone());
-            }
-        }
-        blockers.extend(
-            c["blockers"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(|b| format!("child portal: {b}")),
-        );
-    }
-    let basis = run::basis(&checked.entity, &checked.related);
+    let mut warnings = preview.warnings.clone();
+    let held_before = already_holds(action, &checked.entity, &inputs, m, &mut warnings);
+    let (blockers, approvers) = preview_requirements(&checked, &preview);
+    let basis = basis_with_plan(&checked, &preview);
     let version = ctx.action_version.clone();
     let token = run::confirm_token(
         &run::Confirmed {
@@ -235,6 +272,7 @@ impl Prepared {
     pub fn context(&self, run: &Run) -> Context {
         let mut ctx = self.ctx.clone();
         ctx.run_id = Some(run.id.clone());
+        ctx.plan.clone_from(&self.preview.plan);
         ctx.approved_by = run.approval.approved_by.clone();
         ctx
     }

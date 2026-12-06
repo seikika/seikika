@@ -313,12 +313,41 @@ pub fn unreadable(m: &Manifest, d: &Derived) -> Vec<Value> {
         .collect()
 }
 
-/// Every action this portal offers: its own, then each child portal's. A child whose manifest
-/// does not load offers nothing, and neither does an entity that is this portal's own
-/// authorization object (`portal:<name>`).
-pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
-    let mut out: Vec<Offered> = m
-        .actions
+/// Resolve a child's display name, checkout location and stable federation key.
+fn child_location(fields: &Map<String, Value>, id: &str) -> (String, PathBuf, String) {
+    let portal = fields
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or(id)
+        .to_owned();
+    // `dir` is where the connector found the child on this machine; `path` is relative to the
+    // connector's root.
+    let path = PathBuf::from(
+        fields
+            .get("dir")
+            .and_then(Value::as_str)
+            .filter(|d| !d.is_empty())
+            .or_else(|| fields.get("path").and_then(Value::as_str))
+            .unwrap_or("."),
+    );
+    let rel = fields.get("path").and_then(Value::as_str).unwrap_or(".");
+    let key = fields
+        .get("key")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            rel.strip_suffix("/.seikika")
+                .or_else(|| rel.strip_suffix(".seikika"))
+                .unwrap_or(rel)
+                .trim_end_matches('/')
+                .to_owned()
+        });
+    (portal, path, key)
+}
+
+/// Convert locally defined actions into offers that are not tied to a child portal.
+fn own_actions(m: &Manifest) -> Vec<Offered> {
+    m.actions
         .iter()
         .map(|a| Offered {
             action: a.clone(),
@@ -326,7 +355,14 @@ pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
             child: None,
             hosts: Hosts::of(m),
         })
-        .collect();
+        .collect()
+}
+
+/// Every action this portal offers: its own, then each child portal's. A child whose manifest
+/// does not load offers nothing, and neither does an entity that is this portal's own
+/// authorization object (`portal:<name>`).
+pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
+    let mut out = own_actions(m);
     let Some(fed) = &m.federation else {
         return out;
     };
@@ -342,35 +378,7 @@ pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
         .filter(|(id, e)| &e.kind == kind && **id != own)
         .filter(|(_, e)| e.fields.get("error").is_none_or(Value::is_null))
     {
-        let portal = e
-            .fields
-            .get("name")
-            .and_then(Value::as_str)
-            .unwrap_or(id)
-            .to_owned();
-        // `dir` is where the connector found the child on this machine; `path` is relative to the
-        // connector's root.
-        let path = PathBuf::from(
-            e.fields
-                .get("dir")
-                .and_then(Value::as_str)
-                .filter(|d| !d.is_empty())
-                .or_else(|| e.fields.get("path").and_then(Value::as_str))
-                .unwrap_or("."),
-        );
-        let rel = e.fields.get("path").and_then(Value::as_str).unwrap_or(".");
-        let key = e
-            .fields
-            .get("key")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .unwrap_or_else(|| {
-                rel.strip_suffix("/.seikika")
-                    .or_else(|| rel.strip_suffix(".seikika"))
-                    .unwrap_or(rel)
-                    .trim_end_matches('/')
-                    .to_owned()
-            });
+        let (portal, path, key) = child_location(&e.fields, id);
         let runner = e.fields.get("runner").cloned().unwrap_or(Value::Null);
         let branch = e
             .fields

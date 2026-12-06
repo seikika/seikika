@@ -3,15 +3,20 @@
 name: ci
 on:
   push: {branches: [main]}
-  pull_request: {types: [opened, synchronize, reopened, labeled, unlabeled]}
+  # Label changes don't start or cancel ci: Dependabot labels its PRs just after opening them.
+  # fresh-assessments.yml re-runs ci when `require-fresh-assessments` changes.
+  pull_request: {types: [opened, synchronize, reopened]}
 permissions: {contents: read}
-# A new push to a pull request cancels its superseded run. On main, a running
-# workflow can finish, while GitHub can replace a pending run in the same group.
+# PR updates supersede old PR runs. Each main SHA needs its own result because
+# the publishers require green CI for that exact merge.
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
+  group: "${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   rust:
+    # Builds the workspace and runs the checks that need cargo itself (OpenFGA and Landlock tests,
+    # the wasm sandbox) or the connector binaries. `rust-rehearsals` and `rust-self-portal` run the
+    # rest of the CLI checks in parallel from the same cache, so no one job holds the others back.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -28,8 +33,25 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: Decision ids encode as ULIDs (D01M7XKEXQH4HG5371629M50E2G)
         run: python3 scripts/decision-id.py --self-test
-      - name: Portable changeset applicator fixtures
-        run: python3 scripts/test-apply-changesets.py
+      - name: The research log is one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV)
+        run: python3 scripts/research-log.py check
+      - name: Line coverage LCOV becomes portal records
+        run: |
+          python3 scripts/test_line_coverage.py
+          node --test scripts/js-coverage.test.mjs
+      - name: clean-target.py removes only replaced build outputs
+        run: python3 scripts/test_clean_target.py
+      - name: >-
+          Every pinned dist download is the cargo-dist-version dist-workspace.toml
+          names
+        run: |
+          want=v$(python3 -c 'import tomllib; print(tomllib.load(open("dist-workspace.toml", "rb"))["dist"]["cargo-dist-version"])')
+          found=$(grep -ohE 'cargo-dist/releases/download/v[0-9][^/]*|DIST_VERSION: ["'"'"']?v[0-9.]+' \
+            .github/workflows/release.yml .github/actions/install-dist/action.yml | grep -oE 'v[0-9][0-9.]*' | sort -u)
+          if test "$found" != "$want"; then
+            echo "::error file=.github/actions/install-dist/action.yml::pinned dist $found, dist-workspace.toml wants $want; update the version and every SHA-256"
+            exit 1
+          fi
       - name: Assessment planner, result validation and admission fixtures
         run: python3 scripts/test-assessment-pr.py
       - name: Standard rebellion simulation oracles and workload measurements
@@ -40,6 +62,75 @@ jobs:
           yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
       - name: M0 parity with tools/validate.py
         run: cargo build --locked && python scripts/validate-parity.py
+      - name: >-
+          Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
+          their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
+          database
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa
+          echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
+          echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: >-
+          Tests that need OpenFGA (authz, .fga.yaml through the Authorizer) or
+          Landlock
+        # A missing binary or a kernel without Landlock fails these tests here instead of skipping them (tests-pass).
+        env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}
+        run: cargo test --locked -p seikika-authz -p seikika-api
+      - name: >-
+          Seikika for Seikika — connector conformance (the protocol checks every
+          connector must pass)
+        run: |
+          target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
+          target/debug/seikika connector test --name maintainer --portal .seikika -- target/debug/seikika-connector-maintainer
+          target/debug/seikika connector test --name seikika-assessments --portal .seikika -- target/debug/seikika-connector-assessments
+          target/debug/seikika connector test --name children --portal examples/federated-actions/org -- target/debug/seikika-connector-federation
+          target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
+          target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
+          target/debug/seikika connector test --name tokei --portal .seikika -- target/debug/seikika-connector-tokei
+      # The docs site's connector sandbox runs these cards in the browser on
+      # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
+      # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
+      - name: Connector sandbox cards agree natively and in the browser engine
+        run: |
+          rustup target add wasm32-unknown-unknown
+          node extensions/connectors/sandbox/check-native.mjs target/debug/seikika
+          node npm/site/scripts/connector-sandbox-data.mjs
+  rust-rehearsals:
+    # Release, benchmark, writing and adoption rehearsals through the built CLI.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+      # The `rust` job's cache: `shared-key: rust` gives the same key as job `rust` (v0-rust-rust),
+      # which alone saves it, so this job restores it instead of keeping a third copy.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: {shared-key: rust, save-if: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: >-
+          python3 -m pip install --require-hashes -r
+          examples/reference-portal/tools/requirements.txt
+      - name: The workspace binaries in target/debug, as job `rust` builds them
+        run: cargo build --locked
+      - name: Portable and npm release planning and workflow rehearsals
+        run: |
+          pnpm --filter seikika-release-tools check
+          python3 scripts/test-apply-changesets.py
+          python3 scripts/test-npm-changesets.py
+          python3 scripts/test-version-packages.py
+          python3 scripts/test-merged-release.py
+          python3 scripts/test-publication-integrity.py
+      - name: Review tooling for file types introduced by a pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        run: |
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          target/debug/seikika tools coverage --changed-since "$base" --fail-on-new-type >> "$GITHUB_STEP_SUMMARY"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
           export PATH="$PWD/target/debug:$PATH"
@@ -66,7 +157,7 @@ jobs:
           for domain in package schema; do
             target/debug/seikika skills compile ".seikika/edit-$domain/recipe.json" --check ".agents/skills/edit-seikika-$domain/SKILL.md"
           done
-      - name: Check a working draft with the installed workspace connector
+      - name: Check a working draft with the built maintainer connector
         run: >-
           SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
           check .seikika/writing-skill.json
@@ -97,28 +188,59 @@ jobs:
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
           database
         run: |
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
           echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
-      - name: Shell regression tests
+      - name: Infrastructure receipt, release gate and destructive change tests
         run: |
-          shfmt -i 2 -ci -d tests/shell/*.bats
-          bats tests/shell
-      - name: >-
-          Tests that need OpenFGA (authz, .fga.yaml through the Authorizer) or
-          Landlock
-        # A missing binary or a kernel without Landlock fails these tests here instead of skipping them (tests-pass).
-        env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}
-        run: cargo test --locked -p seikika-authz -p seikika-api
+          export PATH="$PWD/target/debug:$PATH"
+          export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
+          python3 -m unittest discover -s packages/infrastructure/tests
+          opa test packages/infrastructure/examples/destructive-change
+      - name: Exercise product security through the CLI
+        run: python3 scripts/security-smoke.py target/debug/seikika
       - name: seikika validate, test and derive on the reference portal
         run: |
           target/debug/seikika validate examples/reference-portal
-          target/debug/seikika test examples/reference-portal
+          target/debug/seikika test examples/reference-portal --format json > "$RUNNER_TEMP/reference-tests.json"
+          jq -e '.failed == 0 and (.authz_tests | length > 0) and (.results | length > 0)' "$RUNNER_TEMP/reference-tests.json"
           target/debug/seikika derive examples/reference-portal --out /tmp/derived
           for f in expected/entities.json expected/scorecards.json expected/options.json expected/orphans.json authz/tuples.expected.json; do
             cmp /tmp/derived/$f examples/reference-portal/$f
           done
+  rust-self-portal:
+    # Seikika for Seikika (D65): the standards' own tests, assessments and the ratchet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Reads the pull request's labels at run time (require-fresh-assessments, fresh-assessments.yml).
+    permissions: {contents: read, pull-requests: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+      # The `rust` job's cache: `shared-key: rust` gives the same key as job `rust` (v0-rust-rust),
+      # which alone saves it, so this job restores it instead of keeping a third copy.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: {shared-key: rust, save-if: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: >-
+          python3 -m pip install --require-hashes -r
+          examples/reference-portal/tools/requirements.txt
+      - name: The workspace binaries in target/debug, as job `rust` builds them
+        run: cargo build --locked
+      - name: >-
+          Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
+          their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
+          database
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa
+          echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
+          echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - name: Seikika for Seikika (D65) — the standards' own tests
         run: |
           target/debug/seikika validate .seikika
@@ -130,13 +252,13 @@ jobs:
             target/debug/seikika test "$t"
           done
           # Packages test themselves, in their own portal with their own parameters (D89)
+          node packages/pnpm-expo/tests/app-scope.mjs
+          python3 packages/local-code-review/tests/test_review.py
+          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" node --test scripts/retrospectives/pilot.test.mts
           for t in packages/*/tests; do
             target/debug/seikika validate "$t"
             target/debug/seikika test "$t"
           done
-      # The ratchet, through the same action pilot repos use (D66, D69), with the binaries built above.
-      # Fails on any regression, and when .seikika/results.json is out of date (update it with
-      # `seikika report .seikika --skip runner --baseline .seikika/results.json --update`).
       - name: >-
           CI linters for the ratchet, at the versions the committed baseline was
           made with
@@ -151,6 +273,22 @@ jobs:
         run: |
           target/debug/seikika report .seikika --skip runner,github-actions -o standard > /tmp/STANDARD.md
           diff -u .seikika/STANDARD.md /tmp/STANDARD.md
+      - name: Shell regression tests
+        run: |
+          shfmt -i 2 -ci -d tests/shell/*.bats
+          bats tests/shell
+      - name: Verify the maintained Python roster and rehearse SARIF consumer coverage
+        run: |
+          python3 .seikika/maintained-python-inventory.py | diff -u .seikika/maintained-python.json -
+          python3 .seikika/maintained-python-inventory.py --check-ruff
+          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3 packages/sarif/tests/coverage.py
+      - name: Compare team capabilities and verify Seikika's native lint coverage
+        run: |
+          export PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
+          python3 experiments/capability-coverage/rehearse.py
+          python3 packages/capability-coverage/tests/test_super_linter.py
+          python3 experiments/capability-coverage/repo-checks.py /tmp/language-coverage.json
+          seikika tools coverage runs --evidence /tmp/language-coverage.json --fail-on-gap
       - name: Replay the repository report in the federation example
         run: node npm/report-ui/scripts/federation-parity.mjs
       - name: >-
@@ -159,16 +297,29 @@ jobs:
         run: >-
           SEIKIKA=target/debug/seikika python3 scripts/take-it-out.py .seikika
           ci-lint maintainer-python maintainer-openssf maintainer-advisories
+          --require-tracked maintainer-python '*.py'
+          ':(top,exclude)experiments/**'
       - name: Seikika for Seikika — agent assessments are valid and briefs build (D79)
         env:
-          REQUIRE_FRESH_ASSESSMENTS: ${{ contains(github.event.pull_request.labels.*.name, 'require-fresh-assessments') }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           args=()
-          if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" ]]; then
+          # The labels as they are now: a re-run replays the event that started the run, with its old labels.
+          REQUIRE_FRESH_ASSESSMENTS=false
+          if [[ -n "$PR_NUMBER" ]]; then
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name')
+            if grep -qx require-fresh-assessments <<< "$labels"; then REQUIRE_FRESH_ASSESSMENTS=true; fi
+          fi
+          release_preflight=false
+          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_HEAD_REF" == changeset-release/version-packages ]]; then
+            release_preflight=$(node scripts/release/merged.ts portable-preflight)
+          fi
+          if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" || "$release_preflight" == true ]]; then
             args+=(--require-fresh)
           fi
           target/debug/seikika assess check .seikika --skip runner,github-actions "${args[@]}"
-          target/debug/seikika assess brief rule:seikika/meta-rule/tested --portal .seikika --fixtures -o json > /dev/null
+          target/debug/seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json > /dev/null
       - name: Plan PR assessments and run selected repository probes
         if: ${{ github.event_name == 'pull_request' }}
         env:
@@ -185,13 +336,9 @@ jobs:
         with:
           name: assessment-rust
           path: ${{ runner.temp }}/assessment-rust
-      - name: >-
-          Seikika for Seikika — connector conformance (the protocol checks every
-          connector must pass)
-        run: |
-          target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
-          target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
-          target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
+      # The ratchet, through the same action pilot repos use (D66, D69), with the binaries built above.
+      # Fails on any regression, and when .seikika/results.json is out of date (update it with
+      # `seikika report .seikika --skip runner --baseline .seikika/results.json --update`).
       # The Pages workflow generates the report snapshot. The ratchet verdict below is the gate.
       - name: Seikika for Seikika — ratchet against .seikika/results.json
         uses: ./actions/report # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
@@ -229,7 +376,10 @@ jobs:
         with: {python-version: "3.13"}
       - name: Verify the crates.io archives
         run: |
-          cargo package --workspace --locked --allow-dirty
+          # Unpublished members (publish = false), such as the playground engine, aren't packaged.
+          mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
+            jq -r '.packages[] | select(.publish == []) | .name')
+          cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
           python3 scripts/check-crates-release.py sdk target/package
   otel-testbed:
     # Local Collector + score.sh (design §13 / experiments/otel-testbed). No SaaS backends.
@@ -248,6 +398,25 @@ jobs:
         run: |
           experiments/otel-testbed/scripts/score.sh
           OTEL_TESTBED_PROTOCOL=http/protobuf experiments/otel-testbed/scripts/score.sh
+  go-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version: 1.27.4, cache: false}
+      - name: Check Go SDK and protocol fixture
+        working-directory: extensions/connectors/go
+        run: |
+          unformatted=$(gofmt -l . ../tests/sources/catalog.go)
+          if [[ -n "$unformatted" ]]; then
+            echo "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go vet ../tests/sources/catalog.go
+          go test ./...
   github-connector:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -258,7 +427,7 @@ jobs:
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: {key: github-connector}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "24"}
       - run: cargo build --locked -p seikika-connector-github
       - run: >-
@@ -268,7 +437,7 @@ jobs:
         run: npm --prefix scripts/github-emulate test
   acceptance:
     # The acceptance scripts (M2–M5: Postgres, OpenFGA, connectors, a browser, actions) in their own job, so a
-    # failure here doesn't hide the checks in `rust` that run after it.
+    # failure here doesn't hide the checks in the `rust` jobs.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -283,6 +452,14 @@ jobs:
           M5 acceptance (self-service actions in repos and through an org portal;
           no network, no Postgres)
         run: scripts/m5-acceptance.sh
+      - name: >-
+          Argo CD acceptance (the argocd connector's conformance and a verified
+          sync through seikika run, against the stand-in Argo CD; no network)
+        run: scripts/argocd-acceptance.sh
+      - name: >-
+          Singer acceptance (the singer adapter's conformance and a live read of
+          the example's tap through seikika report; no network)
+        run: scripts/singer-acceptance.sh
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
@@ -337,7 +514,8 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-workspace
+          seikika-connector-workspace -p seikika-connector-assessments -p
+          seikika-connector-federation -p seikika-connector-runner
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: scripts/gitlab/harness.sh up
       - name: >-
@@ -345,6 +523,19 @@ jobs:
           approvals, refusals, a hybrid org, the gitlab-pipeline executor, GitLab
           group approvers through the gitlab connector)
         run: scripts/gitlab-acceptance.sh
+      - name: Run example-owned GitLab acceptance scenarios
+        run: |
+          shopt -s nullglob
+          for scenario in examples/*/acceptance-gitlab.py; do
+            example=$(basename "$(dirname "$scenario")")
+            EXAMPLE_REPORT_OUT="$RUNNER_TEMP/example-reports/$example" python3 "$scenario"
+          done
+      - name: Publish the example reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitlab-example-reports
+          path: ${{ runner.temp }}/example-reports
+          if-no-files-found: ignore
       - name: GitLab's logs, when it failed
         if: failure()
         run: >-
@@ -548,13 +739,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24}
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      # The native lint coverage step above already enforces CSS and npm manifest findings.
+      - run: pnpm check:ui
+      - name: Test report request state
+        run: node --test npm/report-ui/scripts/portal-requests.test.mjs
       - run: pnpm check:coupling
       - run: node scripts/check-coupling.test.mjs
+      - name: Find browser-test reads that can see the previous page
+        run: >-
+          pnpm check:browser-waits && node --test
+          scripts/check-browser-waits.test.mjs
       - run: pnpm build
       - name: Embedded assets stay out of Git
         run: |
@@ -570,9 +768,28 @@ jobs:
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
+      - name: Check catalog focus and federation in Chromium
+        run: node npm/report-ui/scripts/portal-regression.mjs
       - run: pnpm storybook:build
+      - name: Verify review map check
+        run: >-
+          node --test npm/report-ui/scripts/review-map.test.mjs
+          npm/report-ui/scripts/cascade-filter.test.mjs
+          npm/report-ui/scripts/report-paths.test.mjs
+          npm/report-ui/scripts/model-routes.test.mjs
+          npm/report-ui/scripts/probe-failure.test.mjs
+          npm/report-ui/scripts/peers.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode
+        env:
+          SEIKIKA_PROBE_FAILURES: ${{ runner.temp }}/probe-failures
         run: pnpm storybook:probe
+      - name: Archive screenshots of failing story views
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-failures
+          path: ${{ runner.temp }}/probe-failures
+          if-no-files-found: ignore
       - name: Record assessment evidence for changed report states
         if: ${{ github.event_name == 'pull_request' }}
         env:
@@ -594,7 +811,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci --no-audit --no-fund
       - run: npm run check
@@ -603,6 +820,8 @@ jobs:
     if: ${{ always() }}
     needs:
       - rust
+      - rust-rehearsals
+      - rust-self-portal
       - rust-workspace
       - crates-archives
       - otel-testbed

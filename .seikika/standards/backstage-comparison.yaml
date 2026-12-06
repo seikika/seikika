@@ -9,6 +9,15 @@ kinds:
       A product measured by experiments/backstage-compare: one run of its
       harness, at one commit, on one corpus.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: readyS, label: Ready, unit: s}
+        - {field: getP95Ms, label: Read p95, unit: ms}
+        - {field: rssLoadedMb, label: Memory loaded, unit: MB}
+        - {field: installMb, label: Install size, unit: MB}
+        - {field: thirdPartyPackages, label: Third-party packages}
+        - {field: knownVulns, label: Known vulnerabilities}
+        - {field: adopterLines, label: Adopter lines}
     fields:
       title: {type: string, description: "The product's name."}
       version:

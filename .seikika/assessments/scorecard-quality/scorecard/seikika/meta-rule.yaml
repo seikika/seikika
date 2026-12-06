@@ -1,61 +1,70 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rule
 rubric: scorecard-quality
-subjectHash: 5b0e4166143c
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-24
+subjectHash: 152e472fcfa8
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All eleven rules (.seikika/standards/meta.yaml:413-573) judge one thing,
-      a rule's form (explained how to fix and why, tested both ways, decided
-      on fixtures, with evidence that tracks the check, readable CEL, a fix
-      that names a place), for one audience, the authors of standards.
-      `explains-why` (meta.yaml:426) reads `explained`, whether the rationale
-      is filled (crates/seikika-cli/src/meta.rs:263), not whether the reason
-      is right, which Rules, reviewed by agents judges
-      (D01M831P5QWJQ4A2FT85N5MXJQF). The rewritten description
-      (meta.yaml:389-394) says the same in plain words and changes no rule.
-  - criterion: levels-are-a-ladder
+      explains-fix, tested, pins-both-outcomes and no-nested-loops all inspect
+      the construction of a rule. The description reserves its substantive
+      merit for the separate agent review.
+      (packages/meta-scoring/fragments/catalog.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      explains-fix counts fixWords in crates/seikika-cli/src/meta.rs. A
+      five-word statement giving neither a file nor an operation earns this
+      rule's pass. (packages/meta-scoring/fragments/catalog.yaml)
+    suggestion: >-
+      Require an identifiable change and affected location, or describe the
+      rule as a word-count check.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      always-explains accepts any present evidence expression. Even a constant
+      empty list sets hasEvidence in crates/seikika-cli/src/meta.rs.
+      (packages/meta-scoring/fragments/catalog.yaml)
+    suggestion: >-
+      Require a failing fixture whose evaluated evidence identifies the
+      affected value or resource.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      `explains-fix` and `explains-why` sit at bronze (meta.yaml:414-441), and
-      the ratchet holds new rules to bronze (meta.yaml:412), so a new rule
-      must say why from its first commit; no rule fails explains-why today, so
-      bronze is reachable now. `readable` is a guard at silver (meta.yaml:496;
-      docs/design/thresholds.md:41), and gold asks for `pins-both-outcomes`
-      (meta.yaml:541-557), which builds on bronze `tested` and silver
-      `both-outcomes-on-fixtures`. In this build the 272 rules spread 21 none,
-      6 bronze, 44 silver and 201 gold, with 71 failing pins-both-outcomes, so
-      every level separates rules.
-  - criterion: no-obvious-gap
+      pins-both-outcomes names the two literal score assertions to add. The
+      testedOutcomes set produced by crates/seikika-cli/src/meta.rs is
+      precisely what its predicate checks.
+      (packages/meta-scoring/fragments/catalog.yaml)
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      Rationale was the first item scorecards-for-scorecards.md listed as not
-      built; it is now built as `explains-why` here and on meta-scorecard
-      (docs/design/scorecards-for-scorecards.md:138). L4, tests that pin both
-      outcomes (:84), is `pins-both-outcomes`, fed by `testedOutcomes` in
-      crates/seikika-cli/src/meta.rs. What :139-143 still lists (type checks,
-      cross-rule redundancy, volatility, timing, evidence that names items) is
-      next, and redundancy is a property of a scorecard's rules together
-      rather than one rule's form. Whether a rationale overclaims is left to
-      review-rule's `measures-intent`, which is the right owner for it.
-  - criterion: actionable
+      docs/design/thresholds.md explains why explains-fix uses five words and
+      sets readable at 30 CEL nodes using a 219-rule sample. The top-level
+      rationale explains why pinning both outcomes belongs at gold.
+      (packages/meta-scoring/fragments/catalog.yaml)
+  - criterion: covers-the-concern
+    revision: 1
     verdict: pass
     reason: >-
-      I removed the rationale from rule:seikika/maintainer-site/titled
-      (.seikika/standards/site.yaml) in the working tree and ran `seikika
-      report portal --skip runner,github-actions -o json`: on this card the
-      rule fell from gold to none with evidence `rule maintainer-site/titled
-      has no rationale`, and the fix (meta.yaml:431-433) names the field to
-      add. Restoring the file put it back at gold. The fixture test pins both
-      outcomes of explains-why (.seikika/tests/standards.test.yaml:256-262).
+      The description promises rule form. decided-on-fixtures,
+      both-outcomes-on-fixtures, readable and fix-names-a-place cover the
+      advertised fixture, readability and explanation concerns, with
+      substantive judgment assigned separately.
+      (packages/meta-scoring/fragments/catalog.yaml)
 summary: >-
-  Re-assessed after the description was rewritten in plain words (it now
-  names Rules, reviewed by agents instead of the id review-rule); no rule
-  changed. It is still one concern with a real ladder: every rule says why
-  from its first commit, and gold asks for tests that pin both outcomes,
-  which 71 rules don't yet have. Dropping one rule's rationale dropped it
-  to none with evidence naming it, and restoring it brought it back to
-  gold.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

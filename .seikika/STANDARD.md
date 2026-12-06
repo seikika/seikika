@@ -299,10 +299,61 @@ Scorecard `maintainer-connector` over `Connector` entities, owned by group:maint
 | `public-guide` | bronze | measured | `entity.publicGuide != ''` | Operators need to find the guide before they can judge whether the connector suits their portal or learn how to run and verify it. [Decision: public docs for every shipped connector](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md) | Add a titled and described page at `npm/site/src/content/docs/connectors/<name>.md`. The directory and sidebar pick up published guides automatically. Remove draft or hidden flags when the guide is ready to publish. |
 | `names-its-kinds` | silver | measured | `entity.documentedKinds.size() > 0 \|\| entity.genericKinds` | An operator must declare a connector's kinds in the manifest, and the conformance kit rejects capabilities that name undeclared ones; unnamed kinds leave both to guesswork. | Name each record kind in the connector's source (in a `record` or `snapshot_complete` message) or, for a generic runner, say in its `//!` crate doc that kinds come from the job config. |
 | `closes-snapshots` | silver | measured | `entity.pushOnly \|\| entity.snapshotComplete` | A resync is the only command that can remove records by omission, and only once the snapshot is closed; without `snapshot_complete`, records deleted upstream stay in the catalog. | End every resync kind with a `snapshot_complete` message. A push-only connector is exempt: it has no resync. |
-| `reports-missing-ids` | silver | measured | `entity.pushOnly \|\| entity.reportsNotFound` | A refresh never deletes by omission, so without `not_found` an entity deleted upstream stays in the catalog and the requester sees it as unresolved. | Send `not_found` when a refresh names an unknown external id. A push-only connector is exempt: the provider sends deletes. |
+| `reports-missing-ids` | silver | measured | `entity.pushOnly \|\| !entity.refreshesByIds \|\| entity.reportsNotFound` | A refresh never deletes by omission, so without `not_found` an entity deleted upstream stays in the catalog and the requester sees it as unresolved. | Send `not_found` when a refresh names an unknown external id. A push-only connector is exempt: the provider sends deletes. So is a scan-only connector that declares no `external_ids` refresh: no refresh names an id it could miss. |
 | `has-tests` | silver | measured | `entity.tests >= 1` | A unit test that needs no upstream API runs on every build without credentials, so a parser or record-shape regression fails CI instead of a portal's next sync. | Add a unit test that does not need the upstream API: a parser, a record shape, or a capabilities case. |
 | `exercised-in-ci` | gold | measured | `entity.conformanceMentions > 0 \|\| (entity.pushOnly && entity.ciMentions > 0)` | The conformance kit is the run that proves the protocol shapes the static rules infer; a connector CI never starts can drift from the protocol unnoticed. | Run seikika connector test on this binary from CI. A push-only connector has no resync for that kit; an acceptance script must start it instead. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Connectors are open source and carry tokens for systems such as GitHub, so a credential in the tree is published with it. It sits at bronze so such a connector cannot pass the ratchet. [Thresholds: why credentials sit at bronze](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Read tokens from the environment or from SEIKIKA_CONNECTOR_CONFIG. |
+
+## Rust crate line coverage
+
+Line coverage for a Rust crate, summed by llvm-cov over the sources loaded by that crate's job. The job for seikika-secrets is the library tests in scripts/rust_coverage.py. Remote backends are not in that job. A crate with no coverage record is outside this card.
+
+**Why:** A test count does not say which lines ran. llvm-cov, which the llvm-tools component already installs with the toolchain, reports that for the crate as one package. Bronze means the report exists. Silver means every counted line in the crate ran. On 2026-12-02 decode("T===") in crates/seikika-secrets/src/b64.rs accepted three padding characters; rejects_padding_that_is_not_a_valid_suffix failed until that input returned an error. A lower floor would have hidden it. Shell stays off this card until CI runs a coverage tool for it (maintainer SDLC).
+
+See [Rustc instrument-coverage](https://github.com/rust-lang/rust/blob/1.97.0/src/doc/rustc/src/instrument-coverage.md), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md).
+
+Scorecard `maintainer-rust-coverage` over `Crate` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.tool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that llvm-cov produced a line percent for this crate. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools component listed in rust-toolchain.toml and records the total on the crate. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under crates/seikika-secrets, run it, then make that test pass. The suite is cargo test -p seikika-secrets --lib --no-default-features, as scripts/rust_coverage.py runs it. |
+
+## Python package line coverage
+
+Line coverage for a standards package, summed by coverage.py over the sources loaded by that package's job. The job for infrastructure is the collector tests in scripts/py_coverage.py. A package with no coverage record is outside this card.
+
+**Why:** A test count does not say which lines ran. coverage.py, pinned for the portal, reports that for the package as one package. Bronze means the report exists. Silver means every counted line in the package ran. On 2026-12-02 a collector receipt with observedAt 2026-01-01T00:00:00 raised TypeError instead of a timezone error; test_observed_at_without_a_timezone_is_rejected failed until that path raised ValueError. A lower floor would have hidden it. Shell stays off this card until CI runs a coverage tool for it (maintainer SDLC).
+
+See [coverage.py](https://github.com/nedbat/coveragepy), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md).
+
+Scorecard `maintainer-py-coverage` over `StandardPackage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.tool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that coverage.py produced a line percent for this package. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/py_coverage.py. It calls coverage.py 7.18.0, pinned under tools: in .seikika/standards/coverage.yaml, and records the total on the standards package. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the package, not a lower target. On 2026-12-02 a naive observedAt crashed the collector. After the fix the package still had counted lines with no hit. A lower floor would have hidden the crash and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under packages/infrastructure, run it, then make that test pass. The suite is packages/infrastructure/tests/test_collector.py, as scripts/py_coverage.py runs it. |
+
+## JavaScript line coverage
+
+Line coverage for each npm package, summed from the source files Node's test runner loaded in that package. The suites are the ones listed in scripts/js-coverage.mjs, which do not need the seikika binary.
+
+**Why:** A test count does not say which lines ran. Node's test runner, which CI already uses, reports that per file; this card adds those lines up to the package that owns them. Bronze means the report exists. Silver means every counted line in the package ran. Rust, Python and shell stay off this card until CI runs a coverage tool for them (maintainer SDLC).
+
+See [Node.js test coverage](https://nodejs.org/api/test.html#collecting-code-coverage), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md).
+
+Scorecard `maintainer-js-coverage` over `PackageJson` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.coverageTool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that Node's runner produced a line percent for this package. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run the package's suite with node --test --experimental-test-coverage, as .github/workflows/ci.yml already runs node --test. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the package, not a lower target. On 2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one test closed that gap. A lower floor would have hidden it. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a line range in the evidence, run it, then make that test pass. The suite is the node --test command in .github/workflows/ci.yml. |
 
 ## Rust crates
 
@@ -333,9 +384,9 @@ Applies when `entity.codeLines >= 50`.
 
 ## Crates, reviewed by agents
 
-An agent reviews each crate's design: no open finding is bronze, a current review is silver, and a clean review that a second agent checked is gold. Any change to the crate's code makes its review stale, and the card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
+An agent reviews each crate's design: no open finding is bronze, a current review is silver, and a clean, cited review with no doubts is gold. Any change to the crate's code makes its review stale, and the card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF, D01M8XJEK8YFTC5R51AKQA6P33X).
 
-**Why:** Deterministic rules measure a crate's form; whether it is well designed for its place takes judgement, so agents assess it against crate-design. Open findings come first at bronze, silver needs a review of the current sources, and gold a passing, grounded review checked by a second assessor. It is advisory, because a review that goes stale on every change must not gate the ratchet.
+**Why:** Deterministic rules measure a crate's form; whether it is well designed for its place takes judgement, so agents assess it against crate-design. Open findings come first at bronze, silver needs a review of the current sources, and gold a passing review whose reasons all cite something real. The crate-design rubric itself is judged by rubric-quality, rather than each review by a second agent. It is advisory, because a review that goes stale on every change must not gate the ratchet.
 
 See [D79 judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Independent reviews decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md), [Meta-standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
 
@@ -349,7 +400,6 @@ Applies when `entity.codeLines >= 50`.
 | `assessed` | silver | judged | `entity.reviewState == 'fresh'` | A review's verdict holds for the sources it read; once src/, tests/ or Cargo.toml change it may no longer be true, so only a review of the current hash counts. | Have an agent review the crate's current sources: `seikika assess brief crate:<name> --portal .seikika` names the assessment file to write, and `seikika assess check .seikika` checks it. |
 | `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0` | Gold claims the design holds up under review, so the current review must pass every criterion with reasons that cite something real: a reason that cites nothing can't be checked by anyone else. | Act on the failing criteria's suggestions in the assessment (.seikika/assessments/), then re-assess. |
 | `no-doubts` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0` | An unsure verdict is an unanswered question about the design; at gold it must be settled with a source, not left as a doubt that reads like a pass. | Resolve what the assessor was unsure of (cite the source the verdict needs, in .seikika/assessments/), then re-assess with `seikika assess brief crate:<name> --portal .seikika`. An open question in docs/questions.md doesn't pass this rule by itself. |
-| `independently-reviewed` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewIndependent == 'pass'` | An assessor reviewing its own assessment tends to confirm it, and when this rule was added one of three assessment reviews was self-review. A second assessor's grounded review makes the verdict more than one agent's opinion. [Independent reviews decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md) | Have another agent or person review the crate-design assessment: `seikika assess brief assessment:crate-design/crate:<name> --portal portal`, with reasons that cite the assessment file or the sources it cites; act on what that review fails. |
 
 ## Cargo dependencies
 
@@ -379,7 +429,7 @@ See [Seikika for Seikika standards](https://github.com/seikika/seikika/blob/main
 
 Scorecard `maintainer-docs` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
-Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith('docs/decisions/')`.
+Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith('docs/decisions/') && !entity.path.startsWith('docs/research-log/')`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
@@ -406,6 +456,38 @@ Scorecard `maintainer-example` over `Example` entities, owned by group:maintaine
 | `says-how-to-check` | silver | measured | `entity.commandLines > 0` | An example nobody can run is a claim, not a procedure. Naming the check lets a reader confirm it still works before copying it, as the reference portal's checks do for v1. | Name the command that checks this example (seikika, cargo, npm, python, fga, or a ./run script). A reader should be able to reproduce it. |
 | `cites-the-design` | gold | measured | `entity.citesDesign` | An example that does not point at its design drifts from it unnoticed, and a reader cannot tell which of the two to believe. | Link the write-up at the design doc (`docs/design/<topic>.md`) or the decision (`docs/decisions/<id>.md`) it demonstrates, so the example is not a second source of truth. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Examples are published with the repository and copied verbatim, so a credential in one is exposed to every reader and can end up reused in their own setup. | Remove the credential in the evidence. An example is copied and read by agents. |
+
+## Decision guards
+
+Each guard names the decision it protects, what it forbids, and a check that exists and runs: a test CI runs, or a criterion the PR assessment policy asks.
+
+**Why:** A guard that names a missing file, a test no workflow runs or a criterion no route asks catches nothing, and the decision it claims to protect can regress unnoticed. Decisions were checked only for form until guards existed (docs/clean-room-assessments.md §3.7).
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-guard` over `DecisionGuard` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
+| `catches-something` | guarding | measured | `entity.caughtBy != ''` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or `basis: unguarded` with a `reason`. |
+| `resolves` | guarding | measured | `entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0` | Checks get renamed and routes get edited; a guard that names what is no longer there looks like protection and is none. | Point the guard at the decision file, a check CI runs and a route criterion that exist; rename or remove the guard with the check. |
+
+## Decisions with guards
+
+Each decision record has at least one guard in .seikika/guards/, or a guard saying why it can't have one.
+
+**Why:** A decision that nothing checks regresses silently when code drifts from it; reviewers remember the recent ones and forget the rest. New decisions must arrive guarded; older ones are covered as they are touched.
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-coverage` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+\\.md$')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `has-a-guard` | guarded | measured | `entity.guard.guards.size() > 0` | Guards are how a decision is kept, not just recorded; a decision with none is a promise no check holds anyone to. | Add a guard to .seikika/guards/: a test CI runs (measured), a PR assessment criterion (judged), or `basis: unguarded` with the reason. |
 
 ## Module coupling
 
@@ -487,6 +569,22 @@ Scorecard `maintainer-plugin` over `Plugin` entities, owned by group:maintainers
 | `no-secret-headers` | gold | measured | `entity.headerSecrets.size() == 0` | The spec forbids credentials in headers because MCP authorization is client-managed; a token there ships to everyone who installs the package. | Remove the secret in the evidence. MCP authorization is client-managed. Headers must not carry credentials. |
 | `paths-stay-inside` | gold | measured | `entity.pathEscapes.size() == 0` | A `..` path reaches files the package does not contain, so it breaks once installed elsewhere and can run or read whatever sits beside the install. | Drop the .. segments in the listed command, working directory or argument. Plugin paths stay inside their declared root. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | plugin.json and mcp.json are published with the package, so a credential in either reaches every install. It sits at bronze so such a package cannot pass the ratchet. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the credential in the evidence from plugin.json or mcp.json. |
+
+## Product security test coverage
+
+Executable CI coverage for the product security contracts.
+
+**Why:** Listener defaults and connector isolation depend on how the product is launched. A contract with no runnable CI evidence cannot guard them.
+
+See [Product security requirements](https://github.com/seikika/seikika/blob/main/docs/design/security-operations.md#product-security).
+
+Scorecard `maintainer-product-security` over `TestingContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.id.startsWith('testing-contract:product-security-')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `checks-in-ci` | verified | measured | `entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.notInCi == []` | CI must discover and run the checks to catch a regression before merge. | Restore missing paths in .seikika/testing/contracts.yaml and run the listed checks in .github/workflows/ci.yml. |
 
 ## Supply-chain security settings
 
@@ -571,8 +669,10 @@ Scorecard `sdlc-stage` over `SdlcStage` entities, owned by group:maintainers. `s
 | `status-known` | bronze | measured | `entity.status in ['built', 'partial', 'designed', 'missing']` | sdlc-layer counts stages by status, and a value outside the four is never counted as missing, so a typo could hide a stage that doesn't exist yet. | Set `status:` in .seikika/sdlc/stages/<layer>.yaml to built, partial, designed or missing. |
 | `has-exit-criterion` | bronze | measured | `entity.exitCriterion.size() >= 20` | Without an exit criterion no agent or person can tell when the stage is done; the maintainer SDLC works because every exit criterion can be proved without someone checking by eye. [Maintainer SDLC](https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md) | Write the exit criterion as something checkable: the command that passes, or the artifact that exists. |
 | `documented` | bronze | measured | `entity.docs.size() > 0 && entity.missingPaths.size() == 0` | A stage that points at a missing doc or check claims a design or a gate that isn't there, and an agent following the pointer reaches a dead end. | Point `docs:` (and `checks:`) in .seikika/sdlc/stages/<layer>.yaml at files that exist; write the doc if it doesn't. |
+| `has-exit-check` | bronze | measured | `entity.checks.size() > 0` | With nothing listed, only judgement enforces the exit. All 8 stages with an empty `checks:` failed the sdlc-stage-quality executable-exit criterion, so a count decides it and the rubric keeps only whether a listed check would fail (docs/design/root-findings.md §3.4). | List under `checks:` in .seikika/sdlc/stages/<layer>.yaml the CI workflow, script or test that fails when the exit criterion is not met; write it if it doesn't exist. |
 | `agent-operable` | silver | measured | `entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0` | Agents do most of the work in every layer; a stage with no command, or one naming a script that was never written, needs a person to work out how to carry it out. | List under `commands:` a command that carries out the stage: a known tool (seikika, cargo, npm, python3 …) or a script that exists in the repository. Fix or remove each listed command. |
 | `automated` | silver | measured | `entity.checks.size() > 0 && entity.notInCi.size() == 0` | An exit criterion that no CI job runs is checked by eye, if at all, and regresses without anyone noticing; CI is what keeps it true after every change. | Add a CI step, acceptance script or test that proves the exit criterion, list it under `checks:`, and run each listed check from a workflow in .github/workflows. |
+| `beyond-one-reference` | silver | measured | `entity.references.size() >= 2` | A stage proven on one example can pass by fitting it. The determinism grader found the former rubric criterion countable once stages declare what they exercise (D01M8Y571ZWW2ETYM027VJ8N5AX, D01M8Z2FXGPT86NTKBEAVKGYMW1). | Exercise the stage on a second portal, repository, package or platform, and list each under `references:` in .seikika/sdlc/stages/<layer>.yaml. |
 | `built` | gold | measured | `entity.status == 'built' && entity.gaps.size() == 0` | Gold is kept for stages that work today with nothing left open, so the report separates what agents can rely on from what is only designed or partly built. | Close the listed gaps, then set `status: built` and empty `gaps:`. |
 
 ## SDLC layers
@@ -653,6 +753,21 @@ Scorecard `maintainer-skill` over `Skill` entities, owned by group:maintainers. 
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | A skill is published with its plugin and pasted into model prompts, so a credential in it reaches every install and every transcript. It sits at bronze so such a skill cannot pass the ratchet. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Refer to a secret by name instead of pasting it into the skill. |
 | `one-level-deep` | gold | measured | `entity.linkDepth <= 1 && entity.supportFiles <= 3` | Agents read deeply nested references only in part, so detail two hops away is easily missed. SkillsBench found focused skills with at most three modules beat larger bundles. [Anthropic skill best practices](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/best-practices) | Keep references one hop from SKILL.md and the skill to at most three supporting files. Focused skills outperform large bundles. |
 
+## Skill review
+
+An agent's cited review of each skill against skill-quality, by an assessor its calibration cases qualified.
+
+**Why:** maintainer-skill checks what a skill's files say; it cannot tell whether the description routes to the right tasks, the steps reach their outcome or the evals would catch an agent that ignored the skill. A review reads the skill as an agent would, and the calibration cases show which reviewers can be trusted to (D01M92BWVM0DGQ2WAM3F7CZGK53).
+
+See [Assessment trust, rubrics for skills](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#63-a-rubric-for-skills-none-for-rules).
+
+Scorecard `review-skill` over `Skill` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | A review of an earlier version judged files an agent no longer loads. | Brief the skill (`seikika assess brief skill:DIR --portal .seikika --rubric skill-quality`), read it as an agent would, and write the review with a quote for each verdict. |
+| `no-gaps` | silver | judged | `entity.reviewGaps.size() == 0` | Each gap is a task an agent will misroute, a step it cannot complete, a shortcut it may take or an eval that cannot tell. | Fix the skill where the review fails or is unsure, then re-assess it; never edit a verdict to pass. |
+
 ## First-party standards packages
 
 Every first-party standards package has a published operator guide.
@@ -666,6 +781,22 @@ Scorecard `maintainer-standard-package` over `StandardPackage` entities, owned b
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `public-guide` | bronze | measured | `entity.publicGuide != ''` | Operators need to find the package's expected inputs, configuration and results before adding checks to a portal. [Standards package directory decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md) | Publish a titled and described guide at `npm/site/src/content/docs/packages/<directory-name>.md`. The package directory and sidebar pick it up automatically. |
+
+## Storybook review readiness
+
+Checks whether a review plan names its audience, purpose, evidence and limits. The separate review rubric judges whether the actual stories are useful.
+
+**Why:** A buildable catalog alone does not tell a designer what task to review or which state is missing. Declarations are necessary but not proof of quality.
+
+See [Storybook design review standard](https://github.com/seikika/seikika/blob/main/docs/design/storybook-review.md).
+
+Scorecard `maintainer-storybook-review` over `StorybookReview` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `scope-declared` | ready | measured | `entity.audience.matches('[^[:space:]]') && entity.purpose.matches('[^[:space:]]')` | A reviewer needs context before judging a screen. | Name the intended reviewer and the decisions or tasks the map supports. |
+| `evidence-resolves` | ready | measured | `entity.guide != '' && entity.map != '' && entity.checker != '' && entity.stories.size() > 0 && entity.missingPaths.size() == 0` | Reviewers must be able to find the guide and reproduce the declared evidence. | Link the review guide, map, story sources and executable link check in the checkout. |
+| `limits-declared` | ready | measured | `entity.limitations.matches('[^[:space:]]')` | A passing mechanical check must not be mistaken for user research or accessibility certification. | State what fixtures and automated checks do not establish. |
 
 ## Correctness testing evidence
 
@@ -699,7 +830,7 @@ Scorecard `review-testing` over `TestingContract` entities, owned by group:maint
 
 ## Assessments are well-formed
 
-What every assessment must contain to be worth reading: a named assessor, suggestions for findings and citations that resolve in the repository (D80).
+What every assessment must contain to be worth reading: a named assessor, suggestions for findings, quotes that hold, an assessor the rubric's calibration qualifies, and citations that resolve in the repository (D80).
 
 **Why:** Agents act on assessments and review cards read them, so a malformed one misleads twice: a finding without a suggestion can't be acted on, and a reason without a citation can't be checked. Bronze is the ratcheted floor every new assessment must meet; silver and gold ask for citations, first on findings, then on every verdict.
 
@@ -710,28 +841,11 @@ Scorecard `meta-assessment` over `Assessment` entities, owned by group:maintaine
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `suggests-fixes` | bronze | measured | `entity.unsuggested.size() == 0` | A fail or unsure verdict with no suggested change leaves the reader to rediscover the fix, so the finding tends to go unacted. | Add a `suggestion:` to each listed fail or unsure verdict: the change that would make it pass. |
-| `assessor-named` | bronze | measured | `has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]\|\\p{L}\|\\p{N}') && !entity.assessorName.matches('(?i)^\\s*(tbd\|unknown\|anonymous\|n/a\|placeholder)\\s*$')` | An unnamed assessment can't be weighed or challenged, and review-assessment needs the name to tell an independent review from a self-review. | Set `assessor.name` to the agent harness or person who made the assessment. |
-| `cites-for-findings` | silver | measured | `entity.uncited.filter(c, c in entity.failing \|\| c in entity.unsure).size() == 0` | A finding that cites nothing a reader can open can be neither verified nor disputed; on the first run, 6 of 9 assessments fell below silver because their reasons named a behaviour without a path or a number. | In the assessment file under the portal's `assessments/` directory, cite what each listed fail or unsure reason rests on, in a form a reader can open: a repository path (`crates/x/src/lib.rs:40`), a file name only one file has, a decision or question id that exists (D71, Q10), or a full URL. A section sign or a bare number alone isn't checkable. |
-| `cites-everything` | gold | measured | `entity.uncited.size() == 0` | A pass is a claim too; without a citation a reviewer can't tell a checked pass from a guess, and a wrong pass hides a problem the assessment was meant to find. | Cite a source in every listed reason, passes included, in the same forms as cites-for-findings (a path, a unique file name, an existing decision or question id, a URL), so a reviewer can check the verdict. |
-
-## Assessments, reviewed
-
-Each assessment reviewed against assessment-quality by another assessor, advisory; reviews of reviews are not made (D80, D01M831P5QWJQ4A2FT85N5MXJQF).
-
-**Why:** A deterministic check sees that an assessment cites something, not that the source says what the reason claims; a second assessor's review checks that. Reviews stop at one level, so assessments made with assessment-quality are skipped, and the card is advisory because a review goes stale on every edit.
-
-See [Decision: assessments are reviewed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md), [Findings first decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md), [Meta standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
-
-Scorecard `review-assessment` over `Assessment` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
-
-Applies when `entity.rubric != 'assessment-quality'`.
-
-| Rule | Level | Basis | Passes when | Why | Fix |
-|---|---|---|---|---|---|
-| `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | Failing reviews were lost among the unreviewed lines and went unacted for days; putting the assessment at none makes an open finding head the report until it is fixed or disputed. | A current assessment-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
-| `assessed` | silver | judged | `entity.reviewState == 'fresh' && !entity.selfReviewed` | A review by the assessment's own assessor repeats its blind spots and is no independent check; one of the first three assessment reviews was a self-review. | Run `seikika assess brief <assessment id> --portal <manifest>`; a different agent or person should review it. |
-| `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0 && entity.reviewGrounded && entity.reviewVerified` | Gold means an independent reviewer checked the assessment against its own sources and found it sound; a review that cites only unrelated files can't have checked it. | For a listed criterion, revise the assessment file in the portal's `assessments/` directory where the review found it unsupported or incomplete, then have it reviewed again. For an item marked "fix the review", the review file is at fault: its reasons must cite what they rest on, including this assessment's file or the sources it cites. |
-| `no-doubts` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0` | A reviewer's doubt usually means a verdict rests on taste rather than a cited source, so a second assessor reading the same sources might reach a different one. | Read the unsure criteria and suggestions in the assessment-quality review under `assessments/`. Clarify the original assessment against its sources, then have a different assessor review the revised file. |
+| `assessor-named` | bronze | measured | `has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]\|\\p{L}\|\\p{N}') && !entity.assessorName.matches('(?i)^\\s*(tbd\|unknown\|anonymous\|n/a\|placeholder)\\s*$')` | An unnamed assessment can't be weighed or challenged, and a reader comparing two assessments of one entity needs to know whether they came from the same assessor. | Set `assessor.name` to the agent harness or person who made the assessment. |
+| `quotes-hold` | bronze | measured | `entity.unverifiedQuotes.size() == 0` | A quote is the one part of a verdict a reader can check mechanically; one that isn't where it says misstates the evidence, which is worse than citing none (D01M92BWVDKYNJ0Z8V319RV4E96). | Correct each listed quote so it copies the text from the file and line it names, or drop the quote and say what the verdict rests on; if the file changed since, reassess the criterion. |
+| `qualified-assessor` | silver | measured | `!has(entity.assessorQualified) \|\| entity.assessorQualified != false` | A rubric with calibration cases says how far to trust an assessor on it; a verdict from one that misses the known fails is a guess with a citation (D01M92BWVM0DGQ2WAM3F7CZGK53). Rubrics without calibration trust every assessor equally, so this passes. | Run `seikika assess calibrate --rubric <rubric> --brief`, answer the cases as the assessor that made this assessment, commit the run, and reassess with an assessor that qualifies if this one doesn't. |
+| `cites-for-findings` | silver | measured | `entity.uncited.filter(c, c in entity.failing \|\| c in entity.unsure).size() == 0` | A finding that cites nothing a reader can open can be neither verified nor disputed; on the first run, 6 of 9 assessments fell below silver because their reasons named a behaviour without a path or a number. | In the assessment file under the portal's `assessments/` directory, cite what each listed fail or unsure reason rests on, in a form a reader can open: a repository path (`crates/x/src/lib.rs:40`), a file name only one file has, a decision or question id that exists (D71, Q10), or a full URL, or quote it under the verdict (`quotes`). A section sign or a bare number alone isn't checkable. |
+| `cites-everything` | gold | measured | `entity.uncited.size() == 0` | A pass is a claim too; without a citation a reviewer can't tell a checked pass from a guess, and a wrong pass hides a problem the assessment was meant to find. | Cite a source in every listed reason, passes included, in the same forms as cites-for-findings (a path, a unique file name, an existing decision or question id, a URL, or a quote), so a reviewer can check the verdict. |
 
 ## Rules are well-formed
 
@@ -753,9 +867,9 @@ Scorecard `meta-rule` over `Rule` entities, owned by group:maintainers. `seikika
 | `no-nested-loops` | silver | measured | `entity.check.loops <= 1 && (!has(entity.evidence) \|\| entity.evidence.loops <= 1)` | Rules are evaluated once per entity, so a loop inside a loop multiplies cost with the data; the 100k-entity budget already fails on 2-vCPU runners (lesson L8). | Avoid a comprehension inside a comprehension: compute the inner list in the connector or a computed field. |
 | `readable` | silver | measured | `entity.check.nodes <= 30` | A long check hides its logic from the reader deciding whether a failure is fair, and costs more per entity. Logic in a computed field or the connector can be named and tested on its own. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Move logic into a computed field or the connector, and keep the rule a short comparison. |
 | `always-explains` | silver | measured | `entity.hasEvidence` | Without evidence, an agent needed one `explain` call per rule per entity to find what failed; evidence shown with the fix removed that step (lesson L2, D66). [D66 scorecards say why](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7VWS4ZG0000000000000000.md) | Add `evidence:` even for simple checks: it is what an agent reads first. |
-| `evidence-tracks-check` | gold | measured | `entity.evidenceTracksCheck` | A fixed sentence says that a rule failed, not what failed on this entity, so the reader must redo the check. Agents fixed what the evidence named (lessons L1 and L2). [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Write `evidence:` from what the check reads (the failing list itself, or the value compared), so it names what failed on this entity. |
+| `evidence-tracks-check` | gold | measured | `entity.meta.evidenceTracksCheck` | A fixed sentence says that a rule failed, not what failed on this entity, so the reader must redo the check. Agents fixed what the evidence named (lessons L1 and L2). [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Write `evidence:` from what the check reads (the failing list itself, or the value compared), so it names what failed on this entity. |
 | `pins-both-outcomes` | gold | measured | `'pass' in entity.testedOutcomes && 'fail' in entity.testedOutcomes` | A rule whose tests pin only failing can start passing everything, and the tests still pass (lesson L4). Pinning both outcomes catches a change in either direction. | In the portal's tests (tests/*.test.yaml), add an expectation that the rule passes for one fixture entity (`score('<card>', '<entity>').rules['<rule>'] == 'pass'`) and one that it fails for another (`== 'fail'`, or its evidence compared), so a change that flips either outcome is caught (lesson L4). |
-| `fix-names-a-place` | gold | measured | `entity.fixNamesPlace` | A fix that says what but not where sends an agent searching, which is where it guesses wrong. Fixes that named the file and field were what let a fresh agent raise a scorecard on its own (lesson L1). | Say in `fix:` where to act: the file or directory (a path), the field the check reads, a `seikika` command, or "the listed …" items of an evidence that names them (scorecards-for-scorecards.md, lesson L1). |
+| `fix-names-a-place` | gold | measured | `entity.meta.fixNamesPlace` | A fix that says what but not where sends an agent searching, which is where it guesses wrong. Fixes that named the file and field were what let a fresh agent raise a scorecard on its own (lesson L1). | Say in `fix:` where to act: the file or directory (a path), the field the check reads, a `seikika` command, or "the listed …" items of an evidence that names them (scorecards-for-scorecards.md, lesson L1). |
 
 ## Scorecards are well-formed
 
@@ -776,6 +890,9 @@ Scorecard `meta-scorecard` over `Scorecard` entities, owned by group:maintainers
 | `fixtures-show-the-ladder` | silver | measured | `entity.fixtureRealLevels.size() >= 2 \|\| (entity.fixtureRealLevels.size() == 1 && 'none' in entity.fixtureLevels)` | Fixtures at one outcome never show the scorecard telling a better entity from a worse one. A ladder of `none` and `skipped` used to pass, so one real level is now required (D01M831P5QWJQ4A2FT85N5MXJQF). | Give the scorecard fixtures at two outcomes, one of them a real level: one entity at none and one at bronze or above, or two at different levels. Skipped entities show no ladder. |
 | `every-rule-tested` | silver | measured | `entity.untestedRules.size() == 0` | One untested rule is enough for a scorecard's levels to drift. A rule without a test was the most common scorecard gap on the first run, in 11 scorecards. | Add an expectation for each untested rule. |
 | `fixtures-reach-every-level` | gold | measured | `entity.fixtureRealLevels.size() == entity.levels.size()` | A level no fixture reaches is untested: its rules may never pass together, and nothing shows that an entity can reach it (lesson L12). | Add fixture entities that reach each listed level, so every rung of the ladder is exercised in tests. Place the records in `fixtures/` next to the manifest. |
+| `in-track` | silver | measured | `has(entity.track) && entity.track != null && entity.track != ''` | A track states why a group of standards exists (GQM: goal, then question, then metric). A scorecard outside every track measures something nobody has said is a goal (meta-standards T4). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Set `track:` on the scorecard in the portal's manifest to the track whose goal it measures, or add a track under `tracks:` that states that goal. |
+| `concise-title` | silver | measured | `entity.titleChars <= 32` | Reports show a scorecard's title in column headers, chips and the rail, where a long one is cut off. The limit is chosen, not measured, and is the package's `titleChars` parameter (meta-standards S5). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Shorten the scorecard's `title:` in the portal's manifest to a few words naming its concern, such as "Release readiness"; keep detail in `description:`. |
+| `short-levels` | gold | measured | `entity.maxRulesPerLevel <= 7` | A level is a checklist an owner works through at once, and checklists work when they are short (Gawande). The limit is chosen and is the package's `rulesPerLevel` parameter (meta-standards S6). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Split the crowded level in the scorecard's `rules:` across levels, or move a concern into its own scorecard, until no level has more than the package's `rulesPerLevel` rules. |
 
 ## Kinds are well-formed
 
@@ -792,6 +909,7 @@ Scorecard `meta-kind` over `Kind` entities, owned by group:maintainers. `seikika
 | `in-fixtures` | bronze | measured | `entity.fixtureEntities > 0` | A kind with no fixture entities never runs its map rules or computed fields in tests, so a mapping error first shows on live data. | Add fixture records that map to the kind, so its map rules and computed fields run in tests. |
 | `tested` | bronze | measured | `entity.tested` | Fixture entities no expectation reads can change without any test failing; one expectation pins the kind's mapping. Three kinds were in no test on the first run. | Add a test expectation about one of the kind's fixture entities (a field, a relation or a score). |
 | `described` | silver | measured | `entity.described` | Agents read a kind's description before its fields. Without one, they infer what an entity is from field names and can act on the wrong thing. | Give the kind a `description:` saying what one entity is; agents read it before any field. |
+| `fields-within-budget` | silver | measured | `entity.ownFields <= 30` | Every field is a row on the kind's page and an input to fill, and no platform limit stops the list growing: Seikika's schema has none, and Port documents none. The budget is chosen for readability and is the package's `fieldBudget` parameter (meta-standards K6). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Move fields of the kind that describe another thing into a kind of their own with a relation, or drop fields nothing reads (`readBy` on the Field entities), until the kind has at most the package's `fieldBudget` non-computed fields. |
 | `fields-described` | gold | measured | `entity.undescribedFields.size() == 0` | An undescribed field leaves its meaning, unit and origin to guesswork, and every rule and agent that reads it inherits the guess; 16 kinds had undescribed fields on the first run. | Give each listed field a `description:`: what it means, its unit, and where it comes from. |
 
 ## Fields are well-formed
@@ -811,7 +929,7 @@ Scorecard `meta-field` over `Field` entities, owned by group:maintainers. `seiki
 | `has-shape` | gold | measured | `!entity.opaque` | With no declared shape, validation and CEL type checks can't see inside the object, so a renamed or missing key surfaces only as a wrong outcome in the rules that read it. | Replace the object with typed fields (or a list of strings), so CEL, validation and agents know its shape. |
 | `computed-readable` | gold | measured | `entity.computedNodes <= 60 && entity.computedLoops <= 1` | A long or doubly nested computed field is hard to review and costs more on every entity. Computed fields get twice a check's budget because they are where logic belongs. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Split the field's `computed:` expression into simpler fields and rules, or move the logic into the connector, so it reads at a glance. |
 
-## Portal connectors are well-formed
+## Connectors are well-formed
 
 Each connector a portal configures: every record mapped, fixtures for tests, freshness declared and refresh by id (docs/design/scorecards-for-scorecards.md §5).
 
@@ -828,30 +946,11 @@ Scorecard `meta-connector` over `PortalConnector` entities, owned by group:maint
 | `freshness-declared` | silver | measured | `entity.withoutFreshness.size() == 0` | With no freshness bound, data from a connector that stopped syncing reads as current, and rules pass or fail on stale facts. | Declare a `freshness:` bound for each listed record kind in the portal manifest. For automatic resync, the connector must also register resync support for that kind. |
 | `refreshable` | gold | measured | `entity.records.all(r, r in entity.refreshable)` | An agent that fixes something needs to refresh that one entity to see the rule pass; without refresh by id it waits for a full sync, or can't confirm the fix at all. | Declare `external_ids` in the connector's `refresh:` scopes in the portal manifest for each listed record kind. Run `seikika connector test` to check that the package registers and supports that scope. |
 
-## Rules, reviewed by agents
-
-Agents' judgement of each rule against rule-quality, advisory: an open finding is none, a current review is silver, a clean, cited one with no doubts is gold (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
-
-**Why:** Form checks can't tell whether a rule measures its intent or can be gamed: of 19 rules and scorecards that reached gold on the form checks and that agents reviewed, none passed. Open findings rank lowest so they head the report; the card is advisory because a review goes stale whenever its subject changes, and gating on it would block every edit.
-
-See [Judgement pushed by agents](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#6-judgement-pushed-by-coding-agents-d79), [Decision: judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Meta standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
-
-Scorecard `review-rule` over `Rule` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
-
-Applies when `entity.portal == 'seikika'`.
-
-| Rule | Level | Basis | Passes when | Why | Fix |
-|---|---|---|---|---|---|
-| `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | A failing review names a way the rule misleads or can be gamed. Two such findings sat unacted for three days, buried among unreviewed rules, so an open finding now drops the rule to none. | A current rule-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
-| `assessed` | silver | judged | `entity.reviewState == 'fresh'` | Without a current review, nobody has judged whether the rule as it now stands measures its intent; a verdict on an earlier version may not apply to the check. | Run `seikika assess brief <rule id> --portal <manifest>`, have your agent write the assessment file it names, then `seikika assess check <manifest>`. |
-| `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0 && entity.reviewVerified` | A review that fails a criterion found a problem, and one whose reasons cite nothing that resolves can't be checked; either way the rule isn't known to be good. | Act on each finding in the assessment file. Add resolving citations for uncited reasons. Run seikika assess brief for the current rubric and obtain a passing independent assessment-quality review. |
-| `no-doubts` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0` | An unsure verdict usually marks a threshold with no source or an intent nobody wrote down, which is where a rule drifts into a proxy (lesson L9). [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Read the unsure criteria and suggestions in the rule's assessment file. Add the missing threshold source or clarify the rule's rationale in its scorecard. Then run `seikika assess brief <rule id> --portal <manifest>` and reassess using the updated evidence. |
-
 ## Scorecards, reviewed by agents
 
 An agent reviews whether each scorecard measures one concern and climbs a real ladder: no open finding is bronze, a current review is silver, and a clean, cited one with no doubts is gold. The card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
 
-**Why:** Form checks can't tell whether a scorecard measures one concern, climbs a real ladder or leaves an obvious gap; an adversarial review failed every scorecard it sampled that had reached gold on the form checks. The ladder and advisory status match review-rule: open findings first, and never gating, because a review goes stale when the scorecard changes.
+**Why:** Form checks can't tell whether a scorecard measures one concern, climbs a real ladder or leaves an obvious gap; an adversarial review failed every scorecard it sampled that had reached gold on the form checks. The ladder and advisory status match review-rubric: open findings first, and never gating, because a review goes stale when the scorecard changes. Its rules are judged as parts of it, so a finding names the rule to fix and one assessment covers them all (D01M8Y571ZWW2ETYM027VJ8N5AX).
 
 See [Judgement pushed by agents](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#6-judgement-pushed-by-coding-agents-d79), [Decision: judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Meta standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
 
@@ -861,16 +960,35 @@ Applies when `entity.portal == 'seikika'`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | A failing review names a gap or a broken ladder that every entity the scorecard scores inherits; dropping the scorecard to none keeps the finding at the top of the report until someone acts on it. | A current scorecard-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
-| `assessed` | silver | judged | `entity.reviewState == 'fresh'` | A review is tied to the scorecard's content hash; once the scorecard changes, the old verdict may no longer describe its rules or levels. | Run `seikika assess brief <scorecard id> --portal <manifest>`, have your agent write the assessment file it names, then `seikika assess check <manifest>`. |
-| `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0 && entity.reviewVerified` | A review that fails a criterion found a problem, and one whose reasons cite nothing that resolves can't be checked; either way the scorecard isn't known to be good. | Act on each finding in the assessment file. Add resolving citations for uncited reasons. Run seikika assess brief for the current rubric and obtain a passing independent assessment-quality review. |
-| `no-doubts` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0` | An unsure verdict usually marks a level whose purpose nobody wrote down, and a level nobody can justify is one readers can't trust. [The ladders](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#3-the-ladders) | Read the unsure criteria and suggestions in the scorecard's assessment under `assessments/`. Clarify the scorecard rationale or cite the evidence for its levels, then run `seikika assess brief <scorecard id> --portal <manifest>` and reassess. |
+| `no-open-findings` | bronze | judged | `entity.meta.reviewFailing.size() == 0` | A failing review names a gap or a broken ladder that every entity the scorecard scores inherits; dropping the scorecard to none keeps the finding at the top of the report until someone acts on it. | A current scorecard-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
+| `assessed` | silver | judged | `entity.meta.reviewState == 'fresh'` | A review is tied to the scorecard's content hash; once the scorecard changes, the old verdict may no longer describe its rules or levels. | Run `seikika assess brief <scorecard id> --portal <manifest>`, have your agent write the assessment file it names, then `seikika assess check <manifest>`. |
+| `passes-review` | gold | judged | `entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified` | A review that fails a criterion found a problem, and one whose reasons cite nothing that resolves can't be checked; either way the scorecard isn't known to be good. | Act on each finding in the assessment file under `assessments/`. Add resolving citations for uncited reasons. If the assessment predates the current rubric, run `seikika assess brief <id> --portal <manifest>` and re-assess. |
+| `no-doubts` | gold | judged | `entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0` | An unsure verdict usually marks a level whose purpose nobody wrote down, and a level nobody can justify is one readers can't trust. [The ladders](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#3-the-ladders) | Read the unsure criteria and suggestions in the scorecard's assessment under `assessments/`. Clarify the scorecard rationale or cite the evidence for its levels, then run `seikika assess brief <scorecard id> --portal <manifest>` and reassess. |
+
+## Rubrics, reviewed by agents
+
+Agents' judgement of each rubric against rubric-quality, the rubric for rubrics, which judges itself too. Advisory: an open finding is none, a current assessment is silver, a clean, cited one with no doubts is gold (D01M8XJEK8YFTC5R51AKQA6P33X).
+
+**Why:** A rubric decides what every assessment under it judges and what it costs, so judging the rubric once covers its assessments: the same move as judging a kind rather than each of its fields. The recursion stops after one step, because an assessment of a rubric is keyed to the rubric's definition and writing it changes nothing another assessment reads. meta-rubric counts guidance and examples but can't tell whether guidance draws a line: when this card was added, 6 of the 8 rubrics in Seikika's own portal were gold on meta-rubric and none had been judged.
+
+See [Decision: a rubric for rubrics, not for assessments](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md), [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md).
+
+Scorecard `review-rubric` over `Rubric` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.portal == 'seikika'`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `no-open-findings` | bronze | judged | `entity.meta.reviewFailing.size() == 0` | A rubric with a finding misleads every assessment written with it, so the finding heads the report until it is fixed or disputed. | A rubric-quality assessment failed the listed criteria: act on its suggestions in the rubric's YAML, then re-assess with `seikika assess brief rubric:<portal>/<name> --portal <manifest>`. |
+| `assessed` | silver | judged | `entity.meta.reviewState == 'fresh'` | The assessment is keyed to the rubric's definition, so a verdict on an earlier version may not describe the questions assessors are now answering. | Run `seikika assess brief rubric:<portal>/<name> --portal <manifest>`, have your agent write the assessment file it names, then `seikika assess check <manifest>`. |
+| `passes-review` | gold | judged | `entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified` | Gold claims the rubric holds up: every criterion passed, with reasons a reader can check. | Act on each finding in the rubric's YAML, add resolving citations for uncited reasons in the assessment under `assessments/rubric-quality/`, then re-assess. |
+| `no-doubts` | gold | judged | `entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0` | An assessor unsure about a rubric usually means its guidance leaves the line undrawn, and every assessment written with it inherits that doubt. | Read the unsure criteria in the assessment under `assessments/rubric-quality/`, add what the assessor was missing to the rubric's description or guidance, then re-assess. |
 
 ## Rubrics are well-formed
 
-Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate on real assessments (D80).
+Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate by a passing and a failing fixture example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY).
 
-**Why:** A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs three assessments to show that each criterion can fail.
+**Why:** A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each criterion both passing and failing.
 
 See [Assessments and rubrics](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80), [Decision: rubrics are scored](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md).
 
@@ -881,7 +999,146 @@ Scorecard `meta-rubric` over `Rubric` entities, owned by group:maintainers. `sei
 | `described` | bronze | measured | `entity.described` | The assessor reads the description to learn what to judge and which sources to read; without it, two assessors judge different things. | Describe what the rubric judges and which sources the assessor should read. |
 | `in-use` | bronze | measured | `entity.assessments > 0` | A rubric no assessment has used is untried configuration: nobody knows whether its questions can be answered from the sources it names. | Assess one entity with it (`seikika assess brief <id> --rubric <name>`), or remove the rubric. |
 | `guided` | silver | measured | `entity.unguided.size() == 0` | Without guidance on what counts as fail, assessors draw the line in different places and their verdicts can't be compared. Blank guidance used to pass (D01M831P5QWJQ4A2FT85N5MXJQF). [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Give each listed criterion `guidance:` saying what counts as fail, so assessors agree. |
-| `discriminates` | gold | measured | `entity.assessments >= 3 && entity.oneSided.size() == 0` | Passing and failing examples show the decision boundary in use. An unsure outcome identifies a question to resolve about the evidence or guidance. | Assess representative examples of each listed criterion, including a case that should pass and one that should fail. Revise guidance when the evidence leaves assessors unsure. |
+| `one-question` | silver | measured | `entity.meta.notOneQuestion.size() == 0` | An assessor gives one verdict per criterion, so a criterion that asks two things gets a verdict on whichever the assessor read first. Judges apply binary questions more consistently than graded or compound ones (meta-standards B3). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Rewrite each listed criterion's `question:` in the rubric's YAML as one question with one question mark, at the end; split a criterion that asks two things into two criteria. |
+| `short` | silver | measured | `entity.criteria.size() <= 6` | Every criterion is a verdict on every subject, at every re-assessment. The budget is chosen and is the package's `criteriaBudget` parameter (meta-standards B6). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md) | Merge or drop criteria in the rubric's `criteria:` until it has at most the package's `criteriaBudget`; a criterion a CEL rule could decide belongs in a scorecard instead. |
+| `within-budget` | silver | measured | `entity.refreshVerdicts <= 400` | Rubrics are the only standards that spend tokens, and a rubric over hundreds of subjects spends them again whenever its own text changes. Measured on this repository, the rubric that reviewed assessments cost 1,540 verdicts per refresh, more than any rubric it reviewed. The budget is chosen and is the package's `verdictBudget` parameter (meta-standards B7, D01M8XJEK8YFTC5R51AKQA6P33X). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md), [Decision: a rubric for rubrics, not for assessments](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md) | Judge fewer, coarser subjects: point the rubric's `kind:` at the parent that covers them (a kind rather than its fields, a rubric rather than its assessments), narrow the review card's `appliesTo`, or raise the package's `verdictBudget` with a reason. |
+| `judgement-only` | silver | measured | `entity.meta.deterministicCandidates.size() == 0` | An agent's verdict costs tokens every time the subject changes and can disagree with the next agent's; a rule costs nothing and always agrees. Candidates are found deterministically and judged by people, as GitHub Agentic Workflows' audit flags agentic steps a script could replace and SlopSift's rules propose what a model then grades. The signal is a phrase in the question, so a question that also asks about meaning, intent or adequacy is only a hint (meta-standards B8, D01M8Y571ZWW2ETYM027VJ8N5AX). [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md) | For each listed criterion in the rubric's `criteria:`, write the check as a rule on a scorecard for the same kind (adding the fact to the connector if the kind lacks it) and delete the criterion, or reword its question to ask only the judgement the check leaves open. If the signal is wrong, waive the rule for this rubric with a decision. |
+| `discriminates` | gold | measured | `entity.oneSided.size() == 0` | Representative fixtures show where a criterion draws its line, and assessment briefs show them to assessors. Counting real assessments instead made the rule regress when a team fixed its last failing subject, so a standard had to keep a known gap open to stay green (D01M8T3DM5SCP2P655X354E65MY). [Decision: a rubric shows each boundary with fixtures](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md), [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that side. |
+
+## Findings can be acted on
+
+Each open finding asks the current rubric's question and shows the evidence it rests on, so its owner can act on it or waive it.
+
+**Why:** A finding is work for its subject's owner. One whose criterion the rubric has since revised may no longer apply, and one that quotes nothing sends the owner to rediscover what the assessor read. Findings close only by a fresh pass (`seikika assess findings --changed-since`); a finding the owner accepts is waived on this scorecard with a decision and an expiry, like any other failure.
+
+See [Assessment trust, findings](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#5-findings-have-ids-owners-and-an-exit).
+
+Scorecard `meta-finding` over `Finding` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-question` | bronze | measured | `!entity.due` | A verdict on an earlier revision answered a different question; acting on it may fix what the rubric no longer asks. | Re-assess the subject (`seikika assess brief`) and answer the listed criterion under its current revision. |
+| `shows-evidence` | silver | measured | `entity.quotes > 0` | A quote is the part of a finding its owner can check in seconds; one without makes every owner repeat the assessor's reading (D01M92BWVDKYNJ0Z8V319RV4E96). | Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject. |
+
+## The standards graph is sound
+
+Deterministic checks at the root of the standards graph: every family of nodes has a meta-standard, judgement is paid once per chain, and re-judging the whole portal stays within budget.
+
+**Why:** The root is where an operator asks whether the portal's standards are any good, and most of the answer is structural: a family nobody scores drifts, a rubric under a judged parent pays twice for one finding, and a portal whose rubrics cost more to refresh than anyone will spend goes stale. These are decided from the children's records, so the root rubric only asks what they leave open. Before rule-quality was folded into scorecard-quality, this portal failed both silver and gold: a rubric on Rule under one on Scorecard, and about 1,700 verdicts.
+
+See [Decision: judgement at the root, checks at the leaves](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md), [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md).
+
+Scorecard `meta-portal` over `Portal` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `scores-standards` | bronze | measured | `!('scorecard' in entity.unscoredFamilies) && !('rule' in entity.unscoredFamilies)` | Scorecards and rules are the standards themselves; a portal that scores neither has no meta-standard at all. Each portal is judged by its own manifest, so a described example that another portal scores, but that doesn't score itself, lands here. | Include the meta-scoring package in the portal's manifest, or declare a scorecard on the kinds the `describe portal` scorecard and rule records map into. |
+| `scores-every-part` | silver | measured | `entity.unscoredFamilies.size() == 0` | A family with nodes and no scorecard can grow without anyone noticing its form; the meta-scoring package ships a deterministic card for every family `describe portal` emits. | Declare a scorecard on the kind each listed family maps into, or stop mapping the family: the meta-scoring package has one for each. |
+| `judges-each-chain-once` | silver | measured | `entity.nestedRubrics.size() == 0` | A parent's assessment can name the child to fix, and its hash changes when a child does, so judging both pays twice for one finding: in this portal, rule-quality cost 1,148 verdicts on top of scorecard-quality's 244 before the two were merged into 366. | Fold the child rubric's questions into its parent's rubric, asked about the parent's children and naming each that fails, then remove the child rubric and its assessments. |
+| `within-budget` | gold | measured | `entity.refreshVerdicts <= 1000` | Every committed assessment is a re-assessment the next refresh pays for; a portal whose total exceeds what an operator will spend in one release goes stale instead. | Find the largest refreshVerdicts among the portal's rubrics in the report's meta-rubric card, then move that rubric up the graph, drop a criterion a rule could decide, or narrow it with `scopeField`. |
+
+## Teams can contest standards
+
+The portal has adopted a rebellion charter that names who hears and who reviews an objection and how fast, answers its cases on time, and has no rule contested on more than a small share of its entities (charter goal "give affected teams a voice", docs/design/root-findings.md §2).
+
+**Why:** The people who carry out a standard often see its defects first. A portal that gives them no route to the author, or leaves their cases unanswered, keeps enforcing a wrong rule. Bronze is a charter; silver is answering on time; gold is evidence the route is used and no rule is widely contested, using Google Tricorder's 10% bar for analyzers. An empty journal is ambiguous (no one disagrees, or no one dares), so it stops at silver. A decided case always carries a disposition from the closed set and a reason, because the journal refuses a command without one, so no rule checks it. Whether people feel safe to object is not measured here.
+
+See [A voice the portal can measure](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#2-a-voice-the-portal-can-measure), [Standard rebellion playbook](https://github.com/seikika/seikika/blob/main/docs/design/standard-rebellion.md), [Software Engineering at Google, ch. 20 (Tricorder)](https://github.com/abseil/abseil.github.io/blob/master/resources/swe-book/html/ch20.html).
+
+Scorecard `meta-voice` over `Portal` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.portal == 'seikika'`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `charter-adopted` | bronze | measured | `entity.charter == 'adopted' && entity.charterGaps.size() == 0` | Without a charter an objection has no owner and no deadline, so it travels as a hallway complaint. Requiring an appeal owner is our inference from the playbook; PEP 1 has none. | Commit rebellion-policy.json in the portal directory with an assignment naming stewards, appeal owners, acknowledgeWithinSeconds and decideWithinSeconds; check it with `seikika rebellion assignments`. |
+| `answered-on-time` | silver | measured | `entity.overdueCases.size() == 0` | A case past its deadline tells the filer the route is for show. Kubernetes proposes time in state as a KEP metric, and GitHub's bypass requests expire after seven days; the deadlines are the charter's. | Acknowledge or decide each listed case with `seikika rebellion respond`, or appeal it if its steward cannot act. |
+| `rules-heard` | gold | measured | `entity.answeredCases > 0 && entity.maxContestedPercent <= 10` | Tricorder disables analyzers whose findings developers mark not useful more than 10% of the time unless their owners fix them. Waivers and upheld rejections stand in for "not useful" here, an equivalence we infer rather than measured. | Fix or narrow each rule contested on more than the package's contestedRulePercent of its entities, or retire it. With an empty journal, invite the teams the standards bind to file their objections. |
+
+## The portal, reviewed by agents
+
+An agent's answer to the root question, does this portal have good meta-standards, against portal-quality. Advisory: an open finding is none, a current assessment is silver, a clean one is gold.
+
+**Why:** The deterministic cards decide each node's form and meta-portal decides the graph's structure; what is left is whether the standards serve the portal's goals and are worth what they cost, which only a reader of the whole can say. Asking it once at the root costs five verdicts per change to what it reads, against one per child below it.
+
+See [Decision: judgement at the root, checks at the leaves](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md), [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md).
+
+Scorecard `review-portal` over `Portal` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.portal == 'seikika'`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `no-open-findings` | bronze | judged | `entity.meta.reviewFailing.size() == 0` | A finding at the root is about the whole portal's standards, so it heads the report until it is fixed or disputed. | A portal-quality assessment failed the listed criteria: act on its suggestions in the portal's manifest, then re-assess with `seikika assess brief portal:<name> --portal <manifest>`. |
+| `assessed` | silver | judged | `entity.meta.reviewState == 'fresh'` | The assessment is keyed to what its questions read, so a verdict on an earlier graph may miss a track, rubric, campaign or waiver added since. | Run `seikika assess brief portal:<name> --portal <manifest>`, have your agent write the assessment file it names, then `seikika assess check <manifest>`. |
+| `passes-review` | gold | judged | `entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUnsure.size() == 0` | Gold claims the portal's standards hold up as a whole: every root question passed on the current graph, with no doubt left open. | Act on each failing or unsure criterion in the assessment under `assessments/portal-quality/`, then re-assess. |
+
+## Tracks are well-formed
+
+Each track states its goal, holds scorecards that measure it, and keeps few campaigns open at once (meta-standards T1–T5).
+
+**Why:** A track is the why of a group of standards: goal before question before metric (Basili's GQM). A track with no scorecard measures nothing, and one with no stated goal leaves its scorecards' purpose to guesswork. Bronze is the floor for a new track; silver links the goal to a document a reader can check; gold keeps the program focused.
+
+See [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md), [Campaigns and tracks](https://github.com/seikika/seikika/blob/main/docs/design/campaigns.md).
+
+Scorecard `meta-track` over `Track` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `described` | bronze | measured | `entity.described` | The description is where the goal is written down; without it a reader sees a group of scorecards and has to infer why they belong together. | Give the track a `description:` in the portal's manifest stating the goal its scorecards measure, in one or two sentences. |
+| `has-scorecards` | bronze | measured | `entity.scorecards.size() > 0` | A track with no scorecard is a goal with no measure; in a report it is an empty heading. | Set `track:` to this track on the scorecards in the portal's manifest that measure its goal, or remove the track. |
+| `explains-why` | silver | measured | `entity.links > 0` | A description says what the goal is; a link says where it was decided and argued, so a reader can check whether the scorecards still serve it. | Add a `links:` entry to the track in the portal's manifest pointing at the design document or decision that states its goal. |
+| `focused` | gold | measured | `entity.openCampaigns.size() <= 3` | A campaign is focus, and focus split many ways is none. The limit is chosen and is the package's `openCampaigns` parameter (meta-standards T5). | Close finished campaigns of the listed names with `status: ended` in the portal's `campaigns:`, or remove them (git keeps them), until at most the package's `openCampaigns` remain open. |
+
+## Campaigns are well-formed
+
+Each campaign is owned by a track, describes its outcome, has an end date, a bounded length and a milestone when it runs long (meta-standards C1–C2).
+
+**Why:** A campaign is a goal with a deadline; without an end date it is a second scorecard, and without a track nobody can say which goal it serves. Bronze is the floor for a new campaign; silver bounds its length so it stays achievable; gold asks for a checkpoint on a long one, so slippage shows before the deadline.
+
+See [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md), [Campaigns and tracks](https://github.com/seikika/seikika/blob/main/docs/design/campaigns.md).
+
+Scorecard `meta-campaign` over `Campaign` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `in-track` | bronze | measured | `has(entity.track) && entity.track != null && entity.track != ''` | The track says why the campaign exists; reports group campaigns under their tracks, and an orphan campaign shows under none. | Set `track:` on the campaign in the portal's `campaigns:` to the track whose goal it advances. |
+| `described` | bronze | measured | `entity.described` | Owners act on a campaign they can explain; a name and a percentage don't say what changes for the people the scorecards serve. | Give the campaign a `description:` in the portal's `campaigns:` saying what will be true when it is met. |
+| `dated` | bronze | measured | `has(entity.end) && entity.end != null && entity.end != ''` | A campaign without an end date never ends and never fails, so it can't be met or missed; that is what a scorecard level is for (Cortex initiatives and OpsLevel campaigns both require a deadline). | Set `end:` (YYYY-MM-DD) on the campaign in the portal's `campaigns:`; an open-ended goal belongs in a scorecard level instead. |
+| `bounded` | silver | measured | `has(entity.days) && entity.days != null && entity.days >= 0 && entity.days <= 120` | A goal that is months away competes with nothing this week. The limit is chosen and is the package's `campaignMaxDays` parameter (meta-standards C2). | Set both `start:` and `end:` on the campaign in the portal's `campaigns:`, at most the package's `campaignMaxDays` apart; split a longer goal into consecutive campaigns. |
+| `has-milestone` | gold | measured | `has(entity.days) && entity.days != null && entity.days >= 0 && (entity.days <= 30 \|\| entity.milestones > 0)` | A long campaign with no checkpoint shows its slippage only at the deadline. The threshold is chosen and is the package's `milestoneAfterDays` parameter (meta-standards C2). | Add a `milestones:` entry with a `targetPercent` to the campaign in the portal's `campaigns:`, so progress is checked before the end date. |
+
+## Campaigns are closed on time
+
+A campaign past its end date, beyond a grace period, is re-dated, removed or closed with `status: ended`, and a met one is closed. Advisory: it reads the date and the committed results (meta-standards C4).
+
+**Why:** A campaign left open past its deadline keeps showing progress nobody is working toward, and teaches readers to ignore campaigns. The grace period is chosen and is the package's `campaignGraceDays` parameter.
+
+See [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md).
+
+Scorecard `health-campaign` over `Campaign` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `closed-on-time` | bronze | measured | `entity.draft \|\| (has(entity.declaredStatus) && entity.declaredStatus == 'ended') \|\| !has(entity.daysPastEnd) \|\| entity.daysPastEnd == null \|\| entity.daysPastEnd <= 14` | OpsLevel's campaigns end, and a met one can become a check; an open one past its date is noise in every report (meta-standards C4). | In the portal's `campaigns:`, move the campaign's `end:`, remove the campaign (git keeps its history), or set `status: ended` and record its outcome in the description. |
+| `closes-when-met` | bronze | measured | `entity.draft \|\| (has(entity.declaredStatus) && entity.declaredStatus == 'ended') \|\| (!has(entity.short) \|\| entity.short == null ? null : entity.short > 0 \|\| entity.inScope == 0)` | A met campaign left open looks like work in progress and dilutes the open ones (meta-track focused counts it). The root assessment found three such campaigns by reading the results; the count decides it. Unknown without committed results. | Set `status: ended` on the campaign in the portal's `campaigns:` and record the outcome in its description. The ratchet keeps the result; if the goal should hold for new entities, raise the scorecard's `ratchet.newEntitiesAtLeast` instead. |
+
+## Waivers end
+
+Each waiver still holds, is still needed, ends within a bounded time of its decision, and a mitigated one names controls that pass (meta-standards W2–W3).
+
+**Why:** A waiver is a decision to accept a failure for now; without an exit it becomes a permanent hole in the standard that nobody revisits. Azure Policy, cargo-deny, Trivy, OSV-Scanner and Snyk all expire exceptions. `seikika validate` already requires a cited decision and an `expires:` day (W1). Bronze reports a waiver that has lapsed; silver asks that it still covers a real failure and runs a bounded time; gold re-checks the controls a mitigated waiver relies on, as Kyverno does.
+
+See [Waivers that end](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#4-waivers-that-end), [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md).
+
+Scorecard `meta-waiver` over `Waiver` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `not-lapsed` | bronze | measured | `!has(entity.lapsed) \|\| entity.lapsed == null` | A lapsed waiver no longer applies, so its rule fails again on the next report, as in Azure Policy and cargo-deny. Flagging the waiver too says which decision ran out, rather than leaving a reader to find it from the rule. | Decide again: fix the failure and delete the waiver, or write a new decision and point the waiver at it with a new `expires:` day and, for a changed pin, the file's new `sha256`. |
+| `still-needed` | silver | measured | `!has(entity.outcome) \|\| entity.outcome == null ? null : entity.outcome != 'pass'` | A waiver on a passing rule would hide the next regression of that rule. cargo-deny's `unused-ignored-advisory` and cargo-audit's `warn_unused_ignores` flag the same thing. Unknown without committed results. | Delete the waiver from the portal's `waivers:`; the rule passes on its own. |
+| `bounded` | silver | measured | `!has(entity.days) \|\| entity.days == null ? null : entity.days >= 0 && entity.days <= 180` | A far expiry is no exit: the decision is forgotten before it ends. Snyk defaults to 30 days. The limit is chosen and is the package's `waiverMaxDays` parameter. Unknown when the decision has no `decided:` day. | Move the waiver's `expires:` to at most the package's `waiverMaxDays` after its decision, and renew it with a new decision if the failure remains then. |
+| `mitigated-is-checked` | gold | measured | `entity.category != 'mitigated' \|\| (!has(entity.mitigationsPass) \|\| entity.mitigationsPass == null ? null : entity.mitigationsPass)` | A mitigated waiver claims other controls cover the risk; Kyverno re-checks those controls on every evaluation and denies the exception while one fails. Without that check, a waiver outlives its cover. | Fix the listed mitigation rules on the entity, or change the waiver's `category:` to `waiver` with a reason that accepts the risk outright. |
 
 ## CI security
 
@@ -999,7 +1256,7 @@ Scorecard `maintainer-python` over `PythonScript` entities, owned by group:maint
 |---|---|---|---|---|---|
 | `no-findings` | clean | measured | `(false ? entity.total : entity.active) == 0` | Each finding is a defect or a risk as the tool's authors define it, and it is cheapest to fix in the change that introduces it, while its author still has the context. | Fix ruff's findings (the record's command reruns them), or, for a deliberate style, ignore the rule for those files under `[lint.per-file-ignores]` in ruff.toml with a comment saying why. A `# noqa` comment doesn't help: the check runs with --ignore-noqa. |
 
-## No unexplained advisories in Cargo.lock
+## Cargo.lock advisories explained
 
 Every file osv-scanner checks is clean. The measure is its findings, so a new finding is a regression and a fixed one an improvement; a new file must arrive clean.
 
@@ -1018,19 +1275,11 @@ Scorecard `maintainer-advisories` over `Lockfile` entities, owned by group:maint
 Change a standard by changing these parameters in the portal's `seikika.yaml`.
 
 - `../packages/meta-scoring`
-  - `assessments`: `[".seikika/assessments/**/*.y*ml"]`
-  - `crateMapping`: `"record.entity.startsWith('crate:') ? [record.entity] : []"`
-  - `crateRelation`: `{"many":false,"to":"Crate","unresolved":"ignore"}`
-  - `describeCommand`: `["seikika","describe","portal",".seikika","examples/repo-portal-starter","examples/reference-portal","--results",".seikika=.seikika/results.json"]`
-  - `manifest`: `".seikika"`
+  - `portal`: `".seikika"`
   - `reviewScope`: `"entity.portal == 'seikika'"`
-  - `sdlcStageMapping`: `"record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"`
-  - `sdlcStageRelation`: `{"many":false,"to":"SdlcStage","unresolved":"ignore"}`
-  - `sitePageMapping`: `"record.rubric == 'writing-quality' && record.entity.startsWith('site-page:') ? [record.entity] : []"`
-  - `sitePageRelation`: `{"many":false,"to":"SitePage","unresolved":"ignore"}`
-  - `testingContractMapping`: `"record.rubric == 'testing-contract-quality' && record.entity.startsWith('testing-contract:') ? [record.entity] : []"`
-  - `testingContractRelation`: `{"many":false,"to":"TestingContract","unresolved":"ignore"}`
   - `track`: `"standards"`
+- `../packages/languages`
+  - `units`: `[{"globs":["crates/*"],"group":"crate"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm-package"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/*"],"group":"plugin"},{"globs":["."],"group":"repository"}]`
 - `../packages/github-actions`
   - `githubOrg`: `"seikika"`
   - `githubRepo`: `"seikika"`
@@ -1046,8 +1295,9 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `name`: `"maintainer-shell"`
   - `track`: `"maintainer"`
 - `../packages/sarif`
-  - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","{files}"]`
-  - `files`: `["scripts/*.py","examples/reference-portal/tools/*.py","examples/acme-live/deploy/*.py"]`
+  - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","--","{files}"]`
+  - `expectedInventory`: `"maintained-python.json"`
+  - `files`: `["*.py",".seikika/**/*.py","examples/**/*.py","extensions/**/*.py","packages/**/*.py","scripts/**/*.py","sites/**/*.py"]`
   - `fix`: ``"Fix ruff's findings (the record's command reruns them), or, for a deliberate style, ignore the rule for those files under `[lint.per-file-ignores]` in ruff.toml with a comment saying why. A `# noqa` comment doesn't help: the check runs with --ignore-noqa."``
   - `install`: `{"aqua":"astral-sh/ruff","mise":"pipx:ruff","pypi":"ruff"}`
   - `kind`: `"PythonScript"`
@@ -1064,7 +1314,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `install`: `{"aqua":"google/osv-scanner","mise":"aqua:google/osv-scanner"}`
   - `kind`: `"Lockfile"`
   - `name`: `"maintainer-advisories"`
-  - `title`: `"No unexplained advisories in Cargo.lock"`
+  - `title`: `"Cargo.lock advisories explained"`
   - `tool`: `"osv-scanner"`
   - `track`: `"maintainer"`
   - `version`: `"2.7.1"`
@@ -1073,14 +1323,16 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 
 - **Skills to silver** (`skill-silver`): Every shipped agent skill reaches silver on maintainer-skill.
 - **CLI skills present** (`cli-skill-coverage`): Every CLI command that needs a skill has one (cli-skill bronze).
-- **Close the open review findings** (`close-review-findings`): Act on every open rule-quality and scorecard-quality finding: fix the standard, or answer the finding in a new, independent assessment (docs/design/meta-standards-review.md).
-- **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews for the rules and scorecards maintained by Seikika.
-- **Verify assessment evidence** (`review-assessment-evidence`): Cite the evidence behind assessments and independently review their findings.
-- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and the report action reach gold on maintainer-ci-security: each zizmor finding fixed, or ignored inline with its reason, so maintainer-ci-security no longer holds the repository level down. release.yml stays gold through its waivers (D98).
+- **Close the open review findings** (`close-review-findings`): Act on every open scorecard-quality finding, including those it names on a scorecard's rules: fix the standard, or answer the finding in a new assessment (docs/design/meta-standards-review.md).
+- **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews of the scorecards maintained by Seikika, each covering its rules.
+- **Rubrics that let assessors agree** (`sharpen-rubrics`): Every rubric agents judge with, rubric-quality included, is well-formed on meta-rubric and has a clean, cited rubric-quality assessment. Judging each rubric once replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).
+- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
+- **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
+- **Raise line coverage across packages** (`raise-line-coverage`): The aggregate of uncovered lines across packages. Each package carries its own coverage and its own score: Rust crates on maintainer-rust-coverage, Python standards packages on maintainer-py-coverage, and JavaScript npm packages on maintainer-js-coverage (PackageJson, the same model). Silver means every counted line in that package ran. Shell stays out until CI runs a coverage tool for it.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.
-- **No unexplained advisories in Cargo.lock: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.
+- **Cargo.lock advisories explained: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.
 
 ## Commands
 

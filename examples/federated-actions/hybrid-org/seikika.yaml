@@ -17,8 +17,8 @@ forges:
     type: gitlab # api defaults to <url>/api/v4
     token: ACME_GITLAB_TOKEN
 # CI hosts are declared apart from forges. A forge's projects build on the forge's own CI unless
-# its entry names one of these. An http host speaks the executor protocol and bridges to a CI
-# Seikika has no driver for; its result's outputs.record is the child's run record.
+# its entry names one of these. An http host speaks the connector protocol over HTTP and bridges
+# to a CI Seikika has no driver for: the record its run tracks carries the child's run record.
 ci:
   - name: buildkite
     type: http

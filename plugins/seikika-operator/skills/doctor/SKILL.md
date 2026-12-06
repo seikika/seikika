@@ -18,4 +18,4 @@ seikika doctor .seikika
 seikika doctor .seikika --mise
 ```
 
-Do not ignore an exit code of 1. If it fails, a connector binary or a declared tool is absent or at the wrong version.
+Do not ignore an exit code of 1. If it fails, a connector binary or a declared tool is absent or at the wrong version. A `MISSING connector` line says how to get the binary (`cargo build -p …` in a Seikika checkout, otherwise a release or `SEIKIKA_CONNECTORS_DIR`), and the line after lists the `--skip` value that lets other commands run without those connectors meanwhile.

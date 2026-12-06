@@ -6,10 +6,14 @@ tableOfContents: false
 
 import OrganizationReport from "../../../components/OrganizationReport.astro";
 
+Use this published snapshot to find the repository behind a failing workflow check. The source label identifies which report contributed a result. To investigate a current incident, check the underlying workflow run and its timestamp.
+
 Browse [all GitHub Actions workflows](#catalog/Workflow) or [group workflows by repository](#catalog/Workflow?group=repository). Follow the [Workflow security track](#track/workflow-security) and the [campaign to resolve zizmor findings](#campaign/resolve-zizmor-findings).
 
 This snapshot includes public repository and workflow inventory, the organization’s standards, and the catalog, tracks, campaigns, scorecards, assessments, and comparisons from Seikika for Seikika. [Meta scoring scorecard](#scorecard/meta-scorecard) · [Portal quality track](#track/portal-quality)
 
+Open **Explore federation** to see the source map. Select a source to narrow the report, or choose **Browse entities** to group by owner, kind, or a catalog property. **Relationships** follows a named connection, such as team membership, in either direction.
+
 <OrganizationReport />
 
-Open the [Seikika repository report](/report/) to browse the source on its own. See the [organization federation example](https://github.com/seikika/seikika/tree/main/examples/github-org-federation) to replay it with local fixtures or read private repositories you can access.
+Open the [Seikika repository report](/report/) to browse the source on its own, or open its [Benchmark authoring scorecard](/report/#scorecard/%40benchmark-authoring%2Fbenchmark-authoring) to inspect the proposal grades and grader evidence. See the [organization federation example](https://github.com/seikika/seikika/tree/main/examples/github-org-federation) to replay it with local fixtures or read private repositories you can access.

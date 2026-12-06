@@ -1,0 +1,3 @@
+{"data":{"id":"checkout","name":"Checkout","oncall":"payments-primary","owner":"team-payments","runbook":"https://wiki.example.com/runbooks/checkout","tier":"1"},"externalId":"inventory:services/\"checkout\"","kind":"service","type":"record"}
+{"data":{"id":"search","name":"Search","oncall":"discovery-primary","owner":"team-discovery","runbook":"https://wiki.example.com/runbooks/search","tier":"2"},"externalId":"inventory:services/\"search\"","kind":"service","type":"record"}
+{"data":{"id":"mailer","name":"Mailer","oncall":"","owner":"","runbook":"","tier":"3"},"externalId":"inventory:services/\"mailer\"","kind":"service","type":"record"}

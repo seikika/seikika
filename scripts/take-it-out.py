@@ -12,10 +12,12 @@ box that dropped, added or filtered findings fails the check.
 Exit 1 on any mismatch, 2 if the connector can't be read.
 """
 
+import argparse
 import json
 import os
 import subprocess
 import sys
+from urllib.parse import unquote
 
 
 def norm(path):
@@ -33,7 +35,7 @@ def count(via, text, path):
             1
             for run in doc.get("runs", [])
             for r in run.get("results", [])
-            if norm(r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]) == path
+            if norm(unquote(r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"])) == path
         )
     if via == "zizmor":
         return sum(
@@ -57,7 +59,13 @@ def score(text, check):
     return "missing"
 
 
-def main(portal, connectors):
+def missing_tracked(pathspecs, observed):
+    paths = subprocess.check_output(["git", "ls-files", "--cached", "-z", "--", *pathspecs])
+    expected = {os.fsdecode(path) for path in paths.split(b"\0") if path}
+    return sorted(expected - observed)
+
+
+def main(portal, connectors, require_tracked=None):
     seikika = os.environ.get("SEIKIKA", "seikika")
     outputs = {}  # a whole-tree command runs once
     checked = mismatched = 0
@@ -69,6 +77,7 @@ def main(portal, connectors):
         if res.returncode != 0:
             print(f"error: connector {name}: {res.stderr.strip()}", file=sys.stderr)
             return 2
+        observed = set()
         for line in res.stdout.splitlines():
             rec = json.loads(line)
             data = rec.get("data", {})
@@ -81,16 +90,26 @@ def main(portal, connectors):
                 got, said = score(outputs[cmd], data["check"]), data["score"]
             else:
                 got, said = count(data["via"], outputs[cmd], data["path"]), data["total"]
+                observed.add(data["path"])
             checked += 1
             if got != said:
                 mismatched += 1
                 print(f"MISMATCH {rec['externalId']}: the box says {said}, `{cmd}` gives {got}")
+        if require_tracked and require_tracked[0] == name:
+            for path in missing_tracked(require_tracked[1:], observed):
+                mismatched += 1
+                print(f"UNCOVERED {name}: {path!r} has no lint record; check the connector's file selectors")
     print(f"take-it-out: {checked} record(s) checked, {mismatched} mismatch(es)")
     return 1 if mismatched else 0
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        print(__doc__.strip().splitlines()[-3], file=sys.stderr)
-        sys.exit(2)
-    sys.exit(main(sys.argv[1], sys.argv[2:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("portal")
+    parser.add_argument("connectors", nargs="+")
+    parser.add_argument("--require-tracked", nargs="+", metavar="ARG",
+                        help="connector followed by Git pathspecs for files that must have lint records")
+    args = parser.parse_args()
+    if args.require_tracked and (len(args.require_tracked) < 2 or args.require_tracked[0] not in args.connectors):
+        parser.error("--require-tracked needs a selected connector and at least one Git pathspec")
+    sys.exit(main(args.portal, args.connectors, args.require_tracked))

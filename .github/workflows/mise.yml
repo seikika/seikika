@@ -4,8 +4,19 @@ on:
   push: {branches: [main]}
   schedule: [{cron: 41 6 * * 1}]
   workflow_dispatch:
+    inputs:
+      release-tag:
+        description: Published tag to verify with the current starter config
+        type: string
+        required: false
   workflow_call:
     inputs:
+      release-tag:
+        description: Original tag for a recovered release
+        type: string
+      release-sha:
+        description: Verified source commit for a recovered release
+        type: string
       plan:
         description: cargo-dist plan provided by the post-announce job
         type: string
@@ -21,13 +32,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.release-sha || github.sha }}"}
       - name: Read the minimum supported mise version
         id: minimum
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("mise.toml", "rb"))["min_version"])')
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           # An empty version uses the newest stable mise release on the weekly run.
           version: "${{ github.event_name != 'schedule' && steps.minimum.outputs.version || '' }}"
@@ -37,7 +48,7 @@ jobs:
           export_path: false
           add_shims_to_path: false
       - name: Provision a fresh maintainer checkout
-        if: ${{ inputs.plan == '' }}
+        if: ${{ inputs.plan == '' && inputs.release-tag == '' }}
         env:
           CARGO_HOME: ${{ runner.temp }}/mise-cargo
           RUSTUP_HOME: ${{ runner.temp }}/mise-rustup
@@ -47,9 +58,9 @@ jobs:
           mise exec -- cargo fmt --all --check
           mise exec -- pnpm install --frozen-lockfile
           mise exec -- python3 scripts/check-mise.py maintainer
-      - name: Install the published CLI and workspace connector
+      - name: Install the published CLI and starter connectors
         env:
-          RELEASE_TAG: ${{ inputs.plan != '' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
         run: python3 scripts/check-mise.py release "$RELEASE_TAG"
 
   consumer-actions:
@@ -63,11 +74,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.release-sha || github.sha }}"}
       - name: Prepare a fresh starter portal and select the published version
         id: pilot
         env:
-          RELEASE_TAG: ${{ inputs.plan != '' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
         run: |
           version="${RELEASE_TAG#v}"
           if [[ -z "$version" ]]; then

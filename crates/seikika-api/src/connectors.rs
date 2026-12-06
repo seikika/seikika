@@ -10,10 +10,9 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_connect::Request;
-use seikika_connect::stdio::{FrameReader, MAX_FRAME_BYTES};
+use seikika_connect::stdio::FrameReader;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 use std::io;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -21,14 +20,26 @@ use std::time::Duration;
 use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
-/// Share of a kind's records a resync may delete before the deletes are held (ocean.md lesson 6).
-const DELETION_THRESHOLD: f64 = 0.9;
+/// The portal version a `welcome` names.
+pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Validate and apply one batch of connector messages (records, deletes and control messages).
 pub async fn ingest_messages(
     s: &Arc<AppState>,
     connector: &str,
     messages: Vec<Value>,
+) -> Result<u64, Response> {
+    ingest_numbered(s, connector, messages, None).await
+}
+
+/// [`ingest_messages`] for HTTP batch number `numbered` (instance, number): the number is
+/// committed the moment the store holds the batch, so a client that hangs up later cannot have
+/// it applied twice.
+pub async fn ingest_numbered(
+    s: &Arc<AppState>,
+    connector: &str,
+    messages: Vec<Value>,
+    numbered: Option<(&str, u64)>,
 ) -> Result<u64, Response> {
     let Some(declared) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return Err(problem(
@@ -37,32 +48,26 @@ pub async fn ingest_messages(
             format!("connector {connector} is not declared in the manifest"),
         ));
     };
-    let mut errors = Vec::new();
-    for (i, m) in messages.iter().enumerate() {
-        for (ptr, msg) in
-            seikika_model::schema::errors(seikika_model::schema::connector_messages(), m)
-        {
-            errors.push(format!("message {i}{ptr}: {msg}"));
-        }
-        if matches!(
-            m.get("type").and_then(Value::as_str),
-            Some("record" | "delete")
-        ) {
-            let kind = m.get("kind").and_then(Value::as_str).unwrap_or_default();
-            if !declared.records.iter().any(|r| r == kind) {
-                errors.push(format!(
-                    "message {i}: record kind {kind} is not declared by connector {connector}"
-                ));
-            }
-        }
-    }
-    if !errors.is_empty() {
+    // Invalid results of a known command are quarantined: dropped, reported on that command,
+    // and the rest of the batch kept. Anything else invalid rejects the whole batch.
+    let parts = seikika_connect::core::check::partition(messages, &declared.records);
+    if !parts.rejected.is_empty() {
         return Err(problem(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid-messages",
-            errors.join("; "),
+            batch_problems(&parts),
         ));
     }
+    if let Err(e) = check_opens(s, connector, &parts.accepted) {
+        return Err(problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-open", e));
+    }
+    for q in &parts.quarantined {
+        tracing::warn!(connector = %connector, command = %q.command_id,
+            problems = %q.problems.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
+            "quarantined an invalid connector message");
+        s.hub.quarantine(connector, q);
+    }
+    let messages = s.hub.hold_back_preview_results(connector, parts.accepted);
     let records = messages
         .iter()
         .filter(|m| m.get("type").and_then(Value::as_str) == Some("record"))
@@ -86,10 +91,18 @@ pub async fn ingest_messages(
             .await
             .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
     };
+    if let Some((instance, seq)) = numbered {
+        s.hub.commit_batch(connector, instance, seq);
+    }
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
-    for (kind, seen) in s.hub.on_messages(connector, &messages, version) {
-        reconcile(s, connector, &kind, &seen).await;
+    for m in messages.iter().filter(|m| m["type"] == "register") {
+        for warning in seikika_connect::core::check::capability_warnings(m) {
+            tracing::warn!(connector = %connector, "{warning}");
+        }
+    }
+    for snapshot in s.hub.on_messages(connector, &messages, version) {
+        reconcile(s, connector, &snapshot).await;
     }
     if registered {
         initial_resync(s, connector);
@@ -98,39 +111,66 @@ pub async fn ingest_messages(
     Ok(version)
 }
 
-/// After a full read of `kind`, delete the records it no longer reports, unless that would
-/// remove more than the threshold (then hold the deletes and log).
-async fn reconcile(s: &Arc<AppState>, connector: &str, kind: &str, seen: &BTreeSet<String>) {
+/// Every problem of a rejected batch, rejected and quarantined messages alike, as
+/// `message N: problem` joined by `; `.
+fn batch_problems(parts: &seikika_connect::core::check::Partition) -> String {
+    let rejected = parts.rejected.iter().map(|r| (r.index, &r.problems));
+    let quarantined = parts.quarantined.iter().map(|q| (q.index, &q.problems));
+    rejected
+        .chain(quarantined)
+        .flat_map(|(index, problems)| problems.iter().map(move |p| format!("message {index}{p}")))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Checks every `open` in a batch before anything is stored: its results must find their
+/// command. The error names the first that fails.
+fn check_opens(s: &Arc<AppState>, connector: &str, messages: &[Value]) -> Result<(), String> {
+    // The same `open` twice is opened once, as a resent one is.
+    for (index, m) in messages
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m["type"] == "open")
+    {
+        s.hub
+            .check_open(connector, m)
+            .map_err(|e| format!("message {index}: {e}"))?;
+    }
+    Ok(())
+}
+
+/// After a full read of a kind, delete the records it no longer reports, unless the plan holds
+/// the deletes (`seikika_connect::core::reconcile::plan`): too large a share, or a quarantined
+/// message hid an id.
+async fn reconcile(s: &Arc<AppState>, connector: &str, snapshot: &seikika_connect::hub::Snapshot) {
+    use seikika_connect::core::reconcile::{Plan, plan};
     let Ok(snap) = s.store.snapshot().await else {
         return;
     };
+    let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
         .records
         .iter()
         .filter(|r| r.connector == connector && r.kind == kind)
         .map(|r| &r.external_id)
         .collect();
-    let missing: Vec<&String> = existing
-        .iter()
-        .copied()
-        .filter(|id| !seen.contains(*id))
-        .collect();
-    if missing.is_empty() {
-        return;
+    match plan(&existing, &snapshot.seen, snapshot.tainted) {
+        Plan::Nothing => {}
+        Plan::Hold {
+            missing,
+            existing,
+            reason,
+        } => {
+            tracing::warn!(connector = %connector, kind = %kind, missing, existing, reason = %reason, "held resync deletes");
+        }
+        Plan::Delete { ids } => {
+            let deletes: Vec<Value> = ids
+                .iter()
+                .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
+                .collect();
+            let _ = s.store.ingest(connector, &deletes).await;
+        }
     }
-    if existing.len() > 1 && missing.len() as f64 / existing.len() as f64 >= DELETION_THRESHOLD {
-        eprintln!(
-            "seikika: held {} deletes for {connector}/{kind}: a resync may not remove ≥{:.0}% of records",
-            missing.len(),
-            DELETION_THRESHOLD * 100.0
-        );
-        return;
-    }
-    let deletes: Vec<Value> = missing
-        .iter()
-        .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
-        .collect();
-    let _ = s.store.ingest(connector, &deletes).await;
 }
 
 /// A connector that registers and has never been read gets a resync of its declared kinds.
@@ -158,8 +198,18 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             external_ids: vec![],
             reason: "initial sync".into(),
             priority: "background",
-            timeout: Duration::from_secs(600),
+            timeout_ms: s
+                .hub
+                .registration(connector)
+                .map_or(seikika_connect::hub::DEFAULT_TIMEOUT_MS, |r| {
+                    r.timeout_ms("resync")
+                }),
+            selector: None,
+            since: None,
             requested_by: "seikika".into(),
+            body: None,
+            idempotent: false,
+            keep_records: false,
         });
     }
 }
@@ -186,25 +236,15 @@ pub async fn freshness_loop(s: Arc<AppState>) {
         }
         for c in &s.manifest.connectors {
             for (kind, policy) in &c.freshness {
-                let (Some(max), Some(last)) =
-                    (parse_duration(policy), s.hub.last_read(&c.name, kind))
-                else {
+                let Some(max) = parse_duration(policy) else {
                     continue;
                 };
-                if s.hub.can_resync(&c.name, kind)
-                    && seikika_connect::hub::now().saturating_sub(last) > max.as_secs()
+                // `refresh … since` the connector's cursor when it offers one, else a resync.
+                if let Some(r) = s
+                    .hub
+                    .freshness_request(&c.name, kind, max.as_secs(), policy)
                 {
-                    s.hub.enqueue(Request {
-                        connector: c.name.clone(),
-                        command: "resync",
-                        kind: None,
-                        kinds: vec![kind.clone()],
-                        external_ids: vec![],
-                        reason: format!("freshness policy {policy}"),
-                        priority: "freshness",
-                        timeout: Duration::from_secs(600),
-                        requested_by: "seikika".into(),
-                    });
+                    s.hub.enqueue(r);
                 }
             }
         }
@@ -215,10 +255,22 @@ pub async fn freshness_loop(s: Arc<AppState>) {
 /// warning) so connectors can tell "not configured" from "configured". `SEIKIKA_CONNECTOR_CONFIG_OVERRIDES`
 /// (JSON: connector → object) is merged on top, for local runs and tests.
 ///
-/// `${secret:…}` walks the [`seikika_secrets::SecretResolver`] chain (env → file mount → configured
-/// remotes). See `docs/design/secret-vault.md`. Placeholders stay unresolved until this call (D55).
+/// `${secret:…}` walks the [`seikika_secrets::SecretResolver`] chain (env → configured remotes).
+/// See `docs/design/secret-vault.md`. Placeholders stay unresolved until this call (D55).
 pub fn resolve_config(connector: &str, cfg: &Value) -> Value {
     seikika_secrets::resolve_config(connector, cfg, seikika_secrets::global())
+}
+
+/// Build the process-wide secret resolver from the environment before any connector starts.
+///
+/// Returns the configuration error, such as a refused `SEIKIKA_SECRETS_DIR`
+/// (D01M8VTR44WHRZXHKDKCWYZ7JP0), instead of letting [`resolve_config`] fall back to the
+/// environment alone.
+pub fn init_secrets() -> Result<(), String> {
+    let resolver = seikika_secrets::resolver_from_env().map_err(|e| format!("secrets: {e}"))?;
+    // Already installed, as in a test that set one, keeps the first.
+    let _ = seikika_secrets::set_global(resolver);
+    Ok(())
 }
 
 /// The binary for a connector package: `builtin:<name>` → `seikika-connector-<name>`, found in
@@ -249,8 +301,13 @@ pub fn binary_for(package: &str) -> String {
         )
         .chain(path);
     for d in dirs {
-        if d.join(&file).is_file() {
-            return d.join(&file).display().to_string();
+        let candidate = d.join(&file);
+        if candidate.is_file() {
+            // The selected connector may start in a component's working directory.
+            return std::path::absolute(&candidate)
+                .unwrap_or(candidate)
+                .display()
+                .to_string();
         }
     }
     file
@@ -270,7 +327,7 @@ pub fn reads_children(s: &AppState) -> bool {
 }
 
 pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> bool {
-    connector.package == "builtin:workspace"
+    connector.package == "builtin:federation"
         && connector
             .config
             .as_ref()
@@ -387,15 +444,21 @@ fn start(
 }
 
 async fn supervise(s: Arc<AppState>, name: String, program: String, config: Value) {
-    let mut backoff = Duration::from_secs(1);
+    let mut backoff = seikika_connect::core::backoff::Backoff::default();
+    let jitter = || {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .subsec_nanos();
+        u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    };
     loop {
         let mut child = match start(&s, &name, &program, &config) {
             None => return,
             Some(Ok(c)) => c,
             Some(Err(e)) => {
                 tracing::error!(connector = %name, error = %e, program = %program, "cannot start connector");
-                tokio::time::sleep(backoff).await;
-                backoff = (backoff * 2).min(Duration::from_secs(30));
+                tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter()))).await;
                 continue;
             }
         };
@@ -405,12 +468,11 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         // A process can close a pipe while it is still alive. Reap it before restarting.
         let _ = child.start_kill();
         let status = child.wait().await;
-        if started.elapsed() >= Duration::from_secs(60) {
-            backoff = Duration::from_secs(1);
-        }
-        tracing::warn!(connector = %name, ?session, ?status, ?backoff, "connector session ended; restarting");
-        tokio::time::sleep(backoff).await;
-        backoff = (backoff * 2).min(Duration::from_secs(30));
+        let wait = Duration::from_millis(
+            backoff.next_delay(started.elapsed().as_millis() as u64, jitter()),
+        );
+        tracing::warn!(connector = %name, ?session, ?status, ?wait, "connector session ended; restarting");
+        tokio::time::sleep(wait).await;
     }
 }
 
@@ -421,14 +483,22 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     let mut frames = FrameReader::new(BufReader::new(
         child.stdout.take().expect("piped connector stdout"),
     ));
-    let first = tokio::time::timeout(Duration::from_secs(30), frames.next_frame())
-        .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "registration timed out"))??;
-    let Some((register, _)) = first.filter(|(m, _)| m["type"] == "register") else {
+    use seikika_connect::core::session;
+    let first = tokio::time::timeout(
+        Duration::from_millis(session::REGISTER_TIMEOUT_MS),
+        frames.next_frame(),
+    )
+    .await
+    .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "registration timed out"))??;
+    let Some((register, _)) = first else {
         return Err(io::Error::other("expected connector registration"));
     };
+    session::open(&register).map_err(io::Error::other)?;
     ingest_batch(s, name, vec![register]).await?;
     s.hub.begin_session(name);
+    let mut stdin = stdin;
+    let welcome = s.hub.welcome(name, SEIKIKA_VERSION);
+    stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
     tokio::select! {
         result = watch_deadlines(s, name) => result,
         result = write_commands(s, name, stdin) => result,
@@ -439,7 +509,8 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
 async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
     loop {
         tokio::time::sleep(Duration::from_secs(1)).await;
-        let cutoff = seikika_connect::hub::now().saturating_sub(5);
+        let cutoff = seikika_connect::hub::now()
+            .saturating_sub(seikika_connect::core::session::DEADLINE_GRACE_SECS);
         if s.hub.session_overdue(name, cutoff) {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
@@ -462,52 +533,43 @@ async fn read_messages(
     name: &str,
     frames: &mut ConnectorFrames,
 ) -> io::Result<()> {
-    let mut batch = Vec::new();
-    let mut bytes = 0;
+    use seikika_connect::core::session::{BATCH_IDLE_MS, Batcher};
+    let mut batcher = Batcher::new();
     loop {
-        let next = if batch.is_empty() {
+        let next = if batcher.is_empty() {
             frames.next_frame().await?
         } else {
-            match tokio::time::timeout(Duration::from_millis(100), frames.next_frame()).await {
+            match tokio::time::timeout(Duration::from_millis(BATCH_IDLE_MS), frames.next_frame())
+                .await
+            {
                 Ok(frame) => frame?,
                 Err(_) => {
-                    ingest_batch(s, name, std::mem::take(&mut batch)).await?;
-                    bytes = 0;
+                    ingest_batch(s, name, batcher.flush()).await?;
                     continue;
                 }
             }
         };
         let Some((message, size)) = next else {
-            return ingest_batch(s, name, batch).await;
+            return ingest_batch(s, name, batcher.flush()).await;
         };
+        if message["type"] == "open"
+            && let Err(e) = s.hub.open(name, &message)
+        {
+            return Err(io::Error::other(format!(
+                "the connector opened a command it may not: {e}"
+            )));
+        }
         if !s.hub.accepts_session_response(name, &message) {
             return Err(io::Error::other(
                 "connector response outside the dispatched command scope",
             ));
         }
-        if message["type"] == "log" {
-            if !seikika_model::schema::connector_messages().is_valid(&message) {
-                return Err(io::Error::other("invalid connector log frame"));
-            }
-            tracing::info!(connector = %name, msg = message["message"].as_str().unwrap_or(""));
-            continue;
+        let pushed = batcher.push(message, size).map_err(io::Error::other)?;
+        if let Some(log) = pushed.log {
+            tracing::info!(connector = %name, msg = log["message"].as_str().unwrap_or(""));
         }
-        if message["type"] == "register" {
-            return Err(io::Error::other("duplicate registration"));
-        }
-        if bytes + size > MAX_FRAME_BYTES {
-            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
-            bytes = 0;
-        }
-        let boundary = matches!(
-            message["type"].as_str(),
-            Some("complete" | "snapshot_complete")
-        );
-        bytes += size;
-        batch.push(message);
-        if boundary || batch.len() >= 500 {
-            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
-            bytes = 0;
+        for batch in pushed.batches {
+            ingest_batch(s, name, batch).await?;
         }
     }
 }
@@ -610,16 +672,16 @@ pub async fn refresh_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
+    let snapshot = s.snapshot();
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(p) = snapshot else {
+        return crate::routes::synchronizing();
+    };
+    let Ok(_guard) = s.guard_permissions(&p).await else {
+        return crate::routes::synchronizing();
     };
     let Some(e) = p.derived.entities.get(&id) else {
         return problem(
@@ -678,8 +740,13 @@ pub async fn refresh_entity(
                 external_ids: ids,
                 reason: format!("refresh {id}"),
                 priority: "interactive",
-                timeout: Duration::from_secs(60),
+                timeout_ms: 60_000,
+                selector: None,
+                since: None,
                 requested_by: caller.user.clone(),
+                body: None,
+                idempotent: false,
+                keep_records: false,
             })
         })
         .collect();
@@ -729,8 +796,30 @@ mod tests {
     use seikika_secrets::backends::EnvBackend;
     use seikika_secrets::{SecretResolver, resolve_config as resolve_with};
     use seikika_store::{MemStore, SharedMem};
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
+
+    /// Only the federation connector's GitHub organization mode is handed a GitHub token
+    /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.
+    #[test]
+    fn only_the_federation_connector_reads_a_github_organization() {
+        let connector =
+            |package: &str, config: serde_json::Value| seikika_model::manifest::Connector {
+                name: "org".into(),
+                reserved: false,
+                package: package.into(),
+                runtime: "in-image".into(),
+                config: Some(config),
+                records: vec!["federated-repo".into()],
+                refresh: BTreeMap::new(),
+                freshness: BTreeMap::new(),
+            };
+        let org = serde_json::json!({"githubOrg": {"organization": "acme"}});
+        assert!(is_github_org(&connector("builtin:federation", org.clone())));
+        assert!(!is_github_org(&connector("builtin:workspace", org)));
+        let children = serde_json::json!({"portals": ["*/.seikika/seikika.yaml"]});
+        assert!(!is_github_org(&connector("builtin:federation", children)));
+    }
 
     #[tokio::test]
     async fn resync_holds_deletes_at_the_threshold_and_applies_smaller_changes() {
@@ -767,8 +856,13 @@ mod tests {
                 external_ids: vec![],
                 reason: "threshold test".into(),
                 priority: "background",
-                timeout: Duration::from_secs(30),
+                timeout_ms: 30_000,
+                selector: None,
+                since: None,
                 requested_by: "user:test".into(),
+                body: None,
+                idempotent: false,
+                keep_records: false,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);
@@ -788,6 +882,43 @@ mod tests {
             let ids: BTreeSet<_> = records.into_iter().map(|r| r.external_id).collect();
             assert_eq!(ids, (0..expected).map(|i| format!("repo:{i}")).collect());
         }
+        // An invalid result of a known command is quarantined; the rest of its batch is kept.
+        let mut r = Request::new("github", "refresh", "interactive", 30_000);
+        r.kind = Some("repository".into());
+        r.external_ids = vec!["repo:7".into(), "repo:8".into()];
+        let command = state.hub.enqueue(r);
+        state.hub.take("github", Duration::ZERO).await;
+        let mut good = record(7);
+        good["command_id"] = json!(command);
+        let mut bad = record(8);
+        bad["command_id"] = json!(command);
+        bad["data"] = json!("not an object");
+        let done = json!({"type":"complete", "command_id":command, "status":"succeeded"});
+        assert!(
+            ingest_messages(&state, "github", vec![good, bad, done])
+                .await
+                .is_ok()
+        );
+        let c = state.hub.get(&command).unwrap();
+        assert_eq!(c.status, seikika_connect::Status::Partial);
+        assert_eq!(c.errors[0]["code"], "invalid_message");
+        let ids: BTreeSet<_> = state
+            .store
+            .snapshot()
+            .await
+            .unwrap()
+            .records
+            .into_iter()
+            .map(|r| r.external_id)
+            .collect();
+        assert!(ids.contains("repo:7") && !ids.contains("repo:8"));
+        // An untagged invalid message still rejects its batch.
+        let untagged = json!({"type":"record","kind":"repository","externalId":"bad","data":{}});
+        assert!(
+            ingest_messages(&state, "github", vec![untagged])
+                .await
+                .is_err()
+        );
     }
 
     #[test]

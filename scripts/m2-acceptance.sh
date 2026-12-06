@@ -4,10 +4,11 @@
 #  2. min_snapshot gives read-your-writes;
 #  3. a restart loses nothing (same snapshot id, same outputs);
 #  4. the publisher wrote the derived tuples to Postgres.
-# Usage: scripts/m2-acceptance.sh   (needs Postgres 16 binaries and a built target/debug/seikika)
+# Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16 binaries and a built target/debug/seikika)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
+export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m2}
 PORT=${PGPORT:-54340}
 [ -x "$PGBIN/initdb" ] || {
@@ -107,7 +108,7 @@ N=$(
 )
 f=$(mktemp)
 curl -fs -H x-seikika-user:dave "$URL/v1/entities/user:erin?min_snapshot=$N" -o "$f"
-python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["fields"]["displayName"]=="Erin Park"; print("  restored user:erin visible at min_snapshot='"$N"'")' <"$f"
+python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["fields"]["name"]=="Erin Park"; print("  restored user:erin visible at min_snapshot='"$N"'")' <"$f"
 rm -f "$f"
 compare "$N" >/dev/null && echo "  outputs identical again after delete + restore"
 SNAP2=$(
@@ -143,4 +144,11 @@ WANT=$(python3 -c 'import json; print(len(json.load(open("'"$PORTAL"'/authz/tupl
 }
 SNAPS=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT count(*) FROM seikika.snapshots")
 echo "  $SNAPS snapshots recorded (first: $SNAP1)"
+echo "5. concurrent writer and publisher contracts in an isolated database"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres publication_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
+echo "6. durable action admission and recovery across two replicas"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract
+PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"
 echo "M2 acceptance: PASS"

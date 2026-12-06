@@ -29,6 +29,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/entities/{id}/scorecards", get(entity_scorecards))
+        .route("/v1/entities/{id}/view", get(entity_view))
         .route("/v1/entities/{id}/native/{field}", put(put_native))
         .route("/v1/ingest", post(ingest))
         .route("/v1/ops/derived", get(ops_derived))
@@ -51,6 +52,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/v1/views/home", get(crate::reads::view_home))
         .route("/v1/views/report", get(crate::report::view))
+        .route(
+            "/v1/views/report/children/{key}",
+            get(crate::report::view_child),
+        )
         .route("/v1/views/entity/{id}", get(crate::reads::view_entity))
         .route(
             "/v1/views/scorecard/{name}",
@@ -87,8 +92,105 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/runs/{id}/approvals", post(crate::actions::approve))
         .route("/v1/runs/{id}/cancel", post(crate::actions::cancel))
         .route("/v1/runs/{id}/verify", post(crate::actions::verify))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            coherent_read,
+        ))
+        .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
+}
+
+use crate::state::Revision;
+
+/// How many times a read that races a publication is tried before it is refused with 503.
+const COHERENT_ATTEMPTS: usize = 4;
+
+/// Discard a protected read if publication changed while data and permissions were
+/// being read, and build it again on the new snapshot. MCP data tools go through this same
+/// REST router.
+async fn coherent_read(
+    State(s): S,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let path = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map(|p| p.as_str())
+        .unwrap_or("");
+    if (s.authz.is_none() && s.pg.is_none())
+        || !matches!(
+            req.method(),
+            &axum::http::Method::GET | &axum::http::Method::HEAD
+        )
+        || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
+        || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+    {
+        return next.run(req).await;
+    }
+    let min = Query::<BTreeMap<String, String>>::try_from_uri(req.uri())
+        .ok()
+        .and_then(|query| {
+            query
+                .get("min_snapshot")
+                .and_then(|v| parse_min_snapshot(v))
+        });
+    let unavailable = || {
+        problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "snapshot-not-ready",
+            "catalog and permissions are synchronizing; retry the read",
+        )
+    };
+    // A read that races a publication is answered from the new snapshot rather than refused:
+    // the publication is moments from done, so wait for it (briefly) and read again. A GET has
+    // no body, so the request is rebuilt from its parts for each attempt.
+    let (parts, body) = req.into_parts();
+    let mut body = Some(body);
+    let mut published = s.current.subscribe();
+    let mut wait = Duration::from_millis(25);
+    for _ in 0..COHERENT_ATTEMPTS {
+        let snap = if let Some(version) = min {
+            s.wait_for(version, Duration::from_secs(10)).await
+        } else {
+            s.snapshot()
+        };
+        let Some(snap) = snap else {
+            return unavailable();
+        };
+        let mut revision = s.permission_revision(&snap).await;
+        if revision == Revision::Current {
+            let req = axum::extract::Request::from_parts(
+                parts.clone(),
+                body.take().unwrap_or_else(axum::body::Body::empty),
+            );
+            let fence = (snap.snapshot_id.clone(), snap.permission_generation);
+            let response = crate::access::FENCE
+                .scope(fence, next.clone().run(req))
+                .await;
+            revision = s.permission_revision(&snap).await;
+            if revision == Revision::Current {
+                return response;
+            }
+        }
+        // Postgres is out of reach: say so now (503 with Retry-After) rather than retry into it.
+        if revision == Revision::Unreachable {
+            return unavailable();
+        }
+        published.mark_unchanged();
+        let _ = tokio::time::timeout(wait, published.changed()).await;
+        wait *= 2;
+    }
+    unavailable()
+}
+
+pub(crate) fn synchronizing() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "snapshot-not-ready",
+        "catalog and permissions are synchronizing",
+    )
 }
 
 /// RFC 9457 problem details.
@@ -100,6 +202,13 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/problem+json"),
     );
+    // A 503 is temporary (a snapshot still synchronizing, a database out of reach): say when to
+    // ask again (RFC 9110 §10.2.3), so a parent or a client backs off rather than hammering. A
+    // portal without an authorization model is misconfigured, and asking again won't help.
+    if status == StatusCode::SERVICE_UNAVAILABLE && code != "missing-authorization-model" {
+        r.headers_mut()
+            .insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
+    }
     r
 }
 
@@ -578,6 +687,59 @@ async fn entity_scorecards(
     )
 }
 
+/// The entity view (`seikika.com/view/v1`) as the caller may see it.
+async fn entity_view(
+    State(s): S,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<SnapQuery>,
+) -> Response {
+    let caller = match s.caller(&headers).await {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let vis = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0],
+        Err(r) => return r,
+    };
+    let Some(entity) = s
+        .shape_entity(&p, &caller, &id, vis, None)
+        .filter(|_| vis.view)
+    else {
+        return problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("no entity {id}"),
+        );
+    };
+    let scores = s.shape_scores(&p, &caller, &id, vis);
+    let relations = view_relations(&s, &p, &id);
+    let mut body = crate::view::entity_view(&s.manifest, &entity, &scores, relations);
+    body["snapshot"] = json!(p.snapshot_id);
+    with_snapshot(&p, body)
+}
+
+/// Relations in and out of an entity, as `GET /v1/entities/{id}` reports them.
+fn view_relations(s: &AppState, p: &Published, id: &str) -> Value {
+    let inbound: Vec<Value> = p.derived.entities[id]
+        .inbound
+        .iter()
+        .flat_map(|(rel, from)| {
+            from.iter()
+                .map(move |f| json!({"relation": rel, "from": f}))
+        })
+        .collect();
+    let outbound: Vec<Value> = crate::reads::outgoing(s, p, id)
+        .into_iter()
+        .map(|(rel, to)| json!({"relation": rel, "to": to}))
+        .collect();
+    json!({"in": inbound, "out": outbound})
+}
+
 #[derive(Deserialize)]
 struct NativeBody {
     value: Value,
@@ -590,16 +752,16 @@ async fn put_native(
     headers: HeaderMap,
     Json(body): Json<NativeBody>,
 ) -> Response {
+    let snapshot = s.snapshot();
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(p) = snapshot else {
+        return crate::routes::synchronizing();
+    };
+    let Ok(mut guard) = s.guard_permissions(&p).await else {
+        return crate::routes::synchronizing();
     };
     let Some(e) = p.derived.entities.get(&id) else {
         return problem(
@@ -629,7 +791,14 @@ async fn put_native(
             ),
         );
     }
-    let may = caller.admin || matches!(s.allowed(&caller, "can_edit", &id).await, Ok(true));
+    let may = if caller.admin {
+        true
+    } else {
+        match s.allowed(&caller, "can_edit", &id).await {
+            Ok(allowed) => allowed,
+            Err(response) => return response,
+        }
+    };
     if !may {
         return problem(
             StatusCode::FORBIDDEN,
@@ -654,7 +823,11 @@ async fn put_native(
         at: None,
         reason: body.reason,
     };
-    match s.store.put_native(vec![write]).await {
+    let result = match &mut guard.database {
+        Some(database) => database.put_native(vec![write]).await,
+        None => s.store.put_native(vec![write]).await,
+    };
+    match result {
         Ok(version) => {
             s.changed.notify_one();
             (
@@ -698,41 +871,148 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
             "ingest needs a connector token",
         );
     };
-    let text = String::from_utf8_lossy(&body);
-    let messages: Vec<Value> = if text.trim_start().starts_with('[') {
-        match serde_json::from_str(&text) {
-            Ok(v) => v,
-            Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e.to_string()),
-        }
-    } else {
-        let mut out = Vec::new();
-        for (i, line) in text
-            .lines()
-            .enumerate()
-            .filter(|(_, l)| !l.trim().is_empty())
-        {
-            match serde_json::from_str(line) {
-                Ok(v) => out.push(v),
-                Err(e) => {
-                    return problem(
-                        StatusCode::BAD_REQUEST,
-                        "bad-json",
-                        format!("line {}: {e}", i + 1),
-                    );
-                }
-            }
-        }
-        out
+    let messages = match parse_messages(&body) {
+        Ok(m) => m,
+        Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     let n = messages.len();
-    match crate::connectors::ingest_messages(&s, &connector, messages).await {
-        Ok(version) => (
-            StatusCode::ACCEPTED,
-            Json(json!({"input_version": version, "accepted": n})),
-        )
-            .into_response(),
+    let registered = messages.iter().any(|m| m["type"] == "register");
+    // A resent registration still gets its `welcome`: the first answer may be the one lost.
+    let welcome = |s: &AppState| {
+        registered.then(|| {
+            s.hub
+                .welcome(&connector, crate::connectors::SEIKIKA_VERSION)
+        })
+    };
+    let mut reserved = match batch_number(&s, &connector, &headers, welcome(&s)) {
+        Ok(n) => n.map(|(instance, seq)| Reserved {
+            s: s.clone(),
+            connector: connector.clone(),
+            instance,
+            seq,
+            settled: false,
+        }),
+        Err(r) => return *r,
+    };
+    let number = reserved.as_ref().map(|r| (r.instance.as_str(), r.seq));
+    let result = crate::connectors::ingest_numbered(&s, &connector, messages, number).await;
+    // An invalid batch is consumed like an applied one; a storage failure is not, so a resend
+    // with the same number applies (the guard releases it).
+    let consumed = result
+        .as_ref()
+        .map_or_else(|r| r.status().is_client_error(), |_| true);
+    if let Some(r) = reserved.as_mut().filter(|_| consumed) {
+        s.hub.commit_batch(&r.connector, &r.instance, r.seq);
+        r.settled = true;
+    }
+    match result {
+        Ok(version) => {
+            let mut body = json!({"input_version": version, "accepted": n});
+            if let Some(w) = welcome(&s) {
+                body["welcome"] = w;
+            }
+            (StatusCode::ACCEPTED, Json(body)).into_response()
+        }
         Err(r) => r,
     }
+}
+
+/// The messages of an ingest body: a JSON array, or one JSON object per line.
+fn parse_messages(body: &Bytes) -> Result<Vec<Value>, String> {
+    let text = String::from_utf8_lossy(body);
+    if text.trim_start().starts_with('[') {
+        return serde_json::from_str(&text).map_err(|e| e.to_string());
+    }
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, line)| serde_json::from_str(line).map_err(|e| format!("line {}: {e}", i + 1)))
+        .collect()
+}
+
+/// `batch_sequence`: a connector that numbers its batches gets each applied once, in order.
+/// Returns the batch's instance and number to apply, or the response for a duplicate, a gap or
+/// a bad number. A duplicate's answer carries `welcome` when given one.
+fn batch_number(
+    s: &AppState,
+    connector: &str,
+    headers: &HeaderMap,
+    welcome: Option<Value>,
+) -> Result<Option<(String, u64)>, Box<Response>> {
+    let (instance, seq) = match (
+        header(headers, "seikika-instance"),
+        header(headers, "seikika-batch").map(str::parse::<u64>),
+    ) {
+        (Some(instance), Some(Ok(seq))) if seq > 0 => (instance.to_owned(), seq),
+        (_, None) => return Ok(None),
+        _ => {
+            return Err(Box::new(problem(
+                StatusCode::BAD_REQUEST,
+                "bad-batch-number",
+                "Seikika-Batch needs a positive integer and Seikika-Instance the connector's instance",
+            )));
+        }
+    };
+    match s.hub.batch(connector, &instance, seq) {
+        seikika_connect::hub::Batch::Apply => Ok(Some((instance, seq))),
+        seikika_connect::hub::Batch::Duplicate => {
+            let mut body = json!({"accepted": 0, "duplicate": true});
+            if let Some(w) = welcome {
+                body["welcome"] = w;
+            }
+            Err(Box::new((StatusCode::OK, Json(body)).into_response()))
+        }
+        seikika_connect::hub::Batch::Busy => {
+            let mut r = problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "batch-in-progress",
+                format!("batch {seq} is being applied by another request: try again shortly"),
+            );
+            r.headers_mut()
+                .insert("retry-after", axum::http::HeaderValue::from_static("1"));
+            Err(Box::new(r))
+        }
+        seikika_connect::hub::Batch::Gap { expected } => {
+            let mut r = problem(
+                StatusCode::CONFLICT,
+                "batch-out-of-order",
+                format!("batch {seq} arrived before batch {expected}: resend from {expected}"),
+            );
+            r.headers_mut().insert(
+                "seikika-batch-expected",
+                expected
+                    .to_string()
+                    .parse()
+                    .expect("a number is a header value"),
+            );
+            Err(Box::new(r))
+        }
+    }
+}
+
+/// A batch number [`batch_number`] reserved. Unless the request commits it, dropping the guard
+/// releases it: a client that hangs up mid-request drops the handler, and its number must not
+/// stay reserved.
+struct Reserved {
+    s: Arc<AppState>,
+    connector: String,
+    instance: String,
+    seq: u64,
+    settled: bool,
+}
+
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        if !self.settled {
+            self.s
+                .hub
+                .release_batch(&self.connector, &self.instance, self.seq);
+        }
+    }
+}
+
+fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers.get(name).and_then(|v| v.to_str().ok())
 }
 
 /// The reference-format outputs of the current snapshot (operator export for differential checks).
@@ -790,4 +1070,117 @@ pub(crate) fn score_outcomes(shaped: serde_json::Map<String, Value>) -> Value {
         out.insert(card, json!({"level": c["level"], "rules": rules}));
     }
     Value::Object(out)
+}
+
+#[cfg(test)]
+mod coherent_read_tests {
+    use super::*;
+    use axum::body::Body;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tower::ServiceExt;
+
+    static NULL: Value = Value::Null;
+
+    /// Allows everything: the fence, not the answers, is under test.
+    struct Allow;
+
+    #[async_trait::async_trait]
+    impl seikika_authz::Authorizer for Allow {
+        async fn check(&self, _: &str, _: &str, _: &str) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn batch_check(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+            Ok(vec![true; checks.len()])
+        }
+        async fn list_objects(&self, _: &str, _: &str, _: &str) -> Result<Vec<String>, String> {
+            Ok(Vec::new())
+        }
+        fn model(&self) -> &Value {
+            &NULL
+        }
+        async fn sync_tuples(
+            &self,
+            _: &[seikika_authz::Tuple],
+            _: &[seikika_authz::Tuple],
+        ) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn published(id: &str) -> Arc<Published> {
+        Arc::new(Published {
+            snapshot_id: id.into(),
+            permission_generation: 0,
+            derived: Default::default(),
+            input_version: 1,
+            recompute: Default::default(),
+            published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
+            decisions: None,
+            by_field: Default::default(),
+        })
+    }
+
+    #[tokio::test]
+    async fn a_read_built_on_a_replaced_snapshot_is_built_again_on_the_new_one() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [],
+        });
+        let state = crate::app_state_with(
+            serde_json::from_value(document.clone()).unwrap(),
+            &document,
+            Arc::new(seikika_store::SharedMem(Default::default())),
+            None,
+            Default::default(),
+            seikika_authz::authn::Authenticator::new(
+                seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
+                None,
+            ),
+            Some(Arc::new(Allow)),
+        );
+        state.current.send_replace(Some(published("1.old")));
+        // The first time through, the handler takes the snapshot, then waits while a newer one
+        // is published, and answers with what it took: a stale answer.
+        let (parked, on_parked) = tokio::sync::oneshot::channel();
+        let parked = Arc::new(Mutex::new(Some(parked)));
+        let go = Arc::new(tokio::sync::Notify::new());
+        let calls = Arc::new(AtomicUsize::new(0));
+        let handler = {
+            let (go, calls) = (go.clone(), calls.clone());
+            move |State(s): S| async move {
+                let p = s.snapshot().unwrap();
+                if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                    let _ = parked.lock().unwrap().take().unwrap().send(());
+                    go.notified().await;
+                }
+                p.snapshot_id.clone()
+            }
+        };
+        let app = Router::new()
+            .route("/v1/probe", get(handler))
+            .layer(axum::middleware::from_fn_with_state(
+                state.clone(),
+                coherent_read,
+            ))
+            .with_state(state.clone());
+        let request = axum::http::Request::get("/v1/probe")
+            .body(Body::empty())
+            .unwrap();
+        let read = tokio::spawn(app.oneshot(request));
+        on_parked.await.unwrap();
+        state.current.send_replace(Some(published("2.new")));
+        go.notify_one();
+        let response = read.await.unwrap().unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap();
+        assert_eq!(&body[..], b"2.new", "the answer built on 1.old was served");
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
 }

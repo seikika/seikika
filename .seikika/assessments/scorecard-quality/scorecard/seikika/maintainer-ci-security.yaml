@@ -1,75 +1,83 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-ci-security
 rubric: scorecard-quality
-subjectHash: 3b14e222cc14
-assessor: {kind: agent, name: cursor-assessor-12, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 70d933ff41b4
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-12]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: fail
     reason: >-
-      Six rules ask what an attacker could do through a workflow
-      (packages/github-actions/fragments/github-actions.yaml:176-186). The
-      seventh, actionlint-clean, is mostly about correctness: its rationale
-      leads with syntax errors, mistyped expressions and wrong action inputs
-      that "only show up when the workflow runs" (:206-209), and only then
-      script injection, which zizmor's template-injection already covers in
-      no-high-findings (docs/design/github-actions-standards.md:84). So a typo
-      in an expression drops a workflow below security bronze, and the
-      security level also means "it parses". That correctness question is
-      maintainer-ci-reliability's, whose bronze is about a run you can
-      believe.
+      actionlint-clean fails on any actionlint error, including ordinary
+      workflow syntax or an invalid action input without a security
+      consequence. It mixes CI validity with the threat exposure the rest of
+      the card measures. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      docs/design/github-actions-standards.md.
     suggestion: >-
-      Move actionlint-clean to maintainer-ci-reliability bronze. If
-      actionlint's injection check should stay here, keep a narrower rule that
-      counts only its expression/injection findings.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze holds the direct routes (pinning, high findings, a token without
-      scopes), silver the medium findings and writes on risky triggers, gold
-      the rest of zizmor (github-actions.yaml:181-186, D70). zizmor-clean
-      includes the lower zizmor rules and adds low and informational findings,
-      so gold isn't implied. Every live workflow is gold, release.yml through
-      waivers (.seikika/results.json), and fixtures reach bronze and silver
-      (.seikika/tests/standards.test.yaml:119-154). One rung is arguable:
-      no-write-tokens-on-risky-triggers sits at silver though
-      docs/design/thresholds.md:19-21 would put a credential exposure in the
-      floor; its rule assessment covers that.
-  - criterion: no-obvious-gap
+      Put general syntax validity on the reliability card or select the
+      security-relevant diagnostics.
+    since: 2026-11-30
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      No rule catches a known-vulnerable or impostor action. zizmor runs
-      `--offline` (github-actions.yaml:17-22), and with -v zizmor 1.32.0 logs
-      skipping impostor-commit, ref-confusion, known-vulnerable-actions,
-      stale-action-refs and ref-version-mismatch. A scratch workflow pinning
-      tj-actions/changed-files by SHA, the CVE-2025-30066 action the design
-      doc cites (github-actions-standards.md:145-146), produced no findings
-      and would pass all seven rules. Two more misses: job `container:` and
-      service images aren't pinned-checked (only `uses:` is read,
-      crates/seikika-connector-workspace/src/workflows.rs:243-251), and a
-      top-level `permissions: write-all` passes least-privilege-token.
+      least-privilege-token accepts a workflow simply because a top-level
+      permissions block exists. That alone says nothing about whether the
+      requested privileges are necessary for the jobs that inherit them. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs.
     suggestion: >-
-      Add a `dataFrom` rule fed by a zizmor run with GH_TOKEN, as its own
-      connector skipped in the ratchet like `github-actions`, failing on
-      known-vulnerable-actions and impostor-commit findings. Extend
-      pinned-to-sha to container and service images, and least-privilege-token
-      to top-level write scopes.
-  - criterion: actionable
+      Compare effective job permissions with a justified per-job policy and
+      test an excessive explicit declaration.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      least-privilege-token counts declarations; it does not require that
+      writes be limited to the job that needs them. A broad explicit
+      declaration can satisfy that predicate without reducing exposure. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs.
+    suggestion: >-
+      Require justified write scopes and expose the effective inherited grants
+      in the finding.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      Raising the fixture ci.yml to bronze works from the card alone:
-      pinned-to-sha's evidence lists four refs with lines
-      (.seikika/tests/standards.test.yaml:124-131), and the fix gives `git
-      ls-remote`. Silver's artipacked finding comes with the fix's
-      `persist-credentials: false` (:149-154). Every rule has evidence and a
-      fix that names a place. The weakest is zizmor-clean, whose fix lacks the
-      command and the ignore syntax, but its evidence names each finding's
-      line.
+      pinned-to-sha gives the full-SHA replacement and how to peel annotated
+      tags; the analyzer fixes identify the tool and severity. Separating a
+      privileged job from the risky trigger removes the exact combination the
+      trigger rule tests. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      .seikika/tests/standards.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The definition puts pinning, permission declarations and high-severity
+      findings at the floor, medium findings at silver, and the remaining
+      informational warnings at gold. Each level's rationale describes the
+      impact being prioritized. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      docs/design/github-actions-standards.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card covers the static workflow concerns assigned to its offline
+      stage. docs/design/github-actions-standards.md assigns known-vulnerable
+      action references to a separate lane, and
+      .github/workflows/security-monitoring.yml fails on zizmor’s
+      known-vulnerable-actions signal.
 summary: >-
-  A well-tested security ladder whose fixtures and evidence let an agent
-  climb it. Two structural issues: actionlint-clean makes correctness part
-  of the security level, and offline zizmor skips the audits for known-
-  vulnerable and impostor actions, so the incident the design doc cites
-  would pass every rule. Pins on container images and top-level write
-  tokens also slip through.
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

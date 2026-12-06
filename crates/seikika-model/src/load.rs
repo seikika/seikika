@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
+/// An error loading, parsing, or merging portal configuration sources.
 #[derive(Debug, Error)]
 pub enum LoadError {
     #[error("{path}: {source}")]
@@ -339,6 +340,19 @@ fn merge(
     }
 }
 
+/// Merge `doc` into `document` with the `include` rules, for sources held in memory (the org
+/// scenario harness and the browser playground). `a` and `file` label the two sides of a conflict.
+pub fn merge_document(
+    document: &mut Value,
+    doc: Value,
+    a: &str,
+    file: &str,
+) -> Result<Vec<Origin>, LoadError> {
+    let mut origins = Vec::new();
+    merge_file(document, doc, a, file, &mut origins)?;
+    Ok(origins)
+}
+
 /// Merge one included document into `document`, recording where its values landed.
 fn merge_file(
     document: &mut Value,
@@ -414,7 +428,9 @@ fn include_package(
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    for (label, doc) in crate::package::fragments(&dir, &with).map_err(err)? {
+    let portal = crate::reserved::portal_path(root, manifest_file);
+    let portal = portal.display().to_string();
+    for (label, doc) in crate::package::fragments(&dir, &with, &portal).map_err(err)? {
         merge_file(document, doc, manifest_file, &label, origins)?;
         included.push(label);
     }
@@ -460,6 +476,13 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
                 }
             }
         }
+    }
+    for (merged, local) in crate::reserved::inject(&root, &manifest_file, &mut document) {
+        origins.push(Origin {
+            merged,
+            file: crate::reserved::FILE.to_owned(),
+            local,
+        });
     }
     crate::federation::expand(&root, &mut document);
     Ok(Source {

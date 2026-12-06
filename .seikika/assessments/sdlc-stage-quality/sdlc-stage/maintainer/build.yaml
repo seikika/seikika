@@ -1,62 +1,55 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:maintainer/build
 rubric: sdlc-stage-quality
-subjectHash: f09419482056
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-24
+subjectHash: d0819caf3c3d
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors: [Codex release crate and stage assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs `cargo build --locked` in the rust job
-      (line 39), with the toolchain from rust-toolchain.toml (1.97.0), and the
-      ui job fails when crates/seikika-api/ui-dist differs from its source
-      (`npm run build && git diff --exit-code -- dist`, line 270).
+      .github/actions/build-embedded-ui/action.yml installs the frozen pnpm
+      lock, builds and checks the embedded assets. .github/workflows/ci.yml
+      runs cargo build --locked against those assets.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      Both commands are in AGENTS.md and docs/design/maintainer-sdlc.md §2;
-      rust-toolchain.toml pins the compiler and ui/package-lock.json the UI
-      dependencies. Compiling needs no secret and no manual step.
+      AGENTS.md and docs/design/maintainer-sdlc.md list the toolchain setup
+      and pnpm and Cargo commands. These build steps use public dependencies
+      and no release credentials.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
-      Third-party tools come from SHA-pinned releases (scripts/ci-tools.sh)
-      and cargo is cached (Swatinem/rust-cache), but .github/workflows/ci.yml
-      compiles Seikika separately in the rust, otel-testbed (line 125),
-      acceptance (line 139) and report-action jobs; report-action builds from
-      the action's source because it sets neither seikika-dir nor
-      seikika-version (lines 193-199, actions/report/action.yml lines
-      119-129).
+      The parity, acceptance and OTel jobs in .github/workflows/ci.yml each
+      invoke build-embedded-ui; the latter two also compile the CLI. Rust
+      dependency caches do not share the compiled application between these
+      jobs.
     suggestion: >-
-      Build once in the rust job, upload target/debug's binaries as an
-      artifact, and have otel-testbed, acceptance and report-action download
-      it (report-action through seikika-dir).
+      Reuse matching embedded assets and compatible Cargo outputs across jobs,
+      and keep one clean workspace build to guard reproducibility.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
-      Building Seikika is the maintainer's own job
-      (docs/design/maintainer-sdlc.md); it adds no crate, builtin or schema
-      and needs nothing outside this repository.
+      Build configuration is tracked in Cargo.toml, rust-toolchain.toml,
+      package.json and pnpm-lock.yaml. Someone checking out the source can
+      perform this maintainer stage without changing its core.
   - criterion: fast-feedback
+    revision: 1
     verdict: pass
     reason: >-
-      docs/design/maintainer-sdlc.md §3 measures a rebuild after editing
-      seikika-api at 1.4 s and seikika-derive at 2.1 s on 4 vCPU with warm
-      caches, so a local `cargo build` answers in seconds before CI.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      Every build in .github/workflows/ci.yml runs on ubuntu-latest (Linux
-      x86_64). dist-workspace.toml targets four more platforms (macOS arm64
-      and x86_64, Linux arm64, Windows), but .github/workflows/release.yml
-      compiles them only on a tag; on pull requests it runs dist's plan mode,
-      and commits go straight to main (D32). A platform-specific break shows
-      up first at release time.
-    suggestion: >-
-      Add a `cargo build --locked` (or `cargo check`) job on macos-latest and
-      windows-latest to ci.yml, or set dist's pr-run-mode to upload, so a
-      second platform builds before a tag.
+      docs/design/maintainer-sdlc.md §3 records warm rebuilds of seikika-api
+      in 1.4 seconds and seikika-derive in 2.1 seconds. These are incremental
+      measurements, not cold-install times.
 summary: >-
-  Correct, agent-runnable and fast locally. Seikika is still compiled in
-  four CI jobs, and only Linux x86_64 is built before a release.
+  The checked-in toolchain and frozen lock produce the embedded UI and
+  binaries. CI still repeats that build across jobs.

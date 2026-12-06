@@ -1,60 +1,80 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:acme/ownership
 rubric: scorecard-quality
-subjectHash: ab70c0565555
-assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 3c5fa0f33802
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-18]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All four rules serve the platform team's question "who answers for this
-      repository, and can that answer be trusted"
-      (examples/reference-portal/seikika.yaml:173-178). The tier and the
-      protected branch are there because approvals and the claim depend on
-      them, as the rationale says. has-tier fits least, since it is
-      classification, but the rationale ties it to the same approval
-      decisions.
-  - criterion: levels-are-a-ladder
+      Group ownership, its trustworthiness, and the tier used for decisions
+      are presented as one repository stewardship question for the platform
+      team. The rationale explains how that owner supplies authorization
+      tuples. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml,
+      docs/authorization.md.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      branch-protected reads a single defaultBranchProtected flag. Generic
+      branch protection need not require the matching CODEOWNERS team's review
+      of a catalog change, which is the rule's stated trust argument. See
+      examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml.
+    suggestion: >-
+      Collect the applicable review/ruleset requirements for the protected
+      ownership paths and exercise a protected branch without required owner
+      review.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      branch-protected credits the same boolean for any protected default
+      branch. Enabling protection that leaves reviews of ownership files
+      optional earns the signal without establishing its stated trust
+      boundary. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml.
+    suggestion: >-
+      Require evidence that the applicable rule enforces owner review, and
+      contrast two protected branches with different review settings.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      Bronze (`verified` or `inferred`) is contained in silver's
-      claim-verified (`verified`), and silver adds what makes the claim safe
-      (examples/reference-portal/seikika.yaml:188-227). Both levels are
-      reachable in fixtures: platform-infra and checkout-web are bronze,
-      payments-api is silver, and ledger is none
-      (examples/reference-portal/tests/ownership.test.yaml).
-  - criterion: no-obvious-gap
+      In the reference ownership fixtures, backing the catalog claim with the
+      matching code owner changes a disputed claim into a verified one. The
+      has-tier and branch-protected fixes address the same fields their checks
+      read. See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rationale explicitly accepts inferred owners at bronze and adds
+      verified claim, protected branch and tier for privileged decisions at
+      silver. The fixture checks that an unprotected branch caps the level.
+      See examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml,
+      docs/authorization.md.
+  - criterion: covers-the-concern
+    revision: 1
     verdict: fail
     reason: >-
-      claim-verified's rationale says the claimed team reviews the claim
-      (examples/reference-portal/seikika.yaml:203-206). That holds only if the
-      default branch requires code-owner review. branch-protected reads the
-      API's `protected` flag
-      (crates/seikika-connector-github/src/main.rs:158-162), which any ruleset
-      sets. No rule checks required code-owner review, which is what D17
-      (D01M7TCJ3280000000000000000) and docs/authorization.md §4.8 depend on.
+      docs/authorization.md §4.8 relies on the path used for a
+      permission-relevant claim being controlled. No ownership rule
+      establishes required code-owner review of edits to that path. See
+      examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml,
+      docs/authorization.md.
     suggestion: >-
-      Add a silver rule `codeowner-review-required`, from the branch's
-      effective rules (`GET /repos/{o}/{r}/rules/branches/{branch}`,
-      `pull_request.require_code_owner_review`), or fold it into
-      branch-protected.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      None of the four rules has evidence (brief facts: hasEvidence false),
-      and branch-protected's fix names no place (fixNamesPlace false). An
-      agent raising ledger to bronze needs `seikika owner` to see that
-      CODEOWNERS names `@acme/platform` against the `group:payments` claim
-      (docs/research-log.md:59, A2). The failing score alone doesn't say it.
-    suggestion: >-
-      Add evidence to has-owner and claim-verified (the claim and the
-      CODEOWNERS owners of catalog-info.yaml), and name the repository's
-      Settings > Rules > Rulesets (or `gh api repos/{o}/{r}/rulesets`) in
-      branch-protected's fix.
+      Add a rule that verifies effective review requirements for the catalog
+      and CODEOWNERS paths.
 summary: >-
-  A well-built ladder grounded in D17, computed by seikika-derive's
-  CODEOWNERS authority and covered by fourteen asserts. Its silver level
-  promises that the claimed team reviews the claim, but nothing checks
-  that code-owner review is required. None of its rules carries evidence,
-  so an agent needs `seikika owner` to see why a claim failed.
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

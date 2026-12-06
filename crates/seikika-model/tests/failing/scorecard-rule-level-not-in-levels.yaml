@@ -1,0 +1,4 @@
+why: >-
+  A rule at a level the scorecard doesn't have.
+patch: {/scorecards/0/rules/0/level: gold}
+expect: [xref.level /scorecards/0/rules/0/level]

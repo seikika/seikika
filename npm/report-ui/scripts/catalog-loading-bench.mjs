@@ -50,7 +50,7 @@ async function browserSample(browser, url, mode) {
       });
     }
     await page.addInitScript((mode) => {
-      const selector = mode === "search" ? '.portal-table tbody a[href^="#entity/"]' : "#report-body dt";
+      const selector = mode === "search" ? '.data-grid tbody a[href^="#entity/"]' : "#report-body dt";
       const firstData = new MutationObserver(() => {
         if (!document.querySelector(selector)) return;
         performance.mark("catalog-bench-ready");

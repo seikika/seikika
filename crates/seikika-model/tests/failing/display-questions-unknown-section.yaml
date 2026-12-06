@@ -1,0 +1,6 @@
+why: >-
+  The display rewords a section the template does not have. Use a section
+  id of the template (`what`, `good`, `better`, `relate`, `code`, `act`,
+  `fields` for `guide`).
+patch: {/kinds/0/display: {questions: {purpose: Why does this service exist?}}}
+expect: [xref.display /kinds/0/display/questions/purpose]

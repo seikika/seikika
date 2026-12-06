@@ -1,0 +1,386 @@
+# The root of the standards graph: one Portal entity per described portal, rolled up from its
+# children, and the root question "does it have good meta-standards?" (D01M8Y571ZWW2ETYM027VJ8N5AX,
+# docs/design/standards-graph.md). Deterministic facts at the root come from the children's
+# records; judgement is asked once, of the whole graph, over that rollup.
+
+scorecards:
+  - name: meta-portal
+    title: The standards graph is sound
+    kind: Portal
+    description: >-
+      Deterministic checks at the root of the standards graph: every family of
+      nodes has a meta-standard, judgement is paid once per chain, and
+      re-judging the whole portal stays within budget.
+    rationale: >-
+      The root is where an operator asks whether the portal's standards are
+      any good, and most of the answer is structural: a family nobody scores
+      drifts, a rubric under a judged parent pays twice for one finding, and a
+      portal whose rubrics cost more to refresh than anyone will spend goes
+      stale. These are decided from the children's records, so the root rubric
+      only asks what they leave open. Before rule-quality was folded into
+      scorecard-quality, this portal failed both silver and gold: a rubric on
+      Rule under one on Scorecard, and about 1,700 verdicts.
+    links:
+    - title: 'Decision: judgement at the root, checks at the leaves'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md
+    - title: Standards graphs
+      url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    rules:
+    - name: scores-standards
+      level: bronze
+      check: >-
+        !('scorecard' in entity.unscoredFamilies) && !('rule' in
+        entity.unscoredFamilies)
+      evidence: >-
+        entity.unscoredFamilies.filter(f, f == 'scorecard' || f ==
+        'rule').map(f, 'its own manifest has no scorecard on its ' + f + '
+        nodes')
+      fix: >-
+        Include the meta-scoring package in the portal's manifest, or declare a
+        scorecard on the kinds the `describe portal` scorecard and rule records
+        map into.
+      rationale: >-
+        Scorecards and rules are the standards themselves; a portal that scores
+        neither has no meta-standard at all. Each portal is judged by its own
+        manifest, so a described example that another portal scores, but that
+        doesn't score itself, lands here.
+    - name: scores-every-part
+      level: silver
+      check: entity.unscoredFamilies.size() == 0
+      evidence: >-
+        entity.unscoredFamilies.map(f, 'its own manifest has no scorecard on its
+        ' + f + ' nodes')
+      fix: >-
+        Declare a scorecard on the kind each listed family maps into, or stop
+        mapping the family: the meta-scoring package has one for each.
+      rationale: >-
+        A family with nodes and no scorecard can grow without anyone noticing
+        its form; the meta-scoring package ships a deterministic card for every
+        family `describe portal` emits.
+    - name: judges-each-chain-once
+      level: silver
+      check: entity.nestedRubrics.size() == 0
+      evidence: entity.nestedRubrics
+      fix: >-
+        Fold the child rubric's questions into its parent's rubric, asked about
+        the parent's children and naming each that fails, then remove the child
+        rubric and its assessments.
+      rationale: >-
+        A parent's assessment can name the child to fix, and its hash changes
+        when a child does, so judging both pays twice for one finding: in this
+        portal, rule-quality cost 1,148 verdicts on top of scorecard-quality's
+        244 before the two were merged into 366.
+    - name: within-budget
+      level: gold
+      check: entity.refreshVerdicts <= ${param:portalVerdictBudget}
+      evidence: >-
+        [string(entity.refreshVerdicts) + ' verdicts to re-judge every assessed
+        subject, over ' + string(${param:portalVerdictBudget})]
+      fix: >-
+        Find the largest refreshVerdicts among the portal's rubrics in the
+        report's meta-rubric card, then move that rubric up the graph, drop a
+        criterion a rule could decide, or narrow it with `scopeField`.
+      rationale: >-
+        Every committed assessment is a re-assessment the next refresh pays for;
+        a portal whose total exceeds what an operator will spend in one release
+        goes stale instead.
+    facets: {summary: public, details: public}
+
+  # Reads the clock (overdue cases) and the journal, so it advises and is kept out of the ratchet.
+  - name: meta-voice
+    title: Teams can contest standards
+    kind: Portal
+    appliesTo: ${param:reviewScope}
+    description: >-
+      The portal has adopted a rebellion charter that names who hears and who
+      reviews an objection and how fast, answers its cases on time, and has no
+      rule contested on more than a small share of its entities (charter goal
+      "give affected teams a voice", docs/design/root-findings.md §2).
+    rationale: >-
+      The people who carry out a standard often see its defects first. A
+      portal that gives them no route to the author, or leaves their cases
+      unanswered, keeps enforcing a wrong rule. Bronze is a charter; silver is
+      answering on time; gold is evidence the route is used and no rule is
+      widely contested, using Google Tricorder's 10% bar for analyzers. An
+      empty journal is ambiguous (no one disagrees, or no one dares), so it
+      stops at silver. A decided case always carries a disposition from the
+      closed set and a reason, because the journal refuses a command without
+      one, so no rule checks it. Whether people feel safe to object is not
+      measured here.
+    links:
+    - title: A voice the portal can measure
+      url: https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#2-a-voice-the-portal-can-measure
+    - title: Standard rebellion playbook
+      url: https://github.com/seikika/seikika/blob/main/docs/design/standard-rebellion.md
+    - title: Software Engineering at Google, ch. 20 (Tricorder)
+      url: https://github.com/abseil/abseil.github.io/blob/master/resources/swe-book/html/ch20.html
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    rules:
+    - name: charter-adopted
+      level: bronze
+      check: entity.charter == 'adopted' && entity.charterGaps.size() == 0
+      evidence: >-
+        entity.charter != 'adopted' ? ['rebellion charter: ' + entity.charter] :
+        entity.charterGaps
+      fix: >-
+        Commit rebellion-policy.json in the portal directory with an assignment
+        naming stewards, appeal owners, acknowledgeWithinSeconds and
+        decideWithinSeconds; check it with `seikika rebellion assignments`.
+      rationale: >-
+        Without a charter an objection has no owner and no deadline, so it
+        travels as a hallway complaint. Requiring an appeal owner is our
+        inference from the playbook; PEP 1 has none.
+    - name: answered-on-time
+      level: silver
+      check: entity.overdueCases.size() == 0
+      evidence: entity.overdueCases
+      fix: >-
+        Acknowledge or decide each listed case with `seikika rebellion respond`,
+        or appeal it if its steward cannot act.
+      rationale: >-
+        A case past its deadline tells the filer the route is for show.
+        Kubernetes proposes time in state as a KEP metric, and GitHub's bypass
+        requests expire after seven days; the deadlines are the charter's.
+    - name: rules-heard
+      level: gold
+      check: >-
+        entity.answeredCases > 0 && entity.maxContestedPercent <=
+        ${param:contestedRulePercent}
+      evidence: >-
+        entity.answeredCases == 0 ? ['no case has been filed and answered; an
+        empty journal does not show that teams can object'] :
+        entity.contestedRules
+      fix: >-
+        Fix or narrow each rule contested on more than the package's
+        contestedRulePercent of its entities, or retire it. With an empty
+        journal, invite the teams the standards bind to file their objections.
+      rationale: >-
+        Tricorder disables analyzers whose findings developers mark not useful
+        more than 10% of the time unless their owners fix them. Waivers and
+        upheld rejections stand in for "not useful" here, an equivalence we
+        infer rather than measured.
+    facets: {summary: public, details: public}
+
+  # Advisory: a root assessment goes stale whenever what it reads changes, and that must not
+  # block the change.
+  - name: review-portal
+    title: The portal, reviewed by agents
+    kind: Portal
+    description: >-
+      An agent's answer to the root question, does this portal have good
+      meta-standards, against portal-quality. Advisory: an open finding is
+      none, a current assessment is silver, a clean one is gold.
+    rationale: >-
+      The deterministic cards decide each node's form and meta-portal decides
+      the graph's structure; what is left is whether the standards serve the
+      portal's goals and are worth what they cost, which only a reader of the
+      whole can say. Asking it once at the root costs five verdicts per change
+      to what it reads, against one per child below it.
+    links:
+    - title: 'Decision: judgement at the root, checks at the leaves'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md
+    - title: Standards graphs
+      url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    appliesTo: ${param:reviewScope}
+    rules:
+    - name: no-open-findings
+      level: bronze
+      check: entity.meta.reviewFailing.size() == 0
+      evidence: >-
+        entity.meta.reviewState == 'stale' ? entity.meta.reviewFailing.map(c, c
+        + ' (from a stale assessment: re-assess to close it)') :
+        entity.meta.reviewFailing
+      fix: >-
+        A portal-quality assessment failed the listed criteria: act on its
+        suggestions in the portal's manifest, then re-assess with `seikika
+        assess brief portal:<name> --portal <manifest>`.
+      rationale: >-
+        A finding at the root is about the whole portal's standards, so it heads
+        the report until it is fixed or disputed.
+    - name: assessed
+      level: silver
+      check: entity.meta.reviewState == 'fresh'
+      evidence: >-
+        [entity.meta.reviewState == 'stale' ? 'the graph changed shape since it
+        was assessed' : 'not assessed against portal-quality']
+      fix: >-
+        Run `seikika assess brief portal:<name> --portal <manifest>`, have your
+        agent write the assessment file it names, then `seikika assess check
+        <manifest>`.
+      rationale: >-
+        The assessment is keyed to what its questions read, so a verdict on an
+        earlier graph may miss a track, rubric, campaign or waiver added since.
+    - name: passes-review
+      level: gold
+      check: >-
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size()
+        == 0 && entity.meta.reviewUnsure.size() == 0
+      evidence: >-
+        entity.meta.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.meta.reviewFailing + entity.meta.reviewUnsure.map(c, c + '
+        (unsure)')
+      fix: >-
+        Act on each failing or unsure criterion in the assessment under
+        `assessments/portal-quality/`, then re-assess.
+      rationale: >-
+        Gold claims the portal's standards hold up as a whole: every root
+        question passed on the current graph, with no doubt left open.
+    facets: {summary: public, details: public}
+
+rubrics:
+  # The root rubric. Its questions are about the whole graph and are answered from the rollup and
+  # the goal documents: a child is opened only to cite a finding. Its subject is what the questions
+  # read (the graph's shape, goal links, campaign dates and waivers), so assessing it, or any node
+  # under it, never makes it due again.
+  - name: portal-quality
+    kind: Portal
+    requireRubricHash: true
+    description: >-
+      Does this portal have good meta-standards? Answer from the facts of
+      `seikika assess brief portal:<name>`: tracks with their scorecards,
+      campaigns and goal documents; rubrics with what they cost and found; the
+      parents of each judged kind; waivers with their reasons; campaigns with
+      dates and shortfalls; and the committed levels of every meta card. Then
+      read the goal documents the tracks link, the portal's charter or README
+      when it states goals, and the decisions the waivers cite. The
+      deterministic cards have already judged each node's form, so don't open
+      rules, fields or assessments one by one: open a child only to cite a
+      finding. gatedBy names the meta rule that already decides each fact;
+      cite its committed level instead of judging the fact again. Use owners,
+      rollUps and deferredToJudgement as inputs, not findings.
+    scopeField: meta.inReview
+    links:
+    - title: 'Decision: judgement at the root, checks at the leaves'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md
+    - title: Standards graphs
+      url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
+    criteria:
+    - name: serves-the-goals
+      revision: 1
+      question: >-
+        Do the scorecards, taken together, measure what the portal's owners say
+        the portal is for?
+      guidance: >-
+        Read the goals in the tracks' linked documents and in the portal's
+        charter or README. A goal counts as measured when some scorecard
+        measures it, whichever track holds that scorecard. Fail and name the
+        goal when no scorecard measures it, or name the track when its
+        scorecards measure nothing a stated goal asks for. Unsure when neither
+        the goal documents nor a charter states the goals.
+      examples:
+      - verdict: pass
+        case: >-
+          The charter asks for maintainable software built by agents, and the
+          maintainer, package and operator tracks each score one layer of it.
+        reason: Each stated goal has a scorecard and each track serves a goal.
+      - verdict: fail
+        case: >-
+          The charter's second goal is that teams can dissent from a standard and
+          reach its owner, and no scorecard in any track looks at dissent.
+        reason: A stated goal is measured nowhere.
+    - name: judges-what-needs-it
+      revision: 1
+      question: >-
+        Does every concern that only judgement can settle get judged somewhere
+        in its chain, by a rubric on the node or on a parent?
+      guidance: >-
+        Read the scorecards' rationales and the tracks' goal documents for
+        concerns they say a check can't settle (intent, adequacy, whether
+        guidance helps a reader). Fail and name the concern and kind when no
+        rubric judges that kind or any parent in judgedParents. Pass when each
+        such concern has a rubric at some height.
+      examples:
+      - verdict: pass
+        case: >-
+          meta-rule notes that a check can't tell whether a rule measures its
+          intent, and scorecard-quality asks exactly that of each scorecard's
+          rules.
+        reason: The concern is judged one level up, naming the rule.
+      - verdict: fail
+        case: >-
+          The site's scorecard says its checks can't tell whether a page helps its
+          reader, and no rubric judges pages or the site.
+        reason: A concern the portal says needs judgement is judged nowhere.
+    - name: judges-at-the-root
+      revision: 1
+      question: >-
+        Is each rubric on the highest kind where its findings still name the
+        part to fix?
+      guidance: >-
+        meta-portal already fails a rubric under a judged parent, and the brief
+        measures the rest: rollUps gives, for each rubric on a kind with a
+        to-one parent, how often siblings under one parent got the same verdict.
+        Only a rubric at or above ${param:rollUpAgreement}% is a candidate. Fail
+        and name a candidate whose children share one owner and source, when one
+        parent judgement covering at most about five children would still name
+        the failing child. Below the threshold the children differ, so pass.
+        Also fail a rubric that sits so high its findings can't say which child
+        to change (docs/design/root-findings.md §3.3).
+      examples:
+      - verdict: pass
+        case: >-
+          rollUps lists sdlc-stage-quality under SdlcLayer at 5%: stages of one
+          layer rarely share a verdict.
+        reason: The faults belong to each stage, so judging per stage is right.
+      - verdict: fail
+        case: >-
+          rollUps lists a rubric at 95% under a parent with four children, all
+          generated from one template the parent's team owns.
+        reason: >-
+          One assessment of the parent would give the same verdicts and could name
+          the child that differs.
+    - name: worth-its-cost
+      revision: 1
+      question: >-
+        Do the most costly rubrics produce findings that the portal acts on?
+      guidance: >-
+        Take the rubrics that together cost most of the portal's
+        refreshVerdicts. For each, look for its findings being acted on: a
+        campaign that includes its review card, or commits since its assessments
+        that change what they flagged (`git log` on the cited files). Fail and
+        name the rubric when it has findings and neither shows any acted on.
+        Unsure when it has no findings yet.
+      examples:
+      - verdict: pass
+        case: >-
+          The costliest rubric's review card is in a campaign that is 14 of 310
+          short, down from 60.
+        reason: Its findings are being closed where a reader can see it.
+      - verdict: fail
+        case: >-
+          A rubric costs a fifth of the refresh verdicts, 22 of its 27 assessments
+          have findings, and no campaign or commit touches them.
+        reason: It costs a lot and nothing it finds is acted on.
+    - name: honest-exceptions
+      revision: 1
+      question: >-
+        Do the waivers and open campaigns each say how they end, rather than
+        work around the standards?
+      guidance: >-
+        A waiver says how it ends when its reason or its decision names the
+        condition that closes it. Fail and name the waiver when neither does, or
+        when the rule could pass with a change the portal's own policy allows.
+        Fail and name the campaign when its goal is met (0 short) and it is
+        still open, or when it has no end date. health-campaign already flags a
+        campaign past its end date.
+      examples:
+      - verdict: pass
+        case: >-
+          A waiver on judgement-only says the criterion becomes a rule once stages
+          record their references.
+        reason: The exception names the condition that ends it.
+      - verdict: fail
+        case: >-
+          Three waivers on a generated workflow cite a decision that only says the
+          file is generated.
+        reason: Nothing says what would let the waivers go.

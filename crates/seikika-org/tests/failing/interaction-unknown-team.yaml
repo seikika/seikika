@@ -1,0 +1,4 @@
+why: >-
+  An interaction with a team that doesn't exist.
+patch: {/teams/2/interactions/0/with: ghost}
+expect: [issue error team.unknown]

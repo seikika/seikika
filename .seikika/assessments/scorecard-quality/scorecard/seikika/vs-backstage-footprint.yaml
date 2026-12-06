@@ -1,67 +1,81 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-footprint
 rubric: scorecard-quality
-subjectHash: 18cc24c78226
-assessor: {kind: agent, name: cursor-assessor-17, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: c34d9ff59669
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-17]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The scorecard is "what it costs to run and to own", for the platform
-      team that would run a portal
-      (.seikika/standards/backstage-comparison.yaml:339-350). It merges two
-      ISO 25010 characteristics, installability (F2, adopter files and lines)
-      and resource use (F3, memory and disk), as
-      docs/design/backstage-comparison.md:47-48 maps them. Both are costs paid
-      by the same operator on every instance and upgrade, so one bronze still
-      means one thing: a small portal to run and keep.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      There is one level. All five rules are bronze bars, three of them
-      pre-registered (experiments/backstage-compare/README.md:41-42). Seikika
-      reaches bronze today (89.4 MB idle, 166.4 MB loaded, 121.1 MB installed,
-      2 files, 230 lines in .seikika/comparisons/seikika.yaml), so bronze is
-      reachable. No level mixes unrelated rules, and no harder rule sits below
-      an easier one. A single pass bar is how D01M857ZB468ZM2YS6GNSEG6YB9
-      frames a comparison: the standing, not the level, carries the result.
-  - criterion: no-obvious-gap
+      Idle and loaded memory, installed bytes, and adopter-owned files and
+      lines all contribute to the ongoing resource or maintenance cost of the
+      first portal installation.
+      (.seikika/standards/backstage-comparison.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      RESEARCH.md F3 asks for peak RSS and CPU-seconds to ingest as well as
-      idle RSS and image size (experiments/backstage-compare/RESEARCH.md:59).
-      measure.py already records `rssAfterLoadMb`, memory after the read load
-      (measure.py:274, 286), but snapshot.py drops it (snapshot.py:27) and no
-      rule reads it. F2's time to a first portal is listed as not measured
-      (docs/design/backstage-comparison.md:116), and download size is computed
-      for Seikika (footprint.py:162) but not for Backstage, so it has no rule
-      either.
+      adopter-lines equates lines in a starter with maintenance cost. A
+      product can consolidate the same required configuration into fewer
+      physical lines and score better with the same ownership burden.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Add a `peak-memory` rule on `rssAfterLoadMb` (pass it through
-      snapshot.py's PERF list). Record CPU-seconds to ingest from
-      `/proc/<pid>/stat` in measure.py for a `ingest-cpu` rule. Measure
-      Backstage's download size, so a download rule can compare like with
-      like.
-  - criterion: actionable
+      Measure an adopter maintenance task as well as raw source size and
+      distinguish generated from maintained configuration.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      Try raising Seikika if idle memory went over 512 MB. The evidence gives
-      one number. The fix names measure.py and "trim what starts eagerly"
-      (backstage-comparison.yaml:369-371) but no code, and measure.py doesn't
-      split the number by process. install-size's fix points at archive extras
-      that footprint.py doesn't count (only executables, :69-73). None of the
-      five fixes names snapshot.py, the step that writes the record the
-      scorecard reads (snapshot.py:1-4), though the performance scorecard's
-      fixes say to rerun run.sh. loaded-memory (state.rs) and the adopter
-      rules (the starter, packages) are actionable.
+      adopter-files and adopter-lines can both improve by moving configuration
+      into an adopter-maintained dependency outside the measured starter. The
+      work still belongs to the adopter.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Fix idle-memory and install-size as their rule assessments suggest. End
-      every footprint fix with "then rerun run.sh and snapshot.py", as the
-      performance scorecard does.
+      Inventory all adopter-owned inputs for a fixed outcome regardless of
+      where they are packaged.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      Backstage records 44 files and 1,357 lines in
+      .seikika/comparisons/backstage.yaml. Moving files out of
+      examples/repo-portal-starter, as both fixes say, edits the Seikika arm
+      and leaves those failures untouched.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Identify each product's measured adopter files and rerun the
+      corresponding footprint.py case after reducing them.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESULTS.md discloses that ten files and
+      500 lines were selected after smoke rounds. The rationale explains
+      ongoing cost but does not ground these exact cutoffs.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Tie each limit to an independently specified maintenance budget and
+      freeze it before the next run.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESEARCH.md calls for peak ingest memory
+      and CPU time. The two point-in-time RSS values can miss transient
+      allocations and sustained CPU consumption.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Collect the process tree peak and CPU time during the whole ingest
+      interval.
 summary: >-
-  A coherent, reachable scorecard where Seikika leads by a wide margin.
-  Its gaps: peak memory under load is measured and then dropped, ingest
-  CPU is never measured, and two of the five fixes don't lead to a change
-  in the score. The adopter rules count the wrong set of files (see their
-  assessments).
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

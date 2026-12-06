@@ -2,41 +2,61 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-repo
 rubric: scorecard-quality
 subjectHash: afc80c332840
-assessor: {kind: agent, name: cursor-assessor-13, model: claude-opus-5.5}
-at: 2026-11-28
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/repository.yaml rolls up one repository through the
-      minimum of its selected constituent ranks.
-  - criterion: levels-are-a-ladder
+      docs/design/repo-level.md sets a single repository decision for
+      maintainers, the lowest level reached among the explicitly counted
+      scorecards.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/src/lib.rs computes ranks for the selected
+      constituents; the three rules in .seikika/standards/repository.yaml all
+      compare every constituent with a specified minimum. Unresolved names are
+      reported.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The rank thresholds in .seikika/standards/repository.yaml assume
-      constituents with comparable ladders. The watch list in
-      .seikika/seikika.yaml includes maintainer-action-deps, which has a
-      single bronze tier.
+      constituents-at-least-gold trusts the editable policy.repoRollup roster.
+      Removing a real below-gold constituent can raise the result without
+      improving that area. docs/design/repo-level.md explicitly permits roster
+      changes.
     suggestion: >-
-      Normalize each constituent to its strongest attainable tier or state the
-      limiting ladders when a repository can never reach one of the higher
-      labels.
-  - criterion: no-obvious-gap
+      Require a justified change to the declared cohort and report removed
+      constituents alongside level improvements.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      Unresolved watch names are explicit evidence in
-      .seikika/standards/repository.yaml, and
-      .seikika/tests/standards.test.yaml tests the unknown-constituent case.
-      The unresolved-name failure is no longer silent.
-  - criterion: actionable
+      The fixes name both ways to address a short ladder.
+      docs/design/repo-level.md gives the concrete bronze-only
+      maintainer-action-deps example and describes exactly which policy or
+      ladder must change.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/repository.yaml now directs authors to
-      policy.repoRollup for unresolved names and constituent findings or
-      ladder lengths for level gaps.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+      docs/design/repo-level.md explicitly justifies ranks one through three
+      and explains a short ladder caps the repository; this is deliberate even
+      when every rule of that constituent passes.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The focused, partial and unsafe repositories in
+      docs/design/repo-level.md exercise distinct minima;
+      .seikika/tests/standards.test.yaml also covers the unresolved
+      constituent. Unknown runner evidence is outside the declared list.
+contributors: [Codex, cursor-assessor-13]

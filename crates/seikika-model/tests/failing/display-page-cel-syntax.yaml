@@ -1,0 +1,6 @@
+why: A block's when does not parse as CEL. Finish the comparison.
+patch:
+  /kinds/0/display:
+    page:
+      sections: [{id: what, blocks: [{note: {text: Hi, when: entity.path ==}}]}]
+expect: [cel.syntax /kinds/0/display/page/sections/0/blocks/0/note/when]

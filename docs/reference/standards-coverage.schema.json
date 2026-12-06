@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Seikika standards coverage v1",
+  "type": "object",
+  "required": ["format", "head", "base", "path", "policy", "evidence", "summary", "scorecards", "tools", "files"],
+  "properties": {
+    "format": {"const": "seikika-standards-coverage/v1"},
+    "head": {"$ref": "#/$defs/nullableString"},
+    "base": {"$ref": "#/$defs/nullableString"},
+    "path": {"$ref": "#/$defs/nullableString"},
+    "policy": {
+      "type": ["object", "null"],
+      "required": ["portal", "digest"],
+      "properties": {"portal": {"type": "string"}, "digest": {"$ref": "#/$defs/digest"}}
+    },
+    "evidence": {
+      "type": ["object", "null"],
+      "required": ["portal", "snapshot", "sourceRevision", "digest", "skippedConnectors"],
+      "properties": {
+        "portal": {"type": "string"}, "snapshot": {"type": "string"},
+        "sourceRevision": {"$ref": "#/$defs/nullableString"},
+        "digest": {"$ref": "#/$defs/digest"}, "skippedConnectors": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "summary": {
+      "allOf": [{"$ref": "#/$defs/counts"}],
+      "required": ["files", "withAssignment", "withoutAssignment", "candidateOnly"],
+      "properties": {
+        "files": {"$ref": "#/$defs/count"}, "withAssignment": {"$ref": "#/$defs/count"},
+        "withoutAssignment": {"$ref": "#/$defs/count"}, "candidateOnly": {"$ref": "#/$defs/count"}
+      }
+    },
+    "scorecards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/counts"}},
+    "fileTypes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["count", "inScope", "example", "tools", "introduced", "review"],
+        "properties": {
+          "count": {"$ref": "#/$defs/count"}, "inScope": {"$ref": "#/$defs/count"}, "example": {"type": "string"},
+          "tools": {"$ref": "#/$defs/strings"}, "introduced": {"type": ["boolean", "null"]},
+          "review": {"$ref": "#/$defs/nullableString"}
+        }
+      }
+    },
+    "tools": {"type": "object", "additionalProperties": {"$ref": "#/$defs/tool"}},
+    "files": {"type": "array", "items": {"$ref": "#/$defs/file"}}
+  },
+  "$defs": {
+    "nullableString": {"type": ["string", "null"]},
+    "count": {"type": "integer", "minimum": 0},
+    "counts": {
+      "type": "object", "required": ["expected", "evaluated", "withFailures"],
+      "properties": {
+        "expected": {"$ref": "#/$defs/count"}, "evaluated": {"$ref": "#/$defs/count"},
+        "withFailures": {"$ref": "#/$defs/count"}
+      }
+    },
+    "strings": {"type": "array", "items": {"type": "string"}},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "tool": {
+      "type": "object", "required": ["role", "patterns", "source", "about", "guidance", "signals", "example", "count"],
+      "properties": {
+        "role": {"enum": ["tester", "linter", "formatter", "security"]},
+        "patterns": {"$ref": "#/$defs/strings"}, "source": {"type": "string", "format": "uri"},
+        "about": {"type": "string"}, "guidance": {"$ref": "#/$defs/nullableString"},
+        "signals": {"$ref": "#/$defs/strings"}, "example": {"type": "string"}, "count": {"$ref": "#/$defs/count"}
+      }
+    },
+    "file": {
+      "type": "object", "required": ["path", "recommendations", "excluded", "observations"],
+      "properties": {
+        "path": {"type": "string"}, "recommendations": {"$ref": "#/$defs/strings"},
+        "excluded": {"$ref": "#/$defs/strings"}, "observations": {"type": "array", "items": {"$ref": "#/$defs/observation"}}
+      }
+    },
+    "observation": {
+      "type": "object", "required": ["scorecard", "subject", "pointer", "status", "rules"],
+      "properties": {
+        "scorecard": {"type": "string"}, "subject": {"type": "string"},
+        "pointer": {"$ref": "#/$defs/nullableString"},
+        "status": {"enum": ["evaluated", "unmeasured", "missing", "unknown", "skipped"]},
+        "rules": {"type": ["object", "null"], "additionalProperties": {"enum": ["pass", "fail", "unknown", "waived"]}}
+      }
+    }
+  }
+}

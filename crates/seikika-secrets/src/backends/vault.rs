@@ -21,6 +21,7 @@ pub struct VaultBackend {
 }
 
 impl VaultBackend {
+    /// Configure a Vault address, optional mount and prefix, name map, transport and token source.
     pub fn new(
         address: impl Into<String>,
         mount: Option<String>,
@@ -39,6 +40,7 @@ impl VaultBackend {
         }
     }
 
+    /// Create a backend using `VAULT_TOKEN` or `SEIKIKA_VAULT_TOKEN` for authentication.
     pub fn from_config(
         address: impl Into<String>,
         mount: Option<String>,

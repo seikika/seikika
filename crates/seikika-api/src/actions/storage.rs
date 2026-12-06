@@ -1,0 +1,409 @@
+//! Durable served runs. One lease covers each read-modify-write transition and
+//! stays with the worker during dispatch. Readers always use committed records.
+use super::{Run, runs_dir};
+use crate::AppState;
+use crate::state::{LocalPublicationGuard, PermissionGuard};
+use seikika_store::pg::{PgRunLease, RECONCILABLE_STATES};
+use std::fs::{self, File};
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub(super) enum RunLease {
+    Postgres(PgRunLease),
+    Files(FileLease),
+}
+
+fn error(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+fn safe_id(id: &str) -> bool {
+    id.starts_with("run_")
+        && id.len() <= 100
+        && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+
+pub(super) async fn lease(s: &AppState, id: &str) -> Result<Option<RunLease>, String> {
+    if !safe_id(id) {
+        return Err("invalid run id".into());
+    }
+    if let Some(pg) = &s.pg {
+        return Ok(pg
+            .try_run_lease(id)
+            .await
+            .map_err(error)?
+            .map(RunLease::Postgres));
+    }
+    let directory = runs_dir(&s.manifest.portal.name);
+    let id = id.to_owned();
+    blocking(move || FileLease::acquire(directory, &id).map(|l| l.map(RunLease::Files))).await
+}
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tokio::task::spawn_blocking(f).await.map_err(error)?
+}
+
+/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries.
+const LOCK_ATTEMPTS: u32 = 20;
+const LOCK_RETRY: std::time::Duration = std::time::Duration::from_millis(5);
+
+#[derive(Clone)]
+pub(super) struct FileLease {
+    directory: PathBuf,
+    _lock: Arc<File>,
+}
+
+impl FileLease {
+    fn acquire(directory: PathBuf, id: &str) -> Result<Option<Self>, String> {
+        let lock = File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(directory.join(format!(".{id}.lock")))
+            .map_err(error)?;
+        // A child this process is spawning holds a copy of every descriptor until it execs, so a
+        // lease dropped during that window stays locked for a moment. Retry briefly rather than
+        // report a released run as busy.
+        let mut attempts = 1;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => {
+                    return Ok(Some(Self {
+                        directory,
+                        _lock: Arc::new(lock),
+                    }));
+                }
+                Err(std::fs::TryLockError::WouldBlock) if attempts < LOCK_ATTEMPTS => {
+                    attempts += 1;
+                    std::thread::sleep(LOCK_RETRY);
+                }
+                Err(std::fs::TryLockError::WouldBlock) => return Ok(None),
+                Err(e) => return Err(error(e)),
+            }
+        }
+    }
+
+    async fn save(
+        &self,
+        run: &Run,
+        publication: Option<LocalPublicationGuard>,
+    ) -> Result<(), String> {
+        let id = run.id.clone();
+        let doc = serde_json::to_vec(run).map_err(error)?;
+        self.write(publication, move |directory| {
+            write_file(directory, &id, &doc)
+        })
+        .await
+    }
+
+    async fn write<T: Send + 'static>(
+        &self,
+        publication: Option<LocalPublicationGuard>,
+        f: impl FnOnce(&Path) -> Result<T, String> + Send + 'static,
+    ) -> Result<T, String> {
+        let lease = self.clone();
+        blocking(move || {
+            let result = f(&lease.directory);
+            // A cancelled waiter cannot unlock an in-flight rename and fsync.
+            drop(lease);
+            drop(publication);
+            result
+        })
+        .await
+    }
+}
+
+pub(super) async fn get(s: &AppState, id: &str) -> Result<Option<Run>, String> {
+    if !safe_id(id) {
+        return Ok(None);
+    }
+    let run: Option<Run> = if let Some(pg) = &s.pg {
+        pg.run_doc(id, &s.manifest.portal.name)
+            .await
+            .map_err(error)?
+            .map(|doc| serde_json::from_str(&doc))
+            .transpose()
+            .map_err(error)?
+    } else {
+        let path = runs_dir(&s.manifest.portal.name).join(format!("{id}.json"));
+        blocking(move || match fs::read(&path) {
+            Ok(doc) => serde_json::from_slice(&doc).map(Some).map_err(error),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(error(e)),
+        })
+        .await?
+    };
+    Ok(run.filter(|r| r.id == id && r.portal == s.manifest.portal.name))
+}
+
+pub(super) async fn records(s: &AppState, unfinished_only: bool) -> Result<Vec<Run>, String> {
+    let portal = s.manifest.portal.name.clone();
+    if let Some(pg) = &s.pg {
+        let docs = pg
+            .portal_runs(&portal, unfinished_only)
+            .await
+            .map_err(error)?;
+        return blocking(move || {
+            docs.into_iter()
+                .map(|doc| serde_json::from_str(&doc).map_err(error))
+                .collect()
+        })
+        .await;
+    }
+    let directory = runs_dir(&portal);
+    blocking(move || file_records(&directory, &portal, unfinished_only)).await
+}
+
+fn file_records(directory: &Path, portal: &str, unfinished_only: bool) -> Result<Vec<Run>, String> {
+    let mut runs = Vec::new();
+    for entry in fs::read_dir(directory).map_err(error)? {
+        let path = entry.map_err(error)?.path();
+        if path.extension().is_some_and(|ext| ext == "json") {
+            let doc = fs::read(path).map_err(error)?;
+            let run: Run = serde_json::from_slice(&doc).map_err(error)?;
+            if run.portal == portal
+                && (!unfinished_only || RECONCILABLE_STATES.contains(&run.state.as_str()))
+            {
+                runs.push(run);
+            }
+        }
+    }
+    runs.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(runs)
+}
+
+fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
+    let tmp = directory.join(format!(".{id}.tmp"));
+    let mut file = File::create(&tmp).map_err(error)?;
+    file.write_all(doc).map_err(error)?;
+    file.sync_all().map_err(error)?;
+    fs::rename(tmp, directory.join(format!("{id}.json"))).map_err(error)?;
+    File::open(directory)
+        .and_then(|d| d.sync_all())
+        .map_err(error)
+}
+
+impl RunLease {
+    pub(super) async fn admit(
+        &mut self,
+        token: &str,
+        run: &Run,
+        generation: i64,
+        guard: &PermissionGuard,
+    ) -> Result<bool, String> {
+        let doc = serde_json::to_string(run).map_err(error)?;
+        match self {
+            Self::Postgres(pg) => pg
+                .admit(
+                    token,
+                    seikika_exec::run::token_issued(token).ok_or("invalid confirmation")? as i64,
+                    &run.id,
+                    &doc,
+                    &run.snapshot,
+                    generation,
+                )
+                .await
+                .map_err(error),
+            Self::Files(lease) => {
+                let token = token.to_owned();
+                let id = run.id.clone();
+                lease
+                    .write(Some(guard.local.clone()), move |directory| {
+                        // Older versions stored random run IDs plus a separate token journal.
+                        // New runs use a digest of the token as their ID, making one durable
+                        // file both the admission receipt and the execution record.
+                        match fs::read_to_string(directory.join("spent-tokens")) {
+                            Ok(journal)
+                                if journal.lines().any(|line| {
+                                    line.split_once(' ').is_some_and(|(t, _)| t == token)
+                                }) =>
+                            {
+                                return Ok(false);
+                            }
+                            Err(e) if e.kind() != ErrorKind::NotFound => return Err(error(e)),
+                            _ => {}
+                        }
+                        if directory
+                            .join(format!("{id}.json"))
+                            .try_exists()
+                            .map_err(error)?
+                        {
+                            return Ok(false);
+                        }
+                        write_file(directory, &id, doc.as_bytes())?;
+                        Ok(true)
+                    })
+                    .await
+            }
+        }
+    }
+
+    pub(super) async fn save_authorized(
+        &mut self,
+        run: &Run,
+        snapshot: &crate::Published,
+        guard: &PermissionGuard,
+    ) -> Result<(), String> {
+        match self {
+            Self::Postgres(pg) => {
+                let doc = serde_json::to_string(run).map_err(error)?;
+                pg.save_authorized(
+                    &run.id,
+                    &doc,
+                    &snapshot.snapshot_id,
+                    snapshot.permission_generation,
+                )
+                .await
+                .map_err(error)
+            }
+            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await,
+        }
+    }
+
+    pub(super) async fn save(&mut self, run: &Run) -> Result<(), String> {
+        match self {
+            Self::Postgres(pg) => pg
+                .save(&run.id, &serde_json::to_string(run).map_err(error)?)
+                .await
+                .map_err(error),
+            Self::Files(lease) => lease.save(run, None).await,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn record(id: &str, state: &str, portal: &str) -> Run {
+        serde_json::from_value(json!({"id": id, "action": "test", "action_version": "v",
+            "entity": "repo:test", "inputs": {}, "requested_by": "user:ann", "via": "api",
+            "portal": portal, "executor": "command", "snapshot": "", "effects": [],
+            "approval": {"required": false, "approvers": []}, "state": state, "events": [],
+            "outputs": {}}))
+        .unwrap()
+    }
+
+    #[test]
+    fn file_reconciliation_selects_only_actionable_states() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut expected = Vec::new();
+        for state in [
+            "running",
+            "confirmed",
+            "awaiting_approval",
+            "approved",
+            "dispatched",
+            "proposed",
+            "previewed",
+            "executor_succeeded",
+            "verifying",
+            "succeeded",
+            "rejected",
+            "failed",
+            "cancelled",
+            "unverified",
+        ] {
+            let run = record(&format!("run_{state}"), state, "fixture");
+            write_file(tmp.path(), &run.id, &serde_json::to_vec(&run).unwrap()).unwrap();
+            if !matches!(
+                state,
+                "awaiting_approval"
+                    | "succeeded"
+                    | "rejected"
+                    | "failed"
+                    | "cancelled"
+                    | "unverified"
+            ) {
+                expected.push(run.id);
+            }
+        }
+        let other = record("run_other", "running", "other");
+        write_file(tmp.path(), &other.id, &serde_json::to_vec(&other).unwrap()).unwrap();
+        let runs = file_records(tmp.path(), "fixture", true).unwrap();
+        expected.sort();
+        assert_eq!(runs.into_iter().map(|r| r.id).collect::<Vec<_>>(), expected);
+        assert_eq!(
+            file_records(tmp.path(), "fixture", false).unwrap().len(),
+            14
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn cancelled_file_write_keeps_both_locks_until_it_finishes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let lease = FileLease::acquire(tmp.path().to_owned(), "run_test")
+            .unwrap()
+            .unwrap();
+        let publication = Arc::new(tokio::sync::RwLock::new(()));
+        let local = Arc::new(publication.clone().read_owned().await);
+        let (started, entered) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let (done, finished) = tokio::sync::oneshot::channel();
+        let task = tokio::spawn(async move {
+            lease
+                .write(Some(local), move |dir| {
+                    started.send(()).unwrap();
+                    gate.recv_timeout(std::time::Duration::from_secs(5))
+                        .unwrap();
+                    fs::write(dir.join("receipt"), "committed").map_err(error)?;
+                    done.send(()).unwrap();
+                    Ok(())
+                })
+                .await
+        });
+        entered.await.unwrap();
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        assert!(
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_none()
+        );
+        assert!(publication.try_write().is_err());
+        release.send(()).unwrap();
+        finished.await.unwrap();
+        let _permit = tokio::time::timeout(std::time::Duration::from_secs(5), publication.write())
+            .await
+            .unwrap();
+        assert!(
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            fs::read_to_string(tmp.path().join("receipt")).unwrap(),
+            "committed"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_released_lease_is_free_while_children_are_spawned() {
+        let tmp = tempfile::tempdir().unwrap();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let spawner = std::thread::spawn({
+            let stop = stop.clone();
+            move || {
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    let mut child = std::process::Command::new("true").spawn().unwrap();
+                    child.wait().unwrap();
+                }
+            }
+        });
+        let free = (0..2000).all(|_| {
+            drop(FileLease::acquire(tmp.path().to_owned(), "run_test").unwrap());
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_some()
+        });
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        spawner.join().unwrap();
+        assert!(free, "a dropped lease was still locked");
+    }
+}

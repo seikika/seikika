@@ -81,6 +81,19 @@ a page. They are not targets.
 `design-audit` is how a change to that page, or any other rendered surface, is judged. A report
 change follows `report-ux` and then a `design-audit` pass.
 
+## Lessons from the 2026-11-30 refinement loops
+
+The [research log](../research-log/2026-11-29-assessment-evidence-hierarchy.md) records six focused iterations. They used internal inspection and simulated Storybook interactions; they were not the independent panel described above and did not include representative readers. These observations suggest useful things for future task reviews to look for:
+
+- **Follow a task through transitions.** Include the state before an action, the result, and recovery. An isolated error frame did not reveal that an old run could remain visible after a later, unconfirmed dispatch.
+- **Name what is known and what is missing.** Separate a failed or restricted read from an empty result; distinguish a snapshot mismatch from a connection failure. Keep available sibling data visible and offer a recovery that actually applies to that condition.
+- **Keep evidence and guidance distinct.** Assessment citations and links from recorded explanations answer a different question from rubric documentation. A missing reference should be visible rather than silently omitted.
+- **Treat uncertain writes carefully.** If a submission may have succeeded without returning a run ID, do not associate an earlier run with it or imply that the new run can be checked in the UI. Explain the uncertainty and a realistic next step before retrying.
+- **Make the review surface navigable as it grows.** A journey index and interactive stories help reviewers reach and exercise relevant scenarios; a built-link check cannot tell whether people can find or understand them.
+- **Keep the evidence boundary explicit.** Record which scenarios and widths were checked, whether behavior was simulated, and whether keyboard, screen-reader, live identity-provider and real-reader reviews actually occurred. A passing probe or a stale assessment is not a usability verdict. A changed review input can make an earlier assessment stale; check its status rather than carrying its conclusion forward.
+
+A PR preview can also be cancelled after merge. Inspect the provider's outcome and the subsequent main-branch build before interpreting a failed preview check; timing alone does not prove why it was cancelled. The entity-detail PR's cancelled preview was followed by a successful main build.
+
 ## 5. Limits
 
 - An agent auditor stands in for readers; it does not replace them. Before a release that

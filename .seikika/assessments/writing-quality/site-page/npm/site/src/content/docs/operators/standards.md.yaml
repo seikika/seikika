@@ -1,43 +1,55 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: c6d1c280516e
-rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-28
+subjectHash: 65d5ba5fc586
+rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-12-05
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The opening and “Hear a challenge to the rule” in
-      npm/site/src/content/docs/operators/standards.md address operators and
-      name the separate steward and adopter responsibilities.
+      The opening in npm/site/src/content/docs/operators/standards.md explains
+      when an operator needs a campaign or a scorecard. The hearing section
+      identifies the steward and adopter by their actions and names the
+      information each needs.
+    revision: 1
   - criterion: task-completion
-    verdict: pass
+    verdict: fail
     reason: >-
-      Under “Review and verify a remedy” in
-      npm/site/src/content/docs/operators/standards.md the reader substitutes
-      the case ID and reads the latest case.head before each response. The
-      ordered instructions explain what changes on the original case.
-  - criterion: example-accuracy
-    verdict: unsure
-    reason: >-
-      The receipt in .seikika/writing-evidence/standards.json exercises the
-      exact steward and adopter commands. It does not cover the other
-      campaign, waiver and served API examples on this page.
+      I followed npm/site/src/content/docs/start/quickstart.md with a clean
+      v0.6.0 init --yes, pasted the standards.md campaign and ran seikika
+      validate. It exited with xref.scorecard for repo-hygiene, before the
+      reader could record the milestone.
     suggestion: >-
-      Rehearse the remaining examples from their stated starting points and
-      attach the results.
+      Use the scorecard and level created by the linked quickstart, or link
+      the separate starter that supplies repo-hygiene.
+    revision: 1
+  - criterion: example-accuracy
+    verdict: fail
+    reason: >-
+      The linked default quickstart installs the Workspace connector and a
+      Markdown link check. The campaign excerpt expects the separate
+      repo-hygiene scorecard and silver, which the reproduced default manifest
+      does not contain. Compare npm/site/src/content/docs/start/quickstart.md
+      with the campaign excerpt in
+      npm/site/src/content/docs/operators/standards.md.
+    suggestion: >-
+      Verify the campaign against a clean copy of the exact linked starting
+      setup.
+    revision: 1
   - criterion: accessibility
     verdict: unsure
     reason: >-
-      The “Review and verify a remedy” headings in
-      npm/site/src/content/docs/operators/standards.md identify the procedure.
-      The current evidence bundle in .seikika/writing-evidence/standards.json
-      contains no rendered keyboard or viewport check.
+      .seikika/writing-evidence/standards.json explicitly records no rendered
+      accessibility check. The current standards.md blob also differs from the
+      recorded pageGitBlob.
     suggestion: >-
-      Capture a rendered walkthrough identifying viewport, links and keyboard
-      operation before crediting the accessibility criterion.
+      Re-run the keyboard and viewport checks on the current rendered page and
+      record its blob.
+    revision: 1
+contributors: [Codex v0.6 release evidence reviewer]
 summary: >-
-  Remedy procedure verified; the broader execution and rendered evidence
-  are incomplete.
+  The operator roles still read clearly. The campaign example fails from
+  the linked default quickstart, and its accessibility receipt needs the
+  current page source.

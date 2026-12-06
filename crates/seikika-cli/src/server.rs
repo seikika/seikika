@@ -64,7 +64,7 @@ pub fn auth_mode(
 fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
-use seikika_authz::authn::{AuthConfig, Authenticator, Mode, PatLookup};
+use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
 use seikika_store::{SharedMem, Store};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -73,8 +73,20 @@ struct PgPats(seikika_store::PgStore);
 
 #[async_trait::async_trait]
 impl PatLookup for PgPats {
-    async fn subject_for(&self, hash: &str) -> Option<String> {
-        self.0.token_subject(hash).await
+    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String> {
+        let grant = self.0.token_grant(hash).await.map_err(|e| e.to_string())?;
+        let Some((subject, scope, expires_at)) = grant else {
+            return Ok(None);
+        };
+        // A scope this build doesn't know narrows the token to nothing rather than widening it.
+        let scope = match scope.as_deref() {
+            None => None,
+            Some(s) => match Scope::parse(s) {
+                Some(scope) => Some(scope),
+                None => return Ok(None),
+            },
+        };
+        Ok(Some((subject, Limits { scope, expires_at })))
     }
 }
 
@@ -89,13 +101,24 @@ async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
         }
         Err(env::VarError::NotUnicode(_)) => None,
     };
-    // The publisher pins one session while ordinary reads and writes acquire another.
+    // Confirmation can hold both a run lease and a publication guard.
     let cap = cap
         .filter(|n| n.get() >= 2)
         .ok_or_else(|| format!("{MAX_CONNECTIONS} must be an integer of at least 2"))?;
     seikika_store::PgStore::connect_with_max_connections(url, cap)
         .await
         .map_err(|e| e.to_string())
+}
+
+fn validate_model_policy(
+    mode: &Mode,
+    has_model: bool,
+    allow_unrestricted: bool,
+) -> Result<(), String> {
+    if *mode != Mode::Dev && !has_model && !allow_unrestricted {
+        return Err("shared authentication requires a manifest authorization model; set SEIKIKA_ALLOW_UNRESTRICTED=1 only to grant every authenticated caller administrator access".into());
+    }
+    Ok(())
 }
 
 /// Start OpenFGA for the portal's model: on Postgres with the tuple view, else in memory.
@@ -126,14 +149,35 @@ async fn start_authz(
         }
         None => seikika_authz::Datastore::Memory,
     };
-    let fga = seikika_authz::OpenFga::start(
+    // Store discovery followed by creation is not atomic in OpenFGA. Serialize it
+    // with installation of the view, which must name the same store on every replica.
+    let (bootstrap, bound_store) = match pg {
+        Some(pg) => {
+            let mut tx = pg.authz_bootstrap().await.map_err(|e| e.to_string())?;
+            let saved = seikika_store::PgStore::authz_store(&mut tx, &manifest.portal.name)
+                .await
+                .map_err(|e| e.to_string())?;
+            let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
+            if saved.is_some() && existing.is_some() && saved != existing {
+                return Err("OpenFGA store binding disagrees with the installed tuple view".into());
+            }
+            (Some(tx), saved.or(existing))
+        }
+        None => (None, None),
+    };
+    let fga = seikika_authz::OpenFga::start_bound(
         datastore,
         &format!("seikika-{}", manifest.portal.name),
         model,
+        bound_store.as_deref(),
     )
     .await?;
-    if let Some(pg) = pg {
-        seikika_authz::openfga::install_tuple_view(&pg.pool, &fga.store).await?;
+    if let Some(mut tx) = bootstrap {
+        seikika_authz::openfga::install_tuple_view_on(&mut tx, &fga.store).await?;
+        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &fga.store)
+            .await
+            .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
     }
     Ok(Some(Arc::new(fga)))
 }
@@ -151,9 +195,12 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
     }
     let mut c = seikika_api::Config {
         auth_mode: mode,
+        allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
+        replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
         ..Default::default()
     };
+    seikika_api::connectors::init_secrets()?;
     if let Ok(repositories) = env::var("SEIKIKA_PUBLIC_REPOSITORIES") {
         if c.auth_mode != "cloudflare-access" {
             return Err("SEIKIKA_PUBLIC_REPOSITORIES requires cloudflare-access mode".into());
@@ -253,7 +300,36 @@ fn seed_cloudflare_admin(document: &mut serde_json::Value) -> Result<(), String>
     Ok(())
 }
 
-pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: bool) -> ExitCode {
+/// A store without Postgres: an adapter process when `--store-command` names one, else memory
+/// (seeded from the portal's fixtures with `--fixtures`).
+async fn local_store(
+    store_command: Option<&str>,
+    fixtures: bool,
+    root: &Path,
+) -> Result<Arc<dyn Store>, String> {
+    if let Some(command) = store_command {
+        let argv = command.split_whitespace().map(str::to_owned).collect();
+        let store = seikika_store::ExecStore::start(argv)
+            .await
+            .map_err(|e| e.to_string())?;
+        return Ok(Arc::new(store));
+    }
+    let mem = if fixtures {
+        seikika_store::load_fixtures(root).map_err(|e| e.to_string())?
+    } else {
+        seikika_store::MemStore::new()
+    };
+    Ok(Arc::new(SharedMem(std::sync::Mutex::new(mem))))
+}
+
+/// Validate and serve a portal until shutdown.
+pub fn serve(
+    path: &Path,
+    listen: &str,
+    database_url: Option<String>,
+    store_command: Option<String>,
+    fixtures: bool,
+) -> ExitCode {
     harden_process();
     let report = match seikika_model::validate_portal(path) {
         Ok(r) => r,
@@ -295,22 +371,15 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
                     return ExitCode::from(2);
                 }
             },
-            None => {
-                let mem = if fixtures {
-                    match seikika_store::load_fixtures(&src.root) {
-                        Ok(m) => m,
-                        Err(e) => {
-                            eprintln!("error: {e}");
-                            return ExitCode::from(2);
-                        }
-                    }
-                } else {
-                    seikika_store::MemStore::new()
-                };
-                (Arc::new(SharedMem(std::sync::Mutex::new(mem))), None)
-            }
+            None => match local_store(store_command.as_deref(), fixtures, &src.root).await {
+                Ok(store) => (store, None),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return ExitCode::from(2);
+                }
+            },
         };
-        let mode = if pg.is_some() { "postgres" } else { "in-memory" };
+        let mode = store.kind();
         let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {
@@ -326,12 +395,21 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
                 return ExitCode::from(2);
             }
         };
+        let auth_config = AuthConfig::from_env(auth_mode.clone());
+        if let Err(e) = auth_config.validate().and_then(|()| validate_model_policy(
+            &auth_mode, manifest.authz.is_some(), config.allow_unrestricted,
+        )) {
+            eprintln!("error: authorization configuration: {e}");
+            return ExitCode::from(2);
+        }
         let authn = Authenticator::new(
-            AuthConfig::from_env(auth_mode.clone()),
+            auth_config,
             pg.clone().map(|p| Box::new(PgPats(p)) as Box<dyn PatLookup>),
         );
         let openfga_available = std::process::Command::new(seikika_authz::openfga::binary()).arg("version").output().is_ok();
-        let authz = if openfga_available {
+        let authz = if manifest.authz.is_none() {
+            None
+        } else if openfga_available {
             match start_authz(&src.root, &manifest, pg.as_ref(), database_url_for_fga.as_deref()).await {
                 Ok(a) => a,
                 Err(e) => {
@@ -401,6 +479,7 @@ async fn shutdown_signal() {
     }
 }
 
+/// Push local fixtures to a running portal and wait for publication.
 pub fn push(path: &Path, url: &str) -> ExitCode {
     let root = match seikika_model::load::resolve(path) {
         Ok((root, _)) => root,
@@ -521,7 +600,30 @@ pub fn push(path: &Path, url: &str) -> ExitCode {
     })
 }
 
-pub fn create_token(user: &str, label: Option<&str>, database_url: &str) -> ExitCode {
+/// Create a personal access token, store its hash, and print the token once.
+pub fn create_token(
+    user: &str,
+    label: Option<&str>,
+    scope: Option<&str>,
+    expires_in: Option<&str>,
+    database_url: &str,
+) -> ExitCode {
+    if let Some(s) = scope
+        && Scope::parse(s).is_none()
+    {
+        eprintln!("error: unknown scope {s:?} (report:read)");
+        return ExitCode::from(2);
+    }
+    let expires_at = match expires_in {
+        None => None,
+        Some(d) => match seikika_model::manifest::parse_duration(d).filter(|d| !d.is_zero()) {
+            Some(d) => Some(unix_now() + d.as_secs()),
+            None => {
+                eprintln!("error: --expires-in takes a whole number and s, m, h or d, like 90d");
+                return ExitCode::from(2);
+            }
+        },
+    };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {
         let pg = match seikika_store::PgStore::connect(database_url).await {
@@ -539,12 +641,29 @@ pub fn create_token(user: &str, label: Option<&str>, database_url: &str) -> Exit
             }
         };
         match pg
-            .create_token(&seikika_authz::authn::pat_hash(&token), user, label)
+            .create_token(
+                &seikika_authz::authn::pat_hash(&token),
+                user,
+                label,
+                scope,
+                expires_at,
+            )
             .await
         {
             Ok(()) => {
                 println!("{token}");
-                eprintln!("personal access token for {user} (shown once; only its hash is stored)");
+                let limits = match (scope, expires_at) {
+                    (None, None) => String::new(),
+                    (s, at) => format!(
+                        ", limited to {}{}",
+                        s.unwrap_or("everything the user may do"),
+                        at.map(|at| format!(" until {}", seikika_connect::hub::rfc3339(at)))
+                            .unwrap_or_default()
+                    ),
+                };
+                eprintln!(
+                    "personal access token for {user}{limits} (shown once; only its hash is stored)"
+                );
                 ExitCode::SUCCESS
             }
             Err(e) => {
@@ -637,4 +756,29 @@ mod tests {
             Ok("dev")
         );
     }
+}
+
+#[cfg(test)]
+mod shared_policy_tests {
+    use super::*;
+    #[test]
+    fn unrestricted_shared_portal_requires_explicit_operator_choice() {
+        for mode in [
+            Mode::Token,
+            Mode::IapGoogle,
+            Mode::Oidc,
+            Mode::CloudflareAccess,
+        ] {
+            assert!(validate_model_policy(&mode, false, false).is_err());
+            assert!(validate_model_policy(&mode, true, false).is_ok());
+            assert!(validate_model_policy(&mode, false, true).is_ok());
+        }
+        assert!(validate_model_policy(&Mode::Dev, false, false).is_ok());
+    }
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }

@@ -47,7 +47,7 @@ forge's own CI.
   one entry: its URL and its type.
 - **Code and CI can live apart.** GitHub repositories built on Buildkite, or on a GitLab that
   mirrors them, are one `ci:` entry and one line on the forge (`ci: buildkite`). A CI Seikika
-  has no driver for is reached through a service that speaks the executor protocol
+  has no driver for is reached through a service that speaks the connector protocol over HTTP
   (`type: http`), not through a new forge (§4.7).
 - **A new forge is one driver.** It implements the capabilities it has. Nothing in the run
   lifecycle, the trust rules or the manifest changes. Origin, Cursor's forge, is mapped in §5
@@ -326,7 +326,7 @@ Each type is a CI driver behind `CiDriver` (`crates/seikika-exec/src/ci/`):
 |---|---|---|---|---|
 | `github-actions` | `workflow_dispatch` with the six inputs (§4.4) | By run id, or `run-name` on an older Enterprise Server | Deferred (§7) | `POST …/actions/runs/:id/cancel` |
 | `gitlab-ci` | A pipeline with typed `inputs` | By pipeline id | The `seikika` job's `seikika-run.json` | `POST …/pipelines/:id/cancel` |
-| `http` | A protocol `run` message whose `inputs` are the six values and whose `entity` carries `project`, `ref` and `ci`; the service answers `accepted` with an `executor_run_id`, or a `result` at once | `status`; a `result` ends the CI part, `succeeded` or not | `status` again; the result's `outputs.record` is the child's run record, so a service answers `status` for a finished run each time it is asked | `cancel` |
+| `http` | A connector-protocol `run` command, POSTed with a `welcome`, whose `inputs` are the six values and whose `entity` carries `project`, `ref` and `ci`; the service answers with its `register` and completes at once with `outputs`, or with `tracks`, the record that reports the CI run (D01M93WWPNRQ4ZACJ7HX61CPY54) | A `refresh` of that record; its `data.state` ends the CI part, `succeeded` or not | The record's `data.outputs.record` is the child's run record, so a service reports it for a finished run each time it is refreshed | `cancel` for the run's command |
 
 An `http` host is how Buildkite, Jenkins, Tekton or a CI not yet invented runs a child: the bridge
 starts a build that runs the child's `seikika run` with the six values and keeps

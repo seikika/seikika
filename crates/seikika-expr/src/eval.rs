@@ -191,6 +191,29 @@ impl Env {
             .map_err(|e| e.to_string())
     }
 
+    /// Register `name(a)` over any value, which `f` receives as JSON.
+    pub fn function1_any(
+        &mut self,
+        name: &'static str,
+        f: impl Fn(&serde_json::Value) -> Fallible + Send + Sync + 'static,
+    ) -> Result<(), String> {
+        self.0
+            .add_function(name, move |a: Value| -> ResolveResult {
+                Self::result(name, ExprValue(a).to_json().and_then(|j| f(&j)))
+            })
+            .map_err(|e| e.to_string())
+    }
+
+    /// Bind `vars` in a child of this environment's scope, so its functions stay callable, and run
+    /// `f` with it.
+    pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl FnOnce(&Scope<'_>) -> R) -> R {
+        let mut ctx = self.0.new_inner_scope();
+        for (name, value) in vars {
+            ctx.add_variable_from_value(*name, value.0.clone());
+        }
+        f(&Scope(&ctx))
+    }
+
     /// The scope to evaluate in.
     pub fn scope(&self) -> Scope<'_> {
         Scope(&self.0)
@@ -314,6 +337,23 @@ mod tests {
         let m = ExprValue::map([("k".to_string(), ExprValue::from_json(&json!(1)))]);
         assert_eq!(m.to_json(), Ok(json!({"k": 1})));
         assert!(ExprValue::from_json(&json!(1)).as_bool().is_none());
+    }
+
+    #[test]
+    fn env_functions_over_any_value_see_bound_variables() {
+        let mut env = Env::default();
+        env.function1_any("kind", |v| {
+            Ok(json!(match v {
+                serde_json::Value::Number(_) => "number",
+                serde_json::Value::Array(_) => "list",
+                _ => "other",
+            }))
+        })
+        .unwrap();
+        let row = ExprValue::from_json(&json!({"n": 3, "xs": [1]}));
+        let expr = Expr::compile("kind(row.n) + ',' + kind(row.xs) + ',' + kind('a')").unwrap();
+        let got = env.with_vars(&[("row", &row)], |scope| expr.json_in(scope));
+        assert_eq!(got, Ok(json!("number,list,other")));
     }
 
     #[test]

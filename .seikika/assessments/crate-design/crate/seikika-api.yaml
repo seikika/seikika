@@ -1,48 +1,52 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: ee41d41404ee
-assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 434f307cf3be
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors:
+  - cursor-assessor-19
+  - Codex
+  - claude-code
+  - Codex release crate and stage assessor
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The crate introduction in crates/seikika-api/src/lib.rs now matches the
-      served portal: HTTP, MCP, browser UI, snapshots and action runs.
+      crates/seikika-api/src/lib.rs describes the REST, MCP and browser host.
+      crates/seikika-api/src/state.rs publishes its snapshots and the actions
+      module serves its runs, matching docs/v1-spec.md §4.
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-api/src/lib.rs declares many public modules, including
-      assessment and report helpers used by the offline CLI. The exported
-      surface extends beyond the server entry points.
+      crates/seikika-cli/src/lifecycle.rs imports criterion_input through the
+      host's assess module and reaches into report::rebellion for
+      LocalDecisions and now. These offline planning clients depend on host
+      modules outside the server interface documented in
+      crates/seikika-api/src/lib.rs.
     suggestion: >-
-      Expose a deliberate hosted API surface and move offline helpers behind a
-      smaller shared interface.
+      Expose shared assessment and offline reporting operations from a
+      documented interface that does not depend on the HTTP host.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-api/src/state.rs stores both a Store trait object and an
-      optional concrete PgStore. crates/seikika-api/src/actions.rs accepts
-      PgStore for the run persistence worker.
+      crates/seikika-api/src/state.rs retains a concrete PgStore alongside the
+      Store trait. crates/seikika-api/src/actions/storage.rs consumes
+      PgRunLease directly and selects its own file lease when PostgreSQL is
+      absent.
     suggestion: >-
-      Put action run persistence behind a Seikika-owned interface if it needs
-      to follow the configured storage default.
+      Give the API a storage contract for run leases and publication so a new
+      durable backend need not change the action handler.
   - criterion: tests-match-risk
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The normal ingest path now has a 90% boundary test in
-      crates/seikika-api/src/connectors.rs, and
-      crates/seikika-api/tests/api.rs rejects undeclared kinds.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
-      records the boundary. These do not establish full coverage of connector
-      token handling or durable run recovery.
-    suggestion: >-
-      Add focused connector bearer token and persisted-run recovery cases
-      alongside the current integration tests.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+      crates/seikika-api/tests/authz.rs checks a protected read across
+      publication. crates/seikika-api/src/actions/storage.rs tests
+      cancellation while a file write holds both locks and that a released
+      lease is free while child processes are being spawned, and
+      crates/seikika-api/src/actions.rs checks which executor states fail on
+      restart.

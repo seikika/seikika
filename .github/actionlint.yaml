@@ -1,0 +1,5 @@
+# GitHub supports concurrency.queue. Remove the narrow exception when the pinned
+# actionlint (1.7.12) recognizes it. All other concurrency errors remain visible.
+paths:
+  .github/workflows/publish-{crates,npm}.yml:
+    ignore: ['unexpected key "queue" for "concurrency" section']

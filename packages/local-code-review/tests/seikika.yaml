@@ -1,0 +1,4 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: review-fixtures, owner: group:maintainers, seikika: "0.1"}
+include: [{package: ..}]
+tests: [standards.test.yaml]

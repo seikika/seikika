@@ -7,9 +7,15 @@ A catalog is the collection of software, people, and other things a portal track
 
 ## How a record becomes a score
 
-1. A connector reads a source such as a Git checkout or an API. In the [repo starter](/start/quickstart/), the workspace connector examines Markdown files and reports broken links.
-2. The manifest maps each Markdown record to a `Doc` entity. The README becomes `doc:README.md`, with a `brokenLinks` field.
-3. The `docs` scorecard checks that `brokenLinks` is empty. If it contains `notes.md`, the report marks the rule as failing and shows that path as evidence.
+The repo starter includes a README that links to a missing runbook. Follow one fact from the checkout to the decision a reviewer makes. [Starter fixture](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/fixtures/workspace.ndjson)
+
+<ol class="record-path">
+<li><strong>Read the checkout</strong>Workspace checks the README and emits a document record. Its list of broken links contains <code>docs/runbook.md</code>.</li>
+<li><strong>Map the record</strong>The manifest uses the file path to identify the entity as <code>doc:README.md</code>. Its <code>brokenLinks</code> field carries the missing path.</li>
+<li><strong>Explain the failure</strong>The <code>docs</code> scorecard requires an empty list. A reviewer can follow the reported path and restore the runbook or correct the link.</li>
+</ol>
+
+[Inspect the fixture report](/connectors/workspace/example/) or [try the check on a file you can change](/start/quickstart/#3-break-a-link-and-catch-the-regression).
 
 Connectors collect facts. [The manifest](/operators/manifest/) defines what the portal does with those facts, including rules and relationships. A portal can also map a repository's ownership claim to a team, then show whether other records support the claim. [Explore a portal](/start/portal/) walks through that example.
 

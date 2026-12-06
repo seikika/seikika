@@ -130,7 +130,8 @@ impl Grafana {
         Ok(Some(url.to_string()))
     }
 
-    async fn record(&self, key: &str, target: &Target) -> Result<Value, String> {
+    /// The record's data and the Unix second the queries returned.
+    async fn record(&self, key: &str, target: &Target) -> Result<(Value, u64), String> {
         let dashboard = self.dashboard(&target.dashboard_uid).await?;
         let results = self.query(key, target).await?;
         let observed_at = SystemTime::now()
@@ -146,14 +147,14 @@ impl Grafana {
                    "status": status, "value": value})
             })
             .collect();
-        Ok(json!({
+        let data = json!({
             "target": key,
             "serviceName": target.service_name,
             "dashboardUid": target.dashboard_uid,
             "dashboardUrl": dashboard,
-            "observedAt": observed_at,
             "metrics": metrics,
-        }))
+        });
+        Ok((data, observed_at))
     }
 
     async fn query(&self, key: &str, target: &Target) -> Result<Value, String> {
@@ -315,8 +316,8 @@ impl Source for Grafana {
                 for (key, target) in &self.config.targets {
                     records.push((format!("{KIND}:{key}"), self.record(key, target).await?));
                 }
-                for (id, record) in records {
-                    out.record(KIND, &id, record);
+                for (id, (record, observed_at)) in records {
+                    out.record_observed(KIND, &id, record, observed_at);
                 }
                 out.snapshot_complete(KIND);
             }
@@ -330,7 +331,8 @@ impl Source for Grafana {
                         .strip_prefix("grafana-observation:")
                         .and_then(|key| self.config.targets.get_key_value(key))
                     {
-                        out.record(KIND, id, self.record(key, target).await?);
+                        let (record, observed_at) = self.record(key, target).await?;
+                        out.record_observed(KIND, id, record, observed_at);
                     } else {
                         out.not_found(KIND, id);
                     }

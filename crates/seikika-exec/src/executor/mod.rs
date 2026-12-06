@@ -8,9 +8,8 @@
 //! | `type` | Preview | Run |
 //! |---|---|---|
 //! | `command` | the same command with `SEIKIKA_PHASE=preview`, when `preview: true` | the command; its last JSON line is the outputs |
-//! | `in-image` | executor protocol v1 `preview` over stdio ([`protocol`]) | protocol `run`: `accepted`, `progress`, `result`; an `accepted` with an `executor_run_id` and no `result` is `dispatched` and asked after with `status` |
-//! | `http` | protocol `preview`, POSTed | as `in-image`, each message POSTed |
-//! | `webhook` | the Seikika layer only | the protocol `run` message, POSTed; delivered is not done, so the postcondition decides |
+//! | `connector` | the connector's own `preview` command, when it declares one ([`connector`]) | a `run` command on the connector protocol, through the host's [`crate::line`]; a run that names a tracked record is `dispatched` until that record ends |
+//! | `webhook` | the Seikika layer only | the connector protocol's `run` command, POSTed; delivered is not done, so the postcondition decides |
 //! | `change` | the command in a throwaway git worktree; the effects are the files it changed, with their diffs | the same, committed and pushed to a new branch: the run is `proposed` until its commit is on the base. With `land: push`, pushed to the base once approved (never forced) and done when the base is seen to have it |
 //! | `github-workflow` | the Seikika layer only | `workflow_dispatch`, then the run is tracked by its `run-name` ([`crate::ci`]) |
 //! | `gitlab-pipeline` | the Seikika layer only | a pipeline with the inputs, tracked by its id ([`crate::ci`]) |
@@ -26,8 +25,8 @@
 
 pub mod change;
 pub mod command;
+pub mod connector;
 pub mod federated;
-pub mod protocol;
 pub mod webhook;
 
 pub use change::{landed, merged, unchanged};
@@ -61,6 +60,10 @@ pub struct Context {
     pub grant: Option<String>,
     /// Where commands run: the portal's repository root, where its connectors' `root: .` points.
     pub cwd: PathBuf,
+    /// For `run`: the `plan` the executor's preview returned, bound to the confirmation.
+    pub plan: Option<Value>,
+    /// The action is annotated idempotent, so a lost session may deliver its run again.
+    pub idempotent: bool,
 }
 
 /// The executor layer of a preview.
@@ -73,6 +76,9 @@ pub struct Preview {
     pub executed: bool,
     /// For a federated action: the child portal's preview, as it returned it.
     pub child: Option<Value>,
+    /// What the executor wants back with the run (a connector's `plan`). The confirm token
+    /// covers it.
+    pub plan: Option<Value>,
 }
 
 /// How an executor finished.
@@ -107,7 +113,7 @@ pub trait Executor: std::fmt::Debug + Send + Sync + Any {
     /// The `type` a run records.
     fn kind(&self) -> &'static str;
 
-    /// What the run would change. A command, in-image or change executor is the action author's
+    /// What the run would change. A command or change executor is the action author's
     /// code and runs here, in a cleared environment; it is asked not to change anything
     /// (`SEIKIKA_PHASE=preview`, a throwaway worktree), which only the author's code can honour.
     fn preview(&self, ctx: &Context) -> Result<Preview, String>;
@@ -129,12 +135,6 @@ pub trait Executor: std::fmt::Debug + Send + Sync + Any {
     /// Ask the executor to stop a run it carries, best effort. `None`: it carries none, so
     /// cancelling only stops Seikika; otherwise what it said, or why it could not be asked.
     fn cancel(&self, _run: &Run, _cwd: &Path) -> Option<Result<String, String>> {
-        None
-    }
-
-    /// Ask the executor to read back the run's effect, for an action with no postcondition.
-    /// `None`: it can't; otherwise whether the effect is there, and what it observed.
-    fn verify(&self, _run: &Run, _cwd: &Path) -> Option<Result<(bool, Value), String>> {
         None
     }
 }
@@ -179,11 +179,10 @@ type Parse = fn(&Value, &Hosts) -> Result<Arc<dyn Executor>, String>;
 /// Every `type` a manifest may name, with its parser.
 const PARSERS: &[(&str, Parse)] = &[
     ("command", command::parse),
-    ("in-image", protocol::parse_in_image),
+    ("connector", connector::parse),
     ("change", change::parse),
     ("github-workflow", crate::ci::github::parse),
     ("gitlab-pipeline", crate::ci::gitlab::parse),
-    ("http", protocol::parse_http),
     ("webhook", webhook::parse),
 ];
 

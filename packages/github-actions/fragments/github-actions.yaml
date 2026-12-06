@@ -22,7 +22,10 @@ connectors:
           - sarif
           - "{files}" # the files below that exist: a repository needn't have actions/
           parse: sarif # the standard slot; zizmor's severity comes from its zizmor/severity property
-          files: [.github/workflows/*.y*ml, actions/*/action.y*ml]
+          files:
+          - .github/workflows/*.y*ml
+          - .github/actions/**/action.y*ml
+          - actions/*/action.y*ml
           optional: true # not installed → its rules are unknown, not failing
         - name: actionlint # workflow syntax, expressions, types; shellcheck off so local = CI
           # Ignores and runner labels are read from the repository's .github/actionlint.yaml, as
@@ -73,6 +76,16 @@ kinds:
       A GitHub Actions workflow or action metadata file, with lint findings
       and run history.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - jobs
+        - {field: riskyTriggers, label: Risky triggers}
+        - {field: jobsWithWrite, label: Jobs with write access}
+        - {field: unpinned, label: Unpinned actions}
+        - {field: jobsWithoutTimeout, label: Jobs without timeout}
+        - {field: hiddenFailures, label: Hidden failures}
+      groupBy: type
     fields:
       path: {type: string}
       type: {type: enum, values: [workflow, action]}
@@ -137,6 +150,13 @@ kinds:
       A third-party action or reusable workflow our CI runs, across every
       workflow using it.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: usedBy, label: Used by workflows}
+        - refs
+        - {field: pinHints, label: Unpinned refs}
+        - owner
+      groupBy: owner
     fields:
       name: {type: string}
       owner: {type: string}

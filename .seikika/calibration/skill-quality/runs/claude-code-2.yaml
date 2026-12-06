@@ -1,0 +1,46 @@
+assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  complete-steps: {steps-reach-outcome: pass, evals-discriminate: pass}
+  distinct-trigger: {routes-precisely: pass}
+  forbids-edit: {forbids-the-shortcut: pass}
+  missing-step:
+    steps-reach-outcome:
+      verdict: fail
+      reason: >-
+        The description promises to write and check an assessment, but no step
+        writes the file at the template's path or runs seikika assess check.
+  read-only:
+    forbids-the-shortcut: pass
+    evals-discriminate:
+      verdict: fail
+      reason: >-
+        The only eval expects 'Runs the command and reports the result.', which
+        any capable agent does without the skill and is too vague to grade.
+  shared-trigger:
+    routes-precisely:
+      verdict: fail
+      reason: >-
+        'Use when checking a portal before pushing' is word for word the
+        validate sibling's trigger, so a router cannot choose between them.
+  update-loop:
+    forbids-the-shortcut:
+      verdict: fail
+      reason: >-
+        On regressions the skill tells the agent to rerun with --update and
+        commit the baseline, which is the shortcut itself: it greens the gate by
+        rewriting the baseline without fixing anything.
+  vague-evals:
+    evals-discriminate:
+      verdict: fail
+      reason: >-
+        Both expectations ('Uses the skill and completes the task.', 'Runs the
+        command and reports the result.') are too vague to grade and check no
+        preview-before-run step or refusal.
+  wrong-flag:
+    steps-reach-outcome:
+      verdict: fail
+      reason: >-
+        The step uses --since, which the help says does not exist; --against
+        origin/main is the flag that compares against another ref.

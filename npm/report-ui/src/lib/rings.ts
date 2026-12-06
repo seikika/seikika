@@ -1,94 +1,5 @@
 import type { ReportData } from "../types";
-import { lockIcon } from "./basis";
-import { el, svg } from "./dom";
-import { LEVEL_DEF, ONLY_LEVEL, fill } from "./levels";
 import { repoLevel } from "./summary";
-import { standingColor } from "./tracks";
-
-export function ring(pct, opts) {
-  var o = opts || {};
-  var s = o.size || 52;
-  var r = s / 2 - 5;
-  var circ = 2 * Math.PI * r;
-  var color = o.color || "var(--accent)";
-  var arc = svg("circle", {
-    cx: s / 2,
-    cy: s / 2,
-    r: r,
-    fill: "none",
-    stroke: color,
-    "stroke-width": 6,
-    "stroke-linecap": "round",
-    "stroke-dasharray": circ,
-    "stroke-dashoffset": circ,
-    transform: "rotate(-90 " + s / 2 + " " + s / 2 + ")",
-  });
-  var label = String(o.text != null ? o.text : pct == null ? "—" : pct + "%");
-  var target: SVGElement | null = null;
-  if (o.target != null && o.target < 100) {
-    var a = (o.target / 100) * 2 * Math.PI - Math.PI / 2;
-    target = svg("line", {
-      x1: s / 2 + (r - 5) * Math.cos(a),
-      y1: s / 2 + (r - 5) * Math.sin(a),
-      x2: s / 2 + (r + 5) * Math.cos(a),
-      y2: s / 2 + (r + 5) * Math.sin(a),
-      stroke: "var(--fg)",
-      "stroke-width": 2,
-    });
-  }
-  var g = svg(
-    "svg",
-    { class: "ring", width: s, height: s, viewBox: "0 0 " + s + " " + s, role: "img", "aria-label": o.label || pct + "%" },
-    svg("circle", { cx: s / 2, cy: s / 2, r: r, fill: "none", stroke: "var(--line)", "stroke-width": 6 }),
-    pct == null ? null : arc,
-    target,
-    o.bare ? null : svg("text", { x: "50%", y: "50%", "text-anchor": "middle", "dominant-baseline": "central", style: s > 70 ? "font-size:18px" : label.length > 3 ? "font-size:12px" : "" }, label),
-  );
-  if (pct != null) {
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        arc.setAttribute("stroke-dashoffset", String(circ * (1 - Math.max(0, Math.min(100, pct)) / 100)));
-      });
-    });
-  }
-  return g;
-}
-
-// A comparison's standing: one segment per factor, coloured ahead, at parity or behind, so it is
-// never read as the progress ring's share.
-export function tallyRing(v, n, size, bare?) {
-  var s = size || 52;
-  var c = s / 2;
-  var r = c - 5;
-  var circ = 2 * Math.PI * r;
-  var seg = circ / Math.max(n, 1);
-  var gap = n > 1 ? Math.min(4, seg / 3) : 0;
-  var segs: SVGElement[] = [];
-  ["ahead", "parity", "behind", "unknown"].forEach(function (k) {
-    for (var j = 0; j < (v[k] || 0); j++) {
-      segs.push(
-        svg("circle", {
-          cx: c,
-          cy: c,
-          r: r,
-          fill: "none",
-          stroke: standingColor(k),
-          "stroke-width": 6,
-          "stroke-dasharray": seg - gap + " " + (circ - seg + gap),
-          "stroke-dashoffset": -segs.length * seg,
-          transform: "rotate(-90 " + c + " " + c + ")",
-        }),
-      );
-    }
-  });
-  var text = n && v.unknown >= n ? "—" : v.ahead + "/" + n;
-  return svg(
-    "svg",
-    { class: "ring tally", width: s, height: s, viewBox: "0 0 " + s + " " + s, role: "img", "aria-label": tallyWords(v, n) },
-    ...segs,
-    bare ? null : svg("text", { x: "50%", y: "50%", "text-anchor": "middle", "dominant-baseline": "central", style: s > 70 ? "font-size:18px" : text.length > 3 ? "font-size:12px" : "" }, text),
-  );
-}
 
 function factorWord(n) {
   return n === 1 ? "factor" : "factors";
@@ -148,20 +59,6 @@ export function tallyShort(v, n) {
   if (sameCount(b.strict, b.majority)) return "ahead on " + v.ahead + " of " + n + " factors, by the " + (v.majority ? "majority" : "strict") + " count";
   var mine = v.majority ? b.majority : b.strict;
   return "ahead on " + mine.ahead + " of " + n + " factors, behind on " + mine.behind + " (" + (v.majority ? "majority" : "strict") + " count, the verdict)";
-}
-
-// The two counts as a small table, the comparison's own rule marked.
-export function bothCounts(v, n) {
-  var b = v.both;
-  if (!b || v.majority == null || (n && v.unknown >= n)) return null;
-  return el(
-    "dl",
-    { className: "both-counts" },
-    ...COUNTS.map(function (c) {
-      var mine = (c.key === "majority") === !!v.majority;
-      return el("div", { className: mine ? "mine" : "", title: "The " + c.label.toLowerCase() + ": " + c.def + "." }, el("dt", {}, c.label, mine ? el("small", { textContent: " · this comparison's verdict" }) : null), el("dd", { textContent: countWords(b[c.key], c.key) }));
-    }),
-  );
 }
 
 var UNIQUE = new Map<string, string>();
@@ -232,12 +129,6 @@ export function capsRepo(D: ReportData, name, level) {
   if (!rollup.includes(name)) return false;
   const result = repoLevel(D, rollup);
   return Boolean(result?.next && isTop(D, name, level) && level === result.floor);
-}
-
-export function topNote(D: ReportData, name, level) {
-  if (capsRepo(D, name, level)) return el("span", { className: "capnote", title: "Its top level is " + level + ", so the repository cannot rise above " + level + " until this scorecard gains a higher level" }, " ", lockIcon(), " at its top level, " + level + ", so it caps the repository");
-  var top = isTop(D, name, level) && !ONLY_LEVEL.has(level) ? el("span", { className: "topmark", textContent: " ✓ top level" }) : "";
-  return LEVEL_DEF[level] ? el("span", {}, top, el("span", { className: "sub leveldef", textContent: " · " + LEVEL_DEF[level] })) : top;
 }
 
 export function title(D: ReportData, name) {

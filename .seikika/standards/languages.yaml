@@ -1,0 +1,115 @@
+# The languages we write, counted by tokei through the languages package
+# (packages/languages, D01M92F2SKX621PH8DS7DBGBWTM), connected to the code kinds of this portal.
+# Included by .seikika/seikika.yaml; see .seikika/README.md for the layout.
+#
+# The package owns Language and CodeUnit. Its `units` (set in seikika.yaml) are the directories of
+# our crates, npm manifests, standard packages and plugins, and the checkout itself; these
+# extensions decorate the package's entities with relations to ours and never create entities
+# (D01M8W1HS7H5R80QYAAWY2MXASE). A unit directory whose entity doesn't exist, such as a crate
+# directory without a Cargo.toml, leaves no edge.
+
+kindExtensions:
+  - kind: Language
+    namespace: s4s
+    owner: group:maintainers
+    description: >-
+      Where Seikika for Seikika's code is written in the language: the crates,
+      connectors, npm manifests, standard packages and plugins with at least
+      one file in it.
+    fields:
+      crates:
+        type: integer
+        description: Rust crate directories with at least one file in the language.
+      npmPackages:
+        type: integer
+        description: npm package directories with at least one file in the language.
+      standardPackages:
+        type: integer
+        description: Standard package directories with at least one file in the language.
+      plugins:
+        type: integer
+        description: Agent plugin directories with at least one file in the language.
+    relations:
+      usedByCrate: {to: Crate, many: true, unresolved: ignore}
+      usedByConnector: {to: Connector, many: true, unresolved: ignore}
+      usedByPackageJson: {to: PackageJson, many: true, unresolved: ignore}
+      usedByStandardPackage:
+        to: StandardPackage
+        many: true
+        unresolved: ignore
+      usedByPlugin: {to: Plugin, many: true, unresolved: ignore}
+      usedByRepository: {to: Repository, many: true, unresolved: ignore}
+    display:
+      label: Where we write it
+      facts:
+        - crates
+        - {field: npmPackages, label: npm packages}
+        - {field: standardPackages, label: Standard packages}
+        - plugins
+    map:
+    - from: tokei/language
+      id: "'language:' + record.id"
+      set: >-
+        {'crates': record.units.filter(u, u.group == 'crate').size(),
+         'npmPackages': record.units.filter(u, u.group == 'npm-package').size(),
+         'standardPackages': record.units.filter(u, u.group == 'standard-package').size(),
+         'plugins': record.units.filter(u, u.group == 'plugin').size()}
+      relations:
+        usedByCrate: >-
+          record.units.filter(u, u.group == 'crate').map(u, 'crate:' + u.name)
+        # Connector crates are crates too; their Connector entity is keyed by directory.
+        usedByConnector: >-
+          record.units.filter(u, u.group == 'crate' &&
+          u.name.startsWith('seikika-connector-')).map(u, 'connector:' + u.path)
+        usedByPackageJson: >-
+          record.units.filter(u, u.group == 'npm-package').map(u, 'package-json:'
+          + u.path + '/package.json')
+        usedByStandardPackage: >-
+          record.units.filter(u, u.group == 'standard-package').map(u,
+          'standard-package:' + u.path + '/seikika-package.yaml')
+        usedByPlugin: >-
+          record.units.filter(u, u.group == 'plugin').map(u, 'plugin:' + u.path)
+        usedByRepository: >-
+          record.units.filter(u, u.group == 'repository').map(u,
+          'repo:seikika/seikika')
+
+  - kind: CodeUnit
+    namespace: s4s
+    owner: group:maintainers
+    description: >-
+      The Seikika for Seikika entity a code unit measures: the crate, npm
+      manifest, standard package, plugin or repository in that directory.
+    fields:
+      measures:
+        type: string
+        description: >-
+          Id of the entity this directory holds, such as crate:seikika-cli, as the
+          unit's group names it.
+    relations:
+      measuresCrate: {to: Crate, many: false, unresolved: ignore}
+      measuresPackageJson: {to: PackageJson, many: false, unresolved: ignore}
+      measuresStandardPackage:
+        to: StandardPackage
+        many: false
+        unresolved: ignore
+      measuresPlugin: {to: Plugin, many: false, unresolved: ignore}
+      measuresRepository: {to: Repository, many: false, unresolved: ignore}
+    map:
+    - from: tokei/code-unit
+      id: "'code-unit:' + record.group + '/' + record.path"
+      set: >-
+        {'measures': record.group == 'crate' ? 'crate:' + record.name :
+         record.group == 'npm-package' ? 'package-json:' + record.path + '/package.json' :
+         record.group == 'standard-package' ? 'standard-package:' + record.path + '/seikika-package.yaml' :
+         record.group == 'plugin' ? 'plugin:' + record.path :
+         record.group == 'repository' ? 'repo:seikika/seikika' : ''}
+      relations:
+        measuresCrate: "record.group == 'crate' ? ['crate:' + record.name] : []"
+        measuresPackageJson: >-
+          record.group == 'npm-package' ? ['package-json:' + record.path +
+          '/package.json'] : []
+        measuresStandardPackage: >-
+          record.group == 'standard-package' ? ['standard-package:' + record.path
+          + '/seikika-package.yaml'] : []
+        measuresPlugin: "record.group == 'plugin' ? ['plugin:' + record.path] : []"
+        measuresRepository: "record.group == 'repository' ? ['repo:seikika/seikika'] : []"

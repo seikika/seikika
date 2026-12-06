@@ -6,12 +6,12 @@
 use seikika_model::Manifest;
 use std::collections::BTreeSet;
 
-/// The kinds whose entities are mapped from `assessment` records.
+/// The reserved `Assessment` kind, which the core feeds from the portal's assessment files.
 pub fn assessment_kinds(m: &Manifest) -> BTreeSet<&str> {
-    m.kinds
-        .iter()
-        .filter(|k| k.map.iter().any(|r| r.from_parts().1 == "assessment"))
-        .map(|k| k.name.as_str())
+    crate::model_kinds::model_kinds(m)
+        .into_iter()
+        .filter(|(_, part)| *part == crate::model_kinds::ModelPart::Assessment)
+        .map(|(kind, _)| kind)
         .collect()
 }
 
@@ -61,8 +61,10 @@ fn reads_judgement(
     if inbound || outbound {
         return true;
     }
-    a.fields.iter().any(|f| {
-        let computed = k.fields.get(f).and_then(|fd| fd.computed.as_deref());
+    // A namespaced field (`entity.meta.reviewState`) is folded into the kind as `meta.reviewState`.
+    let namespaced = a.entity_paths.iter().map(|(ns, f)| format!("{ns}.{f}"));
+    a.fields.iter().cloned().chain(namespaced).any(|f| {
+        let computed = k.fields.get(&f).and_then(|fd| fd.computed.as_deref());
         match computed {
             Some(c) if seen.insert(f.clone()) => reads_judgement(m, assessed, kind, c, seen),
             _ => false,
@@ -89,6 +91,7 @@ kinds:
       clean: {type: boolean, computed: entity.reviewFailing.size() == 0}
     map: [{from: ws/crate, id: record.id, set: record}]
   - name: Assessment
+    reserved: true
     identityFrom: [connector:ws]
     sources: {default: [connector:ws]}
     fields:
@@ -123,9 +126,35 @@ scorecards:
     }
 
     #[test]
-    fn nothing_is_judged_without_assessment_records() {
+    fn judged_through_a_namespaced_computed_field() {
+        let portal = PORTAL
+            .replace("      reviewFailing:\n", "      review.failing:\n")
+            .replace(
+                "computed: entity.reviewFailing.size() == 0}",
+                "computed: entity.review.failing.size() == 0}",
+            )
+            .replace(
+                "check: entity.reviewFailing.size() == 0}",
+                "check: entity.review.failing.size() == 0}",
+            );
+        let mut m: Manifest = serde_norway::from_str(&portal).unwrap();
+        let crate_kind = m.kinds.iter_mut().find(|k| k.name == "Crate").unwrap();
+        crate_kind
+            .fields
+            .get_mut("review.failing")
+            .unwrap()
+            .namespace = Some("review".into());
+        let names: Vec<String> = judged_rules(&m)
+            .iter()
+            .map(|(s, r)| format!("{s}/{r}"))
+            .collect();
+        assert_eq!(names, ["crate/clean", "crate/reviewed"]);
+    }
+
+    #[test]
+    fn nothing_is_judged_without_the_reserved_assessment_kind() {
         let m: Manifest =
-            serde_norway::from_str(&PORTAL.replace("ws/assessment", "ws/review")).unwrap();
+            serde_norway::from_str(&PORTAL.replace("    reserved: true\n", "")).unwrap();
         assert!(judged_rules(&m).is_empty());
     }
 }

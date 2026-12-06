@@ -1,0 +1,13 @@
+name: Select crate release source
+description: Keep the current workflow helpers and check out the approved release.
+inputs: {sha: {description: Validated release commit, required: true}}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env: {SOURCE_SHA: "${{ inputs.sha }}"}
+      run: |
+        [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+        git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+        cp scripts/check-embedded-assets.sh scripts/start-dist-release.sh scripts/release/crate-index.ts "$RUNNER_TEMP/"
+        git switch --detach "$SOURCE_SHA"

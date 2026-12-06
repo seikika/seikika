@@ -1,0 +1,24 @@
+{
+  "streams": {
+    "order_lines": {
+      "kind": "order-line",
+      "discoveredKey": [
+        "order_id",
+        "sku"
+      ]
+    }
+  },
+  "mode": {
+    "resync": [
+      "order-line"
+    ]
+  },
+  "end": {
+    "exited": 0
+  },
+  "kept": {
+    "customers": {
+      "updated_at": "2026-11-01"
+    }
+  }
+}

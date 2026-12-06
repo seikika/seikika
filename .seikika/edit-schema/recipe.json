@@ -8,5 +8,5 @@
   "sections": [
     "Verify a contract change"
   ],
-  "exampleEntity": "json-schema:crates/seikika-model/schema/executor-messages.schema.json"
+  "exampleEntity": "json-schema:crates/seikika-model/schema/connector-messages.schema.json"
 }

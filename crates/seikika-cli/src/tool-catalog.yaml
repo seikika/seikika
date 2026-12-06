@@ -13,6 +13,10 @@
 #   kit:       the package that puts it in the box; fitting: the parser when there's no SARIF
 #   connector: a built-in connector that already runs it
 - name: ruff
+  applicability:
+    role: linter
+    source: https://docs.astral.sh/ruff/linter/
+    files: ["**/*.py"]
   about: Python linter
   configs: [ruff.toml, .ruff.toml]
   pyproject: ruff
@@ -23,6 +27,14 @@
   kit: sarif
   install: {pypi: ruff, mise: pipx:ruff, aqua: astral-sh/ruff}
 - name: zizmor
+  applicability:
+    role: security
+    source: https://docs.zizmor.sh/
+    files:
+      - .github/workflows/*.yml
+      - .github/workflows/*.yaml
+      - "**/action.yml"
+      - "**/action.yaml"
   about: GitHub Actions security audits
   configs: [zizmor.yml, zizmor.yaml]
   ci: \bzizmor\b
@@ -31,6 +43,10 @@
   kit: github-actions
   install: {pypi: zizmor, mise: pipx:zizmor, aqua: zizmorcore/zizmor}
 - name: actionlint
+  applicability:
+    role: linter
+    source: https://github.com/rhysd/actionlint
+    files: [.github/workflows/*.yml, .github/workflows/*.yaml]
   about: GitHub Actions workflow checker
   configs: [.github/actionlint.yaml, .github/actionlint.yml]
   ci: \bactionlint\b
@@ -50,7 +66,37 @@
   checked: the semgrep kit on a fork (experiments/standards-ab)
   kit: semgrep
   install: {pypi: semgrep, mise: pipx:semgrep}
+- name: gofmt
+  about: Check canonical Go source formatting
+  ci: \bgofmt\b|\bgo\s+fmt\b
+  applicability:
+    role: formatter
+    source: https://pkg.go.dev/cmd/gofmt
+    files: ["**/*.go"]
+  note: Run gofmt -l on maintained files and fail CI if it lists any paths.
+- name: go-vet
+  about: Check Go packages for suspicious constructs
+  ci: \bgo\s+vet\b
+  applicability:
+    role: linter
+    source: https://pkg.go.dev/cmd/vet
+    files: ["**/*.go"]
+  note: Run go vet ./... from each maintained module root.
+- name: go-test
+  about: Run Go package tests
+  ci: \bgo\s+test\b
+  applicability:
+    role: tester
+    source: https://pkg.go.dev/cmd/go#hdr-Test_packages
+    files: ["**/go.mod", "**/*_test.go"]
+  note: >-
+    Run go test ./... in each module. Review packages reporting no test
+    files.
 - name: golangci-lint
+  applicability:
+    role: linter
+    source: https://golangci-lint.run/docs/
+    files: ["**/*.go"]
   about: Go linters
   configs: [.golangci.yml, .golangci.yaml, .golangci.toml, .golangci.json]
   ci: golangci-lint
@@ -61,6 +107,16 @@
   kit: sarif
   install: {mise: aqua:golangci/golangci-lint, aqua: golangci/golangci-lint}
 - name: eslint
+  applicability:
+    role: linter
+    source: https://eslint.org/docs/latest/
+    files:
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.jsx"
   about: JavaScript and TypeScript linter
   configs: [eslint.config.*, .eslintrc, .eslintrc.*]
   npm: [eslint]
@@ -80,6 +136,10 @@
     Check `biome lint --help` for a SARIF reporter in the version the
     repository pins.
 - name: clippy
+  applicability:
+    role: linter
+    source: https://doc.rust-lang.org/clippy/
+    files: ["**/*.rs"]
   about: Rust linter
   configs: [clippy.toml, .clippy.toml]
   ci: cargo\s+clippy
@@ -88,11 +148,19 @@
     The workspace connector runs it per crate (clippy.messages);
     clippy-sarif converts its JSON.
 - name: rustfmt
+  applicability:
+    role: formatter
+    source: https://github.com/rust-lang/rustfmt
+    files: ["**/*.rs"]
   about: Rust formatter
   configs: [rustfmt.toml, .rustfmt.toml]
   ci: cargo\s+fmt|\brustfmt\b
   note: A formatter; its check mode passes or fails, with no findings per rule.
 - name: shellcheck
+  applicability:
+    role: linter
+    source: https://www.shellcheck.net/
+    files: ["**/*.sh"]
   about: Shell script linter
   configs: [.shellcheckrc]
   ci: \bshellcheck\b
@@ -100,6 +168,10 @@
     No SARIF output in the formats its help lists (json1, checkstyle, gcc);
     a fitting would read json1.
 - name: hadolint
+  applicability:
+    role: linter
+    source: https://github.com/hadolint/hadolint
+    files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile"]
   about: Dockerfile linter
   configs: [.hadolint.yaml, .hadolint.yml]
   ci: \bhadolint\b
@@ -119,6 +191,10 @@
   sarif: trivy fs --format sarif --exit-code 0 .
   kit: sarif
 - name: tflint
+  applicability:
+    role: linter
+    source: https://github.com/terraform-linters/tflint
+    files: ["**/*.tf"]
   about: Terraform linter
   configs: [.tflint.hcl]
   ci: \btflint\b
@@ -154,6 +230,10 @@
   ci: \bprettier\b
   note: A formatter; its check mode passes or fails, with no findings per rule.
 - name: yamark
+  applicability:
+    role: formatter
+    source: https://github.com/posit-dev/yamark
+    files: ["**/*.yaml", "**/*.yml"]
   about: YAML formatter
   configs: [yamark.toml]
   ci: \byamark\b
@@ -168,3 +248,52 @@
   note: >-
     Uploads its own SARIF to GitHub code scanning; the box doesn't read
     those alerts yet.
+
+- name: npm-package-json-lint
+  about: Check npm manifest fields and dependency policies
+  configs: [.npmpackagejsonlintrc.json, npmpackagejsonlint.config.*]
+  npm: [npm-package-json-lint]
+  ci: npmPkgJsonLint|npm-package-json-lint
+  applicability:
+    role: linter
+    source: https://github.com/tclindner/npm-package-json-lint
+    files: ["**/package.json"]
+  note: >-
+    Select rules for private and published packages. Run npmPkgJsonLint on a
+    manifest.
+- name: stylelint
+  about: Check stylesheet declarations with the project's CSS dialect
+  configs: [.stylelintrc, .stylelintrc.*, stylelint.config.*]
+  npm: [stylelint]
+  ci: \bstylelint\b
+  applicability:
+    role: linter
+    source: https://stylelint.io/user-guide/cli/
+    files: ["**/*.css", "**/*.scss"]
+  note: >-
+    Start with plain CSS. SCSS requires a compatible custom syntax and
+    rules.
+- name: cargo-test
+  about: Run Rust unit, integration and documentation tests
+  ci: cargo\s+test
+  applicability:
+    role: tester
+    source: https://doc.rust-lang.org/cargo/commands/cargo-test.html
+    files: ["**/Cargo.toml"]
+  note: Select a crate and run cargo test for that package.
+- name: node-test
+  about: Run JavaScript suites written for Node's built-in test runner
+  ci: node\s+--test
+  applicability:
+    role: tester
+    source: https://nodejs.org/api/test.html
+    files: ["**/*.test.mjs", "**/*.test.cjs", "**/*.test.js"]
+  note: Confirm the file uses node:test before selecting the runner.
+- name: osv-scanner
+  about: Check resolved dependencies for known advisories
+  configs: [osv-scanner.toml]
+  ci: osv-scanner
+  applicability:
+    role: security
+    source: https://google.github.io/osv-scanner/
+    files: ["**/Cargo.lock", "**/package-lock.json", "**/pnpm-lock.yaml"]

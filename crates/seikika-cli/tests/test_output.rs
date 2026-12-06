@@ -1,0 +1,85 @@
+//! `seikika test` output points at what to edit (#314): a failing expectation names its test
+//! file, a missing score says why, and a failing computed field names the file that declares it.
+//! The computed field reads `linePercent`, which is declared but no record sets, so it fails when
+//! evaluated; reading an undeclared field is rejected earlier, by `seikika validate` (`cel.field`).
+
+use std::path::Path;
+use std::process::Command;
+
+fn write(root: &Path, rel: &str, body: &str) {
+    let p = root.join(rel);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, body).unwrap();
+}
+
+const MANIFEST: &str = r#"apiVersion: seikika.com/v1alpha1
+portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
+include: [standards/coverage.yaml]
+connectors:
+  - {name: things, package: builtin:workspace, runtime: in-image, records: [thing, widget]}
+kinds:
+  - name: Widget
+    identityFrom: [connector:things]
+    fields: {name: {type: string}}
+    sources: {default: [connector:things]}
+    map: [{from: things/widget, id: "'widget:' + record.name", set: "{'name': record.name}"}]
+tests: [tests/coverage.test.yaml]
+"#;
+
+const STANDARD: &str = r#"kinds:
+  - name: Thing
+    identityFrom: [connector:things]
+    fields:
+      name: {type: string}
+      linePercent: {type: number}
+      covered: {type: boolean, computed: "entity.linePercent >= 80"}
+    sources: {default: [connector:things]}
+    map: [{from: things/thing, id: "'thing:' + record.name", set: "{'name': record.name}"}]
+scorecards:
+  - name: coverage
+    kind: Thing
+    owner: group:maintainers
+    levels: [bronze]
+    rules:
+      - {name: covered, level: bronze, check: "entity.covered == true", fix: "Add tests until line coverage reaches 80 percent."}
+"#;
+
+const TESTS: &str = r#"name: coverage
+assert:
+  - name: an unknown entity
+    expect: score('coverage', 'thing:b').level == 'bronze'
+  - name: another kind
+    expect: score('coverage', 'widget:w').level == 'bronze'
+  - name: a misspelt scorecard
+    expect: score('covrage', 'thing:a').level == 'bronze'
+"#;
+
+#[test]
+fn test_failures_name_the_file_and_the_reason() {
+    let root = std::env::temp_dir().join(format!("seikika-test-output-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    write(&root, "seikika.yaml", MANIFEST);
+    write(&root, "standards/coverage.yaml", STANDARD);
+    write(&root, "tests/coverage.test.yaml", TESTS);
+    write(
+        &root,
+        "fixtures/things.ndjson",
+        "{\"type\":\"record\",\"kind\":\"thing\",\"externalId\":\"thing:a\",\"data\":{\"name\":\"a\"}}\n{\"type\":\"record\",\"kind\":\"widget\",\"externalId\":\"widget:w\",\"data\":{\"name\":\"w\"}}\n",
+    );
+    let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["test", root.to_str().unwrap()])
+        .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(!o.status.success());
+    for expected in [
+        "WARN  thing:a.covered: No such key: linePercent (Thing.covered in standards/coverage.yaml) [computed.error]",
+        "no score coverage for thing:b: there is no entity thing:b)  [tests/coverage.test.yaml]",
+        "no score coverage for widget:w: coverage scores Thing entities and widget:w is a Widget)  [tests/coverage.test.yaml]",
+        "no score covrage for thing:a: no scorecard covrage scores any entity",
+    ] {
+        assert!(out.contains(expected), "missing {expected:?} in\n{out}");
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}

@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:release-dependency-impact
+rubric: testing-contract-quality
+subjectHash: 6a2467ecf439
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      scripts/release/impact.test.ts compares three-node topologies to an
+      independently calculated closure. scripts/test-npm-changesets.py
+      exercises a real Rust binary packaged for npm, compatible internal
+      ranges, and rejected graphs with unchanged inputs.
+  - criterion: meaningful-oracles
+    revision: 1
+    verdict: pass
+    reason: >-
+      scripts/test-npm-changesets.py verifies dry-run/apply parity, a second
+      no-op apply, lockfile alignment and installation from local tarballs.
+      The rebuilt bb7d473c candidate also passed the output-digest assertion
+      in scripts/test-version-packages.py.
+  - criterion: reliable-execution
+    revision: 1
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml invokes the release-tools and Changesets
+      suites. All 16 TypeScript tests and 19 applicator cases passed locally.
+      The candidate .changeset/release-plan.json selects @seikika/ui 0.3.0 and
+      @seikika/astro-report 0.4.0 alongside Seikika 0.6.0.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

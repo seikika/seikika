@@ -13,7 +13,23 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 async-trait.workspace = true
-sqlx.workspace = true
+sqlx = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio.workspace = true
+
+[[test]]
+name = "contract"
+required-features = ["exec", "postgres"]
+
+[features]
+# PgStore. Off for the in-memory pipeline, which also builds for wasm32 (the federation playground).
+default = ["postgres", "exec"]
+postgres = ["dep:sqlx", "dep:tokio"]
+# ExecStore: inputs behind an adapter process (protocol 1).
+exec = ["dep:tokio"]
 
 [lints]
 workspace = true

@@ -1,0 +1,4 @@
+why: >-
+  A scorecard on Service reading a field only another kind declares.
+patch: {/scorecards/0/rules/0/check: entity.members.size() > 0}
+expect: [cel.field /scorecards/0/rules/0/check]

@@ -78,3 +78,5 @@ The connector captures the first non-space token; `${{` is not a semver major an
 | gold | `eas-profiles` |
 
 `expo-doctor` as a live runner job is deferred; CI pin detection is static from workflows.
+
+To verify which apps enter the scorecard, run `node packages/pnpm-expo/tests/app-scope.mjs` from the repository root with Node 24 and a built CLI and Workspace connector in `target/debug`. The replay varies the package and connector globs independently over two temporary app files and checks the entity IDs in each live report.

@@ -24,6 +24,12 @@ A package typically includes these files:
 
 If a threshold should move only in one direction, set its parameter's `tighten` value to `lower` or `higher`. For example, a lower failure-rate limit makes a rule stricter. Validation rejects a value that would loosen that limit.
 
+## Choose when a standard applies
+
+In a package fragment, put the `lifecycle` map on the scorecard or rubric you already ship. For example, use `lifecycle: {pre-edit: advisory, pre-pr: required, ci: required}` to show a requirement early and enforce it at review. Operators can use the same fields for portal-owned standards.
+
+For a rubric, choose evidence fields that would actually change the answer to each question. Test the package in its fixture portal: save a passing assessment, change one evidence field, and run the plan again with `--fixtures`. Verify that only the dependent judgments become due and that the required stage exits 1. [Worked rubric and stage commands](/operators/assessments/#require-a-judgment-at-a-lifecycle-stage)
+
 ## Test the rules and the package
 
 From the [Seikika source checkout](/start/install/#build-from-source), run:
@@ -71,3 +77,7 @@ Record your disposition and its reason on the originating case. For a correction
 ## Supply editing guidance with a package
 
 Put a reviewed verification procedure beside the standard so operators can compile it against their local package parameters. Exercise a healthy consumer and a counterexample before distribution. [Author and operator walkthrough](/operators/compiled-skills/)
+
+## List a first-party package
+
+Name two decisions the package supports and the evidence a reader uses for each. Put both on the directory card and overview. Explain which connectors and native tools an operator supplies and which records or checks the package produces. Link a parameter reference generated from the shipped manifest. Then choose one use for a page labeled **Worked example**. Run its fixture and capture the result a reader should see. The [publishing standard](https://github.com/seikika/seikika/blob/main/docs/design/package-field-guides.md) includes the review criteria. [Browse the package directory](/packages/)

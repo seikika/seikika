@@ -14,9 +14,11 @@ connectors:
     package: builtin:cloudflare
     runtime: in-image
     config: ${param:cloudflare}
-    records: [worker-deployments]
-    refresh: {worker-deployments: [external_ids]}
-    freshness: {worker-deployments: 2m}
+    records: [worker-deployments, worker-schedules]
+    refresh:
+      worker-deployments: [external_ids]
+      worker-schedules: [external_ids]
+    freshness: {worker-deployments: 2m, worker-schedules: 2m}
   - name: grafana
     package: builtin:grafana
     runtime: in-image
@@ -87,6 +89,16 @@ kinds:
         type: object
         facet: operator
         description: Raw Cloudflare record before the declared Worker name is checked.
+      scheduleObservation:
+        type: object
+        facet: operator
+        description: Raw schedule inventory before checking the declared Worker name.
+      workerSchedules:
+        type: object
+        description: Observed UTC cron expressions for the declared Worker.
+        computed: >-
+          has(entity.worker) && has(entity.scheduleObservation) && entity.worker
+          == entity.scheduleObservation.worker ? entity.scheduleObservation : null
       grafanaObservation:
         type: object
         facet: operator
@@ -113,6 +125,7 @@ kinds:
       default: [connector:service-inventory]
       fields:
         cloudflareObservation: [connector:cloudflare]
+        scheduleObservation: [connector:cloudflare]
         grafanaObservation: [connector:grafana]
     map:
     - from: service-inventory/service-environment
@@ -126,7 +139,18 @@ kinds:
       relations: {environmentOf: "['service:' + record.service]"}
     - from: cloudflare/worker-deployments
       id: "'service-environment:' + record.target"
-      set: "{'cloudflareObservation': record}"
+      set: >-
+        {'cloudflareObservation': {'target': record.target, 'worker':
+        record.worker, 'recent': record.recent, 'observedAt': observedAt}}
+    - from: cloudflare/worker-schedules
+      id: "'service-environment:' + record.target"
+      set: >-
+        {'scheduleObservation': {'target': record.target, 'worker':
+        record.worker, 'cron': record.cron, 'observedAt': observedAt}}
     - from: grafana/grafana-observation
       id: "'service-environment:' + record.target"
-      set: "{'grafanaObservation': record}"
+      set: >-
+        {'grafanaObservation': {'target': record.target, 'serviceName':
+        record.serviceName, 'dashboardUid': record.dashboardUid, 'dashboardUrl':
+        has(record.dashboardUrl) ? record.dashboardUrl : null, 'metrics':
+        record.metrics, 'observedAt': observedAt}}

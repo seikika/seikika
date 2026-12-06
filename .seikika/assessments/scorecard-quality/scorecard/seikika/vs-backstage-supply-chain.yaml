@@ -1,71 +1,80 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-supply-chain
 rubric: scorecard-quality
-subjectHash: a9d89a264321
-assessor: {kind: agent, name: cursor-assessor-17, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: d32f0ead39d3
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-17]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All four rules answer what an adopter inherits and whether they can
-      verify it: package count, known and high advisories, and provenance
-      (.seikika/standards/backstage-comparison.yaml:565-576). That is one
-      concern, ISO 25010 security resistance (F8,
-      docs/design/backstage-comparison.md:53), for one audience: the platform
-      or security reviewer deciding whether to deploy.
-  - criterion: levels-are-a-ladder
+      Package inventory, advisories and verifiable release provenance describe
+      software and assurance inherited by a consumer of the shipped portal.
+      (.seikika/standards/backstage-comparison.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Bronze is unreachable now. It requires `knownVulns == 0` (:603), and two
-      of Seikika's five advisories are unmaintained notices for chrono and
-      chrono-tz, which can't go without dropping CEL's `timestamp()` and
-      `duration()` (experiments/backstage-compare/RESULTS.md:195-199). That
-      rule shares bronze with a package bar Seikika clears by 40% (605 ≤
-      1,000) and with high == 0, which it passes. So the strictest rule and
-      the easiest ones sit on one rung, and .seikika/results.json has Seikika
-      at none on this card for that one rule. Only high == 0 and provenance
-      were pre-registered (experiments/backstage-compare/README.md:46-47).
+      provenance promises a verification percentage for the release but
+      experiments/backstage-compare/footprint.py uses selected npm packages
+      for the Backstage denominator. A passing sample need not cover every
+      released artifact. (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Make bronze high-vulnerabilities, provenance and packages. Move
-      known-vulnerabilities to silver, with a reason in
-      backstage-comparison.md. Optionally add a gold that verifies every
-      release asset and the image.
-  - criterion: no-obvious-gap
+      Enumerate the released artifact inventory for each arm or label the
+      measure as a named sample.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      RESEARCH.md F8 lists OpenSSF Scorecard per check alongside packages,
-      advisories and provenance
-      (experiments/backstage-compare/RESEARCH.md:64), and records Backstage's
-      5.7 with 0 on Pinned-Dependencies, Token-Permissions and
-      Dangerous-Workflow (:324). No rule here reads it, although CI already
-      installs the Scorecard CLI (.github/workflows/ci.yml:44) and this portal
-      scores itself with it in `maintainer-openssf`
-      (.seikika/seikika.yaml:370). A published SBOM per release, SSDF PS.3, is
-      also absent.
+      The provenance rule accepts a single percentage. Excluding an unsigned
+      artifact from the measured set can make the score improve while leaving
+      the shipped artifact unchanged.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Add a `scorecard-checks` rule on the OpenSSF checks both products can be
-      scored on (Pinned-Dependencies, Token-Permissions, Dangerous-Workflow),
-      fed by the Scorecard CLI in footprint.py, and an `sbom` rule that a
-      release ships an SPDX or CycloneDX file.
-  - criterion: actionable
+      Bind the denominator to an independently obtained release manifest and
+      assert coverage before calculating the percentage.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: fail
     reason: >-
-      Try raising Seikika from none to bronze, the one raise this card needs.
-      The failing rule's evidence is "5 known vulnerabilities", and its fix
-      scans only Cargo.lock (backstage-comparison.yaml:611-612). Three of the
-      five are in the OpenFGA binary (RESULTS.md:200-202), whose pin is at
-      image/Dockerfile:8-10, and the other two are blocked by `cel`'s chrono
-      feature. The provenance fix sends agents to hand-edit
-      .github/workflows/release.yml, which D98 forbids. So the fixes can't
-      take Seikika up a level.
+      .seikika/comparisons/backstage.yaml records 16 high advisories. The
+      high-vulnerabilities fix scans only Cargo.lock, while
+      experiments/backstage-compare/README.md specifies Backstage's Yarn lock
+      and also includes OpenFGA and UI dependencies for Seikika.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Rewrite the vulnerability fixes to scan footprint.py's three targets and
-      name the OpenFGA pin, and point the provenance fix at
-      dist-workspace.toml:20-21. The level change above makes bronze
-      reachable.
+      Report the affected arm, shipped dependency and originating inventory,
+      then rescan every inventory that contributed to its result.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESULTS.md identifies the 1,000-package
+      and zero-known-advisory cutoffs as post-smoke choices. The rationale
+      establishes that dependencies impose costs, but it does not justify the
+      exact package ceiling. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Establish and publish the consumer budget before collecting values or
+      report the package count without this boundary.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F8 in experiments/backstage-compare/RESEARCH.md specifies OpenSSF
+      per-check results in addition to package inventory, advisories and
+      provenance. Four rules cannot reveal these individual project-security
+      controls. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Collect and report the named OpenSSF checks separately with their
+      measurement version.
 summary: >-
-  A focused scorecard with real weight, but its bronze is out of reach:
-  zero advisories, unmaintained notices included, keeps Seikika at none,
-  and the fixes don't reach the OpenFGA advisories. OpenSSF Scorecard and
-  SBOMs are the obvious missing rules. Both are in the research brief.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

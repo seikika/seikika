@@ -19,12 +19,14 @@ or the [open questions](questions.md). For build and review instructions, see [A
 - [docs/principal-review.md](principal-review.md) — principal-engineer review: security, consistency, scope holes and proposed ADRs
 - [docs/adversarial-critique.md](adversarial-critique.md) — adversarial critique: should Seikika be built at all? Hypotheses, alternatives, kill criteria
 - [docs/graphify-red-team.md](graphify-red-team.md) — red team of the Graphify verdict by a session without the designer's context: CAFE(S), adopters, doc claims, methodology holes; triaged in [docs/graphify-red-team-response.md](graphify-red-team-response.md)
+- [docs/clean-room-assessments.md](clean-room-assessments.md) — an agentic assessment system designed by a session without Seikika's code: research, forces, design, rivals and success measures; adopted in [design/assessment-trust.md](design/assessment-trust.md)
 - [docs/technology-critique.md](technology-critique.md) — technology-only critique: sprawl, replaceability by generic components, the Backstage compatibility claim, a minimal architecture
 - [docs/design/dx-benchmarks.md](design/dx-benchmarks.md) — DX Benchmarks: how we benchmark agents' developer experience with Seikika against the alternatives on open source, the prior art, and the catalog
 - [experiments/](../experiments/) — small reproducible experiments cited by the docs, and the DX Benchmarks' harnesses
+- [docs/research-log/](research-log/README.md) — what was run by hand and what it showed, one file per entry; [design/research-log-files.md](design/research-log-files.md) explains the layout
 - Detailed designs:
   - [design/meta-catalog.md](design/meta-catalog.md): the portal catalogs, owns and scores itself
-  - [design/incremental-computation.md](design/incremental-computation.md): DBSP incremental circuit + DBOS-model durable workflows over one change log
+  - [design/incremental-computation.md](design/incremental-computation.md): full recompute in v1, the deferred DBSP circuit, and side effects as recorded runs (durable workflows rejected)
   - [design/extensibility.md](design/extensibility.md): code-first extensibility and the right language for each job
   - [design/repo-value.md](design/repo-value.md): **the current focus**, proving repo-level value: hypotheses, pilots, stop conditions
   - [design/repo-portals.md](design/repo-portals.md): Seikika without a server — `seikika report`, evidence, ratchets, one-file HTML; adopt it with the [report action](../actions/report/README.md) and the [starter](../examples/repo-portal-starter/README.md)

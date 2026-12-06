@@ -4,7 +4,15 @@
 kinds:
   - name: SitePage
     description: One Starlight content page of the public docs site.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
+    display:
+      summary: slug
+      facts:
+        - {field: writingVerdict, label: Writing review}
+        - {field: writingReviewState, label: Review freshness}
+        - {field: descriptionChars, label: Description, unit: chars}
+        - {field: missingFiles, label: Broken links}
+        - {field: inSidebar, label: In sidebar}
     fields:
       path:
         type: string
@@ -76,9 +84,9 @@ kinds:
         description: >-
           Lines matching a credential shape (cloud and provider tokens, private
           keys, URLs with a real password).
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/site-page
+    - from: maintainer/site-page
       id: "'site-page:' + record.path"
       set: >-
         {'path': record.path, 'slug': record.slug, 'title': record.title,
@@ -91,6 +99,24 @@ kinds:
          'writingHash': has(record.writingHash) ? record.writingHash : null,
          'writingInputs': has(record.writingInputs) ? record.writingInputs : [],
          'writingMissingEvidence': has(record.writingMissingEvidence) ? record.writingMissingEvidence : []}
+
+# Assessments of a SitePage link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations:
+      assessesSitePage: {to: SitePage, many: false, unresolved: ignore}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesSitePage: >-
+          record.rubric == 'writing-quality' &&
+          record.entity.startsWith('site-page:') ? [record.entity] : []
 
 scorecards:
   # A page is part of the site when it is titled, described, linked, and reachable from the sidebar.

@@ -1,0 +1,69 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-product-security
+rubric: scorecard-quality
+subjectHash: eb80f8656f2f
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card applies to all four product-security contracts in
+      .seikika/testing/contracts.yaml: deployment defaults, connector
+      isolation, shared publication and durable action admission. They give
+      maintainers one coverage question about whether CI exercises the
+      promised security behavior, during startup and runtime.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      checks-in-ci treats any cargo test substring as discovery for every
+      listed Rust path under crates. A job selecting a different crate can
+      therefore count as coverage for this contract.
+      (crates/seikika-connector-workspace/src/data.rs)
+    suggestion: >-
+      Verify the selected package and target, or record the actual executed
+      case names.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      checks-in-ci trusts path mentions anywhere under a workflow action's
+      with values, even when the parameter is only display text. The fixture
+      distinguishing an unwired script cannot disprove this case.
+      (crates/seikika-connector-workspace/src/data.rs)
+    suggestion: >-
+      Require executable references for the test type and add a display-only
+      input as a negative control.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      The negative connector-isolation fixture reports scripts/manual.sh.
+      Wiring that file into a run step in the named workflow and restoring a
+      missing contract path satisfies the predicates in
+      .seikika/standards/product-security.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The single verified level is a prerequisite for trusting the contract.
+      docs/design/security-operations.md calls for executable CI coverage for
+      each product security contract and treats the human review separately.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      docs/design/security-operations.md names CI execution with OpenFGA and
+      Landlock as evidence. checks-in-ci has no outcome or prerequisite facts
+      to distinguish a runnable lane from a skipped one.
+    suggestion: >-
+      Link the contract to a successful case-level execution receipt showing
+      the required services were present.
+contributors: [codex]

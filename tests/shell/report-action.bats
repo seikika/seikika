@@ -18,7 +18,11 @@ setup() {
 printf '%s\n' "$@" >"$REPORT_ARGS"
 while [ "$#" -gt 0 ]; do
   if [ "$1" = --verdict ]; then
-    printf '{\n  "result": "stale"\n}\n' >"$2"
+    if [ -n "${MOCK_VERDICT:-}" ]; then
+      cp "$MOCK_VERDICT" "$2"
+    else
+      printf '{\n  "result": "stale"\n}\n' >"$2"
+    fi
     exit 1
   fi
   shift
@@ -37,4 +41,19 @@ MOCK
   grep -Fx 'result=stale' "$GITHUB_OUTPUT"
   grep -Fx 'exit-code=1' "$GITHUB_OUTPUT"
   grep -Fx '## Seikika report: stale' "$GITHUB_STEP_SUMMARY"
+}
+
+@test "an incomplete inventory still annotates an observed regression" {
+  export MOCK_VERDICT="$BATS_TEST_TMPDIR/verdict.json"
+  cat >"$MOCK_VERDICT" <<'JSON'
+{
+  "result": "incomplete",
+  "regressions": [{"scorecard":"quality","entity":"service:a","message":"tested now fails"}]
+}
+JSON
+  run "$report_action"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"::error title=Ratchet: quality::quality · service:a: tested now fails"* ]]
+  grep -Fx 'result=incomplete' "$GITHUB_OUTPUT"
+  grep -Fx 'exit-code=1' "$GITHUB_OUTPUT"
 }

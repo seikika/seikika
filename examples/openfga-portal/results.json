@@ -264,6 +264,13 @@
         ]
       }
     },
+    "docs": {
+      "doc:docs/check/README.md": {
+        "links-resolve": [
+          "e4aecd5c"
+        ]
+      }
+    },
     "vs-spicedb-modelling": {
       "product:openfga": {
         "consistency-tokens": [
@@ -725,7 +732,10 @@
         "level": "bronze"
       },
       "doc:docs/check/README.md": {
-        "level": "bronze"
+        "failing": {
+          "links-resolve": 1
+        },
+        "level": "none"
       },
       "doc:docs/dependencies-policy.md": {
         "level": "bronze"

@@ -1,34 +1,51 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: c25a5b12aa34
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+subjectHash: 097df601b208
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [Codex, claude-code]
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-derive/src/lib.rs exposes full recompute over an input
-      snapshot. crates/seikika-derive/src/plan.rs and
-      crates/seikika-derive/src/testing.rs operate on that derived state, as
-      described in docs/v1-spec.md.
+      crates/seikika-derive/src/lib.rs describes recomputing one input
+      snapshot through DerivedState. crates/seikika-derive/src/compose.rs also
+      assembles views across a federation of built portals, an independently
+      callable responsibility used by crates/seikika-cli/src/report/tree.rs
+      and missing from the crate overview.
+    revision: 1
+    suggestion: >-
+      Document both single-portal derivation and cross-portal composition in
+      the crate contract, including which inputs and callers each serves.
   - criterion: small-contract
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-derive/src/lib.rs exposes the DerivedState boundary.
-      crates/seikika-cli/src/report.rs uses derived state, and plan comparison
-      uses the public diff API in crates/seikika-derive/src/plan.rs.
+      Recomputation uses DerivedState, but crates/seikika-cli/src/install.rs
+      writes a lockfile with seikika_derive::pyjson::pretty, and
+      crates/seikika-cli/src/assess/run.rs uses it for assessment output.
+      These callers depend on an unrelated internal output-format helper.
+    suggestion: >-
+      Move canonical JSON serialization to a shared artifact/model interface
+      or keep it private and let each caller own its format.
+    revision: 1
+    since: 2026-12-02
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-derive/src/lib.rs keeps the concrete pipeline behind the
-      DerivedState trait. Its arguments and result use Seikika types, while
-      its rayon use stays internal.
+      crates/seikika-derive/src/lib.rs isolates the parallel FullRecompute
+      implementation behind DerivedState. Its callers do not receive a rayon
+      worker or scheduler as part of the return value.
+    revision: 1
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs pins all five outputs and their
-      bytes, checks reordered arrivals and a no-op plan, and asserts concrete
-      changes for an edited manifest. Error diagnostics outside the reference
-      behavior remain a coverage gap.
+      crates/seikika-derive/tests/reference.rs compares output bytes with the
+      reference model, reverses and interleaves record arrival order and
+      asserts the exact field, tuple and option changes in a semantic plan,
+      including the tuples a reverted manifest change grants back.
+    revision: 1

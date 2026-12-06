@@ -1,0 +1,242 @@
+[
+  {
+    "title": "Find and understand an entity",
+    "purpose": "A service owner locates a service, understands ownership, and sees what is known.",
+    "scenarios": [
+      {
+        "id": "hosted-portal--home",
+        "name": "Start at the portal",
+        "note": "Signed-in home \u00b7 teams and overview",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--search",
+        "name": "Find a service",
+        "note": "Search \u00b7 matching result",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--search-empty",
+        "name": "No matching service",
+        "note": "Search \u00b7 empty state and recovery",
+        "state": "empty"
+      },
+      {
+        "id": "hosted-portal--entity",
+        "name": "Inspect the service",
+        "note": "Entity \u00b7 ownership, evidence and refresh",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--entity-restricted",
+        "name": "Some data is restricted",
+        "note": "Entity \u00b7 redaction",
+        "state": "restricted"
+      },
+      {
+        "id": "hosted-portal--scoped-search-changed",
+        "name": "Retry a changing search",
+        "note": "Scoped search \u00b7 snapshot changed during pagination",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--entity-details-unavailable",
+        "name": "Retry unavailable entity details",
+        "note": "Entity \u00b7 connector details unavailable and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--entity-ownership-restricted",
+        "name": "Understand restricted ownership",
+        "note": "Entity \u00b7 ownership explanation restricted",
+        "state": "restricted"
+      }
+    ]
+  },
+  {
+    "title": "Review a standard and its progress",
+    "purpose": "A standards owner moves from the overview to the scorecard and campaign evidence.",
+    "scenarios": [
+      {
+        "id": "pages-seikika-for-seikika--overview",
+        "name": "Assess the repository",
+        "note": "Seikika for Seikika \u00b7 overview",
+        "state": "populated"
+      },
+      {
+        "id": "pages-seikika-for-seikika--scorecard",
+        "name": "Inspect a scorecard",
+        "note": "Seikika for Seikika \u00b7 rule outcomes",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--overview",
+        "name": "Compare another portal",
+        "note": "OpenFGA \u00b7 independent fixture",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--campaign",
+        "name": "Follow a campaign",
+        "note": "Hosted portal \u00b7 progress",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--request-review",
+        "name": "Preview a review request",
+        "note": "Action \u00b7 inputs, preview and simulated dispatch",
+        "state": "interactive"
+      },
+      {
+        "id": "hosted-portal--action-preview",
+        "name": "Review the consequences",
+        "note": "Action \u00b7 effect and approval path",
+        "state": "preview"
+      },
+      {
+        "id": "hosted-portal--action-awaiting-approval",
+        "name": "Follow the request",
+        "note": "Action \u00b7 simulated run awaiting approval",
+        "state": "pending"
+      },
+      {
+        "id": "hosted-portal--action-preview-error",
+        "name": "Recover from a failed preview",
+        "note": "Action \u00b7 service error and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--standard-decisions",
+        "name": "Raise a standard concern",
+        "note": "Standard decisions \u00b7 case and privacy context",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-dispatch-uncertain",
+        "name": "Handle an unconfirmed submission",
+        "note": "Action \u00b7 submission outcome unknown",
+        "state": "error"
+      }
+    ]
+  },
+  {
+    "title": "Understand access and availability",
+    "purpose": "A visitor or operator distinguishes a public view, a sign-in requirement, and a service problem.",
+    "scenarios": [
+      {
+        "id": "hosted-portal--public-catalog",
+        "name": "Browse publicly",
+        "note": "Guest \u00b7 public catalog",
+        "state": "public"
+      },
+      {
+        "id": "hosted-portal--sign-in",
+        "name": "Sign in to continue",
+        "note": "Authentication required",
+        "state": "unauthenticated"
+      },
+      {
+        "id": "hosted-portal--session-expired",
+        "name": "Sign in after a session expires",
+        "note": "Signed-in portal \u00b7 authentication required in operations",
+        "state": "unauthenticated"
+      },
+      {
+        "id": "hosted-portal--connection-lost",
+        "name": "Recover a lost connection",
+        "note": "Portal \u00b7 failed request and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--loading",
+        "name": "Portal unavailable",
+        "note": "Service unavailable \u00b7 retry",
+        "state": "unavailable"
+      },
+      {
+        "id": "hosted-portal--operations",
+        "name": "Inspect operations",
+        "note": "Operator \u00b7 connectors and diagnostics",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--operations-forbidden",
+        "name": "Understand restricted operations",
+        "note": "Operator \u00b7 permission denied",
+        "state": "restricted"
+      },
+      {
+        "id": "hosted-portal--connector-unavailable",
+        "name": "Inspect a connector failure",
+        "note": "Operator \u00b7 connector unavailable and diagnostic",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--operations-unavailable",
+        "name": "Operations cannot load",
+        "note": "Operator \u00b7 service error and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--operations-recovered",
+        "name": "Retry operations",
+        "note": "Operator \u00b7 recovery after a failed read",
+        "state": "recovery"
+      }
+    ]
+  },
+  {
+    "title": "Examine an assessment",
+    "purpose": "A reviewer traces a recorded verdict back to criteria and evidence.",
+    "scenarios": [
+      {
+        "id": "pages-assessments--recent-runs",
+        "name": "Find a recent assessment",
+        "note": "Assessments \u00b7 search and filters",
+        "state": "populated"
+      },
+      {
+        "id": "pages-assessments--run-detail",
+        "name": "Inspect the evidence",
+        "note": "Assessment \u00b7 criteria and verdict",
+        "state": "populated"
+      },
+      {
+        "id": "pages-assessments--failed-review",
+        "name": "Investigate a failed review",
+        "note": "Assessment review \u00b7 failed criterion, evidence and suggested change",
+        "state": "populated"
+      },
+      {
+        "id": "pages-assessments--review-detail",
+        "name": "Read the independent review",
+        "note": "Assessment \u00b7 recorded review",
+        "state": "populated"
+      },
+      {
+        "id": "pages-assessments--rubric-detail",
+        "name": "Understand the rubric",
+        "note": "Assessment \u00b7 criteria and guidance",
+        "state": "populated"
+      },
+      {
+        "id": "pages-assessments--no-assessments",
+        "name": "No assessments yet",
+        "note": "Assessments \u00b7 empty state",
+        "state": "empty"
+      },
+      {
+        "id": "pages-assessments--missing-run",
+        "name": "Recover from a missing assessment",
+        "note": "Assessment \u00b7 stale or invalid link",
+        "state": "empty"
+      },
+      {
+        "id": "pages-assessments--no-evidence-references",
+        "name": "No assessment references",
+        "note": "Assessment \u00b7 references unavailable in this snapshot",
+        "state": "empty"
+      }
+    ]
+  }
+]

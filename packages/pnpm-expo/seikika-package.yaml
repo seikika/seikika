@@ -2,7 +2,7 @@
 # with jsWorkspace: true and expoApps globs (facts from seikika-connector-workspace).
 apiVersion: seikika.com/package/v0
 name: pnpm-expo
-version: 0.2.1
+version: 0.6.0
 description: >-
   pnpm workspace and Expo app hygiene: packageManager pin, lockfile +
   frozen CI, linker policy, toolchain alignment, Expo SDK / EAS /
@@ -12,8 +12,9 @@ parameters:
     type: string
     default: apps/*/app.json
     description: >-
-      Glob for Expo app configs (passed through to the consumer's workspace
-      connector).
+      Accepted for compatibility. Set config.expoApps on the consuming
+      workspace connector to select app paths. Package fragments do not read
+      this key.
   requireHoisted:
     type: boolean
     default: false

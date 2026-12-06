@@ -17,6 +17,14 @@ async fn start() -> Option<String> {
 }
 
 async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Option<String> {
+    start_with_state(root, edit).await.map(|(url, _)| url)
+}
+
+async fn build_state(
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -35,13 +43,14 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
     let (m, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     let m = m.unwrap();
     let dsl = std::fs::read_to_string(portal().join("authz/model.fga")).unwrap();
-    let fga = seikika_authz::OpenFga::start(
+    let mut fga = seikika_authz::OpenFga::start(
         seikika_authz::Datastore::Memory,
         "seikika-acme",
         seikika_authz::fga_dsl::to_json(&dsl).unwrap(),
     )
     .await
     .unwrap();
+    configure(&mut fga);
     let store = Arc::new(SharedMem(Mutex::new(
         seikika_store::load_fixtures(&portal()).unwrap(),
     )));
@@ -54,7 +63,7 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
         seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
         None,
     );
-    let state = seikika_api::app_state_with(
+    Some(seikika_api::app_state_with(
         m,
         &src.document,
         store,
@@ -62,10 +71,18 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
         config,
         authn,
         Some(Arc::new(fga)),
-    );
+    ))
+}
+
+async fn start_with_state(
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+) -> Option<(String, Arc<seikika_api::AppState>)> {
+    let state = build_state(root, edit, |_| {}).await?;
+
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state, listener));
+    tokio::spawn(seikika_api::serve(state.clone(), listener));
     let c = reqwest::Client::new();
     for _ in 0..100 {
         if c.get(format!("{url}/readyz"))
@@ -74,7 +91,7 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
             .map(|r| r.status().is_success())
             .unwrap_or(false)
         {
-            return Some(url);
+            return Some((url, state));
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -89,6 +106,205 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
         .await
         .unwrap();
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+}
+
+/// Send `request`, park it inside its handler, publish a new snapshot, then let it finish.
+/// Returns its response and the ids of the snapshots before and after.
+async fn request_across_publication(
+    state: &Arc<seikika_api::AppState>,
+    request: axum::extract::Request,
+) -> (axum::response::Response, String, String) {
+    use std::task::{Context, Waker};
+    use tower::ServiceExt;
+
+    let mut read = Box::pin(seikika_api::routes::router(state.clone()).oneshot(request));
+    // On this single-thread runtime, the uncached OpenFGA check yields inside the
+    // handler. Park the request until a new publication has completely replaced it.
+    assert!(
+        read.as_mut()
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_pending()
+    );
+    let before = state.snapshot().unwrap();
+    let version = state.store.ingest("publication-test", &[]).await.unwrap();
+    state.changed.notify_one();
+    let after = state
+        .wait_for(version, Duration::from_secs(10))
+        .await
+        .unwrap();
+    assert_ne!(before.snapshot_id, after.snapshot_id);
+    (
+        read.await.unwrap(),
+        before.snapshot_id.clone(),
+        after.snapshot_id.clone(),
+    )
+}
+
+async fn assert_synchronizing(response: axum::response::Response) {
+    assert_eq!(response.status(), 503);
+    let bytes = axum::body::to_bytes(response.into_body(), 8192)
+        .await
+        .unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["code"], "snapshot-not-ready");
+}
+
+#[tokio::test]
+async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot() {
+    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+        return;
+    };
+    let request = axum::http::Request::builder()
+        .uri("/v1/entities")
+        .header("x-seikika-user", "reader")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    // A read that a publication overtakes is answered from the snapshot that replaced it, rather
+    // than refused with 503. (That an answer built on the old snapshot is never served is tested
+    // in `routes::coherent_read_tests`, with a handler that holds the old snapshot.)
+    let (response, before, after) = request_across_publication(&state, request).await;
+    assert_eq!(response.status(), 200);
+    let served = response.headers()["x-seikika-snapshot"].to_str().unwrap();
+    assert_eq!(
+        served, after,
+        "answered from {served}; the old snapshot was {before}"
+    );
+    let (status, me) = get(&format!("{url}/v1/me"), "reader").await;
+    assert_eq!(status, 200);
+    assert_eq!(me["user"], "user:reader");
+}
+
+#[tokio::test]
+async fn stale_preview_preparation_error_is_discarded() {
+    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+        return;
+    };
+    let path = "/v1/actions/absent-action/previews";
+    let body = json!({"entity":"repository:checkout-web", "inputs":{}});
+    let request = axum::http::Request::builder()
+        .method("POST")
+        .uri(path)
+        .header("content-type", "application/json")
+        .header("x-seikika-user", "previewer")
+        .body(axum::body::Body::from(body.to_string()))
+        .unwrap();
+    // action_context captures the snapshot before the uncached caller check
+    // yields. On resume, prepared returns Err because the action is absent.
+    assert_synchronizing(request_across_publication(&state, request).await.0).await;
+    let fresh = reqwest::Client::new()
+        .post(format!("{url}{path}"))
+        .header("x-seikika-user", "previewer")
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(fresh.status(), 404);
+    assert_eq!(fresh.json::<Value>().await.unwrap()["code"], "not-offered");
+}
+
+#[tokio::test]
+async fn transient_write_and_inventory_failures_retry_without_an_input_change() {
+    use axum::{Json, Router, extract::Path, http::StatusCode, routing::post};
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let log = calls.clone();
+    let endpoint = Router::new().route(
+        "/stores/{id}/{method}",
+        post(move |Path((_id, method)): Path<(String, String)>| {
+            let mut calls = log.lock().unwrap();
+            let first = !calls.contains(&method);
+            calls.push(method.clone());
+            async move {
+                let status = if first {
+                    StatusCode::SERVICE_UNAVAILABLE
+                } else {
+                    StatusCode::OK
+                };
+                let body = if method == "read" {
+                    json!({"tuples": []})
+                } else {
+                    json!({})
+                };
+                (status, Json(body))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, endpoint).await.unwrap() });
+    let Some(state) = build_state(None, |_| {}, |fga| fga.base = base).await else {
+        return;
+    };
+    let version = state.store.input_version().await.unwrap();
+    let publisher = tokio::spawn(state.clone().run_snapshot_loop());
+    let snapshot = state
+        .wait_for(version, Duration::from_secs(8))
+        .await
+        .unwrap();
+    assert_eq!(snapshot.input_version, version);
+    assert_eq!(
+        calls.lock().unwrap().as_slice(),
+        ["write", "read", "read", "write"]
+    );
+    publisher.abort();
+}
+
+#[tokio::test]
+async fn corrected_input_recovers_a_partially_installed_permission_set() {
+    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+        return;
+    };
+    let record = |members: Vec<String>| {
+        json!({
+            "type": "record", "kind": "group", "externalId": "idp:group/payments",
+            "data": {"slug":"payments","displayName":"Payments","parent":"engineering",
+                     "githubTeam":"acme/payments","members":members}
+        })
+    };
+    // The first chunk is valid. The last tuple in the next chunk uses a
+    // userset relation absent from the user type and OpenFGA rejects the chunk.
+    let mut members: Vec<_> = (0..105).map(|i| format!("fixture{i:03}")).collect();
+    members.push("zzz#missing".into());
+    state.store.ingest("idp", &[record(members)]).await.unwrap();
+    state.changed.notify_one();
+    let fga = state.authz.as_ref().unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while !fga
+            .check("user:fixture000", "member", "group:payments")
+            .await
+            .unwrap()
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("first chunk must be installed");
+    assert_eq!(get(&format!("{url}/v1/me"), "alice").await.0, 503);
+    let version = state
+        .store
+        .ingest("idp", &[record(vec!["alice".into()])])
+        .await
+        .unwrap();
+    state.changed.notify_one();
+    state
+        .wait_for(version, Duration::from_secs(5))
+        .await
+        .expect("corrected publication must recover");
+    assert!(
+        fga.check("user:alice", "member", "group:payments")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !fga.check("user:fixture000", "member", "group:payments")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !fga.check("user:fixture099", "member", "group:payments")
+            .await
+            .unwrap()
+    );
+    assert_eq!(get(&format!("{url}/v1/me"), "alice").await.0, 200);
 }
 
 #[tokio::test]
@@ -137,7 +353,7 @@ async fn facets_actions_and_revocation() {
     // Contact facet (User.email) is owner-only: hidden from erin for other users, but admins see it.
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "erin").await;
     assert_eq!(r["fields"]["email"]["redacted"], true);
-    assert_eq!(r["fields"]["displayName"], "Alice Ng");
+    assert_eq!(r["fields"]["name"], "Alice Ng");
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "dave").await;
     assert_eq!(r["fields"]["email"], "alice@acme.example");
 
@@ -489,4 +705,109 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
         delegated["rebellion"]["historicalAssignments"]
     );
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
+async fn email_identity_requires_one_exact_catalog_mapping() {
+    let Some(url) = start().await else { return };
+    let me = format!("{url}/v1/me");
+    let (status, dev) = get(&me, "user:alice").await;
+    assert_eq!(status, 200);
+    assert_eq!(dev["user"], "user:alice");
+    let (status, caller) = get(&me, "alice@acme.example").await;
+    assert_eq!(status, 200);
+    assert_eq!(caller["user"], "user:alice");
+    assert_eq!(get(&me, "nobody@unmapped.example").await.0, 403);
+    let duplicate = json!({"type":"record","kind":"user","externalId":"idp:user/alias","data":{"login":"alias","name":"Alias","email":"alice@acme.example"}});
+    let response = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(&vec![duplicate])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 202);
+    let version = response.json::<Value>().await.unwrap()["input_version"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(
+        get(
+            &format!("{me}?min_snapshot={version}"),
+            "alice@acme.example"
+        )
+        .await
+        .0,
+        403
+    );
+}
+
+#[tokio::test]
+async fn signed_login_claim_and_email_use_distinct_namespaces() {
+    use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+    use seikika_authz::authn::{AuthConfig, Authenticator, Mode};
+    let keys = Path::new(env!("CARGO_MANIFEST_DIR")).join("../seikika-authz/tests/fixtures");
+    let mut signer = Header::new(Algorithm::RS256);
+    signer.kid = Some("test-rsa".into());
+    let key =
+        EncodingKey::from_rsa_pem(&std::fs::read(keys.join("test-rsa.pem")).unwrap()).unwrap();
+    for unrestricted in [false, true] {
+        let src = seikika_model::load::load(&portal()).unwrap();
+        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        let config = seikika_api::Config {
+            auth_mode: "oidc".into(),
+            allow_unrestricted: unrestricted,
+            debounce: Duration::from_millis(1),
+            ..Default::default()
+        };
+        let authn = Authenticator::new(
+            AuthConfig {
+                mode: Mode::Oidc,
+                jwks: Some(format!("file://{}", keys.join("test-jwks.json").display())),
+                issuer: Some("https://issuer.example".into()),
+                audience: Some("portal".into()),
+                subject_claim: "sub".into(),
+                static_pats: [(
+                    seikika_authz::authn::pat_hash("tbx_fixture"),
+                    "user:alice".into(),
+                )]
+                .into(),
+                pat_limits: Default::default(),
+                pat_errors: Vec::new(),
+            },
+            None,
+        );
+        let state = seikika_api::app_state_with(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(
+                seikika_store::load_fixtures(&portal()).unwrap(),
+            ))),
+            None,
+            config,
+            authn,
+            None,
+        );
+        let task = tokio::spawn(state.clone().run_snapshot_loop());
+        state.wait_for(0, Duration::from_secs(5)).await.unwrap();
+        for login in ["alice", "alice@acme.example", "user:alice", "org:alice"] {
+            let claims = json!({"sub":login, "iss":"https://issuer.example", "aud":"portal", "exp":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()+300});
+            let jwt = encode(&signer, &claims, &key).unwrap();
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert("authorization", format!("Bearer {jwt}").parse().unwrap());
+            let caller = state.caller(&headers).await;
+            match (unrestricted, login) {
+                (false, _) => assert_eq!(caller.err().unwrap().status(), 503),
+                (true, "alice") => assert_eq!(caller.unwrap().user, "user:alice"),
+                _ => assert_eq!(caller.err().unwrap().status(), 403),
+            }
+        }
+        if unrestricted {
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert("authorization", "Bearer tbx_fixture".parse().unwrap());
+            let pat = state.caller(&headers).await.unwrap();
+            assert_eq!(pat.method, "pat");
+            assert_eq!(pat.user, "user:alice");
+        }
+        task.abort();
+    }
 }

@@ -148,6 +148,7 @@ pub fn run(portal: &Path, root: &Path, tests: &[String]) -> Result<Vec<TestResul
     }
     let (root, m, d) = crate::report::live(portal, false, &[])?;
     let (m, d) = (&m, &d);
+    crate::run::install_line(portal, m);
     let all = federation::offered(m, d);
     let mut out = Vec::new();
     for (file, suite) in suites {

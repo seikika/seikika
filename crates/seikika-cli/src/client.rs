@@ -5,6 +5,7 @@
 use serde_json::{Value, json};
 use std::process::ExitCode;
 
+/// A portal endpoint and the credentials used for CLI requests.
 pub struct Target {
     pub url: String,
     pub token: Option<String>,
@@ -25,6 +26,7 @@ impl Target {
     }
 }
 
+/// Call an MCP tool and print its result in the requested format.
 pub fn tool(target: &Target, name: &str, args: Value, output: &str) -> ExitCode {
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async {

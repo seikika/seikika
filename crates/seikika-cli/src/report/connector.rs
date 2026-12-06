@@ -15,6 +15,7 @@ pub(super) fn resync(
     program: &str,
     config: &Value,
     kinds: &[String],
+    cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let timeout = match std::env::var("SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS") {
         Err(std::env::VarError::NotPresent) => 900,
@@ -28,7 +29,7 @@ pub(super) fn resync(
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
-    rt.block_on(run(program, config, kinds, timeout))
+    rt.block_on(run(program, config, kinds, timeout, cwd))
         .map_err(|e| format!("connector {name}: {e}"))
 }
 
@@ -37,8 +38,13 @@ async fn run(
     config: &Value,
     kinds: &[String],
     timeout: u32,
+    cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
-    let mut child = Command::new(program)
+    let mut command = Command::new(program);
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    let mut child = command
         .envs([seikika_connect::STDIO_PROTOCOL])
         .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
         .stdin(Stdio::piped())
@@ -60,6 +66,20 @@ async fn run(
     result
 }
 
+/// The declared kinds the connector can read in full: a kind it only refreshes by id, such as a
+/// record that tracks an action's run, is left out, as the server leaves it out. A registration
+/// without `capabilities.resync` gets every kind, as before.
+fn resyncable(registration: &Value, kinds: &[String]) -> Vec<String> {
+    match registration["capabilities"]["resync"].as_array() {
+        Some(can) => kinds
+            .iter()
+            .filter(|k| can.iter().any(|c| c == k.as_str()))
+            .cloned()
+            .collect(),
+        None => kinds.to_vec(),
+    }
+}
+
 async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, String> {
     let mut frames = FrameReader::new(BufReader::new(child.stdout.take().expect("piped stdout")));
     let first = frames.next_frame().await.map_err(|e| e.to_string())?;
@@ -67,6 +87,12 @@ async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, Str
         return Err("expected connector registration".into());
     };
     validate(&registration)?;
+    let kinds = &resyncable(&registration, kinds);
+    if kinds.is_empty() {
+        drop(child.stdin.take());
+        child.wait().await.map_err(|e| e.to_string())?;
+        return Ok(Vec::new());
+    }
     let cmd = json!({"type":"command", "command":"resync", "command_id":COMMAND_ID, "kinds":kinds});
     {
         let mut stdin = child.stdin.take().expect("piped stdin");
@@ -103,4 +129,19 @@ async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, Str
         return Err(format!("resync process exited with {status}"));
     }
     Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resyncable;
+    use serde_json::json;
+
+    #[test]
+    fn only_kinds_the_connector_reads_in_full_are_resynced() {
+        let kinds = ["argocd-application".to_owned(), "argocd-sync".to_owned()];
+        let reg = json!({"capabilities": {"resync": ["argocd-application"]}});
+        assert_eq!(resyncable(&reg, &kinds), ["argocd-application"]);
+        assert_eq!(resyncable(&json!({"capabilities": {}}), &kinds), kinds);
+        assert!(resyncable(&json!({"capabilities": {"resync": []}}), &kinds).is_empty());
+    }
 }

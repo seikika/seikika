@@ -2,30 +2,23 @@
 title: Standards package directory
 description: Find, install, and verify reusable Seikika scorecards for your repository or service.
 sidebar:
-  order: 1
+  order: 0
+tableOfContents: false
 ---
 
-import { globSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
-import GuideDirectory from '../../../components/GuideDirectory.astro';
-import { REPO_ROOT } from '../../../lib/cli-describe';
+import PackageDirectory from '../../../components/PackageDirectory.astro';
 
-export const packageSlugs = globSync('packages/*/seikika-package.yaml', { cwd: REPO_ROOT })
-  .map(path => basename(dirname(path)));
+Choose a package by the decision your team needs to make. Each listing names the evidence you supply, the checks or catalog records you get, and a fixture you can run before adopting it. Seikika maintains these first-party packages. Looking for JavaScript libraries? [Browse the npm catalog](/authors/npm/).
 
-Add reusable checks to your portal with a **standards package**. A package can supply scorecards, catalog kinds, connectors, and tool requirements. The Seikika project maintains the packages in this directory. Each guide shows what the package checks and how to verify it. For JavaScript libraries, see the [public npm packages](/authors/npm/).
-
-## Available packages
-
-<GuideDirectory section="packages" slugs={packageSlugs} />
+<PackageDirectory />
 
 ## Pin and install
 
-These examples use a Seikika 0.2 source revision that contains the packages. Build the CLI and any connector binaries from that revision, or use a matching release when available. See the [source build instructions](/start/install/#build-from-source) and [release guide](/start/versions/).
+Use the revision pinned in your package's setup guide. For SARIF, install the v0.4.0 CLI and Runner. For guides pinned to a source commit, build the CLI and connectors from that revision or install a matching release. See the [source build instructions](/start/install/#build-from-source) and [release guide](/start/versions/).
 
 1. Add the guide's entry to the `include` list in your portal's `seikika.yaml`. The part after `@` pins the package to a Git commit. You can also pin a release that contains the package directory. Its manifest's own version does not select the Git revision.
 2. From the checkout root, run the commands below. They assume your portal directory is `.seikika`. Pass your directory if it has another name. If `doctor` names a missing tool or connector, install the named version and run it again.
-3. Read the scorecard named in the guide. Confirm that it has the entities you expect before saving your first baseline.
+3. Open the scorecard or catalog kind named in the guide. Check one known entity and its evidence before saving a baseline.
 
 ```bash
 seikika install .seikika

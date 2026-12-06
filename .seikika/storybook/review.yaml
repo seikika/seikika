@@ -1,0 +1,22 @@
+- id: portal
+  title: Portal design review map
+  audience: Designers, product partners, and maintainers reviewing portal journeys.
+  purpose: Find and compare the states a reader encounters when using the portal.
+  guide: docs/design/storybook-review.md
+  map: npm/report-ui/stories/review-map.json
+  checker: npm/report-ui/scripts/review-map.mjs
+  stories:
+  - npm/report-ui/stories/review-board.stories.ts
+  - npm/report-ui/stories/review-board.css
+  - npm/report-ui/stories/portal.stories.ts
+  - npm/report-ui/stories/s4s.stories.ts
+  - npm/report-ui/stories/openfga.stories.ts
+  - npm/report-ui/stories/assessments.stories.ts
+  - npm/report-ui/stories/report.ts
+  - npm/report-ui/.storybook/manager.ts
+  - npm/report-ui/.storybook/preview.ts
+  limitations: >-
+    The index check verifies declared links and labels, not whether stories
+    depict their states or meet user needs. Fixtures and automated
+    accessibility checks do not replace independent design review or user
+    research.

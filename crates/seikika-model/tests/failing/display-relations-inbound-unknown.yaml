@@ -1,0 +1,5 @@
+why: >-
+  The display labels an inbound relation no kind declares towards this
+  one. Check the relation's name and its `to`.
+patch: {/kinds/0/display: {relations: {^dependsOn: Used by}}}
+expect: [xref.display /kinds/0/display/relations/^dependsOn]

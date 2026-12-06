@@ -8,6 +8,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// A field's value or provenance changed between derivations.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FieldChange {
     pub entity: String,
@@ -18,6 +19,7 @@ pub struct FieldChange {
     pub source_after: Option<String>,
 }
 
+/// A scorecard's level or rule outcomes changed for an entity.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct ScoreChange {
     pub scorecard: String,
@@ -28,6 +30,7 @@ pub struct ScoreChange {
     pub rules: BTreeMap<String, (Option<String>, Option<String>)>,
 }
 
+/// The available values for an action input changed for an entity.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct OptionChange {
     pub action: String,
@@ -37,6 +40,7 @@ pub struct OptionChange {
     pub after: Vec<String>,
 }
 
+/// Changes between two derived states and their manifests.
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
 pub struct PlanDiff {
     pub entities_added: Vec<String>,
@@ -53,6 +57,7 @@ pub struct PlanDiff {
 }
 
 impl PlanDiff {
+    /// Whether the two derivations have no reported differences.
     pub fn is_empty(&self) -> bool {
         *self == PlanDiff::default()
     }

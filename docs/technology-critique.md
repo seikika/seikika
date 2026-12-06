@@ -1,6 +1,12 @@
 # Technology Critique: Is the Seikika Architecture Sprawl?
 
 > **Status 2026-11-20:** adopted as the v1 baseline with amendments (D36–D47). C2 (OpenFGA sidecar) became "OpenFGA inside the container" (D38), C3 (no durable engine before Phase 3) became "DBOS-model workflows in-process" (D39) and C7 (headless UI) became the UI extension contract with in-image bundles (D40), all because of charter goal G1 (single-container deployment).
+>
+> **Status 2026-12-05:** C3's direction is adopted. [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md) supersedes D22 and
+> D39: there is no durable-execution engine in core. Runs are records in Postgres under a per-run
+> lease, and executors that own durability (CI, or an engine behind an `http` executor) carry long
+> work. Unlike C3, the decision sets no Phase 3 trigger for adding an engine to core. The critique
+> below is unchanged.
 
 *Written 2026-11-19 as a skeptical principal engineer's **technology-only** review. Go-to-market,
 demand, adoption and funding are out of scope (the maintainer set them aside). The question is whether
@@ -13,7 +19,7 @@ a point, this document cites it and adds evidence instead of repeating it.*
 
 *Evidence labels:* **[P]** primary source read directly or code I ran; **[S]** secondary (search excerpt,
 vendor page summary); **[I]** my inference. Vendor docs sites are mostly blocked from this environment
-([research-log.md](./research-log.md)); Backstage was read from a clone of `backstage/backstage`
+([research-log/environment.md](./research-log/environment.md)); Backstage was read from a clone of `backstage/backstage`
 at `184acad` (2026-11-19).
 
 ---
@@ -304,7 +310,7 @@ same power.
 
 All runs on the session machine: 4 vCPU Intel Xeon @ 2.1 GHz, 15 GB RAM. Code and pinned versions are
 in [`experiments/`](../experiments/README.md); results are also recorded in
-[research-log.md](./research-log.md).
+[research-log/](./research-log/README.md).
 
 ### 7.1 Full-pipeline recompute at the v1.0 scale target (E4)
 

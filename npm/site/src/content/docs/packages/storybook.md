@@ -1,6 +1,9 @@
 ---
 title: Storybook standards
 description: Check Storybook configuration, stories, accessibility settings, and CI wiring.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use `storybook` to check Storybook projects for stories, configuration, accessibility tooling, and build or test steps in continuous integration (CI).
@@ -11,7 +14,7 @@ You need Seikika 0.2 and the [Workspace connector](/connectors/workspace/). Add 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/storybook@5818e032cac3cefec1fe9f6a2a4559bd410174cf
+  - package: github:seikika/seikika/packages/storybook@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
 connectors:
   - name: workspace
     package: builtin:workspace
@@ -26,4 +29,4 @@ The scorecard checks for the accessibility addon by default. Set `requireA11yAdd
 
 ## Verify the setup
 
-From the checkout root, run `seikika report .seikika --all` and look for the `storybook-catalog` scorecard. Open one project and confirm that its config path and story count match the checkout. If the project is absent, check the `storybooks` glob. These checks read source files and CI definitions. Run your Storybook build and story tests in CI to verify the project itself. [Scorecard reference](https://github.com/seikika/seikika/blob/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/storybook/README.md) · [Test portal](https://github.com/seikika/seikika/tree/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/storybook/tests)
+From the checkout root, run `seikika report .seikika --all` and look for the `storybook-catalog` scorecard. Open one project and confirm that its config path and story count match the checkout. If the project is absent, check the `storybooks` glob. These checks read source files and CI definitions. Run your Storybook build and story tests in CI to verify the project itself. [Scorecard reference](https://github.com/seikika/seikika/blob/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/storybook/README.md) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/storybook/tests)

@@ -1,6 +1,8 @@
 # Action-Created Entities, Lifecycles (TTL) and Day-2 Actions
 
 > **Status 2026-11-20 (D40):** action code can ship **inside the Seikika image** as in-image executors (child processes over the stdio transport, any language), alongside external executors such as GitHub Actions. Isolation for in-image executors is Q12. Run lifecycle, preview/confirm and verification: [action-runs.md](./action-runs.md) (D49). See [decisions.md](../decisions/README.md).
+>
+> **Since D01M93WWPNRQ4ZACJ7HX61CPY54:** in-image executors are gone. Action code ships as a connector that lists the action in `capabilities.actions` and gets `preview` and `run` on its session; Q12 now covers in-image connectors.
 
 *Status: design. Addresses red-team gaps B4 (self-service results must exist immediately and expire)
 and B3 (visible pending state for PR-based changes).
@@ -99,8 +101,9 @@ per owning repo when the owners differ. Grouping is configurable.
   schema and the UI. They are re-validated at execution.
 - **Executor identity `user`:** the executor acts with the requesting user's own token in the
   external system, so that system enforces its own rules too. Refresh tokens (e.g. GitHub Apps
-  `offline_access`) are kept in the secrets vault and refreshed inside durable workflow steps, which
-  survives long approval waits.
+  `offline_access`) are kept in the secrets vault and refreshed by the executor when it runs, so a
+  long approval wait (run state in `seikika.runs`) does not expire the grant. Seikika does not hold
+  durable workflow steps (D01M938EYJJEDCA61SXAB3YS1F7).
 - Worked example: [examples/approved-github-apps.md](../examples/approved-github-apps.md).
 
 ## 6. Phasing

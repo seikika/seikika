@@ -22,6 +22,9 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     };
     let (manifest, mut errors) = validate_source(&src);
     if let Some(m) = &manifest {
+        let mut warnings = deprecated_reads(m, &src.manifest_file);
+        src.relocate(&mut warnings);
+        report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
         src.relocate(&mut file_errors);
         errors.extend(file_errors);
@@ -31,6 +34,67 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     errors.extend(fixture_errors);
     report.errors = errors;
     Ok(report)
+}
+
+/// Rules and computed fields that read a reserved kind's deprecated field
+/// (`reserved.deprecated`, D01M91JBYV2Z4TGTJ6YQ1XVXJ61): they still work, and break when a major
+/// release removes the field. `file` labels the diagnostics.
+pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for (ki, k) in m.kinds.iter().enumerate().filter(|(_, k)| k.reserved) {
+        let gone: Vec<(&String, &String)> = k
+            .fields
+            .iter()
+            .filter_map(|(f, d)| d.deprecated.as_ref().map(|why| (f, why)))
+            .collect();
+        let mut check = |cel: &str, path: String| {
+            for (f, why) in &gone {
+                let read = format!("entity.{f}");
+                let reads = cel.match_indices(&read).any(|(i, _)| {
+                    let before = cel[..i].chars().next_back();
+                    let after = cel[i + read.len()..].chars().next();
+                    !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+                        && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                });
+                if reads {
+                    out.push(Diagnostic {
+                        code: "reserved.deprecated",
+                        file: file.to_owned(),
+                        path: path.clone(),
+                        message: format!(
+                            "reads {}.{f}, which is deprecated: {why}. A major release removes it",
+                            k.name
+                        ),
+                    });
+                }
+            }
+        };
+        if gone.is_empty() {
+            continue;
+        }
+        for (si, sc) in m.scorecards.iter().enumerate() {
+            if sc.kind != k.name {
+                continue;
+            }
+            for (ri, r) in sc.rules.iter().enumerate() {
+                let exprs = [
+                    Some(&r.check),
+                    r.evidence.as_ref(),
+                    r.measure.as_ref(),
+                    r.value.as_ref(),
+                ];
+                for cel in exprs.into_iter().flatten() {
+                    check(cel, format!("/scorecards/{si}/rules/{ri}"));
+                }
+            }
+        }
+        for (f, d) in &k.fields {
+            if let Some(cel) = &d.computed {
+                check(cel, format!("/kinds/{ki}/fields/{f}"));
+            }
+        }
+    }
+    out
 }
 
 /// [`validate_manifest`] on a loaded source, with each diagnostic pointing at the file (and the
@@ -65,7 +129,11 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
             return (None, v.errors);
         }
     };
+    for c in &manifest.extension_conflicts {
+        v.push(c.code, c.path.clone(), c.message.clone());
+    }
     v.cross_references(&manifest);
+    v.federated_display(&manifest);
     v.report_federation(&manifest);
     v.form_subset(&manifest);
     v.executors(&manifest);
@@ -79,21 +147,51 @@ struct Checker {
 }
 
 impl Checker {
+    /// Display follows definition ownership (entity-pages.md §8.2): an extension's card names only
+    /// its own fields, and the viewing portal's focus is not a namespace it hides.
+    fn federated_display(&mut self, m: &Manifest) {
+        for (ei, e) in m.kind_extensions.iter().enumerate() {
+            let Some(display) = &e.display else { continue };
+            for (fi, fact) in display.facts.iter().enumerate() {
+                if !e.fields.contains_key(fact.field()) {
+                    let own: Vec<&str> = e.fields.keys().map(String::as_str).collect();
+                    self.push(
+                        "xref.display",
+                        format!("/kindExtensions/{ei}/display/facts/{fi}"),
+                        format!(
+                            "extension {} on {}: a namespace's display names only its own fields ({}), without the namespace; {} is not one",
+                            e.namespace,
+                            e.kind,
+                            own.join(", "),
+                            fact.field()
+                        ),
+                    );
+                }
+            }
+        }
+        let Some(display) = &m.display else { return };
+        let hidden = display
+            .namespaces
+            .as_ref()
+            .map(|n| n.hide.as_slice())
+            .unwrap_or_default();
+        if let Some(focus) = display.focus.as_ref().filter(|f| hidden.contains(f)) {
+            self.push(
+                "xref.display",
+                "/display/focus".to_owned(),
+                format!("display: the focus namespace {focus} is also hidden; remove it from namespaces.hide"),
+            );
+        }
+    }
+
     fn report_federation(&mut self, m: &Manifest) {
         let Some(federation) = &m.federation else {
             return;
         };
+        self.components(federation);
         for (key, source) in &federation.report_sources {
-            if source
-                .path
-                .split('/')
-                .any(|part| matches!(part, "." | ".."))
-            {
-                self.push(
-                    "path",
-                    format!("/federation/reportSources/{}/path", key.replace('/', "~1")),
-                    "use a file path relative to the portal directory without . or ..".into(),
-                );
+            for (code, path, message) in crate::sources::check(key, source) {
+                self.push(code, path, message);
             }
         }
         let mut from = BTreeSet::new();
@@ -124,6 +222,49 @@ impl Checker {
         }
     }
 
+    fn components(&mut self, federation: &crate::manifest::Federation) {
+        for (key, component) in &federation.components {
+            let location = format!("/federation/components/{key}");
+            if federation.report_sources.contains_key(key)
+                || federation.children.iter().any(|child| {
+                    child
+                        .key
+                        .clone()
+                        .unwrap_or_else(|| crate::federation::default_key(&child.git))
+                        == *key
+                })
+            {
+                self.push(
+                    "federation",
+                    location.clone(),
+                    "component key also names a publication or Git child".into(),
+                );
+            }
+            for path in [
+                Some(component.directory.as_str()),
+                component.portal.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !std::path::Path::new(path).components().all(|part| {
+                    matches!(
+                        part,
+                        std::path::Component::Normal(_) | std::path::Component::CurDir
+                    )
+                }) {
+                    self.push(
+                        "federation",
+                        location.clone(),
+                        format!(
+                            "component path {path:?} must be relative and cannot traverse a parent"
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
     /// Rubrics: the kind exists, it has the subject field, and criterion names are unique.
     /// Each kind group names known kinds, and no kind is in two groups.
     fn kind_groups(&mut self, m: &Manifest, kinds: &BTreeMap<&str, usize>) {
@@ -150,6 +291,368 @@ impl Checker {
                         format!("kind {k} is in kind groups {first} and {}", g.name),
                     );
                 }
+            }
+        }
+    }
+
+    /// A kind's page keys name a template that ships, its sections, and the kind's relations.
+    fn page_keys(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let at = |key: &str| format!("/kinds/{ki}/display/{key}");
+        let templates = crate::page::templates();
+        let name = d
+            .template
+            .as_deref()
+            .unwrap_or(crate::page::default_template(k));
+        let Some(spec) = templates.get(name) else {
+            let known: Vec<&str> = templates.keys().map(String::as_str).collect();
+            self.push(
+                "xref.display",
+                at("template"),
+                format!(
+                    "kind {}: no page template {name} (templates: {})",
+                    k.name,
+                    known.join(", ")
+                ),
+            );
+            return;
+        };
+        let mut sections = crate::page::section_ids(spec);
+        if let Some(about) = &d.about {
+            self.about_expressions(ki, k, about);
+        }
+        if let Some(page) = &d.page {
+            self.page_spec(ki, k, page);
+            // A tier 2 page adds and removes sections that `questions` and `hide` may name.
+            let patched = crate::page::resolve(k);
+            sections = crate::page::section_ids(&patched.page);
+            sections.extend(patched.hidden.into_iter().map(|(id, _)| id));
+        }
+        let keyed = d
+            .questions
+            .keys()
+            .map(|id| (format!("questions/{id}"), id))
+            .chain(
+                d.hide
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| (format!("hide/{i}"), id)),
+            );
+        for (key, id) in keyed {
+            if !sections.contains(id) {
+                self.push(
+                    "xref.display",
+                    at(&key),
+                    format!(
+                        "kind {}: template {name} has no section {id} (sections: {})",
+                        k.name,
+                        sections.join(", ")
+                    ),
+                );
+            }
+        }
+        self.relation_labels(m, ki, k);
+    }
+
+    /// Each relation label names a relation the kind has, or (`^name`) one another kind points at it.
+    fn relation_labels(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let at = |key: &str| format!("/kinds/{ki}/display/{key}");
+        for key in d.relations.keys() {
+            let known = match key.strip_prefix('^') {
+                Some(r) => m
+                    .kinds
+                    .iter()
+                    .any(|o| o.relations.get(r).is_some_and(|rel| rel.to == k.name)),
+                None => k.relations.contains_key(key),
+            };
+            if !known {
+                let side = if key.starts_with('^') {
+                    "no kind relates to it as"
+                } else {
+                    "it has no relation"
+                };
+                self.push(
+                    "xref.display",
+                    at(&format!("relations/{key}")),
+                    format!(
+                        "kind {}: display labels {key}, but {side} {}",
+                        k.name,
+                        key.trim_start_matches('^')
+                    ),
+                );
+            }
+        }
+    }
+
+    /// A kind's tier 2 `page`: the page-spec shape, a template that ships, sections that exist,
+    /// blocks that exist, and display expressions that parse and read the kind's own fields.
+    fn page_spec(&mut self, ki: usize, k: &crate::manifest::Kind, page: &Value) {
+        let at = format!("/kinds/{ki}/display/page");
+        let errors = schema::errors(schema::page_spec(), page);
+        if !errors.is_empty() {
+            for (path, message) in errors {
+                self.push("schema", format!("{at}{path}"), message);
+            }
+            return;
+        }
+        let templates = crate::page::templates();
+        if let Some(name) = page["extends"].as_str()
+            && !templates.contains_key(name)
+        {
+            self.push(
+                "xref.display",
+                format!("{at}/extends"),
+                format!("kind {}: page extends no template {name}", k.name),
+            );
+        }
+        let template = page["extends"]
+            .as_str()
+            .or(k.display.as_ref().and_then(|d| d.template.as_deref()))
+            .unwrap_or(crate::page::default_template(k));
+        let mut ids = templates
+            .get(template)
+            .map(crate::page::section_ids)
+            .unwrap_or_default();
+        for (si, s) in page["sections"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let here = format!("{at}/sections/{si}");
+            if self.page_section(k, template, &mut ids, &here, s) {
+                self.page_blocks(k, &here, s);
+            }
+        }
+    }
+
+    /// One section entry against the sections placed so far: `after` and `remove` name one, and a
+    /// new section brings blocks. Returns whether the entry keeps the section, so its blocks count.
+    fn page_section(
+        &mut self,
+        k: &crate::manifest::Kind,
+        template: &str,
+        ids: &mut Vec<String>,
+        here: &str,
+        s: &Value,
+    ) -> bool {
+        let id = s["id"].as_str().unwrap_or_default();
+        let known = ids.iter().any(|i| i == id);
+        if let Some(after) = s["after"].as_str()
+            && !ids.iter().any(|i| i == after)
+        {
+            self.push(
+                "xref.display",
+                format!("{here}/after"),
+                format!("kind {}: no section {after} to place {id} after", k.name),
+            );
+        }
+        if s["remove"] == true {
+            if !known {
+                self.push(
+                    "xref.display",
+                    format!("{here}/remove"),
+                    format!(
+                        "kind {}: removes section {id}, which {template} does not have",
+                        k.name
+                    ),
+                );
+            }
+            ids.retain(|i| i != id);
+            return false;
+        }
+        if !known {
+            ids.push(id.to_owned());
+            if s["blocks"].as_array().is_none_or(Vec::is_empty) {
+                self.push(
+                    "xref.display",
+                    here.to_owned(),
+                    format!("kind {}: new section {id} has no blocks", k.name),
+                );
+            }
+        }
+        true
+    }
+
+    /// A section's blocks: each one ships or is an extension's, and its expressions type-check.
+    fn page_blocks(&mut self, k: &crate::manifest::Kind, section: &str, s: &Value) {
+        for (bi, b) in s["blocks"].as_array().into_iter().flatten().enumerate() {
+            let Some((name, params)) = b.as_object().and_then(|b| b.iter().next()) else {
+                continue;
+            };
+            let here = format!("{section}/blocks/{bi}/{name}");
+            if !name.contains('/') && !crate::page::BLOCKS.contains(&name.as_str()) {
+                self.push(
+                    "xref.display",
+                    here,
+                    format!(
+                        "kind {}: no block {name} (blocks: {}; an extension block's name has a /)",
+                        k.name,
+                        crate::page::BLOCKS.join(", ")
+                    ),
+                );
+                continue;
+            }
+            self.block_shape(k, &here, name, params);
+            for (key, expr) in crate::page::expressions(name, params) {
+                let ptr = format!("{here}/{}", key.trim_start_matches('/'));
+                // `row` is bound only while a table reads each of its rows.
+                let per_row = name == "table"
+                    && (key == "filter" || key == "sort" || key.starts_with("columns/"));
+                let site = if per_row {
+                    Site::DisplayRow
+                } else {
+                    Site::Display
+                };
+                self.display_expression(k, ptr, &expr, site);
+            }
+        }
+    }
+
+    /// `about` becomes the about block's parameters, so `${…}` in its text and link is evaluated
+    /// like any page expression.
+    fn about_expressions(
+        &mut self,
+        ki: usize,
+        k: &crate::manifest::Kind,
+        about: &crate::manifest::DisplayAbout,
+    ) {
+        for (key, value) in [("text", &about.text), ("link", &about.link)] {
+            for e in crate::page::split(value.as_deref().unwrap_or_default())
+                .into_iter()
+                .filter_map(Result::err)
+            {
+                let at = format!("/kinds/{ki}/display/about/{key}");
+                self.display_expression(k, at, e, Site::Display);
+            }
+        }
+    }
+
+    /// One display expression: it parses, reads only the site's variables, and reads only fields the
+    /// kind declares.
+    fn display_expression(
+        &mut self,
+        k: &crate::manifest::Kind,
+        ptr: String,
+        expr: &str,
+        site: Site,
+    ) {
+        self.cel_one(ptr.clone(), expr, site);
+        if let Ok(analysis) = seikika_expr::analysis::analyse(expr) {
+            for message in undeclared_reads(k, &analysis) {
+                self.push("cel.field", ptr.clone(), message);
+            }
+        }
+    }
+
+    /// The parameters the evaluator needs: `when` is an expression string, a `table` has `rows`
+    /// and labelled `columns` with values and a `limit` from 1 to 50, and a `note` has `text`.
+    fn block_shape(&mut self, k: &crate::manifest::Kind, here: &str, name: &str, params: &Value) {
+        let mut wrong = |key: &str, message: &str| {
+            self.push(
+                "xref.display",
+                format!("{here}/{key}").trim_end_matches('/').to_owned(),
+                format!("kind {}: block {name}: {message}", k.name),
+            );
+        };
+        if params.get("when").is_some_and(|w| !w.is_string()) {
+            wrong(
+                "when",
+                "`when` is a CEL expression in a string, such as \"entity.x > 0\"",
+            );
+        }
+        match name {
+            "note" if !params["text"].is_string() => wrong("text", "`text` is required"),
+            "table" => {
+                if !params["rows"].is_string() {
+                    wrong("rows", "`rows` is required: an expression for a list");
+                }
+                let columns = params["columns"].as_array().filter(|c| !c.is_empty());
+                if columns.is_none() {
+                    wrong("columns", "`columns` needs at least one column");
+                }
+                for (ci, c) in columns.into_iter().flatten().enumerate() {
+                    if !c["label"].is_string() || !c["value"].is_string() {
+                        wrong(
+                            &format!("columns/{ci}"),
+                            "each column needs a `label` and a `value`",
+                        );
+                    }
+                }
+                if params
+                    .get("limit")
+                    .is_some_and(|l| !l.as_u64().is_some_and(|n| (1..=50).contains(&n)))
+                {
+                    wrong("limit", "`limit` is a whole number from 1 to 50");
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A kind's display names its own fields, each fact once, and a text field as its summary.
+    fn display(&mut self, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let named = d
+            .summary
+            .iter()
+            .map(|f| ("summary".to_string(), f.as_str()))
+            .chain(
+                d.group_by
+                    .iter()
+                    .map(|f| ("groupBy".to_string(), f.as_str())),
+            )
+            .chain(
+                d.facts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| (format!("facts/{i}"), f.field())),
+            );
+        for (at, field) in named {
+            if !k.fields.contains_key(field) {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/{at}"),
+                    format!("kind {}: display names undeclared field {field}", k.name),
+                );
+            }
+        }
+        if let Some(f) = d.summary.as_deref().and_then(|s| k.fields.get(s))
+            && f.ty != "string"
+            && f.ty != "enum"
+        {
+            self.push(
+                "xref.display",
+                format!("/kinds/{ki}/display/summary"),
+                format!(
+                    "kind {}: display summary {} is a {}, not text",
+                    k.name,
+                    d.summary.as_deref().unwrap_or_default(),
+                    f.ty
+                ),
+            );
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for (i, f) in d.facts.iter().enumerate() {
+            if !seen.insert(f.field()) {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/facts/{i}"),
+                    format!("kind {}: display lists {} twice", k.name, f.field()),
+                );
+            }
+            // An object has no single value to show on a card or sort in a column.
+            if k.fields.get(f.field()).is_some_and(|d| d.ty == "object") {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/facts/{i}"),
+                    format!(
+                        "kind {}: display fact {} is an object, which has no value to show",
+                        k.name,
+                        f.field()
+                    ),
+                );
             }
         }
     }
@@ -199,6 +702,18 @@ impl Checker {
             }
             let mut seen = BTreeSet::new();
             for (ci, c) in r.criteria.iter().enumerate() {
+                for field in &c.evidence_fields {
+                    if !k.fields.contains_key(field) {
+                        self.push(
+                            "xref.field",
+                            format!("/rubrics/{ri}/criteria/{ci}/evidenceFields"),
+                            format!(
+                                "criterion {} references unknown evidence field {field} on {}",
+                                c.name, k.name
+                            ),
+                        );
+                    }
+                }
                 if !seen.insert(c.name.as_str()) {
                     self.push(
                         "rubric.duplicate",
@@ -206,6 +721,84 @@ impl Checker {
                         format!("rubric {}: criterion {} is repeated", r.name, c.name),
                     );
                 }
+            }
+            self.rubric_revisions(ri, r);
+        }
+    }
+
+    /// A rubric versions its criteria one by one only when every criterion has a revision, and
+    /// each earlier name answers one criterion (D01M92BWVFY8EDK7BBMXPY80K1G).
+    fn rubric_revisions(&mut self, ri: usize, r: &crate::manifest::Rubric) {
+        let with = r.criteria.iter().filter(|c| c.revision.is_some()).count();
+        if with != 0 && with != r.criteria.len() {
+            self.push(
+                "rubric.revision",
+                format!("/rubrics/{ri}/criteria"),
+                format!(
+                    "rubric {}: {with} of {} criteria have a revision; give every criterion one, \
+                     or none",
+                    r.name,
+                    r.criteria.len()
+                ),
+            );
+        }
+        let names: BTreeSet<&str> = r.criteria.iter().map(|c| c.name.as_str()).collect();
+        let mut replaced = BTreeSet::new();
+        for (ci, c) in r.criteria.iter().enumerate() {
+            for old in &c.replaces {
+                let problem = if names.contains(old.as_str()) {
+                    Some(format!("{old} is still a criterion"))
+                } else if !replaced.insert(old.as_str()) {
+                    Some(format!("{old} is replaced by more than one criterion"))
+                } else {
+                    None
+                };
+                if let Some(problem) = problem {
+                    self.push(
+                        "rubric.replaces",
+                        format!("/rubrics/{ri}/criteria/{ci}/replaces"),
+                        format!(
+                            "rubric {}: criterion {} replaces {old}, but {problem}",
+                            r.name, c.name
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    /// A mitigated waiver names the rules that meet its intent, each on a declared scorecard; a
+    /// plain waiver names none (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+    fn waiver_mitigations(
+        &mut self,
+        wi: usize,
+        w: &crate::manifest::Waiver,
+        scorecards: &BTreeMap<&str, &crate::manifest::Scorecard>,
+    ) {
+        let mitigated = w.category.as_deref() == Some("mitigated");
+        if mitigated == w.mitigations.is_empty() {
+            self.push(
+                "waiver.mitigations",
+                format!("/waivers/{wi}/mitigations"),
+                if mitigated {
+                    "waiver: a mitigated waiver names the rules that meet its intent".into()
+                } else {
+                    "waiver: mitigations need category: mitigated".into()
+                },
+            );
+        }
+        for (mi, m) in w.mitigations.iter().enumerate() {
+            let known = m.split_once('/').is_some_and(|(card, rule)| {
+                scorecards
+                    .get(card)
+                    .is_some_and(|sc| sc.rules.iter().any(|r| r.name == rule))
+            });
+            if !known {
+                self.push(
+                    "xref.rule",
+                    format!("/waivers/{wi}/mitigations/{mi}"),
+                    format!("waiver: mitigation {m} is not a scorecard/rule in the manifest"),
+                );
             }
         }
     }
@@ -232,22 +825,32 @@ impl Checker {
             .collect();
         let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
         for (i, k) in m.kinds.iter().enumerate() {
-            kinds.entry(k.name.as_str()).or_insert(i); // first definition wins; duplicates are reported
+            // The first definition wins, except that the core's declaration of a reserved kind
+            // wins over a portal's redeclaration; duplicates are reported.
+            if k.reserved {
+                kinds.insert(k.name.as_str(), i);
+            } else {
+                kinds.entry(k.name.as_str()).or_insert(i);
+            }
         }
         let declared =
             |conn: &str, rec: &str| connectors.get(conn).is_some_and(|r| r.contains(rec));
+        let scopes = |conn: &str, rec: &str| -> Vec<&str> {
+            m.connectors
+                .iter()
+                .find(|c| c.name == conn)
+                .and_then(|c| c.refresh.get(rec))
+                .map(|s| s.iter().map(String::as_str).collect())
+                .unwrap_or_default()
+        };
 
         self.duplicates(
             "connector",
             "/connectors",
             m.connectors.iter().map(|c| c.name.as_str()),
         );
-        self.duplicates("kind", "/kinds", m.kinds.iter().map(|k| k.name.as_str()));
-        self.duplicates(
-            "scorecard",
-            "/scorecards",
-            m.scorecards.iter().map(|s| s.name.as_str()),
-        );
+        self.kind_collisions(m);
+        self.scorecard_collisions(m);
         self.duplicates("track", "/tracks", m.tracks.iter().map(|t| t.name.as_str()));
         self.duplicates(
             "campaign",
@@ -284,8 +887,10 @@ impl Checker {
                         "xref.map-from",
                         format!("/kinds/{ki}/map/{ri}/from"),
                         format!(
-                            "kind {}: map from {} names an undeclared connector/record",
-                            k.name, r.from
+                            "kind {}: map from {} names a connector/record that {} does not \
+                             declare; a fragment valid in one portal needs the connector \
+                             declared in each portal that includes it",
+                            k.name, r.from, self.file
                         ),
                     );
                 }
@@ -378,23 +983,10 @@ impl Checker {
                             );
                         }
                     }
-                    let ok = a.team_field.split_once('.').is_some_and(|(kn, fld)| {
-                        kinds
-                            .get(kn)
-                            .is_some_and(|&i| m.kinds[i].fields.contains_key(fld))
-                    });
-                    if !ok {
-                        self.push(
-                            "xref.authority",
-                            format!("/kinds/{ki}/fields/{fname}/authority/teamField"),
-                            format!(
-                                "kind {}: authority teamField {} is not a declared Kind.field",
-                                k.name, a.team_field
-                            ),
-                        );
-                    }
                 }
             }
+            self.display(ki, k);
+            self.page_keys(m, ki, k);
         }
 
         self.rubrics(m, &kinds);
@@ -417,6 +1009,19 @@ impl Checker {
                     "xref.track",
                     format!("/scorecards/{si}/track"),
                     format!("scorecard {}: unknown track {t}", s.name),
+                );
+            }
+            if let Some(floor) = s
+                .ratchet
+                .as_ref()
+                .and_then(|r| r["newEntitiesAtLeast"].as_str())
+                && floor != "none"
+                && !s.levels.iter().any(|level| level == floor)
+            {
+                self.push(
+                    "xref.level",
+                    format!("/scorecards/{si}/ratchet/newEntitiesAtLeast"),
+                    format!("scorecard {}: unknown new-entity floor {floor:?}; choose none or one of {}", s.name, s.levels.join(", ")),
                 );
             }
             for (ri, r) in s.rules.iter().enumerate() {
@@ -572,6 +1177,7 @@ impl Checker {
                     ),
                 );
             }
+            self.waiver_mitigations(wi, w, &scorecards);
         }
 
         if let Some(authz) = &m.authz {
@@ -636,8 +1242,180 @@ impl Checker {
                                 a.name
                             ),
                         );
+                        continue;
+                    }
+                    // A verification refresh the connector cannot serve fails every run.
+                    let scopes = scopes(&r.connector, &r.kind);
+                    for (scope, used) in [
+                        ("external_ids", r.ids.is_some()),
+                        ("selector", r.selector.is_some()),
+                    ] {
+                        if used && !scopes.contains(&scope) {
+                            self.push(
+                                "xref.refresh-scope",
+                                format!("/actions/{ai}/expect/refresh/{ri}"),
+                                format!(
+                                    "action {}: connector {} does not declare refresh.{}: [{scope}]",
+                                    a.name, r.connector, r.kind
+                                ),
+                            );
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /// Two scorecards with one name: name both owners, since a scorecard has one.
+    fn scorecard_collisions(&mut self, m: &Manifest) {
+        let mut cards: BTreeMap<&str, &str> = BTreeMap::new();
+        for (i, s) in m.scorecards.iter().enumerate() {
+            match cards.get(s.name.as_str()) {
+                Some(prior) => self.push(
+                    "xref.duplicate",
+                    format!("/scorecards/{i}"),
+                    format!(
+                        "duplicate scorecard name {}: declared by {prior} and by {}. A scorecard \
+                     has one owner; rename one, or include the owner's package instead of a copy",
+                        s.name, s.owner
+                    ),
+                ),
+                None => {
+                    cards.insert(&s.name, &s.owner);
+                }
+            }
+        }
+    }
+
+    /// Two kinds with one name: the same word claimed twice (docs/design/enterprise-federation.md
+    /// §2). Name both owners and the two ways out, since only they can say which they meant.
+    fn kind_collisions(&mut self, m: &Manifest) {
+        self.reserved_bindings(m);
+        let mut first: BTreeMap<&str, &crate::manifest::Kind> = BTreeMap::new();
+        for (i, k) in m.kinds.iter().enumerate() {
+            // Reserved kinds (D01M91JBYV2Z4TGTJ6YQ1XVXJ61): the core declares them at load, so a
+            // portal's own entry with the name is a redeclaration, not a second owner.
+            if k.reserved && !crate::reserved::is_reserved(&k.name) {
+                self.push(
+                    "reserved.unknown",
+                    format!("/kinds/{i}/reserved"),
+                    format!(
+                        "{} is not a reserved kind; only Seikika marks a kind reserved. Remove \
+                         `reserved: true`",
+                        k.name
+                    ),
+                );
+            }
+            if !k.reserved && crate::reserved::is_reserved(&k.name) {
+                let bind = if crate::reserved::BINDABLE.contains(&k.name.as_str()) {
+                    "Remove its `fields` to bind your connectors to it, and map onto the core's \
+                     fields"
+                } else {
+                    "Remove this declaration"
+                };
+                self.push(
+                    "reserved.redeclared",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is a reserved kind: Seikika declares it in every portal and owns its \
+                         shape. {bind}; add fields with kindExtensions under a namespace of your \
+                         own (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+                continue;
+            }
+            if k.reserved {
+                continue; // reserved_bindings reports a reserved name declared twice
+            }
+            let Some(prior) = first.get(k.name.as_str()) else {
+                first.insert(&k.name, k);
+                continue;
+            };
+            let who = |o: &Option<String>| o.clone().unwrap_or_else(|| "an unnamed owner".into());
+            self.push(
+                "xref.duplicate",
+                format!("/kinds/{i}"),
+                format!(
+                    "duplicate kind name {}: declared by {} and by {}. If both mean the same \
+                     thing, keep one owner and add the other's fields with kindExtensions; if \
+                     not, give one a distinct name",
+                    k.name,
+                    who(&prior.owner),
+                    who(&k.owner)
+                ),
+            );
+        }
+    }
+
+    /// A reserved name marked reserved more than once: the core filled in a binding (an entry
+    /// with no `fields`) or the portal wrote `reserved: true`. Binding a core-fed kind, or
+    /// binding `Group` or `User` twice, is `reserved.bound`; fields of the portal's own are
+    /// `reserved.redeclared`.
+    fn reserved_bindings(&mut self, m: &Manifest) {
+        let core_fields = |name: &str| {
+            crate::reserved::declarations()
+                .iter()
+                .find(|d| d["name"] == name)
+                .and_then(|d| {
+                    serde_json::from_value::<BTreeMap<String, crate::manifest::Field>>(
+                        d["fields"].clone(),
+                    )
+                    .ok()
+                })
+                .and_then(|f| serde_json::to_value(f).ok())
+        };
+        let marked: Vec<(usize, &crate::manifest::Kind)> = m
+            .kinds
+            .iter()
+            .enumerate()
+            .filter(|(_, k)| k.reserved && crate::reserved::is_reserved(&k.name))
+            .collect();
+        for (n, (i, k)) in marked.iter().enumerate() {
+            let same = |(_, o): &&(usize, &crate::manifest::Kind)| o.name == k.name;
+            let bindable = crate::reserved::BINDABLE.contains(&k.name.as_str());
+            // The core's own declaration comes last; a second binding of Group or User comes after
+            // the first.
+            let flagged = if bindable {
+                marked[..n].iter().any(|o| same(&o))
+            } else {
+                marked[n + 1..].iter().any(|o| same(&o))
+            };
+            if !flagged {
+                continue;
+            }
+            if serde_json::to_value(&k.fields).ok() != core_fields(&k.name) {
+                self.push(
+                    "reserved.redeclared",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is a reserved kind: Seikika declares it and owns its shape. Remove \
+                         `reserved: true` and this declaration; add fields with kindExtensions \
+                         under a namespace of your own (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+            } else if bindable {
+                self.push(
+                    "reserved.bound",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is bound twice. Bind it once, listing every connector in its \
+                         identityFrom, sources and map",
+                        k.name
+                    ),
+                );
+            } else {
+                self.push(
+                    "reserved.bound",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is fed by the Seikika core, so a portal can't bind connectors to it; \
+                         only Group and User take bindings. Remove this entry, or feed extra \
+                         fields with a kindExtensions map (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
             }
         }
     }
@@ -848,14 +1626,14 @@ impl Checker {
                     ),
                 );
             }
-            if let Some(p) = a.executor.get("package").and_then(Value::as_str)
-                && crate::artifacts::parse(p).is_none()
+            if let Some(c) = a.executor.get("connector").and_then(Value::as_str)
+                && !m.connectors.iter().any(|x| x.name == c)
             {
                 self.push(
                     "action.executor",
-                    format!("/actions/{ai}/executor/package"),
+                    format!("/actions/{ai}/executor/connector"),
                     format!(
-                        "action {}: package {p} is not github:owner/repo[/app]@version, a release seikika install can pin",
+                        "action {}: connector {c} is not declared under connectors:",
                         a.name
                     ),
                 );
@@ -1127,6 +1905,24 @@ impl Checker {
         for (ptr, expr) in options {
             self.cel_one(ptr, &expr, Site::Options);
         }
+        self.entity_reads(m);
+    }
+
+    /// A scorecard rule or computed field can only read what its kind declares. A read of an
+    /// undeclared field is `no such key` when evaluated, or silently false under `has()`, so a
+    /// typo (`ci.covrage`) or an extension nobody included never reports itself.
+    fn entity_reads(&mut self, m: &Manifest) {
+        for (ptr, expr, kind) in entity_expressions(m) {
+            let Some(k) = m.kinds.iter().find(|k| k.name == kind) else {
+                continue;
+            };
+            let Ok(analysis) = seikika_expr::analysis::analyse(expr) else {
+                continue;
+            };
+            for message in undeclared_reads(k, &analysis) {
+                self.push("cel.field", ptr.clone(), message);
+            }
+        }
     }
 
     fn cel_one(&mut self, ptr: String, expr: &str, site: Site) {
@@ -1139,6 +1935,68 @@ impl Checker {
             self.push(code, ptr, issue.to_string());
         }
     }
+}
+
+/// Every expression that reads `entity`, with where it is and the kind it reads.
+fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
+    let mut reads: Vec<(String, &str, &str)> = Vec::new();
+    for (ki, k) in m.kinds.iter().enumerate() {
+        for (fname, f) in &k.fields {
+            if let Some(e) = &f.computed {
+                reads.push((format!("/kinds/{ki}/fields/{fname}/computed"), e, &k.name));
+            }
+        }
+    }
+    for (si, s) in m.scorecards.iter().enumerate() {
+        if let Some(e) = &s.applies_to {
+            reads.push((format!("/scorecards/{si}/appliesTo"), e, &s.kind));
+        }
+        for (ri, r) in s.rules.iter().enumerate() {
+            let at = |name: &str| format!("/scorecards/{si}/rules/{ri}/{name}");
+            reads.push((at("check"), &r.check, &s.kind));
+            for (name, e) in [
+                ("evidence", &r.evidence),
+                ("measure", &r.measure),
+                ("value", &r.value),
+            ] {
+                if let Some(e) = e {
+                    reads.push((at(name), e, &s.kind));
+                }
+            }
+        }
+    }
+    reads
+}
+
+/// What an expression reads that `kind` doesn't declare: fields, and extension fields.
+fn undeclared_reads(
+    kind: &crate::manifest::Kind,
+    a: &seikika_expr::analysis::Analysis,
+) -> Vec<String> {
+    let namespace = |ns: &str| {
+        kind.fields
+            .values()
+            .any(|f| f.namespace.as_deref() == Some(ns))
+    };
+    let declared = |name: &str| name == "id" || kind.fields.contains_key(name) || namespace(name);
+    let mut out: Vec<String> = a
+        .fields
+        .iter()
+        .filter(|f| !declared(f))
+        .map(|f| {
+            format!(
+                "reads entity.{f}, but kind {} declares no field or extension namespace {f}",
+                kind.name
+            )
+        })
+        .collect();
+    out.extend(
+        a.entity_paths
+            .iter()
+            .filter(|(ns, field)| namespace(ns) && !kind.fields.contains_key(&format!("{ns}.{field}")))
+            .map(|(ns, field)| format!("reads entity.{ns}.{field}, but the {ns} extension of {} declares no field {field}", kind.name)),
+    );
+    out
 }
 
 fn collect_enum_from(node: &Value, ptr: &str, out: &mut Vec<(String, String)>) {
@@ -1199,6 +2057,12 @@ fn check_files(root: &Path, file: &str, m: &Manifest) -> Vec<Diagnostic> {
             format!("/waivers/{i}/decision"),
             format!("../docs/decisions/{}.md", w.decision),
         )
+    }));
+    wanted.extend(m.waivers.iter().enumerate().flat_map(|(i, w)| {
+        w.until
+            .iter()
+            .enumerate()
+            .map(move |(j, pin)| (format!("/waivers/{i}/until/{j}/file"), pin.file.clone()))
     }));
     wanted
         .into_iter()

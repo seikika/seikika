@@ -2,25 +2,37 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { provideCatalogRegistry } from "./extensions/context";
 import type { CatalogExtensionSource } from "./extensions/contract";
-import PageFrame from "@seikika/ui/components/PageFrame.vue";
+import AppShell from "@seikika/ui/components/AppShell.vue";
+import BrandMark from "@seikika/ui/components/BrandMark.vue";
+import ScopeTree from "@seikika/ui/components/ScopeTree.vue";
+import RailKinds, { type RailKind } from "./components/RailKinds.vue";
+import SideSheet from "@seikika/ui/components/SideSheet.vue";
+import type { ScopeNode } from "@seikika/ui/scope-tree";
+import { scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
-import { boxLogo } from "./lib/bars";
 import { aliasLevels } from "./lib/levels";
-import { canonicalDetailHash, parseHash, reportRoute } from "./lib/routes";
+import { canonicalDetailHash, kindListPath, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
+import { kindGroupsOf, kindTitle } from "./lib/kinds";
+import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
 import { ruleTitles } from "./lib/rules";
 import { campaignNamesSorted, summarize } from "./lib/summary";
 import { tracksSorted } from "./lib/tracks";
 import { fmt, plural } from "./lib/words";
-import ReportContent from "./ReportContent.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
+import FederationExplorer from "./FederationExplorer.vue";
+import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
+import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, trackRole } from "./lib/roles";
+import { assessmentIndex } from "./lib/assessments";
+import { kindRole, modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
+import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
-import { aggregateReport, sourceLabel } from "./lib/federation";
+import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
 import type { ActionRequest } from "./action-request";
 
 /** Inputs for mounting a static report or a host-backed live view. */
@@ -41,11 +53,14 @@ interface Props {
   pending?: boolean;
   /** Host callback for evaluating filters against the live catalog. */
   filterCatalog?: CatalogFilter;
+  /** Hash routes (the default) or path routes under a base, for hosts that serve a page at each route. */
+  routing?: Routing;
 }
 
 const props = defineProps<Props>();
+configureRouting(props.routing);
 const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
-const hash = ref(props.initialRoute === undefined ? location.hash : "#" + props.initialRoute);
+const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
 const tooltip = ref<HTMLElement>();
@@ -56,8 +71,57 @@ let tipTimer: ReturnType<typeof setTimeout> | undefined;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 let tabFocus = false;
 let lastHash: string | undefined;
+let stopRoutes: (() => void) | undefined;
 
-const data = computed(() => aggregateReport(props.data));
+const federation = computed(() => aggregateReport(props.data));
+const scope = ref("");
+const storageKey = computed(() => "seikika.explore.v1:" + JSON.stringify([
+  location.pathname, props.data.portalName ?? props.data.portal, props.data.viewer ?? props.data.viewerMethod ?? "offline",
+]));
+let remembered = { key: "", value: "" };
+function setScope(value: string) {
+  remembered = { key: storageKey.value, value };
+  scope.value = value;
+  try { localStorage.setItem(storageKey.value + ".scope", value); } catch { /* Memory remains available. */ }
+}
+const requested = computed(() => parseHash(hash.value, props.extraViews));
+watch([federation, storageKey, () => requested.value.query?.scope, () => props.pending], ([full, key, explicit]) => {
+  let value = explicit;
+  if (value === undefined) {
+    try { value = localStorage.getItem(key + ".scope") ?? ""; } catch { value = remembered.key === key ? remembered.value : ""; }
+  }
+  if (value && !Object.hasOwn(full.sources ?? {}, value) && (props.pending || full.federationStatus?.pending)) {
+    remembered = { key, value };
+    scope.value = "";
+    return;
+  }
+  setScope(value && Object.hasOwn(full.sources ?? {}, value) ? value : "");
+}, { immediate: true });
+function chooseScope(value: string) {
+  setScope(value);
+  const [path, query] = currentRoute().slice(1).split("?");
+  const params = new URLSearchParams(query);
+  params.set("scope", value);
+  replaceRoute((path || "overview") + "?" + params);
+  hash.value = currentRoute();
+}
+const scoped = computed(() => scopeReport(federation.value, scope.value));
+// A shared detail link opens its original entity, including when a saved list scope differs.
+const located = computed(() => {
+  const r = requested.value;
+  return r.id || r.name || r.scorecard ? federation.value : scoped.value;
+});
+// Standards and meta-standards have separate indexes. `#scorecards` is the standards; `?role=meta` the others.
+const bothRoles = computed(() => hasBothRoles(located.value));
+const indexRole = computed(() => requested.value.mode === "scorecards" && bothRoles.value
+  ? (requested.value.query?.role === "meta" ? "meta" : "standard") : undefined);
+// A list page split by role, so its banner says which side the reader is on.
+const listRole = computed(() => {
+  const r = route.value;
+  const list = ["scorecards", "tracks", "campaigns", "rubrics", "assessments"].includes(r.mode) && !r.name && !r.id || r.mode === "catalog" && !r.kind;
+  return list && bothRoles.value ? listSide(r) : undefined;
+});
+const data = computed(() => indexRole.value ? roleScoped(located.value, indexRole.value) : located.value);
 watch(data, data => {
   aliasLevels(data);
   ruleTitles(data);
@@ -65,7 +129,7 @@ watch(data, data => {
 }, { immediate: true, flush: "sync" });
 const summary = computed(() => summarize(data.value));
 const route = computed(() => {
-  const value = parseHash(hash.value, props.extraViews);
+  const value = requested.value;
   if (!data.value.publicCatalog) return reportRoute(data.value, value);
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };
@@ -82,47 +146,214 @@ const assessmentMode = computed(() => {
   if (mode === "assessments" || mode === "assessment" || mode === "rubric" || mode === "rubrics") return mode;
 });
 const extra = computed(() => props.extraViews?.includes(route.value.mode));
+// Which side of the report each item sits on: the work's standards, or the meta-standards that rate them.
+const sides = computed(() => {
+  const full = located.value;
+  const kinds = kindsById(full);
+  const runs = assessmentIndex(full).runs;
+  return {
+    kinds,
+    track: (name: string) => sideOf(trackRole(full, name)),
+    campaign: (name: string) => sideOf(campaignRole(full, name)),
+    rubric: (id: string) => sideOf(rubricRole(full.rubrics?.[id], full.kinds)),
+    run: (id: string) => {
+      const run = runs.find(item => item.id === id);
+      return sideOf(run ? assessmentRole(full, run, kinds) : null);
+    },
+    runs: runs.map(run => sideOf(assessmentRole(full, run, kinds))),
+    kind: (kind: string | undefined) => sideOf(kindRole(kind, full.kinds)),
+  };
+});
+// Tabs on the meta side carry the same ids with a `meta-` prefix.
+const sided = (id: string, side: string) => bothRoles.value && side === "meta" ? (id === "catalog" ? "meta-catalog" : "meta-" + id) : id;
 const active = computed(() => {
   if (extra.value || props.pending) return null;
-  if (assessmentMode.value) return "assessments";
-  if (actionsMode.value) return "actions";
   const current = route.value;
+  const s = sides.value;
+  const side = listSide(current);
   if (current.mode === "missing") return null;
   if (current.bare && !data.value.scorecards[current.name ?? ""]) return null;
-  if (current.mode === "entity") return "catalog";
-  if (current.mode === "campaign") return "campaigns";
-  if (current.mode === "rule" || current.mode === "scorecard") return "scorecards";
+  if (current.mode === "meta") return "meta";
+  if (current.mode === "actions" || current.mode === "action") return "actions";
+  if (current.mode === "compare") return "compare";
+  if (current.mode === "assessments" || current.mode === "rubrics") return sided(current.mode, side);
+  if (current.mode === "assessment") return sided("assessments", s.run(current.id ?? ""));
+  if (current.mode === "rubric") return sided("rubrics", s.rubric(current.id ?? ""));
+  if (current.mode === "entity") return sided("catalog", s.kind(s.kinds[current.id ?? ""]));
+  if (current.mode === "catalog") return sided("catalog", current.kind ? s.kind(current.kind) : side);
+  if (current.mode === "tracks") return sided("tracks", current.name ? s.track(current.name) : side);
+  if (current.mode === "campaign") return sided("campaigns", s.campaign(current.name ?? ""));
+  if (current.mode === "campaigns") return sided("campaigns", side);
+  if (current.mode === "rule" || current.mode === "scorecard") {
+    const card = located.value.scorecards[current.name ?? current.scorecard ?? ""];
+    return sided("scorecards", sideOf(scorecardRole(card)));
+  }
+  if (current.mode === "scorecards") return sided("scorecards", indexRole.value ?? "standard");
   return current.mode;
 });
 const comparisons = computed(() => Object.keys(data.value.comparisons ?? {}).length);
 const levelCards = computed(() => summary.value.rows.filter(row => !row.compare).length);
-const tabs = computed<{ id: string; label: string; count?: number }[]>(() => {
-  const catalog = { id: "catalog", label: "Catalog", count: summary.value.entityCount };
-  if (data.value.publicCatalog) return [catalog];
-  const tracks = tracksSorted(data.value, summary.value).length;
-  const campaigns = campaignNamesSorted(data.value).length;
+interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
+// The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
+// owners work in the standards, operators in the meta-standards, and anyone can act or compare.
+const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
+  const full = located.value;
+  const s = sides.value;
+  const count = <T,>(items: T[], side: (item: T) => string, want: string) => items.filter(item => side(item) === want).length;
+  const both = bothRoles.value;
+  const catalogCount = (want: "standard" | "meta") => Object.keys(full.catalog ?? {}).reduce((n, kind) => n + (s.kind(kind) === want ? idsOnSide(full, kind, want).length : 0), 0);
+  const catalog: Tab = { id: "catalog", label: "Catalog", count: both ? catalogCount("standard") : summary.value.entityCount, kinds: "standard" };
+  if (full.publicCatalog) return [{ label: "Report", tabs: [catalog] }];
+  const trackNames = tracksSorted(full, summary.value).map(t => t.name);
+  const campaignNames = campaignNamesSorted(full);
+  const rubricIds = Object.keys(full.rubrics ?? {});
+  const roles = roleCounts(full);
+  const side = (want: "standard" | "meta"): Tab[] => {
+    const meta = want === "meta";
+    const q = meta ? "?role=meta" : "";
+    const id = (base: string) => sided(base, want);
+    const tracks = both ? count(trackNames, s.track, want) : trackNames.length;
+    const campaigns = both ? count(campaignNames, s.campaign, want) : campaignNames.length;
+    const rubrics = both ? count(rubricIds, s.rubric, want) : rubricIds.length;
+    const runs = both ? s.runs.filter(r => r === want).length : s.runs.length;
+    const shown = (tab: Tab, keep: boolean) => keep || active.value === tab.id ? [tab] : [];
+    return [
+      ...(meta ? [{ id: "meta", label: "Health", path: "meta", role: "meta" as const },
+        { id: "meta-catalog", label: "Catalog", count: catalogCount("meta"), path: "catalog?role=meta", role: "meta" as const, kinds: "meta" as const }] : []),
+      ...shown({ id: id("tracks"), label: "Tracks", count: tracks, path: "tracks" + q }, tracks > 0),
+      ...shown({ id: id("campaigns"), label: "Campaigns", count: campaigns, path: "campaigns" + q }, campaigns > 0),
+      { id: id("scorecards"), label: "Scorecards", count: both ? roles[want] : levelCards.value, path: "scorecards" + q },
+      ...shown({ id: id("rubrics"), label: "Rubrics", count: rubrics, path: "rubrics" + q }, rubrics > 0),
+      ...shown({ id: id("assessments"), label: "Assessments", count: runs || undefined, path: "assessments" + q }, !meta || runs > 0),
+    ].map(tab => meta ? { ...tab, role: "meta" as const } : tab);
+  };
+  const more: Tab[] = [
+    ...(full.actions?.length || active.value === "actions" ? [{ id: "actions", label: "Actions", count: full.actions?.length ?? 0 }] : []),
+    ...(comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []),
+  ];
   return [
-    { id: "overview", label: "Overview" },
-    ...(tracks ? [{ id: "tracks", label: "Tracks", count: tracks }] : []),
-    catalog,
-    ...(campaigns || active.value === "campaigns" ? [{ id: "campaigns", label: "Campaigns", count: campaigns }] : []),
-    { id: "scorecards", label: "Scorecards", count: levelCards.value },
-    { id: "assessments", label: "Assessments" },
-    ...(data.value.actions?.length || active.value === "actions" ? [{ id: "actions", label: "Actions", count: data.value.actions?.length ?? 0 }] : []),
-    ...(comparisons.value ? [{ id: "compare", label: "Compare", count: comparisons.value }] : []),
+    { label: "Report", tabs: [{ id: "overview", label: "Overview" }, catalog] },
+    { label: "Standards", tabs: side("standard") },
+    ...(both ? [{ label: "Meta-standards", tabs: side("meta") }] : []),
+    ...(more.length ? [{ label: "More", tabs: more }] : []),
   ];
 });
-const columns = computed(() => tabs.value.length <= 3 ? tabs.value.length : tabs.value.length === 4 ? 2 : 3);
+const tabs = computed(() => tabGroups.value.flatMap(group => group.tabs));
+// A group's tabs split after each Catalog item, so that side's kinds can sit right under it.
+function segments(list: Tab[]) {
+  const out: { tabs: Tab[]; kinds?: "standard" | "meta" }[] = [{ tabs: [] }];
+  for (const tab of list) {
+    out[out.length - 1].tabs.push(tab);
+    if (tab.kinds) {
+      out[out.length - 1].kinds = tab.kinds;
+      out.push({ tabs: [] });
+    }
+  }
+  return out.filter(segment => segment.tabs.length || segment.kinds);
+}
+// Each side's kinds by group, with their entity counts, for the rail. A kind holding a part of the
+// model that has its own rail item, such as campaigns or assessments, is reached through that item
+// alone, so the rail names each part once (D01M8Y7GGW77FDT9PYVJ3GN129S).
+const railKinds = computed(() => {
+  const full = located.value;
+  const s = sides.value;
+  const both = bothRoles.value;
+  // Only where that item is in the rail: a hub whose children bring tracks it has none of keeps the kind.
+  const own = (k: string, want: "standard" | "meta") => {
+    const item = RAIL_PARTS[modelPart(k, full.kinds) as ModelPart];
+    return Boolean(item) && tabs.value.some(tab => tab.id === sided(item!, want));
+  };
+  const groupsOf = (want: "standard" | "meta") => kindGroupsOf(full).map(g => ({
+    title: g.title,
+    kinds: g.kinds.filter(k => (!both || s.kind(k) === want) && !own(k, want)).map((k): RailKind => ({
+      kind: k, label: kindTitle(full, k), count: both ? idsOnSide(full, k, want).length : (full.catalog[k] || []).length,
+      href: hrefTo(kindListPath(k, both ? want : undefined, full.kinds)),
+    })),
+  })).filter(g => g.kinds.length);
+  return { standard: groupsOf("standard"), meta: groupsOf("meta") };
+});
+const railKind = computed(() => {
+  const current = route.value;
+  if (current.mode === "catalog") return current.kind;
+  if (current.mode === "entity") return sides.value.kinds[current.id ?? ""];
+  return undefined;
+});
 const portal = computed(() => data.value.portal || "Seikika report");
 const showSummary = computed(() => !data.value.publicCatalog && (!data.value.sources || active.value === "overview"));
 const reportSources = computed(() => Object.entries(data.value.sources ?? {}).filter(([, source]) => !source.repository));
 const publication = computed(() => {
   const item = route.value.name || route.value.id || route.value.scorecard;
   const source = item && data.value.itemSources?.[item];
-  return source ? { title: data.value.sources?.[source]?.title, href: "#overview?" + new URLSearchParams({ source }) } : undefined;
+  return source ? { title: data.value.sources?.[source]?.title, href: hrefTo("overview?" + new URLSearchParams({ source })) } : undefined;
 });
 const selectedSource = computed(() => route.value.mode === "overview" ? route.value.query?.source : undefined);
 const sourceList = ref<HTMLDetailsElement>();
+
+// Scope: the federation's publication hierarchy as a tree, with the entities each source holds.
+const ALL = "__all__";
+const scopeNodes = computed<ScopeNode[]>(() => {
+  const full = federation.value;
+  const sources = full.sources ?? {};
+  // Distinct entities per source and per subtree, so one seen by a parent and its child counts once.
+  const own: Record<string, Set<string>> = {};
+  const everything = new Set<string>();
+  for (const ids of Object.values(full.catalog ?? {})) for (const id of ids) {
+    everything.add(id);
+    for (const key of entitySourceKeys(full, id)) (own[key] ??= new Set()).add(id);
+  }
+  const nodes = new Map<string, ScopeNode>(Object.entries(sources).map(([key, source]) => [key, {
+    value: key, label: source.name || source.title || key,
+    note: source.error ? "Unavailable" : undefined, children: [] as ScopeNode[],
+  }]));
+  const roots: ScopeNode[] = [];
+  for (const [key, source] of Object.entries(sources)) {
+    const parent = source.parent && nodes.get(source.parent);
+    (parent ? parent.children! : roots).push(nodes.get(key)!);
+  }
+  const subtree = (node: ScopeNode): Set<string> => {
+    const ids = new Set(own[node.value] ?? []);
+    for (const child of node.children ?? []) for (const id of subtree(child)) ids.add(id);
+    node.count = ids.size;
+    return ids;
+  };
+  for (const root of roots) subtree(root);
+  for (const node of nodes.values()) if (!node.children?.length) delete node.children;
+  return [{ value: ALL, label: "Whole federation", count: everything.size, children: roots }];
+});
+const scopeModel = computed({
+  get: () => scope.value || ALL,
+  set: (value: string) => { chooseScope(value === ALL ? "" : value); scopeSheet.value = false; },
+});
+const scopeTitle = computed(() => scope.value ? sourceLabel(federation.value, scope.value) : "Whole federation");
+const scopeSheet = ref(false);
+const wide = ref(typeof matchMedia === "function" && matchMedia("(min-width: 1100px)").matches);
+let wideQuery: MediaQueryList | undefined;
+const onWide = (event: MediaQueryListEvent) => { wide.value = event.matches; };
+
+// Where a detail page's item was published, as a path through the federation.
+const origins = computed(() => {
+  const r = route.value;
+  const id = r.catalogId || r.id || r.scorecard || r.name;
+  if (!id || !federation.value.sources) return [];
+  const keys = entitySourceKeys(federation.value, id);
+  return (keys.length ? keys : [federation.value.itemSources?.[id] ?? "local"]).map(key => ({
+    key, href: hrefTo("catalog?" + new URLSearchParams({ scope: key })),
+    path: lineage(federation.value, key).map(k => federation.value.sources?.[k]?.name || federation.value.sources?.[k]?.title).join(" › ") || federation.value.portal,
+  }));
+});
+
+// The explorer opens in a side sheet, so the page it was opened from stays in place behind it.
+const exploring = ref(false);
+const explorer = ref<InstanceType<typeof FederationExplorer>>();
+const pageMembers = computed(() => pageMembersOf(federation.value, route.value));
+let browseOnPage: boolean | undefined;
+function explore(onPage = false) {
+  browseOnPage = onPage;
+  exploring.value = true;
+  if (explorer.value) { explorer.value.browse(onPage); browseOnPage = undefined; }
+}
+watch(explorer, instance => { if (instance && browseOnPage !== undefined) { instance.browse(browseOnPage); browseOnPage = undefined; } });
+const exploreLabel = computed(() => "Explore " + (federation.value.sources ? "federation" : "catalog"));
 
 function rememberScroll() {
   clearTimeout(scrollTimer);
@@ -138,18 +369,23 @@ function onScroll() {
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(rememberScroll, 200);
 }
-function syncHash() {
-  clearTimeout(scrollTimer);
-  hideTip();
-  const current = location.hash;
+function syncHash(navigating = true) {
+  if (navigating) {
+    exploring.value = false;
+    clearTimeout(scrollTimer);
+    hideTip();
+  }
+  const current = currentRoute();
   const canonical = canonicalDetailHash(data.value, current);
-  if (canonical !== current) history.replaceState(history.state, "", canonical);
+  if (canonical !== current) replaceRoute(canonical);
+  // An in-place search may have already replaced the URL without navigating.
+  if (!navigating && lastHash !== undefined && lastHash === hash.value) lastHash = canonical;
   hash.value = canonical;
 }
 function go(path: string) {
-  if (props.initialRoute === undefined) location.hash = path;
+  if (props.initialRoute === undefined) openRoute(path);
   else {
-    history.replaceState(null, "", "#" + path);
+    replaceRoute(path);
     syncHash();
   }
 }
@@ -157,21 +393,24 @@ function selectAction(id: string) {
   const entity = route.value.query?.entity;
   go("action/" + encodeURIComponent(id) + (entity ? "?entity=" + encodeURIComponent(entity) : ""));
 }
-function selectTab(event: MouseEvent, path: string) {
+function selectTab(event: MouseEvent, tab: Tab) {
+  const path = tab.path ?? tab.id;
   tabFocus = event.currentTarget === document.activeElement;
   go(path);
 }
 function arrow(event: KeyboardEvent) {
-  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-  if (!keys.includes(event.key)) return;
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+  // Only the tabs rove; the kinds list and its filter below them keep their own keys.
+  if (!keys.includes(event.key) || !(event.target instanceof HTMLElement) || event.target.getAttribute("role") !== "tab") return;
   const buttons = [...(navigation.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
   if (!buttons.length) return;
   event.preventDefault();
   const index = buttons.findIndex(button => button === document.activeElement);
-  const change = index + (event.key === "ArrowLeft" ? -1 : 1);
+  // One roving order across the grouped tablists: up and left go back, down and right go forward.
+  const change = index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1);
   const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (change + buttons.length) % buttons.length;
   tabFocus = true;
-  go(tabs.value[to].id);
+  go(tabs.value[to].path ?? tabs.value[to].id);
 }
 function scrollTabs() {
   const nav = navigation.value;
@@ -207,7 +446,10 @@ async function ready() {
       scrollTo(0, top);
     } else if (heading && (lastHash !== undefined || props.embedded && hash.value)) {
       const targetTop = target ? target.getBoundingClientRect().top + scrollY - inset : top;
-      scrollTo(0, targetTop - top < innerHeight * .6 ? top : targetTop - 8);
+      // In an embedded catalog the mobile tab rows scroll with the document.
+      // Enter at the report header so a kind link keeps both scope and tabs reachable.
+      const mobileCatalog = props.embedded && route.value.mode === "catalog" && matchMedia("(max-width: 600px)").matches;
+      scrollTo(0, mobileCatalog || targetTop - top < innerHeight * .6 ? top : targetTop - 8);
       if (lastHash !== undefined) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
@@ -246,7 +488,7 @@ function escapeTip(event: KeyboardEvent) {
   if (event.key === "Escape") hideTip();
 }
 
-watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(); }, { flush: "sync" });
+watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(false); }, { flush: "sync" });
 watch(route, () => {
   if (actionsMode.value || extra.value) void ready();
 }, { flush: "post" });
@@ -255,88 +497,148 @@ watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], (
 }, { flush: "post" });
 
 onMounted(() => {
-  if (props.initialRoute !== undefined) history.replaceState(null, "", "#" + props.initialRoute);
+  if (props.initialRoute !== undefined) replaceRoute(props.initialRoute);
   syncHash();
-  window.addEventListener("hashchange", syncHash);
+  stopRoutes = onRouteChange(() => syncHash());
   window.addEventListener("click", rememberScroll, true);
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
+  if (typeof matchMedia === "function") { wideQuery = matchMedia("(min-width: 1100px)"); wide.value = wideQuery.matches; wideQuery.addEventListener("change", onWide); }
   if (assessmentMode.value || actionsMode.value || extra.value) void ready();
 });
 onUnmounted(() => {
   clearTimeout(scrollTimer);
   clearTimeout(tipTimer);
-  window.removeEventListener("hashchange", syncHash);
+  stopRoutes?.();
   window.removeEventListener("click", rememberScroll, true);
   window.removeEventListener("scroll", onScroll, true);
   window.removeEventListener("keydown", escapeTip);
+  wideQuery?.removeEventListener("change", onWide);
 });
 </script>
 
 <template>
-  <component :is="embedded ? 'div' : PageFrame" :class="embedded ? 'seikika-report seikika-ui' : 'seikika-report'" @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
+  <div class="seikika-report seikika-ui" :data-embedded="embedded ? 'true' : undefined" @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
-    <PageHeader :title="portal" :heading="embedded ? 'h2' : 'h1'">
-      <template #title><span class="top"><ReportContent as="span" :build="boxLogo" />{{ portal }}</span></template>
-      <template #meta>
-        <div v-if="showSummary && !pending" class="meta">
-          {{ plural(summary.entityCount, "entity", "entities") }} tracked ({{ fmt(Object.keys(summary.worst).length) }} scored) ·
-          {{ plural(levelCards, "scorecard") }}
-          <template v-if="comparisons"> · {{ plural(comparisons, "comparison factor") }}</template>
-          {{ data.snapshot ? " · data from snapshot #" + data.snapshot : " · no data collected yet" }}
+    <AppShell nav-label="Report sections">
+      <template v-if="!embedded" #bar>
+        <div class="report-brand">
+          <BrandMark tone="ink" :size="26" />
+          <div class="report-brand-text">
+            <h1 class="report-title">{{ portal }}</h1>
+            <p v-if="showSummary && !pending" class="report-bar-meta">
+              {{ plural(summary.entityCount, "entity", "entities") }} · {{ plural(levelCards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
+            </p>
+          </div>
         </div>
-        <div v-else-if="pending" class="pending-summary" aria-hidden="true"></div>
+        <div v-if="!pending" class="report-bar-actions">
+          <button v-if="pageMembers?.size" type="button" class="sk-button" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
+          <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.5 1.5h4.5v4.5H1.5zm6.5 0h4.5v4.5H8zM1.5 8h4.5v4.5H1.5zm6.5 0h4.5v4.5H8z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+            {{ exploreLabel }}
+          </button>
+        </div>
       </template>
-    </PageHeader>
-    <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
-    <slot name="tools" :route="route" />
-    <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || reportSources.length <= 3">
-      <summary>Report sources ({{ reportSources.length }})</summary>
-      <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">
-        {{ sourceLabel(data, key) }}
-        <code v-if="source.commit" :title="source.commit">Commit {{ source.commit.slice(0, 12) }}</code>
-        <code v-else-if="source.digest">Artifact SHA-256 {{ source.digest }}</code>
-        <span v-else-if="source.local && data.snapshot" class="sub"> · Report snapshot {{ data.snapshot }}</span>
-        <span v-if="source.error" class="sub"> · {{ source.error }}</span>
-      </li></ul>
-    </details>
-    <div v-if="!pending" ref="navigation" class="modes" role="tablist" aria-label="Report views" :style="{ '--tabcols': columns }" @keydown="arrow" @scroll="scrollTabs">
-      <button v-for="tab in tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab"
-        :aria-selected="active === tab.id" aria-controls="report-body"
-        :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab.id)">
-        {{ tab.label }}<span v-if="tab.count != null" class="count">{{ fmt(tab.count) }}</span>
-      </button>
-    </div>
-    <div v-else class="modes pending-modes" aria-hidden="true"></div>
-    <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
-      <slot v-if="extra" name="extra-view" :route="route" :data="data" />
-      <div v-else-if="pending" class="view"><slot name="pending" /></div>
-      <ReportActions v-else-if="actionsMode" :data="data" :id="route.id" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
-        <template #default="{ id }">
-          <MetaCatalogDetails :data="data" :summary="summary" :id="id" show-scores>
-            <template v-if="$slots['entity-tools']" #entity-tools="context">
-              <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+      <template v-if="!pending" #nav>
+        <div ref="navigation" class="modes" @keydown="arrow" @scroll="scrollTabs">
+          <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined">
+            <p v-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading"><svg v-if="group.label === 'Meta-standards'" class="rail-role" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect v-bind="ROLE_ICON.meta[0].attrs" /><path v-bind="ROLE_ICON.meta[1].attrs" /></svg>{{ group.label }}</p>
+            <template v-for="(segment, si) in segments(group.tabs)" :key="si">
+              <div v-if="segment.tabs.length" role="tablist" aria-orientation="vertical" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
+                <button v-for="tab in segment.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
+                  :aria-selected="active === tab.id" aria-controls="report-body"
+                  :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab)">
+                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
+                </button>
+              </div>
+              <RailKinds v-if="segment.kinds" :groups="railKinds[segment.kinds]" :current="railKind"
+                :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')"
+                :storage-key="'seikika.rail.kinds.v1:' + segment.kinds" :label="segment.kinds === 'meta' ? 'Meta-catalog kinds' : 'Catalog kinds'" />
             </template>
-          </MetaCatalogDetails>
-        </template>
-      </ReportActions>
-      <div v-else-if="assessmentMode" class="view">
-        <AssessmentView :data="data" :mode="assessmentMode" :id="route.id" :filters="route.query" />
-        <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId">
-          <template v-if="$slots['entity-tools']" #entity-tools="context">
-            <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
-          </template>
-        </MetaCatalogDetails>
-      </div>
-      <template v-else>
-        <ReportView :data="data" :summary="summary" :route="route" :filter-catalog="catalogFilter" @ready="ready">
-          <template v-if="$slots['entity-tools']" #entity-tools="context">
-            <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
-          </template>
-        </ReportView>
-        <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />
+          </div>
+        </div>
+        <div v-if="federation.sources" class="report-scope">
+          <ScopeTree v-if="wide" v-model="scopeModel" :nodes="scopeNodes" label="Scope" />
+          <button v-else type="button" class="sk-button report-scope-button" data-size="sm" @click="scopeSheet = true">
+            <span class="sub">Scope</span> {{ scopeTitle }}
+          </button>
+        </div>
       </template>
-    </div>
+      <component :is="embedded ? 'div' : 'main'" class="report-main" :aria-label="embedded ? undefined : portal">
+        <PageHeader v-if="embedded" :title="portal" heading="h2">
+          <template #meta>
+            <div v-if="showSummary && !pending" class="meta">
+              {{ plural(summary.entityCount, "entity", "entities") }} tracked ({{ fmt(Object.keys(summary.worst).length) }} scored) ·
+              {{ plural(levelCards, "scorecard") }}
+              <template v-if="comparisons"> · {{ plural(comparisons, "comparison factor") }}</template>
+              {{ data.snapshot ? " · data from snapshot #" + data.snapshot : " · no data collected yet" }}
+            </div>
+            <div v-else-if="pending" class="pending-summary" aria-hidden="true"></div>
+          </template>
+          <template v-if="!pending" #actions>
+            <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">{{ exploreLabel }}</button>
+          </template>
+        </PageHeader>
+        <p v-if="origins.length" class="report-origin"><span class="sub">Published by</span>
+          <a v-for="origin in origins" :key="origin.key" :href="origin.href">{{ origin.path }}</a>
+        </p>
+        <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
+        <slot name="tools" :route="route" :data="data" />
+        <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || reportSources.length <= 3">
+          <summary>Report sources ({{ reportSources.length }})</summary>
+          <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">
+            {{ sourceLabel(data, key) }}
+            <code v-if="source.commit" :title="source.commit">Commit {{ source.commit.slice(0, 12) }}</code>
+            <code v-else-if="source.digest">Artifact SHA-256 {{ source.digest }}</code>
+            <span v-else-if="source.local && data.snapshot" class="sub"> · Report snapshot {{ data.snapshot }}</span>
+            <span v-if="source.error" class="sub"> · {{ source.error }}</span>
+          </li></ul>
+        </details>
+        <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
+        <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
+          <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
+            <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">The standards that rate the work →</a></p>
+          </div>
+          <div v-else-if="listRole && route.mode === 'scorecards'" class="report-role-intro" data-role="standard">
+            <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">The meta-standards that rate these standards →</a></p>
+          </div>
+          <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
+          <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
+          <div v-else-if="pending" class="view"><slot name="pending" /></div>
+          <ReportActions v-else-if="actionsMode" :data="data" :id="route.id" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
+            <template #default="{ id }">
+              <MetaCatalogDetails :data="data" :summary="summary" :id="id" show-scores>
+                <template v-if="$slots['entity-tools']" #entity-tools="context">
+                  <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+                </template>
+              </MetaCatalogDetails>
+            </template>
+          </ReportActions>
+          <div v-else-if="assessmentMode" class="view">
+            <AssessmentView :data="data" :mode="assessmentMode" :id="route.id" :filters="route.query" :role="route.query?.role" />
+            <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId">
+              <template v-if="$slots['entity-tools']" #entity-tools="context">
+                <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+              </template>
+            </MetaCatalogDetails>
+          </div>
+          <template v-else>
+            <ReportView :data="data" :summary="summary" :route="route" :filter-catalog="catalogFilter" @ready="ready">
+              <template v-if="$slots['entity-tools']" #entity-tools="context">
+                <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+              </template>
+            </ReportView>
+            <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />
+          </template>
+        </div>
+      </component>
+    </AppShell>
+    <SideSheet v-model:open="exploring" :title="exploreLabel" description="Filter, group and compare every entity in scope. Choosing an entity opens its page.">
+      <FederationExplorer ref="explorer" :data="federation" :scoped="scoped" :route="route" :storage-key="storageKey" />
+    </SideSheet>
+    <SideSheet v-model:open="scopeSheet" title="Scope" description="Choose which part of the federation the report lists." side="start" size="narrow">
+      <ScopeTree v-model="scopeModel" :nodes="scopeNodes" label="Scope" :show-label="false" />
+    </SideSheet>
     <div ref="tooltip" class="ftip" :hidden="!tip" aria-hidden="true" :style="tipPosition" @mouseenter="keepTip">{{ tip }}</div>
-  </component>
+  </div>
 </template>

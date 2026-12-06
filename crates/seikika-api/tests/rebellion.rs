@@ -84,6 +84,11 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
             ..Default::default()
         },
     );
+    tokio::spawn(state.clone().run_snapshot_loop());
+    state
+        .wait_for(0, std::time::Duration::from_secs(10))
+        .await
+        .expect("first publication");
     let router = seikika_api::routes::router(state);
     let (status, _) = request(&router, "/v1/rebellion", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
@@ -189,5 +194,30 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (_, view) = request(&router, "/v1/rebellion", Some("steward"), None).await;
     assert!(view["cases"].as_array().unwrap().is_empty());
+    let pin = "a".repeat(40);
+    let subject_pin = "b".repeat(40);
+    let meta = json!({"id":"framework","issuer":"project","standard":"validator/layout","revision":pin,
+        "scope":"repository:ledger","metaStandard":{"stewardRole":"maintainer","subjectRevision":subject_pin},
+        "hearingRoute":"private:maintainer-queue","delegates":["adopter"]});
+    set_assignments(&[&meta]);
+    let (_, discovery) = request(&router, "/v1/rebellion", Some("adopter"), None).await;
+    assert_eq!(
+        discovery["assignments"][0]["hearingRoute"],
+        "private:maintainer-queue"
+    );
+    let (_, outsider) = request(&router, "/v1/rebellion", Some("observer"), None).await;
+    assert!(!outsider.to_string().contains("private:maintainer-queue"));
+    let mut cmd = json!({"assignment":"framework","revision":pin,"caseId":"meta","eventId":"open","action":"reject","reason":"equivalent definition rejected"});
+    let (status, _) = request(&router, "/v1/rebellion", Some("adopter"), Some(cmd.clone())).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    cmd["subjectRevision"] = json!(subject_pin);
+    let rpc = json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"record_standard_decision","arguments":cmd}});
+    let (_, result) = request(&router, "/mcp", Some("adopter"), Some(rpc)).await;
+    assert_eq!(
+        result["result"]["structuredContent"]["head"], "open",
+        "{result}"
+    );
+    let (_, view) = request(&router, "/v1/rebellion", Some("adopter"), None).await;
+    assert_eq!(view["cases"][0].get("effectiveGate"), Some(&Value::Null));
     fs::remove_dir_all(root).unwrap();
 }

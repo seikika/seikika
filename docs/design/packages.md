@@ -166,6 +166,12 @@ the parameter rather than the rule.
 Booleans work too (`requireHoisted` in `packages/pnpm-expo`); use `${param:requireHoisted}` in CEL.
 Enums and strings are also valid.
 
+**The including portal.** A fragment or a parameter default can write `${seikika:portal}`, the path
+of the portal that includes the package as Seikika was given it (its directory, or its manifest
+file when that has another name). Seikika substitutes it after the parameters, so a runner job a
+package declares names its portal from wherever the connector runs, as the core's own describer
+does (docs/design/reserved-kinds.md). `meta-scoring`'s `portal` parameter defaults to it.
+
 **CEL in scorecard `evidence:` / `check:`.** There is no `join()`. Build strings with `.map(...)`
 (and `+` / list concat). `seikika validate` rejects undeclared functions early; copying JS-ish
 `join` fails as `cel.function` if you skip validate. Authoring checklist:
@@ -279,6 +285,8 @@ one entity changing on both sides, which needs regenerating anyway. It is treate
 on a conflict, take upstream's copy and rerun `--update`.
 
 ## 6. Cataloguing what we publish
+
+The [marketplace publishing standard](package-field-guides.md) governs the public operator guides for these packages.
 
 What Seikika publishes, or will publish:
 - crates;

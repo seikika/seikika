@@ -1,0 +1,13 @@
+name: Install release tools
+description: >-
+  Install the pinned TypeScript release planner on Node 24 without running
+  package scripts.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with: {node-version: 24, package-manager-cache: false}
+    - shell: bash
+      run: |
+        corepack enable pnpm
+        pnpm --filter seikika-release-tools install --frozen-lockfile --ignore-scripts

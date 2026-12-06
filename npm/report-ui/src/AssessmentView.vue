@@ -1,20 +1,33 @@
 <script setup lang="ts">
+import { hrefTo, replaceRoute } from "./lib/nav";
 import { computed, ref, watch } from "vue";
-import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
+import DataGrid from "@seikika/ui/components/DataGrid.vue";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { useGridView } from "@seikika/ui/grid-view";
 import AssessmentScores from "./AssessmentScores.vue";
-import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, ruleProgress, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
+import AssessmentSubject from "./views/AssessmentSubject.vue";
+import { assessmentColumns, assessmentRowKey, assessmentRows } from "./lib/assessment-grid";
+import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
 import { writingCoverage, writingLabels } from "./lib/writing-review";
 import { kindTitle } from "./lib/kind-title";
-import type { ReportData } from "./types";
+import type { CatalogReport, ReportData } from "./types";
 import "./assessments.css";
+import CollectionView from "@seikika/ui/components/CollectionView.vue";
+import type { DataGridColumn } from "@seikika/ui/data-grid";
+import { assessmentRole, hasBothRoles, kindsById, rubricRole, sideOf } from "./lib/roles";
+import { useListLayout } from "./lib/list-layout";
+import { matches } from "./lib/list-filter";
 
 const props = defineProps<{
   data: ReportData;
   mode: "assessments" | "assessment" | "rubrics" | "rubric";
   id?: string;
   filters?: AssessmentFilters;
+  /** `meta` lists the meta-standards' rubrics and runs when the report has both roles. */
+  role?: string;
 }>();
 
 const index = computed(() => assessmentIndex(props.data));
@@ -22,9 +35,6 @@ const rubrics = computed(() => index.value.rubrics);
 const runs = computed(() => index.value.runs);
 const run = computed(() => runs.value.find(item => item.id === props.id));
 const review = computed(() => runs.value.find(item => item.id === run.value?.reviewId));
-const metaScore = computed(() => run.value?.scores.find(item => item.name.split("/").at(-1) === "meta-assessment")
-  ?? run.value?.scores.find(item => item.name.split("/").at(-1) !== "review-assessment"));
-const reviewScore = computed(() => run.value?.scores.find(item => item.name.split("/").at(-1) === "review-assessment"));
 const reviewState = computed(() => {
   if (run.value?.isReview && run.value.rubricName === "assessment-quality") return "Reviews stop here";
   if (run.value?.reviewState === "stale" || run.value?.sameAssessor) return "No current independent review";
@@ -33,43 +43,55 @@ const reviewState = computed(() => {
   return run.value?.reviewState === "missing" ? "No review recorded" : "Review status unavailable";
 });
 const rubric = computed(() => rubrics.value.find(item => item.id === (props.mode === "assessment" ? run.value?.rubricId : props.id)));
+// Rubrics and runs about the portal's own standards are the meta-standards'; the rest are the work's.
+const split = computed(() => hasBothRoles(props.data));
+const kindOfId = computed(() => kindsById(props.data));
+const runSide = (item: { rubricId?: string; subjectId?: string }) => sideOf(assessmentRole(props.data, item, kindOfId.value));
+const rubricSide = (item: { definition: { kind?: string } }) => sideOf(rubricRole(item.definition, props.data.kinds));
+const side = computed(() => {
+  if (!split.value) return undefined;
+  if (props.mode === "assessment") return run.value ? runSide(run.value) : "standard";
+  if (props.mode === "rubric") return rubric.value ? rubricSide(rubric.value) : "standard";
+  return props.role === "meta" ? "meta" : "standard";
+});
+const sideRuns = computed(() => side.value ? runs.value.filter(item => runSide(item) === side.value) : runs.value);
+const sideRubrics = computed(() => side.value ? rubrics.value.filter(item => rubricSide(item) === side.value) : rubrics.value);
+const sideQuery = computed(() => side.value === "meta" ? "?role=meta" : "");
+const listTitle = (words: string) => side.value === "meta" ? "Meta-standard " + words.toLowerCase() : words;
 const encode = encodeURIComponent;
 function view(mode: "assessments" | "assessment" | "rubrics" | "rubric", id?: string) {
-  return "#" + mode + (id ? "/" + encode(id) : "");
+  return hrefTo(mode + (id ? "/" + encode(id) : mode === "assessments" || mode === "rubrics" ? sideQuery.value : ""));
 }
-const cardHref = (id: string) => "#scorecard/" + encode(id);
-const ruleHref = (card: string, rule: string) => "#rule/" + encode(card) + "/" + encode(rule);
-const subjectHref = (id: string) => runs.value.some(item => item.id === id)
-  ? view("assessment", id)
-  : "#entity/" + encode(id);
-const filteredHref = (id: string) => view("assessments") + "?rubric=" + encode(id);
+const cardHref = (id: string) => hrefTo("scorecard/" + encode(id));
+const ruleHref = (card: string, rule: string) => hrefTo("rule/" + encode(card) + "/" + encode(rule));
+const filteredHref = (id: string) => hrefTo("assessments?" + new URLSearchParams({ ...(side.value === "meta" ? { role: "meta" } : {}), rubric: id }));
 
 const selected = ref("");
 const selectedVerdict = ref("");
 const query = ref("");
-const pageSize = 12;
-const limit = ref(pageSize);
 const verdictFilter = ["pass", "fail", "unsure"] as const;
+const layoutKey = computed(() => "seikika.grid.assessments:" + location.pathname + ":" + props.data.portal + ":" + (props.data.viewer ?? ""));
+const { grouping, columnOrder, columnVisibility, pinned, reset: resetColumns } = useGridView(() => layoutKey.value, () => ({
+  grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["subject"],
+}));
 watch(() => [props.mode, props.filters], () => {
   selected.value = props.filters?.rubric ?? "";
   selectedVerdict.value = verdictFilter.find(item => item === props.filters?.verdict) ?? "";
   query.value = props.filters?.q ?? "";
 }, { immediate: true });
 watch([selected, selectedVerdict, query], () => {
-  limit.value = pageSize;
   if (props.mode !== "assessments") return;
-  const current = new URL(location.href);
   const params = new URLSearchParams();
   for (const [key, value] of [["rubric", selected.value], ["verdict", selectedVerdict.value], ["q", query.value]]) {
     if (value) params.set(key, value);
     else params.delete(key);
   }
-  current.hash = "assessments" + (params.size ? "?" + params : "");
-  history.replaceState(history.state, "", current);
+  if (side.value === "meta") params.set("role", "meta");
+  replaceRoute("assessments" + (params.size ? "?" + params : ""));
 });
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase();
-  return runs.value.filter(item =>
+  return sideRuns.value.filter(item =>
     (!selected.value || item.rubricId === selected.value) &&
     (!selectedVerdict.value || item.verdict === selectedVerdict.value) &&
     (!term || [item.subjectTitle, item.subject, item.rubricName, item.assessor, item.source]
@@ -78,6 +100,32 @@ const filtered = computed(() => {
 function clear() {
   selected.value = selectedVerdict.value = query.value = "";
 }
+const gridRows = computed(() => assessmentRows(filtered.value, id => view("assessment", id)));
+const gridColumns = computed(() => assessmentColumns(gridRows.value));
+const failingSummary = computed(() => {
+  const rows = gridRows.value;
+  const failing = rows.filter(row => row.resultStatus === "fail");
+  const passing = rows.filter(row => row.resultStatus === "pass").length;
+  const parts: string[] = [];
+  if (failing.length) {
+    const first = failing[0];
+    const rest = failing.slice(1);
+    const assessors = [...new Set(rest.map(row => row.assessor).filter(Boolean))];
+    const more = !rest.length ? ""
+      : assessors.length === 1 ? ", and " + rest.length + " more assessed by " + assessors[0]
+        : ", and " + rest.length + " more";
+    parts.push((failing.length === 1 ? "Failing run: " : failing.length + " failing runs: ")
+      + first.subject + (first.assessor ? ", assessed by " + first.assessor : "") + more);
+  }
+  if (passing) parts.push(passing + (passing === 1 ? " current pass" : " current passes"));
+  return parts.join(". ") + (parts.length ? "." : "");
+});
+const latestSummary = computed(() => {
+  const row = gridRows.value[0];
+  if (!row) return "";
+  const when = row.when && row.when !== "Date unavailable" ? ", recorded " + row.when : "";
+  return "Latest: " + row.subject + " on " + row.rubric + " is " + row.result + when + ".";
+});
 const order = { fail: 0, unsure: 1, pass: 2, unknown: 3 };
 const results = computed(() => [...(run.value?.criteria ?? [])].sort((a, b) => order[a.verdict] - order[b.verdict]));
 const passed = computed(() => results.value.filter(result => result.verdict === "pass").length);
@@ -85,7 +133,7 @@ const questions = computed(() => new Map(rubric.value?.definition.criteria.map(c
 const coverage = computed(() => rubric.value && writingCoverage(props.data, rubric.value.id));
 const links = computed(() => uniqueLinks(rubric.value?.definition.links ?? []));
 const evidenceLinks = computed(() => uniqueLinks([
-  ...links.value, ...results.value.flatMap(result =>
+  ...results.value.flatMap(result =>
     [...result.reason.matchAll(/https?:\/\/[^\s`<>"']+/g)].map(([url]) => ({ url: url.replace(/[.,);\]]+$/, "") }))),
 ]));
 const paths = computed(() => [...new Set([run.value?.path, ...(run.value?.citations ?? [])].filter(Boolean))]);
@@ -96,37 +144,52 @@ const runTitle = computed(() => {
   return (item.reviewProvenance?.stale ? "Historical review of " : "Review of ") + item.subjectTitle;
 });
 const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.rubricName) : "Rubric unavailable");
+const rubricLayout = useListLayout(() => ({ mode: props.mode, query: props.filters as Record<string, string> }), "rubrics", "cards", () => props.mode === "rubrics");
+const rubricQuery = ref(props.filters?.q ?? "");
+// The component is reused across modes and sides, so the search follows the address.
+watch(() => props.mode + "\u0000" + (props.role ?? "") + "\u0000" + (props.filters?.q ?? ""), () => { rubricQuery.value = props.filters?.q ?? ""; });
+const shownRubrics = computed(() => sideRubrics.value.filter(item =>
+  matches(rubricQuery.value, rubricTitle(item.definition.name), item.definition.description, kindTitle(props.data, item.definition.kind), item.source)));
+type RubricItem = (typeof rubrics.value)[number];
+const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
+  { id: "rubric", header: "Rubric", value: item => rubricTitle(item.definition.name), href: item => view("rubric", item.id), context: item => item.definition.description?.split(/(?<=\.)\s/)[0] || undefined, groupable: false, size: 320 },
+  { id: "kind", header: "Judges", value: item => kindTitle(props.data, item.definition.kind), aggregate: "count", size: 180 },
+  { id: "criteria", header: "Criteria", value: item => item.definition.criteria.length, groupable: false, size: 100 },
+  { id: "runs", header: "Runs", value: item => item.runs.length, groupable: false, size: 90 },
+  { id: "source", header: "Published by", value: item => item.source ?? "", size: 180, visible: false },
+];
 </script>
 
 <template>
   <section class="assessment-view">
     <nav v-if="mode === 'assessment' || mode === 'rubric'" aria-label="Assessment breadcrumb" class="assessment-breadcrumb">
-      <a :href="view('assessments')">Assessments</a>
+      <a :href="view('assessments')">{{ listTitle("Assessments") }}</a>
       <template v-if="mode === 'rubric'"><span aria-hidden="true">/</span><a :href="view('rubrics')">Rubrics</a></template>
     </nav>
 
     <template v-if="mode === 'assessments' || mode === 'rubrics'">
-      <PageHeader title="Assessments" heading="h2" />
+      <PageHeader :title="listTitle(mode === 'rubrics' ? 'Rubrics' : 'Assessments')" heading="h2" />
       <nav class="assessment-nav" aria-label="Assessment views">
-        <a :href="view('assessments')" :aria-current="mode === 'assessments' ? 'page' : undefined">Recent runs <span>{{ runs.length }}</span></a>
-        <a :href="view('rubrics')" :aria-current="mode === 'rubrics' ? 'page' : undefined">Rubrics <span>{{ rubrics.length }}</span></a>
+        <a :href="view('assessments')" :aria-current="mode === 'assessments' ? 'page' : undefined">Recent runs <span>{{ sideRuns.length }}</span></a>
+        <a :href="view('rubrics')" :aria-current="mode === 'rubrics' ? 'page' : undefined">Rubrics <span>{{ sideRubrics.length }}</span></a>
       </nav>
     </template>
 
     <template v-if="mode === 'assessments'">
-      <SectionCard v-if="!runs.length" title="No assessment runs yet" heading="h3">
-        <p v-if="rubrics.length">Browse the rubrics to see what this portal is ready to assess.</p>
+      <SectionCard v-if="!sideRuns.length" title="No assessment runs yet" heading="h3">
+        <p v-if="sideRubrics.length">Browse the rubrics to see what this portal is ready to assess.</p>
         <p v-else>This portal has no published assessment results or rubrics in this snapshot.</p>
-        <a v-if="rubrics.length" :href="view('rubrics')">Browse rubrics</a>
+        <a v-if="sideRubrics.length" :href="view('rubrics')">Browse rubrics</a>
       </SectionCard>
       <section v-else class="seikika-section" aria-label="Recent runs">
-        <p class="assessment-muted">Latest published result for each subject and rubric, newest first. Times appear when recorded.</p>
+        <p v-if="failingSummary" class="assessment-tally">{{ failingSummary }}</p>
+        <p v-if="latestSummary" class="assessment-muted">{{ latestSummary }}</p>
         <div class="assessment-filters">
           <label>Search runs <input v-model="query" type="search" placeholder="Subject, rubric or assessor"></label>
-          <label v-if="rubrics.length">Rubric
+          <label v-if="sideRubrics.length">Rubric
             <select v-model="selected">
               <option value="">All rubrics</option>
-              <option v-for="item in rubrics" :key="item.id" :value="item.id">{{ rubricTitle(item.definition.name) }}{{ item.source ? ' · ' + item.source : '' }}</option>
+              <option v-for="item in sideRubrics" :key="item.id" :value="item.id">{{ rubricTitle(item.definition.name) }}{{ item.source ? ' · ' + item.source : '' }}</option>
             </select>
           </label>
           <label>Result
@@ -135,45 +198,37 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
               <option v-for="item in verdictFilter" :key="item" :value="item">{{ verdictLabel(item) }}</option>
             </select>
           </label>
+          <button type="button" class="assessment-button" @click="resetColumns">Reset columns</button>
         </div>
-        <p class="assessment-muted assessment-count" role="status">Showing {{ Math.min(limit, filtered.length) }} of {{ filtered.length }} runs</p>
-        <ul v-if="filtered.length" class="assessment-list assessment-runs">
-          <li v-for="item in filtered.slice(0, limit)" :key="item.id" class="assessment-row">
-            <div class="assessment-row-main">
-              <a class="assessment-primary" :href="view('assessment', item.id)">{{ item.subjectTitle || item.id }}</a>
-              <p class="assessment-muted">{{ item.rubricName ? rubricTitle(item.rubricName) : 'Rubric unavailable' }}<template v-if="item.isReview"> · {{ item.reviewProvenance?.stale ? 'Historical review' : 'Review' }}</template><template v-if="item.source"> · Published by {{ item.source }}</template></p>
-            </div>
-            <div class="assessment-run-status">
-              <span v-if="reviewQualification(item)" class="assessment-review-qualification">{{ reviewQualification(item) }}</span>
-              <span class="assessment-verdict" :data-verdict="reviewQualification(item) ? 'recorded' : item.verdict">
-                {{ reviewQualification(item) ? 'Recorded ' : '' }}{{ verdictLabel(item.verdict) }}
-              </span>
-              <time v-if="item.at" :datetime="item.at">{{ runDate(item.at) }}</time>
-              <span v-else class="assessment-muted">Date unavailable</span>
-            </div>
-          </li>
-        </ul>
+        <div v-if="filtered.length" class="assessment-runs">
+          <DataGrid :columns="gridColumns" :rows="gridRows" :row-key="assessmentRowKey"
+            :caption="filtered.length.toLocaleString() + (filtered.length === 1 ? ' assessment run' : ' assessment runs')"
+            leaf-noun="runs" :height="filtered.length > 30 ? 'min(70vh, 36rem)' : 'none'"
+            v-model:grouping="grouping" v-model:column-order="columnOrder"
+            v-model:column-visibility="columnVisibility" v-model:pinned="pinned" />
+        </div>
         <p v-else>No runs match your filters. <button type="button" class="assessment-button" @click="clear">Clear filters</button></p>
-        <button v-if="limit < filtered.length" type="button" class="assessment-button" @click="limit += pageSize">Show more runs</button>
       </section>
     </template>
 
     <template v-else-if="mode === 'rubrics'">
-      <SectionCard title="Rubrics" heading="h3">
-        <p v-if="!rubrics.length">This snapshot has no rubric definitions.</p>
-        <ul v-else class="assessment-list assessment-rubrics">
-          <li v-for="item in rubrics" :key="item.id">
-            <div class="assessment-row">
-              <div class="assessment-row-main">
-                <a class="assessment-primary" :href="view('rubric', item.id)">{{ rubricTitle(item.definition.name) }}</a>
-                <p class="assessment-muted">{{ kindTitle(data, item.definition.kind) }}<template v-if="item.source"> · {{ item.source }}</template></p>
+      <p v-if="!sideRubrics.length">This snapshot has no rubric definitions{{ side === "meta" ? " about the portal's own standards" : "" }}.</p>
+      <CollectionView v-else v-model:layout="rubricLayout" v-model:query="rubricQuery" noun="rubrics" :shown="shownRubrics.length" :total="sideRubrics.length" search-label="Search rubrics">
+        <template #cards>
+          <div class="cards rubric-cards">
+            <a v-for="item in shownRubrics" :key="item.id" :href="view('rubric', item.id)" :class="['card', 'rubric-card', { 'sk-meta-surface': side === 'meta' }]">
+              <div>
+                <div class="t">{{ rubricTitle(item.definition.name) }}</div>
+                <div class="s">{{ kindTitle(data, item.definition.kind) }}<template v-if="item.source"> · {{ item.source }}</template> · {{ item.definition.criteria.length }} criteria · {{ item.runs.length }} {{ item.runs.length === 1 ? 'run' : 'runs' }}</div>
+                <p v-if="item.definition.description" class="s card-blurb">{{ item.definition.description }}</p>
               </div>
-              <div class="assessment-muted">{{ item.definition.criteria.length }} criteria · {{ item.runs.length }} {{ item.runs.length === 1 ? 'run' : 'runs' }}</div>
-            </div>
-            <p v-if="item.definition.description">{{ item.definition.description }}</p>
-          </li>
-        </ul>
-      </SectionCard>
+            </a>
+          </div>
+        </template>
+        <template #grid>
+          <DataGrid :columns="RUBRIC_COLUMNS" :rows="shownRubrics" :row-key="item => item.id" :caption="shownRubrics.length + (shownRubrics.length === 1 ? ' rubric' : ' rubrics')" leaf-noun="rubrics" height="none" />
+        </template>
+      </CollectionView>
     </template>
 
     <template v-else-if="mode === 'rubric' && rubric">
@@ -216,86 +271,91 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
     <template v-else-if="mode === 'assessment' && run">
       <PageHeader :title="runTitle" heading="h2">
         <template #meta>
+          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric + " rubric" }}</a><template v-else>{{ run.rubricName ? runRubric + " rubric" : "a rubric this snapshot doesn't name" }}</template></p>
           <div class="assessment-meta">
-            <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }} rubric</a>
-            <span v-else>{{ runRubric }}</span>
-            <a v-if="run.subjectId" :href="subjectHref(run.subjectId)" :title="run.subject">{{ run.isReview ? 'Open reviewed assessment' : 'Open assessed subject' }}</a>
-            <span v-if="run.source">Published by {{ run.source }}</span>
             <span v-if="run.assessor">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{ run.assessor }}</span>
+            <span v-if="run.at"><time :datetime="run.at">{{ runDate(run.at) }}</time><template v-if="!hasRunTime(run.at)"> · date only</template></span>
+            <span v-if="run.source">Published by {{ run.source }}</span>
           </div>
         </template>
       </PageHeader>
-      <div class="assessment-result" :class="{ 'assessment-result-review': run.isReview }" aria-label="Assessment outcome summary" role="group">
-        <div>
-          <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
-          <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
-          <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
-          <p v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</p>
-          <p v-if="results.length">{{ passed }} of {{ results.length }} criteria passed</p>
-          <p v-if="run.at" class="assessment-muted">
-            <time :datetime="run.at">{{ runDate(run.at) }}</time><span v-if="!hasRunTime(run.at)"> · date only</span>
-          </p>
-          <p v-else class="assessment-muted">Date unavailable</p>
-        </div>
-        <div>
-          <span class="assessment-muted">Scorecard checks</span>
-          <div v-for="item in [metaScore, reviewScore].filter(item => item != null)" :key="item.name" class="assessment-score-summary">
-            <span>{{ item.definition.title || rubricTitle(item.name) }}</span>
-            <p><LevelBadge :level="item.score.level" /><span v-if="ruleProgress(item.score)" class="assessment-muted"> · {{ ruleProgress(item.score) }}</span></p>
-          </div>
-          <p v-if="!metaScore && !reviewScore">No scores available</p>
-        </div>
-        <div class="assessment-review-summary">
-          <span class="assessment-muted">Review of this assessment</span>
-          <strong>{{ reviewState }}</strong>
-          <p v-if="review || run.reviewVerdict">
-            <span v-if="review && review.verdict !== 'unknown'">Recorded verdict <strong>{{ verdictLabel(review.verdict) }}</strong></span>
-            <span v-else-if="run.reviewVerdict">Recorded verdict <strong>{{ verdictLabel(run.reviewVerdict) }}</strong></span>
-            <template v-if="review?.at"> · <time :datetime="review.at">{{ runDate(review.at) }}</time></template>
-          </p>
-          <p v-if="run.reviewState === 'stale' || run.sameAssessor" class="assessment-muted">
-            <template v-if="run.reviewState === 'stale'">Stale review. The assessment changed after it was written.</template>
-            <template v-if="run.sameAssessor"> Reviewed by the same assessor.</template>
-          </p>
-          <p v-else-if="run.isReview && run.rubricName === 'assessment-quality'" class="assessment-muted">This record is itself an assessment review.</p>
-          <a v-if="review" :href="view('assessment', review.id)">Read the recorded review</a>
-        </div>
-      </div>
-      <details v-if="run.summary" class="assessment-summary">
-        <summary>{{ run.assessor ? 'Summary by ' + run.assessor : 'Assessment summary' }}</summary>
-        <p>{{ run.summary }}</p>
-      </details>
-      <div class="assessment-detail-grid">
-        <SectionCard :key="run.id" title="Criterion results" heading="h3">
-          <p v-if="!results.length" class="assessment-muted">Criterion results are unavailable in this snapshot.</p>
-          <ul v-else class="assessment-list assessment-criteria">
-            <li v-for="(result, i) in results" :key="i">
-              <details :open="i === 0 && result.verdict === 'fail'">
-                <summary class="assessment-row">
-                  <strong>{{ result.name ? rubricTitle(result.name) : 'Criterion' }}</strong>
-                  <span class="assessment-verdict" :data-verdict="result.verdict">{{ verdictLabel(result.verdict) }}</span>
-                </summary>
-                <p v-if="questions.has(result.name)" class="assessment-muted">{{ questions.get(result.name) }}</p>
-                <p>{{ result.reason }}</p>
-                <p v-if="result.suggestion"><strong>Suggested change</strong> {{ result.suggestion }}</p>
-              </details>
-            </li>
-          </ul>
-        </SectionCard>
-        <aside>
-          <SectionCard title="Assessment quality scorecards" heading="h3">
-            <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
-          </SectionCard>
-          <SectionCard v-if="paths.length || evidenceLinks.length" title="Sources" heading="h3">
-            <ul class="assessment-list assessment-doc-links">
-              <li v-for="link in evidenceLinks" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
-              <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
+      <div class="assessment-layout">
+        <div class="assessment-main">
+          <AssessmentSubject :data="(data as CatalogReport)" :id="run.subjectId" :subject="run.subject" :name="run.isReview ? undefined : run.subjectTitle" :review="run.isReview" />
+          <SectionCard :key="run.id" :title="run.isReview ? 'Review verdict' : 'Verdict'" heading="h3" class="assessment-judgement">
+            <div class="assessment-verdict-line">
+              <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
+              <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
+              <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
+              <span v-if="results.length" class="assessment-muted">{{ passed }} of {{ results.length }} criteria passed</span>
+              <span v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</span>
+            </div>
+            <details v-if="run.summary" class="assessment-summary" :open="run.verdict === 'fail'">
+              <summary>{{ run.assessor ? 'Summary by ' + run.assessor : 'Assessment summary' }}</summary>
+              <p>{{ run.summary }}</p>
+            </details>
+            <p v-if="!results.length" class="assessment-muted">Criterion results are unavailable in this snapshot.</p>
+            <ul v-else class="assessment-list assessment-criteria">
+              <li v-for="(result, i) in results" :key="i">
+                <details :open="result.verdict !== 'pass'">
+                  <summary class="assessment-row">
+                    <strong>{{ result.name ? rubricTitle(result.name) : 'Criterion' }}</strong>
+                    <span class="assessment-verdict" :data-verdict="result.verdict">{{ verdictLabel(result.verdict) }}</span>
+                  </summary>
+                  <p v-if="questions.has(result.name)" class="assessment-muted">{{ questions.get(result.name) }}</p>
+                  <p>{{ result.reason }}</p>
+                  <p v-if="result.suggestion"><strong>Suggested change</strong> {{ result.suggestion }}</p>
+                </details>
+              </li>
             </ul>
+          </SectionCard>
+          <SectionCard title="Evidence" heading="h3">
+            <p v-if="!paths.length && !evidenceLinks.length" class="assessment-muted">No record path, citations, or links were published for this assessment.</p>
+            <template v-else>
+              <p class="assessment-muted">The record and the files it cites, as of the recorded snapshot; links come from criterion explanations.</p>
+              <ul class="assessment-list assessment-doc-links">
+                <li v-for="link in evidenceLinks" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
+                <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
+              </ul>
+            </template>
+          </SectionCard>
+        </div>
+        <aside class="assessment-aside">
+          <SectionCard title="Rubric" heading="h3">
+            <p class="assessment-subject-name"><a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }}</a><span v-else>{{ runRubric }}</span></p>
+            <p v-if="rubric?.definition.description" class="assessment-muted">{{ rubric.definition.description }}</p>
+            <p v-if="rubric">{{ rubric.definition.criteria.length }} criteria · judges {{ kindTitle(data, rubric.definition.kind) }}</p>
+            <ul v-if="links.length" class="assessment-list assessment-doc-links" aria-label="Rubric guidance">
+              <li v-for="link in links" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
+            </ul>
+            <a v-if="run.rubricId" :href="filteredHref(run.rubricId)">Every run of this rubric</a>
+          </SectionCard>
+          <SectionCard title="Independent review" heading="h3" class="assessment-review-summary">
+            <strong>{{ reviewState }}</strong>
+            <p v-if="review || run.reviewVerdict">
+              <span v-if="review && review.verdict !== 'unknown'">Recorded verdict <strong>{{ verdictLabel(review.verdict) }}</strong></span>
+              <span v-else-if="run.reviewVerdict">Recorded verdict <strong>{{ verdictLabel(run.reviewVerdict) }}</strong></span>
+              <template v-if="review?.at"> · <time :datetime="review.at">{{ runDate(review.at) }}</time></template>
+            </p>
+            <p v-if="run.reviewState === 'stale' || run.sameAssessor" class="assessment-muted">
+              <template v-if="run.reviewState === 'stale'">Stale review. The assessment changed after it was written.</template>
+              <template v-if="run.sameAssessor"> Reviewed by the same assessor.</template>
+            </p>
+            <p v-else-if="run.isReview && run.rubricName === 'assessment-quality'" class="assessment-muted">This record is itself an assessment review.</p>
+            <a v-if="review" :href="view('assessment', review.id)">Read the recorded review</a>
           </SectionCard>
         </aside>
       </div>
+      <section v-if="run.scores.length" :class="['assessment-meta-band', { 'sk-meta-surface': run.scores.some(item => scorecardRole(item.definition) === 'meta') }]" aria-labelledby="assessment-meta-heading">
+        <h3 id="assessment-meta-heading"><RoleMark v-if="run.scores.some(item => scorecardRole(item.definition) === 'meta')" role="meta" /> Is this record well-formed?</h3>
+        <p class="assessment-muted">Meta-standards rate the assessment record itself: that it names its assessor, cites files for its findings and suggests fixes, and that another agent reviewed it. Gold means the record is well-formed, not that its verdict is right.</p>
+        <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
+      </section>
     </template>
 
-    <PageHeader v-else title="Assessment page not found" description="This link has no match in the current snapshot." heading="h2" />
+    <template v-else>
+      <PageHeader title="Assessment page not found" description="This link has no match in the current snapshot." heading="h2" />
+      <p><a :href="view('assessments')">Browse assessment runs</a></p>
+    </template>
   </section>
 </template>

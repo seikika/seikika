@@ -1,0 +1,4 @@
+why: >-
+  A typo'd key on an extension (`namspace`) must not be silently ignored.
+patch: {/kindExtensions/0/namspace: ci}
+expect: [schema /kindExtensions/0]

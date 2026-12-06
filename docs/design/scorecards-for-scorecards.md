@@ -8,7 +8,10 @@ rules, scorecards, kinds, fields and connectors, and score themselves too. Judge
 coding agents' assessments, pushed as data (§6). Agent trials (§3.4) remain proposed.
 **Re-evaluated 2026-11-23 ([meta-standards-review.md](./meta-standards-review.md),
 D01M831P5QWJQ4A2FT85N5MXJQF): meta gold means well-formed, not good. Reviews now put open findings
-first and must be independent.***
+first and must be independent.** **Amended 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X,
+[meta-standards.md](./meta-standards.md)): assessments are no longer reviewed. `rubric-quality`
+judges each rubric once, itself included, and `review-assessment` and `assessment-quality` are
+removed; §6.1's table below records the design as it was.***
 
 ---
 
@@ -57,9 +60,11 @@ Seikika for Seikika stops at two levels. Two things keep L2 a fixed point:
 - **Determinism.** Meta rules read only the manifest, the CEL, the tests and the fixtures. Live
   outcomes on real data are attached for information but never scored, so describing scorecards
   never depends on its own previous output, and the ratchet converges after one `--update`.
-- **Assessments recurse once.** Assessments are scored deterministically (`meta-assessment`) and
-  reviewed by an agent against `assessment-quality` (`review-assessment`). Reviews made with
-  `assessment-quality` are excluded from that card, so there is no review of reviews (§6.1).
+- **Judgement recurses once, through rubrics.** Assessments are scored deterministically
+  (`meta-assessment`). The rubrics that guide them are judged by an agent against `rubric-quality`
+  (`review-rubric`), which judges itself as well; an assessment of a rubric is keyed to the
+  rubric's definition, so writing one makes no other due (D01M8XJEK8YFTC5R51AKQA6P33X). Until
+  2026-12-03, assessments were reviewed against `assessment-quality` instead (§6.1).
 
 **What our own standards scored on the first run:**
 
@@ -170,7 +175,7 @@ tests and fixtures, and is it already covered?
 
 | Part | What "bad" looks like | Decision | How |
 |---|---|---|---|
-| **Rules** | Untested, unexplained, gameable, expensive | Scorecard (D71) and rubric (D79) | `meta-rule`, `review-rule` (`rule-quality`) |
+| **Rules** | Untested, unexplained, gameable, expensive | Scorecard (D71), and judged as part of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX) | `meta-rule`; `review-scorecard` (`scorecard-quality`) |
 | **Scorecards** | Untested, empty levels, no ladder, one concern missing | Scorecard (D71) and rubric (D79) | `meta-scorecard`, `review-scorecard` (`scorecard-quality`) |
 | **Kinds** | Never in fixtures, so their map rules and computed fields never run in tests; undescribed, so agents guess what an entity is | **Scorecard** | `meta-kind`: in fixtures, tested, described, fields described |
 | **Fields** | Never populated in fixtures (mapping untested), undescribed, opaque `object`s no check can type | **Scorecard** | `meta-field`: populated, described, has a shape |
@@ -240,7 +245,7 @@ exercised by fixtures. **First run, over 20 kinds, 190 fields and 9 connectors:*
    entities as fresh, stale or missing. A rubric edit makes files with a recorded rubric hash
    stale. CI runs this check.
 5. **Storage**, either:
-   - **as a file**: the workspace connector reads `assessments` globs into `assessment` records
+   - **as a file**: the assessments connector (`builtin:assessments`) reads `assessments` globs into `assessment` records
      (repository portals);
    - **in Postgres**: **`seikika assess submit <file> --url …`** validates the file and pushes it to
      `/v1/ingest` as a remote connector's record (server portals).
@@ -273,13 +278,20 @@ Routine `seikika assess check` reports fresh, stale and missing subjects. It fai
 files, including missing verdicts for criteria. Land rubric additions with verdicts for the
 affected assessments. Use `--require-fresh` for release preflight and high-risk review gates.
 
+During development, staleness is batched (D01M8VWHQNYQF2KWY07D1WS0X6V). A change edits an
+assessment only when it falsifies a verdict: it removes or renames a cited file, or changes the
+behavior a reason describes. Other assessments it makes stale wait for release preflight, which
+re-assesses or refreshes them together. An assessment's review is pinned to its judgment, meaning
+its verdicts, reasons, suggestions, summary and assessor, and not to `subjectHash`, `rubricHash`,
+`at` or `contributors`. A refresh at release therefore leaves the independent review current.
+
 ### Work through a campaign
 
 Collect a scoped queue and briefs in one derivation. Reuse the same inputs for review and verification.
 
 ```sh
 seikika assess check .seikika --skip runner,github-actions \
-  --queue --campaign review-assessment-evidence --rubric assessment-quality \
+  --queue --campaign sharpen-rubrics --rubric rubric-quality \
   --with-briefs --limit 5 --run-manifest /tmp/review-run.json -o json
 ```
 
@@ -349,13 +361,17 @@ under D01M8D9AK7Q9B18B10FC38WB2BQ.
 
 ### Exchange review packets
 
+This flow applies to a portal that declares an `assessment-quality` rubric to review assessments.
+Since D01M8XJEK8YFTC5R51AKQA6P33X, that is opt-in, and Seikika for Seikika judges rubrics instead, so
+substitute your portal's campaign and rubric names.
+
 After a reviewer accepts an assignment, collect their exact cohort from a clean checkout.
 Use the actual independent reviewer's identity. Put the cohort, queue, and run record in a
 working directory outside the checkout so the artifacts do not affect its Git status.
 
 ```sh
 seikika assess check .seikika --skip runner,github-actions --queue \
-  --campaign review-assessment-evidence --rubric assessment-quality \
+  --campaign "$CAMPAIGN" --rubric assessment-quality \
   --entity-file "$REVIEW_WORKDIR/cohort.txt" --reviewer "$REVIEWER" --with-briefs --share-rubrics \
   --run-manifest "$REVIEW_WORKDIR/issued.run.json" -o json > "$REVIEW_WORKDIR/issued.json"
 python3 scripts/assessment-intake.py issue \
@@ -422,9 +438,10 @@ one level, the same way §1's does.
 
 | Layer | Scored by | Kind | Gates? |
 |---|---|---|---|
-| Rules, scorecards, crates | `review-rule`, `review-scorecard`, `review-crate` (rubrics `rule-quality`, `scorecard-quality`, `crate-design`) | — | No (advisory) |
+| Scorecards with their rules, crates | `review-scorecard`, `review-crate` (rubrics `scorecard-quality`, `crate-design`); rules are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX) | — | No (advisory) |
 | Every assessment | **`meta-assessment`** (deterministic): bronze, every fail or unsure has a `suggestion` and the assessor is named; silver, findings cite something checkable (a path, `D71`, `§4`, a number); gold, every reason does | `Assessment` | Yes (ratchet; new assessments must reach bronze) |
-| Every rubric | **`meta-rubric`** (deterministic, from `rubric` records in `describe portal`): bronze, described and used; silver, every criterion has guidance; gold, three or more assessments and no criterion that all of them passed | `Rubric` | Yes |
+| Every rubric | **`meta-rubric`** (deterministic, from `rubric` records in `describe portal`): bronze, described and used; silver, every criterion has guidance; gold, every criterion has a representative passing and a failing example in the rubric (`examples:`, D01M8T3DM5SCP2P655X354E65MY) | `Rubric` | Yes |
+| Every rubric, judged | **`review-rubric`**, from an agent's assessment against **`rubric-quality`**: answerable from named sources, one question per criterion, guidance that draws the fail line, examples that calibrate, covers the subject's known risks, earns any criterion that always passes, repeats no deterministic rule. Same ladder as `review-scorecard` (D01M8XH5HSWCWZE1TZ53R3AHZA9) | `Rubric` | No (advisory) |
 | Assessments made with other rubrics | **`review-assessment`**, from an agent's assessment against **`assessment-quality`**: supported by its citations, complete, reproducible by a second assessor, suggestions that would change the verdict | `Assessment` | No (advisory) |
 | Assessments made with `assessment-quality` | Only `meta-assessment` | — | **The stop:** `review-assessment` skips them (`appliesTo`) |
 
@@ -454,18 +471,41 @@ The assessment record carries what the deterministic card needs (`seikika_connec
     deterministically yet: comparing the assessor with the author of the subject's last change needs
     commit authorship per entity.
 
+**Rubrics, reviewed (D01M8XH5HSWCWZE1TZ53R3AHZA9).** `meta-rubric` saturated: 6 of the 8 rubrics in
+Seikika for Seikika were gold on it, and none had been judged. The first `rubric-quality` batch, nine
+assessments by one agent under `.seikika/assessments/rubric-quality/`, failed six and was unsure of
+two more. The main findings:
+- six criteria never say when to fail (`rule-quality`'s
+  `threshold-justified`, `assessment-quality`'s `reproducible`, `crate-design`'s
+  `tests-match-risk`, three of `storybook-review-quality`'s); on the first two, assessors
+  split between fail and unsure on the same situation;
+- three criteria join independent questions (`levels-are-a-ladder`, `one-responsibility`,
+  `responsive-and-accessible`);
+- `crate-design`'s `small-contract` and `replaceable-defaults` fail together on every leaked
+  default;
+- `sdlc-stage-quality` has no criterion for the self-declared `status:` that §2.2 of
+  [meta-standards-review.md](./meta-standards-review.md) found its card trusts, and
+  `scorecard-quality` none for safety-critical rules left above the floor (M4 there).
+
+`writing-quality` passed every criterion while failing `meta-rubric`'s `guided`, because that rule
+looks for a condition word (when, if, unless or "and name"); the two layers disagree in both directions. The campaign
+`sharpen-rubrics` on the `standards` track asks for gold on both cards. The assessments still need
+an independent `assessment-quality` review, and `rubric-quality`'s own assessment was written by its
+author.
+
 **Not built:**
 - disagreement between assessors (assessment history keyed by assessor; today a newer file replaces
-  the older one);
+  the older one). Out of scope for the meta standards (D01M8W5WJYXSDWY5AP0FW580JQ3);
 - independence of the reviewer;
-- detecting a rubric criterion that a deterministic rule already answers.
+- detecting a rubric criterion that a deterministic rule already answers (judged by
+  `rubric-quality`'s `not-redundant`, not checked).
 
 ## 7. Predictions
 
 | As Seikika grows… | The meta standard will need |
 |---|---|
 | **Fleets accumulate hundreds of rules across team packages** ([federation.md](./federation.md)) | Redundancy across packages, an owner per rule, and retirement: a rule passing on every entity for a long time becomes a guardrail (ratchet-only) or is removed |
-| **Agents write rules** (they already write fixes) | `ratchet.newEntitiesAtLeast` on `meta-rule` as the merge gate: an agent-authored rule must arrive tested, explained and decided on fixtures, and a `rule-quality` assessment flags gameable ones |
+| **Agents write rules** (they already write fixes) | `ratchet.newEntitiesAtLeast` on `meta-rule` as the merge gate: an agent-authored rule must arrive tested, explained and decided on fixtures, and its scorecard's `scorecard-quality` assessment flags gameable ones |
 | **Graduation needs a quality bar** | ~~A standard moves to `mandatory` only when its scorecard is at meta gold~~ Withdrawn (D01M831P5QWJQ4A2FT85N5MXJQF): meta gold is form. Promotion needs a current, independent, passing review and, where there is one, an agent trial |
 | **Rules read more volatile data** (run history, incidents, costs) | First-class volatility, so ratcheted and observed standards are told apart automatically (§3.2 `ratchetable`) |
 | **Evaluation cost becomes visible** at 100k+ entities and many packages | Per-rule cost budgets and the CEL analysis in `plan`: "this change adds a nested loop over 2M relations" |
@@ -509,7 +549,7 @@ The assessment record carries what the deterministic card needs (`seikika_connec
 
 - Lessons: [seikika-for-seikika.md](./seikika-for-seikika.md) §5–7 (F1–F14 and the fresh-agent run),
   [ratchets.md](./ratchets.md), [github-actions-standards.md](./github-actions-standards.md),
-  [research-log.md](../research-log.md), [decisions.md](../decisions/README.md) D65–D70.
+  [research log](../research-log/2026-11-20-scorecards-for-scorecards.md), [decisions.md](../decisions/README.md) D65–D70.
 - Prior art for self-application: a compiler compiling itself; the
   [meta-catalog](./meta-catalog.md) design (a portal catalogues its own configuration, "including the
   scorecards that score scorecards").

@@ -55,3 +55,202 @@
   tests: [scripts/check-coupling.test.mjs, npm/report-ui/scripts/probe.mjs]
   fixtures: [npm/report-ui/stories/portal.stories.ts]
   ci: .github/workflows/ci.yml
+
+- id: storybook-review-map
+  title: Storybook design review navigation
+  contract: >-
+    A reader can find task-oriented stories in the built Storybook. The
+    check rejects missing story links, incomplete scenario context and
+    missing declared states.
+  specification: docs/design/storybook-review.md
+  implementation:
+  - npm/report-ui/scripts/review-map.mjs
+  - npm/report-ui/stories/review-board.stories.ts
+  tests:
+  - npm/report-ui/scripts/review-map.test.mjs
+  - npm/report-ui/scripts/probe.mjs
+  fixtures: [npm/report-ui/stories/review-map.json]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-deployment-defaults
+  title: Listener and authentication defaults
+  contract: >-
+    A bare CLI serve binds loopback. A container using PORT can listen on
+    all interfaces and defaults to token authentication; development
+    authentication off loopback requires an explicit acknowledgement.
+    Protected REST and MCP routes reject unauthenticated clients. Shared JWT
+    modes bind issuer and audience. External identities require one catalog
+    mapping and unrestricted shared access requires explicit opt-in.
+  specification: docs/design/security-operations.md#product-security
+  implementation:
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-authz/src/authn.rs
+  - crates/seikika-api/src/access.rs
+  - image/Dockerfile
+  tests:
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-api/tests/api.rs
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-authz/tests/authn.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-connector-isolation
+  title: Connector credential isolation
+  contract: >-
+    On supported Linux hosts, an in-image connector runs in its own Landlock
+    domain and cannot inspect peer credentials. Required mode refuses to
+    start the connector if confinement is unavailable. Best-effort mode
+    makes an unconfined start visible. Secrets stay in memory: the server
+    reads none from a file and refuses to start when one is mounted.
+  specification: docs/design/security-operations.md#product-security
+  implementation:
+  - crates/seikika-api/src/connectors.rs
+  - crates/seikika-api/src/confine.rs
+  - crates/seikika-cli/src/install.rs
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-secrets/src/config.rs
+  tests:
+  - crates/seikika-api/src/confine.rs
+  - crates/seikika-cli/src/install.rs
+  - crates/seikika-cli/tests/serve.rs
+  - crates/seikika-secrets/src/config.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-shared-publication
+  title: Shared catalog and authorization publication
+  contract: >-
+    A published watermark covers every preceding committed input. Readers on
+    separate replicas may serve a matching catalog and permission generation
+    or refuse the request while publication recovers.
+  specification: docs/design/security-operations.md#shared-portal-review
+  implementation:
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/migrations/0004_publication_head.sql
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-authz/src/openfga.rs
+  - crates/seikika-authz/tests/fga.rs
+  - crates/seikika-api/tests/authorizer_compatibility.rs
+  - crates/seikika-api/src/state.rs
+  - crates/seikika-api/src/routes.rs
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-store/tests/publication.rs
+  tests: [scripts/m2-acceptance.sh, scripts/m3-acceptance.sh]
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-action-admission
+  title: Durable action admission and recovery
+  contract: >-
+    A confirmation spends its token and records one run before dispatch.
+    Failed persistence prevents dispatch. Restarting a second worker
+    preserves live runs and recovery records uncertainty without replaying
+    an effect.
+  specification: docs/design/security-operations.md#shared-portal-review
+  implementation:
+  - crates/seikika-api/src/actions.rs
+  - crates/seikika-api/src/actions/storage.rs
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/tests/publication.rs
+  - scripts/action-durability-acceptance.py
+  tests: [scripts/m2-acceptance.sh, scripts/m5-acceptance.sh]
+  fixtures: [examples/reference-portal/seikika.yaml]
+  ci: .github/workflows/ci.yml
+
+- id: release-dependency-impact
+  title: Cross-ecosystem release impact
+  contract: >-
+    A changeset identifies its source. Native and cross-ecosystem
+    dependencies determine the required releases, verification work and
+    publication order. Preview and apply agree; invalid graphs leave every
+    input intact.
+  specification: docs/RELEASING.md
+  implementation:
+  - scripts/release/apply.ts
+  - scripts/release/impact.ts
+  - scripts/release/publication.ts
+  tests: [scripts/test-npm-changesets.py, scripts/test-version-packages.py]
+  fixtures:
+  - .changeset/config.json
+  - scripts/release/impact.test.ts
+  - scripts/release/publication.test.ts
+  ci: .github/workflows/ci.yml
+
+- id: release-host-recovery
+  title: Resume an interrupted publication
+  contract: >-
+    Retry from the approved source and original inventory. Matching uploads
+    are reused and missing files are uploaded. Conflicting digests stop the
+    release before publication completes.
+  specification: docs/RELEASING.md
+  implementation: [scripts/release/dist-host.ts, .github/workflows/release.yml]
+  tests:
+  - scripts/release/dist-host.test.ts
+  - scripts/test-publication-integrity.py
+  ci: .github/workflows/ci.yml
+
+# Interactive docs pages (D01M93JVAV12TTB7CKM6G1D0P96): every island the site hydrates is listed
+# here, and npm/site/scripts/check-islands.mjs fails CI when one is not.
+- id: docs-connector-sandbox
+  title: Connector sandbox in the browser
+  contract: >-
+    A reader can run a connector card, send commands and see the catalog
+    fill. The conformance kit, guided tour and fault lab give the verdicts,
+    claims and replay hashes the build computed natively. Each page works
+    from the keyboard, fits a phone and passes axe-core in both themes.
+  specification: docs/design/frontend.md
+  implementation:
+  - npm/site/src/components/connectors/Workbench.vue
+  - npm/site/src/components/connectors/Tour.vue
+  - npm/site/src/components/connectors/FaultLab.vue
+  - npm/site/src/components/connectors/FreshnessChart.vue
+  - npm/site/src/components/connectors/EventLog.vue
+  - npm/site/src/lib/connectors/driver.mjs
+  - npm/site/src/lib/rove.ts
+  - npm/site/src/components/CodeEditor.vue
+  - npm/site/src/lib/editor.ts
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/connector-sandbox-data.mjs
+  fixtures:
+  - extensions/connectors/sandbox/cards.json
+  - npm/site/src/data/connector-tour.json
+  - crates/seikika-connect-core/src/sim.rs
+  ci: .github/workflows/pages.yml
+
+- id: docs-federation-simulators
+  title: Federation playground and evolution simulator
+  contract: >-
+    Each organization loads in the playground with all of its tests passing,
+    broken YAML shows an error and Reset restores the scenario. The
+    evolution simulator steps through a change with every invariant held by
+    the protocol. Each page works from the keyboard, fits a phone and passes
+    axe-core in both themes.
+  specification: docs/design/federation-evolution.md
+  implementation:
+  - npm/site/src/components/federation/FederationPlayground.vue
+  - npm/site/src/components/federation/ScenarioView.vue
+  - npm/site/src/components/federation/EvolutionSimulator.vue
+  - npm/site/src/lib/rove.ts
+  - npm/site/src/components/CodeEditor.vue
+  - npm/site/src/lib/editor.ts
+  tests: [npm/report-ui/scripts/docs-simulators.mjs]
+  fixtures:
+  - examples/enterprise-federation/changes.yaml
+  - examples/enterprise-federation/orgs/acquisition.yaml
+  - examples/enterprise-federation/orgs/holacracy.yaml
+  ci: .github/workflows/pages.yml
+
+- id: docs-cli-reference
+  title: CLI reference filter
+  contract: >-
+    Typing in the CLI reference narrows the commands and announces the
+    count. The page passes axe-core in both themes and fits a phone.
+  specification: docs/design/frontend.md
+  implementation: [npm/site/src/components/CliReference.vue]
+  tests: [npm/report-ui/scripts/docs-simulators.mjs]
+  ci: .github/workflows/pages.yml

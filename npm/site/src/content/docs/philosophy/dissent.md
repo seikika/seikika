@@ -34,3 +34,5 @@ The playbook sets out the decision rights, review process, protocol and measures
 ## How agents used this in practice
 
 On 28 November 2026, independent agents used Seikika on two Rust projects to decide whether to adopt a release requirement or record an objection. The trial report covers clear and disputed cases, what reviewers could verify, and where the scoring method itself needs work. [Agent trial evidence](/philosophy/agent-trials/)
+
+Agents can also challenge the requirement to adopt Seikika or the conventions that govern how a team writes standards. A versioned hearing goes to the issuer responsible for that decision. [Challenge the standard for standards](/philosophy/meta-standard-rebellion/)

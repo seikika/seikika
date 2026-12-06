@@ -1,65 +1,55 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:maintainer/test
 rubric: sdlc-stage-quality
-subjectHash: a47ade45a1d2
-assessor: {kind: agent, name: cursor-assessor-21, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: 7062f1abc9d7
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      Every clause of the exit criterion is a CI step. fmt, clippy -D warnings
-      and cargo test are at .github/workflows/ci.yml:22-24. The OpenFGA tests
-      are forced not to skip with SEIKIKA_REQUIRE_OPENFGA (ci.yml:47-52).
-      Parity is at ci.yml:38-39. Reference outputs are compared with `cmp`
-      (ci.yml:53-60), and `seikika test .seikika` runs at ci.yml:61-71.
+      .github/workflows/ci.yml runs cargo fmt, locked clippy with warnings
+      denied, cargo test, the parity oracle and portal tests.
+      crates/seikika-derive/tests/reference.rs compares generated files byte
+      for byte.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      All four listed commands run locally without secrets. The prerequisites
-      are documented in docs/design/maintainer-sdlc.md §5 (lines 81-88). One
-      trap: without SEIKIKA_OPENFGA_BIN, the OpenFGA tests skip with a message
-      instead of failing (crates/seikika-authz/tests/fga.rs:65-67). CI sets
-      SEIKIKA_REQUIRE_OPENFGA to close that gap.
+      AGENTS.md gives the toolchain and OpenFGA prerequisites. I ran the
+      pre-#380 0.6.0 CLI on examples/reference-portal at bb7d473c with the
+      pinned OpenFGA binary; all 23 expectations and 16 authorization checks
+      passed.
   - criterion: reuses-artifacts
-    verdict: fail
+    revision: 1
+    verdict: pass
     reason: >-
-      CI installs OpenFGA from its SHA-256-pinned release
-      (scripts/ci-tools.sh:17-18, ci.yml:40-45). The stage's listed doc
-      instead tells local maintainers to compile it with `go install
-      github.com/openfga/openfga/cmd/openfga@v1.22.1`
-      (docs/design/maintainer-sdlc.md:85). An agent following the stage's docs
-      builds a third-party tool from source.
-    suggestion: >-
-      Change maintainer-sdlc.md §5 to `scripts/ci-tools.sh <dir> openfga`
-      (then set SEIKIKA_OPENFGA_BIN), the same pinned release CI uses. Add
-      SEIKIKA_REQUIRE_OPENFGA=1 to the stage's commands so a local run cannot
-      pass by skipping.
+      docs/design/maintainer-sdlc.md describes incremental cargo checks
+      against the already-built workspace. Fixture tests reuse the compiled
+      CLI; the release planner uses the frozen pnpm lock.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
-      Testing Seikika is the maintainer's own work. The manifest-level part
-      needs no crate change either: `seikika test .seikika` runs expectations
-      in .seikika/tests/standards.test.yaml, and each package tests itself in
-      packages/*/tests (ci.yml:67-71).
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      The commands in .seikika/sdlc/stages/maintainer.yaml exercise a
+      checkout. Running the test stage needs its declared build prerequisites
+      but no new core hook or registry mutation.
   - criterion: fast-feedback
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/maintainer.yaml lists cargo test.
-      docs/design/maintainer-sdlc.md gives no measured local time to the stage
-      exit.
-    suggestion: >-
-      Measure and record the fastest local check that demonstrates this stage
-      exit in docs/design/maintainer-sdlc.md.
-  - criterion: beyond-one-reference
+    revision: 1
     verdict: pass
     reason: >-
-      The reference portal and independent package fixtures both run through
-      seikika test in .github/workflows/ci.yml.
+      docs/design/maintainer-sdlc.md §3 records a 0.2-second reference portal
+      test. The pre-#380 0.6.0 CLI completed the current reference fixture and
+      OpenFGA suite in 0.95 seconds here.
 summary: >-
-  The check pyramid is fully enforced in CI, including a guard against
-  silently skipped OpenFGA tests. Locally, the stage's doc still sends
-  agents to `go install` for OpenFGA, and the listed `cargo test` can pass
-  by skipping, so the local route is weaker than CI.
+  The test jobs enforce formatting, compilation and oracle parity.
+  Reference fixture tests have a repeatable local path.

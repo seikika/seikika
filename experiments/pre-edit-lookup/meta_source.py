@@ -45,7 +45,7 @@ def verify(binary, root):
     assert located == {"/scorecards/0": [card], "/scorecards/0/rules/0": [rule]}
     assert {
         (r["name"], r["entity"]) for r in saved["rubrics"] if r["state"] == "applies"
-    } == {("rule-quality", rule), ("scorecard-quality", card)}
+    } == {("scorecard-quality", card)}
     report_dir = root / "report"
     run(binary, root, "report", portal, "-o", "web", "--out", report_dir)
     report = json.loads((report_dir / "report.json").read_text())
@@ -69,7 +69,7 @@ def verify(binary, root):
             "--portal",
             portal,
             "--skip",
-            "meta-catalog",
+            "seikika",
         )
     )
     assert all(not d["entities"] for d in skipped["standardSource"]["definitions"])

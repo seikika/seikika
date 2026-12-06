@@ -3,6 +3,8 @@ title: SDK reference
 description: Find connector SDKs for Python, TypeScript, Go, and Rust, plus the Vue and Astro package references.
 ---
 
+If you are collecting records, start with the connector runtime your team already deploys. If you are presenting records that Seikika has already collected, look up the [UI or report package](#rust-and-ui-packages).
+
 ## Connector SDKs
 
 The Python, TypeScript, and Go SDKs below use the same v1 stdio contract. Each reader supplies a full scan and can add a lookup by external ID. The examples use source revision `b7c955d` with the v0.2.1 CLI. Install the SDK from that checkout or copy its runtime files with their license. [First connector walkthrough](/authors/connector-quickstart/)

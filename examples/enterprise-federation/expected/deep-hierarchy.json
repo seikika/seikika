@@ -1,0 +1,165 @@
+{
+  "assertions": 7,
+  "portals": {
+    "company": {
+      "diagnostics": [],
+      "scores": {
+        "security-baseline": {
+          "service:acme/consumer/app": "bronze",
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
+          "service:acme/consumer/payments/settlement-api": "none",
+          "service:acme/enterprise/erp": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "consumer": {
+      "diagnostics": [],
+      "scores": {
+        "consumer-ux": {
+          "service:acme/consumer/app": "bronze",
+          "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped",
+          "service:acme/consumer/payments/settlement-api": "skipped"
+        },
+        "security-baseline": {
+          "service:acme/consumer/app": "bronze",
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
+          "service:acme/consumer/payments/settlement-api": "none"
+        }
+      },
+      "valid": true
+    },
+    "fraud-ops": {
+      "diagnostics": [],
+      "scores": {
+        "alert-latency": {
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
+        },
+        "consumer-ux": {
+          "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped"
+        },
+        "pci-dss": {
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
+        },
+        "reconciliation": {
+          "ledger:card-settlements": "bronze"
+        },
+        "security-baseline": {
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "payments": {
+      "diagnostics": [],
+      "scores": {
+        "consumer-ux": {
+          "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped",
+          "service:acme/consumer/payments/settlement-api": "skipped"
+        },
+        "pci-dss": {
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
+          "service:acme/consumer/payments/settlement-api": "bronze"
+        },
+        "security-baseline": {
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
+          "service:acme/consumer/payments/settlement-api": "none"
+        }
+      },
+      "valid": true
+    },
+    "settlement": {
+      "diagnostics": [],
+      "scores": {
+        "consumer-ux": {
+          "service:acme/consumer/payments/settlement-api": "skipped"
+        },
+        "pci-dss": {
+          "service:acme/consumer/payments/settlement-api": "bronze"
+        },
+        "security-baseline": {
+          "service:acme/consumer/payments/settlement-api": "none"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "company": {
+      "catalog": {
+        "Ledger": [
+          "ledger:card-settlements",
+          "ledger:fx-book"
+        ],
+        "Service": [
+          "service:acme/consumer/app",
+          "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
+          "service:acme/consumer/payments/settlement-api",
+          "service:acme/enterprise/erp"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info term.steward Ledger"
+      ],
+      "terms": {
+        "Ledger": "shared [\"consumer/payments/fraud-ops\",\"consumer/payments/settlement\"]",
+        "Service": "inherited [\"self\",\"consumer\",\"consumer/payments\",\"consumer/payments/fraud-ops\",\"consumer/payments/settlement\"]"
+      }
+    },
+    "consumer": {
+      "catalog": {
+        "Ledger": [
+          "ledger:card-settlements",
+          "ledger:fx-book"
+        ],
+        "Service": [
+          "service:acme/consumer/app",
+          "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
+          "service:acme/consumer/payments/settlement-api"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info term.steward Ledger"
+      ],
+      "terms": {
+        "Ledger": "shared [\"payments/fraud-ops\",\"payments/settlement\"]",
+        "Service": "inherited [\"self\",\"payments\",\"payments/fraud-ops\",\"payments/settlement\"]"
+      }
+    },
+    "payments": {
+      "catalog": {
+        "Ledger": [
+          "ledger:card-settlements",
+          "ledger:fx-book"
+        ],
+        "Service": [
+          "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
+          "service:acme/consumer/payments/settlement-api"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info term.steward Ledger"
+      ],
+      "terms": {
+        "Ledger": "shared [\"fraud-ops\",\"settlement\"]",
+        "Service": "inherited [\"self\",\"fraud-ops\",\"settlement\"]"
+      }
+    }
+  }
+}

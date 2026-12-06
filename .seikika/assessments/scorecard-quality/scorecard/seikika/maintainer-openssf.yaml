@@ -2,38 +2,57 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-openssf
 rubric: scorecard-quality
 subjectHash: d4c967dfdc07
-assessor: {kind: agent, name: cursor-assessor-12, model: claude-opus-5.5}
-at: 2026-11-28
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The OpenSSF package configured in .seikika/seikika.yaml tracks the
-      upstream checks against the same repository and names the data source.
-  - criterion: levels-are-a-ladder
+      The ten rule reports each configured upstream check independently;
+      docs/design/openssf-template.md delegates the definition and scoring of
+      that supply-chain concern to OpenSSF.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: pass
     reason: >-
-      The OpenSSF package uses a single clean level and carries the upstream
-      scores as findings and measure. .seikika/seikika.yaml defines its
-      separate advisory configuration.
-  - criterion: no-obvious-gap
-    verdict: fail
-    reason: >-
-      The local OpenSSF exclusions in .seikika/seikika.yaml are accompanied by
-      a separate offline Cargo.lock advisory check. Upstream scores can still
-      miss practical coverage where a check rewards configuration presence.
-    suggestion: >-
-      Use measured project gates to supplement upstream checks where
-      configuration existence does not establish exercised coverage.
-  - criterion: actionable
+      The runner reads the upstream check, score and details. The ten rule
+      compares the numeric score with ten and measures the remaining points;
+      the inconclusive fixture is unknown.
+      (packages/openssf-scorecard/fragments/openssf-scorecard.yaml)
+  - criterion: hard-to-game
+    revision: 1
     verdict: pass
     reason: >-
-      The OpenSSF package configured in .seikika/seikika.yaml retains
-      component check names and links to the source, so a failed result
-      identifies which upstream criterion requires attention.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+      The job runs the configured Scorecard command against a tracked-file
+      export. Editing the portal fixture does not alter that command's live
+      score. (packages/openssf-scorecard/fragments/openssf-scorecard.yaml)
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      The ten evidence retains the upstream Warn details and the
+      check-specific documentation, so the operator can fix the reported check
+      and replay its recorded command.
+      (packages/openssf-scorecard/fragments/openssf-scorecard.yaml)
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      Ten is Scorecard's own maximum. The rule measures 10 minus the score,
+      and the floor for newly introduced checks is none, exactly as
+      docs/design/openssf-template.md explains.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/openssf-template.md explicitly assigns network-sensitive
+      vulnerability checks to a separate offline lane. The stated local check
+      scores, intermediate regressions and inconclusive cases are represented
+      here.
+contributors: [Codex, cursor-assessor-12]

@@ -10,6 +10,7 @@ on:
       - image/**
       - mise.toml
       - scripts/stage-image-archives.sh
+  workflow_call:
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
@@ -37,7 +38,7 @@ jobs:
           version=$(sed -n 's/^min_version = "\([^"]*\)"$/\1/p' mise.toml)
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: "${{ steps.mise.outputs.version }}"
           install: false
@@ -78,3 +79,34 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: false
           outputs: "type=oci,dest=${{ runner.temp }}/seikika-image.tar"
+      - name: Run the CLI and the bundled tools from both release images
+        shell: bash
+        env: {IMAGE_ARCHIVE: "${{ runner.temp }}/seikika-image.tar"}
+        run: |
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          for arch in amd64 arm64; do
+            image="seikika-rehearsal:$arch"
+            skopeo --override-os linux --override-arch "$arch" copy "oci-archive:$IMAGE_ARCHIVE" "docker-daemon:$image"
+            test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$arch"
+            run=(docker run --rm --platform "linux/$arch" --network none)
+            test "$("${run[@]}" "$image" --version)" = "seikika $version"
+            "${run[@]}" --entrypoint openfga "$image" version
+            for connector in github git-files runner workspace; do
+              "${run[@]}" -e 'SEIKIKA_CONNECTOR_CONFIG={"org":"rehearsal"}' --entrypoint "seikika-connector-$connector" "$image" |
+                jq -se --arg name "$connector" --arg version "$version" \
+                  'any(.[]; .type == "register" and .connector == $name and .version == $version)'
+            done
+            "${run[@]}" --entrypoint sh "$image" -ec '
+              mkdir /tmp/language-smoke
+              echo "fn main() {}" >/tmp/language-smoke/main.rs
+              seikika connector drive --kinds language \
+                --config "{\"root\":\"/tmp/language-smoke\"}" -- seikika-connector-tokei
+            ' | jq -se 'any(.[]; .kind == "language" and .externalId == "language:rust" and .data.files == 1)'
+            status=0
+            usage=$("${run[@]}" --entrypoint seikika-connector-scim "$image" 2>&1) || status=$?
+            [[ $status == 2 && $usage == *"usage: seikika-connector-scim --seikika"* ]]
+          done

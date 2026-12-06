@@ -28,6 +28,10 @@ Seikika's docs are served at the domain root. Use root-relative links such as
 `/concepts/scorecards/`. Starlight preserves links that start with `/`. A draft or a page
 outside the sidebar stops at bronze.
 
+The [general publishing criteria](../../npm/site/src/content/docs/maintainers/writing.md#show-when-a-capability-is-useful) govern how the box explains its capabilities. They apply to entry pages, guides, references, concepts, comparisons and demos. Use them alongside the [connector](connector-field-guides.md) and [package](package-field-guides.md) publishing criteria. The [inventory audit](../audits/general-docs-publishing.md) records the reader decision and evidence for every other public page. D01M8N95X2H758A41NX1FMRGSWV records this publishing decision.
+
+The [homepage publishing standard](homepage-publishing.md) governs the project landing page and records [show, don’t tell](homepage-publishing.md#founding-principle-show-dont-tell) as a product marketing principle. Its Starlight entry keeps the title, description and search integration. The rendered page also has dedicated checks for first-visit comprehension, product evidence and visual accessibility.
+
 ## 2. What this site is
 
 | Source | What it decides | Adopted |

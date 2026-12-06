@@ -1,0 +1,8 @@
+why: >-
+  A new section is placed after a section the page does not have, so it
+  would land last. Name an existing section id.
+patch:
+  /kinds/0/display:
+    page:
+      sections: [{id: hotspots, after: quality, blocks: [{note: {text: Hot}}]}]
+expect: [xref.display /kinds/0/display/page/sections/0/after]

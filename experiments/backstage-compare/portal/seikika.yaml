@@ -15,9 +15,9 @@ connectors:
     records: [group, system, component]
 
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:catalog]
-    fields: {title: {type: string}}
     sources: {default: [connector:catalog]}
     map:
     - from: catalog/group

@@ -93,7 +93,7 @@ fn main() {
             json!({"name": format!("r{r}"), "level": level, "check": check})
         })
         .collect();
-    let manifest_doc = json!({
+    let mut manifest_doc = json!({
         "apiVersion": "seikika.com/v1alpha1",
         "portal": {"name": "scale", "owner": "group:t0", "seikika": "0.1"},
         "policies": {"langs": langs},
@@ -103,11 +103,11 @@ fn main() {
             {"name": "git", "package": "builtin:git-files", "runtime": "in-image", "records": ["catalog-info"]}
         ],
         "kinds": [
+            // Group is reserved: no `fields` binds the identity provider (reserved::inject below).
             {"name": "Group", "identityFrom": ["connector:idp"],
-             "fields": {"parent": {"type": "string"}, "githubTeam": {"type": "string"}, "members": {"type": "list", "items": "string"}},
              "sources": {"default": ["connector:idp"]},
              "map": [{"from": "idp/group", "id": "'group:' + record.slug",
-                      "set": "{'parent': has(record.parent) ? 'group:' + record.parent : null, 'githubTeam': record.githubTeam, 'members': record.members}"}]},
+                      "set": "{'parent': has(record.parent) ? 'group:' + record.parent : null, 'externalIds': ['github:' + record.githubTeam], 'members': record.members}"}]},
             {"name": "Service", "identityFrom": ["connector:github"],
              "fields": {"name": {"type": "string"}, "archived": {"type": "boolean"}, "protected": {"type": "boolean"},
                         "readme": {"type": "boolean"}, "stars": {"type": "integer"}, "lang": {"type": "string"},
@@ -115,7 +115,7 @@ fn main() {
                         "lifecycle": {"type": "string"}, "ownerClaim": {"type": "string"},
                         "codeowners": {"type": "list", "items": "object"},
                         "ownership": {"type": "object", "authority": {"type": "codeowners", "claim": "ownerClaim",
-                                      "rules": "codeowners", "path": "catalog-info.yaml", "teamField": "Group.githubTeam"}},
+                                      "rules": "codeowners", "path": "catalog-info.yaml"}},
                         "dependents": {"type": "integer", "computed": "inbound.dependsOn.size()"}},
              "relations": {"dependsOn": {"to": "Service", "many": true}},
              "sources": {"default": ["connector:github"], "fields": {"tier": ["git:catalog"], "ownerClaim": ["git:catalog"]}},
@@ -138,6 +138,7 @@ fn main() {
                      "inputs": {"type": "object", "properties": {"lang": {"type": "string", "enumFrom": "policy.langs.filter(l, l != entity.lang)"}}},
                      "permission": "can_edit", "executor": {"type": "command", "run": "true"}, "unverified": true}]
     });
+    seikika_model::reserved::inject(std::path::Path::new("."), "seikika.yaml", &mut manifest_doc);
     let (m, errors) = seikika_model::validate_manifest(&manifest_doc, "scale");
     assert!(errors.is_empty(), "{errors:#?}");
     let m = m.unwrap();
