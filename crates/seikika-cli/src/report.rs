@@ -17,6 +17,7 @@ use seikika_api::report::{
 use seikika_api::report::{public_entity_overviews, unassessed};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
@@ -465,10 +466,28 @@ fn compact_cards(m: &seikika_model::Manifest) -> BTreeSet<String> {
         .collect()
 }
 
-/// The results as the baseline stores them: compact scorecards keep only entities with a
-/// failing, unknown or waived rule.
+/// An entity a scorecard skips (exempt or out of scope) and says nothing else about.
+fn skipped_only(row: &Value) -> bool {
+    row.as_object()
+        .is_some_and(|o| o.len() == 1 && o.get("level").is_some_and(|l| l == "skipped"))
+}
+
+/// `results` without skipped-only entities (D01M94WTBR0D754M0GZ3H6W3AVV): the baseline never
+/// stores them, and one written before that rule stores them without being stale.
+fn without_skipped(results: &Value) -> Value {
+    let mut out = results.clone();
+    for rows in out.as_object_mut().into_iter().flat_map(|o| o.values_mut()) {
+        if let Some(rows) = rows.as_object_mut() {
+            rows.retain(|_, row| !skipped_only(row));
+        }
+    }
+    out
+}
+
+/// The results as the baseline stores them: no skipped-only entities, and compact scorecards
+/// keep only entities with a failing, unknown or waived rule.
 fn compacted(now: &Value, compact: &BTreeSet<String>) -> Value {
-    let mut out = now.clone();
+    let mut out = without_skipped(now);
     for card in compact {
         if let Some(rows) = out.get_mut(card).and_then(Value::as_object_mut) {
             rows.retain(|_, row| {
@@ -525,6 +544,10 @@ fn compare_with(
         let is_compact = compact.contains(card.as_str());
         for (id, now) in &a {
             let at = At { card, id };
+            // The baseline stores no skipped-only entity: one missing from it is no change.
+            if !b.contains_key(id) && skipped_only(now) {
+                continue;
+            }
             if is_compact && !b.contains_key(id) {
                 compact_regressions(&mut c, &at, now);
                 continue;
@@ -1523,6 +1546,16 @@ fn apply_holds(v: &mut Verdict, holds: &GateHolds) {
     });
 }
 
+/// What the baseline should hold: what is stored now, except that under a local hold its held rows
+/// keep their recorded value.
+fn expected_results<'a>(before: &Value, stored: &'a Value, held: &[Change]) -> Cow<'a, Value> {
+    if held.is_empty() {
+        Cow::Borrowed(stored)
+    } else {
+        Cow::Owned(strict_results(before, stored, held))
+    }
+}
+
 /// Compare a throwaway projection for strict freshness only. Never persist this view:
 /// the actual results, levels, evidence and original baseline remain independently visible.
 fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
@@ -1710,12 +1743,14 @@ fn ratchet(
             .map_err(|e| format!("{}: {e}", path.display()))
     };
     let mut v = Verdict::new(now, starts);
-    let Some(b) = before else {
+    let Some(mut b) = before else {
         if coverage_blocked {
             return Ok(v);
         }
         return initialize_baseline(o, path, now, holds, v, &write);
     };
+    let had_skipped = b["results"] != without_skipped(&b["results"]);
+    b["results"] = without_skipped(&b["results"]);
     v.comparison = compare_with(&b["results"], now, &new_policy(m), &compact);
     mark_known(&mut v.comparison.regressions, &b["evidence"]);
     explain_regressions(&mut v.comparison, &b["results"], now, m, d);
@@ -1729,14 +1764,7 @@ fn ratchet(
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
     let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
-    // What the baseline should hold: under a local hold, its held rows keep their recorded value.
-    let strict;
-    let target = if v.held.is_empty() {
-        &doc["results"]
-    } else {
-        strict = strict_results(&b["results"], &doc["results"], &v.held);
-        &strict
-    };
+    let target = expected_results(&b["results"], &doc["results"], &v.held);
     let differs = b["results"] != *target || recorded != v.starts;
     let unexpected = unexpected_unknowns(m, &o.skip, now);
     let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
@@ -1750,14 +1778,15 @@ fn ratchet(
         &write,
     )?;
     if v.result == "stale" {
-        text.push_str(&stale_detail(&b["results"], target, recorded != v.starts));
+        text.push_str(&stale_detail(&b["results"], &target, recorded != v.starts));
     }
-    // Keys explain; they never fail a check. --update keeps them current when nothing else moved.
-    if o.update && v.code == 0 && !v.written && b["evidence"] != doc["evidence"] {
-        write()?;
-        v.written = true;
-        text.push_str("; updated its evidence keys");
-    }
+    tidy(
+        o,
+        &mut v,
+        &mut text,
+        [b["evidence"] != doc["evidence"], had_skipped],
+        &write,
+    )?;
     v.summary = format!("{}\nbaseline: {text}\n", change_lines(&v, m, d).join("\n"));
     Ok(v)
 }
@@ -1796,6 +1825,37 @@ fn stale_detail(before: &Value, after: &Value, campaigns: bool) -> String {
         text.push_str(&format!("\n  and {more} more"));
     }
     text
+}
+
+/// Keys explain; they never fail a check. A baseline from before D01M94WTBR0D754M0GZ3H6W3AVV
+/// is not stale for its skipped-only entities. `--update` tidies both when nothing else moved:
+/// `due` is [evidence keys differ, skipped-only entities stored].
+fn tidy(
+    o: &Options,
+    v: &mut Verdict,
+    text: &mut String,
+    due: [bool; 2],
+    write: &dyn Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    if !o.update || v.code != 0 || v.written {
+        return Ok(());
+    }
+    let what = [
+        "updated its evidence keys",
+        "dropped its skipped-only entities",
+    ];
+    let done: Vec<&str> = what
+        .iter()
+        .zip(due)
+        .filter(|(_, d)| *d)
+        .map(|(w, _)| *w)
+        .collect();
+    if !done.is_empty() {
+        write()?;
+        v.written = true;
+        text.push_str(&format!("; {}", done.join(" and ")));
+    }
+    Ok(())
 }
 
 /// Every regression gets its root cause (crate::causes): evidence, how to reproduce it, and for
@@ -2541,6 +2601,53 @@ mod tests {
         let text = stale_detail(&r(json!({})), &json!({"card": many}), false);
         assert_eq!(text.lines().count(), 1 + 20 + 1, "{text}");
         assert!(text.ends_with("\n  and 3 more"), "{text}");
+    }
+
+    #[test]
+    fn the_baseline_stores_no_skipped_only_entities() {
+        // Skipped-only rows are left out of every scorecard's baseline; a skipped row that says
+        // more (a waiver) is kept.
+        let now = r(json!({"a": {"level": "bronze"}, "b": {"level": "skipped"},
+                           "c": {"level": "skipped", "waived": ["tested"]}}));
+        let stored = compacted(&now, &BTreeSet::new());
+        assert_eq!(
+            stored,
+            r(json!({"a": {"level": "bronze"},
+                     "c": {"level": "skipped", "waived": ["tested"]}}))
+        );
+        // Against it, the skipped entity is no change; so is a baseline written before, which
+        // still holds the row, and normalizes to the same thing.
+        assert!(no_change(&compare(&stored, &now, &NewPolicy::new())));
+        assert!(no_change(&compare(&now, &now, &NewPolicy::new())));
+        assert_eq!(without_skipped(&now), stored);
+        // An entity that was scored and is now skipped is still reported, as before.
+        let skipped = r(json!({"a": {"level": "skipped"}}));
+        let c = compare(&stored, &skipped, &NewPolicy::new());
+        assert_eq!(
+            s(&c.other),
+            [
+                "card · a: now skipped (exempt or out of scope)",
+                "card · c: removed"
+            ]
+        );
+        // One that stops being skipped is new to the baseline, so the new-entity floor applies.
+        let policy: NewPolicy = [(
+            "card".to_owned(),
+            (vec!["bronze".into(), "silver".into()], "bronze".into()),
+        )]
+        .into();
+        let scored = r(
+            json!({"a": {"level": "bronze"}, "b": {"level": "none", "failing": {"tested": 1}},
+                              "c": {"level": "skipped", "waived": ["tested"]}}),
+        );
+        assert_eq!(
+            s(&compare(&stored, &scored, &policy).regressions),
+            ["card · b: new, at none; new entities must reach bronze"]
+        );
+    }
+
+    fn no_change(c: &Comparison) -> bool {
+        c.regressions.is_empty() && c.improvements.is_empty() && c.other.is_empty()
     }
 
     #[test]
