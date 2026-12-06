@@ -138,7 +138,7 @@ criteria:
 A due criterion and a retired verdict are not errors, so no rubric edit invalidates an assessment;
 `assess check` reports it stale until its due criteria are answered. The rubric's hash covers only
 meaning (each criterion's first name, revision and evidence fields), and lifecycle pins use
-`criterion/v2` on the same terms. The workspace connector records `dueCriteria` on each Assessment,
+`criterion/v2` on the same terms. The assessments connector records `dueCriteria` on each Assessment,
 and `rubricCurrent` means none is due; meta-scoring's review states accept it.
 
 **Rewording is the judged part.** Whether a new wording still asks the same thing is a judgement,
@@ -261,7 +261,7 @@ its first commit: a revision and a passing and failing example on each criterion
 | `forbids-the-shortcut` | A boundary word such as "never" | Whether the boundary names the shortcut the skill's own check leaves open |
 | `evals-discriminate` | At least one eval case | Whether any case would fail an agent that ignored the skill |
 
-The workspace connector's skill record gains `hash`, a digest of every text file in the skill's
+The maintainer connector's skill record gains `hash`, a digest of every text file in the skill's
 directory, so a review goes stale when the evals or a linked reference change, not only SKILL.md.
 `review-skill` scores the review (`current-review` at bronze, `no-gaps` at silver) and is advisory.
 
@@ -311,7 +311,7 @@ rubric on Rule would ask the same questions once per rule and fail `meta-portal`
 | Revisions (§4) | `revisioned`, `due_criteria`, `canonical` in `crates/seikika-connect/src/assessment.rs`; `assess impact` (`crates/seikika-cli/src/assess/impact.rs`); `rubric.revision`, `rubric.replaces`; route `rubric-wording` | their tests; `crates/seikika-cli/tests/assess.rs` |
 | Findings (§5) | `crates/seikika-connect/src/finding.rs`; `finding` records of `seikika-assessments`; `assess findings` (`crates/seikika-cli/src/assess/findings.rs`); `since` carried by `assess brief`; `Finding` and `meta-finding` in `packages/meta-scoring/fragments/findings.yaml`; route `assessment-findings` | their tests; `crates/seikika-cli/tests/assess.rs`; `packages/meta-scoring/tests`; `.seikika/tests/standards.test.yaml` |
 | Calibration (§6) | `crates/seikika-connect/src/calibration.rs`; `assessorId`, `assessorQualified` on Assessment; `assess calibrate` (`crates/seikika-cli/src/assess/calibrate.rs`); `qualified-assessor` in `packages/meta-scoring/fragments/assessments.yaml` | its tests; `crates/seikika-cli/tests/assess.rs`; `.seikika/tests/standards.test.yaml` |
-| Skill rubric (§6.3) | `skill-quality` and `review-skill` in `.seikika/standards/skills.yaml`; skill `hash` in `crates/seikika-connector-workspace/src/skills.rs`; cases in `.seikika/calibration/skill-quality/`; route `calibration` | `.seikika/tests/standards.test.yaml`; `assess calibrate .seikika`; its unit tests |
+| Skill rubric (§6.3) | `skill-quality` and `review-skill` in `.seikika/standards/skills.yaml`; skill `hash` in `crates/seikika-maintainer-facts/src/skills.rs`; cases in `.seikika/calibration/skill-quality/`; route `calibration` | `.seikika/tests/standards.test.yaml`; `assess calibrate .seikika`; its unit tests |
 
 ## Sources
 

@@ -245,7 +245,7 @@ exercised by fixtures. **First run, over 20 kinds, 190 fields and 9 connectors:*
    entities as fresh, stale or missing. A rubric edit makes files with a recorded rubric hash
    stale. CI runs this check.
 5. **Storage**, either:
-   - **as a file**: the workspace connector reads `assessments` globs into `assessment` records
+   - **as a file**: the assessments connector (`builtin:assessments`) reads `assessments` globs into `assessment` records
      (repository portals);
    - **in Postgres**: **`seikika assess submit <file> --url …`** validates the file and pushes it to
      `/v1/ingest` as a remote connector's record (server portals).

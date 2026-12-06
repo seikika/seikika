@@ -1,14 +1,14 @@
 apiVersion: seikika.com/v1alpha1
 portal: {name: org, title: Org portal, owner: group:platform, seikika: "0.1"}
 connectors:
-  - name: workspace
-    package: builtin:workspace
+  - name: children
+    package: builtin:federation
     runtime: in-image
-    config: {root: .., crates: false, portals: ["*/.seikika/seikika.yaml"]}
+    config: {root: .., portals: ["*/.seikika/seikika.yaml"]}
     records: [portal]
     refresh: {portal: [external_ids]}
     freshness: {portal: 5m}
-# The core declares Portal and feeds it from the workspace connector's child portals
+# The core declares Portal and feeds it from the federation connector's child portals
 # (docs/design/reserved-kinds.md).
 # Children's actions are offered on their Portal entities. A served org portal runs the children
 # listed under runners.local in its own process, and signs the approvals it records with the key in

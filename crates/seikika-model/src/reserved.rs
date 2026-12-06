@@ -165,8 +165,8 @@ fn core_connectors(command: Vec<String>, assessments: Vec<String>, portal: &Path
             "freshness": every(json!("5m")),
         }),
         json!({
-            "name": ASSESSMENTS, "package": "builtin:workspace", "runtime": "in-image", "reserved": true,
-            "config": {"root": ".", "crates": false, "lastChange": false,
+            "name": ASSESSMENTS, "package": "builtin:assessments", "runtime": "in-image", "reserved": true,
+            "config": {"root": ".",
                        "assessments": assessments, "assessmentManifest": text(portal)},
             "records": ASSESSMENT_RECORDS,
             "refresh": {"assessment": ["external_ids"], "finding": ["external_ids"]},
@@ -294,6 +294,8 @@ mod tests {
         assert_eq!(doc["kinds"][1]["name"], "Portal");
         assert_eq!(doc["connectors"][1]["name"], CONNECTOR);
         assert_eq!(doc["connectors"][2]["name"], ASSESSMENTS);
+        // Every portal's assessments are the assessments connector's (D01M94HAJTXVYWXFT058HMQYGA6).
+        assert_eq!(doc["connectors"][2]["package"], "builtin:assessments");
         assert!(added.contains(&("/kinds/1".into(), "/kinds/0".into())));
         assert!(added.contains(&("/connectors/2".into(), "/connectors/1".into())));
         assert_eq!(

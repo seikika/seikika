@@ -43,7 +43,7 @@ fn cites_design(text: &str) -> bool {
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
     let mut missing = Vec::new();
-    for target in super::local_markdown_paths(text) {
+    for target in seikika_connect::facts::markdown::local_markdown_paths(text) {
         let path = resolve(rel, &target);
         if !root.join(&path).exists() {
             missing.push(target);
@@ -74,7 +74,7 @@ fn resolve(file: &str, target: &str) -> String {
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
-    crate::hygiene::secrets(rel, text)
+    seikika_connect::facts::hygiene::secrets(rel, text)
 }
 
 fn compile(pat: &str) -> Regex {

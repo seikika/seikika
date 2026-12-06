@@ -1,8 +1,8 @@
 //! Read organization-owned scorecard inputs from GitHub's immutable Git objects.
 //! Published child snapshots remain separate from parent policy. No repository is checked out.
 
-use crate::repo;
 use reqwest::{Client, RequestBuilder, Response, StatusCode};
+use seikika_connect::facts::repo;
 use seikika_connect::github_app::{Installation, request_failure};
 use serde::Deserialize;
 use serde_json::{Value, json};

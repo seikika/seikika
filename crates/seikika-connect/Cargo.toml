@@ -11,9 +11,13 @@ publish.workspace = true
 
 [features]
 github-app = ["dep:jsonwebtoken"]
+# Facts several connectors report the same way: secret and hidden-text hygiene, Markdown links,
+# README and CODEOWNERS, last-change dates and glob config.
+facts = ["dep:pulldown-cmark"]
 
 [dependencies]
 jsonwebtoken = { workspace = true, optional = true }
+pulldown-cmark = { workspace = true, optional = true }
 regex.workspace = true
 sha2.workspace = true
 walkdir.workspace = true
@@ -26,6 +30,7 @@ seikika-model.workspace = true
 
 [dev-dependencies]
 jsonschema.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

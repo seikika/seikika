@@ -45,19 +45,29 @@ kinds:
       mentionsCommand: {to: Command, many: true, unresolved: ignore} # candidates from captures/code spans
       mentionsTool: {to: McpTool, many: true, unresolved: ignore} # candidates from captures/code spans
       mentionsCrate: {to: Crate, many: true, unresolved: ignore} # candidates from captures/code spans
-    sources: {default: [connector:workspace]}
+    # The design-doc conventions are this repository's, so the maintainer connector reports them
+    # (docs/design/workspace-debundling.md §3.5); the rest is the workspace connector's `doc`.
+    sources:
+      default: [connector:workspace]
+      fields:
+        hasStatus: [connector:maintainer]
+        hasSources: [connector:maintainer]
+        missingDecisions: [connector:maintainer]
     map:
     - from: workspace/doc
       id: "'doc:' + record.path"
       set: >-
         {'path': record.path, 'title': record.title, 'words': record.words,
-         'hasStatus': record.hasStatus, 'hasSources': record.hasSources,
-         'brokenLinks': record.brokenLinks, 'counts': record.counts, 'lastChange': record.lastChange,
-         'missingDecisions': record.missingDecisions}
+         'brokenLinks': record.brokenLinks, 'counts': record.counts, 'lastChange': record.lastChange}
       relations:
         mentionsCommand: record.captures.commands.map(c, 'command:' + c)
         mentionsTool: record.codeSpans.map(s, 'mcp-tool:' + s)
         mentionsCrate: record.codeSpans.map(s, 'crate:' + s)
+    - from: maintainer/doc-conventions
+      id: "'doc:' + record.path"
+      set: >-
+        {'hasStatus': record.hasStatus, 'hasSources': record.hasSources,
+         'missingDecisions': record.missingDecisions}
 
   - name: File
     title: Test or script file

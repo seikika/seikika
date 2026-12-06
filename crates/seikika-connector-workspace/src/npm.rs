@@ -271,7 +271,7 @@ fn job_boundary(line: &str) -> bool {
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
-    crate::hygiene::secrets(rel, text)
+    seikika_connect::facts::hygiene::secrets(rel, text)
 }
 
 fn compile(pat: &str) -> Regex {

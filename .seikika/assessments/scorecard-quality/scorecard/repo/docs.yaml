@@ -14,7 +14,7 @@ verdicts:
       links-resolve is the only rule, scoped to maintainers' relative
       documentation links. The starter's table specifies that same floor. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connect/src/facts/markdown.rs,
       examples/repo-portal-starter/tests/standards.test.yaml,
       examples/repo-portal-starter/README.md.
   - criterion: rules-measure-intent
@@ -26,7 +26,7 @@ verdicts:
       so a valid Markdown link containing an optional title can hide a missing
       file. Heading fragments on supported Markdown paths are now checked. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      crates/seikika-connect/src/facts/markdown.rs.
     suggestion: >-
       Collect inline destinations from the parsed Markdown link events and add
       a missing-target fixture with a title.
@@ -35,10 +35,10 @@ verdicts:
     verdict: fail
     reason: >-
       links-resolve can miss the destination of an otherwise valid titled
-      inline link in crates/seikika-connector-workspace/src/main.rs. Keeping
-      the same dead destination in that form changes what is scored. See
+      inline link in crates/seikika-connect/src/facts/markdown.rs. Keeping the
+      same dead destination in that form changes what is scored. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs.
+      crates/seikika-connect/src/facts/markdown.rs.
     suggestion: >-
       Test equivalent link spellings against the same target and require
       identical findings.
@@ -50,7 +50,7 @@ verdicts:
       it with an existing file or heading, or removing the dead link, clears
       that observation in the starter fixture. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connect/src/facts/markdown.rs,
       examples/repo-portal-starter/README.md.
   - criterion: levels-justified
     revision: 1
@@ -60,7 +60,7 @@ verdicts:
       provides a useful floor without network access or a build. Its README
       explicitly defines that boundary. See
       examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connect/src/facts/markdown.rs,
       examples/repo-portal-starter/tests/standards.test.yaml,
       examples/repo-portal-starter/README.md.
   - criterion: covers-the-concern
@@ -70,7 +70,7 @@ verdicts:
       The starter promises resolvable relative links. The titled inline form
       is part of Markdown, so a dead destination in that form falls inside the
       stated concern. See examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connector-workspace/src/main.rs,
+      crates/seikika-connect/src/facts/markdown.rs,
       examples/repo-portal-starter/tests/standards.test.yaml,
       examples/repo-portal-starter/README.md.
     suggestion: Include ordinary titled inline links in the connector test corpus.

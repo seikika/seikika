@@ -130,7 +130,7 @@ impl<'ast> Visit<'ast> for SchemaIncludes {
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
-    crate::hygiene::secrets(rel, text)
+    seikika_connect::facts::hygiene::secrets(rel, text)
 }
 
 #[cfg(test)]
