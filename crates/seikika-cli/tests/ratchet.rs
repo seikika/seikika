@@ -1070,3 +1070,44 @@ fn advisory_inventory_reports_missing_ids_without_blocking_the_ratchet() {
         assert_eq!(v["coverage"]["quality"]["observedExpected"], 1);
     }
 }
+
+/// `-o standard` describes the manifest: it runs no connector, so a portal whose connector cannot
+/// start still gets its STANDARD.md, and a gate flag is refused instead of silently ignored.
+#[test]
+fn the_standard_comes_from_the_manifest_alone() {
+    let dir = std::env::temp_dir().join(format!("seikika-standard-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let manifest = MANIFEST.replace(
+        "package: builtin:git-files, runtime: remote",
+        "package: seikika-connector-not-installed, runtime: in-image",
+    );
+    std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+    let run = |extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("report")
+            .arg(&dir)
+            .args(["-o", "standard"])
+            .args(extra)
+            .output()
+            .expect("seikika runs")
+    };
+    let o = run(&[]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.starts_with("# Demo: standards\n"), "{text}");
+    assert!(text.contains("quality"), "{text}");
+    for flag in [
+        &["--update"][..],
+        &["--ci"],
+        &["--fail-on-unknown"],
+        &["--accept", "quality"],
+        &["--html", "page.html"],
+    ] {
+        let o = run(&[&["--baseline", "results.json"][..], flag].concat());
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(2), "{flag:?} is refused: {stderr}");
+        assert!(stderr.contains("runs no gate"), "{flag:?}: {stderr}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
