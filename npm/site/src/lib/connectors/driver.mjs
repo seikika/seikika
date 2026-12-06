@@ -70,6 +70,25 @@ export async function conformance(engine, { spawn, records, timeoutMs = 30_000, 
   }
 }
 
+/** Waits up to this long keep real time at any time scale. */
+const UNSCALED_MS = 100;
+
+/**
+ * How long a wait of `ms` lasts at time scale `scale`. Only waits over UNSCALED_MS change, and none
+ * drops below it: shorter waits race process starts, pipes and the hub's 100 ms batching, which do
+ * not scale. The sandbox runtime scales a card's waits the same way.
+ */
+export function scaledDelay(ms, scale) {
+  return ms > UNSCALED_MS ? Math.max(UNSCALED_MS, ms * scale) : ms;
+}
+
+/** A clock in milliseconds that runs `1 / scale` times as fast as the wall clock from now on. */
+function scaledClock(scale) {
+  if (scale === 1) return () => Date.now();
+  const t0 = Date.now();
+  return () => t0 + Math.floor((Date.now() - t0) / scale);
+}
+
 /**
  * A live session: Seikika's hub, framing, validation and reconciliation in the engine, one
  * connector process at a time, restarted with backoff when a session ends.
@@ -80,22 +99,25 @@ export class Live {
    * @param o.spawn  the transport
    * @param o.connector, o.records  the manifest's connector name and record kinds
    * @param o.onEvent(event)  each engine event, plus `start` and `line` events from the driver
+   * @param o.timeScale  scales the driver's timers (the hub tick and restart backoff; see
+   *   scaledDelay), and the engine's clock runs `1 / timeScale` as fast to match. The build check
+   *   passes less than 1; the browser keeps 1, because readers watch the backoff.
    */
-  constructor(engine, { spawn, connector, records, onEvent = () => {}, now = () => Date.now() }) {
-    Object.assign(this, { engine, spawnProc: spawn, onEvent, now });
+  constructor(engine, { spawn, connector, records, onEvent = () => {}, timeScale = 1, now = scaledClock(timeScale) }) {
+    Object.assign(this, { engine, spawnProc: spawn, onEvent, now, timeScale });
     this.host = engine.call('host.new', { connector, records }).host;
     this.session = 0;
     this.proc = null;
     this.timers = new Set();
     this.flushTimer = null;
     this.stopped = false;
-    this.ticker = setInterval(() => this.apply(this.call('host.tick')), 1000);
+    this.ticker = setInterval(() => this.apply(this.call('host.tick')), scaledDelay(1000, timeScale));
   }
 
   call(op, args = {}) { return this.engine.call(op, { host: this.host, now: this.now(), ...args }); }
 
   later(ms, f) {
-    const t = setTimeout(() => { this.timers.delete(t); if (!this.stopped) f(); }, ms);
+    const t = setTimeout(() => { this.timers.delete(t); if (!this.stopped) f(); }, scaledDelay(ms, this.timeScale));
     this.timers.add(t);
     return t;
   }
@@ -160,7 +182,7 @@ export class Live {
 
   state() { return this.call('host.state'); }
 
-  /** Resolves once no command is queued or running, or after `ms`. */
+  /** Resolves once no command is queued or running, or after `ms` on the engine's clock. */
   async settle(ms = 30_000) {
     const end = this.now() + ms;
     while (this.now() < end) {
