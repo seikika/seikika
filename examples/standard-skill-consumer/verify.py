@@ -16,12 +16,74 @@ def command(root, args, expected=0):
     return result.stdout
 
 
+def publishing(consumer, portal, guide):
+    publish = ["seikika", "skills", "publish", "receipt-size", "--portal", "seikika.yaml"]
+
+    def render():
+        outputs = {kind: command(consumer, [*publish, "--format", kind])
+                   for kind in ("reference", "skill", "json")}
+        index = json.loads(outputs["json"])
+        for artifact in ("reference", "skill"):
+            assert index["sourceDigest"] in outputs[artifact]
+            assert index["bindingDigest"] in outputs[artifact]
+        return outputs, index
+
+    outputs, index = render()
+    assert render() == (outputs, index)
+    assert index["id"] == "file-size/within-limit"
+    assert index["source"]["package"] == "file-size"
+    assert index["source"]["file"] == "README.md"
+    reference = command(consumer, ["seikika", "report", "seikika.yaml", "-o", "standard"])
+    assert f"### Guidance for {index['scorecard']}" in reference
+    assert "Record the caller contract" in reference
+    assert "[Run the receipt consumer example]" in reference
+    install = consumer / "SKILL.md"
+    install.write_text(outputs["skill"])
+    compare = [*publish, "--format", "skill", "--check", str(install)]
+    command(consumer, compare)
+
+    def assignment(path):
+        return json.loads(command(
+            consumer, ["seikika", "skills", "preflight", path, "--portal", "seikika.yaml"]
+        ))
+
+    receipt_lookup = assignment("src/receipt.py")
+    active, = receipt_lookup["scorecards"]
+    consumer_check, = receipt_lookup["consumerChecks"]
+    assert consumer_check["command"] == ["python3", "-B", "check-receipt.py"]
+    assert consumer_check["status"] == "not-run"
+    exempt, = assignment("src/generated.py")["scorecards"]
+    assert active["state"] == "applies" and active["guidance"] == index
+    assert exempt["state"] == "outside" and exempt["guidance"] == index
+    assert assignment("other/ignored.py")["scorecards"] == []
+
+    portal.write_text(portal.read_text().replace("limit: 3", "limit: 4"))
+    changed, bound = render()
+    assert bound["sourceDigest"] == index["sourceDigest"]
+    assert bound["bindingDigest"] != index["bindingDigest"]
+    assert "entity.lines <= 4" in changed["skill"]
+    assert assignment("src/receipt.py")["scorecards"][0]["guidance"] == bound
+    command(consumer, compare, 1)
+
+    guide.write_text(guide.read_text().replace("Record the caller contract", "Verify the caller contract"))
+    command(consumer, ["seikika", "vendor", str(guide.parent), "--portal", "."])
+    changed, updated = render()
+    assert updated["sourceDigest"] != bound["sourceDigest"]
+    assert updated["bindingDigest"] != bound["bindingDigest"]
+    assert all("Verify the caller contract" in changed[artifact] for artifact in ("reference", "skill"))
+    assert assignment("src/receipt.py")["scorecards"][0]["guidance"] == updated
+    command(consumer, compare, 1)
+    vendored = consumer / "packages/file-size/README.md"
+    vendored.write_text(vendored.read_text().replace("<!-- /seikika:guide verify-file-size -->", ""))
+    command(consumer, publish, 2)
+
+
 def rehearse(root, source):
     template = Path(__file__).resolve().parent
     publisher, consumer = root / "publisher", root / "consumer"
     shutil.copytree(source, publisher)
     consumer.mkdir()
-    for name in ("recipe.json", "seikika.yaml"):
+    for name in ("recipe.json", "seikika.yaml", "check-receipt.py"):
         shutil.copyfile(template / name, consumer / name)
     shutil.copytree(template / "src", consumer / "src")
     command(publisher, ["seikika", "test", "tests"])
@@ -35,7 +97,7 @@ def rehearse(root, source):
     if "more than 2 lines" not in (consumer / installed).read_text():
         raise ValueError("The generated instructions omit the consumer's configured limit")
     check = ["seikika", "skills", "check", "recipe.json", recipe["exampleEntity"]]
-    behavior = [sys.executable, "-B", "-c", "from src.receipt import total; assert total(2, 3) == 5"]
+    behavior = [sys.executable, "-B", "check-receipt.py"]
     page = consumer / "src/receipt.py"
     healthy = page.read_text()
     command(consumer, check)
@@ -78,7 +140,7 @@ def rehearse(root, source):
     command(consumer, [*compile_args, "--check", installed])
     # A revised publisher guide must invalidate the consumer artifact too.
     guide = publisher / "README.md"
-    heading = "## Verify a file-size repair"
+    heading = "<!-- seikika:guide verify-file-size -->"
     guide.write_text(guide.read_text().replace(
         heading, heading + "\n\nRecord the caller contract in the release handoff.", 1))
     command(publisher, ["seikika", "test", "tests"])
@@ -88,6 +150,7 @@ def rehearse(root, source):
     command(consumer, [*compile_args, "--check", installed])
     if "Record the caller contract" not in (consumer / installed).read_text():
         raise ValueError("The consumer did not receive the revised author guidance")
+    publishing(consumer, portal, guide)
     print("Package fixtures passed. Consumer detected the size regression, the behavioral regression, exempt and absent files, and drift from both the local limit and the revised publisher guide.")
 
 

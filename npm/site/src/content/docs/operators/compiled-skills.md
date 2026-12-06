@@ -30,6 +30,20 @@ Start with a recent finding, delayed adoption or challenge. Ask the team which e
 | Evidence arrives from a deployment, a scheduled scanner or another team | Keep that check in the operating procedure. A local skill may explain how to obtain the evidence. |
 | The team has evidence that the rule itself is wrong | Give the owner the counterexample and record the disputed revision. [Review a challenge](/operators/standards/#hear-a-challenge-to-the-rule) |
 
+## Publish guidance carried by a package
+
+Use a source build that lists `seikika skills publish`. A package can declare guidance next to its scorecard. From the consumer checkout, use the local scorecard name. For the vendored file-size example below, the consumer names it `receipt-size`.
+
+```sh
+seikika skills publish receipt-size --portal seikika.yaml --format reference
+seikika skills publish receipt-size --portal seikika.yaml --format skill
+seikika skills publish receipt-size --portal seikika.yaml --format json
+```
+
+The reference and skill show the package version, the local owner, the resolved check, and the author's procedure. The JSON lists commands to retrieve those views and identifies the matching section in `seikika report seikika.yaml -o standard`. Preflight includes the same guidance index for a matching scorecard and reports whether it applies to the subject. Check the assignment before running the rule. A missing scorecard or broken package reference exits 2.
+
+Save the skill as `.agents/skills/receipt-size/SKILL.md` if that is a directory your agent reads. To detect drift, pass `--format skill --check .agents/skills/receipt-size/SKILL.md`. An exit of 1 means the copy is missing or stale. Regenerate it after updating the package or changing the local policy. [File-size consumer example](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+
 ## Package authors supply the procedure
 
 Add a named level-two section to a guide in the package. State the intended outcome, how to reproduce it, and an example that can pass the rule while breaking that outcome. Put scorecard expectations in your package fixtures and run `seikika test tests` from the package directory. A consumer must be able to read the guide after installation or vendoring. Avoid instructions that depend on the author's checkout layout. [Publish a standard](/authors/)

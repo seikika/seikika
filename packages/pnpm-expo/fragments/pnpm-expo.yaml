@@ -88,6 +88,13 @@ kinds:
 
 scorecards:
   - name: pnpm-workspace
+    guidance:
+      id: pnpm-expo/workspace-install
+      description: >-
+        Use when adopting pnpm for a named workspace or repairing its pinned CI
+        install.
+      file: workspace-install.md
+      preflight: entity
     rationale: >-
       A JavaScript workspace that installs differently on each machine fails
       in ways that look like code bugs. Pinning the package manager,

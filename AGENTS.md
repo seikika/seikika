@@ -5,6 +5,13 @@ Use the [project charter](npm/site/src/content/docs/philosophy/index.md) to guid
 what matters, what the evidence establishes, and how a team can improve from its actual baseline.
 At first adoption, audit the team's existing software, checks, and review practice before choosing tools or targets.
 
+When authoring a standard, state the obligation, scope, rationale, owner, and evidence that would
+show conformance. Prefer a reproducible check where it can decide the question. Use a rubric with
+observable criteria when judgment is required. Give people and agents a supported path to comply,
+then gate only what the operator has chosen to enforce. Keep prose, fixtures, check and repair
+guidance linked at the source so the portal, report, and agent guidance can point to the same
+requirement. [Write standards as executable documentation](npm/site/src/content/docs/philosophy/index.md#write-standards-as-executable-documentation)
+
 The Rust core, CLI, catalog, and portal put that purpose into practice. Keep ecosystem tools useful
 on their own ([Seikika and tools](./docs/design/seikika-and-tools.md)). **Status:** v1 is being implemented
 milestone by milestone from [docs/v1-spec.md](./docs/v1-spec.md); M0–M4 are done (see *Building*

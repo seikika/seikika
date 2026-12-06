@@ -212,6 +212,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:standards-publishing": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:writing-assessments": {
         "sound-method": [
           "9a88adff"
@@ -4140,6 +4145,11 @@
           "b2694670"
         ]
       },
+      "command:skills-publish": {
+        "exercised": [
+          "cab2ae71"
+        ]
+      },
       "command:token-create": {
         "exercised": [
           "b3b516b3"
@@ -4431,11 +4441,6 @@
           "7ddaadeb"
         ]
       },
-      "command:get": {
-        "exercised": [
-          "6a7fec10"
-        ]
-      },
       "command:graph": {
         "exercised": [
           "2d609f28"
@@ -4725,6 +4730,12 @@
         "level": "silver"
       },
       "benchmark:standards-ab-rerun": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
+      "benchmark:standards-publishing": {
         "failing": {
           "sound-method": 1
         },
@@ -7424,6 +7435,9 @@
       "doc:docs/design/standards-graph.md": {
         "level": "silver"
       },
+      "doc:docs/design/standards-publishing.md": {
+        "level": "silver"
+      },
       "doc:docs/design/storybook-review.md": {
         "level": "silver"
       },
@@ -7643,6 +7657,9 @@
       "doc:experiments/standards-coverage/README.md": {
         "level": "silver"
       },
+      "doc:experiments/standards-publishing/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/typescript-builder/README.md": {
         "level": "silver"
       },
@@ -7809,6 +7826,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/skills-preflight/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/skills-publish/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/test/SKILL.md": {
@@ -8127,6 +8147,9 @@
         "level": "gold"
       },
       "example:experiments/standards-coverage/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/standards-publishing/README.md": {
         "level": "gold"
       },
       "example:experiments/typescript-builder/README.md": {
@@ -9172,6 +9195,9 @@
         },
         "level": "silver"
       },
+      "skill:plugins/seikika-operator/skills/skills-publish": {
+        "level": "gold"
+      },
       "skill:plugins/seikika-operator/skills/test": {
         "failing": {
           "has-evals": 1
@@ -9299,6 +9325,9 @@
         "level": "bronze"
       },
       "task:mise:check:mise": {
+        "level": "gold"
+      },
+      "task:mise:check:operator-get-skill": {
         "level": "gold"
       },
       "task:mise:check:parity": {
@@ -14676,6 +14705,12 @@
       "command:skills-preflight": {
         "level": "silver"
       },
+      "command:skills-publish": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
       "command:test": {
         "level": "silver"
       },
@@ -14937,10 +14972,7 @@
         "level": "bronze"
       },
       "command:get": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:graph": {
         "failing": {

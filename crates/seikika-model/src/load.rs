@@ -18,6 +18,8 @@ pub enum LoadError {
     },
     #[error("{path}: not valid YAML or JSON: {message}")]
     Parse { path: String, message: String },
+    #[error("{path}: scorecards[{index}].guidance.source is supplied by package resolution")]
+    GuidanceSource { path: String, index: usize },
     #[error("{path}: package {spec}: {message}")]
     Package {
         path: String,
@@ -145,7 +147,7 @@ fn read_doc(root: &Path, rel: &str) -> Result<Value, LoadError> {
         path: rel.to_string(),
         source,
     })?;
-    if rel.ends_with(".json") {
+    let document: Value = if rel.ends_with(".json") {
         serde_json::from_str(&text).map_err(|e| LoadError::Parse {
             path: rel.to_string(),
             message: e.to_string(),
@@ -155,7 +157,18 @@ fn read_doc(root: &Path, rel: &str) -> Result<Value, LoadError> {
             path: rel.to_string(),
             message: e.to_string(),
         })
+    }?;
+    if let Some(index) = document["scorecards"].as_array().and_then(|cards| {
+        cards
+            .iter()
+            .position(|card| card["guidance"].get("source").is_some())
+    }) {
+        return Err(LoadError::GuidanceSource {
+            path: rel.to_owned(),
+            index,
+        });
     }
+    Ok(document)
 }
 
 /// A file that defines the portal, or a proposed path selected by a local include.
@@ -498,6 +511,24 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn raw_portal_files_cannot_claim_package_guidance_provenance() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-guidance-source-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let authored = r#"{"scorecards":[{"guidance":{"source":{"package":"other","version":"1","file":"README.md"}}}]}"#;
+        std::fs::write(root.join("seikika.json"), authored).unwrap();
+        assert!(matches!(load(&root), Err(LoadError::GuidanceSource { .. })));
+        std::fs::write(
+            root.join("seikika.json"),
+            r#"{"include":["fragment.json"]}"#,
+        )
+        .unwrap();
+        std::fs::write(root.join("fragment.json"), authored).unwrap();
+        assert!(matches!(load(&root), Err(LoadError::GuidanceSource { .. })));
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn glob_matching() {

@@ -79,6 +79,11 @@ description = "Validate these task definitions"
 run = "mise tasks validate"
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:operator-get-skill"]
+description = "Compare the installed get skill with the built Seikika CLI"
+run = "python3 scripts/render-get-skill.py target/debug/seikika --check"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:decisions"]
 description = "Check the ULID encoding of decision ids"
 run = "python3 scripts/decision-id.py --self-test"
