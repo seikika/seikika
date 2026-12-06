@@ -153,7 +153,7 @@ jobs:
           for domain in package schema; do
             target/debug/seikika skills compile ".seikika/edit-$domain/recipe.json" --check ".agents/skills/edit-seikika-$domain/SKILL.md"
           done
-      - name: Check a working draft with the installed workspace connector
+      - name: Check a working draft with the built maintainer connector
         run: >-
           SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
           check .seikika/writing-skill.json
