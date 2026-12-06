@@ -1,0 +1,16 @@
+# Guards for the task runner decision. See reserved-kinds.yaml for the format.
+records:
+  - id: task-runners-one-name
+    name: task-runners.one-name
+    decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
+    decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
+    statement: >-
+      This repository's scripts and checks run through mise tasks, one name
+      each in AGENTS.md, CI and the stage records; each task body is one
+      portable command, and pnpm scripts stay callable without mise.
+    basis: unguarded
+    reason: >-
+      Nothing is built yet: mise.toml has no tasks and the task-runner package
+      does not exist. Its ci-calls-tasks and stage-tasks rules become the
+      measured guard once task-runner-standards.md T1 lands.
+    scope: [mise.toml, AGENTS.md, .github/workflows, .seikika/sdlc/stages]

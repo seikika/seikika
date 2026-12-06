@@ -7924,6 +7924,9 @@
       "doc:docs/decisions/D01M94KN8R42HC18AW9MQAXDDP3.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8201,6 +8204,12 @@
         "level": "silver"
       },
       "doc:docs/design/supply-chain-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/task-runner-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/task-runners.md": {
         "level": "silver"
       },
       "doc:docs/design/thresholds.md": {
@@ -8981,6 +8990,9 @@
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-06-report-timings-and-a-local-connector-result-cache.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-06-task-runners-mise-just-task-and-the-field.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
