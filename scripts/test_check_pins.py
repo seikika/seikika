@@ -53,9 +53,14 @@ class CheckPins(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("scripts/ci-tools.sh (actionlint): pins aqua:rhysd/actionlint 1.7.13, mise.toml pins 1.7.12", err)
 
-    def test_a_tag_at_the_end_of_a_url_is_read(self):
-        self.edit("scripts/ci-tools.sh", "refs/tags/v1.12.0\n", "refs/tags/v1.13.0\n")
+    def test_an_npm_tarball_version_is_read(self):
+        self.edit("scripts/ci-tools.sh", "/bats/-/bats-1.12.0.tgz", "/bats/-/bats-1.13.0.tgz")
         self.assertIn("(bats): pins aqua:bats-core/bats-core 1.13.0", self.run_check()[1])
+
+    def test_a_tag_at_the_end_of_a_url_is_read(self):
+        self.edit("scripts/ci-tools.sh", "download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+                  "archive/refs/tags/v1.7.13\n")
+        self.assertIn("(actionlint): pins aqua:rhysd/actionlint 1.7.13", self.run_check()[1])
 
     def test_a_new_installer_case_must_be_placed(self):
         self.edit("scripts/ci-tools.sh", "    opa)\n", "    newtool) fetch x https://example.org/download/v1.0.0/x.tgz ;;\n    opa)\n")
