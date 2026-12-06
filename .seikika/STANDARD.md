@@ -1153,6 +1153,43 @@ Scorecard `meta-waiver` over `Waiver` entities, owned by group:maintainers. `sei
 | `bounded` | silver | measured | `!has(entity.days) \|\| entity.days == null ? null : entity.days >= 0 && entity.days <= 180` | A far expiry is no exit: the decision is forgotten before it ends. Snyk defaults to 30 days. The limit is chosen and is the package's `waiverMaxDays` parameter. Unknown when the decision has no `decided:` day. | Move the waiver's `expires:` to at most the package's `waiverMaxDays` after its decision, and renew it with a new decision if the failure remains then. |
 | `mitigated-is-checked` | gold | measured | `entity.category != 'mitigated' \|\| (!has(entity.mitigationsPass) \|\| entity.mitigationsPass == null ? null : entity.mitigationsPass)` | A mitigated waiver claims other controls cover the risk; Kyverno re-checks those controls on every evaluation and denies the exception while one fails. Without that check, a waiver outlives its cover. | Fix the listed mitigation rules on the entity, or change the waiver's `category:` to `waiver` with a reason that accepts the risk outright. |
 
+## Languages under AI review
+
+Each language tokei counts is reviewable by Open Code Review, tests included and generated files left out, against a checklist for that language that keeps OCR's built-in rules and adds the project's own.
+
+**Why:** An AI reviewer that skips a language, or reviews it against a generic checklist, gives a change in that language no review the team chose. Replacing OCR's built-in language checklist with a project one discards the language expertise it carries; merging keeps both.
+
+Scorecard `maintainer-review-languages` over `ReviewLanguage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `!entity.literate && entity.code >= 1 && !(entity.language in ["svg"])`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reviewable` | reviewed | measured | `entity.reportedFiles > 0 && size(entity.unreviewable) == 0` | OCR drops files whose extension it does not support before the review starts, so a change in the language gets no review at all. | Add a glob for the extension to `include` in .opencodereview/rule.json, and a rule entry that gives the reviewer a checklist for it. When OCR reported on no file, run review-coverage.py and fix the error it prints. |
+| `tests-reviewed` | reviewed | measured | `size(entity.skippedTests) == 0` | OCR's default exclusions skip most test files, so a weakened assertion or a deleted case passes review unseen. Tests are the code that decides whether the rest is right. | Add the test globs, such as `**/tests/**/*.rs`, to `include` in .opencodereview/rule.json. |
+| `generated-skipped` | reviewed | measured | `size(entity.reviewedGenerated) == 0` | Comments on generated output cannot be acted on in that file, and they spend the reviewer's attention away from the source that produced it. | Add the generated paths to `exclude` in .opencodereview/rule.json, or stop marking a hand-edited file linguist-generated in .gitattributes. |
+| `language-checklist` | checklisted | measured | `size(entity.generic) == 0` | OCR's generic checklist asks about SQL injection and XSS for every file it has no rule for, which misses the risks particular to the language. | Add a rule entry for the language's extensions in .opencodereview/rule.json, compiled from the scorecard and rubric that cover the language. |
+| `keeps-system-rules` | checklisted | measured | `size(entity.replaced) == 0` | A project rule without merge_system_rule replaces OCR's built-in checklist for the language, and with it the language's known defects that the team did not restate. | Set `merge_system_rule: true` on the rule entry in .opencodereview/rule.json that matches these files. |
+| `project-standards` | standardized | measured | `size(entity.withoutProjectRule) == 0` | A reviewer grounded in the project's documented standards flags what the team agreed on, not only what any project in the language might get wrong. | Add a rule entry in .opencodereview/rule.json whose glob covers these files, with merge_system_rule set where OCR has a checklist for them. |
+
+## Project review rules take effect
+
+Each entry in .opencodereview/rule.json matches files, wins for some of them, keeps OCR's built-in checklists, tells the reviewer what tools already enforce, and is owned and compiled from the project's standards.
+
+**Why:** A rule that matches nothing, or that an earlier entry shadows, looks like review policy and changes nothing. A checklist nobody owns can be changed by the change it reviews.
+
+Scorecard `maintainer-review-rules` over `ReviewRule` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `matches-files` | effective | measured | `entity.matched > 0` | OCR matches lowercase doublestar globs, so a typo or a renamed directory silently leaves the files on another checklist. | Correct the entry's `path` glob in .opencodereview/rule.json, or remove the entry. |
+| `takes-effect` | effective | measured | `entity.wins > 0` | OCR uses the first entry whose glob matches, so a specific rule after a broad one never applies. | Move the entry above the broader entry that matches the same files in .opencodereview/rule.json. |
+| `readable` | effective | measured | `entity.exists && entity.bytes <= 524288` | OCR reads a single-line .md or .txt path as a file and rejects one over 512 KiB, so a missing or oversized file loses the checklist. | Point the entry's `rule` at a Markdown file under 512 KiB that exists in the repository. |
+| `keeps-system-rules` | grounded | measured | `size(entity.replaces) == 0` | Without merge_system_rule the entry discards OCR's built-in checklist for those languages, which covers defects the project did not restate. | Set `merge_system_rule: true` on the entry in .opencodereview/rule.json. |
+| `defers-to-tools` | grounded | measured | `entity.defersToTools` | Deterministic tools decide lint and format findings exactly; an AI reviewer repeating them adds noise that buries the findings only it can make. | List the rules linters and formatters enforce under a heading that tells the reviewer not to comment on them, as `seikika skills compile --format review-rule` does. |
+| `owned` | grounded | measured | `entity.owned` | A reviewer that reads its instructions from the branch under review can be told by that branch to look away. | Add a CODEOWNERS line for .opencodereview/ so a change to the review's instructions needs an owner's approval. |
+| `compiled-from-standards` | compiled | measured | `entity.compiled` | A checklist compiled from the scorecard and rubric that CI and agents use cannot drift from them, and `--check` fails when it does. | Generate the checklist with `seikika skills compile RECIPE --format review-rule --out-dir .opencodereview/rules`, and check it in CI with `--check`. |
+
 ## CI security
 
 What an attacker could do through a workflow: pinned actions, least- privilege tokens, no risky triggers with write access, and zizmor and actionlint clean (D70, docs/design/github-actions-standards.md).
@@ -1376,6 +1413,11 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `track`: `"standards"`
 - `../packages/languages`
   - `units`: `[{"globs":["crates/*"],"group":"crate"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm-package"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/*"],"group":"plugin"},{"globs":["."],"group":"repository"}]`
+- `../packages/open-code-review`
+  - `exclude`: `["experiments/*/data/","experiments/*/results/","packages/*/tests/repository/"]`
+  - `name`: `"maintainer-review"`
+  - `skipLanguages`: `["svg"]`
+  - `track`: `"maintainer"`
 - `../packages/github-actions`
   - `githubOrg`: `"seikika"`
   - `githubRepo`: `"seikika"`

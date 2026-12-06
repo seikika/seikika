@@ -1,0 +1,8 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: open-code-review-package
+  title: Open Code Review package tests
+  owner: group:maintainers
+  seikika: "0.1"
+include: [{package: .., with: {minCode: 5}}]
+tests: [standards.test.yaml]

@@ -21,6 +21,8 @@ cargo-dist = "0.34.0"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:mvdan/sh" = "3.12.0"
 "aqua:bats-core/bats-core" = "1.12.0"
+# Open Code Review: local commit review and the open-code-review coverage fitting.
+"npm:@alibaba-group/open-code-review" = "1.14.9"
 
 # Tasks (D01M94XJB5Q7H95Y1S8HVWW5G2P, docs/design/task-runners.md §4). One name each in AGENTS.md,
 # CI and the stage records; `mise run` lists them. Each body is one command that also runs alone.
@@ -129,6 +131,14 @@ tags = ["seikika:maintainer:release"]
 [tasks."test:task-runner"]
 description = "Unit-test the task-runner package's adapter"
 run = "python3 packages/task-runner/tests/test_list_tasks.py"
+tags = ["seikika:package-author:test"]
+
+[tasks."test:open-code-review"]
+description = "Run the open-code-review package's coverage fitting against a scratch repository with the pinned OCR, and its tokei connector's conformance cards on this checkout (needs target/debug)"
+run = [
+  "python3 -m unittest discover -s packages/open-code-review/tests",
+  "target/debug/seikika connector test --name maintainer-review-tokei --portal .seikika -- target/debug/seikika-connector-tokei",
+]
 tags = ["seikika:package-author:test"]
 
 [tasks."check:ui"]

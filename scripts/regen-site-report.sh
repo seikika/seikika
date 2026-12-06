@@ -2,7 +2,7 @@
 # Regenerate npm/site/.generated the same way .github/workflows/pages.yml does.
 #
 # Pages CI installs mise 2026.11.14 (.github/actions/mise-tasks), actionlint 1.7.12, osv-scanner
-# 2.7.1 and the pinned RustSec database (scripts/ci-tools.sh), and PyYAML, then zizmor, ruff and coverage.py from the portal's
+# 2.7.1, Open Code Review 1.14.9 and the pinned RustSec database (scripts/ci-tools.sh), and PyYAML, then zizmor, ruff and coverage.py from the portal's
 # pins (seikika tools install). llvm-cov comes from the llvm-tools component
 # in rust-toolchain.toml. Node's test runner reports the JavaScript packages.
 # runs seikika doctor, then:
@@ -15,7 +15,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TOOLS="${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}"
-scripts/ci-tools.sh "$TOOLS" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise
+scripts/ci-tools.sh "$TOOLS" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr
 export PATH="$TOOLS:$PATH" OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$TOOLS"
 export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$PWD"
 

@@ -1,6 +1,11 @@
 {
   "rules": [
     {
+      "path": "**/*.rs",
+      "rule": ".opencodereview/rules/edit-seikika-rust.md",
+      "merge_system_rule": true
+    },
+    {
       "path": "**/*.{sh,bash,bats}",
       "rule": ".opencodereview/rules/edit-seikika-shell.md"
     },
@@ -10,6 +15,23 @@
     }
   ],
   "include": [
-    "**/*.bats"
+    "**/*.bats",
+    "**/tests/**/*.rs",
+    "**/tests.rs",
+    "**/*_tests.rs",
+    "**/*_test.rs",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/*.test.{ts,mts}",
+    "**/*.jq",
+    "**/*.pp",
+    "**/*.tpl",
+    "**/*.Dockerfile"
+  ],
+  "exclude": [
+    ".seikika/results.json",
+    ".seikika/maintained-python.json",
+    "npm/site/src/data/cli-catalog.fingerprint.json",
+    "crates/seikika-api/ui-dist/**"
   ]
 }

@@ -151,6 +151,7 @@ fn a_review_rule_lists_enforced_rules_then_judged_criteria() {
         "## Enforced by tools: do not comment on these",
         "passes when `entity.title.size() >= 3`",
         "## Review criteria",
+        "A failed criterion blocks the change; mark any other comment as a suggestion.",
         "### audience-fit",
         "- Passes: ",
         "- Fails: ",

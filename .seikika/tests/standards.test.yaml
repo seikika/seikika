@@ -2412,3 +2412,168 @@ assert:
       entity('code-unit:plugin/plugins/demo/focused').s4s.measures ==
       'plugin:plugins/demo/focused' &&
       entity('code-unit:repository/.').s4s.measures == 'repo:seikika/seikika'
+  # Open Code Review coverage (packages/open-code-review), on the package's own fixtures
+  - name: >-
+      OCR review, a language reviewed with merged project standards reaches
+      the top level
+    expect: >-
+      score('maintainer-review-languages', 'review-language:sh').level ==
+      'standardized'
+  - name: >-
+      OCR review, OCR's default exclusions skipping a test file fail
+      tests-reviewed
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:rust').rules['tests-reviewed'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:rust').evidence['tests-reviewed'] == ['*.rs (such as
+      tests/api.rs)'] && score('maintainer-review-languages',
+      'review-language:rust').rules['keeps-system-rules'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:rust').rules['project-standards'] == 'pass'
+  - name: >-
+      OCR review, a reviewed generated file fails, and a reviewed test file
+      passes
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:python').rules['generated-skipped'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:python').evidence['generated-skipped'] == ['*.py (such
+      as api_pb2.py)'] && score('maintainer-review-languages',
+      'review-language:python').rules['tests-reviewed'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:python').rules['project-standards'] == 'fail'
+  - name: OCR review, the generic checklist fails language-checklist
+    expect: >-
+      score('maintainer-review-languages', 'review-language:vue').level ==
+      'reviewed' && score('maintainer-review-languages',
+      'review-language:vue').rules['language-checklist'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:vue').evidence['language-checklist'] == ['*.vue (such
+      as web/App.vue)']
+  - name: >-
+      OCR review, >- a project rule that replaces OCR's language checklist
+      fails keeps-system-rules
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:go').rules['keeps-system-rules'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:go').rules['language-checklist'] == 'pass' &&
+      score('maintainer-review-languages', 'review-language:go').level ==
+      'reviewed'
+  - name: >-
+      OCR review, a language OCR cannot review fails reviewable, and prose is
+      not scored
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:cue').rules['reviewable'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:cue').measures['reviewable'] == 1.0 &&
+      score('maintainer-review-languages', 'review-language:markdown').level
+      == 'skipped'
+  - name: >-
+      OCR review, a merged, compiled, owned rule that wins files reaches
+      compiled
+    expect: >-
+      score('maintainer-review-rules', 'review-rule:rs').level == 'compiled'
+      && score('maintainer-review-rules', 'review-rule:sh').level ==
+      'compiled'
+  - name: OCR review, a rule shadowed by an earlier glob fails takes-effect
+    expect: >-
+      score('maintainer-review-rules',
+      'review-rule:src-rs').rules['takes-effect'] == 'fail' &&
+      score('maintainer-review-rules',
+      'review-rule:src-rs').rules['matches-files'] == 'pass'
+  - name: >-
+      OCR review, a hand-written rule that replaces OCR's checklist stops at
+      effective
+    expect: >-
+      score('maintainer-review-rules', 'review-rule:go').level == 'effective'
+      && score('maintainer-review-rules',
+      'review-rule:go').rules['keeps-system-rules'] == 'fail' &&
+      score('maintainer-review-rules',
+      'review-rule:go').evidence['keeps-system-rules'] == ['replaces built-in
+      **/*.go'] && score('maintainer-review-rules',
+      'review-rule:go').rules['defers-to-tools'] == 'fail' &&
+      score('maintainer-review-rules', 'review-rule:go').rules['owned'] ==
+      'fail' && score('maintainer-review-rules',
+      'review-rule:go').rules['compiled-from-standards'] == 'fail'
+  - name: OCR review, a glob that matches nothing and a missing file both fail
+    expect: >-
+      score('maintainer-review-rules',
+      'review-rule:docs-adoc').rules['matches-files'] == 'fail' &&
+      score('maintainer-review-rules',
+      'review-rule:docs-adoc').rules['readable'] == 'fail' &&
+      score('maintainer-review-rules',
+      'review-rule:docs-adoc').evidence['readable'] == ['docs/review.md does
+      not exist']
+  - name: OCR review, a checklist over OCR's 512 KiB limit is unreadable
+    expect: >-
+      score('maintainer-review-rules', 'review-rule:vendor').rules['readable']
+      == 'fail' && score('maintainer-review-rules',
+      'review-rule:vendor').rules['takes-effect'] == 'pass'
+  - name: >-
+      OCR review, >- every language rule passes for a language reviewed with
+      merged project standards
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:sh').rules['reviewable'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:sh').rules['tests-reviewed'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:sh').rules['generated-skipped'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:sh').rules['language-checklist'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:sh').rules['keeps-system-rules'] == 'pass' &&
+      score('maintainer-review-languages',
+      'review-language:sh').rules['project-standards'] == 'pass'
+  - name: OCR review, every rule passes for a merged, compiled and owned checklist
+    expect: >-
+      score('maintainer-review-rules',
+      'review-rule:rs').rules['matches-files'] == 'pass' &&
+      score('maintainer-review-rules', 'review-rule:rs').rules['takes-effect']
+      == 'pass' && score('maintainer-review-rules',
+      'review-rule:rs').rules['readable'] == 'pass' &&
+      score('maintainer-review-rules',
+      'review-rule:rs').rules['keeps-system-rules'] == 'pass' &&
+      score('maintainer-review-rules',
+      'review-rule:rs').rules['defers-to-tools'] == 'pass' &&
+      score('maintainer-review-rules', 'review-rule:rs').rules['owned'] ==
+      'pass' && score('maintainer-review-rules',
+      'review-rule:rs').rules['compiled-from-standards'] == 'pass'
+  - name: >-
+      OCR review, >- a language on OCR's own checklist without a project rule
+      stops at checklisted
+    expect: >-
+      score('maintainer-review-languages', 'review-language:typescript').level
+      == 'checklisted' && score('maintainer-review-languages',
+      'review-language:typescript').evidence['project-standards'] == ['*.ts
+      (such as web/app.ts)']
+  - name: OCR review, a merged, owned checklist written by hand stops at grounded
+    expect: >-
+      score('maintainer-review-rules', 'review-rule:sql').level == 'grounded'
+      && score('maintainer-review-rules',
+      'review-rule:sql').rules['compiled-from-standards'] == 'fail'
+  - name: >-
+      OCR review, >- a language OCR reported nothing on fails reviewable
+      instead of passing vacuously
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:jq').rules['reviewable'] == 'fail' &&
+      score('maintainer-review-languages',
+      'review-language:jq').evidence['reviewable'] == ['OCR reported on none
+      of the 1 files; check that ocr runs in the checkout']
+  - name: OCR review, each file records how OCR would review it
+    expect: >-
+      entity('review-file:tests/api.rs').excluded == 'default_path' &&
+      entity('review-file:tests/api.rs').test &&
+      entity('review-file:src/lib.rs').merged &&
+      entity('review-file:src/lib.rs').pattern == '**/*.rs'
+  - name: OCR review, another file of a kind that already fails adds no evidence
+    expect: >-
+      score('maintainer-review-languages',
+      'review-language:rust').measures['tests-reviewed'] == 1.0 &&
+      entity('review-file:tests/cli.rs').excluded == 'default_path' &&
+      !entity('review-file:tests/cli.rs').lead &&
+      entity('review-file:tests/api.rs').lead

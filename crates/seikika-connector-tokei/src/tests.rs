@@ -173,18 +173,58 @@ fn rejects_invalid_configuration() {
 }
 
 #[test]
-fn advertises_both_kinds_and_resyncs_no_units_without_config() {
+fn offers_units_and_files_only_when_configured() {
     let dir = checkout();
     let without = counter(dir.path(), json!({"units": []})).unwrap();
-    assert_eq!(without.capabilities()["resync"], json!([LANGUAGE, UNIT]));
+    assert_eq!(without.capabilities()["resync"], json!([LANGUAGE]));
     assert_eq!(
-        without.capabilities()["refresh"][UNIT],
+        counter(dir.path(), json!({})).unwrap().capabilities()["resync"],
+        json!([LANGUAGE, UNIT])
+    );
+    let files = counter(dir.path(), json!({"units": [], "files": true})).unwrap();
+    assert_eq!(files.capabilities()["resync"], json!([LANGUAGE, FILE]));
+    assert_eq!(
+        files.capabilities()["refresh"][FILE],
         json!(["external_ids"])
     );
+    // Without `files` the portal never asks for a record per file.
+    assert!(without.capabilities()["refresh"].get(FILE).is_none());
     let snapshot = without.count().unwrap();
     assert!(snapshot.external_ids(UNIT).is_empty());
     assert_eq!(
         snapshot.record(LANGUAGE, "language:rust").unwrap()["units"],
         json!([])
+    );
+}
+
+#[test]
+fn lists_each_counted_file_with_its_language() {
+    let dir = checkout();
+    let snapshot = counter(dir.path(), json!({})).unwrap().count().unwrap();
+    // The excluded fixture and target/ files are not listed; paths use `/` from the root.
+    assert_eq!(
+        snapshot.external_ids(FILE),
+        [
+            "source-file:README.md",
+            "source-file:crates/alpha/src/lib.rs",
+            "source-file:crates/beta/main.py",
+            "source-file:crates/beta/src/lib.rs",
+        ]
+    );
+    let alpha = snapshot
+        .record(FILE, "source-file:crates/alpha/src/lib.rs")
+        .expect("alpha");
+    assert_eq!(
+        alpha,
+        json!({"path": "crates/alpha/src/lib.rs", "language": "rust", "name": "Rust",
+               "code": 3, "comments": 1, "blanks": 1, "lines": 5})
+    );
+    // A Markdown file is Markdown, even with a Rust block embedded in it.
+    let readme = snapshot.record(FILE, "source-file:README.md").unwrap();
+    assert_eq!(readme["language"], "markdown");
+    assert!(
+        snapshot
+            .record(FILE, "source-file:crates/alpha/fixtures/skip.rs")
+            .is_none()
     );
 }
