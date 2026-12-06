@@ -996,13 +996,30 @@ pub(crate) fn live_inputs(
     ),
     EvaluationError,
 > {
+    live_inputs_skipping(path, fixtures, |_| skip.to_vec())
+}
+
+/// [`live_inputs`], with the connectors to skip chosen once the manifest is loaded.
+pub(crate) fn live_inputs_skipping(
+    path: &std::path::Path,
+    fixtures: bool,
+    skip: impl FnOnce(&seikika_model::Manifest) -> Vec<String>,
+) -> Result<
+    (
+        PathBuf,
+        seikika_model::Manifest,
+        seikika_store::InputSnapshot,
+    ),
+    EvaluationError,
+> {
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
     if !fixtures {
         warn_off_pin_tools(&manifest);
     }
-    let store = inputs(fixtures, skip, &src.root, &manifest, None)?;
+    let skip = skip(&manifest);
+    let store = inputs(fixtures, &skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
 }
 

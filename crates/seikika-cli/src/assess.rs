@@ -497,7 +497,9 @@ pub fn check(mut options: Check) -> ExitCode {
     }
     let options = &options;
     let (root, m, inputs) =
-        match crate::report::live_inputs(&options.portal, options.fixtures, &options.skip) {
+        match crate::report::live_inputs_skipping(&options.portal, options.fixtures, |m| {
+            check_skip(options, m)
+        }) {
             Ok(inputs) => inputs,
             Err(error) => {
                 return check_error(
@@ -552,6 +554,127 @@ pub fn check(mut options: Check) -> ExitCode {
     }
     print!("{output}");
     ExitCode::from(code)
+}
+
+/// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing
+/// (no queue or campaign, which read scorecard results and briefs), every in-image connector
+/// none of the in-scope rubrics needs. A slow one, such as a runner that tests every crate, then
+/// costs nothing when no rubric's subjects or versions come from it.
+fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
+    let mut skip = options.skip.clone();
+    if options.fixtures || options.queue || options.campaign.is_some() {
+        return skip;
+    }
+    let Some(needed) = needed_connectors(m, options.rubric.as_deref()) else {
+        return skip;
+    };
+    let unneeded: Vec<String> = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image" && !needed.contains(&c.name))
+        .filter(|c| !skip.contains(&c.name))
+        .map(|c| c.name.clone())
+        .collect();
+    if !unneeded.is_empty() {
+        eprintln!(
+            "seikika assess check: not running {} (no rubric in scope reads them)",
+            unneeded.join(", ")
+        );
+    }
+    skip.extend(unneeded);
+    skip
+}
+
+/// The connectors a rubric listing reads: for each rubric in scope, those that create its kind's
+/// entities (`identityFrom`) and those that supply the fields its freshness depends on (the
+/// subject, the scope field and each criterion's evidence fields), from the kind's `sources`. A
+/// computed field needs what its expression reads. `None` when that can't be told from the
+/// manifest (an undeclared field, or an expression that reads related entities), so every
+/// connector runs.
+fn needed_connectors(
+    m: &seikika_model::Manifest,
+    rubric: Option<&str>,
+) -> Option<BTreeSet<String>> {
+    let mut needed = BTreeSet::new();
+    for r in m
+        .rubrics
+        .iter()
+        .filter(|r| rubric.is_none_or(|n| n == r.name))
+    {
+        let kind = m.kinds.iter().find(|k| k.name == r.kind)?;
+        needed.extend(kind.identity_from.iter().filter_map(|id| connector_of(id)));
+        let evidence = r
+            .criteria
+            .iter()
+            .flat_map(|c| c.evidence_fields.iter().map(String::as_str));
+        for field in std::iter::once(r.subject())
+            .chain(r.scope_field.as_deref())
+            .chain(evidence)
+        {
+            field_connectors(kind, field, 0, &mut needed)?;
+        }
+    }
+    Some(needed)
+}
+
+fn connector_of(source: &str) -> Option<String> {
+    source.strip_prefix("connector:").map(str::to_owned)
+}
+
+/// Add the connectors `field` of `kind` comes from; `None` when that can't be told.
+fn field_connectors(
+    kind: &seikika_model::manifest::Kind,
+    field: &str,
+    depth: u8,
+    needed: &mut BTreeSet<String>,
+) -> Option<()> {
+    let declared = kind.fields.get(field)?;
+    let Some(expr) = &declared.computed else {
+        let sources = kind
+            .sources
+            .fields
+            .get(field)
+            .unwrap_or(&kind.sources.default);
+        needed.extend(sources.iter().filter_map(|s| connector_of(s)));
+        return Some(());
+    };
+    if depth > 8
+        || ["inbound", "outbound", "related"]
+            .iter()
+            .any(|w| expr.contains(w))
+    {
+        return None;
+    }
+    for read in entity_reads(expr) {
+        // `entity.meta.inReview` is the extension field `meta.inReview`, else a nested value.
+        let name = if kind.fields.contains_key(read) {
+            read
+        } else {
+            read.split('.').next().unwrap_or(read)
+        };
+        field_connectors(kind, name, depth + 1, needed)?;
+    }
+    Some(())
+}
+
+/// The `entity.<name>` and `entity.<namespace>.<name>` paths an expression reads.
+fn entity_reads(expr: &str) -> Vec<&str> {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut reads = Vec::new();
+    for (at, _) in expr.match_indices("entity.") {
+        if expr[..at].chars().next_back().is_some_and(word) {
+            continue;
+        }
+        let rest = &expr[at + "entity.".len()..];
+        let mut end = rest.find(|c: char| !word(c)).unwrap_or(rest.len());
+        if rest[end..].starts_with('.') {
+            let after = &rest[end + 1..];
+            let more = after.find(|c: char| !word(c)).unwrap_or(after.len());
+            end += 1 + more;
+        }
+        reads.push(&rest[..end]);
+    }
+    reads
 }
 
 fn check_markdown(report: &Value) -> String {
@@ -1031,5 +1154,52 @@ mod refresh_tests {
             serde_norway::from_str(&repinned(none, "b", "r", "2026-12-02", "me")).unwrap();
         assert_eq!(doc["contributors"], serde_json::json!(["me"]));
         assert_eq!(doc["assessor"]["kind"], "agent");
+    }
+}
+
+#[cfg(test)]
+mod check_skip_tests {
+    use super::*;
+
+    fn manifest(criterion_fields: &str, flag: &str) -> seikika_model::Manifest {
+        let yaml = format!(
+            "apiVersion: seikika.com/v1\nportal: {{name: t, owner: group:t, seikika: \">=0.1\"}}\nconnectors:\n  - {{name: files, package: builtin:workspace, runtime: in-image, records: [doc]}}\n  - {{name: slow, package: builtin:runner, runtime: in-image, records: [test]}}\nkinds:\n  - name: Doc\n    identityFrom: [connector:files]\n    fields:\n      hash: {{type: string}}\n      tests: {{type: object}}\n      inScope: {{type: boolean, computed: \"{flag}\"}}\n    sources:\n      default: [connector:files]\n      fields: {{tests: [connector:slow]}}\nrubrics:\n  - name: doc-review\n    kind: Doc\n    scopeField: inScope\n    criteria:\n      - {{name: clear, question: Is it clear?{criterion_fields}}}\n"
+        );
+        serde_norway::from_str(&yaml).unwrap_or_else(|e| panic!("{e}\n{yaml}"))
+    }
+
+    #[test]
+    fn a_listing_needs_only_the_connectors_its_subjects_and_versions_come_from() {
+        let m = manifest("", "entity.hash != ''");
+        let needed = needed_connectors(&m, None).unwrap();
+        assert_eq!(needed, BTreeSet::from(["files".to_owned()]));
+    }
+
+    #[test]
+    fn evidence_fields_bring_in_their_connector() {
+        let m = manifest(", evidenceFields: [hash, tests]", "entity.hash != ''");
+        let needed = needed_connectors(&m, Some("doc-review")).unwrap();
+        assert_eq!(
+            needed,
+            BTreeSet::from(["files".to_owned(), "slow".to_owned()])
+        );
+        // A computed scope field needs what it reads.
+        let m = manifest("", "has(entity.tests)");
+        assert!(needed_connectors(&m, None).unwrap().contains("slow"));
+    }
+
+    #[test]
+    fn what_the_manifest_cannot_tell_runs_every_connector() {
+        let m = manifest("", "inbound.reviews.size() > 0");
+        assert_eq!(needed_connectors(&m, None), None);
+        let m = manifest(", evidenceFields: [notDeclared]", "true");
+        assert_eq!(needed_connectors(&m, None), None);
+    }
+
+    #[test]
+    fn reads_plain_and_namespaced_entity_fields() {
+        let reads = entity_reads("entity.portal == 'x' && entity.meta.inReview && myentity.y");
+        assert_eq!(reads, ["portal", "meta.inReview"]);
+        assert_eq!(entity_reads("size(entity.tags)"), ["tags"]);
     }
 }
