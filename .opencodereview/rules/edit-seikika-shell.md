@@ -13,7 +13,7 @@ CI fails a change that breaks one of these rules, and a tool reports the exact f
 
 ## Review criteria
 
-Judge the changed lines against each criterion. Comment where a change fails one: name the criterion, cite the line, and say what would make it pass. These criteria cover code comments and tests as well as code.
+Judge the changed lines against each criterion. Comment where a change fails one: name the criterion, cite the line, and say what would make it pass. A failed criterion blocks the change; mark any other comment as a suggestion. These criteria cover code comments and tests as well as code.
 
 ### failure-handling
 

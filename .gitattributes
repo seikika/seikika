@@ -3,3 +3,12 @@
 # Generated and drift-checked in CI: `seikika report .seikika -o standard` and `pnpm build`.
 .seikika/STANDARD.md linguist-generated=true
 crates/seikika-api/ui-dist/** linguist-generated=true
+# Written by scripts/check-generated.sh --write and drift-checked in CI: compiled skills and review
+# checklists, the maintained-Python roster and the CLI reference fingerprint.
+.seikika/maintained-python.json linguist-generated=true
+npm/site/src/data/cli-catalog.fingerprint.json linguist-generated=true
+.opencodereview/rules/*.md linguist-generated=true
+.agents/skills/author-benchmark/SKILL.md linguist-generated=true
+.agents/skills/write-seikika-docs/SKILL.md linguist-generated=true
+.agents/skills/edit-seikika-*/SKILL.md linguist-generated=true
+plugins/seikika-operator/skills/get/SKILL.md linguist-generated=true

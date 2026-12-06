@@ -36,6 +36,7 @@ CI_TOOLS = {
     "shellcheck": "aqua:koalaman/shellcheck",
     "shfmt": "aqua:mvdan/sh",
     "bats": "aqua:bats-core/bats-core",
+    "ocr": "npm:@alibaba-group/open-code-review",
     "mise": "min_version",
 }
 # ci-tools.sh entries mise.toml deliberately does not carry, and why.

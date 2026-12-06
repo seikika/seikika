@@ -213,6 +213,7 @@ jobs:
           # Packages test themselves, in their own portal with their own parameters (D89)
           mise run test:pnpm-expo
           mise run test:local-code-review
+          mise run test:open-code-review
           mise run test:task-runner
           mise run test:retrospectives
           for t in packages/*/tests; do

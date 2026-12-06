@@ -472,6 +472,19 @@ include:
         - {group: standard-package, globs: [packages/*]}
         - {group: plugin, globs: [plugins/*]}
         - {group: repository, globs: [.]}
+  # How Open Code Review would review each language tokei counts, and whether each rule in
+  # .opencodereview/rule.json takes effect and keeps OCR's built-in checklists.
+  - package: ../packages/open-code-review
+    with:
+      name: maintainer-review
+      track: maintainer
+      # Recorded agent runs and fixture repositories are data, not code we review.
+      exclude:
+        - experiments/*/data/
+        - experiments/*/results/
+        - packages/*/tests/repository/
+      # Image assets tokei counts as SVG code.
+      skipLanguages: [svg]
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).

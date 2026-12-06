@@ -126,6 +126,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'The trailer attests to a review of those trees. Checking it cannot establish the quality of the reviewer’s findings.',
     links: [['Open Code Review', 'https://github.com/alibaba/open-code-review']],
   },
+  'open-code-review': {
+    group: 'Delivery and review', icon: 'magnifier',
+    uses: [
+      ['Find code an AI reviewer never sees', 'A maintainer lists the languages, test files and generated files that Open Code Review skips or reviews against only its generic checklist.'],
+      ['Add project rules without losing built-in ones', 'A reviewer owner checks that each rule in .opencodereview/rule.json matches files, merges with the language checklist and is compiled from the team’s standards.'],
+    ],
+    inputs: 'Runner, Python, Git, Open Code Review 1.14.9 and the built-in tokei counts',
+    output: 'Per-language review coverage and per-rule effectiveness scorecards, and a rubric for the checklists',
+    boundary: 'The report asks OCR how it would review each file and never calls a model, so it cannot measure the quality of the findings.',
+    links: [['Open Code Review', 'https://github.com/alibaba/open-code-review'], ['tokei', 'https://github.com/XAMPPRocky/tokei']],
+  },
   'openssf-scorecard': {
     group: 'Delivery and review', icon: 'padlock',
     uses: [

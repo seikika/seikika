@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise)
+#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 set -euo pipefail
@@ -41,6 +41,14 @@ for tool in "$@"; do
       curl -fsSL --retry 3 -o "$tmp/opa" https://github.com/open-policy-agent/opa/releases/download/v1.4.2/opa_linux_amd64_static
       echo "2c0ccdbbe0b8e2a5d12d9c42d92f1f34f494ffb32d1f3c4ddc36101be637d66f  $tmp/opa" | sha256sum -c - >/dev/null
       install -m 755 "$tmp/opa" "$dir/opa"
+      ;;
+    ocr)
+      # Open Code Review, for the open-code-review package's coverage fitting. The release's
+      # sha256sum.txt gives this digest; npm's @alibaba-group/open-code-review installs the same binary.
+      curl -fsSL --retry 3 -o "$tmp/ocr" https://github.com/alibaba/open-code-review/releases/download/v1.14.9/opencodereview-linux-amd64
+      echo "0aa015188399050504beb5dff362f4ca1932e1a5fc3a035a98c8076a55130617  $tmp/ocr" | sha256sum -c - >/dev/null
+      install -m 755 "$tmp/ocr" "$dir/ocr"
+      echo "installed ocr 1.14.9"
       ;;
     osv-scanner)
       curl -fsSL --retry 3 -o "$tmp/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64

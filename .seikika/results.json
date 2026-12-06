@@ -1989,7 +1989,7 @@
       },
       "task:mise:rehearse:cloudflare-stage": {
         "portable": [
-          "78066270"
+          "0bacdc7c"
         ]
       },
       "task:mise:rehearse:image:stage": {
@@ -8366,6 +8366,9 @@
       "package:packages/meta-scoring": {
         "level": "gold"
       },
+      "package:packages/open-code-review": {
+        "level": "gold"
+      },
       "package:packages/openssf-scorecard": {
         "level": "gold"
       },
@@ -8425,6 +8428,169 @@
           "constituents-at-least-silver": 3
         },
         "level": "bronze"
+      }
+    },
+    "maintainer-review-languages": {
+      "review-language:astro": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:bicep": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:css": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:dockerfile": {
+        "failing": {
+          "language-checklist": 6,
+          "project-standards": 6
+        },
+        "level": "reviewed"
+      },
+      "review-language:go": {
+        "failing": {
+          "project-standards": 2
+        },
+        "level": "checklisted"
+      },
+      "review-language:hcl": {
+        "failing": {
+          "project-standards": 2
+        },
+        "level": "checklisted"
+      },
+      "review-language:html": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:javascript": {
+        "failing": {
+          "project-standards": 4
+        },
+        "level": "checklisted"
+      },
+      "review-language:jq": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:json": {
+        "failing": {
+          "project-standards": 2
+        },
+        "level": "checklisted"
+      },
+      "review-language:jsx": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:openpolicyagent": {
+        "failing": {
+          "project-standards": 2
+        },
+        "level": "checklisted"
+      },
+      "review-language:pan": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:perl": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:puppet": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:python": {
+        "level": "standardized"
+      },
+      "review-language:ruby": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:rust": {
+        "level": "standardized"
+      },
+      "review-language:sh": {
+        "level": "standardized"
+      },
+      "review-language:sql": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:svelte": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:toml": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      },
+      "review-language:typescript": {
+        "failing": {
+          "project-standards": 4
+        },
+        "level": "checklisted"
+      },
+      "review-language:vue": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
+      },
+      "review-language:yaml": {
+        "failing": {
+          "project-standards": 1
+        },
+        "level": "checklisted"
+      }
+    },
+    "maintainer-review-rules": {
+      "review-rule:plugins-seikika-operator-bin-seikika-mcp": {
+        "level": "compiled"
+      },
+      "review-rule:rs": {
+        "level": "compiled"
+      },
+      "review-rule:sh-bash-bats": {
+        "level": "compiled"
       }
     },
     "maintainer-rust-coverage": {
@@ -8801,6 +8967,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/meta-scoring/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/open-code-review.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/open-code-review/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/open-code-review/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/openssf-scorecard.md": {
@@ -9700,6 +9875,9 @@
       "task:mise:test:local-code-review": {
         "level": "gold"
       },
+      "task:mise:test:open-code-review": {
+        "level": "gold"
+      },
       "task:mise:test:org-federation": {
         "level": "gold"
       },
@@ -9900,6 +10078,9 @@
         "level": "gold"
       },
       "assessment:maintainer-package-contract-review/package:packages/task-runner": {
+        "level": "gold"
+      },
+      "assessment:maintainer-review-checklist/review-rule:rs": {
         "level": "gold"
       },
       "assessment:maintainer-shell-review/maintainer-shell:scripts/sync-main.sh": {
@@ -10371,6 +10552,12 @@
         "level": "gold"
       },
       "connector:seikika/maintainer-python": {
+        "level": "gold"
+      },
+      "connector:seikika/maintainer-review": {
+        "level": "gold"
+      },
+      "connector:seikika/maintainer-review-tokei": {
         "level": "gold"
       },
       "connector:seikika/maintainer-shell": {
@@ -12203,6 +12390,126 @@
       "field:seikika/Repository.workflowOwners": {
         "level": "gold"
       },
+      "field:seikika/ReviewFile.code": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.excluded": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.generated": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.group": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.language": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.lead": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.merged": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.path": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.pattern": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.reviewed": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.source": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.systemPattern": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewFile.test": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.code": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.files": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.generic": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.language": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.literate": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.name": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.replaced": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.reportedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.reviewedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.reviewedGenerated": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.skippedTests": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.unreviewable": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewLanguage.withoutProjectRule": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.bytes": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.compiled": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.defersToTools": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.exists": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.glob": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.hash": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.index": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.key": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.matched": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.merge": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.owned": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.replaces": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.ruleFile": {
+        "level": "gold"
+      },
+      "field:seikika/ReviewRule.wins": {
+        "level": "gold"
+      },
       "field:seikika/Rubric.meta.alwaysPass": {
         "level": "gold"
       },
@@ -13104,6 +13411,15 @@
       "kind:seikika/Repository": {
         "level": "gold"
       },
+      "kind:seikika/ReviewFile": {
+        "level": "gold"
+      },
+      "kind:seikika/ReviewLanguage": {
+        "level": "gold"
+      },
+      "kind:seikika/ReviewRule": {
+        "level": "gold"
+      },
       "kind:seikika/SdkDocs": {
         "level": "gold"
       },
@@ -13174,6 +13490,9 @@
         "level": "gold"
       },
       "rubric:seikika/maintainer-package-contract-review": {
+        "level": "gold"
+      },
+      "rubric:seikika/maintainer-review-checklist": {
         "level": "gold"
       },
       "rubric:seikika/maintainer-shell-review": {
@@ -13781,6 +14100,45 @@
           "pins-both-outcomes": 1
         },
         "level": "silver"
+      },
+      "rule:seikika/maintainer-review-languages/generated-skipped": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-languages/keeps-system-rules": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-languages/language-checklist": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-languages/project-standards": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-languages/reviewable": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-languages/tests-reviewed": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/compiled-from-standards": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/defers-to-tools": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/keeps-system-rules": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/matches-files": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/owned": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/readable": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-review-rules/takes-effect": {
+        "level": "gold"
       },
       "rule:seikika/maintainer-rust-coverage/lines-covered": {
         "level": "gold"
@@ -14708,6 +15066,12 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-review-languages": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-review-rules": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-rust-coverage": {
         "level": "gold"

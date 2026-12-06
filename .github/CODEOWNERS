@@ -1,2 +1,5 @@
 # Workflow and supply-chain changes have an owner (maintainer-supply-chain, silver).
 .github/ @loganvolkers
+# The instructions Open Code Review follows: a branch under review must not rewrite them
+# (maintainer-review-rules, owned).
+/.opencodereview/ @loganvolkers
