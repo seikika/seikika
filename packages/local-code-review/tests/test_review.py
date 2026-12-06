@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import json
+import os
 
 
 HELPER = Path(__file__).resolve().parents[1] / "review.py"
@@ -47,6 +48,22 @@ class LocalReviewTest(unittest.TestCase):
         self.assertTrue(json.loads(self.review("evidence"))["data"]["reviewed"])
         self.git("commit", "--allow-empty", "-qm", "Copied", "--trailer", trailer)
         self.assertFalse(json.loads(self.review("evidence"))["data"]["reviewed"])
+
+    def test_the_same_index_gives_the_same_candidate(self):
+        (self.repo / "file").write_text("staged")
+        self.git("add", "file")
+        first = self.review("candidate")
+        # Another identity and a later clock must not change the candidate's id.
+        self.git("config", "user.name", "Someone else")
+        self.git("config", "commit.gpgsign", "false")
+        later = subprocess.run([sys.executable, HELPER, "candidate"], cwd=self.repo, capture_output=True,
+                               text=True, check=True, env={**os.environ, "GIT_COMMITTER_DATE": "2030-01-01T00:00:00Z"})
+        self.assertEqual(later.stdout.strip(), first)
+        self.git("commit", "-qm", "Initial")
+        (self.repo / "file").write_text("changed")
+        self.git("add", "file")
+        self.assertEqual(self.review("candidate"), self.review("candidate"))
+        self.assertNotEqual(self.review("candidate"), first)
 
     def commit_twice(self):
         (self.repo / "file").write_text("one")

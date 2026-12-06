@@ -39,7 +39,10 @@ trailer=$(python3 "$review" trailer "$candidate") &&
 ```
 
 The candidate is a detached Git object. Creating it leaves your branch
-and working files in place. Its first-parent diff contains the staged
+and working files in place. Its id depends only on the staged tree and
+the parent, so running `candidate` again on the same index prints the
+same id, and `test "$(python3 "$review" candidate)" = "$candidate"`
+checks that the staged change is still the one reviewed. Its first-parent diff contains the staged
 hunks, including staged deletions. For an amendment, pass `--amend` to
 both helper commands, use `git commit --amend`, and replace the old
 review trailer in the message. For the first commit the helper uses an
