@@ -1,5 +1,5 @@
-# A starter repo portal (docs/design/repo-portals.md). Copy this file to `.seikika/seikika.yaml` in a
-# repository, add the `seikika report` GitHub Action (actions/report), and the repository is scored
+# A starter repo portal (docs/design/repo-portals.md). Copy this file, fixtures/, and tests/ into
+# `.seikika/` in a repository, add the `seikika report` GitHub Action (actions/report), and the repository is scored
 # on every push with a ratchet: nothing may get worse than the committed `.seikika/results.json`.
 #
 # `repo-hygiene` is stage 1 of the CODEOWNERS graduation example in docs/design/federation.md §6: a

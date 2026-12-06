@@ -38,17 +38,19 @@ mise trust
 mise install
 mise exec -- seikika --version
 mise which seikika-connector-workspace
+mise which seikika-connector-runner
 ```
 
-The version should match the CLI pin in the config, and `mise which` should print the path
-to the workspace connector. Commit the config to share both pins. Once your portal manifest
+The version should match the CLI pin in the config, and `mise which` should print the paths
+to the workspace and runner connectors. Commit the config to share the pins. Once your portal manifest
 is in `.seikika/`, check that the CLI can find its connector.
 
 ```sh
 mise exec -- seikika doctor .seikika
 ```
 
-Look for `ok` next to the workspace connector. `mise exec --` makes the project's tools
+Look for `ok` next to the `workspace` connector. On v0.6.0, `doctor` also lists the `seikika`
+connector, which uses the runner to describe the portal's configuration. `mise exec --` makes the project's tools
 available for one command. To use plain `seikika` commands, activate mise in your shell.
 [Mise shell setup](https://mise.jdx.dev/shell-setup.html)
 
@@ -68,8 +70,8 @@ The release also supplies shell and PowerShell installers, archives, and checksu
 Choose a connector and check its prerequisites and record kinds in the [connector directory](/connectors/).
 
 If the manifest contains `package: builtin:NAME`, install the `seikika-connector-NAME`
-executable. The starter mise config above includes the workspace connector for the tutorial.
-For `builtin:runner`, add these entries to the corresponding tables in your config. Use the
+executable. The starter mise config above includes the workspace and runner connectors.
+If you are adding `builtin:runner` to a different config, use these entries. Use the
 same version as the CLI.
 
 ```toml
