@@ -148,9 +148,10 @@ The full loop, check pyramid and measured timings are in
   - add or update the entry in `.seikika/benchmarks/`. Archive it, with `servedValue`, once it has
     served its value.
 - **Generated files:** before pushing, run `scripts/check-generated.sh`. It checks what CI regenerates and diffs
-  (`STANDARD.md`, the maintained-Python roster, compiled skills, the site's CLI reference, YAML
+  (`STANDARD.md`, the maintained-Python roster, compiled skills, the site's CLI reference, Rust and YAML
   formatting, the ratchet baseline); `--write` regenerates the stale ones. Never hand-merge `.seikika/results.json`. On a conflict, take upstream's copy
-  and rerun `--update` ([.seikika/README.md](.seikika/README.md#layout), D95). After OpenSSF greening
+  and rerun `--update` ([.seikika/README.md](.seikika/README.md#layout), D95); `scripts/sync-main.sh` merges
+  `main` that way, regenerates, and leaves the merge staged for review. After OpenSSF greening
   (or any change that improves `maintainer-openssf`), commit the same baseline CI uses:
   `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json --update`
   (refresh OpenSSF scores first **with** the runner / Scorecard, then rewrite under `--skip` so crate
