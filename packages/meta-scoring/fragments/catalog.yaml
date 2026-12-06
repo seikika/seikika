@@ -989,18 +989,23 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     criteria:
     - name: needs-judgement
-      revision: 1
+      revision: 2
       question: >-
         Does every criterion ask something only judgement can settle, which no
-        rule, scanner or other criterion on the same kind already settles?
+        rule, scanner, run or other criterion on the same kind settles?
       guidance: >-
         Fail and name the criterion and its replacement when a CEL rule over
         existing fields could decide it (presence, a count, a limit, a pattern),
         when an existing tool reports it in a standard slot such as SARIF or
         JUnit, when a scorecard rule on the same kind already checks it, or when
         another criterion would get the same verdict on every plausible subject.
-        Pass when what is left after those checks is a judgement of meaning,
-        intent or adequacy.
+        Fail too when it asks the assessor to predict what a run that can be
+        made would show: whether a command works, a test passes, an agent
+        following the steps reaches the outcome, a router picks the subject, or
+        an eval fails without it. Name the run; its result becomes a fact a rule
+        can check (D01M960H1N0PSBTJ428TSZG1PFF). Pass when what is left is a
+        judgement of meaning, intent or adequacy, or a prediction no run can
+        make safely.
       examples:
       - verdict: pass
         case: >-
@@ -1012,6 +1017,13 @@ rubrics:
           A criterion asks whether every rule has a fix text, which meta-rule's
           explains-fix already checks on every rule.
         reason: A deterministic rule already decides it.
+      - verdict: fail
+        case: >-
+          A skill rubric asks whether an agent that follows the steps as written
+          would reach the outcome, and the skill's commands run in a checkout.
+        reason: >-
+          Running the steps, or an eval of them, shows what assessors can only
+          guess, and their guesses split.
     - name: answerable
       revision: 1
       question: >-

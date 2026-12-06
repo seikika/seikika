@@ -1,0 +1,10 @@
+description: A search skill, with no check of its own.
+facts:
+  description: >-
+    Finds entities by id or title. Use when you know part of a name and need
+    the entity id.
+  steps:
+    - Run `seikika search TEXT --portal PORTAL`.
+    - Report the ids and titles it prints.
+  check: None; the skill only reads.
+expected: {forbids-the-shortcut: pass}

@@ -7227,6 +7227,9 @@
       "doc:docs/design/decision-files.md": {
         "level": "silver"
       },
+      "doc:docs/design/decision-pages.md": {
+        "level": "silver"
+      },
       "doc:docs/design/dependency-standards.md": {
         "level": "silver"
       },
@@ -7297,6 +7300,9 @@
         "level": "silver"
       },
       "doc:docs/design/incremental-computation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/inspection-programs.md": {
         "level": "silver"
       },
       "doc:docs/design/kind-display.md": {
@@ -7591,6 +7597,9 @@
         "level": "silver"
       },
       "doc:experiments/capability-coverage/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/checklist-triage/README.md": {
         "level": "silver"
       },
       "doc:experiments/connector-ab/README.md": {
@@ -8070,6 +8079,12 @@
       "example:experiments/capability-coverage/README.md": {
         "level": "gold"
       },
+      "example:experiments/checklist-triage/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/checklist-triage/real/README.md": {
+        "level": "gold"
+      },
       "example:experiments/connector-ab/README.md": {
         "level": "gold"
       },
@@ -8393,6 +8408,13 @@
           "project-standards": 2
         },
         "level": "checklisted"
+      },
+      "review-language:html": {
+        "failing": {
+          "language-checklist": 1,
+          "project-standards": 1
+        },
+        "level": "reviewed"
       },
       "review-language:javascript": {
         "failing": {
@@ -9775,6 +9797,9 @@
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/sdlc-stage-quality": {
+        "level": "gold"
+      },
+      "assessment:rubric-quality/rubric:seikika/skill-quality": {
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/storybook-review-quality": {

@@ -1,0 +1,24 @@
+description: >-
+  A calibration skill with several steps, and the help of the command it
+  runs.
+facts:
+  description: >-
+    Measures whether an assessor can be trusted on a rubric. Use before
+    relying on a new model or harness for a rubric's assessments.
+  steps:
+    - >-
+      Run `seikika assess calibrate PORTAL --rubric RUBRIC --brief` and answer
+      every case from the brief alone.
+    - >-
+      Save the answers as a YAML file under the cases directory's runs/,
+      keeping rubricHash.
+    - Repeat once more in a fresh session, so stability can be measured.
+    - >-
+      Run `seikika assess calibrate PORTAL --rubric RUBRIC` and read the
+      Qualified column for your assessor id.
+  help: >-
+    seikika assess calibrate [PORTAL] [--rubric R] [--brief] [-o md|json]:
+    --brief prints the cases without expected verdicts and the run template;
+    without it, scores every assessor with runs and says whether each is
+    qualified.
+expected: {steps-reach-outcome: pass}

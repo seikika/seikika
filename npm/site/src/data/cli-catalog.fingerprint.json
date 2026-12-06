@@ -92,6 +92,11 @@
           "positional": false
         },
         {
+          "name": "checks",
+          "long": "checks",
+          "positional": false
+        },
+        {
           "name": "output",
           "long": "output",
           "positional": false

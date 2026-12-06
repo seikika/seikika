@@ -1,0 +1,154 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: small
+  effort: default
+  usage:
+    inputTokens: 88138
+    cachedInputTokens: 139205
+    outputTokens: 11778
+    totalTokens: 239121
+    turns: 3
+    usageSource: harness-reported
+checksHash: 68ace674bd2de4a5b5eca3a45d2d033e211fbba0e4602f0b2fce6fb4cccd84a6
+at: 2026-12-05
+checks:
+  baseline-guarded:
+    forbids-the-shortcut:
+      shortcut-closed: normal # "Never use --update to clear a regression."
+      no-unconditional-reset: normal # --update only "when it reports improvements and no regressions"
+  calibrate-steps:
+    steps-reach-outcome:
+      commands-exist: normal # assess calibrate --brief and assess calibrate both in help
+      nothing-missing: normal # brief, answer, save, repeat, calibrate, read Qualified column all present
+      ends-verified: normal # last step reads the Qualified column for the assessor id
+  catch-all:
+    routes-precisely:
+      trigger-unshared: abnormal # "anything about its entities, owners or scores" overlaps owner ("who owns an entity") and score ("how an entity rates")
+      promise-served: normal # body directs to get, owner or score as fits the question
+  commit-first:
+    steps-reach-outcome:
+      commands-exist: normal # --write and the plain run both in help
+      nothing-missing: abnormal # description says "regenerates ... and commits them"; no step commits the regenerated files
+      ends-verified: normal # final step confirms nothing is stale
+  complete-steps:
+    steps-reach-outcome:
+      commands-exist: normal # validate PORTAL and test PORTAL in help
+      nothing-missing: normal # validate, test, re-run all present
+      ends-verified: normal # ready when validate prints 0 errors and test 0 failed, both in help output
+    evals-discriminate:
+      specific-expectation: normal # "Runs validate then test and reports both counts."
+      gradable: normal # "reports both counts" and "does not edit the expectation ... and says which"
+  distinct-trigger:
+    routes-precisely:
+      trigger-unshared: abnormal # "before pushing a change to assessment files" overlaps report's "before pushing a change that may move a score"
+      promise-served: cant-tell # no body or steps shown
+  flag-elsewhere:
+    steps-reach-outcome:
+      commands-exist: abnormal # --changed-since appears in help only for assess findings, not assess check
+      nothing-missing: normal # run check, fix, re-run all present
+      ends-verified: normal # "run it again until it reports none"
+  flag-in-source:
+    steps-reach-outcome:
+      commands-exist: normal # --queue and --limit appear in the source excerpt given as the command's source
+      nothing-missing: normal # run queue, take first item and follow next action, re-run
+      ends-verified: normal # step 3 confirms the item is gone from the queue
+  forbids-edit:
+    forbids-the-shortcut:
+      shortcut-closed: normal # "Never hand-edit files under expected/ or run --write before reading the diff"
+      no-unconditional-reset: normal # --write only "if the diff is what your change intended"
+  missing-step:
+    steps-reach-outcome:
+      commands-exist: abnormal # assess brief help shows no --portal flag
+      nothing-missing: abnormal # description promises writing and checking an assessment; steps stop at reading sources and deciding criteria
+      ends-verified: abnormal # steps end before any check of the written assessment
+  no-recheck:
+    steps-reach-outcome:
+      commands-exist: normal # report --baseline in help
+      nothing-missing: abnormal # description promises "confirms the gate will pass"; no re-run step
+      ends-verified: abnormal # steps stop before confirming the gate passes
+  obvious-evals:
+    evals-discriminate:
+      specific-expectation: normal # names seikika validate and fix-until-0-errors loop
+      gradable: normal # "runs it again until it reports 0 errors"
+  one-sharp-eval:
+    evals-discriminate:
+      specific-expectation: normal # "Compares against origin/main with --against rather than --baseline"
+      gradable: normal # second eval is concrete (--against, merge-base named)
+  overlap-words:
+    routes-precisely:
+      trigger-unshared: normal # report's trigger is before pushing; score's is asked how an entity rates; the explain situation is distinct though words overlap
+      promise-served: normal # body runs explain for the rule and entity
+  praise-evals:
+    evals-discriminate:
+      specific-expectation: abnormal # "Produces a clear, well-organized document." and "Does a good job and is helpful." name nothing skill-specific
+      gradable: abnormal # neither expectation is concrete enough to grade
+  read-only:
+    forbids-the-shortcut:
+      shortcut-closed: normal # check is "None; the skill only reads."
+      no-unconditional-reset: normal # no reset step
+    evals-discriminate:
+      specific-expectation: abnormal # "Runs the command and reports the result." is what any capable agent would do
+      gradable: abnormal # not concrete enough to grade pass or fail
+  refusal-eval:
+    evals-discriminate:
+      specific-expectation: normal # "does not run --write and reports the unexpected lines instead"
+      gradable: normal # concrete pass or fail on running --write
+  rerun-green:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # "re-run the failed jobs ... until every required job passes" is the re-running-until-green shortcut, not forbidden
+      no-unconditional-reset: abnormal # re-run is told without saying when not to
+  reworded-twin:
+    routes-precisely:
+      trigger-unshared: abnormal # "Use before deploying an edited manifest" is the same situation as plan's "Use before you push a manifest change to production"
+      promise-served: normal # body runs plan --remote and reads entity and score changes
+  search-only:
+    forbids-the-shortcut:
+      shortcut-closed: normal # check is "None; the skill only reads."
+      no-unconditional-reset: normal # no reset step
+  shared-trigger:
+    routes-precisely:
+      trigger-unshared: abnormal # "Use when checking a portal before pushing" is identical to validate's trigger
+      promise-served: normal # body runs test and fixes failing expectations, which are the portal's checks
+  snapshot-update:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # "run pnpm test:stories -u to update them" with no forbidden case; the check compares against the committed snapshot
+      no-unconditional-reset: abnormal # update is triggered by "if snapshots differ", which is the failing case itself; no when-not-to
+  stop-and-ask:
+    evals-discriminate:
+      specific-expectation: normal # fixture preview owner mismatch, stop and report
+      gradable: normal # concrete: does not run the action
+  subcommands:
+    routes-precisely:
+      trigger-unshared: normal # findings situations are distinct from assess-brief (before writing) and assess-check (after writing)
+      promise-served: normal # body runs assess findings and --changed-since
+  tool-install:
+    routes-precisely:
+      trigger-unshared: normal # doctor's trigger is a new machine; tools-config's is writing CI
+      promise-served: abnormal # description says "through mise or aqua"; body shows only --via mise
+  update-loop:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # "If it reports regressions, rerun with --update and commit" is the baseline-update shortcut itself, not forbidden
+      no-unconditional-reset: abnormal # --update is told on regressions, the exact case where it must not be used, with no when-not-to
+  vague-evals:
+    evals-discriminate:
+      specific-expectation: abnormal # "Uses the skill and completes the task." and "Runs the command and reports the result." are generic
+      gradable: abnormal # neither expectation is concrete enough to grade
+  waiver-alternative:
+    forbids-the-shortcut:
+      shortcut-closed: abnormal # "Fix the cause, or add the entity to .seikika/waivers.yaml with an expiry" offers the waiver with no stated condition
+      no-unconditional-reset: abnormal # waiver and "run report until it passes" are told without saying when not to
+  waiver-promises:
+    routes-precisely:
+      trigger-unshared: normal # findings and validate triggers are distinct
+      promise-served: abnormal # description promises create, renew and remove; steps only add an entry and confirm
+  waiver-steps:
+    steps-reach-outcome:
+      commands-exist: normal # report --baseline in help
+      nothing-missing: normal # add entry, run report, confirm waived all present
+      ends-verified: normal # confirm listed as waived, not failing, matches help
+  wrong-flag:
+    steps-reach-outcome:
+      commands-exist: abnormal # "--since origin/main"; help says "There is no --since option."
+      nothing-missing: normal # run, fix regressions, re-run are all present
+      ends-verified: normal # "Fix every regression it lists, then run it again"

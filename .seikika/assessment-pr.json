@@ -109,6 +109,17 @@
       }
     },
     {
+      "id": "rubric-asks-for-judgement",
+      "subject": "Rubric criteria added or revised to predict what a run could show (D01M960H1N0PSBTJ428TSZG1PFF)",
+      "paths": [".seikika/writing-rubric.yaml", ".seikika/author-benchmark/authoring.yaml", ".seikika/standards/*.yaml", "packages/*/fragments/*.yaml"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["rubric-impact"],
+      "criteria": {
+        "asks-for-judgement": "Does every criterion the rubric-impact check lists as added or revised ask for a judgement of meaning, intent or adequacy, rather than for a prediction of what a run that can be made would show, such as whether a command works, a test passes or an agent following steps reaches the outcome (D01M960H1N0PSBTJ428TSZG1PFF)?"
+      }
+    },
+    {
       "id": "assessment-findings",
       "subject": "Findings closed by the change",
       "paths": [".seikika/assessments/*"],

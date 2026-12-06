@@ -1,0 +1,12 @@
+description: A checks skill and two of its siblings.
+facts:
+  description: >-
+    Runs the portal's checks. Use when checking a portal before pushing.
+  body: Run `seikika test PORTAL` and fix each failing expectation.
+  siblings:
+    validate: >-
+      Validates the portal. Use when checking a portal before pushing.
+    report: >-
+      Scores a repository against its baseline. Use before pushing a change
+      that may move a score.
+expected: {routes-precisely: fail}
