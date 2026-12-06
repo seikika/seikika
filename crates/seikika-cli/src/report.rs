@@ -1017,6 +1017,7 @@ fn standard_scorecard(
         );
     }
     let _ = writeln!(s);
+    crate::authoring::publish::reference_section(s, sc);
 }
 
 pub(crate) fn md_links(links: &[seikika_model::manifest::Link]) -> String {

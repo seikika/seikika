@@ -33,6 +33,7 @@ or the [open questions](questions.md). For build and review instructions, see [A
   - [Pull request assessments](design/pr-assessments.md) describes the maintainer SDLC pilot for scoped checks and bounded delegation.
   - [design/ratchets.md](design/ratchets.md): what we learned from Betterer and other baselines (ESLint, PHPStan, basedpyright, OpenSSF Scorecard)
   - [design/scorecards-for-scorecards.md](design/scorecards-for-scorecards.md): what makes a standard good, and the meta scorecards that score ours (and themselves)
+  - [Standards publishing proposal](design/standards-publishing.md) recommends one authoring source for linked human reference, task skills, and executable adoption guidance.
   - [design/package-author-sdlc.md](design/package-author-sdlc.md): the fourth SDLC layer, binary distribution (Seikika, connectors, upstream tools) and decoupling connectors from core
   - [design/packages.md](design/packages.md): sharing standards as packages, where they live (Q15), the S4S monolith, what we publish, and fleet rollout
   - [design/github-actions-standards.md](design/github-actions-standards.md): CI security, reliability and supply-chain scorecards (zizmor, actionlint, run history)

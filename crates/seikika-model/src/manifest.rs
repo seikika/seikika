@@ -595,6 +595,9 @@ pub struct Scorecard {
     /// Further reading: the decision, design doc or outside source behind it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<Link>,
+    /// Prose to publish alongside the resolved scorecard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<StandardGuidance>,
     /// A comparative scorecard: the subject against its peers, rule by rule.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compare: Option<Compare>,
@@ -602,6 +605,27 @@ pub struct Scorecard {
     /// `{newEntitiesAtLeast: <level>}`: ratchet policy for entities new since the baseline.
     pub ratchet: Option<Value>,
     pub facets: Option<Value>,
+}
+
+/// Prose that can be rendered for people and agents alongside a scorecard.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StandardGuidance {
+    pub id: String,
+    pub description: String,
+    pub procedure: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rubric: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<GuidanceSource>,
+}
+
+/// The owning package and file recorded when an include resolves its guidance.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GuidanceSource {
+    pub package: String,
+    pub version: String,
+    pub file: String,
 }
 
 /// Who a comparative scorecard compares: one subject, scored beside each peer.

@@ -12,6 +12,16 @@ Builds on [scorecards-for-scorecards.md](./scorecards-for-scorecards.md) (D71, D
 
 ## 1. Conclusion
 
+The project charter gives this work three tests. A standard should be auditable against observable
+evidence. The author should give adopters an easy way to comply, with enforcement where the operator
+chooses a reliable gate. The standard should be easy to author, adopt and share with its rationale,
+examples and checks. Prefer a deterministic test when it can answer the question. Use a rubric with
+observable criteria when the answer requires judgment. [Project charter](../../npm/site/src/content/docs/philosophy/index.md)
+
+Apply those tests to this table too. Authors should be able to maintain a meta-standard's prose and
+its links to evidence and executable checks once, and deliver them through the same package, human
+reference and agent guidance. [Standards publishing proposal](./standards-publishing.md)
+
 **A meta-standard is a standard for writing standards.** This document lists them in one table (§3),
 one row per statement. Each row names the subject it judges, the cheapest reliable way to check it,
 and whether Seikika already checks it. They ship as one package, `meta-scoring`, which

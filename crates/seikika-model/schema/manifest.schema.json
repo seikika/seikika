@@ -1200,6 +1200,28 @@
           "type": "string",
           "description": "What the standard is and why: shown by reports and `seikika describe`."
         },
+        "guidance": {
+          "type": "object",
+          "description": "Guidance published for a resolved standard. Package fragments can load its procedure from package Markdown.",
+          "additionalProperties": false,
+          "required": ["id", "description", "procedure"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"},
+            "description": {"type": "string", "minLength": 1, "maxLength": 1024},
+            "procedure": {"type": "string", "minLength": 1},
+            "rubric": {"$ref": "#/$defs/name"},
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["package", "version", "file"],
+              "properties": {
+                "package": {"type": "string", "minLength": 1},
+                "version": {"type": "string", "minLength": 1},
+                "file": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
         "lifecycle": {"$ref": "#/$defs/lifecycle"},
         "expectedInventory": {
           "type": "string",

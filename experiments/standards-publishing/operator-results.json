@@ -1,0 +1,40 @@
+{
+  "existing": {
+    "packageUnchanged": true,
+    "procedureInBoth": true,
+    "indexBindsLimit": true,
+    "additionalInputs": [
+      "VERIFY.md",
+      "receipt-size.skill.json",
+      "regenerate.py"
+    ],
+    "changedInputs": [
+      "seikika.yaml"
+    ],
+    "outputDigests": {
+      "SKILL.md": "d580825547843a2e1f65f20d41feaea87f337b9e23be2c1df95bd984b4dfafee",
+      "index.json": "d480217d9494914a631323335649236c56eb2e0e52b5968f93c7f647dac83121",
+      "reference.md": "7a6624861d3db3071e5f2e868ab00094ab3ae59dd17d4b1484cd094690e118ac"
+    },
+    "cleanReplayByteIdentical": true,
+    "nativeBehaviorPass": true
+  },
+  "published": {
+    "packageUnchanged": true,
+    "procedureInBoth": true,
+    "indexBindsLimit": true,
+    "additionalInputs": [
+      "VERIFY.md"
+    ],
+    "changedInputs": [
+      "seikika.yaml"
+    ],
+    "outputDigests": {
+      "SKILL.md": "a6d33c9077e732a98e1b2959157d080aecab3d497230ae8adb4200c536f49215",
+      "index.json": "6efcd07c0ff45c34aeea76a67a303292e7f33e3c1be1c8657485119529081b5e",
+      "reference.md": "dbca89124a5bae0c90f054112c759c6884e766b8a11ca4f3121e123b09ac3ddf"
+    },
+    "cleanReplayByteIdentical": true,
+    "nativeBehaviorPass": true
+  }
+}

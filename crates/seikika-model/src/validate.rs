@@ -995,6 +995,32 @@ impl Checker {
         let scorecards: BTreeMap<&str, &crate::manifest::Scorecard> =
             m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
         for (si, s) in m.scorecards.iter().enumerate() {
+            if let Some(guide) = &s.guidance {
+                for (field, text) in [
+                    ("description", &guide.description),
+                    ("procedure", &guide.procedure),
+                ] {
+                    if text.trim().is_empty() {
+                        self.push(
+                            "guidance.empty",
+                            format!("/scorecards/{si}/guidance/{field}"),
+                            format!("{} guidance {field} is empty", s.name),
+                        );
+                    }
+                }
+                if let Some(rubric) = &guide.rubric
+                    && !m
+                        .rubrics
+                        .iter()
+                        .any(|r| &r.name == rubric && r.kind == s.kind)
+                {
+                    self.push(
+                        "xref.guidance.rubric",
+                        format!("/scorecards/{si}/guidance/rubric"),
+                        format!("{} has no rubric {rubric} for {}", s.name, s.kind),
+                    );
+                }
+            }
             if !kinds.contains_key(s.kind.as_str()) {
                 self.push(
                     "xref.kind",

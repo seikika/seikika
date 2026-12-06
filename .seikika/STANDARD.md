@@ -1005,6 +1005,19 @@ Scorecard `meta-rubric` over `Rubric` entities, owned by group:maintainers. `sei
 | `judgement-only` | silver | measured | `entity.meta.deterministicCandidates.size() == 0` | An agent's verdict costs tokens every time the subject changes and can disagree with the next agent's; a rule costs nothing and always agrees. Candidates are found deterministically and judged by people, as GitHub Agentic Workflows' audit flags agentic steps a script could replace and SlopSift's rules propose what a model then grades. The signal is a phrase in the question, so a question that also asks about meaning, intent or adequacy is only a hint (meta-standards B8, D01M8Y571ZWW2ETYM027VJ8N5AX). [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md) | For each listed criterion in the rubric's `criteria:`, write the check as a rule on a scorecard for the same kind (adding the fact to the connector if the kind lacks it) and delete the criterion, or reword its question to ask only the judgement the check leaves open. If the signal is wrong, waive the rule for this rubric with a decision. |
 | `discriminates` | gold | measured | `entity.oneSided.size() == 0` | Representative fixtures show where a criterion draws its line, and assessment briefs show them to assessors. Counting real assessments instead made the rule regress when a team fixed its last failing subject, so a standard had to keep a known gap open to stay green (D01M8T3DM5SCP2P655X354E65MY). [Decision: a rubric shows each boundary with fixtures](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md), [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that side. |
 
+### Guidance for meta-rubric
+
+Check the rubric's form and the quality of its judgment separately. Run the portal report to see
+what the `meta-rubric` rules measured. A criterion that a repeatable test can settle belongs in
+a check. Preserve the qualitative part of a criterion when the decision still needs interpretation.
+
+Open the `rubric-quality` brief for the rubric. Read its input and both a passing and a failing
+example. Cite the decision, example, or rule that supports each verdict. Record uncertainty when
+a necessary observation is unavailable. A passing form check leaves the judgment step open.
+
+The package fixture portal includes examples of both. Run `seikika test packages/meta-scoring/tests`
+from the Seikika source checkout to exercise the worked cases. [Meta-scoring fixture portal](https://github.com/seikika/seikika/tree/main/packages/meta-scoring/tests)
+
 ## Findings can be acted on
 
 Each open finding asks the current rubric's question and shows the evidence it rests on, so its owner can act on it or waive it.

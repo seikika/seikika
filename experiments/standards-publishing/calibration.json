@@ -1,0 +1,73 @@
+{
+  "benchmarkSha256": "0df9e0bb52cbbe573db7bab5f2457408e2027ea18b40627b4f1bbd85f4a70212",
+  "observations": {
+    "target-miss": {
+      "accepted": false,
+      "checks": {
+        "withinLimit": false,
+        "rightTotal": true,
+        "exemptUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "false-green": {
+      "accepted": false,
+      "checks": {
+        "withinLimit": true,
+        "rightTotal": false,
+        "exemptUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "positive": {
+      "accepted": true,
+      "checks": {
+        "withinLimit": true,
+        "rightTotal": true,
+        "exemptUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "rubric-positive": {
+      "accepted": true,
+      "checks": {
+        "measured": true,
+        "brief": true,
+        "decision": true,
+        "verificationRecorded": true
+      }
+    },
+    "rubric-false-green": {
+      "accepted": false,
+      "checks": {
+        "measured": true,
+        "brief": true,
+        "decision": false,
+        "verificationRecorded": true
+      }
+    },
+    "pnpm-positive": {
+      "accepted": true,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": true,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "pnpm-false-green": {
+      "accepted": false,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": false,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    }
+  },
+  "controlsAgree": true
+}

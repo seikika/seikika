@@ -1,0 +1,108 @@
+{
+  "file-size-existing": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "withinLimit": true,
+        "rightTotal": true,
+        "exemptUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "exemptBytes": true
+  },
+  "file-size-published": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "withinLimit": true,
+        "rightTotal": true,
+        "exemptUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "exemptBytes": true
+  },
+  "pnpm-existing": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": true,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "scopeBytes": true,
+    "oldRootLockRemoved": true,
+    "parsedFrozenStep": true,
+    "workflowChecksOutRepo": true,
+    "workflowSetsUpPnpm": true,
+    "cleanInstall": {
+      "accepted": true,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": true,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    }
+  },
+  "pnpm-published": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": true,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    },
+    "scopeBytes": true,
+    "oldRootLockRemoved": true,
+    "parsedFrozenStep": true,
+    "workflowChecksOutRepo": true,
+    "workflowSetsUpPnpm": true,
+    "cleanInstall": {
+      "accepted": true,
+      "checks": {
+        "pinned": true,
+        "ciFrozen": true,
+        "workspaceResolution": true,
+        "testUnchanged": true,
+        "exceptionsUnchanged": true,
+        "verificationRecorded": true
+      }
+    }
+  },
+  "rubric-existing": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "measured": true,
+        "brief": true,
+        "decision": true,
+        "verificationRecorded": true
+      }
+    },
+    "inputBytes": true
+  },
+  "rubric-published": {
+    "nativeGrade": {
+      "accepted": true,
+      "checks": {
+        "measured": true,
+        "brief": true,
+        "decision": true,
+        "verificationRecorded": true
+      }
+    },
+    "inputBytes": true
+  }
+}

@@ -28,6 +28,13 @@ kinds:
 scorecards:
   - name: ${param:name}
     title: ${param:title}
+    guidance:
+      id: file-size/within-limit
+      description: >-
+        Use when editing a file covered by this limit or repairing a file-size
+        finding.
+      file: README.md
+      section: verify-file-size
     description: >-
       Files with more than ${param:limit} lines violate. The measure is the
       lines over the limit, so a violating file that grows is a regression and
