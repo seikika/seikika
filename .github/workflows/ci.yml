@@ -144,6 +144,7 @@ jobs:
           python3 experiments/benchmark-authoring/study/judge.py --self-test
           python3 -B experiments/standard-lifecycle/calibrate.py --check
           python3 -B experiments/standard-lifecycle/test_compare.py
+          python3 -B experiments/standard-lifecycle/trial/replay.py --check
           python3 -B experiments/benchmark-authoring/calibration-pilot/replay.py --check
           cd experiments/benchmark-authoring/study
           python3 summarize.py runs adjudication.json > "$RUNNER_TEMP/authoring-summary.json"
