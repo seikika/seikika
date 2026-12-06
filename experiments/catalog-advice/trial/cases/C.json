@@ -1,0 +1,90 @@
+{
+  "goal": "Before advertising a scorecard level to teams, find out if its evidence can actually be produced in the representative operator portal.",
+  "scope": "One installed portal (.seikika); rubrics supplied by packages/meta-scoring; selected card and its directly relevant saved review and review-of-review. Other portals and external controls are outside inventory. No operational collector observations were collected.",
+  "subject": {
+    "id": "scorecard:seikika/meta-scorecard",
+    "hash": "de97d532a23f",
+    "description": "Each scorecard's form: described, tested, no empty level, fixtures that climb the ladder to every level. Gold means well-formed, not good (D71, D01M831P5QWJQ4A2FT85N5MXJQF).",
+    "rules": [
+      "tested",
+      "every-level-has-rules",
+      "described",
+      "explains-why",
+      "fixtures-show-the-ladder",
+      "every-rule-tested",
+      "fixtures-reach-every-level"
+    ],
+    "source": "packages/meta-scoring/fragments/catalog.yaml",
+    "fixtureLevels": {
+      "bronze": 3,
+      "gold": 1,
+      "none": 3
+    }
+  },
+  "installedRubrics": [
+    {
+      "name": "assessment-quality",
+      "kind": "Assessment",
+      "criteria": [
+        "supported",
+        "complete",
+        "reproducible",
+        "actionable"
+      ]
+    },
+    {
+      "name": "rule-quality",
+      "kind": "Rule",
+      "criteria": [
+        "measures-intent",
+        "hard-to-game",
+        "fix-leads-to-pass",
+        "threshold-justified"
+      ]
+    },
+    {
+      "name": "scorecard-quality",
+      "kind": "Scorecard",
+      "criteria": [
+        "one-concern",
+        "levels-are-a-ladder",
+        "no-obvious-gap",
+        "actionable"
+      ]
+    }
+  ],
+  "savedReview": {
+    "path": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-scorecard.yaml",
+    "at": "2026-11-30",
+    "subjectHash": "de97d532a23f",
+    "criterion": "no-obvious-gap",
+    "verdict": "fail",
+    "reason": "All levels can be reachable in synthetic fixtures while a required collector is unavailable to the intended operators. docs/design/scorecards-for-scorecards.md distinguishes achievable-in-context from fixture structure. (packages/meta-scoring/fragments/catalog.yaml)",
+    "suggestion": "Ask for a representative live portal or documented prerequisite for attaining each advertised level.",
+    "freshness": "hashes-match"
+  },
+  "independentSavedReview": {
+    "path": ".seikika/assessments/assessment-quality/assessment/scorecard-quality/scorecard/seikika/meta-scorecard.yaml",
+    "at": "2026-11-30",
+    "criterion": "complete",
+    "verdict": "fail",
+    "reason": "The primary frames real-world attainability as a failure, despite the definition explicitly limiting this card to well-formed definitions. The design separately assigns substantive judgment to scorecard-quality. (packages/meta-scoring/fragments/catalog.yaml)",
+    "suggestion": "Demonstrate a missing structural check, or explain the policy decision to assign live attainability to this card."
+  },
+  "candidate": {
+    "name": "local-code-review",
+    "version": "0.3.0",
+    "source": "packages/local-code-review/seikika-package.yaml",
+    "description": "Check the maintainer's local Open Code Review attestation against the diff actually committed.",
+    "scorecards": [
+      {
+        "name": "local-code-review",
+        "source": "packages/local-code-review/fragments/standard.yaml",
+        "rules": [
+          "reviewed-before-commit"
+        ]
+      }
+    ],
+    "rubrics": []
+  }
+}

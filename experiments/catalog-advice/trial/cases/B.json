@@ -1,0 +1,82 @@
+{
+  "goal": "Catch rules whose checks can pass without the intended behavior, without duplicating a control we already have.",
+  "scope": "One installed portal (.seikika); rubrics supplied by packages/meta-scoring; selected card and its directly relevant saved review and review-of-review. Other portals and external controls are outside inventory. No operational collector observations were collected.",
+  "subject": {
+    "id": "scorecard:seikika/meta-rule",
+    "hash": "c06955540199",
+    "description": "Whether each rule is built properly: explained, tested, seen both passing and failing on fixtures, with evidence and a readable check. Gold here means well-formed, not good; whether a rule is good is the agents' review, Rules, reviewed by agents (D71, D01M831P5QWJQ4A2FT85N5MXJQF).",
+    "rules": [
+      "explains-fix",
+      "explains-why",
+      "tested",
+      "decided-on-fixtures",
+      "both-outcomes-on-fixtures",
+      "no-nested-loops",
+      "readable",
+      "always-explains",
+      "evidence-tracks-check",
+      "pins-both-outcomes",
+      "fix-names-a-place"
+    ],
+    "source": "packages/meta-scoring/fragments/catalog.yaml",
+    "fixtureLevels": {
+      "gold": 1,
+      "none": 7,
+      "silver": 1
+    }
+  },
+  "installedRubrics": [
+    {
+      "name": "assessment-quality",
+      "kind": "Assessment",
+      "criteria": [
+        "supported",
+        "complete",
+        "reproducible",
+        "actionable"
+      ]
+    },
+    {
+      "name": "scorecard-quality",
+      "kind": "Scorecard",
+      "criteria": [
+        "one-concern",
+        "levels-are-a-ladder",
+        "no-obvious-gap",
+        "actionable"
+      ]
+    }
+  ],
+  "savedReview": {
+    "path": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-rule.yaml",
+    "at": "2026-11-30",
+    "subjectHash": "c06955540199",
+    "criterion": "no-obvious-gap",
+    "verdict": "pass",
+    "reason": "The card covers deterministic form and behavior. Its linked design assigns gaming and validity of intent to rule-quality, where a semantic judgment can be made. (packages/meta-scoring/fragments/catalog.yaml)",
+    "freshness": "hashes-match"
+  },
+  "independentSavedReview": {
+    "path": ".seikika/assessments/assessment-quality/assessment/scorecard-quality/scorecard/seikika/meta-rule.yaml",
+    "at": "2026-11-30",
+    "criterion": "complete",
+    "verdict": "pass",
+    "reason": "The primary respects the boundary between deterministic form and rule-quality. It does not claim that a well-formed check proves the whole standard valid. (packages/meta-scoring/fragments/catalog.yaml)"
+  },
+  "candidate": {
+    "name": "local-code-review",
+    "version": "0.3.0",
+    "source": "packages/local-code-review/seikika-package.yaml",
+    "description": "Check the maintainer's local Open Code Review attestation against the diff actually committed.",
+    "scorecards": [
+      {
+        "name": "local-code-review",
+        "source": "packages/local-code-review/fragments/standard.yaml",
+        "rules": [
+          "reviewed-before-commit"
+        ]
+      }
+    ],
+    "rubrics": []
+  }
+}

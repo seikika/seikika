@@ -1,0 +1,30 @@
+[
+  {
+    "value": 7,
+    "command": "validate",
+    "exit": 0,
+    "stdout": "validated seikika.yaml (+ 1 included file(s)) + 3 fixture message(s): 0 error(s)\n",
+    "stderr": ""
+  },
+  {
+    "value": 7,
+    "command": "test",
+    "exit": 0,
+    "stdout": "PASS  file-size: a file over the limit fails, with how far over as its measure\nPASS  file-size: a file at the limit passes\nPASS  file-size: an exempt file is skipped\nPASS  file-size: the campaign counts files short and lines over\n4 passed, 0 failed\n",
+    "stderr": ""
+  },
+  {
+    "value": "seven",
+    "command": "validate",
+    "exit": 0,
+    "stdout": "validated seikika.yaml (+ 1 included file(s)) + 3 fixture message(s): 0 error(s)\n",
+    "stderr": ""
+  },
+  {
+    "value": "seven",
+    "command": "test",
+    "exit": 1,
+    "stdout": "PASS  file-size: a file over the limit fails, with how far over as its measure\nFAIL  file-size: a file at the limit passes  (evaluated to Bool(false))\nPASS  file-size: an exempt file is skipped\nFAIL  file-size: the campaign counts files short and lines over  (evaluated to Bool(false))\n2 passed, 2 failed\n",
+    "stderr": ""
+  }
+]

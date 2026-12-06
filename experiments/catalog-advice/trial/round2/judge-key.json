@@ -1,0 +1,18 @@
+{
+  "ebony": [
+    "C",
+    "decisions/c91f.md"
+  ],
+  "opal": [
+    "B",
+    "../decisions/04c8.md"
+  ],
+  "coral": [
+    "B",
+    "decisions/b04a.md"
+  ],
+  "birch": [
+    "C",
+    "../decisions/43ed.md"
+  ]
+}

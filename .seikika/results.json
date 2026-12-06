@@ -1619,6 +1619,19 @@
           "a1817f31"
         ]
       },
+      "example:experiments/catalog-advice/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/catalog-discovery/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/file-size-authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -9094,6 +9107,12 @@
       "doc:experiments/capability-coverage/README.md": {
         "level": "silver"
       },
+      "doc:experiments/catalog-advice/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/catalog-discovery/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/connector-ab/README.md": {
         "level": "silver"
       },
@@ -9564,6 +9583,19 @@
       },
       "example:experiments/capability-coverage/README.md": {
         "level": "gold"
+      },
+      "example:experiments/catalog-advice/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:experiments/catalog-discovery/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/connector-ab/README.md": {
         "level": "gold"
