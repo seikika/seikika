@@ -3062,6 +3062,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-backstage"
+version = "0.6.0"
+dependencies = [
+ "axum",
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-cloudflare"
 version = "0.6.0"
 dependencies = [

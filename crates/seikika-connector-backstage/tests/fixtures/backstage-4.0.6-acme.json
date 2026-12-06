@@ -1,0 +1,327 @@
+{
+  "source": "GET /api/catalog/entities/by-query?limit=500 from @backstage/plugin-catalog-backend 4.0.6 (backend-defaults 0.19.1), 2026-12-06; experiments/backstage-compat/backstage/catalogs/acme.yaml with the file path replaced",
+  "items": [
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "commerce",
+        "title": "Commerce",
+        "uid": "1373463f-f423-4d02-8638-1e32005a6996",
+        "etag": "b1a4f5b98f2c7a70267e4cd09ee49396f93b1b5a"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "System",
+      "spec": {
+        "owner": "group:payments"
+      },
+      "relations": [
+        {
+          "type": "hasPart",
+          "targetRef": "component:default/payments"
+        },
+        {
+          "type": "ownedBy",
+          "targetRef": "group:default/payments"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "payments",
+        "title": "Acme Payments",
+        "uid": "2d7a99e7-8779-4103-be00-45d793a518cb",
+        "etag": "0b08d9224406c51fc1ba1b0fc88c6c552666d6fc"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Group",
+      "spec": {
+        "type": "team",
+        "children": []
+      },
+      "relations": [
+        {
+          "type": "hasMember",
+          "targetRef": "user:default/jun"
+        },
+        {
+          "type": "ownerOf",
+          "targetRef": "component:default/payments"
+        },
+        {
+          "type": "ownerOf",
+          "targetRef": "system:default/commerce"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "generated-24dfc773c70700fb50b0d9f292e0d0ac5578ee3f",
+        "uid": "4459d59a-11e3-469f-9572-65ae1c79489f",
+        "etag": "64256628baea4c6ac8915c64205b289e0399f17d"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Location",
+      "spec": {
+        "type": "file",
+        "target": "/srv/catalog/acme.yaml"
+      },
+      "relations": []
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/source-location": "url:https://github.com/acme/identity-service/"
+        },
+        "name": "identity",
+        "uid": "58cb6a3d-8cd3-4a8a-a447-0e1db083592f",
+        "etag": "ac0f951436d504893887189e1e77cb40e56e23b8"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "API",
+      "spec": {
+        "type": "openapi",
+        "lifecycle": "production",
+        "owner": "group:identity",
+        "definition": "openapi: 3.0.0"
+      },
+      "relations": [
+        {
+          "type": "apiProvidedBy",
+          "targetRef": "component:default/identity-service"
+        },
+        {
+          "type": "ownedBy",
+          "targetRef": "group:default/identity"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "ada",
+        "uid": "697bd5d1-a2c8-41dc-81e6-4d4bde4eb7e3",
+        "etag": "7b1dd0349f1158e93109329506be9143dd95db9b"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "User",
+      "spec": {
+        "profile": {
+          "displayName": "Ada Lovelace",
+          "email": "ada@acme.example"
+        },
+        "memberOf": [
+          "platform"
+        ]
+      },
+      "relations": [
+        {
+          "type": "memberOf",
+          "targetRef": "group:default/platform"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "platform",
+        "title": "Platform",
+        "uid": "7221b365-51c5-4e2e-8d1d-81d696ab121b",
+        "etag": "3ab06c39e0ace1073809138b0ee82fb982daee2a"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Group",
+      "spec": {
+        "type": "team",
+        "children": [],
+        "profile": {
+          "email": "platform@acme.example"
+        }
+      },
+      "relations": [
+        {
+          "type": "hasMember",
+          "targetRef": "user:default/ada"
+        },
+        {
+          "type": "ownerOf",
+          "targetRef": "component:default/design-system"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml",
+          "github.com/project-slug": "acme/design-system"
+        },
+        "name": "design-system",
+        "title": "Design system",
+        "uid": "76d3b4a9-693a-4621-b3aa-583ca2fc52d4",
+        "etag": "ba25c48ebe52505062e7831bead865ec7ccc64b0"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Component",
+      "spec": {
+        "type": "library",
+        "lifecycle": "production",
+        "owner": "group:platform"
+      },
+      "relations": [
+        {
+          "type": "ownedBy",
+          "targetRef": "group:default/platform"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "identity",
+        "title": "Identity",
+        "uid": "8e2e3073-63cc-418a-8aa6-a90f22b68ec5",
+        "etag": "ceef055bc4fba66fec13655a922bc659fb21f9b8"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Group",
+      "spec": {
+        "type": "team",
+        "children": []
+      },
+      "relations": [
+        {
+          "type": "ownerOf",
+          "targetRef": "api:default/identity"
+        },
+        {
+          "type": "ownerOf",
+          "targetRef": "component:default/identity-service"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml",
+          "github.com/project-slug": "acme/payments"
+        },
+        "name": "payments",
+        "title": "Acme payments API",
+        "uid": "b08310c3-d455-4e4d-972e-18387f5ba3fc",
+        "etag": "5570b5b0b8ae119ecc5fc6b1264743fc35c127c8"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Component",
+      "spec": {
+        "type": "service",
+        "lifecycle": "production",
+        "owner": "group:payments",
+        "system": "commerce"
+      },
+      "relations": [
+        {
+          "type": "ownedBy",
+          "targetRef": "group:default/payments"
+        },
+        {
+          "type": "partOf",
+          "targetRef": "system:default/commerce"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml"
+        },
+        "name": "jun",
+        "uid": "b3e5bd5f-2ffa-405b-b358-99136aff7c05",
+        "etag": "38bc08ea2c2920e47645adb558c766b96d5141e6"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "User",
+      "spec": {
+        "profile": {
+          "displayName": "Jun Park",
+          "email": "jun@acme.example"
+        },
+        "memberOf": [
+          "payments"
+        ]
+      },
+      "relations": [
+        {
+          "type": "memberOf",
+          "targetRef": "group:default/payments"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "file:/srv/catalog/acme.yaml",
+          "backstage.io/managed-by-origin-location": "file:/srv/catalog/acme.yaml",
+          "github.com/project-slug": "acme/identity-service"
+        },
+        "name": "identity-service",
+        "uid": "c9a7853b-8dfe-42c5-9a65-bd5920bc0706",
+        "etag": "17ae0d6c767cb2cfd0d19f4005ed0b89f640b0ce"
+      },
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "Component",
+      "spec": {
+        "type": "service",
+        "lifecycle": "production",
+        "owner": "group:identity",
+        "providesApis": [
+          "identity"
+        ]
+      },
+      "relations": [
+        {
+          "type": "ownedBy",
+          "targetRef": "group:default/identity"
+        },
+        {
+          "type": "providesApi",
+          "targetRef": "api:default/identity"
+        }
+      ]
+    }
+  ]
+}

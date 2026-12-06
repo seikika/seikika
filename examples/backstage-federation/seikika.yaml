@@ -1,0 +1,104 @@
+# One Seikika portal over three Backstage deployments: Acme and the two companies it acquired.
+# Each deployment is an entry of the backstage connector, so it keeps its own snapshot,
+# freshness and precedence; the order below is the precedence. The backstage package maps every
+# entry into Backstage's kinds, and its aliases are this portal's reviewed table of what two
+# deployments catalogued under different names. The group's standards then apply to every
+# deployment alike. Guide: npm/site/src/content/docs/connectors/backstage/.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme-group
+  title: Acme group (three Backstage deployments)
+  owner: group:acme/platform
+  seikika: "0.5"
+
+include:
+  - package: ../../packages/backstage
+    with:
+      aliases:
+        # Globex catalogued Acme's design system as shared-ui.
+        component:globex/shared-ui: component:acme/design-system
+        # Initech catalogued Acme's identity API as a stub of its own.
+        api:initech/acme-identity: api:acme/identity
+
+connectors:
+  - name: acme
+    package: builtin:backstage
+    runtime: in-image
+    config:
+      deployment: acme
+      url: ${env:ACME_BACKSTAGE_URL}
+      token: ${secret:acme-backstage-token}
+      uiUrl: https://backstage.acme.example
+    records: &records
+      - backstage-api
+      - backstage-component
+      - backstage-domain
+      - backstage-group
+      - backstage-resource
+      - backstage-system
+      - backstage-user
+    refresh: &refresh
+      backstage-api: [external_ids]
+      backstage-component: [external_ids]
+      backstage-group: [external_ids]
+      backstage-system: [external_ids]
+      backstage-user: [external_ids]
+    freshness: &freshness
+      backstage-api: 15m
+      backstage-component: 15m
+      backstage-domain: 1h
+      backstage-group: 1h
+      backstage-resource: 15m
+      backstage-system: 1h
+      backstage-user: 1h
+  - name: globex
+    package: builtin:backstage
+    runtime: in-image
+    config:
+      deployment: globex
+      url: ${env:GLOBEX_BACKSTAGE_URL}
+      token: ${secret:globex-backstage-token}
+      uiUrl: https://backstage.globex.example
+    records: *records
+    refresh: *refresh
+    freshness: *freshness
+  - name: initech
+    package: builtin:backstage
+    runtime: in-image
+    config:
+      deployment: initech
+      url: ${env:INITECH_BACKSTAGE_URL}
+      token: ${secret:initech-backstage-token}
+      uiUrl: https://backstage.initech.example
+    records: *records
+    refresh: *refresh
+    freshness: *freshness
+
+scorecards:
+  - name: group-catalog
+    kind: Component
+    rationale: >-
+      After an acquisition the parent answers for every component, so each one
+      needs an owner, a system and a live lifecycle wherever it was
+      catalogued.
+    owner: group:acme/platform
+    levels: [bronze, silver]
+    rules:
+    - name: owned
+      level: bronze
+      check: has(entity.owner) && entity.owner != null
+      fix: Set spec.owner in the component's catalog-info.yaml.
+      rationale: A component without an owner has nobody to answer for it.
+    - name: in-a-system
+      level: silver
+      check: has(entity.system) && entity.system != null
+      fix: Set spec.system in the component's catalog-info.yaml.
+      rationale: A system groups the components one team runs together.
+    - name: not-deprecated
+      level: silver
+      check: entity.lifecycle != 'deprecated'
+      fix: Retire the component or set its lifecycle.
+      rationale: >-
+        A deprecated component still in the catalog is a migration nobody
+        finished.

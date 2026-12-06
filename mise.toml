@@ -587,6 +587,11 @@ description = "Argo CD acceptance: the argocd connector and a verified sync agai
 run = "scripts/argocd-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:backstage"]
+description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
+run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:singer"]
 description = "Singer acceptance: the singer adapter and a live read of the example's tap (no network)"
 run = "scripts/singer-acceptance.sh"

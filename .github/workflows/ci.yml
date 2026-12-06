@@ -420,6 +420,11 @@ jobs:
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)
         run: mise run acceptance:singer
+      - name: >-
+          Backstage acceptance (the backstage connector's conformance and a live
+          read of three stand-in Backstage deployments through the backstage
+          package and seikika report; no network)
+        run: mise run acceptance:backstage
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
