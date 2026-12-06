@@ -112,8 +112,11 @@ def ignored(root, path):
 
 
 def segments(command):
-    """The simple commands in a body: split on &&, ||, ;, | and newlines."""
-    return [part.strip() for part in SEPARATORS.split(command) if part.strip()]
+    """The simple commands in a body: split on &&, ||, ;, | and newlines, but not inside a
+    runner's template, such as mise's `{{usage.out | quote}}`."""
+    templates = iter(TEMPLATE.findall(command))
+    parts = SEPARATORS.split(TEMPLATE.sub("\0", command))
+    return [re.sub("\0", lambda _: next(templates), part.strip()) for part in parts if part.strip()]
 
 
 def words(segment):
@@ -479,33 +482,164 @@ def _npm_calls(command, scripts):
 
 
 def ci_commands(root):
-    """(where, simple command) for every `run:` line in the workflows that check pull requests and
-    the repository's own composite actions. Release and scheduled workflows are not checks a
-    contributor runs before pushing, so they are left out."""
-    found = []
-    paths = sorted((root / ".github/workflows").glob("*.y*ml")) + sorted((root / ".github/actions").glob("*/action.y*ml"))
-    for path in paths:
+    """(where, simple command) for every `run:` line that checks a pull request: in the workflows
+    that pull requests trigger, and in the repository's own composite actions those workflows use.
+
+    Left out, because no contributor runs them before pushing: release, scheduled and post-merge
+    (`pull_request: {types: [closed]}`) workflows; jobs and steps whose `if:` requires another
+    event; steps that run in a directory outside the checkout, such as a consumer repository the
+    job sets up; commands run from a second checkout at another commit, whose tasks this one's
+    runner cannot list; and lines inside a quoted argument, such as a script passed to a
+    container."""
+    found, used = [], []
+    for path in sorted((root / ".github/workflows").glob("*.y*ml")):
         doc = load_yaml(path)
-        if "jobs" in doc and not _on_pull_request(doc):
+        if not _on_pull_request(doc):
             continue
-        jobs = doc.get("jobs") or {"action": doc.get("runs") or {}}
-        for job_name, job in jobs.items():
-            for step in (job or {}).get("steps") or []:
-                script = step.get("run") if isinstance(step, dict) else None
-                if not isinstance(script, str):
-                    continue
-                for line in script.replace("\\\n", " ").splitlines():
-                    for segment in segments(line):
-                        found.append((f"{_rel(root, str(path))}#{job_name}", _strip_keywords(segment)))
+        for job_name, job in (doc.get("jobs") or {}).items():
+            job = job or {}
+            if not _runs_on_pull_requests(job.get("if")):
+                continue
+            where = f"{_rel(root, str(path))}#{job_name}"
+            found += _steps_commands(job.get("steps") or [], where, used, _default_directory(job))
+    seen = set()
+    while used:
+        name = used.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        for path in sorted((root / ".github/actions" / name).glob("action.y*ml"))[:1]:
+            steps = (load_yaml(path).get("runs") or {}).get("steps") or []
+            found += _steps_commands(steps, f"{_rel(root, str(path))}#action", used)
     return [(where, s) for where, s in found if s]
 
 
+def _steps_commands(steps, where, used, directory=None):
+    checkouts = [
+        str(step["with"]["path"]).removeprefix("./").rstrip("/")
+        for step in steps
+        if isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/checkout@")
+        and isinstance(step.get("with"), dict) and step["with"].get("path")
+    ]
+    found = []
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        action = re.match(r"^\./\.github/actions/([^/@\s]+)", str(step.get("uses", "")))
+        if action:
+            used.append(action.group(1))
+        script = step.get("run")
+        if not isinstance(script, str) or not _runs_on_pull_requests(step.get("if")):
+            continue
+        if _outside_checkout(step.get("working-directory", directory)):
+            continue
+        for line in _command_lines(script):
+            for segment in segments(line):
+                command = _strip_keywords(segment)
+                if command and not _from_checkout(command, checkouts):
+                    found.append((where, command))
+    return found
+
+
+def _default_directory(job):
+    defaults = (job.get("defaults") or {}).get("run") or {}
+    return defaults.get("working-directory")
+
+
 def _on_pull_request(doc):
+    """Whether pull requests trigger a workflow, before they merge (composite actions have no
+    triggers and are scanned through the workflows that use them)."""
     # PyYAML reads the `on:` key as the boolean True (YAML 1.1).
     triggers = doc.get("on", doc.get(True)) or {}
     if isinstance(triggers, str):
         triggers = [triggers]
-    return "pull_request" in triggers
+    if "pull_request" not in triggers:
+        return False
+    spec = triggers.get("pull_request") if isinstance(triggers, dict) else None
+    types = spec.get("types") if isinstance(spec, dict) else None
+    return not types or any(t != "closed" for t in types)
+
+
+EVENT_TEST = re.compile(r"github\.event_name\s*(==|!=)\s*'([a-z_]+)'")
+# A workflow_call or workflow_dispatch input given a value; a pull request sets no inputs.
+INPUT_SET = re.compile(r"\binputs\.[A-Za-z0-9_-]+\s*!=\s*''")
+
+
+def _runs_on_pull_requests(condition):
+    """False for an `if:` that requires another event: a conjunction (no `||`) that tests
+    github.event_name equal to something else or not equal to pull_request, or that requires an
+    input to be set, which only a workflow_call or workflow_dispatch event does."""
+    if not isinstance(condition, str) or "||" in condition:
+        return True
+    if INPUT_SET.search(condition):
+        return False
+    return not any((op == "==") != (event == "pull_request") for op, event in EVENT_TEST.findall(condition))
+
+
+def _outside_checkout(directory):
+    """A working directory given by an expression that is not under the workspace, such as
+    ${{ runner.temp }}/pilot, holds another repository, not this checkout."""
+    text = str(directory or "").strip()
+    return text.startswith("${{") and "github.workspace" not in text
+
+
+def _from_checkout(command, checkouts):
+    """Whether a command runs a script from a second checkout (actions/checkout `with: path`)."""
+    parts = words(command)[:2]
+    return any(part.removeprefix("./").startswith(path + "/") for part in parts for path in checkouts)
+
+
+# `<<WORD` or `<<-'WORD'` where a command could redirect: not `$((1<<x))`, and not a here-string.
+HEREDOC = re.compile(r"(?:^|(?<=[\s;&|]))<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def _command_lines(script):
+    """The lines of a `run:` script that start outside a quoted string or a heredoc body, with
+    continuations joined. A quote or heredoc still open at the end of the script was misread, so
+    then every line counts."""
+    all_lines = script.replace("\\\n", " ").splitlines()
+    lines, quote, heredoc = [], None, None
+    for line in all_lines:
+        if heredoc is not None:
+            if line.strip() == heredoc:
+                heredoc = None
+            continue
+        starts_outside = quote is None
+        quote, outside = _scan(line, quote)
+        if starts_outside:
+            lines.append(line)
+            found = next((m for m in HEREDOC.finditer(line) if m.start() in outside), None)
+            heredoc = found.group(2) if found else None
+    return all_lines if quote is not None or heredoc is not None else lines
+
+
+def _quote_after(line, quote):
+    """The quote still open at the end of a shell line, given the one open at its start."""
+    return _scan(line, quote)[0]
+
+
+def _scan(line, quote):
+    """(the quote open at the end of a shell line, the positions in it outside quotes and
+    comments), given the quote open at its start."""
+    escaped, previous, outside = False, " ", set()
+    for i, char in enumerate(line):
+        if quote is None and not escaped:
+            outside.add(i)
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote is None and char == "#" and previous.isspace():
+            outside.discard(i)
+            break
+        elif quote is None and char == "'" and previous == "$":
+            quote = "$'"  # ANSI-C quoting, where a backslash escapes
+        elif quote is None and char in "'\"":
+            quote = char
+        elif char == quote or (quote == "$'" and char == "'"):
+            quote = None
+        previous = char
+    return quote, outside
 
 
 def _strip_keywords(segment):

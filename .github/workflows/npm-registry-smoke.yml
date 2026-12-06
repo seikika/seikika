@@ -35,10 +35,9 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24, package-manager-cache: false}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Verify published packages in a clean Astro project
         env:
           UI_VERSION: ${{ inputs.ui-version || 'latest' }}
           REPORT_VERSION: ${{ inputs.report-version || 'latest' }}
-        run: >-
-          node scripts/check-npm-release.mjs registry "$UI_VERSION"
-          "$REPORT_VERSION"
+        run: mise run check:npm-release -- "$UI_VERSION" "$REPORT_VERSION"

@@ -39,26 +39,17 @@ jobs:
       - name: The research log is one file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV)
         run: mise run check:research-log
       - name: Line coverage LCOV becomes portal records
-        run: |
-          python3 scripts/test_line_coverage.py
-          node --test scripts/js-coverage.test.mjs
+        run: mise run test:coverage-records
       - name: clean-target.py removes only replaced build outputs
-        run: python3 scripts/test_clean_target.py
+        run: mise run test:clean-target
       - name: >-
-          Every pinned dist download is the cargo-dist-version dist-workspace.toml
-          names
-        run: |
-          want=v$(python3 -c 'import tomllib; print(tomllib.load(open("dist-workspace.toml", "rb"))["dist"]["cargo-dist-version"])')
-          found=$(grep -ohE 'cargo-dist/releases/download/v[0-9][^/]*|DIST_VERSION: ["'"'"']?v[0-9.]+' \
-            .github/workflows/release.yml .github/actions/install-dist/action.yml | grep -oE 'v[0-9][0-9.]*' | sort -u)
-          if test "$found" != "$want"; then
-            echo "::error file=.github/actions/install-dist/action.yml::pinned dist $found, dist-workspace.toml wants $want; update the version and every SHA-256"
-            exit 1
-          fi
+          Every pinned tool version (CI downloads, dist, pnpm, Python
+          requirements) agrees with mise.toml
+        run: mise run check:pins
       - name: Assessment planner, result validation and admission fixtures
-        run: python3 scripts/test-assessment-pr.py
+        run: mise run test:assessment-pr
       - name: Standard rebellion simulation oracles and workload measurements
-        run: python3 -m unittest discover -s experiments/rebellion-ab
+        run: mise run test:rebellion
       - name: YAML is formatted (yamark 0.6.1, D97)
         run: |
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
@@ -78,26 +69,25 @@ jobs:
           Landlock
         # A missing binary or a kernel without Landlock fails these tests here instead of skipping them (tests-pass).
         env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}
-        run: cargo test --locked -p seikika-authz -p seikika-api
+        run: mise run test:rust:authz
       - name: >-
           Seikika for Seikika — connector conformance (the protocol checks every
           connector must pass)
         run: |
-          target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
-          target/debug/seikika connector test --name maintainer --portal .seikika -- target/debug/seikika-connector-maintainer
-          target/debug/seikika connector test --name seikika-assessments --portal .seikika -- target/debug/seikika-connector-assessments
-          target/debug/seikika connector test --name children --portal examples/federated-actions/org -- target/debug/seikika-connector-federation
-          target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
-          target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
-          target/debug/seikika connector test --name tokei --portal .seikika -- target/debug/seikika-connector-tokei
+          mise run test:connector workspace .seikika target/debug/seikika-connector-workspace
+          mise run test:connector maintainer .seikika target/debug/seikika-connector-maintainer
+          mise run test:connector seikika-assessments .seikika target/debug/seikika-connector-assessments
+          mise run test:connector children examples/federated-actions/org target/debug/seikika-connector-federation
+          mise run test:connector surfaces .seikika target/debug/seikika-connector-runner
+          mise run test:connector ci-lint .seikika target/debug/seikika-connector-runner
+          mise run test:connector tokei .seikika target/debug/seikika-connector-tokei
       # The docs site's connector sandbox runs these cards in the browser on
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
       - name: Connector sandbox cards agree natively and in the browser engine
         run: |
           rustup target add wasm32-unknown-unknown
-          node extensions/connectors/sandbox/check-native.mjs target/debug/seikika
-          node npm/site/scripts/connector-sandbox-data.mjs
+          mise run check:connector-sandbox
   rust-rehearsals:
     # Release, benchmark, writing and adoption rehearsals through the built CLI.
     runs-on: ubuntu-latest
@@ -122,70 +112,43 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Portable and npm release planning and workflow rehearsals
         run: |
-          pnpm --filter seikika-release-tools check
-          python3 scripts/test-apply-changesets.py
-          python3 scripts/test-npm-changesets.py
-          python3 scripts/test-version-packages.py
-          python3 scripts/test-merged-release.py
-          python3 scripts/test-publication-integrity.py
+          mise run test:release:planning
+          mise run test:release:workflows
       - name: Review tooling for file types introduced by a pull request
         if: ${{ github.event_name == 'pull_request' }}
         env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
         run: |
           base=$(git merge-base "$BASE_SHA" HEAD)
-          target/debug/seikika tools coverage --changed-since "$base" --fail-on-new-type >> "$GITHUB_STEP_SUMMARY"
+          mise run check:tool-coverage "$base" >> "$GITHUB_STEP_SUMMARY"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
-          export PATH="$PWD/target/debug:$PATH"
-          export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-          seikika validate .seikika/author-benchmark
-          seikika test .seikika/author-benchmark
-          seikika assess check .seikika/author-benchmark --require-fresh
-          seikika skills compile .seikika/author-benchmark/recipe.json --check .agents/skills/author-benchmark/SKILL.md
-          python3 -B .seikika/author-benchmark/tests/transfer.py
-          python3 experiments/benchmark-authoring/calibration/run.py --output "$RUNNER_TEMP/benchmark-calibration.json"
-          python3 experiments/benchmark-authoring/study/judge.py --self-test
-          python3 -B experiments/benchmark-authoring/calibration-pilot/replay.py --check
-          cd experiments/benchmark-authoring/study
-          python3 summarize.py runs adjudication.json > "$RUNNER_TEMP/authoring-summary.json"
-          cmp summary.json "$RUNNER_TEMP/authoring-summary.json"
-      - name: Compiled writing guidance matches its sources
-        run: >-
-          target/debug/seikika skills compile .seikika/writing-skill.json --check
-          .agents/skills/write-seikika-docs/SKILL.md
+          mise run rehearse:benchmark-authoring
+          mise run rehearse:benchmark-transfer
+          mise run rehearse:benchmark-calibration "$RUNNER_TEMP/benchmark-calibration.json"
+          mise run report:benchmark-study > "$RUNNER_TEMP/authoring-summary.json"
+          cmp experiments/benchmark-authoring/study/summary.json "$RUNNER_TEMP/authoring-summary.json"
+      - name: Compiled writing and benchmark-authoring guidance matches its sources
+        run: mise run check:skills:docs
       - name: Operator get skill matches the shipped CLI
         run: mise run check:operator-get-skill
       - name: Compiled npm and schema guidance matches its sources
-        run: |
-          for domain in package schema; do
-            target/debug/seikika skills compile ".seikika/edit-$domain/recipe.json" --check ".agents/skills/edit-seikika-$domain/SKILL.md"
-          done
+        run: mise run check:skills:edit
       - name: Check a working draft with the built maintainer connector
-        run: >-
-          SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
-          check .seikika/writing-skill.json
-          site-page:npm/site/src/content/docs/maintainers/writing.md
+        run: mise run check:writing-draft
       - name: Check editorial review freshness through the CLI and catalog
         run: >-
-          python3 experiments/writing-assessments/lifecycle.py --out
-          /tmp/writing-lifecycle.json
+          mise run rehearse:writing-lifecycle
+          "$RUNNER_TEMP/writing-lifecycle.json"
       - name: Rehearse package-author and consumer skill verification
-        run: >-
-          PATH="$PWD/target/debug:$PATH"
-          SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3
-          examples/standard-skill-consumer/verify.py packages/file-size
-      - name: Compare pre-edit forecasts with historical and controlled reports
-        run: >-
-          python3 experiments/pre-edit-lookup/replay.py --binary
-          target/debug/seikika --out /tmp/pre-edit-lookup.json
-      - name: Check standards preflight before and after saving a rule
-        run: python3 experiments/pre-edit-lookup/meta_source.py
+        run: mise run rehearse:skill-consumer
+      - name: >-
+          Compare pre-edit forecasts with historical and controlled reports, then
+          preflight a rule before and after saving
+        run: mise run rehearse:pre-edit "$RUNNER_TEMP/pre-edit-lookup.json"
       - name: Rehearse standard adoption and rejection with the built CLI
-        run: python3 experiments/rebellion-ab/smoke.py
+        run: mise run rehearse:rebellion
       - name: Organization federation standards
-        run: |
-          target/debug/seikika validate examples/github-org-federation/public.yaml
-          target/debug/seikika test examples/github-org-federation
+        run: mise run test:org-federation
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
@@ -196,22 +159,11 @@ jobs:
           echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - name: Infrastructure receipt, release gate and destructive change tests
-        run: |
-          export PATH="$PWD/target/debug:$PATH"
-          export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-          python3 -m unittest discover -s packages/infrastructure/tests
-          opa test packages/infrastructure/examples/destructive-change
+        run: mise run test:infrastructure
       - name: Exercise product security through the CLI
-        run: python3 scripts/security-smoke.py target/debug/seikika
+        run: mise run check:security
       - name: seikika validate, test and derive on the reference portal
-        run: |
-          target/debug/seikika validate examples/reference-portal
-          target/debug/seikika test examples/reference-portal --format json > "$RUNNER_TEMP/reference-tests.json"
-          jq -e '.failed == 0 and (.authz_tests | length > 0) and (.results | length > 0)' "$RUNNER_TEMP/reference-tests.json"
-          target/debug/seikika derive examples/reference-portal --out /tmp/derived
-          for f in expected/entities.json expected/scorecards.json expected/options.json expected/orphans.json authz/tuples.expected.json; do
-            cmp /tmp/derived/$f examples/reference-portal/$f
-          done
+        run: mise run check:reference:cli
   rust-self-portal:
     # Seikika for Seikika (D65): the standards' own tests, assessments and the ratchet.
     runs-on: ubuntu-latest
@@ -235,75 +187,70 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: The workspace binaries in target/debug, as job `rust` builds them
         run: cargo build --locked
-      - name: >-
-          Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
-          their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
-          database
+      - name: OpenFGA and OPA from their releases, SHA-256-pinned (no compile, D90)
         run: |
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa ocr
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga opa
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
-          echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
-      - name: Seikika for Seikika (D65) — the standards' own tests
-        run: |
-          mise run seikika:check
-          target/debug/seikika validate examples/repo-portal-starter
-          target/debug/seikika test examples/repo-portal-starter
-          for t in examples/github-org-federation examples/github-org-federation/children/*; do
-            target/debug/seikika validate "$t"
-            target/debug/seikika test "$t"
-          done
-          # Packages test themselves, in their own portal with their own parameters (D89)
-          node packages/pnpm-expo/tests/app-scope.mjs
-          python3 packages/local-code-review/tests/test_review.py
-          mise run test:open-code-review
-          mise run test:task-runner
-          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" node --test scripts/retrospectives/pilot.test.mts
-          for t in packages/*/tests; do
-            target/debug/seikika validate "$t"
-            target/debug/seikika test "$t"
-          done
+      # The same setup Pages and the Cloudflare preview use (scripts/self-report.sh): the CI
+      # linters at the versions the committed baseline was made with, then `seikika doctor`
+      # (every connector resolves, every tool at its pinned version, D90).
       - name: >-
           CI linters for the ratchet, at the versions the committed baseline was
           made with
+        env: {SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"}
+        run: mise run report:self -- --setup-only
+      - name: Portal tool pins agree with mise.toml
+        run: mise run check:pins:portal
+      - name: Seikika for Seikika (D65) — the standards' own tests
         run: |
-          # The pins live in the portal's tools: (one place); pip installs the PyPI ones (D01M800DHD0Z1RTPH7CM46GZS3B)
-          target/debug/seikika tools install .seikika --via pip
-          actionlint -version   # installed with OpenFGA above
-          target/debug/seikika doctor .seikika   # every connector resolves, every tool at its pinned version (D90)
+          mise run seikika:check
+          mise run test:portal examples/repo-portal-starter
+          for t in examples/github-org-federation examples/github-org-federation/children/*; do
+            mise run test:portal "$t"
+          done
+          # Packages test themselves, in their own portal with their own parameters (D89)
+          mise run test:pnpm-expo
+          mise run test:local-code-review
+          mise run test:open-code-review
+          mise run test:task-runner
+          mise run test:retrospectives
+          for t in packages/*/tests; do
+            mise run test:portal "$t"
+          done
       - name: >-
           The portal's STANDARD.md is current (generated from the manifest, like
           the baseline)
         run: |
-          target/debug/seikika report .seikika --skip runner,github-actions -o standard > /tmp/STANDARD.md
-          diff -u .seikika/STANDARD.md /tmp/STANDARD.md
+          mise run report:standard > "$RUNNER_TEMP/STANDARD.md"
+          diff -u .seikika/STANDARD.md "$RUNNER_TEMP/STANDARD.md"
+      - name: >-
+          The Cloudflare preview build (Workers Builds) stages this repository's
+          self-report
+        env: {SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"}
+        run: |
+          mise run rehearse:cloudflare-stage "$RUNNER_TEMP/cloudflare-stage"
+          jq -e '.catalog | length > 0' "$RUNNER_TEMP/cloudflare-stage/portal/publications/seikika.json"
       - name: Shell regression tests
         run: |
           mise run check:shell
           mise run test:shell
       - name: Verify the maintained Python roster and rehearse SARIF consumer coverage
         run: |
-          python3 .seikika/maintained-python-inventory.py | diff -u .seikika/maintained-python.json -
-          python3 .seikika/maintained-python-inventory.py --check-ruff
-          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3 packages/sarif/tests/coverage.py
+          mise run report:python-roster | diff -u .seikika/maintained-python.json -
+          mise run check:python-roster
+          mise run test:sarif
       - name: Compare team capabilities and verify Seikika's native lint coverage
         run: |
-          export PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-          python3 experiments/capability-coverage/rehearse.py
-          python3 packages/capability-coverage/tests/test_super_linter.py
-          python3 experiments/capability-coverage/repo-checks.py /tmp/language-coverage.json
-          seikika tools coverage runs --evidence /tmp/language-coverage.json --fail-on-gap
+          mise run rehearse:capability-coverage
+          mise run check:language-coverage "$RUNNER_TEMP/language-coverage.json"
       - name: Replay the repository report in the federation example
-        run: node npm/report-ui/scripts/federation-parity.mjs
+        run: mise run check:federation-parity
       - name: >-
           Take-it-out (docs/design/seikika-and-tools.md, B1) — the tools in the
           box give the same findings alone
-        run: >-
-          SEIKIKA=target/debug/seikika python3 scripts/take-it-out.py .seikika
-          ci-lint maintainer-python maintainer-openssf maintainer-advisories
-          --require-tracked maintainer-python '*.py'
-          ':(top,exclude)experiments/**'
+        run: mise run check:take-it-out
       - name: Seikika for Seikika — agent assessments are valid and briefs build (D79)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -323,8 +270,8 @@ jobs:
           if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" || "$release_preflight" == true ]]; then
             args+=(--require-fresh)
           fi
-          target/debug/seikika assess check .seikika --skip runner,github-actions "${args[@]}"
-          target/debug/seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json > /dev/null
+          mise run seikika:assess -- "${args[@]}"
+          mise run check:assess-brief > /dev/null
       - name: Plan PR assessments and run selected repository probes
         if: ${{ github.event_name == 'pull_request' }}
         env:
@@ -332,8 +279,8 @@ jobs:
         run: |
           evidence="$RUNNER_TEMP/assessment-rust"
           mkdir -p "$evidence"
-          python3 scripts/assessment-pr.py plan --base "$ASSESSMENT_BASE" --out "$evidence/plan.json"
-          python3 scripts/assessment-pr.py check --base "$ASSESSMENT_BASE" --evidence-dir "$evidence" \
+          mise run assessments:plan -- --base "$ASSESSMENT_BASE" --out "$evidence/plan.json"
+          mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir "$evidence" \
             --only onboarding --only acceptance-diagnostics --only sdk-docs
       - name: Archive PR plan and repository probe evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -380,13 +327,14 @@ jobs:
         with: {key: crates-archives}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Verify the crates.io archives
         run: |
           # Unpublished members (publish = false), such as the playground engine, aren't packaged.
           mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
             jq -r '.packages[] | select(.publish == []) | .name')
           cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
-          python3 scripts/check-crates-release.py sdk target/package
+          mise run check:crates
   otel-testbed:
     # Local Collector + score.sh (design §13 / experiments/otel-testbed). No SaaS backends.
     runs-on: ubuntu-latest
@@ -400,10 +348,11 @@ jobs:
         with: {key: otel-testbed}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: cargo build --locked -p seikika-cli -p seikika-connector-gitlab
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: OTel testbed rubric (experiments/otel-testbed/scripts/score.sh)
         run: |
-          experiments/otel-testbed/scripts/score.sh
-          OTEL_TESTBED_PROTOCOL=http/protobuf experiments/otel-testbed/scripts/score.sh
+          mise run test:otel
+          OTEL_TESTBED_PROTOCOL=http/protobuf mise run test:otel
   go-sdk:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -412,6 +361,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version: 1.27.4, cache: false}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Check Go SDK and protocol fixture
         working-directory: extensions/connectors/go
         run: |
@@ -420,9 +370,7 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
-          go vet ./...
-          go vet ../tests/sources/catalog.go
-          go test ./...
+          mise run check:go-sdk
   github-connector:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -439,8 +387,9 @@ jobs:
       - run: >-
           npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit
           --no-fund
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: GitHub connector integration with Emulate
-        run: npm --prefix scripts/github-emulate test
+        run: mise run test:github-connector
   acceptance:
     # The acceptance scripts (M2–M5: Postgres, OpenFGA, connectors, a browser, actions) in their own job, so a
     # failure here doesn't hide the checks in the `rust` jobs.
@@ -462,11 +411,11 @@ jobs:
       - name: >-
           Argo CD acceptance (the argocd connector's conformance and a verified
           sync through seikika run, against the stand-in Argo CD; no network)
-        run: scripts/argocd-acceptance.sh
+        run: mise run acceptance:argocd
       - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)
-        run: scripts/singer-acceptance.sh
+        run: mise run acceptance:singer
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
@@ -483,11 +432,11 @@ jobs:
           fi
           /usr/lib/postgresql/16/bin/initdb --version
       - name: M2 acceptance (Postgres, ingest API, read-your-writes, restart)
-        run: PGDIR=$RUNNER_TEMP/pg scripts/m2-acceptance.sh
+        run: PGDIR=$RUNNER_TEMP/pg mise run acceptance:m2
       - name: >-
           M3 acceptance (Postgres + OpenFGA over the tuple view, facets, A10,
           PATs, revocation)
-        run: PGDIR=$RUNNER_TEMP/pg3 scripts/m3-acceptance.sh
+        run: PGDIR=$RUNNER_TEMP/pg3 mise run acceptance:m3
       - name: Playwright for the A11 browser check
         run: |
           set -euo pipefail
@@ -498,11 +447,11 @@ jobs:
       - name: >-
           M4 acceptance (real connectors only, A1–A5, A11 in a browser, SCIM
           revocation, conformance kit)
-        run: PGDIR=$RUNNER_TEMP/pg4 scripts/m4-acceptance.sh
+        run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
       - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)
-        run: scripts/service-catalog-acceptance.sh
+        run: mise run acceptance:service-catalog
   gitlab-acceptance:
     # Federated actions on a real GitLab: GitLab CE and a GitLab Runner in Docker on the runner
     # (scripts/gitlab/harness.sh, docs/design/forges.md §6). Its own job, because GitLab's first
@@ -512,8 +461,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Start GitLab before building the connectors
-        run: scripts/gitlab/harness.sh start
+        run: mise run acceptance:gitlab:harness start
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -524,18 +474,18 @@ jobs:
           seikika-connector-workspace -p seikika-connector-assessments -p
           seikika-connector-federation -p seikika-connector-runner
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
-        run: scripts/gitlab/harness.sh up
+        run: mise run acceptance:gitlab:harness up
       - name: >-
           GitLab acceptance (merge requests, a child's own pipeline with signed
           approvals, refusals, a hybrid org, the gitlab-pipeline executor, GitLab
           group approvers through the gitlab connector)
-        run: scripts/gitlab-acceptance.sh
+        run: mise run acceptance:gitlab
       - name: Run example-owned GitLab acceptance scenarios
         run: |
           shopt -s nullglob
           for scenario in examples/*/acceptance-gitlab.py; do
             example=$(basename "$(dirname "$scenario")")
-            EXAMPLE_REPORT_OUT="$RUNNER_TEMP/example-reports/$example" python3 "$scenario"
+            EXAMPLE_REPORT_OUT="$RUNNER_TEMP/example-reports/$example" mise run acceptance:gitlab:example "$scenario"
           done
       - name: Publish the example reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -556,8 +506,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Setup rejects a release archive with a mismatched checksum
-        run: bash scripts/test-action-install.sh
+        run: mise run test:action-install
       - name: A pilot repository, set up from the starter
         run: |
           mkdir -p "$RUNNER_TEMP/pilot/.seikika" "$RUNNER_TEMP/pilot/.github"
@@ -720,8 +671,9 @@ jobs:
           sudo apt-get install -y -q valgrind
           valgrind --version
       - run: cargo build --release --locked -p seikika-derive --example scale
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Scale gate (scripts/scale-gate.py)
-        run: python3 scripts/scale-gate.py --ci
+        run: mise run check:scale -- --ci
   reference-portal:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -754,14 +706,15 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # The native lint coverage step above already enforces CSS and npm manifest findings.
       - run: mise run check:ui
-      - name: Test report request state
-        run: node --test npm/report-ui/scripts/portal-requests.test.mjs
+      - name: >-
+          Test the report UI's request state, review map, filters, paths and
+          routes
+        run: mise run test:report-ui
       - run: mise run check:coupling
-      - run: node scripts/check-coupling.test.mjs
       - name: Find browser-test reads that can see the previous page
-        run: >-
-          mise run check:browser-waits && node --test
-          scripts/check-browser-waits.test.mjs
+        run: mise run check:browser-waits
+      - name: Test the coupling and browser-wait checks
+        run: mise run test:check-scripts
       - run: mise run build:ui
       - name: Embedded assets stay out of Git
         run: |
@@ -778,16 +731,8 @@ jobs:
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
       - name: Check catalog focus and federation in Chromium
-        run: node npm/report-ui/scripts/portal-regression.mjs
+        run: mise run check:portal-regression
       - run: mise run storybook:build
-      - name: Verify review map check
-        run: >-
-          node --test npm/report-ui/scripts/review-map.test.mjs
-          npm/report-ui/scripts/cascade-filter.test.mjs
-          npm/report-ui/scripts/report-paths.test.mjs
-          npm/report-ui/scripts/model-routes.test.mjs
-          npm/report-ui/scripts/probe-failure.test.mjs
-          npm/report-ui/scripts/peers.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode
         env:
           SEIKIKA_PROBE_FAILURES: ${{ runner.temp }}/probe-failures
@@ -804,15 +749,27 @@ jobs:
         env:
           ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha }}
         run: >-
-          python3 scripts/assessment-pr.py check --base "$ASSESSMENT_BASE"
-          --evidence-dir "$RUNNER_TEMP/assessment-ui" --only report-states --only
-          module-coupling
+          mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir
+          "$RUNNER_TEMP/assessment-ui" --only report-states --only module-coupling
       - name: Archive report state evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: assessment-ui
           path: ${{ runner.temp }}/assessment-ui
+  embedded-ui-portability:
+    # cargo-dist's release builds run build-embedded-ui, and with it mise tasks, on Windows and on
+    # Intel and ARM macOS too (dist-workspace.toml targets); this runs the action there first.
+    name: embedded UI (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix: {runner: [windows-2025, macos-15-intel, macos-15]}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
   typescript-builder:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -823,7 +780,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci --no-audit --no-fund
-      - run: npm run check
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - run: mise run check:typescript-builder
 
   merge-readiness:
     if: ${{ always() }}
@@ -841,6 +799,7 @@ jobs:
       - scale-gate
       - reference-portal
       - ui
+      - embedded-ui-portability
       - typescript-builder
     runs-on: ubuntu-latest
     timeout-minutes: 2

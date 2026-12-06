@@ -160,6 +160,8 @@ connectors:
         - crates/*/tests/*.rs
         - examples/reference-portal/tools/*.py
         - .github/workflows/*.yml
+        # The task bodies CI calls with `mise run` (docs/design/task-runners.md §5).
+        - mise.toml
       captures:
         # `seikika get …`, `"$T/seikika" serve …`, the acceptance scripts' `ask owner …`, and
         # subcommands (`seikika assess check`)

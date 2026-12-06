@@ -171,8 +171,8 @@ fn unresolved(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Paths that no workflow under `.github/workflows` or action under `actions/` executes (a
-/// workflow file itself counts as run by CI).
+/// Paths that no workflow under `.github/workflows` or action under `actions/` executes, directly
+/// or through a `mise run` task (a workflow file itself counts as run by CI).
 fn not_in_ci(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
     let mut ci = String::new();
     for dir in [".github/workflows", "actions"] {
@@ -189,6 +189,12 @@ fn not_in_ci(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
             }
         }
     }
+    // A step that calls `mise run TASK` runs the task's body (docs/design/task-runners.md §5).
+    let tasks = seikika_connect::facts::tasks::mise_task_bodies(root);
+    let ci: String = ci
+        .lines()
+        .map(|line| seikika_connect::facts::tasks::expand_mise_runs(line, &tasks) + "\n")
+        .collect();
     values(entry, fields)
         .into_iter()
         .filter(|p| !run_by_ci(&ci, p))

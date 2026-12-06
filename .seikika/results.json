@@ -1927,6 +1927,21 @@
       }
     },
     "maintainer-task-runner-tasks": {
+      "task:mise:acceptance:argocd": {
+        "portable": [
+          "ccc4726c"
+        ]
+      },
+      "task:mise:acceptance:gitlab": {
+        "portable": [
+          "8cb35191"
+        ]
+      },
+      "task:mise:acceptance:gitlab:harness": {
+        "portable": [
+          "bd1390ba"
+        ]
+      },
       "task:mise:acceptance:m2": {
         "portable": [
           "c6a4f02e"
@@ -1947,9 +1962,54 @@
           "c6a4f02e"
         ]
       },
+      "task:mise:acceptance:service-catalog": {
+        "portable": [
+          "0e146907"
+        ]
+      },
+      "task:mise:acceptance:singer": {
+        "portable": [
+          "432ac56e"
+        ]
+      },
+      "task:mise:check:embedded-assets": {
+        "portable": [
+          "0bacdc7c"
+        ]
+      },
       "task:mise:check:generated": {
         "portable": [
           "23f1be1a"
+        ]
+      },
+      "task:mise:check:take-it-out": {
+        "portable": [
+          "eb3b4988"
+        ]
+      },
+      "task:mise:rehearse:cloudflare-stage": {
+        "portable": [
+          "0bacdc7c"
+        ]
+      },
+      "task:mise:rehearse:image:stage": {
+        "portable": [
+          "4c127a34"
+        ]
+      },
+      "task:mise:report:self": {
+        "portable": [
+          "6b78f23b"
+        ]
+      },
+      "task:mise:test:action-install": {
+        "portable": [
+          "0bacdc7c"
+        ]
+      },
+      "task:mise:test:otel": {
+        "portable": [
+          "e8fba728"
         ]
       }
     },
@@ -9455,16 +9515,36 @@
     "maintainer-task-runner": {
       "task-runner:mise:mise.toml": {
         "failing": {
-          "ci-calls-tasks": 129,
           "locked": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "task-runner:npm:package.json": {
         "level": "gold"
       }
     },
     "maintainer-task-runner-tasks": {
+      "task:mise:acceptance:argocd": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:gitlab": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:gitlab:example": {
+        "level": "gold"
+      },
+      "task:mise:acceptance:gitlab:harness": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:acceptance:m2": {
         "failing": {
           "portable": 1
@@ -9489,6 +9569,24 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:service-catalog": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:singer": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:assessments:check": {
+        "level": "gold"
+      },
+      "task:mise:assessments:plan": {
+        "level": "gold"
+      },
       "task:mise:build": {
         "level": "gold"
       },
@@ -9504,13 +9602,37 @@
       "task:mise:check": {
         "level": "gold"
       },
+      "task:mise:check:assess-brief": {
+        "level": "gold"
+      },
       "task:mise:check:browser-waits": {
+        "level": "gold"
+      },
+      "task:mise:check:cli-docs": {
+        "level": "gold"
+      },
+      "task:mise:check:community-rubric": {
+        "level": "gold"
+      },
+      "task:mise:check:connector-sandbox": {
         "level": "gold"
       },
       "task:mise:check:coupling": {
         "level": "gold"
       },
+      "task:mise:check:crates": {
+        "level": "gold"
+      },
       "task:mise:check:decisions": {
+        "level": "gold"
+      },
+      "task:mise:check:embedded-assets": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:check:federation-parity": {
         "level": "gold"
       },
       "task:mise:check:files": {
@@ -9525,16 +9647,46 @@
         },
         "level": "bronze"
       },
+      "task:mise:check:go-sdk": {
+        "level": "gold"
+      },
+      "task:mise:check:language-coverage": {
+        "level": "gold"
+      },
       "task:mise:check:mise": {
+        "level": "gold"
+      },
+      "task:mise:check:mise:release": {
+        "level": "gold"
+      },
+      "task:mise:check:npm-release": {
         "level": "gold"
       },
       "task:mise:check:operator-get-skill": {
         "level": "gold"
       },
+      "task:mise:check:packages": {
+        "level": "gold"
+      },
       "task:mise:check:parity": {
         "level": "gold"
       },
+      "task:mise:check:pins": {
+        "level": "gold"
+      },
+      "task:mise:check:pins:portal": {
+        "level": "gold"
+      },
+      "task:mise:check:portal-regression": {
+        "level": "gold"
+      },
+      "task:mise:check:python-roster": {
+        "level": "gold"
+      },
       "task:mise:check:reference:authz": {
+        "level": "gold"
+      },
+      "task:mise:check:reference:cli": {
         "level": "gold"
       },
       "task:mise:check:reference:outputs": {
@@ -9549,16 +9701,43 @@
       "task:mise:check:research-log": {
         "level": "gold"
       },
+      "task:mise:check:scale": {
+        "level": "gold"
+      },
+      "task:mise:check:security": {
+        "level": "gold"
+      },
       "task:mise:check:shell": {
         "level": "gold"
       },
+      "task:mise:check:skills:docs": {
+        "level": "gold"
+      },
+      "task:mise:check:skills:edit": {
+        "level": "gold"
+      },
+      "task:mise:check:take-it-out": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:check:tasks": {
+        "level": "gold"
+      },
+      "task:mise:check:tool-coverage": {
+        "level": "gold"
+      },
+      "task:mise:check:typescript-builder": {
         "level": "gold"
       },
       "task:mise:check:ui": {
         "level": "gold"
       },
       "task:mise:check:web": {
+        "level": "gold"
+      },
+      "task:mise:check:writing-draft": {
         "level": "gold"
       },
       "task:mise:check:yaml": {
@@ -9568,6 +9747,60 @@
         "level": "gold"
       },
       "task:mise:lint:rust": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:benchmark-authoring": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:benchmark-calibration": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:benchmark-transfer": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:capability-coverage": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:cloudflare-stage": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:rehearse:image:stage": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:rehearse:pre-edit": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:rebellion": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:skill-consumer": {
+        "level": "gold"
+      },
+      "task:mise:rehearse:writing-lifecycle": {
+        "level": "gold"
+      },
+      "task:mise:report:benchmark-study": {
+        "level": "gold"
+      },
+      "task:mise:report:organization": {
+        "level": "gold"
+      },
+      "task:mise:report:python-roster": {
+        "level": "gold"
+      },
+      "task:mise:report:self": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:report:standard": {
         "level": "gold"
       },
       "task:mise:seikika:assess": {
@@ -9609,10 +9842,82 @@
       "task:mise:storybook:probe": {
         "level": "gold"
       },
+      "task:mise:test:action-install": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:test:assessment-pr": {
+        "level": "gold"
+      },
+      "task:mise:test:check-scripts": {
+        "level": "gold"
+      },
+      "task:mise:test:clean-target": {
+        "level": "gold"
+      },
+      "task:mise:test:connector": {
+        "level": "gold"
+      },
+      "task:mise:test:coverage-records": {
+        "level": "gold"
+      },
+      "task:mise:test:docs-simulators": {
+        "level": "gold"
+      },
+      "task:mise:test:github-connector": {
+        "level": "gold"
+      },
+      "task:mise:test:infrastructure": {
+        "level": "gold"
+      },
+      "task:mise:test:local-code-review": {
+        "level": "gold"
+      },
       "task:mise:test:open-code-review": {
         "level": "gold"
       },
+      "task:mise:test:org-federation": {
+        "level": "gold"
+      },
+      "task:mise:test:otel": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:test:pnpm-expo": {
+        "level": "gold"
+      },
+      "task:mise:test:portal": {
+        "level": "gold"
+      },
+      "task:mise:test:published-ui": {
+        "level": "gold"
+      },
+      "task:mise:test:rebellion": {
+        "level": "gold"
+      },
+      "task:mise:test:release:planning": {
+        "level": "gold"
+      },
+      "task:mise:test:release:workflows": {
+        "level": "gold"
+      },
+      "task:mise:test:report-ui": {
+        "level": "gold"
+      },
+      "task:mise:test:retrospectives": {
+        "level": "gold"
+      },
       "task:mise:test:rust": {
+        "level": "gold"
+      },
+      "task:mise:test:rust:authz": {
+        "level": "gold"
+      },
+      "task:mise:test:sarif": {
         "level": "gold"
       },
       "task:mise:test:shell": {

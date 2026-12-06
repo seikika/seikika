@@ -59,6 +59,16 @@ jobs:
           mise exec -- pnpm install --frozen-lockfile
           mise exec -- python3 scripts/check-mise.py maintainer
       - name: Install the published CLI and starter connectors
+        if: ${{ inputs.release-sha == '' }}
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
+          # The task only starts check-mise.py, which installs what it checks; `mise run` installs nothing.
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
+        run: mise run check:mise:release -- "$RELEASE_TAG"
+      # A recovered release checks out its own source, which can predate the check:mise:release task.
+      - name: Install the published CLI and starter connectors (recovered release)
+        if: ${{ inputs.release-sha != '' }}
         env:
           RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
         run: python3 scripts/check-mise.py release "$RELEASE_TAG"

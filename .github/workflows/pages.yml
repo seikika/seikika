@@ -37,40 +37,35 @@ jobs:
           python3 -m pip install --require-hashes -r
           examples/reference-portal/tools/requirements.txt
       # The portal report is generated for this commit, not committed (D92, D01M7YAXH89ZJQ7Q4HP77NMHBX8).
-      # `seikika doctor` fails the build if a pinned tool is missing, so no rule turns `unknown`.
+      # scripts/self-report.sh installs the pinned tools as CI and the Cloudflare preview do, and
+      # `seikika doctor` fails the build if one is missing, so no rule turns `unknown`.
       - name: This repository's portal report
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEIKIKA_CI_TOOLS: ${{ runner.temp }}/tools
         run: |
-          cargo build --locked
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats ocr
-          export PATH="$RUNNER_TEMP/tools:$PATH" OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$RUNNER_TEMP/tools"
-          target/debug/seikika tools install .seikika --via pipx   # the pins in the portal's tools:
-          target/debug/seikika doctor .seikika
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
           # On main, score live run history too; pull requests keep the deterministic report.
           skip=runner
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then skip=runner,github-actions; fi
           # The baseline gives each campaign its recorded start, so the report shows progress since then.
-          target/debug/seikika report .seikika --tree --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
+          mise run report:self -- --tree --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
       - name: Public organization federation snapshot
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           export PATH="$RUNNER_TEMP/tools:$PATH"
           install -D -m 0644 npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json
-          target/debug/seikika report examples/github-org-federation/public.yaml -o web --out npm/site/.generated/organization
+          mise run report:organization npm/site/.generated/organization
       # The federation playground's engine (crates/seikika-org-wasm); `pnpm docs:build` builds it
       # and evaluates the organization scenarios with it.
       - name: WebAssembly target for the federation playground
         run: rustup target add wasm32-unknown-unknown
-      - run: pnpm check:packages
+      - run: mise run check:packages
       # CLI reference is built from clap (`seikika describe` + --help) in Astro;
       # fail if the committed fingerprint is stale.
-      - name: CLI docs up to date
-        working-directory: npm/site
-        run: pnpm check:cli-docs
-        env:
-          SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
+      - {name: CLI docs up to date, run: mise run check:cli-docs}
       - name: Build docs and Storybook
-        run: pnpm docs:build
+        run: mise run build:docs
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
@@ -86,20 +81,16 @@ jobs:
           mv "$image" "$RUNNER_TEMP/package-control.png"
           trap 'mv "$RUNNER_TEMP/package-control.png" "$image"' EXIT
           result="$RUNNER_TEMP/package-control.json"
-          if pnpm --silent verify:package capability-coverage > "$result"; then exit 1; fi
+          if mise run seikika:package:verify capability-coverage > "$result"; then exit 1; fi
           jq -e '.stages[-1] | .status == "failed" and (.detail | contains("Could not decode package screenshot /packages/screens/capability-coverage.png"))' "$result"
       - name: Smoke test the published UI paths
-        run: |
-          pnpm --filter @seikika/astro-report smoke
-          node npm/report-ui/scripts/federation.mjs
+        run: mise run test:published-ui
         env:
           SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/tools/openfga
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_ORG_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/organization/report.json
       - name: Test the docs simulators in a browser
-        run: |
-          node npm/site/scripts/check-islands.mjs
-          node npm/report-ui/scripts/docs-simulators.mjs
+        run: mise run test:docs-simulators
       - name: upload
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

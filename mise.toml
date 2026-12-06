@@ -14,6 +14,8 @@ openfga = "1.22.1"
 "github:openfga/cli" = { version = "0.8.2", matching = "fga_" }
 "aqua:rhysd/actionlint" = "1.7.12"
 ruff = "0.14.0"
+# coverage.py, which the maintainer-py-coverage connector runs (.seikika/standards/coverage.yaml).
+"pipx:coverage" = "7.18.0"
 zizmor = "1.32.0"
 scorecard = "5.7.0"
 osv-scanner = "2.7.1"
@@ -220,6 +222,465 @@ depends = ["build:rust"]
 run = "scripts/m5-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."check:pins"]
+description = "Check that every pinned tool version agrees with mise.toml's [tools]"
+run = ["python3 scripts/test_check_pins.py", "python3 scripts/check-pins.py"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:pins:portal"]
+description = "Check that the portal's pinned tools agree with mise.toml's [tools]"
+depends = ["build:rust"]
+run = "python3 scripts/check-pins.py --seikika target/debug/seikika"
+tags = ["seikika:maintainer:test"]
+
+# Checks CI runs by name (the ci-calls-tasks rule, docs/design/task-runners.md §5). Most need the
+# binaries `mise run build:rust` puts in target/debug; a task that CI calls in a loop does not
+# depend on that build, so the loop does not rerun cargo for each call.
+[tasks."test:rebellion"]
+description = "Unit-test the standard rebellion simulation's oracles and workload measurements"
+run = "python3 -m unittest discover -s experiments/rebellion-ab"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:coverage-records"]
+description = "Unit-test the conversion of Python and JavaScript line coverage into portal records"
+run = ["python3 scripts/test_line_coverage.py", "node --test scripts/js-coverage.test.mjs"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:clean-target"]
+description = "Unit-test that clean-target.py removes only replaced build outputs"
+run = "python3 scripts/test_clean_target.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:assessment-pr"]
+description = "Test the assessment planner, result validation and admission fixtures"
+run = "python3 scripts/test-assessment-pr.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:rust:authz"]
+description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; Landlock a Linux kernel)"
+run = "cargo test --locked -p seikika-authz -p seikika-api"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:connector"]
+description = "Run the connector conformance kit against one built connector"
+usage = '''
+arg "<name>" help="The connector's name in the portal, e.g. workspace"
+arg "<portal>" help="The portal that configures it, e.g. .seikika"
+arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-workspace"
+'''
+run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
+tags = ["seikika:package-author:test"]
+
+[tasks."check:connector-sandbox"]
+description = "Check the connector sandbox cards natively and replay the browser simulation (needs the wasm32 target)"
+depends = ["build:rust"]
+run = [
+  "node extensions/connectors/sandbox/check-native.mjs target/debug/seikika",
+  "node npm/site/scripts/connector-sandbox-data.mjs",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:release:planning"]
+description = "Rehearse portable and npm release planning"
+run = [
+  "pnpm --filter seikika-release-tools check",
+  "python3 scripts/test-apply-changesets.py",
+  "python3 scripts/test-npm-changesets.py",
+]
+tags = ["seikika:maintainer:release"]
+
+[tasks."test:release:workflows"]
+description = "Rehearse the version, merged-release and publication workflows"
+run = [
+  "python3 scripts/test-version-packages.py",
+  "python3 scripts/test-merged-release.py",
+  "python3 scripts/test-publication-integrity.py",
+]
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:tool-coverage"]
+description = "Fail when a change introduces a file type with no reviewed tooling in .seikika/coverage.json"
+depends = ["build:rust"]
+usage = 'arg "<base>" help="The merge base to compare with, e.g. $(git merge-base origin/main HEAD)"'
+run = "seikika tools coverage --changed-since {{usage.base | quote}} --fail-on-new-type"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:skills:docs"]
+description = "Check the compiled benchmark-authoring and writing skills match their recipes"
+depends = ["build:rust"]
+run = [
+  "seikika skills compile .seikika/author-benchmark/recipe.json --check .agents/skills/author-benchmark/SKILL.md",
+  "seikika skills compile .seikika/writing-skill.json --check .agents/skills/write-seikika-docs/SKILL.md",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:skills:edit"]
+description = "Check the compiled npm-package and JSON Schema editing skills match their recipes"
+depends = ["build:rust"]
+run = [
+  "seikika skills compile .seikika/edit-package/recipe.json --check .agents/skills/edit-seikika-package/SKILL.md",
+  "seikika skills compile .seikika/edit-schema/recipe.json --check .agents/skills/edit-seikika-schema/SKILL.md",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:writing-draft"]
+description = "Check a working docs draft with the built maintainer connector"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = "seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/maintainers/writing.md"
+tags = ["seikika:maintainer:test"]
+
+[tasks."rehearse:benchmark-authoring"]
+description = "Validate, test and check the freshness of the benchmark-authoring portal"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = [
+  "seikika validate .seikika/author-benchmark",
+  "seikika test .seikika/author-benchmark",
+  "seikika assess check .seikika/author-benchmark --require-fresh",
+]
+tags = ["seikika:maintainer:verify"]
+
+[tasks."rehearse:benchmark-transfer"]
+description = "Rehearse benchmark authoring in a clean consumer"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = "python3 -B .seikika/author-benchmark/tests/transfer.py"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."rehearse:benchmark-calibration"]
+description = "Self-test the study judge, replay the calibration pilot and run the calibration"
+usage = 'arg "<out>" help="Where to write the calibration result (JSON)"'
+run = [
+  "python3 experiments/benchmark-authoring/study/judge.py --self-test",
+  "python3 -B experiments/benchmark-authoring/calibration-pilot/replay.py --check",
+  "python3 experiments/benchmark-authoring/calibration/run.py --output {{usage.out | quote}}",
+]
+tags = ["seikika:maintainer:verify"]
+
+[tasks."report:benchmark-study"]
+description = "Print the benchmark-authoring study summary that study/summary.json commits"
+dir = "experiments/benchmark-authoring/study"
+run = "python3 summarize.py runs adjudication.json"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."rehearse:writing-lifecycle"]
+description = "Check editorial review freshness through the CLI and catalog"
+depends = ["build:rust"]
+usage = 'arg "<out>" help="Where to write the lifecycle result (JSON)"'
+run = "python3 experiments/writing-assessments/lifecycle.py --out {{usage.out | quote}}"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."rehearse:skill-consumer"]
+description = "Rehearse package-author and consumer skill verification on packages/file-size"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = "python3 examples/standard-skill-consumer/verify.py packages/file-size"
+tags = ["seikika:package-author:test"]
+
+[tasks."rehearse:pre-edit"]
+description = "Compare pre-edit forecasts with recorded reports, then preflight a rule before and after saving"
+depends = ["build:rust"]
+usage = 'arg "<out>" help="Where to write the replay result (JSON)"'
+run = [
+  "python3 experiments/pre-edit-lookup/replay.py --out {{usage.out | quote}}",
+  "python3 experiments/pre-edit-lookup/meta_source.py",
+]
+tags = ["seikika:maintainer:verify"]
+
+[tasks."rehearse:rebellion"]
+description = "Rehearse standard adoption and rejection with the built CLI"
+depends = ["build:rust"]
+run = "python3 experiments/rebellion-ab/smoke.py"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:org-federation"]
+description = "Validate the public organization federation manifest and test its standards"
+depends = ["build:rust"]
+run = [
+  "seikika validate examples/github-org-federation/public.yaml",
+  "seikika test examples/github-org-federation",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:portal"]
+description = "Validate and test one portal or package test portal with the built CLI"
+usage = 'arg "<portal>" help="The portal directory, e.g. packages/shell/tests"'
+run = ["seikika validate {{usage.portal | quote}}", "seikika test {{usage.portal | quote}}"]
+tags = ["seikika:package-author:test"]
+
+[tasks."test:infrastructure"]
+description = "Test the infrastructure package's receipts, release gate and destructive-change policy (needs opa)"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = [
+  "python3 -m unittest discover -s packages/infrastructure/tests",
+  "opa test packages/infrastructure/examples/destructive-change",
+]
+tags = ["seikika:package-author:test"]
+
+[tasks."check:security"]
+description = "Exercise product security through the built CLI"
+depends = ["build:rust"]
+run = "python3 scripts/security-smoke.py target/debug/seikika"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."check:reference:cli"]
+description = "Validate, test and derive the reference portal with the built CLI and compare its expected outputs"
+depends = ["build:rust"]
+run = "python3 scripts/check-reference-cli.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:pnpm-expo"]
+description = "Test the pnpm-expo package's app scope"
+run = "node packages/pnpm-expo/tests/app-scope.mjs"
+tags = ["seikika:package-author:test"]
+
+[tasks."test:local-code-review"]
+description = "Unit-test the local code review package"
+run = "python3 packages/local-code-review/tests/test_review.py"
+tags = ["seikika:package-author:test"]
+
+[tasks."test:retrospectives"]
+description = "Test the release retrospective pilot with the built CLI"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = "node --test scripts/retrospectives/pilot.test.mts"
+tags = ["seikika:maintainer:test"]
+
+[tasks."report:standard"]
+description = "Print the portal's STANDARD.md from its manifest"
+depends = ["build:rust"]
+run = "seikika report .seikika --skip runner,github-actions -o standard"
+tags = ["seikika:operator:monitor"]
+
+[tasks."report:python-roster"]
+description = "Print the maintained Python roster that .seikika/maintained-python.json commits"
+run = "python3 .seikika/maintained-python-inventory.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:python-roster"]
+description = "Fail if Ruff omits a file on the maintained Python roster"
+run = "python3 .seikika/maintained-python-inventory.py --check-ruff"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:sarif"]
+description = "Rehearse SARIF consumer coverage with the built CLI"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = "python3 packages/sarif/tests/coverage.py"
+tags = ["seikika:package-author:test"]
+
+[tasks."rehearse:capability-coverage"]
+description = "Compare team capabilities and test the Super-Linter adapter"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+run = [
+  "python3 experiments/capability-coverage/rehearse.py",
+  "python3 packages/capability-coverage/tests/test_super_linter.py",
+]
+tags = ["seikika:package-author:test"]
+
+[tasks."check:language-coverage"]
+description = "Run the repository's language checks and fail on a language with no native lint"
+depends = ["build:rust"]
+env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
+usage = 'arg "<evidence>" help="Where to write the run evidence (JSON)"'
+run = [
+  "python3 experiments/capability-coverage/repo-checks.py {{usage.evidence | quote}}",
+  "seikika tools coverage runs --evidence {{usage.evidence | quote}} --fail-on-gap",
+]
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:federation-parity"]
+description = "Replay the repository report in the federation example"
+run = "node npm/report-ui/scripts/federation-parity.mjs"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:take-it-out"]
+description = "Check the tools in the box give the same findings alone (docs/design/seikika-and-tools.md, B1)"
+depends = ["build:rust"]
+env = { SEIKIKA = "{{config_root}}/target/debug/seikika" }
+run = """python3 scripts/take-it-out.py .seikika ci-lint maintainer-python maintainer-openssf maintainer-advisories \
+--require-tracked maintainer-python '*.py' ':(top,exclude)experiments/**'"""
+tags = ["seikika:maintainer:verify"]
+
+[tasks."check:assess-brief"]
+description = "Check that an assessment brief builds for a scorecard with fixtures"
+depends = ["build:rust"]
+run = "seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json"
+tags = ["seikika:operator:monitor"]
+
+[tasks."assessments:plan"]
+description = "Plan the assessments a pull request needs (pass --base SHA --out FILE)"
+run = "python3 scripts/assessment-pr.py plan"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."assessments:check"]
+description = "Run the selected repository probes for a pull request (pass --base, --evidence-dir and --only)"
+run = "python3 scripts/assessment-pr.py check"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."rehearse:cloudflare-stage"]
+description = "Stage the Cloudflare preview build context, self-report included, from target/debug"
+depends = ["build:rust"]
+usage = 'arg "<destination>" help="An empty directory for the Wrangler build context"'
+run = "bash examples/cloudflare-containers/stage.sh examples/cloudflare-containers/seikika-forks {{usage.destination | quote}} target/debug"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."check:crates"]
+description = "Check the packaged crates.io archives in target/package (after cargo package)"
+run = "python3 scripts/check-crates-release.py sdk target/package"
+tags = ["seikika:maintainer:release"]
+
+[tasks."test:otel"]
+description = "Score the OTel testbed against a local Collector (needs Docker)"
+run = "experiments/otel-testbed/scripts/score.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."check:go-sdk"]
+description = "Vet and test the Go connector SDK and its protocol fixture"
+dir = "extensions/connectors/go"
+run = ["go vet ./...", "go vet ../tests/sources/catalog.go", "go test ./..."]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:github-connector"]
+description = "Test the GitHub connector against the Emulate stand-in (after npm ci in scripts/github-emulate)"
+run = "npm --prefix scripts/github-emulate test"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:argocd"]
+description = "Argo CD acceptance: the argocd connector and a verified sync against the stand-in (no network)"
+run = "scripts/argocd-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:singer"]
+description = "Singer acceptance: the singer adapter and a live read of the example's tap (no network)"
+run = "scripts/singer-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:service-catalog"]
+description = "Service catalog acceptance: Grafana in a container, Cloudflare and GitHub emulators, a browser"
+run = "scripts/service-catalog-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:gitlab:harness"]
+description = "Drive the GitLab CE and runner containers the GitLab acceptance uses (needs Docker)"
+usage = 'arg "<command>" help="start boots GitLab; up waits for it and registers the runner"'
+run = "scripts/gitlab/harness.sh {{usage.command | quote}}"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:gitlab"]
+description = "GitLab acceptance: federated actions through merge requests and pipelines on a real GitLab"
+run = "scripts/gitlab-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:gitlab:example"]
+description = "Run one example's GitLab acceptance scenario against the running harness"
+usage = 'arg "<scenario>" help="The scenario, e.g. examples/NAME/acceptance-gitlab.py"'
+run = "python3 {{usage.scenario | quote}}"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:action-install"]
+description = "Check the setup action rejects a release archive with a mismatched checksum"
+run = "bash scripts/test-action-install.sh"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:scale"]
+description = "Compare one full recompute's instruction counts with the committed baseline (needs Valgrind)"
+run = "python3 scripts/scale-gate.py"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:report-ui"]
+description = "Unit-test the report UI's requests, review map, filters, paths, routes, probes and peers"
+run = """node --test npm/report-ui/scripts/portal-requests.test.mjs npm/report-ui/scripts/review-map.test.mjs \
+npm/report-ui/scripts/cascade-filter.test.mjs npm/report-ui/scripts/report-paths.test.mjs \
+npm/report-ui/scripts/model-routes.test.mjs npm/report-ui/scripts/probe-failure.test.mjs \
+npm/report-ui/scripts/peers.test.mjs"""
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."test:check-scripts"]
+description = "Unit-test the module-coupling and browser-wait checks"
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mjs"]
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:portal-regression"]
+description = "Check catalog focus and federation in Chromium"
+run = "node npm/report-ui/scripts/portal-regression.mjs"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:embedded-assets"]
+description = "Check the embedded UI and report bundles were built and stay out of Git"
+run = "bash scripts/check-embedded-assets.sh"
+tags = ["seikika:maintainer:build"]
+
+[tasks."check:typescript-builder"]
+description = "Type-check and test the @seikika/manifest builder prototype (after npm ci there)"
+dir = "experiments/typescript-builder"
+run = "npm run check"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:community-rubric"]
+description = "Validate the community rubric site's evidence rules and calibration cases"
+dir = "sites/good-standard-bad-standard"
+run = "node scripts/verify-scoring.mjs"
+tags = ["seikika:maintainer:test"]
+
+[tasks."rehearse:image:stage"]
+description = "Verify cargo-dist archives' checksums and stage their binaries into an image context"
+usage = '''
+arg "<archives>" help="The directory of downloaded release archives"
+arg "<context>" help="The image build context to stage into, e.g. image"
+'''
+run = "scripts/stage-image-archives.sh {{usage.archives | quote}} {{usage.context | quote}}"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:mise:release"]
+description = "Install the published CLI and starter connectors through mise (pass a release tag, or none for the starter's pin)"
+run = "python3 scripts/check-mise.py release"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:npm-release"]
+description = "Verify published npm packages in a clean Astro project (pass the UI and report versions)"
+run = "node scripts/check-npm-release.mjs registry"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:packages"]
+description = "Check the public UI packages' manifests and exports"
+run = "pnpm check:packages"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:cli-docs"]
+description = "Check the site's CLI reference fingerprint matches the built CLI"
+depends = ["build:rust"]
+dir = "npm/site"
+env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
+run = "pnpm check:cli-docs"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."test:published-ui"]
+description = "Smoke test the published report UI paths and the federation report (after build:docs)"
+run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs"]
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."test:docs-simulators"]
+description = "Test the docs site's islands and simulators in a browser (after build:docs)"
+run = ["node npm/site/scripts/check-islands.mjs", "node npm/report-ui/scripts/docs-simulators.mjs"]
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."report:organization"]
+description = "Build the public organization federation report for the site"
+depends = ["build:rust"]
+usage = 'arg "<out>" help="The output directory, e.g. npm/site/.generated/organization"'
+run = "seikika report examples/github-org-federation/public.yaml -o web --out {{usage.out | quote}}"
+tags = ["seikika:operator:monitor"]
+
+[tasks."report:self"]
+description = "Score this repository with every pinned tool installed, as CI, Pages and the previews do (pass report flags)"
+depends = ["build:rust"]
+run = "scripts/self-report.sh"
+tags = ["seikika:operator:monitor"]
+
 [tasks.check]
 description = "The fast checks to run before a push"
 depends = [
@@ -229,6 +690,7 @@ depends = [
   "check:research-log",
   "check:coupling",
   "check:fmt",
+  "check:pins",
 ]
 tags = ["seikika:maintainer:test"]
 
@@ -285,11 +747,11 @@ tags = ["seikika:operator:monitor"]
 description = "Validate and test one standards package in its own portal"
 depends = ["build:rust"]
 usage = 'arg "<tests>" help="The package tests directory, e.g. packages/shell/tests"'
-run = "seikika test {{usage.tests}}"
+run = "seikika test {{usage.tests | quote}}"
 tags = ["seikika:package-author:test"]
 
 [tasks."seikika:package:verify"]
 description = "Check a first-party package's fixtures and follow its published guide"
 usage = 'arg "<slug>" help="The package slug, e.g. file-size"'
-run = "pnpm --silent verify:package {{usage.slug}}"
+run = "pnpm --silent verify:package {{usage.slug | quote}}"
 tags = ["seikika:package-author:test"]

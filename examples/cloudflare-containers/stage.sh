@@ -46,21 +46,11 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
   else
     report_dir=$(mktemp -d)
     trap 'rm -rf -- "$report_dir"' EXIT
-    # Seikika's own portal reads the unreleased maintainer connector; the image does not ship it.
-    install -D -m 0755 -- "$binaries_dir/seikika-connector-maintainer" "$report_dir/tools/seikika-connector-maintainer"
-    (
-      cd -- "$repo_dir"
-      bash scripts/ci-tools.sh "$report_dir/tools" actionlint shellcheck shfmt bats scorecard osv-scanner rustsec-osv mise ocr
-      python3 -m venv "$report_dir/python"
-      # The task-runner and package-contract adapters read YAML.
-      "$report_dir/python/bin/python3" -m pip install -q --require-hashes -r scripts/requirements-report.txt
-      export PATH="$report_dir/tools:$report_dir/python/bin:$destination/bin:$PATH"
-      # As .github/actions/mise-tasks sets them: mise lists this checkout's tasks and installs nothing.
-      export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
-      export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$report_dir/tools"
-      seikika tools install .seikika --via pip
-      seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json -o web --out "$report_dir"
-    )
+    # The same self-report CI and Pages run (scripts/self-report.sh), with these release binaries:
+    # Seikika's own portal reads the unreleased maintainer connector, which the image does not ship.
+    SEIKIKA_BIN_DIR=$(cd -- "$binaries_dir" && pwd) SEIKIKA_CI_TOOLS="${SEIKIKA_CI_TOOLS:-$report_dir/tools}" \
+      bash "$repo_dir/scripts/self-report.sh" --skip runner,github-actions \
+      --baseline .seikika/results.json -o web --out "$report_dir"
     install -D -m 0644 -- "$report_dir/report.json" "$destination/portal/publications/seikika.json"
   fi
 fi

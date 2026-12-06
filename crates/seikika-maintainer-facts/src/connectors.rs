@@ -249,6 +249,8 @@ fn ci_mentions(root: &Path, package: &str) -> (i64, i64) {
     }
     let mut conformance = 0i64;
     let mut files = 0i64;
+    // A step that calls `mise run TASK` runs the task's body (docs/design/task-runners.md §5).
+    let tasks = seikika_connect::facts::tasks::mise_task_bodies(root);
     for rel in seikika_connect::files::walk(root) {
         if !is_ci_script(&rel) {
             continue;
@@ -256,7 +258,9 @@ fn ci_mentions(root: &Path, package: &str) -> (i64, i64) {
         let text = read(root, &rel);
         let mut mentions = text
             .lines()
-            .filter(|line| !line.trim_start().starts_with('#') && line.contains(package))
+            .filter(|line| !line.trim_start().starts_with('#'))
+            .map(|line| seikika_connect::facts::tasks::expand_mise_runs(line, &tasks))
+            .filter(|line| line.contains(package))
             .peekable();
         if mentions.peek().is_none() {
             continue;

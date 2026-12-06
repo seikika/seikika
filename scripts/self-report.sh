@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Score this repository against its own portal (.seikika) with every pinned tool installed: the one
+# path the ratchet in ci.yml (job rust-self-portal), Pages (.github/workflows/pages.yml), the
+# Cloudflare preview build (examples/cloudflare-containers/stage.sh) and a local preview
+# (scripts/regen-site-report.sh) share. `mise run report:self -- ARGS` runs it.
+#
+# It installs the SHA-256-pinned tools from scripts/ci-tools.sh (mise among them, so the
+# task-runner connector can list tasks, and Open Code Review for the review-coverage fitting), a venv with PyYAML for the task-runner and package-contract
+# adapters (it sees the base Python's packages too, so a CI job's later steps keep theirs)
+# and zizmor, ruff and coverage.py from the portal's own pins (`seikika tools install
+# --via pip`: mise, now on PATH, would win `auto`, and a distro Python refuses pip, PEP 668). Then
+# `seikika doctor` fails the run if a tool is missing, so no rule turns `unknown`
+# (D01M7YAXH89ZJQ7Q4HP77NMHBX8), and `seikika report .seikika` runs with the arguments given.
+#
+# Usage: scripts/self-report.sh [REPORT ARGUMENTS...]
+#   e.g. scripts/self-report.sh --skip runner,github-actions --baseline .seikika/results.json
+#        scripts/self-report.sh --setup-only   # install and check the tools, then stop; in GitHub
+#                                              # Actions, later steps get them on PATH
+# Environment:
+#   SEIKIKA_BIN_DIR   the seikika binary and connectors to use (default: target/debug)
+#   SEIKIKA_CI_TOOLS  where to install the pinned tools (default: $TMPDIR/seikika-ci-tools)
+set -euo pipefail
+repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd -- "$repo_dir"
+bin_dir=$(cd -- "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
+tools=${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}
+
+bash scripts/ci-tools.sh "$tools" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr
+tools=$(cd -- "$tools" && pwd)
+# Kept when it exists: a caller may already run this venv's python3 (stage.sh after --setup-only).
+[[ -x "$tools/python/bin/python3" ]] || python3 -m venv --system-site-packages "$tools/python"
+"$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-report.txt
+export PATH="$bin_dir:$tools:$tools/python/bin:$PATH"
+export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$tools"
+# As .github/actions/mise-tasks sets them: mise lists this checkout's tasks and installs nothing.
+export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
+
+seikika tools install .seikika --via pip
+seikika doctor .seikika
+if [[ "${1:-}" == --setup-only ]]; then
+  if [[ -n "${GITHUB_PATH:-}" ]]; then
+    printf '%s\n' "$tools/python/bin" "$tools" "$bin_dir" >>"$GITHUB_PATH"
+    printf 'OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=%s\n' "$tools" >>"$GITHUB_ENV"
+  fi
+  exit 0
+fi
+seikika report .seikika "$@"

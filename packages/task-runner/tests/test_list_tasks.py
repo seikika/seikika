@@ -39,6 +39,14 @@ class ShellSyntax(unittest.TestCase):
     def test_segments_split_compound_commands(self):
         self.assertEqual(lt.segments("a && b || c; d | e"), ["a", "b", "c", "d", "e"])
 
+    def test_template_filters_are_not_pipes(self):
+        body = "seikika test {{usage.portal | quote}} && seikika validate {{usage.portal | quote}}"
+        self.assertEqual(lt.segments(body), ["seikika test {{usage.portal | quote}}",
+                                             "seikika validate {{usage.portal | quote}}"])
+        record = lt.task_record("mise", "t", description="x", hidden=False, depends=[],
+                                commands=[body], windows="portable", command="c")
+        self.assertEqual(record["data"]["programs"], ["seikika"])
+
     def test_positional_arguments(self):
         record = lt.task_record("mise", "greet", description="x", hidden=False, depends=[],
                                 commands=["echo $1"], windows="portable", command="c")
@@ -81,6 +89,88 @@ class CiCommands(unittest.TestCase):
         self.assertEqual(lt._strip_keywords("done"), "")
         self.assertEqual(lt._strip_keywords("export A=1"), "")
         self.assertEqual(lt._strip_keywords("for t in a b"), "")
+
+
+class PullRequestScope(unittest.TestCase):
+    """ci_commands keeps only the commands a pull request runs in this checkout."""
+
+    def scan(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            return [(where.split("/")[-1], line) for where, line in lt.ci_commands(root)]
+
+    def test_post_merge_workflows_are_not_pull_request_checks(self):
+        found = self.scan({
+            ".github/workflows/after.yml": "on: {pull_request: {types: [closed]}}\n"
+                                           "jobs: {a: {steps: [{run: python3 a.py}]}}\n",
+            ".github/workflows/ci.yml": "on: {pull_request: {types: [opened, closed]}}\n"
+                                        "jobs: {b: {steps: [{run: python3 b.py}]}}\n",
+        })
+        self.assertEqual(found, [("ci.yml#b", "python3 b.py")])
+
+    def test_jobs_and_steps_gated_to_another_event(self):
+        found = self.scan({".github/workflows/ci.yml": """on: [pull_request, workflow_dispatch]
+jobs:
+  recover:
+    if: github.event_name == 'workflow_dispatch' && inputs.run != ''
+    steps: [{run: node recover.ts}]
+  either:
+    if: github.event_name == 'schedule' || github.event_name == 'pull_request'
+    steps:
+      - {run: node either.ts}
+      - {if: "github.event_name != 'pull_request'", run: node main-only.ts}
+      - {if: "github.event_name == 'pull_request'", run: node pr-only.ts}
+      - {if: "inputs.release-sha != ''", run: node recovered.ts}
+"""})
+        self.assertEqual(found, [("ci.yml#either", "node either.ts"), ("ci.yml#either", "node pr-only.ts")])
+
+    def test_consumer_directories_and_second_checkouts(self):
+        found = self.scan({".github/workflows/ci.yml": """on: pull_request
+jobs:
+  pilot:
+    defaults: {run: {working-directory: sub}}
+    steps:
+      - {uses: actions/checkout@v7, with: {path: ./harness/}}
+      - {working-directory: "${{ runner.temp }}/pilot", run: seikika test .seikika}
+      - {working-directory: "${{ github.workspace }}/sub", run: seikika validate x}
+      - {run: "python harness/scripts/smoke.py install\\npython3 scripts/own.py"}
+"""})
+        self.assertEqual(found, [("ci.yml#pilot", "seikika validate x"), ("ci.yml#pilot", "python3 scripts/own.py")])
+
+    def test_lines_inside_a_quoted_argument(self):
+        script = ("docker run image sh -ec '\n  seikika connector drive -- x\n  echo \"done\"\n' | jq .\n"
+                  "echo \"it's\" # it's\nnode after.mjs\n")
+        self.assertEqual(lt._command_lines(script),
+                         ["docker run image sh -ec '", "echo \"it's\" # it's", "node after.mjs"])
+
+    def test_heredocs_ansi_quotes_and_unclosed_quotes(self):
+        self.assertEqual(lt._command_lines("cat <<EOF\ndon't stop\nEOF\nmise run x"),
+                         ["cat <<EOF", "mise run x"])
+        self.assertEqual(lt._command_lines("x=$'a\\'b'\nnode a.mjs"), ["x=$'a\\'b'", "node a.mjs"])
+        self.assertEqual(lt._command_lines("echo don't\nnode a.mjs"), ["echo don't", "node a.mjs"])
+        self.assertEqual(lt._command_lines("jq . <<< x\nnode a.mjs"), ["jq . <<< x", "node a.mjs"])
+
+    def test_heredoc_markers_in_quotes_and_arithmetic_are_not_heredocs(self):
+        output = ('echo "paths<<EOF" >> "$GITHUB_OUTPUT"\nls dist >> "$GITHUB_OUTPUT"\n'
+                  'echo EOF >> "$GITHUB_OUTPUT"\nnode check.mjs')
+        self.assertEqual(lt._command_lines(output)[-1], "node check.mjs")
+        self.assertEqual(lt._command_lines("echo $((1<<x))\nnode a.mjs"), ["echo $((1<<x))", "node a.mjs"])
+        self.assertEqual(lt._command_lines("cat <<'EOF'\nit's\nEOF\nnode a.mjs"), ["cat <<'EOF'", "node a.mjs"])
+        self.assertEqual(lt._command_lines("cat <<EOF\nno end\nnode a.mjs"),
+                         ["cat <<EOF", "no end", "node a.mjs"])
+
+    def test_composite_actions_count_where_pull_requests_use_them(self):
+        action = "runs: {using: composite, steps: [{shell: bash, run: node %s.ts}]}\n"
+        found = self.scan({
+            ".github/workflows/ci.yml": "on: pull_request\njobs: {a: {steps: [{uses: ./.github/actions/used}]}}\n",
+            ".github/workflows/publish.yml": "on: push\njobs: {a: {steps: [{uses: ./.github/actions/release}]}}\n",
+            ".github/actions/used/action.yml": action % "used",
+            ".github/actions/release/action.yml": action % "release",
+        })
+        self.assertEqual(found, [("action.yml#action", "node used.ts")])
 
 
 class TaskReferences(unittest.TestCase):
