@@ -1,0 +1,279 @@
+# Open Code Review coverage: how OCR would review each file tokei counts, rolled up by language,
+# and how each project rule in .opencodereview/rule.json takes effect. The adapter is a fitting
+# for the `ocr` CLI (review-coverage.py); tokei supplies the languages.
+connectors:
+  - name: ${param:name}
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: ${param:name}
+          command:
+          - python3
+          # No bytecode: a git package runs from its pinned cache, which must not change.
+          - -B
+          - ${seikika:package}/review-coverage.py
+          parse: ndjson
+          kinds: [file, rule]
+    records: [file, rule]
+    refresh: {file: [external_ids], rule: [external_ids]}
+    freshness: {file: 15m, rule: 15m}
+  - name: ${param:name}-tokei
+    package: builtin:tokei # reads files only: no build, no network, no history walk
+    runtime: in-image
+    config: {root: ., exclude: '${param:exclude}'}
+    records: [language, source-file]
+    refresh: {language: [external_ids], source-file: [external_ids]}
+    freshness: {language: 15m, source-file: 15m}
+
+kinds:
+  - name: ReviewFile
+    title: Reviewed file
+    description: >-
+      A source file tokei counts, with how Open Code Review would review a
+      change to it: whether it is selected, and which checklist applies.
+    owner: ${param:owner}
+    identityFrom: ["connector:${param:name}-tokei"]
+    relations: {inLanguage: {to: ReviewLanguage, many: false}}
+    display:
+      summary: path
+      facts:
+        - reviewed
+        - {field: excluded, label: Skipped because}
+        - {field: pattern, label: Checklist pattern}
+        - {field: source, label: Checklist source}
+    fields:
+      path: {type: string, description: Path relative to the checkout root.}
+      language:
+        type: string
+        description: The tokei id of the file's language, such as rust.
+      code:
+        type: integer
+        description: Lines of code tokei counts in the file.
+      reviewed:
+        type: boolean
+        description: Whether OCR selects the file when a change touches it.
+      excluded:
+        type: string
+        description: >-
+          OCR's reason for skipping the file, such as unsupported_ext or
+          default_path; empty when it is reviewed.
+      source:
+        type: string
+        description: >-
+          Where the winning checklist comes from: system for OCR's built-in rules,
+          project for .opencodereview/rule.json.
+      pattern:
+        type: string
+        description: >-
+          The glob of the winning checklist; default is OCR's generic checklist
+          for files no language rule matches.
+      merged:
+        type: boolean
+        description: >-
+          Whether a project checklist is added to OCR's built-in one rather than
+          replacing it.
+      systemPattern:
+        type: string
+        description: >-
+          The glob of the built-in checklist OCR would use with no project rules;
+          default is the generic one.
+      test:
+        type: boolean
+        description: Whether the path looks like a test, by directory or file name.
+      generated:
+        type: boolean
+        description: Whether .gitattributes marks the file linguist-generated.
+    sources:
+      default: ["connector:${param:name}"]
+      fields:
+        language: ["connector:${param:name}-tokei"]
+        code: ["connector:${param:name}-tokei"]
+        path: ["connector:${param:name}-tokei"]
+    map:
+    - from: ${param:name}-tokei/source-file
+      id: "'review-file:' + record.path"
+      set: "{'path': record.path, 'language': record.language, 'code': record.code}"
+      relations: {inLanguage: "['review-language:' + record.language]"}
+    - from: ${param:name}/file
+      id: "'review-file:' + record.path"
+      set: >-
+        {'reviewed': record.reviewed, 'excluded': record.excluded, 'source':
+        record.source, 'pattern': record.pattern, 'merged': record.merged,
+        'systemPattern': record.systemPattern, 'test': record.test, 'generated':
+        record.generated}
+
+  - name: ReviewLanguage
+    title: Reviewed language
+    description: >-
+      A language tokei counts in the checkout, with how Open Code Review
+      covers its files: selected for review, tests included, against a
+      checklist for the language that keeps OCR's built-in rules.
+    owner: ${param:owner}
+    identityFrom: ["connector:${param:name}-tokei"]
+    display:
+      summary: name
+      facts:
+        - {field: code, label: Code lines}
+        - files
+        - {field: reviewedFiles, label: Reviewed files}
+      relations: {^inLanguage: Files}
+    fields:
+      language:
+        type: string
+        description: The tokei id, such as rust or cplusplus.
+      name: {type: string, description: The language's display name in tokei.}
+      literate:
+        type: boolean
+        description: >-
+          Whether tokei treats the language as prose with embedded code, such as
+          Markdown. Literate languages are not scored.
+      files: {type: integer, description: Files tokei counts in the language.}
+      code: {type: integer, description: Lines of code in those files.}
+      reportedFiles:
+        type: integer
+        description: >-
+          Files in the language that OCR listed at all, reviewed or skipped. Zero
+          means the OCR report is missing, not that the files are covered.
+        computed: inbound.inLanguage.filter(f, has(f.reviewed)).size()
+      reviewedFiles:
+        type: integer
+        description: Files in the language that OCR selects for review.
+        computed: inbound.inLanguage.filter(f, has(f.reviewed) && f.reviewed).size()
+      unreviewable:
+        type: list
+        items: string
+        description: >-
+          Files OCR skips because it does not review their extension at all.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.excluded) && f.excluded ==
+          'unsupported_ext').map(f, f.path)
+      skippedTests:
+        type: list
+        items: string
+        description: >-
+          Test files OCR skips by its default path exclusions, such as
+          `**/tests/**/*.rs`.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.excluded) && f.test && f.excluded
+          == 'default_path').map(f, f.path)
+      reviewedGenerated:
+        type: list
+        items: string
+        description: >-
+          Files marked linguist-generated that OCR still reviews, which spends
+          the review on output nobody edits.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.generated) && f.generated &&
+          f.reviewed).map(f, f.path)
+      generic:
+        type: list
+        items: string
+        description: >-
+          Reviewed files that get only OCR's generic checklist, because neither a
+          built-in nor a project rule matches them.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.pattern) && f.reviewed && f.source
+          == 'system' && f.pattern == 'default').map(f, f.path)
+      replaced:
+        type: list
+        items: string
+        description: >-
+          Reviewed files where a project rule replaces OCR's built-in checklist
+          for the language instead of merging with it.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.merged) && f.reviewed && f.source
+          == 'project' && !f.merged && f.systemPattern != 'default').map(f,
+          f.path)
+      withoutProjectRule:
+        type: list
+        items: string
+        description: Reviewed files that no project rule in rule.json reaches.
+        computed: >-
+          inbound.inLanguage.filter(f, has(f.source) && f.reviewed && f.source
+          != 'project').map(f, f.path)
+    sources: {default: ["connector:${param:name}-tokei"]}
+    map:
+    - from: ${param:name}-tokei/language
+      id: "'review-language:' + record.id"
+      set: >-
+        {'language': record.id, 'name': record.name, 'literate':
+        record.literate, 'files': record.files, 'code': record.code}
+
+  - name: ReviewRule
+    title: Review rule
+    description: >-
+      One entry of the project's .opencodereview/rule.json: a glob and the
+      checklist Open Code Review uses for the files it matches.
+    owner: ${param:owner}
+    identityFrom: ["connector:${param:name}"]
+    display:
+      summary: glob
+      facts:
+        - {field: ruleFile, label: Checklist file}
+        - {field: wins, label: Files it applies to}
+        - merge
+    fields:
+      index:
+        type: integer
+        description: The entry's position in rule.json, counted from 0.
+      key:
+        type: string
+        description: >-
+          A file-name-safe name for the glob, such as rs for **/*.rs, that names
+          the entity and its assessment file.
+      glob: {type: string, description: The entry's path glob.}
+      merge:
+        type: boolean
+        description: >-
+          Whether the entry sets merge_system_rule, so OCR adds it to its built-in
+          checklist instead of replacing it.
+      ruleFile:
+        type: string
+        description: The checklist file the entry names; empty for an inline rule.
+      exists:
+        type: boolean
+        description: Whether that file exists; true for an inline rule.
+      bytes:
+        type: integer
+        description: Size of the checklist in bytes. OCR refuses a file over 512 KiB.
+      hash:
+        type: string
+        description: >-
+          A digest of the checklist text. An assessment of the checklist is stale
+          once it changes.
+      matched:
+        type: integer
+        description: Tracked files the glob matches on its own.
+      wins:
+        type: integer
+        description: >-
+          Files this entry is the winning rule for. OCR uses the first matching
+          entry, so an entry shadowed by an earlier one wins none.
+      replaces:
+        type: list
+        items: string
+        description: >-
+          Globs of OCR's built-in language checklists this entry replaces without
+          merging.
+      compiled:
+        type: boolean
+        description: >-
+          Whether the checklist was generated by `seikika skills compile --format
+          review-rule` from a scorecard and rubric.
+      defersToTools:
+        type: boolean
+        description: >-
+          Whether the checklist tells the reviewer what not to comment on, such as
+          what linters already enforce.
+      owned:
+        type: boolean
+        description: >-
+          Whether CODEOWNERS names an owner for rule.json and the checklist file,
+          so changes to the review's instructions need their review.
+    sources: {default: ["connector:${param:name}"]}
+    map:
+    - from: ${param:name}/rule
+      id: "'review-rule:' + record.key"
+      set: record

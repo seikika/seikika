@@ -1,0 +1,55 @@
+---
+title: Open Code Review configuration
+description: Check that Open Code Review reviews every language against its own checklist, and that each project rule takes effect without discarding OCR's built-in rules.
+sidebar:
+  label: Overview
+  order: 1
+---
+
+Use this standard before a team relies on [Open Code Review](https://github.com/alibaba/open-code-review) (OCR) as an AI reviewer. It shows the languages, test files and generated files OCR would skip or review against only its generic checklist. It also checks whether each rule in `.opencodereview/rule.json` matches files, keeps OCR's built-in language checklist and comes from the team's standards. The report asks OCR how it would review each file. It never calls a model.
+
+## Configure the package
+
+You need `python3`, `git` and OCR 1.14.9 on PATH, and a Git checkout with at least one commit. Seikika counts the languages with its built-in tokei connector. Add this include to `.seikika/seikika.yaml`, with the source revision you pin:
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/open-code-review@<revision>
+    with:
+      exclude: [vendor/]
+      skipLanguages: [json]
+```
+
+`exclude` takes `.gitignore`-style patterns that tokei skips. `skipLanguages` takes tokei ids, such as `json`, for languages you choose not to review. Install OCR with `npm i -g @alibaba-group/open-code-review@1.14.9`. Then run `seikika report .seikika --all` from the checkout root.
+
+## Read the report
+
+**Every language is reviewed against its own checklist** has one row per language tokei counts. Markdown and other prose languages are left out. Each failing rule lists the files as evidence.
+
+| Level | Rule | Fails when |
+| --- | --- | --- |
+| reviewed | `reviewable` | OCR skips the language's extension |
+| reviewed | `tests-reviewed` | OCR's default exclusions skip a test file |
+| reviewed | `generated-skipped` | OCR reviews a file marked `linguist-generated` |
+| checklisted | `language-checklist` | A file gets only OCR's generic checklist |
+| checklisted | `keeps-system-rules` | A project rule replaces OCR's checklist for the language |
+| standardized | `project-standards` | A reviewed file has no project rule |
+
+**Project review rules take effect** has one row per entry in `rule.json`. An entry reaches *effective* when its glob matches files and an earlier entry does not shadow it. It reaches *grounded* when it merges with OCR's checklist, says what tools already enforce, and CODEOWNERS covers it. It reaches *compiled* when `seikika skills compile --format review-rule` generated it.
+
+## Fix a failing language
+
+1. Add the test globs OCR skips, such as `**/tests/**/*.rs`, to `include` in `.opencodereview/rule.json`. Add generated paths to `exclude`.
+2. Add a rule entry for the language. Where OCR has a checklist, such as `**/*.rs`, set `merge_system_rule: true` so your items are added to it. Put specific globs before broad ones, because OCR uses the first entry that matches.
+3. Compile the checklist from the scorecard and rubric that govern the language, so CI, agents and the reviewer read the same rules:
+
+   ```sh
+   seikika skills compile .seikika/rust/recipe.json --format review-rule --out-dir .opencodereview/rules
+   ```
+
+4. Add `/.opencodereview/ @your-team` to CODEOWNERS, so a branch under review cannot rewrite the instructions that review it.
+5. Rerun the report. The language reaches **standardized** when every reviewed file gets a merged project checklist.
+
+The `<name>-checklist` rubric covers what the report cannot decide: whether each item can be tested from the diff, whether the checklist leaves lint findings to the tools, and whether findings must cite a line.
+
+[Package guide and sources](https://github.com/seikika/seikika/tree/main/packages/open-code-review)

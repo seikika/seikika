@@ -1,0 +1,41 @@
+---
+title: Worked example — Find the languages an AI reviewer misses
+description: "A maintainer wants to know which code Open Code Review would review against a checklist for its language before trusting its approvals."
+sidebar:
+  label: Worked example
+  order: 3
+---
+
+A maintainer wants to know which code Open Code Review reviews against a checklist for its language before trusting its approvals. The test portal replays recorded OCR and tokei records for a small repository in Rust, Python, Vue, Go, shell and CUE.
+
+## Replay the fixture
+
+Use a CLI built from a Seikika checkout that contains this package. Run from the root of that checkout. The first command checks the fixture assertions. The second builds a report from the same records.
+
+```sh
+seikika test packages/open-code-review/tests
+seikika report packages/open-code-review/tests --fixtures -o html --out open-code-review-report.html
+```
+
+The test run ends with `16 passed, 0 failed`.
+
+## Inspect the result
+
+Open the generated report in a browser and find `review-language:rust` in the catalog. It fails **Test files are reviewed** with `tests/api.rs` as evidence, because OCR's default exclusions skip `**/tests/**/*.rs`. Its merged project rule passes **Project rules merge with OCR's language checklist**.
+
+![The Rust language fails tests-reviewed with tests/api.rs as evidence.](/packages/screens/open-code-review.png)
+
+Compare the other languages in the same fixture:
+
+| Language | Result | Why |
+| --- | --- | --- |
+| sh | standardized | Reviewed with a merged project checklist |
+| TypeScript | checklisted | OCR's TypeScript checklist applies, but no project rule does |
+| Vue | reviewed | Only OCR's generic checklist applies |
+| Go | reviewed | The project rule replaces OCR's Go checklist |
+| Python | fails reviewed | OCR reviews the generated `api_pb2.py` |
+| CUE | fails reviewed | OCR does not review `.cue` files |
+
+Then open `review-rule:go`. It stops at **effective**: it replaces OCR's checklist, never says what not to comment on, has no CODEOWNERS entry and was written by hand. Set `merge_system_rule: true` on the entry, compile the checklist from your Go standards and add a CODEOWNERS line.
+
+[Package overview](/packages/open-code-review/) · [Parameter reference](/packages/open-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/open-code-review/tests)

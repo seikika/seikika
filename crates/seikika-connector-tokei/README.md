@@ -21,13 +21,15 @@ optional:
 | `types` | tokei language names to count, such as `["Rust", "TypeScript"]` |
 | `units` | `[{group, globs}]`: directories to break the counts down by, such as `{group: crate, globs: ["crates/*"]}` |
 
-It emits two record kinds:
+It emits three record kinds:
 
 - `language` (`language:<id>`): one per language found, with `files`, `code`, `comments`,
   `blanks`, `lines`, `codeShare`, the `embedded` counts of blocks inside other files, and the
   per-unit counts in `units`.
 - `code-unit` (`code-unit:<group>/<path>`): one per unit directory with counted files, with its
-  totals, `primary` language and per-language `languages` rows. Only advertised when `units` is set.
+  totals, `primary` language and per-language `languages` rows. Its snapshot is empty without `units`.
+- `source-file` (`source-file:<path>`): one per counted file, as `tokei --files` lists them, with
+  its `language` id, the language's `name`, and the file's `code`, `comments`, `blanks` and `lines`.
 
 ```sh
 seikika connector drive --kinds language,code-unit \

@@ -30,3 +30,50 @@ records:
     basis: measured
     check: tests/shell/check-shell.bats
     scope: [scripts/check-shell.py, mise.toml, tests/shell]
+  - id: review-coverage-rust-merged
+    name: edit-seikika-rust.md
+    decision: D01M966B03WA8JCCJAVN84VF4HD
+    decisionDoc: docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md
+    statement: >-
+      The checklist Open Code Review reads for Rust files is compiled from the
+      Rust recipe, and CI fails when the committed copy differs.
+    basis: measured
+    check: scripts/check-generated.sh
+    scope: [.opencodereview, .seikika/edit-rust, .seikika/standards/crates.yaml]
+  - id: review-coverage-missing-report
+    name: >-
+      a language OCR reported nothing on fails reviewable instead of passing
+      vacuously
+    decision: D01M966B03WA8JCCJAVN84VF4HD
+    decisionDoc: docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md
+    statement: >-
+      A language with no OCR record fails reviewable, so a missing or failed
+      OCR run cannot pass every language rule.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/open-code-review]
+  - id: review-coverage-tests-included
+    name: test_default_exclusions_skip_tests
+    decision: D01M966B03WA8JCCJAVN84VF4HD
+    decisionDoc: docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md
+    statement: >-
+      The fitting reports the test files OCR's default exclusions skip, as OCR
+      itself selects them, so tests-reviewed fails until rule.json includes
+      them.
+    basis: measured
+    check: packages/open-code-review/tests/test_review_coverage.py
+    scope:
+    - packages/open-code-review/review-coverage.py
+    - .opencodereview/rule.json
+  - id: review-rules-blocking
+    name: >-
+      A failed criterion blocks the change; mark any other comment as a
+      suggestion.
+    decision: D01M966B03WA8JCCJAVN84VF4HD
+    decisionDoc: docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md
+    statement: >-
+      A compiled review checklist says that a failed criterion blocks the
+      change and any other comment is a suggestion.
+    basis: measured
+    check: crates/seikika-cli/tests/authoring.rs
+    scope: [crates/seikika-cli/src/authoring.rs]
