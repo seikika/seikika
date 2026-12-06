@@ -53,7 +53,7 @@ Report bugs and propose changes in [GitHub Issues](https://github.com/seikika/se
 
 ## Check a package or schema before release
 
-Use a Seikika source build with `skills check` and the workspace connector. From the repository root, check the saved manifest or schema. Replace the example entity path with the one you changed.
+Use a Seikika source build with `skills check` and its connectors (`cargo build`). The schema portal reads the unreleased maintainer connector, which only a source build has. From the repository root, check the saved manifest or schema. Replace the example entity path with the one you changed.
 
 ```sh
 seikika skills check .seikika/edit-package/recipe.json package-json:npm/site/package.json

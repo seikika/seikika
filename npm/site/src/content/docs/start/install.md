@@ -96,12 +96,14 @@ git clone https://github.com/seikika/seikika.git seikika-source
 cd seikika-source
 pnpm install --frozen-lockfile
 pnpm build
-cargo build --locked -p seikika-cli -p seikika-connector-workspace
+cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner -p seikika-connector-assessments
 export PATH="$PWD/target/debug:$PATH"
 seikika --version
 ```
 
 Rustup selects the toolchain pinned by `rust-toolchain.toml`. The last command prints the CLI version. The path change applies to this shell. If you open another terminal, add the checkout's absolute `target/debug` path again.
+
+The build includes two connectors the core declares in every portal: `seikika-connector-runner` describes the portal itself, and `seikika-connector-assessments` reads its assessment files. A report stops with `cannot start seikika-connector-…` when one is missing. Releases up to 0.6.0 read assessments with the Workspace connector and have no `seikika-connector-assessments`.
 
 To build a different first-party connector, run `cargo build --locked -p seikika-connector-NAME` in the source checkout, replacing `NAME` with the connector name. For details about changing Seikika itself, see [Run Seikika locally](/start/run/).
 

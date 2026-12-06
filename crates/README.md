@@ -12,6 +12,8 @@ from the repository root.
 | [seikika-connect](seikika-connect/README.md) | Defines how Seikika and connectors exchange records and commands. |
 | [seikika-connect-core](seikika-connect-core/README.md) | Holds the connector control channel's rules without I/O, so the server and the browser sandbox run the same code. |
 | [seikika-connect-wasm](seikika-connect-wasm/README.md) | Compiles the connector control channel's rules to WebAssembly for the connector sandbox. |
+| [seikika-connector-assessments](seikika-connector-assessments/README.md) | Reads a portal's assessment files and the findings they raise; every portal runs it as `seikika-assessments`. |
+| [seikika-connector-federation](seikika-connector-federation/README.md) | Finds the child portals a parent federates, in a checkout, from Git remotes or across a GitHub organization. |
 | [seikika-connector-git-files](seikika-connector-git-files/README.md) | Reads catalog files from local checkouts or through the GitHub contents API. |
 | [seikika-connector-github](seikika-connector-github/README.md) | Reads GitHub repositories, CODEOWNERS, apps, and installations. |
 | [seikika-connector-cloudflare](seikika-connector-cloudflare/README.md) | Reads Workers deployments and version traffic splits. |
@@ -24,6 +26,7 @@ from the repository root.
 | [seikika-derive](seikika-derive/README.md) | Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. |
 | [seikika-exec](seikika-exec/README.md) | Runs Seikika self-service actions. |
 | [seikika-expr](seikika-expr/README.md) | Checks and evaluates Common Expression Language (CEL) expressions for Seikika manifests and catalog queries. |
+| [seikika-maintainer-facts](seikika-maintainer-facts/README.md) | Reports this repository's own maintainer facts (connector crates, docs pages, skills, schemas and design-doc conventions) for Seikika for Seikika; not released. |
 | [seikika-meta-signals](seikika-meta-signals/README.md) | Prints the meta-scoring package's signals about a portal's own standards; a tool that also runs on its own. |
 | [seikika-model](seikika-model/README.md) | Defines and validates the portal manifest, which is the configuration that tells Seikika what to collect, map, and check. |
 | [seikika-org](seikika-org/README.md) | Runs organization scenarios: many portals composed in memory, with their federated vocabulary, scores and assertions. |

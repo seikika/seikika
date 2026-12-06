@@ -8,7 +8,7 @@ kinds:
     description: >-
       A first-party connector binary we ship: its docs, transport, the kinds
       it emits, its tests and where CI runs its conformance suite.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       facts:
         - transport
@@ -42,9 +42,9 @@ kinds:
       ciMentions: {type: integer} # CI scripts or workflows that name the binary
       secretHits: {type: list, items: string}
       lastChange: {type: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/connector
+    - from: maintainer/connector
       id: "'connector:' + record.dir"
       set: >-
         {'path': record.path, 'dir': record.dir, 'name': record.name,

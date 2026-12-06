@@ -22,7 +22,7 @@ The questions worth separating:
 | Does CI actually run it, and is a credential pasted into the tree? | A `connector test` line, or an acceptance script for a push connector; secret shapes | gold |
 | Is it healthy in production? | Lag, error rate, a permission probe | **Not gated.** That is `connector-health` in [meta-catalog.md](./meta-catalog.md), and it needs a live portal |
 
-The workspace connector emits one `connector` record per `crates/seikika-connector-*/Cargo.toml`.
+The maintainer connector (`builtin:maintainer`, [workspace-debundling.md](./workspace-debundling.md) §3.5; the workspace connector before it) emits one `connector` record per `crates/seikika-connector-*/Cargo.toml`.
 It reports facts. `.seikika/standards/connectors.yaml` holds the thresholds. A connector added after this baseline
 must reach bronze.
 
@@ -55,7 +55,7 @@ for the pull connectors.
 
 ## 3. The catalog
 
-`workspace` grows an opt-in `connectors` glob (this portal: `crates/seikika-connector-*/Cargo.toml`).
+`maintainer` (originally `workspace`) has an opt-in `connectors` glob (this portal: `crates/seikika-connector-*/Cargo.toml`).
 One `connector` record per manifest. The id is `connector:<crate directory>`.
 
 | Fact | What it is |

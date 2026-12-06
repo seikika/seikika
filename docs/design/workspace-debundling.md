@@ -1,6 +1,7 @@
 # Debundling the Workspace Connector
 
-*Status: proposal, 2026-12-06. Nothing here is decided or built. It extends the extractor review in
+*Status: steps 0–3 of §4 are built (D01M94HAJTXVYWXFT058HMQYGA6, 2026-12-06); steps 4 and 5 are
+proposals. §7 records where the build departs from the proposal. It extends the extractor review in
 [seikika-and-tools.md](./seikika-and-tools.md) §6 (D01M7ZRAJT47W11X5X3FEJ6QTX8) with a destination for
 every record kind and a migration order. It is about the box (what `builtin:workspace` carries and
 how it is distributed) and about the tools that leave it. Layers: the **maintainer SDLC** does the
@@ -20,12 +21,12 @@ packages.** One rule sorts every record kind:
 
 | Destination | What goes there | Record kinds |
 |---|---|---|
-| **`builtin:workspace`** (kept, narrowed) | The checkout and the jig bench: files, docs, regex counts and captures, declared data, the repository's own files, the Betterer fitting | `file`, `doc` (generic fields), `data` kinds, `repo`, `betterer` |
+| **`builtin:workspace`** (kept, narrowed) | The checkout and the jig bench: files, docs, regex counts and captures, declared data, the repository's own files, the Betterer fitting; until steps 4 and 5, also the extractors bound for tools | `file`, `doc` (generic fields), `data` kinds, `repo`, `betterer`; for now `crate`, `dependency`, `workflow`, `action-ref`, `package-json`, `js-workspace`, `expo-app`, `storybook` |
 | **`builtin:federation`** (new, from existing code) | How a parent portal finds and reads its children, locally or through the GitHub API | `portal`, `federated-repo`, `federated-workflow` |
 | **`builtin:assessments`** (new, from existing code) | The reserved connector for agents' judgements (D79) | `assessment`, `finding` |
-| **Standalone tools + packages** | Reusable facts with no existing tool, emitted as NDJSON (facts) and SARIF (spec violations), run by `builtin:runner`, carried by a package | `agent-doc`, `skill`, `plugin`, then the JS facts (`package-json`, `js-workspace`, `expo-app`, `storybook`) |
+| **Standalone tools + packages** | Reusable facts with no existing tool, emitted as NDJSON (facts) and SARIF (spec violations), run by `builtin:runner`, carried by a package | `agent-doc`, `skill`, `plugin` (held by `builtin:maintainer` until then), then the JS facts (`package-json`, `js-workspace`, `expo-app`, `storybook`) |
 | **Replaced by existing tools** | §6 of seikika-and-tools.md already decided this; still open | `crate` metrics (clippy JSON), `dependency` (cargo-deny, `cargo metadata`), link and secret checks (lychee, gitleaks), most of `workflow` (zizmor, actionlint) |
-| **`seikika-maintainer-facts`** (new, unpublished) | Facts about Seikika's own repository that no operator reads | `connector`, `standard-package`, `json-schema`, `site-page`, `example`, and `doc.hasStatus`, `doc.hasSources`, `doc.missingDecisions` |
+| **`builtin:maintainer`** (new, unpublished crate `seikika-maintainer-facts`) | Facts about Seikika's own repository that no operator reads | `connector`, `standard-package`, `json-schema`, `site-page`, `example`, `doc-conventions` (`hasStatus`, `hasSources`, `missingDecisions`) |
 
 What operators gain: a workspace connector with about 10 config keys instead of 33, a reference page
 with no "for Seikika's own standards" row, a binary that matches its starter's comment ("reads the
@@ -95,8 +96,8 @@ box needs about the repository it sits in.
 
 `doc` keeps `path`, `title`, `words`, `links`, `brokenLinks`, `codeSpans`, `counts`, `captures` and
 `lastChange`. `brokenLinks` stays until lychee replaces it (§3.4). The three S4S conventions leave
-(§3.5). `crates` stops defaulting to `true`: a non-Rust repository no longer runs `cargo metadata`
-unless it asks.
+(§3.5). `crates` should stop defaulting to `true`, so that a non-Rust repository no longer runs
+`cargo metadata` unless it asks; that waits for step 4 (§7).
 
 **Guard against regrowth:** a test in the crate asserts the exact list of record kinds its
 capabilities declare. Adding one fails the test, and the test's message points at this doc. That
@@ -163,9 +164,12 @@ only orders them (§4):
 
 ### 3.5 `seikika-maintainer-facts`: Seikika's own
 
-A binary in this workspace with `publish = false` and no `dist` metadata, so it is never in a release
-and never on an operator's reference page. It prints NDJSON records, and S4S's
-`.seikika/seikika.yaml` runs it as a `builtin:runner` job.
+A crate in this workspace with `publish = false` and no `dist` metadata, so it is never in a release
+and never on an operator's reference page. Its binary, `seikika-connector-maintainer`, is a stdio
+connector that S4S declares as `builtin:maintainer`, so its records keep the refresh by id and
+freshness they had on the workspace connector. The crate lives outside `crates/seikika-connector-*`,
+which keeps it out of `maintainer-connector` and the public connector directory. Until §3.3's tools
+exist, it also holds `skill`, `agent-doc` and `plugin`, which only S4S reads.
 
 | Record | Why it is ours |
 |---|---|
@@ -195,10 +199,11 @@ federation examples.
 | 4 | **Replace** per §3.4, starting with `rust.rs` (clippy already runs in CI). | For each, the same rules pass and fail on their fixtures (`meta-rule`) |
 | 5 | **Graduate tools** per §3.3, one at a time, each when its named consumer exists. | Per tool: take-it-out (`scripts/take-it-out.py`) matches; `pnpm --silent verify:package <slug>` passes; S4S consumes it through the package |
 
-**Compatibility.** Steps 2, 3 and 5 remove config keys from `builtin:workspace`. For one minor
-release the workspace connector still accepts a removed key and `seikika validate` warns with the
-replacement connector block to paste. In the release after, the key is an error that names the
-replacement. Steps 0, 1 and 4 change no configuration.
+**Compatibility.** Steps 2, 3 and 5 remove config keys from `builtin:workspace`. A removed key is an
+error at start that names the connector that reads it now (`MOVED` in the crate), so a portal that
+still sets one fails loudly instead of silently losing records. The core's own declarations
+(`reserved.rs`, `federation.rs`) moved with the code, so a portal that never named these keys
+changes nothing but the binaries it installs. Steps 0, 1 and 4 change no configuration.
 
 ## 5. Costs and risks
 
@@ -208,7 +213,7 @@ replacement. Steps 0, 1 and 4 change no configuration.
 | More processes per portal | A portal that used one workspace connector for everything runs up to four | Only S4S uses most of them; the starter still runs one |
 | Repeated file walks | Each tool walks its own globs | Walking is cheap next to the `git log` history pass, which only the workspace connector does (`lastChange`) |
 | Two places for thresholds (a tool's SARIF and a package's rules) | Possible drift | The tool reports only what its spec forbids; levels and counts stay in the package (§3.3) |
-| Renamed `package:` values in operator manifests | Steps 2, 3, 5 | The compatibility window and a `validate` warning that prints the fix |
+| Renamed `package:` values in operator manifests | Steps 2, 3, 5 | A moved key fails at start and names the connector to declare; the core's own declarations moved with the code |
 
 ## 6. Open questions
 
@@ -220,8 +225,30 @@ replacement. Steps 0, 1 and 4 change no configuration.
 3. **Does `betterer` stay** with no consumer? Proposed: yes, as a fitting it costs 114 lines and fits
    the box's purpose. Revisit if it is still unread after the next DX Benchmark that uses a
    Betterer repository.
-4. **Is a decision needed before step 1?** Steps 0 and 1 change no contract. Proposed: mint a
-   decision before step 2, which renames `package:` values operators write.
+4. **Is a decision needed before step 1?** Resolved: D01M94HAJTXVYWXFT058HMQYGA6 records steps 0–3,
+   minted with step 2, which renames `package:` values operators write.
+
+## 7. As built (steps 0–3)
+
+| Step | What changed | Evidence |
+|---|---|---|
+| 0 | `the_record_kinds_are_frozen` asserts the narrowed list of twelve kinds; its message names this doc | `crates/seikika-connector-workspace/src/main.rs` |
+| 1 | `main.rs` is config parsing and dispatch; Cargo crates went to `cargo.rs`, doc and file records to `text.rs`. `hygiene.rs`, `repo.rs`, Markdown links, the `git log` history and config globs moved to `seikika_connect::facts` (feature `facts`) | `crates/seikika-connect/src/facts/` |
+| 2 | `builtin:federation` and `builtin:assessments`, each its own crate and release asset; `reserved.rs` and `federation.rs` declare them, and the server forwards a GitHub token only to `builtin:federation`. The workspace crate no longer links `reqwest` | `crates/seikika-connector-federation/`, `crates/seikika-connector-assessments/` |
+| 3 | `builtin:maintainer` (§3.5) with `doc-conventions` records, which S4S's `Doc` kind merges by path | `crates/seikika-maintainer-facts/`, `.seikika/standards/docs.yaml` |
+
+Departures from the proposal:
+
+- **`builtin:maintainer` is a stdio connector, not a runner job.** A runner NDJSON job would have
+  dropped refresh by id for eight kinds with 5-minute freshness.
+- **`skill`, `agent-doc` and `plugin` went to `builtin:maintainer`,** not to standalone tools: no
+  outside consumer exists yet (§3.3), and S4S is their only reader.
+- **`crates` still defaults to `true`.** Flipping it changes what an existing operator manifest
+  reports, so it waits for step 4, which replaces most of the `crate` record anyway.
+- **No compatibility window** (§4): a moved key fails at start with the replacement's name.
+
+Every record the workspace connector reported for S4S before the split is reported after it by
+exactly one connector, field for field, apart from the facts about the crates this change edits.
 
 ## Sources
 

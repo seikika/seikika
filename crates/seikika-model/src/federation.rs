@@ -2,7 +2,7 @@
 //! (docs/design/federated-actions.md §5.1). Loading a manifest fills them in, so `validate`, `run`,
 //! `serve` and a parent reading this portal as a child all see the same manifest.
 //!
-//! - **`federation.children`** (a parent): the `federation` connector (builtin:workspace), which
+//! - **`federation.children`** (a parent): the `federation` connector (builtin:federation), which
 //!   keeps a clone of each child at its branch under the state directory; the `Portal` kind its
 //!   `portal` records map to, keyed `portal:<key>`; `federation.portals: Portal`; and
 //!   `runners.local.portals` listing the children, unless `runners.local` is declared.
@@ -162,8 +162,8 @@ fn expand_children(root: &Path, doc: &mut Value) {
             doc,
             "connectors",
             json!({
-                "name": CONNECTOR, "package": "builtin:workspace", "runtime": "in-image",
-                "config": {"root": clones_dir(root, &portal).display().to_string(), "crates": false,
+                "name": CONNECTOR, "package": "builtin:federation", "runtime": "in-image",
+                "config": {"root": clones_dir(root, &portal).display().to_string(),
                            "portals": ["*/.seikika/seikika.yaml"], "git": git},
                 "records": ["portal"], "refresh": {"portal": ["external_ids"]},
                 "freshness": {"portal": "5m"}
@@ -344,6 +344,8 @@ mod tests {
         expand(root, &mut doc);
         let c = &doc["connectors"][0];
         assert_eq!(c["name"], "federation");
+        // Child portals are the federation connector's (D01M94HAJTXVYWXFT058HMQYGA6).
+        assert_eq!(c["package"], "builtin:federation");
         assert_eq!(
             c["config"]["git"][0],
             json!({"key": "alpha", "url": "/repos/alpha.git", "branch": "main"})

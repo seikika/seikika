@@ -12,7 +12,8 @@ test -f "$portal_dir/seikika.yaml"
 mkdir -p "$destination"
 cp -- "$example_dir"/{Dockerfile,worker.mjs,wrangler.toml,.dockerignore,package.json,package-lock.json} "$destination/"
 cp -R -T -- "$portal_dir" "$destination/portal"
-for binary in seikika seikika-connector-workspace seikika-connector-github \
+for binary in seikika seikika-connector-workspace seikika-connector-assessments \
+  seikika-connector-federation seikika-connector-github \
   seikika-connector-git-files seikika-connector-gitlab seikika-connector-runner \
   seikika-connector-scim seikika-connector-cloudflare seikika-connector-grafana \
   seikika-connector-tokei seikika-meta-signals; do
@@ -32,7 +33,8 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
   (
     cd -- "$repo_dir"
     cp --parents -- .github/CODEOWNERS \
-      crates/seikika-connector-workspace/src/{github_org,org_workflows,repo}.rs \
+      crates/seikika-connector-federation/src/{github_org,org_workflows}.rs \
+      crates/seikika-connect/src/facts/repo.rs \
       docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md "$bundle/"
   )
   sed -i 's|../../github-org-federation/|examples/github-org-federation/|g; s|../../../packages/|packages/|g' \

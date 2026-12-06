@@ -11,5 +11,7 @@ const captures = [
   ['cloudflare', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Recent deployments'],
   ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
   ['tokei', 'packages/languages/tests', 'code-unit:service/services/web', 'section', 'What is it?'],
+  ['federation', 'examples/github-org-federation', 'repository:seikika/no-codeowners', '.rc-row', 'Has codeowners'],
+  ['assessments', 'packages/meta-scoring/tests', 'assessment:scorecard-quality/scorecard:meta-package-test/open-finding', 'section', 'Verdict'],
 ];
 await captureReports('connectors', captures);
