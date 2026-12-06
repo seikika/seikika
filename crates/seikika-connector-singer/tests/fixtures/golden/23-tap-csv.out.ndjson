@@ -1,0 +1,7 @@
+{"data":{"id":"checkout","name":"Checkout","oncall":"payments-primary","owner":"team-payments","runbook":"https://wiki.example.com/runbooks/checkout","tier":"1"},"externalId":"shop:services/\"checkout\"","kind":"service","observed_at":"2026-12-06T00:13:45Z","type":"record"}
+{"data":{"id":"search","name":"Search","oncall":"discovery-primary","owner":"team-discovery","runbook":"https://wiki.example.com/runbooks/search","tier":"2"},"externalId":"shop:services/\"search\"","kind":"service","observed_at":"2026-12-06T00:13:45Z","type":"record"}
+{"data":{"id":"mailer","name":"Mailer","oncall":"","owner":"","runbook":"","tier":"3"},"externalId":"shop:services/\"mailer\"","kind":"service","observed_at":"2026-12-06T00:13:45Z","type":"record"}
+{"kind":"service","type":"snapshot_complete"}
+{"cursor":"{}","kind":"service","type":"state"}
+{"cursor":"{\"bookmarks\":{\"services\":{}}}","type":"state"}
+{"status":"succeeded","type":"outcome"}

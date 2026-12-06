@@ -1,8 +1,8 @@
 #!/bin/sh
-# A stand-in for a Singer CSV tap, for the example's acceptance script: it prints the messages a
-# tap reading services.csv sends (services.ndjson), or its catalog for --discover. It ignores
-# --config, --catalog and --state. Set SINGER_TAP to a real tap, such as MeltanoLabs tap-csv, to
-# read services.csv instead.
+# A stand-in for a Singer CSV tap, for the example's acceptance script: it replays what MeltanoLabs
+# tap-csv 1.2.0 (Singer SDK 0.54.9) printed for services.csv (services.ndjson), or its catalog for
+# --discover (catalog.json). It ignores --config, --catalog and --state. Set SINGER_TAP to
+# tap-csv itself to read services.csv through it.
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 for arg in "$@"; do

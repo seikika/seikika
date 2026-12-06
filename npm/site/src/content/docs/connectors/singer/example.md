@@ -14,7 +14,7 @@ The operator runs a Singer CSV tap, such as MeltanoLabs `tap-csv`, through the S
 
 ## Read the result
 
-From the Seikika source checkout, replay the fixture. It holds the three records the adapter sends for the example's `services.csv`. It needs no tap.
+From the Seikika source checkout, replay the fixture. It holds the three records the adapter sent when MeltanoLabs `tap-csv` 1.2.0 read the example's `services.csv`. It needs no tap.
 
 ```sh
 seikika report examples/singer --fixtures -o html --out singer-report.html
@@ -32,7 +32,13 @@ The acceptance script runs the conformance kit on the adapter, reads the tap liv
 scripts/singer-acceptance.sh
 ```
 
-Success ends with `ok: ["service:checkout=silver","service:mailer=none","service:search=silver"]`. Without `SINGER_TAP` the script uses `examples/singer/tap/replay-tap.sh`, a stand-in that prints the messages a CSV tap sends for the file. To read the file through a real tap, set `SINGER_TAP` to the tap's executable; `SERVICES_CSV` picks another file. The fixture and the stand-in were written in the message shape a CSV tap sends, not captured from a published tap.
+Success ends with `ok: ["service:checkout=silver","service:mailer=none","service:search=silver"]`. Without `SINGER_TAP` the script uses `examples/singer/tap/replay-tap.sh`, a stand-in that replays what `tap-csv` 1.2.0 printed for the file. To read the file through the tap itself, install it and set `SINGER_TAP` to its executable; `SERVICES_CSV` picks another file.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install "git+https://github.com/MeltanoLabs/tap-csv@c38030a4a91f5132653a1891548b9a1df0702e99"
+SINGER_TAP=$PWD/.venv/bin/tap-csv scripts/singer-acceptance.sh
+```
 
 If the tap sends a record without its `id` key, the read ends `partial` and the record is reported as an `invalid_message` error, not dropped. If the tap fails part way, no service is removed, because the adapter closes a snapshot only after a clean exit.
 

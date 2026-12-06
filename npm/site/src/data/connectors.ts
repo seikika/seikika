@@ -419,7 +419,7 @@ export const connectors: Record<string, ConnectorProfile> = {
       ['Safe resyncs', 'Close a snapshot only after a clean, complete read, and keep a stream’s bookmark as its cursor only from a clean exit.'],
     ],
     kinds: ['service (one kind per mapped stream, named in config)'],
-    upstream: 'Any Singer tap run as a subprocess; tested with a replay tap and fault-injection taps, not yet with a published tap',
+    upstream: 'Any Singer tap run as a subprocess; tested with MeltanoLabs tap-csv 1.2.0 on Singer SDK 0.54.9, and with replay and fault-injection taps',
     sync: 'Full read of the mapped streams, or an incremental read from each stream’s bookmark where the catalog allows it. No refresh by ID.',
     story: 'Score a service inventory kept in a spreadsheet',
     caption: 'The Mailer service has no owner, rotation or runbook in the inventory file, so it fails all three Operable rules.',

@@ -1,8 +1,8 @@
 # Connector Adapters and Portal Connectors: Airbyte, Singer and First-Party Sources
 
 *Status: partly decided and partly built, 2026-12-05. D01M944WKK8VSJEPRFPPDH137R7 takes §9
-decisions 1, 3 and 6, and the Argo CD part of 4. The Singer adapter (phase P1, without its L5 run
-on a published tap) and the Argo CD connector (the Argo CD part of P3) are built; §8.1 lists where
+decisions 1, 3 and 6, and the Argo CD part of 4. The Singer adapter (phase P1, checked against MeltanoLabs
+`tap-csv` but without its L5 run on `tap-postgres`) and the Argo CD connector (the Argo CD part of P3) are built; §8.1 lists where
 they differ from this plan. The rest is a proposal. This doc plans two adapters that
 run unmodified Singer taps and Airbyte sources as Seikika connectors, a first set of first-party
 connectors chosen from what four developer portals cover, the tests that would show the adapters
@@ -440,9 +440,15 @@ No time estimates (D25). Each phase ends in an exit check.
 
 | Phase | Built | Not yet |
 |---|---|---|
-| P0 | Nothing: installing a published tap (MeltanoLabs `tap-csv`) was refused again by the session's permission policy | Transcripts captured from a published tap and an Airbyte source |
-| P1 | `crates/seikika-connector-singer`: translator, process driver, 22 golden transcripts (L0), property tests (L1), the conformance kit against a replay tap (L3), fault injection with a shell tap (L7). `scripts/singer-acceptance.sh` reads `examples/singer` live and compares with its fixture. `seikika validate` refuses a refresh by a scope the connector does not declare (`xref.refresh-scope`) | The probe rewrite (§2.4); L5 with `tap-postgres`; target mode (§3.5) |
+| P0 | A transcript and catalog captured from MeltanoLabs `tap-csv` 1.2.0 (Singer SDK 0.54.9), committed as `examples/singer/tap/` and golden case 23; the §2.4 rules held on it (below) | A transcript from an Airbyte source |
+| P1 | `crates/seikika-connector-singer`: translator, process driver, 23 golden transcripts (L0), one of them `tap-csv`'s own output, property tests (L1), the conformance kit against a replay tap (L3), fault injection with a shell tap (L7). `scripts/singer-acceptance.sh` reads `examples/singer` live and compares with its fixture. `seikika validate` refuses a refresh by a scope the connector does not declare (`xref.refresh-scope`) | The probe rewrite (§2.4); L5 with `tap-postgres`; target mode (§3.5) |
 | P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research-log.md](../research-log.md)) | Kubernetes, SonarQube |
+
+Against `tap-csv` 1.2.0 the adapter passed the conformance kit (12 of 12) and read the example the
+same as its fixture. The SDK sends `ACTIVATE_VERSION` once, before the records, with a version in
+seconds, and the adapter closed the snapshot after the clean exit. A cancel during a 2,000,000-row
+read ended the command `cancelled` with no `snapshot_complete` and no cursor, and left no tap
+process running.
 
 The Singer adapter differs from §3 where the plan left a choice open or was silent:
 

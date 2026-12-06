@@ -8,7 +8,7 @@ portal:
 
 # The singer adapter runs a Singer tap and maps its streams to record kinds. Here the tap reads
 # a service inventory a team keeps as a CSV file. SINGER_TAP is the tap's executable: MeltanoLabs
-# tap-csv, or tap/replay-tap.sh, which prints what a CSV tap sends for tap/services.csv.
+# tap-csv, or tap/replay-tap.sh, which replays what tap-csv 1.2.0 printed for tap/services.csv.
 connectors:
   - name: inventory
     package: builtin:singer

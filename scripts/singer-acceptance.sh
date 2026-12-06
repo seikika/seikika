@@ -2,9 +2,9 @@
 # Singer adapter acceptance (docs/design/connector-adapters.md §4): the singer connector through
 # Seikika. It validates examples/singer, runs the conformance kit, then reads the example's tap
 # live with `seikika report` and checks the scores equal those of the committed fixture.
-# Without SINGER_TAP it uses examples/singer/tap/replay-tap.sh, which prints what a CSV tap sends
-# for examples/singer/tap/services.csv. With SINGER_TAP set to a real tap (such as MeltanoLabs
-# tap-csv) it reads that file through the tap.
+# Without SINGER_TAP it uses examples/singer/tap/replay-tap.sh, which replays what MeltanoLabs
+# tap-csv 1.2.0 printed for examples/singer/tap/services.csv. With SINGER_TAP set to tap-csv (or
+# another CSV tap) it reads that file through the tap.
 # Usage: scripts/singer-acceptance.sh   (SEIKIKA_BIN_DIR picks a build)
 set -euo pipefail
 trap 'echo "FAIL: line $LINENO exited $?" >&2' ERR
