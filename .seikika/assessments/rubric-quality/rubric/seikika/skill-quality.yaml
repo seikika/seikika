@@ -1,0 +1,200 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/skill-quality
+rubric: rubric-quality
+subjectHash: 41e836d455eb
+rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
+assessor: {kind: agent, name: claude-code-rubric-assessor-3}
+at: 2026-12-06
+verdicts:
+  - criterion: needs-judgement
+    revision: 2
+    verdict: fail
+    reason: >-
+      Three of the four criteria ask the assessor to predict a run that can be
+      made in a checkout, which revision 2 fails by name
+      (D01M960H1N0PSBTJ428TSZG1PFF). routes-precisely asks whether a router
+      would pick the skill (a trigger eval over the siblings' tasks settles
+      it); steps-reach-outcome asks whether an agent following the steps
+      reaches the outcome (running the steps or the skill's evals settles it,
+      and the committed validate and assess-calibrate reviews in fact ran the
+      commands on a scratch portal); evals-discriminate asks whether the evals
+      would fail an agent that ignored the skill (running them with and
+      without the skill settles it). Only forbids-the-shortcut is left as a
+      judgement of adequacy: naming the likeliest shortcut and whether the
+      text rules it out. No maintainer-skill rule duplicates any criterion;
+      states-boundaries and has-evals only check presence.
+    quotes:
+    - path: .seikika/standards/skills.yaml
+      line: 385
+      text: Would a router pick this skill for the tasks it serves and pass it over
+    - path: .seikika/standards/skills.yaml
+      line: 406
+      text: Would an agent that follows the steps as written reach the outcome the
+    - path: .seikika/standards/skills.yaml
+      line: 448
+      text: Would the skill's eval cases fail an agent that ignored the skill?
+    - path: docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md
+      line: 11
+      text: >-
+        router picks a skill, and whether an eval fails without the subject. The
+        replacement is the run:
+    - path: experiments/checklist-triage/real/README.md
+      line: 286
+      text: >-
+        `evals-discriminate` are settled by running the skill's evals with and
+        without the skill.
+    suggestion: >-
+      Replace routes-precisely with a trigger eval (the siblings' tasks given
+      to an agent, recording which skill loads), and steps-reach-outcome and
+      evals-discriminate with executed skill evals run with and without the
+      skill, reported as Skill facts that maintainer-skill or review-skill
+      rules check. Keep forbids-the-shortcut as the rubric's judgement
+      criterion, as D01M960H1N0PSBTJ428TSZG1PFF §5 leaves the runner design
+      open.
+  - criterion: answerable
+    revision: 1
+    verdict: fail
+    reason: >-
+      The description names the sources (SKILL.md, evals, linked files,
+      siblings' descriptions, command help or source), but assessors reading
+      them did not converge: in checklist triage round 2 the arms split on
+      routes-precisely for 10 of 20 subjects, forbids-the-shortcut 5 and
+      steps-reach-outcome 4, and the two adjudicators agreed on 17 of 23
+      items. On add-scorecard the frontier arm passed steps-reach-outcome
+      while the mid arm failed it on the same missing `plan --base`.
+      routes-precisely also joins two independent asks a subject can split
+      (overlap with a sibling, and a description promising a task the body
+      does not serve), and forbids-the-shortcut lets each assessor name a
+      different shortcut first, so their verdicts rest on different targets.
+    quotes:
+    - path: docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md
+      line: 18
+      text: >-
+        The assessors split most often on `routes-precisely` (10 of 20
+        subjects), then
+    - path: docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md
+      line: 21
+      text: The two adjudicators agreed on 17 of 23 items.
+    - path: experiments/checklist-triage/real/runs/F5.yaml
+      line: 105
+      text: >-
+        steps-reach-outcome: pass # preflight, fixtures, define, then
+        validate/test/plan
+    - path: experiments/checklist-triage/real/runs/M5.yaml
+      line: 105
+      text: >-
+        steps-reach-outcome: fail # step 4 says "run `plan`", but `seikika plan`
+        requires --base <BASE>
+    - path: .seikika/standards/skills.yaml
+      line: 388
+      text: Compare the description with the sibling skills' descriptions. Fail when
+    suggestion: >-
+      Once the run-shaped criteria become run facts, split routes-precisely's
+      remaining ask (does the body serve what the description promises) from
+      sibling overlap, and have forbids-the-shortcut's guidance anchor the
+      shortcut to the skill's own stated check (its gate, baseline or exit
+      code) so two assessors judge the same shortcut. Re-measure agreement on
+      the round-2 subjects after the change.
+  - criterion: covers-the-risks
+    revision: 1
+    verdict: pass
+    reason: >-
+      skill-standards.md names the ways a skill fails: invalid, vague or huge
+      (the bronze and silver rules), hidden text and secrets (bronze rules),
+      and a well-formed skill that still fails to help, which it leaves to
+      paired runs. assessment-trust.md §6.3 maps each remaining risk to a
+      criterion: a trigger not distinct from siblings, steps whose commands do
+      not exist, a boundary that misses the shortcut, evals that would not
+      fail an agent ignoring the skill. The past findings (add-permission's
+      `plan` without --base, a nonexistent authzLoss gate) fall under
+      steps-reach-outcome. I found no named risk that neither a rule nor a
+      criterion asks about.
+    quotes:
+    - path: docs/design/skill-standards.md
+      line: 16
+      text: >-
+        or huge fails before it can help. A skill that is well formed can still
+        fail to help. Those are
+    - path: docs/design/assessment-trust.md
+      line: 259
+      text: >-
+        | `routes-precisely` | A trigger word in the description | Whether the
+        trigger is distinct from the siblings' |
+    - path: docs/design/assessment-trust.md
+      line: 262
+      text: >-
+        | `evals-discriminate` | At least one eval case | Whether any case would
+        fail an agent that ignored the skill |
+  - criterion: fails-when-it-should
+    revision: 1
+    verdict: pass
+    reason: >-
+      alwaysPass lists all four criteria over the four assessments (validate,
+      report, assess-calibrate, assess-findings). The passes look earned: in
+      the blind round-2 runs, the frontier and mid arms (both runs at 5 and
+      20) also passed these four skills on every criterion, while failing the
+      other skills (F5: evals-discriminate 10, routes-precisely 2,
+      forbids-the-shortcut 1; M5 also failed steps-reach-outcome once), so the
+      criteria do fail weaker subjects. I re-checked the report review: every
+      flag it cites (--baseline, --update, --accept, --keep-campaigns,
+      --verdict, --against) is in `seikika report --help`, and its skill
+      forbids --update to hide a regression. The experiment notes these four
+      were edited to pass, which explains the clean record.
+    quotes:
+    - path: experiments/checklist-triage/real/README.md
+      line: 76
+      text: The four assessed skills were edited to
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 35
+      text: Do not pass --update to hide a regression that has not been reviewed.
+  - criterion: right-grain
+    revision: 1
+    verdict: pass
+    reason: >-
+      The subject is one Skill, the directory an agent loads. Steps, the
+      shortcut and the evals are fixed inside that directory, so each finding
+      names the file to change; a plugin-level parent would have to name the
+      skill anyway. The only cross-skill question, sibling overlap, still has
+      one place to act (the description of the skill under review). Rules are
+      not judged separately (assessment-trust §6.3).
+    quotes:
+    - path: .seikika/standards/skills.yaml
+      line: 377
+      text: Read SKILL.md, its evals and the files it links, the sibling skills'
+  - criterion: stable-subject
+    revision: 1
+    verdict: fail
+    reason: >-
+      The subject is the Skill's `hash`, which content_hash in the workspace
+      connector computes over the text files under the skill's own directory
+      only. Two criteria read content outside it: routes-precisely reads the
+      sibling skills' descriptions (58 other SKILL.md files in the operator
+      plugin) and steps-reach-outcome reads each command's help or source. A
+      sibling that starts claiming the same trigger, or a CLI flag renamed,
+      leaves a pass fresh after it stops being true, though the skill's own
+      files are unchanged.
+    quotes:
+    - path: crates/seikika-connector-workspace/src/skills.rs
+      line: 382
+      text: >-
+        /// A digest of the skill's text files, path and content, so a review
+        goes stale when any file an
+    - path: .seikika/standards/skills.yaml
+      line: 409
+      text: Trace each step and command against the command's help or source. Fail
+    - path: .seikika/standards/skills.yaml
+      line: 378
+      text: descriptions, and the help or source of each command it runs.
+    suggestion: >-
+      Either drop the out-of-directory reads by turning routes-precisely and
+      steps-reach-outcome into run facts (see needs-judgement), or give the
+      rubric a `subject:` that also hashes the sibling descriptions in the
+      plugin and the help text of the commands the skill names.
+summary: >-
+  skill-quality is well built in form (revisions, examples, quotes,
+  calibration) and covers the risks its design names, and its clean record
+  on four skills is corroborated by blind assessors who failed other
+  skills. But three of its four criteria predict runs a checkout can make
+  (routing, steps, evals), assessors measurably split on them, and its
+  subject hash misses the sibling descriptions and command help two
+  criteria read. Only forbids-the-shortcut is a lasting judgement.

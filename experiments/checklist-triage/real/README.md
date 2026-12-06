@@ -288,6 +288,8 @@ agent the siblings' tasks and see which skill it loads. `steps-reach-outcome` an
 **What came of it.** `rubric-quality/needs-judgement` moved to revision 2, which fails a criterion
 that asks an assessor to predict what a run could show
 ([D01M960H1N0PSBTJ428TSZG1PFF](../../../docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md),
-meta-standards B11). The cost and stability
+meta-standards B11). An independent assessor then failed `skill-quality` on `needs-judgement`,
+`answerable` and `stable-subject`, citing this round's splits. The proposed replacement is to run the
+evals ([skill-standards.md §6](../../../docs/design/skill-standards.md)). The cost and stability
 results above still hold for any rubric with judgement-only criteria. The swipe page is kept as a
 pattern ([decision-pages.md](../../../docs/design/decision-pages.md)).

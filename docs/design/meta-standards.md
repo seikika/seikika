@@ -361,7 +361,8 @@ from nothing. The subject hash of `rubric-quality` was again the same before and
 
 These verdicts are on `needs-judgement` revision 1. Revision 2 (B11, D01M960H1N0PSBTJ428TSZG1PFF)
 also fails a criterion that predicts what a run could show, and stales that column until each
-rubric is re-assessed.
+rubric is re-assessed. Under revision 2, `skill-quality` fails `needs-judgement`, `answerable` and
+`stable-subject` (its assessment in `.seikika/assessments/rubric-quality/`).
 
 The findings are recorded, not yet acted on. Each is in its assessment under
 `.seikika/assessments/rubric-quality/`:
