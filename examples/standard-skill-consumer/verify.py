@@ -36,6 +36,7 @@ def publishing(consumer, portal, guide):
     reference = command(consumer, ["seikika", "report", "seikika.yaml", "-o", "standard"])
     assert f"### Guidance for {index['scorecard']}" in reference
     assert "Record the caller contract" in reference
+    assert "[Run the receipt consumer example]" in reference
     install = consumer / "SKILL.md"
     install.write_text(outputs["skill"])
     compare = [*publish, "--format", "skill", "--check", str(install)]

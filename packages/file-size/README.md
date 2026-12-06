@@ -107,6 +107,9 @@ has to move.
    A file exactly at the limit passes. An over-limit file in scope fails with its measured excess. A collected file listed in `exempt` gets the level `skipped`: its size rule never ran. An `exclude` glob removes the file from collection. Check the path and configured reason before proposing any change to generated code.
 2. Run the consumer's behavior check before and after moving code. A smaller file can still produce an incorrect result. Preserve the public entry point and test with an input whose expected result you know.
 3. Save the rule outcome and the behavior-check command and result. If meeting the limit breaks a required contract, send the counterexample to the consuming scorecard owner. Include the file, configured limit, size result and behavior-test output. Leave the exemption decision to the team authorized by the local policy.
+
+The receipt example exercises a size violation and a separate arithmetic defect with a passing
+line count. [Run the receipt consumer example](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
 <!-- /seikika:guide verify-file-size -->
 
 ## Generate this guidance
