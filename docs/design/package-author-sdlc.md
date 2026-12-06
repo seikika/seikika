@@ -302,6 +302,11 @@ Before operators adopt:
    package tag, `actions/report` ref, and `seikika-version` together, then flip consumer CI. Do not
    start fleet adopt on a commit SHA pin alone — install resolves tags, and report CI expects a
    populated package cache for that tag.
+5. **In-repo consumers on a released binary.** A workflow here that runs a pinned `seikika-version`
+   rather than the checkout's build (the release retrospective audit) has its portal and package
+   tests validated with that release on every pull request (`pinned-release` in `ci.yml`). A
+   package change the pinned release rejects fails the pull request instead of turning the
+   scheduled job red on `main`; bump the pin in the same change.
 
 Worked consumer text: [`packages/pnpm-expo/README.md`](../../packages/pnpm-expo/README.md).
 

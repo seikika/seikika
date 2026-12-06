@@ -201,6 +201,14 @@ dir = "examples/reference-portal"
 run = "fga model test --tests authz/model.fga.yaml"
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:pinned-release"]
+description = "Validate the release retrospective audit's portal and test its package with the seikika on PATH (CI puts the release the audit pins there)"
+run = [
+  "seikika validate .seikika/release-retrospectives",
+  "seikika test packages/release-retrospective/tests",
+]
+tags = ["seikika:package-author:test"]
+
 [tasks."acceptance:m2"]
 description = "M2 acceptance: Postgres, the ingest API and reads (needs Postgres 16)"
 run = "scripts/m2-acceptance.sh"

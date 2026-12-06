@@ -9677,6 +9677,9 @@
       "task:mise:check:parity": {
         "level": "gold"
       },
+      "task:mise:check:pinned-release": {
+        "level": "gold"
+      },
       "task:mise:check:pins": {
         "level": "gold"
       },

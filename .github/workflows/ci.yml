@@ -787,6 +787,26 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: mise run check:typescript-builder
 
+  pinned-release:
+    # The release retrospective audit runs a released Seikika, not this checkout's build. Validate
+    # its portal and package with that release on every change, so the package can't outgrow the
+    # binary that runs it (a red audit on main is otherwise the first sign).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: The release the audit pins
+        id: pin
+        run: |
+          version=$(sed -n 's/.*seikika-version: *\([0-9][0-9.]*\).*/\1/p' .github/workflows/release-retrospectives.yml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {seikika-version: "${{ steps.pin.outputs.version }}"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: The audit's portal and its package's tests, with that release
+        run: mise run check:pinned-release
   merge-readiness:
     if: ${{ always() }}
     needs:
@@ -805,6 +825,7 @@ jobs:
       - ui
       - embedded-ui-portability
       - typescript-builder
+      - pinned-release
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
