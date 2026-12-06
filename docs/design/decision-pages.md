@@ -37,6 +37,12 @@ What the store shows of the first session: the owner answered three items (one p
 then skipped three in fifteen seconds, leaving them to the adjudicators. Skip let the owner spend
 their attention where it was needed, which is the point of [inspection-programs.md](./inspection-programs.md).
 
+The page also showed that the question itself was wrong. Seeing the evidence and then the
+adjudicators' split, the owner concluded that the criteria asked them to predict what running the
+skill would show, which a run settles better than any reader
+([D01M960H1N0PSBTJ428TSZG1PFF](../decisions/D01M960H1N0PSBTJ428TSZG1PFF.md)). Unsure answers that
+cluster on one criterion are worth reading that way: as a fault in the question, not in the person.
+
 ## 3. Why it worked, as rules to keep
 
 1. **The person sees what the agent saw.** The card carries the same files and wording the

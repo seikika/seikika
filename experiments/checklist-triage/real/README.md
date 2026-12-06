@@ -128,7 +128,9 @@ owner's time is needed at all.
 
 ## Results
 
-**Status: cost and stability measured, M20 included; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
+**Status: closed without an accuracy score.** Cost and stability were measured, M20 included. The
+owner stopped labelling after six items and concluded that the rubric, not the assessors, is the
+problem. See [the owner's labels and what they showed](#the-owners-labels-and-what-they-showed).
 The 19 sessions ran on 2026-12-05. Their transcripts were checked: no session opened a forbidden
 path or wrote outside its answer file. Two small-tier sessions each made one stray call to a
 messaging tool, which the harness denied. The runs are in [runs/](./runs). Don't open them before
@@ -239,3 +241,53 @@ session, or a mistyped hand-back. All six were small-tier: 6 of 19 small-tier se
 rounds, against 0 of 26 mid and frontier sessions. The harness denied every one. Each used a
 placeholder session id, so nothing was reachable. An assessor should run with only the tools its
 brief needs: read, `--help`, and writing its own answer file.
+
+### The owner's labels and what they showed
+
+The owner answered the first six items on the swipe page ([labels.yaml](./labels.yaml)). They gave
+one pass and two unsures, then skipped three. They stopped there, and judged that the rubric itself
+was at fault: its criteria are like asking a code reviewer "will this compile and work as
+expected". A reader can guess, but the compiler and the tests prove it.
+
+**The pre-registered accuracy bars are not scored.** 17 items have no label, so `make_cases.py`
+stops as it was written to. The gap and batching-accuracy questions stay open, and the decision
+rule's branch 1 (one assessor policy for `skill-quality`) does not apply, because the rubric is
+withdrawn from that question.
+
+**Addendum 3, on the three items the owner answered:**
+
+| Item | Owner | Frontier adjudicator | Mid adjudicator |
+|---|---|---|---|
+| add-permission / forbids-the-shortcut | pass | pass | pass |
+| add-permission / routes-precisely | unsure | fail | pass |
+| add-permission / steps-reach-outcome | unsure | fail | fail |
+
+The adjudicators agree on two of these items. They match the owner on one, which is within the
+"all but at most one" allowed. They agree with each other on 17 of 23 items (74%, bar 70%). Both
+bars hold, so by the rule the pair may label in the owner's place next time. Two comparable items
+can't show that the pair is reliable, as the addendum said. Of the three skipped items, both
+adjudicators fail add-scorecard / steps-reach-outcome, so it takes that label. They split on the
+other two, which are left out.
+
+**Running the commands settled what the readers disagreed on.** Both adjudicators failed
+steps-reach-outcome on add-permission and add-scorecard, and the owner was unsure. Running the
+commands settles the facts they cited:
+
+| The skill says | What running it shows |
+|---|---|
+| "Run `plan`" (both skills) | `seikika plan .seikika` exits 2: `the following required arguments were not provided: --base <BASE>` |
+| Read the plan's "Declassifications" section (add-scorecard) | `seikika plan --local --base …` prints sections for scorecards, fields and access, and none for declassifications (`crates/seikika-derive/src/plan.rs`) |
+| A large loss "trips the `authzLoss` gate" (add-permission) | No `authzLoss` appears in `crates/` or `docs/v1-spec.md` |
+
+That is the owner's point in small. Each verdict that readers split on, and that the owner could
+only be unsure of, depends on a fact a run can check. Across the tiers the split was largest on
+`routes-precisely` (10 of the 20 disagreements). A trigger eval settles that by running: give an
+agent the siblings' tasks and see which skill it loads. `steps-reach-outcome` and
+`evals-discriminate` are settled by running the skill's evals with and without the skill.
+
+**What came of it.** `rubric-quality/needs-judgement` moved to revision 2, which fails a criterion
+that asks an assessor to predict what a run could show
+([D01M960H1N0PSBTJ428TSZG1PFF](../../../docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md),
+meta-standards B11). The cost and stability
+results above still hold for any rubric with judgement-only criteria. The swipe page is kept as a
+pattern ([decision-pages.md](../../../docs/design/decision-pages.md)).

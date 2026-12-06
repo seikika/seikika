@@ -519,7 +519,7 @@ case set has a ceiling, and it can't show where tiers differ. Whether that happe
 repository-reading assessments is the question §6.2 must answer, with harder, held-out,
 owner-labelled cases. Step 4 doesn't depend on this result.
 
-**Round 2 (2026-12-05, labels pending).** Twenty real skills were read from the repository, by three
+**Round 2 (2026-12-05; closed 2026-12-06 without labels).** Twenty real skills were read from the repository, by three
 tiers and two batch sizes, with every arm run twice
 ([real/README.md](../../experiments/checklist-triage/real/README.md)). Before any label:
 
@@ -533,6 +533,15 @@ tiers and two batch sizes, with every arm run twice
   five. Priced at list rates, batch size moves cost about as much as tier does.
 - Only small-tier sessions reached for session-management tools they had no use for (6 of 19).
   An assessor's kit should hold only the tools its brief needs.
+
+The owner labelled six items and stopped, so accuracy is not scored. Their conclusion turns this
+design's question around. Three of `skill-quality`'s four criteria ask what an agent or a router
+*would* do. Readers split on exactly those, and running the commands settled the facts the
+adjudicators cited. The cheapest assessor for a criterion like that is no assessor: make the run and
+check the result. `rubric-quality/needs-judgement` now fails such criteria
+(D01M960H1N0PSBTJ428TSZG1PFF). This document's tiers and batching still apply to the judgement that
+remains. Persistent disagreement between assessors on one criterion is a cue to look for a run that
+could replace it, before buying a stronger tier.
 
 **Step 4 (2026-12-05).** The `no-obvious-gap` cluster of §2.3 is on a retired criterion. On
 2026-12-03, `scorecard-quality` replaced its criteria. `covers-the-concern` now limits a gap to risks

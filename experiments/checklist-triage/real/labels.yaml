@@ -8,13 +8,13 @@
 # does not say which. A one-line reason after # helps the write-up but is optional.
 labels:
   add-permission:
-    forbids-the-shortcut: # pass, fail or unsure
-    routes-precisely: # pass, fail or unsure
-    steps-reach-outcome: # pass, fail or unsure
+    forbids-the-shortcut: pass # from the swipe page, 2026-12-06
+    routes-precisely: unsure # from the swipe page, 2026-12-06
+    steps-reach-outcome: unsure # from the swipe page, 2026-12-06
   add-scorecard:
-    forbids-the-shortcut: # pass, fail or unsure
-    routes-precisely: # pass, fail or unsure
-    steps-reach-outcome: # pass, fail or unsure
+    forbids-the-shortcut: skip # from the swipe page, 2026-12-06
+    routes-precisely: skip # from the swipe page, 2026-12-06
+    steps-reach-outcome: skip # from the swipe page, 2026-12-06
   assess-findings:
     routes-precisely: # pass, fail or unsure
   assess-refresh:
