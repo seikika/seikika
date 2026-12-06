@@ -2,6 +2,78 @@
 
 ## Unreleased
 
+## 0.6.0
+
+### Minor Changes
+
+- `seikika assess refresh <entity> --by <name>` re-pins an existing assessment to the entity's current version after its verdicts were re-checked, records who checked them, and keeps every verdict as written. A new `assess-refresh` skill explains when to use it instead of editing the verdicts.
+- Assessments can be checked and rubrics can change without discarding them.
+  
+  - **Quotes.** A verdict can quote the text it rests on (`quotes: [{path, line, text}]`), and `seikika assess check` refuses a current assessment whose quoted text isn't in the file it names. `assess refresh` refuses to re-pin one whose quotes are gone. A rubric's `requireQuotes: true` makes a quote mandatory. The reserved Assessment kind gains `unquoted` and `unverifiedQuotes`, and meta-scoring's `meta-assessment` gains `quotes-hold` at bronze.
+  - **Criterion revisions.** Give every criterion of a rubric a `revision` and its verdicts record the revision they answered. Rewording keeps them, a higher revision makes only that criterion due, and a renamed criterion lists its old names in `replaces`. Adding `revision: 1` to an existing rubric makes nothing due. The reserved Assessment kind gains `dueCriteria`, and `rubricCurrent` now means no criterion is due. `seikika validate` reports `rubric.revision` for a rubric with revisions on some criteria only, and `rubric.replaces` for an old name that is still a criterion or is claimed twice.
+  - **`seikika assess impact`** lists what a rubric edit does to its assessments: each criterion added, removed, renamed, revised or reworded, and how many assessments become due, against `--base <dir>` or the merge base of `--changed-since <ref>`. A new `assess-impact` skill says how to act on rewordings.
+  - **Findings.** Each fail or unsure verdict is now a `finding` record of the core's assessments connector, with an id (`finding:<rubric>/<subject>#<criterion>`) that survives rewording, renaming and re-assessing, and meta-scoring catalogs it as `Finding` with a `meta-finding` scorecard (`current-question`, `shows-evidence`) that a waiver with an expiry can waive. A verdict's `since` records when its finding was raised, and `seikika assess brief` carries it into the template. **`seikika assess findings`** lists open findings with their owners and states, and with `--changed-since <ref>` exits 1 when a finding closed because its verdict was flipped in place or its assessment deleted rather than by a fresh pass. A new `assess-findings` skill says how to close one.
+  - **Calibration.** An assessment's assessor is identified by `name/model@version#config` (`assessorId` on the reserved Assessment kind). A rubric's `calibration` names a directory of cases with expected verdicts and the bars an assessor must meet. **`seikika assess calibrate`** prints a brief without the expected verdicts (`--brief`), then scores each assessor's committed runs for agreement (Gwet's AC1), fail recall and stability, counting only runs on the current rubric hash. Assessments under a calibrated rubric carry `assessorQualified`, `assess check` names an unqualified assessor, and `meta-assessment` gains `qualified-assessor` at silver. A new `assess-calibrate` skill says how to answer the cases blind.
+  - **Skill reviews.** Seikika for Seikika's `skill-quality` rubric asks whether a skill routes precisely, whether its steps reach their outcome, whether it forbids the shortcut its check leaves open, and whether its evals would fail an agent that ignored it. It requires quotes and comes with nine calibration cases. The workspace connector's `skill` record gains `hash`, a digest of every text file in the skill's directory. Rules keep no rubric of their own: `scorecard-quality` judges them as parts. The `assess calibrate` brief now leaves answers blank, so a skipped case is unanswered rather than a pass, and names the portal in its scoring command.
+  - **A quoted verdict counts as cited.** An assessment's `uncited` no longer lists a verdict that carries `quotes`, even when its reason names no file; `quotes-hold` checks the quote itself.
+  - **Reserved kinds** are held to their decisions by `reserved::contract` and a released shape written at each release, and `seikika validate` warns (`reserved.deprecated`) about reads of a deprecated reserved field.
+- Connector protocol v1 gains optional features, negotiated through a `welcome` message the portal sends after `register`. Connectors can open their own commands (`open`), keep a connector-wide cursor (`connector_state`), ask for a retry (`retry`), number HTTP batches with `Seikika-Instance` and `Seikika-Batch` so each applies once and in order (`batch_sequence`), and report `progress`. A connector uses a feature only after `welcome` lists it, so v0.5.0 connectors and portals keep working unchanged. The rules now live in the new I/O-free `seikika-connect-core` crate, which `seikika-connect` depends on and which also powers the browser connector sandbox on the docs site. Credentials stay out of the protocol: a connector that rotates a token stores it itself.
+- Kinds can declare a `display` block: the summary field, up to eight featured facts with labels and units, and a default grouping. `seikika validate` checks it (`xref.display`), and reports publish each kind's field types with it. A kind's catalog page has cards and a grid; the grid has a menu on each column (sort, filter, group, move, pin, hide), a filter builder whose conditions fit each column's type, and it keeps its filter and sort per list. Entity pages lead with the featured facts. The rail lists each catalog's kinds. Scorecards group by track or kind, which link to their pages. The assessment page shows what was judged, linked to its catalog page, apart from the rubric and the meta-standards that rate the record.
+- Each package's kinds declare a `display` block, so reports show the facts that explain a workflow's, an action's, a scanned file's or an OpenSSF check's levels on its card, as the grid's default columns and at the top of its page. The packages now need a Seikika that reads `display`.
+- `seikika describe portal` emits `track` and `campaign` records, and rubric records carry `notOneQuestion` and `refreshVerdicts` (committed assessments × criteria). The meta-scoring package adds `meta-track`, `meta-campaign` and the advisory, date-reading `health-campaign`. It adds budget rules: a scorecard's `in-track`, `concise-title` and `short-levels`; a kind's `fields-within-budget`; and a rubric's `one-question`, `short` and `within-budget`. Every limit is a package parameter.
+- Reports say which kinds hold the portal's own model (`kinds[kind].model`) and whether each scorecard is a standard or a meta-standard (`scorecards[name].role`). The core works this out from the records that feed each kind, in the same way as `seikika describe portal`. `@seikika/ui` reads these marks through `modelPart`, `kindRole` and `scorecardRole`, and uses kind names only for older reports. A scorecard on a campaign or a track is now a meta-standard everywhere. The rail names each part of the model once: kinds whose tracks, campaigns, scorecards, rubrics or assessments have their own rail item are no longer listed again under Catalog. A federated report's kind pages use the same cards and grid as any other kind, with a Source column and a source picker.
+- Rubric criteria take `examples:`, representative cases with the verdict each should get, and assessment briefs list them under the guidance. `meta-rubric`'s gold `discriminates` rule now asks for a passing and a failing example on every criterion instead of counting real assessments, so fixing the last failing subject no longer lowers a rubric. Examples don't change a rubric's hash, so existing assessments stay current.
+- Rubrics are judged once each, and assessments are no longer reviewed. The `rubric-quality` rubric judges every rubric, itself included. It asks whether each criterion needs judgement at all (no rule, scanner or other criterion already settles it), whether two assessors would agree, whether the criteria cover the subject's known risks, whether a criterion that always passes is earned, whether the rubric judges the coarsest useful subject, and whether its assessments go stale exactly when what they read changes. The `review-rubric` scorecard rates each rubric: no open finding is bronze, a current assessment is silver, and a clean, cited one with no doubts is gold. It advises and does not gate. `assessment-quality` and `review-assessment` are removed. `reviewScope` now also selects rubrics, so a scope that reads a field only rules or scorecards have (such as `entity.scorecard`) should guard it with `has()`.
+- Standards are scored as a graph: judgement is asked at the root and checks run at the leaves.
+  
+  - **Rules are judged as parts of their scorecard.** `rule-quality` and `review-rule` are removed. `scorecard-quality` asks the rule questions of each scorecard's rules and names the rule that fails.
+  - **Rubric criteria a rule could decide are flagged.** `seikika describe portal` reports them in a rubric's `deterministicCandidates` and `determinismHints`. `meta-rubric/judgement-only` fails a rubric that has any.
+  - **The root record.** `seikika describe portal` emits one `portal` record per described portal, rolled up from its children and the committed results. The package maps it to a `Portal` kind, with:
+    - the deterministic `meta-portal` card;
+    - the root rubric `portal-quality`;
+    - the advisory `review-portal` card.
+  
+    Run `seikika assess brief portal:<name>` to ask whether a portal has good meta-standards.
+  - **Rubric edits.** `seikika assess check` reports an assessment pinned to an older rubric as stale instead of invalid. A rubric's `assessments` and `refreshVerdicts` count every valid, unambiguous committed assessment, whichever rubric version it answered.
+- A new `seikika-connector-tokei` binary (`builtin:tokei`) counts code, comment and blank lines per language with the tokei library, and the new `languages` package turns its records into `Language` entities with real statistics and optional `CodeUnit` entities that break the counts down by directory for any repository layout.
+- Waivers end: `expires:` is required, `until:` pins files by SHA-256, and a lapsed waiver waives nothing, so its rule fails again with a `WARN … no longer applies` line. `describe portal` emits `waiver` records, scored by the new `meta-waiver` card, and voice facts from the rebellion journal, scored by the advisory `meta-voice` card. `assess brief portal:<name>` reports roll-up agreement, owners, gated facts and rationales left to judgement, and `health-campaign/closes-when-met` flags a met campaign left open.
+
+### Patch Changes
+
+- `seikika campaign --portal` names the entities still short of each campaign, with the scorecard levels they miss: the first ten in text, all of them in `-o json`.
+- `seikika doctor` says how to get a missing built-in connector (`cargo build -p seikika-connector-<name>` in a Seikika checkout, otherwise a release or `SEIKIKA_CONNECTORS_DIR`) and prints the `--skip` list that lets other commands run without the missing connectors.
+- A portal without Postgres no longer reports a released action run as busy, or its confirmation token as used, when it happens to start a connector or executor process at the same moment.
+- `seikika run --approve` in a checkout now matches group members' user IDs exactly, as OpenFGA does, so a checkout no longer accepts a group approval that the served portal would refuse.
+- The add-permission, add-scorecard, assess-entity, review-plan and seikika-authoring skills include runnable examples against the reference portal and three evaluation cases each; add-scorecard also says not to present a failed check as ready for review.
+- Commands that run connectors (`seikika report`, `assess brief`, `assess check`) warn when a declared tool is missing or at another version than its pin, and a ratchet regression line names those tools, so findings from an off-pin tool are not mistaken for regressions.
+- `seikika test` names the test file of each failing expectation, says why a `score()` lookup found nothing (no such entity, another kind than the scorecard scores, an unknown scorecard, or out of scope), and names the file that declares a computed field that failed to evaluate.
+- `seikika tools config` without `--for` names the installer the repository already uses (from `mise.toml`, `.tool-versions` or `aqua.yaml`) and the command to run, instead of a bare usage error.
+- Upgrading from 0.5 requires migrating custom Group and User fields to reserved kind bindings, matching CODEOWNERS teams through group external IDs, and giving continuing waivers an expiry. Follow the [0.6 portal upgrade guide](./docs/RELEASING.md#upgrading-a-portal-from-05-to-06). The release image and portal installers include the tokei language connector.
+- A kind from a shared fragment whose connector a portal omits is now reported with the portal manifest that lacks it, and an invalid portal's error names the portal and the `seikika validate` command for it.
+
+## 0.5.0
+
+### Minor Changes
+
+- Discover applicable tools and new file types. Compare a team's required capabilities against current-revision execution evidence from its existing tools. Publish per-team coverage and implementation counts in the portal.
+- Expose portal-defined consumer checks for paths in preflight. Verify first-party package fixtures and published guide navigation locally. Collect executable-bit coverage from saved Super-Linter v9.0.0 worker results.
+- Track every merged release candidate and assess its release retrospective in the maintainer audit.
+
+## 0.4.0
+
+### Minor Changes
+
+- Plan releases across Cargo, npm, Seikika packages and Actions. Version Packages explains inferred changes, embedded outputs and publication prerequisites.
+- Scorecards can require a reviewed inventory of expected subjects. Reports identify missing or skipped subjects, and the gate refuses to record an incomplete baseline.
+- Assign scorecards and rubric assessments to lifecycle stages and inspect the results in the CLI or exported portal. Reuse current criterion judgments across stages.
+- SARIF consumers can pass a portal-relative expectedInventory roster to check that every enrolled file received a score.
+
+### Patch Changes
+
+- Clarify that skills preflight takes one file or one catalog entity per invocation.
+- Attach SARIF findings to the covered file when its artifact URI contains escaped characters such as spaces. Path preflight now shows the scorecards for files already observed by a local runner connector.
+- Require explicit shared authentication and authorization settings, coordinate catalog permissions across replicas, and persist action confirmation and recovery before reporting success.
+
 ## 0.3.0
 
 ### Minor Changes

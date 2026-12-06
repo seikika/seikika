@@ -24,6 +24,12 @@ A package typically includes these files:
 
 If a threshold should move only in one direction, set its parameter's `tighten` value to `lower` or `higher`. For example, a lower failure-rate limit makes a rule stricter. Validation rejects a value that would loosen that limit.
 
+## Choose when a standard applies
+
+In a package fragment, put the `lifecycle` map on the scorecard or rubric you already ship. For example, use `lifecycle: {pre-edit: advisory, pre-pr: required, ci: required}` to show a requirement early and enforce it at review. Operators can use the same fields for portal-owned standards.
+
+For a rubric, choose evidence fields that would actually change the answer to each question. Test the package in its fixture portal: save a passing assessment, change one evidence field, and run the plan again with `--fixtures`. Verify that only the dependent judgments become due and that the required stage exits 1. [Worked rubric and stage commands](/operators/assessments/#require-a-judgment-at-a-lifecycle-stage)
+
 ## Test the rules and the package
 
 From the [Seikika source checkout](/start/install/#build-from-source), run:

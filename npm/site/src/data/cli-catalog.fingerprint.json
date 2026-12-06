@@ -72,6 +72,34 @@
       "usage": "seikika assess brief [OPTIONS] <ENTITY>"
     },
     {
+      "name": "assess calibrate",
+      "about": "Whether an assessor can be trusted on a rubric: with --brief, the rubric's calibration cases without their expected verdicts; otherwise each assessor's runs scored for agreement (Gwet's AC1), fail recall and stability against the rubric's bars",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "brief",
+          "long": "brief",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess calibrate [OPTIONS] [PORTAL]"
+    },
+    {
       "name": "assess check",
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,
@@ -168,6 +196,105 @@
         }
       ],
       "usage": "seikika assess check [OPTIONS] [PORTAL]"
+    },
+    {
+      "name": "assess findings",
+      "about": "The open findings of the portal's assessments (each fail or unsure verdict, with a stable id), who owns each and whether it awaits a fresh pass; with --changed-since, how each finding closed since the base, failing when one closed without a fresh pass",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess findings [OPTIONS] [PORTAL]"
+    },
+    {
+      "name": "assess impact",
+      "about": "What a rubric edit does to the assessments made with it: each criterion's change against a base portal (added, removed, renamed, revised, reworded) and how many assessments become due. Reworded criteria keep their verdicts; review that they still ask the same thing",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "base",
+          "long": "base",
+          "positional": false
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess impact [OPTIONS] [PORTAL]"
+    },
+    {
+      "name": "assess refresh",
+      "about": "Re-pin an existing assessment to the entity's current version after you re-read the sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds you to `contributors`. Edit the verdicts instead when one no longer holds",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "entity",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "by",
+          "long": "by",
+          "positional": false
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess refresh [OPTIONS] --by <BY> <ENTITY>"
     },
     {
       "name": "assess submit",
@@ -366,6 +493,90 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "display eject",
+      "about": "Print a kind's page as a Vue component for a version 2 page extension: one slot per section of the resolved page, in order, so the component shows the same page until edited",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display eject [OPTIONS] <KIND>"
+    },
+    {
+      "name": "display preview",
+      "about": "Render one entity's page from the portal's own data: as Markdown (what MCP `entity_view` returns), as the view model with each display expression evaluated (json), or as the offline report opened on that page (html)",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display preview [OPTIONS] <KIND>"
+    },
+    {
+      "name": "display show",
+      "about": "Print a kind's display keys, or with --resolved the page its entities get: the template with those keys applied, each key marked with the file that set it",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "resolved",
+          "long": "resolved",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display show [OPTIONS] <KIND>"
+    },
+    {
       "name": "doctor",
       "about": "Check that every in-image connector resolves, whether this host would confine it (Landlock), and that every declared tool is at its pinned version; exit 1 when something is missing",
       "mcpTool": null,
@@ -547,6 +758,54 @@
         }
       ],
       "usage": "seikika install [OPTIONS] [PATH]"
+    },
+    {
+      "name": "lifecycle plan",
+      "about": "Evaluate the selected moment and explain each outstanding judgment",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "at",
+          "long": "at",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "web",
+          "long": "web",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika lifecycle plan [OPTIONS] --at <AT>"
     },
     {
       "name": "mcp",
@@ -973,6 +1232,16 @@
           "positional": false
         },
         {
+          "name": "timings",
+          "long": "timings",
+          "positional": false
+        },
+        {
+          "name": "cache",
+          "long": "cache",
+          "positional": false
+        },
+        {
           "name": "output",
           "long": "output",
           "positional": false
@@ -1149,16 +1418,6 @@
           "name": "output",
           "long": "output",
           "positional": false
-        },
-        {
-          "name": "parent_run",
-          "long": "parent-run",
-          "positional": false
-        },
-        {
-          "name": "grant",
-          "long": "grant",
-          "positional": false
         }
       ],
       "usage": "seikika run [OPTIONS] [ACTION]"
@@ -1298,6 +1557,11 @@
           "positional": false
         },
         {
+          "name": "store_command",
+          "long": "store-command",
+          "positional": false
+        },
+        {
           "name": "fixtures",
           "long": "fixtures",
           "positional": false
@@ -1418,6 +1682,16 @@
           "positional": false
         },
         {
+          "name": "scope",
+          "long": "scope",
+          "positional": false
+        },
+        {
+          "name": "expires_in",
+          "long": "expires-in",
+          "positional": false
+        },
+        {
           "name": "database_url",
           "long": "database-url",
           "positional": false
@@ -1441,7 +1715,40 @@
           "positional": false
         }
       ],
-      "usage": "seikika tools config --for <INSTALLER> [PATH]"
+      "usage": "seikika tools config [OPTIONS] [PATH]"
+    },
+    {
+      "name": "tools coverage runs",
+      "about": "Compare completed check runs against each team's independent capability requirements",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "root",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "policy",
+          "long": "policy",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        },
+        {
+          "name": "fail_on_gap",
+          "long": "fail-on-gap",
+          "positional": false
+        }
+      ],
+      "usage": "seikika tools coverage runs [OPTIONS] [ROOT]"
     },
     {
       "name": "tools find",
@@ -1594,6 +1901,23 @@
           }
         },
         "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "entity_view",
+      "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "Entity id, e.g. repository:payments-api",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
         "type": "object"
       }
     },

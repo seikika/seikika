@@ -11,6 +11,7 @@ import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalTeams from "./PortalTeams.vue";
+import PortalGitHubActions from "./PortalGitHubActions.vue";
 
 const props = defineProps<{ initialRoute?: string; extensions?: CatalogExtensionSource }>();
 const publicEntry = !/^\/(report|ops)(\/|$)/.test(location.pathname);
@@ -18,33 +19,36 @@ if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href))
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "operations", "standard-decisions"];
+const extraViews = ["search", "operations", "standard-decisions", "github-actions"];
+function publicReport(data: ReportData | undefined) {
+  return data?.publicCatalog === true || data?.viewerMethod === "guest";
+}
 const readReport: PortalApi = async (path, init) => {
   if (publicEntry) {
-    const catalog = await api("/v1/views/home?public_catalog=true", init).catch(() => null);
-    if (catalog?.status === 503 || (catalog?.status === 200
-      && (catalog.body?.publicCatalog || catalog.body?.viewerMethod === "guest"))) return catalog;
+    const catalog = await api("/v1/views/home?public_catalog=true", init);
+    if ([304, 401, 403, 502, 503, 504].includes(catalog.status) ||
+      (catalog.status === 200 && publicReport(catalog.body))) return catalog;
   }
   return api(path, init);
 };
-const { result, reload } = usePortalRequest(() => "/v1/views/report?partial=true", {
-  retryUnavailable: true, request: readReport,
+const { result, reload, loading, unavailable } = usePortalRequest(() => "/v1/views/report?partial=true", {
+  retryUnavailable: true, request: readReport, revalidate: true,
+  retainOnUnavailable: (response) => publicReport(response.body),
 });
 const report = computed<ReportData | undefined>(() => result.value?.status === 200 ? result.value.body : undefined);
-const guest = computed(() => report.value?.publicCatalog === true || report.value?.viewerMethod === "guest");
+const guest = computed(() => publicReport(report.value));
 const guestReport = computed(() => report.value?.viewerMethod === "guest");
 const hasPublicScorecards = computed(() => guestReport.value && Object.keys(report.value?.scorecards ?? {}).length > 0);
+function hasGitHubActions(data: ReportData) {
+  const fields = data.kinds?.Workflow?.fields;
+  return Boolean(fields?.repository && fields?.audited && fields?.findings);
+}
 const federation = computed(() => report.value?.federationStatus);
-watch(report, (current, _, onCleanup) => {
-  if (current?.federationStatus?.pending) {
-    const timer = setTimeout(reload, 2_000);
-    onCleanup(() => clearTimeout(timer));
-  }
-});
 const query = ref("");
 const newer = ref(false);
 const updating = ref(false);
-watch(result, () => { newer.value = updating.value = false; });
+watch(result, () => { newer.value = false; });
+watch(loading, (active) => { if (!active) updating.value = false; });
 function update() {
   updating.value = true;
   reload();
@@ -73,12 +77,23 @@ function syncSearchRoute() {
   if (route === "search") query.value = new URLSearchParams(params).get("q") ?? "";
 }
 let poll: ReturnType<typeof setInterval>;
+let lastReportPoll = Date.now();
 onMounted(() => {
   syncSearchRoute();
   window.addEventListener("hashchange", syncSearchRoute);
   poll = setInterval(async () => {
     const displayed = report.value;
-    if (guest.value || !displayed?.snapshot) return;
+    if (!displayed || loading.value || document.hidden) return;
+    if (guest.value || federation.value?.pending) {
+      const now = Date.now();
+      const delay = unavailable.value || federation.value?.pending ? 10_000 : 60_000;
+      if (now - lastReportPoll >= delay) {
+        lastReportPoll = now;
+        reload();
+      }
+      return;
+    }
+    if (!displayed.snapshot) return;
     const next = await api("/v1/snapshot").catch(() => null);
     if (displayed === report.value && next?.snapshot) newer.value = next.snapshot !== String(displayed.snapshot);
   }, 10_000);
@@ -92,7 +107,7 @@ onUnmounted(() => {
 <template>
   <ReportApp :extensions="extensions" :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
-    <template #tools="{ route }">
+    <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
@@ -100,6 +115,7 @@ onUnmounted(() => {
         </form>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
+        <a v-if="hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a :href="guest ? '/ops' : '#operations'" :aria-current="route.mode === 'operations' ? 'page' : undefined">Operations</a>
         <button v-if="newer || updating" type="button" :disabled="updating" @click="update">
@@ -108,7 +124,8 @@ onUnmounted(() => {
         <span v-if="report?.viewer" class="sub">Signed in as {{ report.viewer }}</span>
         <a v-else-if="report || result?.status === 401 || result?.status === 0" class="portal-sign-in" href="/report">Sign in</a>
       </nav>
-      <p v-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>
+      <p v-if="unavailable" class="sub" role="status">Report refresh temporarily unavailable. Showing the last public snapshot.</p>
+      <p v-else-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>
       <div v-else-if="federation" class="portal-problem" role="alert">
         <p>{{ federation.detail }}</p>
         <button type="button" :disabled="updating" @click="update">Reload portal data</button>
@@ -119,6 +136,8 @@ onUnmounted(() => {
     </template>
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
+      <PortalStatus v-else-if="route.mode === 'github-actions' && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
+      <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
     </template>
     <template #entity-tools="{ id, source, snapshot }">
@@ -126,7 +145,9 @@ onUnmounted(() => {
         :snapshot="snapshot" @refreshed="reload" />
     </template>
     <template #overview="{ data, summary }">
-      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" @update="update" />
+      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" :portal="data.portal" :viewer="data.viewer"
+        :scorecard-titles="Object.fromEntries(Object.entries(data.scorecards).map(([name, card]) => [name, card.title || name]))"
+        :scorecards="data.scorecards" @update="update" />
     </template>
   </ReportApp>
 </template>

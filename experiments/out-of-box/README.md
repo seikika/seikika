@@ -8,7 +8,7 @@ connector and package bugs, found on the first run, are fixed. Missing run data 
 as a failure until PR #24 scores it `unknown`. After that, 939 of 940 failing (entity, rule)
 pairs are true, and 70% of the true ones are worth fixing. The triage is an agent's, checked by
 sampling the evidence, not by the repositories' maintainers. Full results:
-[research-log.md](../../docs/research-log.md), *Out-of-box R2*.
+[Out-of-box R2](../../docs/research-log/2026-11-21-out-of-box-r2.md) in the research log.
 
 ## What it runs
 

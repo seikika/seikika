@@ -10,9 +10,10 @@ github.blog is not reachable from this environment.*
 > description. The runnable version of this example, with its manifest, authorization model,
 > fixtures, protocol transcripts and expected outputs, is the
 > [reference portal](../../examples/reference-portal/README.md). Execution now follows
-> [action-runs.md](../design/action-runs.md) (preview → confirm → dispatch → verify), and the executor
-> is an in-image executor (D40). §2.6 records what the API description confirms and what it
-> doesn't.
+> [action-runs.md](../design/action-runs.md) (preview → confirm → dispatch → verify), and the
+> actions are carried out by the `github` connector that reads installations
+> (D01M93WWPNRQ4ZACJ7HX61CPY54; [spec](../../examples/reference-portal/actions/README.md)). §2.6 records what the
+> API description confirms and what it doesn't.
 
 ---
 
@@ -154,7 +155,7 @@ read 2026-11-20) [P]:
 | Action inputs whose options depend on the target entity | `enumFrom` (CEL) on an input, computed per entity in the recompute pipeline and shown in the preview, MCP `action_options` and the UI |
 | Executors need catalog data the target entity doesn't hold (the app's installation) | Action `context` lookups (`{kind, where}`), resolved at the preview snapshot and passed as `related` |
 | A run must not be "done" until the change is visible | `expect` postcondition + scoped refresh ([action-runs.md](../design/action-runs.md), D49) |
-| Acting as the user across long approval waits | Executor identity `user` with refresh tokens (`offline_access`) stored in the secrets vault, refreshed inside durable workflow steps |
+| Acting as the user across long approval waits | Executor identity `user`: the `github` connector keeps the user's refresh token (`offline_access`) in its own token store and refreshes it at dispatch (D01M93GXHGQVMN7Q3B32YEERTHZ); the wait itself is run state, not a durable workflow (D01M938EYJJEDCA61SXAB3YS1F7) |
 | Pinning and diffing an external permission set | `policies.approvedApps.<app>.permissions` in the manifest + the `app-approval` scorecard comparing them to `GitHubApp.permissions` |
 | GitHub API version pinning | Connector config `apiVersion: "2026-03-10"`; `plan` warns on version changes |
 
@@ -164,8 +165,8 @@ The complete, validated configuration is in the reference portal: the
 [manifest](../../examples/reference-portal/seikika.yaml) (`policies.approvedApps`, the `GitHubApp`
 and `GitHubAppInstallation` kinds, the `github-app-hygiene` and `app-approval` scorecards, the
 `install-approved-app` and `remove-app` actions), the [authorization model and
-tests](../../examples/reference-portal/authz/), the [executor
-specification](../../examples/reference-portal/executors/github-apps/README.md) and the [UI bundle
+tests](../../examples/reference-portal/authz/), the [connector actions
+specification](../../examples/reference-portal/actions/README.md) and the [UI bundle
 specification](../../examples/reference-portal/ui/install-approved-app/README.md). The action, abridged:
 
 ```yaml
@@ -182,7 +183,7 @@ specification](../../examples/reference-portal/ui/install-approved-app/README.md
   approval: "policy.approvedApps[inputs.app].approval == 'security' ? ['group:security'] : []"
   context:
     installation: {kind: GitHubAppInstallation, where: "candidate.app == inputs.app"}
-  executor: {type: in-image, command: [/portal/executors/github-apps/bin/github-apps], identity: user}
+  executor: {type: connector, connector: github, identity: user}
   expect:
     postcondition: "inputs.app in entity.installedApps"
     refresh: [{connector: github, kind: installation, selector: "app == inputs.app"}]
@@ -192,13 +193,13 @@ specification](../../examples/reference-portal/ui/install-approved-app/README.md
 ```
 
 **Repository layout in a real portal repo.** The policy and module are owned by security; the
-executor ships in the image:
+connector that reads installations and acts on them ships in the image:
 
 ```
 policies/approved-apps.yaml          # CODEOWNERS: @acme/security
 seikika.yaml                         # kinds, scorecards, actions (or split files merged by the builder)
 authz/model.fga, authz/model.fga.yaml
-executors/github-apps/               # in-image executor (any language) + cassettes
+connectors/github/                   # the connector that reads and acts (any language) + cassettes
 ui/install-approved-app/             # UI bundle (React by default) + stories
 tests/*.test.yaml, fixtures/         # expectations and connector-record fixtures
 Dockerfile, .github/workflows/portal.yml

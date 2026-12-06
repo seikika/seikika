@@ -31,9 +31,10 @@ const { chromium } = require("playwright");
   await page.goto(`${url}/e/repository%3Apayments-api?as=alice`);
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
   const before = await page.locator(".asof code").first().textContent();
-  const failedRule = page.locator(".sc-block .rule.fail").filter({
-    has: page.locator(".rid", { hasText: "branch-protected" }),
-  });
+  // The rule sits in its scorecard's row of the report card, which may start folded.
+  const ruleId = page.locator(".rid", { hasText: "branch-protected" });
+  const failedRule = page.locator(".report-card .rule.fail").filter({ has: ruleId });
+  const ruleRow = page.locator("details.rc-row").filter({ has: ruleId }).first();
   const failedBefore = await failedRule.count() > 0;
   await fetch(`${gh}/_mock/repos/payments-api`, { method: "POST", body: JSON.stringify({ default_branch_protected: false }) });
   const started = Date.now();
@@ -52,6 +53,8 @@ const { chromium } = require("playwright");
   }
   await page.waitForFunction((b) => document.querySelector(".asof code")?.textContent !== b, before, { timeout: 10000 });
   const after = await page.locator(".asof code").first().textContent();
+  await ruleRow.waitFor({ state: "attached" });
+  if (!(await ruleRow.evaluate(row => row.open))) await ruleRow.locator(":scope > summary").click();
   await failedRule.first().waitFor();
   await page.screenshot({ path: process.env.SCREENSHOT || "/tmp/a11.png", fullPage: true });
   console.log(`  snapshot ${before} → ${after} in ${Date.now() - started} ms; branch-protected ${failedBefore ? "failed" : "passed"} → failed`);

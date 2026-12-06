@@ -24,7 +24,7 @@ succeeds only when its effect is observed.**
   |---|---|---|
   | Standards down | Kinds, scorecards, policies, and now actions | Packages a child `include`s (D89). A package action runs in the child that includes it |
   | Results up | Scorecard results, entities | Committed reports and connector records ([federation.md](./federation.md) §4) |
-  | **Actions up** | Each child's declared actions, as data | The workspace connector's `portal` records. The parent offers them on the child's entity |
+  | **Actions up** | Each child's declared actions, as data | The federation connector's (`builtin:federation`) `portal` records. The parent offers them on the child's entity |
   | **Runs down** | A request to run one, with who asked and who approved | The child runs `seikika run` in its checkout (`runner: local`) or its own CI on whichever forge hosts it (`runner: ci`: a GitHub workflow or a GitLab pipeline, [forges.md](./forges.md)) |
 
 - **One action, one lifecycle, every level.** A repo portal runs its actions with no server
@@ -172,22 +172,22 @@ run` in its checkout, or with `--url <server>`, prints the line to pin. A child 
 error. In a child, an action on `kind: Portal` targets the repository's own portal, with no kind
 to declare.
 
-The longer form names the kind whose entities are its children. The workspace connector finds
+The longer form names the kind whose entities are its children. The federation connector finds
 each child's manifest in sibling checkouts and reports it as a `portal` record, packages
 included:
 
 ```yaml
 # examples/federated-actions/org/seikika.yaml (abridged)
 connectors:
-  - name: workspace
-    package: builtin:workspace
-    config: {root: .., crates: false, portals: ["*/.seikika/seikika.yaml"]}
+  - name: children
+    package: builtin:federation
+    config: {root: .., portals: ["*/.seikika/seikika.yaml"]}
     records: [portal]
 kinds:
   - name: Portal
     fields: {name: …, key: …, path: …, error: …, actions: {type: list, items: object}, runner: {type: object}}
     map:
-    - from: workspace/portal
+    - from: children/portal
       id: "'portal:' + record.key"   # where the child was found, not what it calls itself
 federation:
   portals: Portal
@@ -215,6 +215,8 @@ previews. A child whose manifest fails validation offers nothing, and its record
 | T6 | **Nobody approves their own run, an approver is a person, and each person approves once.** Each approval entry is a user, a group, or a list meaning any one of them. Principals compare without case. A group needs an authorization model to know its members; without one it can't be met, rather than meaning anyone. A served portal asks OpenFGA; a checkout evaluates the portal's model over its derived tuples, exactly for direct types (with nested groups and wildcards), `or`, computed relations and `from`, and refuses `and` and `but not` (D01M8727W7FEED6VVRY6MB3JFR3). In a federation the org portal decides approvals, so its model defines the groups once for every child. A served portal takes approvals only from an interactive sign-in (proxy or OIDC, D57): not a personal access token, and not MCP. A parent's checkout takes `--as` on trust, as a dev server on a loopback address does: whoever can use its state directory holds its signing key anyway. That suits one operator, a trial or a CI job that guards the state directory; a team approves through `seikika serve` with sign-in (D01M8727W7FEED6VVRY6MB3JFR3). A forge marked `identity: true` makes a checkout take who you are from your own token on it instead, refusing `--as` alone, and makes a dev server refuse to create, approve, reject or cancel runs (D01M87FMCVSQCQJMGDSN2MCTH5W, [forges.md](./forges.md) §4.6). A refused approval or rejection is recorded in the run's events (`approval_refused`, who and why) and changes nothing else | The run lifecycle, `seikika serve` (`not-an-approver`, `approval-needs-a-person`) and `seikika run` |
 | T7 | **Review is a change's approval.** A `change` action's approvers approve by reviewing and merging its pull request, behind the repo's branch protection; the run waits as `proposed`, not `awaiting_approval` | `by_review` in the preview |
 | T8 | **The child verifies, and only its own effect counts.** A federated run's verification is the child's, recorded as `{by: child portal, child_run, child}`. A change counts only once its commit is on the base (by ancestry or its `Seikika-Run` trailer). A postcondition that held before the run ends `unverified` | `recheck` |
+
+A grant is spent when a child accepts it: presented again, it is refused (`already used`), so one approval starts one run ([threat model](./federation-threat-model.md) F2, D01M8XKPHC4GD3K6545AZ74WSGT). A child on an ephemeral CI runner keeps no record yet.
 
 An approval binds what the approver saw: if the action's definition or its effects changed between
 the request and the last approval, the run fails `preview_stale` instead of running the new
@@ -267,9 +269,8 @@ actions:
 | `change` with `land: push` | The same commit, pushed to the base itself once the approval rule is met; never forced, so a protected or moved base refuses it and the run fails | The same, plus `push branch:<base>` | `succeeded` or `failed` | The fetched base has the commit and every changed file as written (a hook that undoes the push is seen), then the postcondition if one is declared |
 | `github-workflow` | `workflow_dispatch` asking for the run id (`return_run_details`), tracked by that id; without one, by the one run of that name on the dispatched ref created after the dispatch. `ci: <name>` takes the endpoint and token from a `github-actions` host ([forges.md](./forges.md) §4.7) | Seikika's | `dispatched`, then the workflow's conclusion, or `timed_out` past the deadline | The postcondition after a refresh |
 | `gitlab-pipeline` | `POST /projects/:id/pipeline` on a declared or known GitLab, with the run's inputs as typed pipeline inputs plus `seikika_run`; tracked by the id GitLab returns. A refused pipeline (an input outside its `options`, invalid YAML) fails the run with GitLab's reason. `ci: <name>` takes the endpoint and token from a `gitlab-ci` host instead of `forge` | Seikika's | `dispatched`, then the pipeline's status (`manual` stays `dispatched`, with a note) | The postcondition after a refresh |
-| `in-image` | The executor protocol over stdio (D40): `command`, or a released `package` that `seikika install` pins | The executor's | Its `result`; an `accepted` with an `executor_run_id` stays `dispatched` and is asked with `status` | The postcondition, or the executor's `verify` when it declares `verify: true` |
-| `http` | The same protocol, POSTed to `url` with an optional bearer `token` | The executor's | As `in-image` | As `in-image` |
-| `webhook` | The `run` message POSTed to `url`; a 2xx is delivery only | Seikika's | Delivery | The postcondition, else `unverified` |
+| `connector` | A `run` command to the portal connector that lists the action in `capabilities.actions` (D01M93WWPNRQ4ZACJ7HX61CPY54): through the hub in `serve`, one process per command in a checkout | The connector's, with a `plan` the confirmation covers, when it declares `preview: true`; otherwise Seikika's | Its `complete`; one with `tracks` stays `dispatched` until the tracked record's `data.state` ends | The postcondition after the `expect.refresh` scopes are refreshed |
+| `webhook` | The `run` command POSTed to `url`; a 2xx is delivery only | Seikika's | Delivery | The postcondition, else `unverified` |
 | `seikika` (federated) | The child's `seikika run` | The child's | The child's state | The child |
 
 ### 6.3 Lifecycle, tokens and records
@@ -299,8 +300,12 @@ actions:
   from the manifest. `via` is `api`, `mcp` or `parent:<portal>/<run>`, set by the surface, never
   by the caller. A served portal writes every run change and spent token through to Postgres
   (`seikika.runs`, `seikika.spent_tokens`) or, without one, to `<state>/served/<portal>/runs`,
-  and reads them back at start. A run whose executor a restart cut off fails with that said;
-  waiting runs are re-checked every 10 seconds.
+  and reads them back at start. Several instances can share one database: a run and its spent
+  token are committed in one transaction, so a token admits one run, and each transition takes a
+  Postgres advisory-lock lease on the run, so one owner writes it. A non-detached run whose
+  executor a restart or a dead owner cut off is failed with its effect unknown by the next lease
+  holder, never replayed; waiting runs are re-checked every 10 seconds. Durable step execution is
+  out of core ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)): long, multi-step or retrying work belongs to a detached executor.
 
 ### 6.4 Interfaces
 
@@ -367,12 +372,12 @@ network and no Postgres.
 | 9 | An org portal that lists four children by git URL: the minimal repo's `seikika test` cases (approval, refusals, a rejected push) pass in a scratch copy and leave its origin unchanged; the children's actions are offered with no connector, kind or key declared; a request to a child that hasn't pinned the kept key is refused with the line to pin; once pinned and pushed, the minimal repo's action previews, waits for bob (the requester and carol refused), lands with its trailers and is recorded; a push the origin rejects fails with the origin's message | S5, S6, S7 (T5, T6, T8) |
 | 10 | The same org portal with no server: its checkout prints the kept key, records a request (exit 3, naming `--approve`), refuses the requester and carol, signs bob's approval with the kept key so the child lands and verifies it, refuses a second approval of the finished run, and a rejected run lands nothing | S5, S6 (T4, T5, T6) |
 | GitLab | `scripts/gitlab-acceptance.sh`, against GitLab CE in Docker: the same lifecycle on GitLab-hosted children and a bare repository in one org ([forges.md](./forges.md) §3, §6) | F1–F5, F7, F8 (T1, T5, T8) |
+| Instances | `scripts/action-durability-acceptance.py`, run by `scripts/m2-acceptance.sh` against Postgres 16: two servers on one database admit a token once, settle concurrent approvals once, and fail an interrupted run with its effect unknown without replaying it | — (properties P10–P12 of v1-spec §11) |
 
 ### 7.2 Deferred, with the reason
 
 | Item | Why not now |
 |---|---|
-| Runs shared by several server instances (D39) | Runs are written through and survive a restart, but one instance owns them: a second instance on the same database does not see them live, and an executor cut off by a restart is failed, not resumed. Durable steps are the durable-runtime track |
 | A `seikika run` GitHub Action for `runner: github-workflow` children | The dispatch is built and tested against a fake API; the composite action that receives it is next |
 | A federated github-workflow run's verification | The parent sees the workflow's conclusion; the child's own verification needs the child's run record as a workflow artifact. On GitLab it is collected ([forges.md](./forges.md) §4.4); GitHub artifacts are zip archives |
 | Fan-out in one command | A fleet change is one run per child (a loop); `--all` waits for a use beyond scripts |

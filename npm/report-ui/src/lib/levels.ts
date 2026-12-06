@@ -1,5 +1,6 @@
 import type { ReportData } from "../types";
-import { KNOWN } from "./dom";
+/** The standard level names, in ladder order, plus skipped. */
+export var KNOWN = ["none", "bronze", "silver", "gold", "skipped"];
 
 // Custom level names (a one-level scorecard's "ten", say) borrow the colour of the
 // standard level at the same height, counted from the top.

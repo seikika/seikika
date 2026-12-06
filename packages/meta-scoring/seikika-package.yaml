@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: meta-scoring
-version: 0.3.0
+version: 0.6.0
 description: >-
   Score a portal's catalog definitions, rule fixtures and assessment
   evidence.
@@ -13,66 +13,88 @@ parameters:
     type: string
     default: null
     description: Existing portal track for the scorecards, if desired.
-  root:
-    type: string
-    default: .
-    description: Repository path relative to the report working directory.
-  describeCommand:
-    type: array
-    default: [seikika, describe, portal, .seikika]
-    description: >-
-      Argument vector that describes the local portal and any explicitly
-      selected examples, from root.
-  manifest:
-    type: string
-    default: .seikika
-    description: >-
-      Portal manifest path relative to root, used to validate assessment
-      rubrics.
-  assessments:
-    type: array
-    default: [.seikika/assessments/**/*.y*ml]
-    description: Assessment paths relative to root.
   reviewScope:
     type: string
     default: "true"
     description: >-
-      CEL predicate selecting rule and scorecard entities the operator is
-      responsible for reviewing.
-  sdlcStageRelation:
-    type: object
-    default: null
-    description: Optional relation from an assessment to the operator's SDLC stage kind.
-  sdlcStageMapping:
-    type: string
-    default: null
-    description: CEL mapping for sdlcStageRelation, when configured.
-  crateRelation:
-    type: object
-    default: null
-    description: Optional relation from an assessment to the operator's Rust crate kind.
-  crateMapping:
-    type: string
-    default: null
-    description: CEL mapping for crateRelation, when configured.
-  sitePageRelation:
-    type: object
-    default: null
-    description: Optional relation from a writing assessment to a catalog page.
-  sitePageMapping:
-    type: string
-    default: null
+      CEL predicate selecting the rule, scorecard and rubric entities the
+      operator is responsible for reviewing.
+  fieldBudget:
+    type: integer
+    default: 30
     description: >-
-      CEL mapping for sitePageRelation, restricted to the selected writing
-      rubric.
-  testingContractRelation:
-    type: object
-    default: null
+      Most non-computed fields a kind should have (meta-kind
+      fields-within-budget). Chosen for readability, not a platform limit.
+  titleChars:
+    type: integer
+    default: 32
+    description: Longest scorecard title, in characters (meta-scorecard concise-title).
+  rulesPerLevel:
+    type: integer
+    default: 7
+    description: Most rules at one scorecard level (meta-scorecard short-levels).
+  criteriaBudget:
+    type: integer
+    default: 6
+    description: Most criteria in one rubric (meta-rubric short).
+  verdictBudget:
+    type: integer
+    default: 400
     description: >-
-      Optional relation from an assessment to the operator's testing contract
-      kind.
-  testingContractMapping:
+      Most verdicts a rubric's full re-assessment should cost: its assessments
+      times its criteria (meta-rubric within-budget).
+  portalVerdictBudget:
+    type: integer
+    default: 1000
+    description: >-
+      Most verdicts re-judging every assessed subject in the portal should
+      cost: the sum of its rubrics' refreshVerdicts (meta-portal
+      within-budget).
+  openCampaigns:
+    type: integer
+    default: 3
+    description: Most open campaigns on one track (meta-track focused).
+  campaignMaxDays:
+    type: integer
+    default: 120
+    description: Longest campaign, start to end, in days (meta-campaign bounded).
+  milestoneAfterDays:
+    type: integer
+    default: 30
+    description: >-
+      A campaign longer than this needs a milestone (meta-campaign
+      has-milestone).
+  campaignGraceDays:
+    type: integer
+    default: 14
+    description: >-
+      Days after its end before an open campaign is flagged (health-campaign
+      closed-on-time).
+  waiverMaxDays:
+    type: integer
+    default: 180
+    description: >-
+      Longest a waiver may run, from its decision to its expiry, in days
+      (meta-waiver bounded).
+  rollUpAgreement:
+    type: integer
+    default: 80
+    description: >-
+      Percent of (parent, criterion) pairs on which every sibling must agree
+      before a rubric is a candidate to judge at its parent (portal-quality
+      judges-at-the-root).
+  contestedRulePercent:
+    type: integer
+    default: 10
+    description: >-
+      Most of a rule's applicable entities that may be waived or have an
+      upheld rejection (meta-voice rules-heard). Google Tricorder's bar for
+      analyzers.
+  portal:
     type: string
-    default: null
-    description: CEL mapping for testingContractRelation, when configured.
+    default: ${seikika:portal}
+    description: >-
+      The portal seikika-meta-signals describes, as a path from the directory
+      Seikika runs in. The default is the including portal, as Seikika was
+      given it. It reads the portal's results.json when the portal keeps one.
 fragments: [fragments/*.yaml]

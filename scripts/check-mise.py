@@ -15,7 +15,11 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 STARTER = ROOT / "examples/repo-portal-starter"
 REPOSITORY = "seikika/seikika"
-APPS = {"seikika": "seikika-cli", "seikika-connector-workspace": "seikika-connector-workspace"}
+APPS = {
+    "seikika": "seikika-cli",
+    "seikika-connector-runner": "seikika-connector-runner",
+    "seikika-connector-workspace": "seikika-connector-workspace",
+}
 FIRST_BOOTSTRAP_RELEASE = (0, 3)
 TARGETS = {
     "linux-arm64": "aarch64-unknown-linux-gnu",
@@ -99,6 +103,8 @@ def check_release(config_text, pinned_version, tag):
         project.mkdir()
         (project / ".seikika").mkdir()
         shutil.copy(STARTER / "seikika.yaml", project / ".seikika")
+        for directory in ("fixtures", "tests"):
+            shutil.copytree(STARTER / directory, project / ".seikika" / directory)
         (project / "mise.toml").write_text(config_text)
         env = os.environ.copy()
         for name in ("GH_TOKEN", "GITHUB_TOKEN", "MISE_GITHUB_TOKEN", "SEIKIKA_CONNECTORS_DIR"):
@@ -151,7 +157,7 @@ def main():
             raise SystemExit(f"{tool} must install from {REPOSITORY} releases")
     versions = {config["tools"][tool]["version"] for tool in APPS}
     if len(versions) != 1:
-        raise SystemExit(f"The starter CLI and workspace connector must pin one release, found {sorted(versions)}")
+        raise SystemExit(f"The starter CLI and connectors must pin one release, found {sorted(versions)}")
     if args.check == "maintainer":
         check_maintainer(config)
     else:

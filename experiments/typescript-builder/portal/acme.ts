@@ -1,6 +1,6 @@
 // The reference portal (examples/reference-portal/seikika.yaml) written with the builder.
 // `tsx portal/acme.ts` prints the canonical manifest JSON; scripts/roundtrip.ts compares it to the YAML.
-import { action, canonical, cel, connector, field, kind, scorecard, toManifest, uiBundle } from "../src/index.js";
+import { action, bind, canonical, cel, connector, field, kind, scorecard, toManifest, uiBundle } from "../src/index.js";
 
 // Policies are ordinary TS values, so they can live in a security-owned module (CODEOWNERS on the file).
 export const approvedApps = {
@@ -35,23 +35,22 @@ const idp = connector("idp", {
   records: ["user", "group"], freshness: { user: "1h", group: "1h" },
 });
 
-const Group = kind("Group", {
+// Group and User are reserved: the core declares their fields, and these bindings feed them.
+const Group = bind("Group", {
   identityFrom: [idp.source],
-  fields: { title: field.string(), parent: field.ref({ name: "Group" }), githubTeam: field.string(), members: field.list("string") },
   sources: { default: [idp.source] },
   map: [{
     from: idp.record("group"),
     id: cel`'group:' + record.slug`,
     set: cel`{'title': record.displayName, 'parent': has(record.parent) ? 'group:' + record.parent : null,
-              'githubTeam': record.githubTeam, 'members': record.members}`,
+              'externalIds': ['github:' + record.githubTeam], 'members': record.members}`,
   }],
 });
 
-const User = kind("User", {
+const User = bind("User", {
   identityFrom: [idp.source],
-  fields: { displayName: field.string(), email: field.string({ facet: "contact" }) },
   sources: { default: [idp.source] },
-  map: [{ from: idp.record("user"), id: cel`'user:' + record.login`, set: cel`{'displayName': record.name, 'email': record.email}` }],
+  map: [{ from: idp.record("user"), id: cel`'user:' + record.login`, set: cel`{'name': record.name, 'email': record.email}` }],
 });
 
 const catalogInfo = "git:catalog-info" as const;
@@ -64,7 +63,7 @@ const Repository = kind("Repository", {
     ownerClaim: field.ref(Group),
     codeowners: field.list("object"),
     admins: field.list("string"),
-    ownership: field.codeowners({ claim: "ownerClaim", rules: "codeowners", path: "catalog-info.yaml", teamField: "Group.githubTeam" }),
+    ownership: field.codeowners({ claim: "ownerClaim", rules: "codeowners", path: "catalog-info.yaml" }),
     installedApps: field.list("string", { computed: cel`inbound.installedOn.map(i, i.app)` }),
   },
   sources: {
@@ -180,8 +179,7 @@ const appApproval = scorecard("app-approval", {
 
 const installUi = uiBundle({ name: "install-approved-app", path: "ui/install-approved-app", entry: "dist/index.js",
                              framework: "vue", mounts: [{ slot: "action:install-approved-app" }] });
-const executor = { type: "in-image", command: ["/portal/executors/github-apps/bin/github-apps"], identity: "user",
-                   secrets: ["github-app-private-key"] } as const;
+const executor = { type: "connector", connector: github, identity: "user" } as const;
 const installationOf = { installation: { kind: GitHubAppInstallation, where: cel`candidate.app == inputs.app` } };
 
 const install = action("install-approved-app", {
@@ -223,10 +221,8 @@ export const manifest = toManifest({
     tuples: [
       { static: [{ user: "user:*", relation: "viewer", object: "portal:acme" },
                  { user: "group:platform#member", relation: "admin", object: "portal:acme" }] },
-      { kind: Group, emit: cel`entity.members.map(m, {'user': 'user:' + m, 'relation': 'member', 'object': entity.id})` },
-      { kind: Group, emit: cel`has(entity.parent) ? [{'user': entity.id + '#member', 'relation': 'member', 'object': entity.parent}] : []` },
+      // The core adds group membership and CODEOWNERS ownership (docs/design/reserved-kinds.md §3.2).
       { kind: Repository, emit: cel`[{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]
-          + (${R.ownership}.status in ['verified', 'inferred'] ? [{'user': ${R.ownership}.owner, 'relation': 'owner', 'object': entity.id}] : [])
           + ${R.admins}.map(a, {'user': 'user:' + a, 'relation': 'gh_admin', 'object': entity.id})` },
     ],
   },

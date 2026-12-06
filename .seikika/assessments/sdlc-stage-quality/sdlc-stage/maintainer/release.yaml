@@ -1,36 +1,47 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:maintainer/release
 rubric: sdlc-stage-quality
-subjectHash: b639988fcb24
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
-assessor: {kind: agent, name: Codex release integration, model: GPT-6}
-at: 2026-12-01
+subjectHash: 9c20e864b4d2
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors: [Codex release integration, cursor-cloud-agent, Codex]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/test-version-packages.py checks candidate refresh and the
-      rebuilt output digests. scripts/test-publication-integrity.py detects
-      conflicting remote uploads. The v0.3.0 distribution completed in GitHub
-      run 46542805975. The expanded graph was exercised against a scratch
-      remote, not a new production release.
+      scripts/test-version-packages.py checks candidate refresh and rebuilt
+      output digests. .seikika/release-retrospectives/archive/271.json records
+      successful npm, Cargo and dist runs at one revision, and
+      archive/293.json records a second completed Cargo and dist release.
   - criterion: agent-can-complete
+    revision: 1
     verdict: fail
+    since: 2026-12-01
     reason: >-
-      docs/RELEASING.md requires a human to merge Version Packages. That
-      decision authorizes publisher workflows at the reviewed SHA. First
-      uploads can also require a registry owner.
+      docs/RELEASING.md requires a maintainer to merge the version PR and a
+      crates.io owner to create new names. In Cargo.toml the 0.6.0 SDK depends
+      on the new seikika-connect-core, and both seikika-connector-tokei and
+      seikika-meta-signals depend on that SDK.
     suggestion: >-
-      Keep human authorization as an intentional exception. Ask the stage
-      rubric owner to assess autonomous execution after approval separately
-      from who authorizes publication.
+      Keep the human release approval. Have the registry owner verify the
+      approved core archive and perform its first upload, resume the reviewed
+      workflow for the SDK, then handle the two downstream first uploads
+      before the final resume.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts interrupts hosting, checks the
-      original inventory and exercises reuse. The release image consumes the
-      tagged archives in .github/workflows/image.yml.
+      .github/workflows/publish-crates.yml restores embedded-ui from the
+      original run for recovery. .github/workflows/release.yml downloads the
+      original dist artifacts by run ID with digest checks, and
+      .github/workflows/image.yml stages release archives for the image.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       The cross-ecosystem release graph in docs/RELEASING.md runs in Node from
@@ -38,24 +49,15 @@ verdicts:
       independent workspace, compiles a small Rust fixture and installs a
       packed CLI locally.
   - criterion: fast-feedback
-    verdict: unsure
-    reason: >-
-      The local TypeScript graph suite in scripts/release/package.json
-      finished in under two seconds. That excludes the frontend build and
-      hosted publication; the duration of the expanded end-to-end stage
-      remains unmeasured.
-    suggestion: >-
-      Record clean candidate preparation, registry publication and the last
-      consumer check separately on the next two releases, including runner and
-      approval waits.
-  - criterion: beyond-one-reference
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/test-npm-changesets.py exercises a clean npm workspace and a
-      Rust CLI wrapper. scripts/test-version-packages.py uses a separate Git
-      remote. The Seikika workspace was rehearsed independently.
+      The three recovery cases in scripts/release/dist-host.test.ts passed
+      locally in 2.97 seconds, including a partial upload and retry. The
+      release retrospective in
+      .seikika/release-retrospectives/assessments/release-learning/release/seikika/seikika/293.yaml
+      records 69 minutes from merge to delivery.
 summary: >-
-  Current candidate generation and interruption cases have direct local
-  evidence. Production authorization remains human, and the first hosted
-  release using this graph is still outstanding.
-contributors: [cursor-cloud-agent, Codex]
+  The archived releases establish hosted delivery after the graph was
+  introduced. First publication of a new crates.io name still requires an
+  owner.

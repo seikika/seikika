@@ -8,7 +8,7 @@
 //! |---|---|
 //! | `github-workflow` | [`github::Workflow`]: `workflow_dispatch`, tracked by run id or `run-name` |
 //! | `gitlab-pipeline` | [`gitlab::Pipeline`]: a pipeline with typed `inputs`, tracked by id, record from the `seikika` job's artifact |
-//! | `ci:` host of `type: http` | [`service::Service`]: the executor protocol's `run`, `status` and `cancel`, record from the result's `outputs.record` |
+//! | `ci:` host of `type: http` | [`service::Service`]: the connector protocol's `run`, `refresh` and `cancel` over HTTP, record from the tracked record's `data.outputs.record` |
 //!
 //! Which CI a federated child runs on is the parent's `ci:` host its forge's entry names, or that
 //! forge's own CI ([`driver`], `seikika_model::ci`).

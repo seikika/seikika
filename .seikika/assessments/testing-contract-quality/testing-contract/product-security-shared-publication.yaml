@@ -1,40 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 61d69e6ec3f7
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex publication contract assessor, model: GPT-6}
-at: 2026-11-30
+subjectHash: afdffceaae36
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs exercises competing writers,
-      rollback and A-to-B-to-A model changes. scripts/m3-acceptance.sh checks
-      concurrent bootstrap, store binding, model-only rollout and revocation
-      across two PostgreSQL replicas. crates/seikika-api/tests/authz.rs also
-      covers partial installation of permissions in the memory authorizer.
+      crates/seikika-store/tests/publication.rs tests concurrent publication
+      and input watermarks against PostgreSQL. scripts/m3-acceptance.sh blocks
+      publication of the membership change and exercises both replicas during
+      the failure and after recovery.
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/authz.rs observes the first chunk's grant,
-      expects HTTP 503 during partial installation, then verifies two retired
-      grants disappear, the corrected grant works, and HTTP 200 resumes. A
-      request parked across publication also gets 503.
-      crates/seikika-authz/tests/fga.rs compares every tuple in a 102-item
-      inventory to the expected set across the 100-item page boundary.
-      crates/seikika-api/tests/authorizer_compatibility.rs records two
-      identical nonempty deltas across a transient failure on a custom
-      authorizer.
+      During the block, scripts/m3-acceptance.sh requires each replica to
+      return the old input version or HTTP 503. Both must redact the revoked
+      reader’s rule details at the new watermark.
+      crates/seikika-api/tests/authz.rs separately exercises a protected read
+      spanning publication.
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      The required OpenFGA job in .github/workflows/ci.yml runs both Rust
-      suites. The workflow also runs scripts/m2-acceptance.sh and
-      scripts/m3-acceptance.sh with PostgreSQL 16. I reran the memory
-      authorizer recovery and paginated inventory tests on the merged tree and
-      both passed.
-summary: >-
-  I contributed to the bootstrap and publication code and the in-flight
-  read test. Other reviewers wrote the memory recovery and two-replica
-  acceptance cases.
+      .github/workflows/ci.yml provisions PostgreSQL 16 and OpenFGA and runs
+      scripts/m2-acceptance.sh and scripts/m3-acceptance.sh. The M2 script
+      explicitly includes the ignored shared-store tests. This review checked
+      those CI paths and did not replay the two-replica service.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

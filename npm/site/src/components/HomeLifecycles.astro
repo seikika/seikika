@@ -3,7 +3,7 @@ const standards = [
   {
     label: 'Define',
     title: 'Give the rule a purpose',
-    text: 'Name the outcome, who owns the rule, and which repositories or files it applies to. Write the requirements and evidence in a scorecard.',
+    text: 'Name the outcome, who owns the rule, and which repositories or files it applies to. Use a scorecard for repeatable checks and a rubric for questions that need judgment. Assign each to the stages where teams need it.',
     manifest: "scorecards:\n  - name: repo-hygiene\n    kind: Repository\n    owner: group:maintainers",
     link: '/concepts/scorecards/',
     action: 'Explore scorecards',
@@ -52,17 +52,17 @@ const authors = [
   {
     label: 'Build & test',
     title: 'Check the draft while you work',
-    text: 'A standard-derived skill can show the rule and its examples. In the receipt example checkout, check the saved file and use the returned finding to fix the draft before review.',
-    command: "seikika skills check recipe.json receipt-size:src/receipt.py",
-    link: '/operators/compiled-skills/#operators-bind-the-local-standard',
-    action: 'Try a check on a saved file',
+    text: 'Run the draft plan to see the rules and review questions assigned to this stage. If an example changes, review the questions that depend on it. Current judgments carry forward.',
+    command: "seikika lifecycle plan --portal .seikika --at draft",
+    link: '/operators/assessments/#require-a-judgment-at-a-lifecycle-stage',
+    action: 'Read a stage plan',
   },
   {
     label: 'Review & CI',
     title: 'See what the change introduced',
-    text: 'Keep your existing checks. Seikika compares their findings with the baseline in Git so a pull request can be gated on new regressions.',
-    command: "seikika report .seikika --baseline .seikika/results.json --ci",
-    link: '/operators/ci/',
+    text: 'Run the pre-PR plan locally. CI can require passing checks and current judgments for its own stage. Keep the baseline comparison to catch regressions across the repository.',
+    command: "seikika lifecycle plan --portal .seikika --at pre-pr",
+    link: '/operators/ci/#require-stage-specific-evidence',
     action: 'See the pull request gate',
   },
   {
@@ -325,7 +325,7 @@ const diagrams = [
   }
   .lifecycle:not([data-scroll]) :is(.visual-progress, .visual-cursor) { display: none; }
   .visual-label { fill: var(--paper); font: 600 13px var(--mono); }
-  .lifecycle[data-scroll] [data-active] .visual-label { fill: #ff9d86; font-weight: 800; }
+  .lifecycle[data-scroll] [data-active] .visual-label { fill: var(--accent-light); font-weight: 800; }
   .visual-grid { stroke: #565954; stroke-opacity: .55; }
   .visual-track { stroke: #7d8276; stroke-width: 2; }
   .visual-progress {
@@ -349,10 +349,10 @@ const diagrams = [
   }
   .lifecycle-stage + .lifecycle-stage { margin-top: clamp(.75rem, 2vw, 1.5rem); }
   .lifecycle[data-scroll] .lifecycle-stage[data-active] { border-left-color: var(--accent); background: #e7e2d4; }
-  .stage-label { display: block; margin-bottom: .45rem; color: #922d1e; font: 700 .8rem / 1.5 var(--mono); }
+  .stage-label { display: block; margin-bottom: .45rem; color: var(--accent); font: 700 .8rem / 1.5 var(--mono); }
   .lifecycle-stage h3 { font-size: clamp(1.2rem, 2.1vw, 1.68rem); line-height: 1.17; letter-spacing: -.03em; }
   .lifecycle-stage p { color: var(--muted); margin-top: .6rem; max-width: 68ch; }
-  .lifecycle-stage a { display: inline-block; margin-top: .65rem; color: #922d1e; font-weight: 690; text-underline-offset: .2em; }
+  .lifecycle-stage a { display: inline-block; margin-top: .65rem; color: var(--accent); font-weight: 690; text-underline-offset: .2em; }
   .lifecycle-stage pre {
     margin-top: .75rem;
     padding: .6rem .75rem;

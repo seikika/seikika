@@ -1,6 +1,4 @@
 import type { ReportData } from "../types";
-import { BASIS, basisBadge, basisCounts, basisIcon } from "./basis";
-import { el } from "./dom";
 import { title } from "./rings";
 import { ruleTitle } from "./rules";
 import { blockers } from "./status";
@@ -63,71 +61,6 @@ export function ruleValue(c, r, id) {
   return fs.length === 1 ? ((c.facts || {})[id] || {})[fs[0]] : undefined;
 }
 
-export function valueLine(c, r, rd, ids, who) {
-  var vals = ids.map(function (id) {
-    return ruleValue(c, r, id);
-  });
-  var numeric = vals.every(function (v) {
-    return v == null || typeof v === "number";
-  });
-  var peer = (c.peers || [])[0];
-  var st = (c.rules[r] || {})[peer];
-  var leader = st === "ahead" ? c.subject : st === "behind" ? peer : null;
-  var max = Math.max.apply(
-    null,
-    vals
-      .filter(function (v) {
-        return typeof v === "number";
-      })
-      .concat([0]),
-  );
-  var yesNo = vals.every(function (v) {
-    return typeof v === "boolean";
-  });
-  return el(
-    "div",
-    { className: "vals" + (yesNo ? " yn" : "") },
-    ...ids.map(function (id, i) {
-      var outcome = (((c.scores || {})[id] || {}).rules || {})[r] || "unknown";
-      var v = vals[i];
-      var color = id === leader ? "var(--pass)" : st === "parity" ? "var(--muted)" : "var(--faint)";
-      var text =
-        v == null
-          ? outcome === "pass"
-            ? "✓ meets it"
-            : outcome === "fail"
-              ? "✗ misses it"
-              : "not measured"
-          : typeof v === "boolean"
-            ? v
-              ? "✓ yes"
-              : "✗ no"
-            : typeof v === "number"
-              ? num(v) + (rd.unit ? " " + rd.unit : "")
-              : String(v);
-      var fillEl: HTMLElement | null = null;
-      if (numeric && typeof v === "number" && max > 0) {
-        var fill = el("span", { style: "background:" + color });
-        fillEl = fill;
-        var w = Math.max(2, (v / max) * 100);
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            fill.style.width = w + "%";
-          });
-        });
-      }
-      return el(
-        "div",
-        { className: "val" },
-        el("span", { className: "who", textContent: who(id), title: who(id) }),
-        fillEl ? el("span", { className: "vb" }, fillEl) : el("span"),
-        // Colour marks the leader only; the rule's absolute bar, when it has one, is in the hover text.
-        el("span", { className: "v " + (id === leader ? "pass" : ""), textContent: text, title: outcome === "pass" ? "Meets the rule's bar" : outcome === "fail" ? "Misses the rule's bar" : "" }),
-      );
-    }),
-  );
-}
-
 export var COUNT_UNITS = ["files", "lines", "packages", "steps", "vulnerabilities", "contributors", "bytes"];
 export var SPAN_UNITS = ["ms", "s", "seconds", "minutes"];
 export var SIZE_UNITS = ["MB", "KB", "GB"];
@@ -140,20 +73,20 @@ export function cmpWord(rd, lower) {
   return lower ? "lower" : "higher";
 }
 
-// How far apart two measured values are, in the reader's terms ("8.6× faster").
-export function magnitude(c, r, rd, who) {
+// How far apart two measured values are, in the reader's terms ("8.6× faster"), or null.
+export function magnitudeText(c, r, rd, who): string | null {
   var peer = (c.peers || [])[0];
   var a = ruleValue(c, r, c.subject);
   var b = ruleValue(c, r, peer);
   if (typeof a !== "number" || typeof b !== "number") return null;
-  if (a === b) return el("span", { className: "mag", textContent: "same value" });
+  if (a === b) return "same value";
   if (a <= 0 || b <= 0) return null;
   var ratio = Math.max(a, b) / Math.min(a, b);
   var x = ratio >= 10 ? Math.round(ratio).toLocaleString("en-US") : ratio.toFixed(1);
   var lead = rd.better === "lower" ? (a < b ? c.subject : peer) : rd.better === "higher" ? (a > b ? c.subject : peer) : c.subject;
   var la = lead === c.subject ? a : b;
   var lb = lead === c.subject ? b : a;
-  return el("span", { className: "mag", textContent: who(lead) + ": " + x + "× " + cmpWord(rd, la < lb) });
+  return who(lead) + ": " + x + "× " + cmpWord(rd, la < lb);
 }
 
 export function gapText(D: ReportData, g, id) {
@@ -170,35 +103,4 @@ export function gapText(D: ReportData, g, id) {
   m = /^(.+?): unknown scorecard$/.exec(g);
   if (m) return "Scorecard " + m[1] + " is unknown.";
   return g;
-}
-
-// Beside a scorecard's name in any list: whether an agent's judgement decides some of its rules.
-export function judgedMark(D: ReportData, name, iconOnly?) {
-  var n = basisCounts(((D.scorecards || {})[name] || {}).rules);
-  if (!n.judged && !n.measured) return null;
-  var b = n.judged ? "judged" : "measured";
-  var text = n.judged ? (n.measured ? n.judged + " of " + (n.judged + n.measured) + " rules are" : "Every rule is") + " agent-judged: " + BASIS.judged.desc : "Every rule is measured: " + BASIS.measured.desc;
-  if (iconOnly) {
-    var i = el("span", { className: "bicon " + b, title: text, role: "img" }, basisIcon(b));
-    i.setAttribute("aria-label", n.judged ? "has agent-judged rules" : "every rule measured");
-    return i;
-  }
-  var m = basisBadge(b, true);
-  m.title = text;
-  return m;
-}
-
-// A trailing glyph never wraps onto a line of its own: it stays with the last word.
-export function keepWithLast(text, node) {
-  if (!node) return [text];
-  var words = text.split(" ");
-  var last = words.pop();
-  return [words.length ? words.join(" ") + " " : "", el("span", { className: "nowrap" }, last + "\u00a0", node)];
-}
-
-export function cardName(D: ReportData, name) {
-  var t = title(D, name);
-  var mark = judgedMark(D, name);
-  var head = el("span", { className: "t" }, t, mark ? " " : null, mark);
-  return t === name ? [head] : [head, el("code", { className: "c", textContent: name })];
 }

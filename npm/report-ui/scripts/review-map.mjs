@@ -33,8 +33,19 @@ export function reviewMapProblems(sections, index) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const sections = JSON.parse(readFileSync(new URL("../stories/review-map.json", import.meta.url), "utf8"));
-  const index = JSON.parse(readFileSync(resolve(process.argv[2] || "storybook-static/index.json"), "utf8"));
-  const problems = reviewMapProblems(sections, index);
-  if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; }
-  else console.log(`Review map: ${sections.length} journeys and ${sections.flatMap(s => s.scenarios).length} story links resolve.`);
+  const indexPath = resolve(process.argv[2] || "storybook-static/index.json");
+  let indexText;
+  try {
+    indexText = readFileSync(indexPath, "utf8");
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+    console.error(`Storybook index not found: ${indexPath}`);
+    process.exitCode = 1;
+  }
+  if (indexText !== undefined) {
+    const index = JSON.parse(indexText);
+    const problems = reviewMapProblems(sections, index);
+    if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; }
+    else console.log(`Review map: ${sections.length} journeys and ${sections.flatMap(s => s.scenarios).length} story links resolve.`);
+  }
 }

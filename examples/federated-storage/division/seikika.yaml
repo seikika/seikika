@@ -1,0 +1,24 @@
+# The consumer division is served in memory. It owns no services of its own; it reads the
+# payments portal as `division-reader`, so payments decides what reaches the division.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: division
+  title: Consumer division
+  owner: group:consumer
+  seikika: "0.5"
+include: [../shared/catalog.yaml]
+federation:
+  reportSources:
+    payments:
+      title: Payments
+      url: http://127.0.0.1:18081
+      token: PAYMENTS_READ_TOKEN
+      audience: members
+      refresh: 2s
+      maxStaleness: 1h
+authz:
+  model: ../shared/model.fga
+  tuples:
+    - static:
+      - {user: user:company-reader, relation: viewer, object: portal:division}
+      - {user: user:div-admin, relation: admin, object: portal:division}

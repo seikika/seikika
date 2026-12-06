@@ -1,0 +1,71 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/writing-quality
+rubric: rubric-quality
+subjectHash: 8778fbd70e6c
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-05
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      audience-fit, task-completion, example-accuracy and accessibility
+      (.seikika/writing-rubric.yaml) need a reader to follow the procedure,
+      replay commands and use the rendered page. The deterministic page facts
+      (links, titles, secrets, missing evidence) are SitePage rules in
+      .seikika/standards/site.yaml, and the guidance rules out readability
+      scores and passing builds as verdicts.
+    revision: 1
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description and link name the style guide, which
+      .seikika/writing-scope.json pins to
+      npm/site/src/content/docs/maintainers/writing.md with per-page evidence
+      files. Each criterion's guidance draws its fail line ("Fail for a
+      misleading audience cue...", "Fail a contradicted claim"); the brief's
+      unguided flag on audience-fit and example-accuracy is the regex in
+      crates/seikika-cli/src/model.rs:450 missing those phrasings. The sampled
+      operators/standards.md assessment under
+      .seikika/assessments/writing-quality/ fails task-completion with a
+      reproducible command.
+    revision: 1
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The style guide's reader risks (audience, completion, accuracy,
+      availability claims, accessibility) each have a criterion, and the form
+      risks are maintainer-site's rules
+      (.agents/skills/write-seikika-docs/SKILL.md).
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty with two assessments under
+      .seikika/assessments/writing-quality/site-page/, fewer than the three
+      the fact needs.
+    revision: 1
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One assessment per page in review scope (scopeField writingApplicable; 2
+      pages in .seikika/writing-scope.json, 8 verdicts). A finding names the
+      passage to fix in that page, and scoping keeps unreviewed pages out.
+    revision: 1
+  - criterion: stable-subject
+    verdict: pass
+    reason: >-
+      The two writing scopes in .seikika/writing-scope.json name evidence and
+      source dependencies, including the authoring or rebellion code and the
+      writing style guide. crates/seikika-maintainer-facts/src/site.rs derives
+      the writingHash from those inputs and the page, so test evidence or
+      guide changes can trigger a review.
+    revision: 1
+summary: >-
+  The strongest rubric of the eight. It names its sources, draws fail and
+  unsure lines on every criterion, scopes to reviewed pages, and versions
+  what it reads through a declared evidence list.
+contributors: [Codex v0.6 release evidence reviewer]

@@ -120,17 +120,16 @@ connectors:
     runtime: remote
     records: [user, group]
     kinds:
+    # User and Group are reserved: an entry without `fields` binds the connector.
     - name: User
       identityFrom: [connector:scim]
-      fields: {title: {type: string}}
       sources: {default: [connector:scim]}
       map:
       - from: scim/user
         id: "'user:' + record.login"
-        set: "{'title': record.name}"
+        set: "{'name': record.name}"
     - name: Group
       identityFrom: [connector:scim]
-      fields: {title: {type: string}}
       sources: {default: [connector:scim]}
       map:
       - from: scim/group

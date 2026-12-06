@@ -1,0 +1,7 @@
+{"type":"SCHEMA","stream":"orders","schema":{"type":"object","properties":{"id":{"type":"integer"}}},"key_properties":["id"]}
+{"type":"ACTIVATE_VERSION","stream":"orders","version":1764930000000}
+{"type":"RECORD","stream":"orders","record":{"id":1},"version":1764930000000}
+{"type":"STATE","value":{"bookmarks":{"orders":{"pos":1}}}}
+{"type":"RECORD","stream":"orders","record":{"id":2
+{"type":"RECORD","stream":"orders","record":{"id":3},"version":1764930000000}
+{"type":"STATE","value":{"bookmarks":{"orders":{"pos":3}}}}

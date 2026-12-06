@@ -1,14 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 7b6cb9fc04cc
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+subjectHash: 434f307cf3be
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-19, Codex]
-at: 2026-11-30
+contributors:
+  - cursor-assessor-19
+  - Codex
+  - claude-code
+  - Codex release crate and stage assessor
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -19,28 +23,30 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/report.rs imports seikika_api::report::rebellion
-      and several report helpers. The server facade in
-      crates/seikika-api/src/lib.rs is insufficient for its actual clients.
+      crates/seikika-cli/src/lifecycle.rs imports criterion_input through the
+      host's assess module and reaches into report::rebellion for
+      LocalDecisions and now. These offline planning clients depend on host
+      modules outside the server interface documented in
+      crates/seikika-api/src/lib.rs.
     suggestion: >-
-      Move shared offline report operations behind a documented facade and
-      make internal route modules private.
+      Expose shared assessment and offline reporting operations from a
+      documented interface that does not depend on the HTTP host.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      AppState in crates/seikika-api/src/state.rs names an optional concrete
-      PgStore alongside its store interface. The host state must change to
-      replace that durable backend.
+      crates/seikika-api/src/state.rs retains a concrete PgStore alongside the
+      Store trait. crates/seikika-api/src/actions/storage.rs consumes
+      PgRunLease directly and selects its own file lease when PostgreSQL is
+      absent.
     suggestion: >-
-      Expose publishing and durable run operations through a storage interface
-      accepted by AppState.
+      Give the API a storage contract for run leases and publication so a new
+      durable backend need not change the action handler.
   - criterion: tests-match-risk
-    verdict: unsure
+    verdict: pass
     reason: >-
-      crates/seikika-api/tests/authz.rs covers hidden-facet filtering and
-      snapshot-bound decisions, and src/connectors.rs tests the resync
-      deletion threshold. I could not establish equivalent fault coverage for
-      every action persistence and restart transition in src/actions.rs.
-    suggestion: >-
-      Add a test that interrupts persistence between dispatch and restart and
-      checks the recovered run and approval state.
+      crates/seikika-api/tests/authz.rs checks a protected read across
+      publication. crates/seikika-api/src/actions/storage.rs tests
+      cancellation while a file write holds both locks and that a released
+      lease is free while child processes are being spawned, and
+      crates/seikika-api/src/actions.rs checks which executor states fail on
+      restart.

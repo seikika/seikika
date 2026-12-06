@@ -76,6 +76,16 @@ kinds:
       A GitHub Actions workflow or action metadata file, with lint findings
       and run history.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - jobs
+        - {field: riskyTriggers, label: Risky triggers}
+        - {field: jobsWithWrite, label: Jobs with write access}
+        - {field: unpinned, label: Unpinned actions}
+        - {field: jobsWithoutTimeout, label: Jobs without timeout}
+        - {field: hiddenFailures, label: Hidden failures}
+      groupBy: type
     fields:
       path: {type: string}
       type: {type: enum, values: [workflow, action]}
@@ -140,6 +150,13 @@ kinds:
       A third-party action or reusable workflow our CI runs, across every
       workflow using it.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: usedBy, label: Used by workflows}
+        - refs
+        - {field: pinHints, label: Unpinned refs}
+        - owner
+      groupBy: owner
     fields:
       name: {type: string}
       owner: {type: string}

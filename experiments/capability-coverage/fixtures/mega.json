@@ -1,0 +1,30 @@
+{
+    "has_updated_sources": false,
+    "linters": [
+        {
+            "files_lint_results": [
+                {
+                    "errors_number": 0,
+                    "file": "/project/clean.py",
+                    "fixed": false,
+                    "status": "success",
+                    "status_code": 0,
+                    "warnings_number": 0
+                },
+                {
+                    "errors_number": 0,
+                    "file": "/project/dirty.py",
+                    "fixed": false,
+                    "status": "success",
+                    "status_code": 0,
+                    "warnings_number": 0
+                }
+            ],
+            "is_active": true,
+            "linter_name": "ruff",
+            "name": "PYTHON_RUFF"
+        }
+    ],
+    "reporters": [],
+    "request_id": "test"
+}

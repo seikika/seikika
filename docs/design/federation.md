@@ -4,7 +4,7 @@
 
 > **Partly built (D01M86BY3YQX3SA1W99QXF1QA1H):** [federated-actions.md](./federated-actions.md)
 > revises this design and builds two flows: *actions up* (a parent offers its children's declared
-> actions, read through the workspace connector's `portal` records) and *runs down* (a run is
+> actions, read through the federation connector's `portal` records) and *runs down* (a run is
 > dispatched to the child that owns the effect, through a runner the parent allows, with
 > approvals the parent signs). Children are keyed by where they are found. "No runtime coupling"
 > becomes "no portal queries another; a run is the one call that goes down".
@@ -12,6 +12,18 @@
 > and reads child report publications from that same tree. Live and static reports show the
 > combined catalog, scores, campaigns, tracks, and action forms with source labels. See the
 > [organization federation example](../../examples/github-org-federation/README.md).
+
+> **One kind, many owners (D01M8W1HS7H5R80QYAAWY2MXASE):** teams extend a kind they don't own
+> under their own namespace, and the parent where catalogs meet declares whether a word is
+> shared or distinct. `validate --tree` reports collisions, namespace clashes, version skew and
+> breaking changes. Sixteen organization structures test it. See
+> [enterprise federation](./enterprise-federation.md).
+
+> **Layers with their own storage (D01M8WVY9E7G9NKSNS232FAKY7T):** each portal keeps its inputs
+> in memory, Postgres, a store adapter or a committed report; parents read publications by path,
+> git, url or command on their own refresh. The child shapes what the parent's reader sees, the
+> parent decides which of its viewers see each source, and rewinds are refused. See
+> [federated storage](./federated-storage.md).
 
 > **Report composition and catalog identity (D01M8FRFDEKE0F5XHG7ZSNEJ9S8):** the parent can
 > also stage complete report artifacts at build time. Source paths qualify the data, and the

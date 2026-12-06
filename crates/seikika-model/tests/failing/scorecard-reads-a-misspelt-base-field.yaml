@@ -1,0 +1,4 @@
+why: >-
+  A scorecard reading entity.pth instead of entity.path.
+patch: {/scorecards/0/rules/0/check: has(entity.pth)}
+expect: [cel.field /scorecards/0/rules/0/check]

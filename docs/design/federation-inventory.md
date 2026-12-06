@@ -2,6 +2,10 @@
 
 *Status: implemented for the report read model, 2026-11-28 (D01M8FRFDEKE0F5XHG7ZSNEJ9S8). This is about the box: carrying, identifying, composing, and reporting snapshots. The maintainer SDLC validates the checkout and the operator SDLC stages a reviewed artifact.*
 
+> **Sources now refresh (D01M8WVY9E7G9NKSNS232FAKY7T):** a `reportSources` entry can read a
+> file at a git ref, a served child or a command as well as a staged file, on its own refresh, with
+> a per-source audience. See [federated storage](./federated-storage.md).
+
 The federation demo composes the Seikika for Seikika report from the same checkout that builds the parent. The parent keeps the independent organization inventory and standards. Each source keeps its definitions, evidence, and local record IDs. The operator can link observations of the same resource using explicit catalog aliases.
 
 ## Industry research

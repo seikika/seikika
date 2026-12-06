@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   readFileSync,
@@ -68,6 +68,73 @@ test("only a tagged failed hosting run with successful builds supplies artifacts
     ),
   );
 });
+test("recover source only from an unchanged release tag and manifest on main", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "dist-host-source-"));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: tmp, encoding: "utf8" }).trim();
+  git("init", "--quiet", "--initial-branch=main");
+  git("config", "user.name", "Release fixture");
+  git("config", "user.email", "fixture@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  const cargo = join(tmp, "Cargo.toml");
+  writeFileSync(cargo, '[workspace.package]\nversion = "0.3.0"\n');
+  git("add", "Cargo.toml");
+  git("commit", "--quiet", "-m", "Release 0.3.0");
+  const producer = git("rev-parse", "HEAD");
+  git("tag", tag, producer);
+  git("commit", "--quiet", "--allow-empty", "-m", "Unrelated change on main");
+  const main = git("rev-parse", "HEAD");
+
+  writeFileSync(join(tmp, "jobs"), jobs.map((job) => JSON.stringify(job)).join("\n"));
+  writeFileSync(join(tmp, "gh"), `#!/bin/sh
+set -eu
+case "$*" in
+  "api repos/seikika/seikika/actions/runs/42") cat producer.json ;;
+  "api --paginate repos/seikika/seikika/actions/runs/42/jobs?per_page=100 --jq "*)
+    cat jobs ;;
+  "api repos/seikika/seikika/git/ref/tags/${tag}")
+    printf '{"object":{"type":"commit","sha":"%s"}}\\n' "$(git rev-parse refs/tags/${tag})" ;;
+  *) exit 2 ;;
+esac
+`, { mode: 0o755 });
+  const script = fileURLToPath(new URL("./dist-host.ts", import.meta.url));
+  const output = join(tmp, "github-output");
+  function source(head: string) {
+    writeFileSync(join(tmp, "producer.json"), JSON.stringify({ ...run, head_sha: head }));
+    writeFileSync(output, "");
+    return spawnSync(process.execPath, [script, "source"], {
+      cwd: tmp, encoding: "utf8",
+      env: { ...process.env, PATH: tmp + ":" + process.env.PATH,
+        GITHUB_OUTPUT: output, RESUME_RUN: "42" },
+    });
+  }
+  function refused(head: string, diagnostic: RegExp) {
+    const result = source(head);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, diagnostic);
+    assert.equal(readFileSync(output, "utf8"), "");
+  }
+  const approved = source(producer);
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.equal(readFileSync(output, "utf8"), `tag=${tag}\nsha=${producer}\n`);
+
+  git("tag", "-f", tag, main);
+  refused(producer, /release tag changed/);
+
+  git("switch", "--quiet", "-c", "divergent", producer);
+  git("commit", "--quiet", "--allow-empty", "-m", "Unmerged producer");
+  const divergent = git("rev-parse", "HEAD");
+  git("tag", "-f", tag, divergent);
+  git("switch", "--quiet", "main");
+  refused(divergent, /Command failed: git merge-base --is-ancestor/);
+
+  git("tag", "-f", tag, producer);
+  writeFileSync(cargo, '[workspace.package]\nversion = "0.4.0"\n');
+  git("commit", "--quiet", "-am", "Change the root release manifest");
+  refused(producer, /Command failed: git diff --quiet/);
+});
+
 test("resume a partial upload, check every recorded asset, publish once", (t) => {
   const tmp = mkdtempSync(join(tmpdir(), "dist-host-test-"));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));

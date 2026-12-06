@@ -59,6 +59,7 @@ seikika report .seikika --skip runner,github-actions -o web --out npm/site/.gene
 
 ## Boundaries
 
+Do not show a standard and a meta-standard with the same mark. A standard says Standard and draws a ladder. A meta-standard says Meta-standard and draws that ladder inside a frame. Gold on a meta-standard means well-formed, not that the work passed.
 Do not ship fail-only entity bodies: that erases the standard the team already meets.
 Do not omit the catalog: a score without "what exists" is trivia.
 Do not put thirty equal-weight pills in the first viewport; overview owns that space.

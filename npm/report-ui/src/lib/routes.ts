@@ -1,9 +1,8 @@
+import { enc } from "./href";
+import { modelPart, type ModelKinds, type ModelPart } from "@seikika/ui/standard-role";
 import type { CatalogReport, MetaDetail, ReportData } from "../types";
-import { el, enc, link } from "./dom";
-import { known } from "./levels";
 import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
-import { campaignNamesSorted } from "./summary";
 
 export interface Query extends AssessmentFilters {
   level?: string;
@@ -14,6 +13,10 @@ export interface Query extends AssessmentFilters {
   source?: string;
   scope?: string;
   filter?: string;
+  /** `meta` lists the meta-standards' items on a list page; anything else lists the standards'. */
+  role?: string;
+  /** `cards` or `grid`: how a list page draws its items. */
+  view?: string;
 }
 
 export interface Route {
@@ -34,7 +37,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);
@@ -48,6 +51,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
 
 export function parsePath(h: string): Route {
   if (!h || h === "overview") return { mode: "overview" };
+  if (h === "meta") return { mode: "meta" };
   if (h === "actions") return { mode: "actions" };
   if (h.startsWith("action/")) return { mode: "action", id: decodeURIComponent(h.slice(7)) };
   if (h === "assessments" || h === "rubrics") return { mode: h };
@@ -103,7 +107,7 @@ type DetailRoute = Route & (
   | { mode: "rubric" | "assessment" | "action"; id: string }
 );
 
-function metaRoute(data: ReportData, id: string, detail: MetaDetail): DetailRoute {
+export function metaRoute(data: ReportData, id: string, detail: MetaDetail): DetailRoute {
   switch (detail.kind) {
     case "Scorecard": return { mode: data.comparisons?.[detail.name] ? "compare" : "scorecard", name: detail.name };
     case "Rule": return { mode: "rule", scorecard: detail.name, rule: detail.rule };
@@ -115,9 +119,35 @@ function metaRoute(data: ReportData, id: string, detail: MetaDetail): DetailRout
   }
 }
 
+// Each report's catalog, by entity id, built once: links to model entities ask for every row.
+const kindsByReport = new WeakMap<ReportData, Map<string, string>>();
+
+/** The kind `id` is listed under in the report's catalog. */
+function catalogKindOf(data: ReportData, id: string): string | undefined {
+  let kinds = kindsByReport.get(data);
+  if (!kinds) {
+    kinds = new Map(Object.entries(data.catalog).flatMap(([kind, ids]) => ids.map(i => [i, kind] as const)));
+    kindsByReport.set(data, kinds);
+  }
+  return kinds.get(id);
+}
+
+/**
+ * Whether `id` is a reserved kind's entity drawn by the page engine on the core's `model` template
+ * (reserved-kinds.md §5). Its page is then its one address; older reports keep the dedicated views,
+ * and so does a child portal's entity in a parent's report (`campaign:alpha/…`), whose dedicated
+ * view names the child it came from.
+ */
+export function onModelPage(data: ReportData, id: string): boolean {
+  const kind = catalogKindOf(data, id);
+  const portal = /^[^:]+:([^/]+)\//.exec(id)?.[1];
+  const own = !data.portalName || !portal || portal === data.portalName;
+  return Boolean(own && kind && data.kinds?.[kind]?.page?.template === "model");
+}
+
 export function catalogEntityPath(data: CatalogReport, id: string): string {
   const detail = data.metaDetails[id];
-  if (!detail) return "entity/" + enc(id);
+  if (!detail || detail.kind !== "Action" && onModelPage(data, id)) return "entity/" + enc(id);
   const route = metaRoute(data, id, detail);
   switch (route.mode) {
     case "rule": return "rule/" + enc(route.scorecard) + "/" + enc(route.rule);
@@ -129,9 +159,46 @@ export function catalogEntityPath(data: CatalogReport, id: string): string {
   }
 }
 
+/**
+ * Parts of the portal's own model whose entities have their own list page. The catalog's list of a
+ * kind holding that part opens the page, so a list has one address.
+ */
+export const PART_LISTS: Partial<Record<ModelPart, string>> = { track: "tracks", campaign: "campaigns", rubric: "rubrics", assessment: "assessments" };
+
+/**
+ * Parts of the model with a rail item of their own, by that item's id: the lists above, and the
+ * scorecards. Where the item is in the rail, the kinds list leaves the part out, so it is named once.
+ */
+export const RAIL_PARTS: Partial<Record<ModelPart, string>> = { track: "tracks", campaign: "campaigns", rubric: "rubrics", assessment: "assessments", scorecard: "scorecards" };
+
+/** The list page a kind's entities have of their own, if any. */
+export function kindList(kind: string, kinds?: ModelKinds): string | undefined {
+  const part = modelPart(kind, kinds);
+  return part ? PART_LISTS[part] : undefined;
+}
+
+/** The address of the list of one kind: its own page where it has one, else the catalog's. */
+export function kindListPath(kind: string, role?: string, kinds?: ModelKinds): string {
+  const list = kindList(kind, kinds);
+  return list ? list + (role === "meta" ? "?role=meta" : "") : "catalog/" + enc(kind);
+}
+
 /** Give old catalog detail links the same address as links from the report sections. */
 export function canonicalDetailHash(data: CatalogReport, hash: string): string {
-  if (data.publicCatalog || !hash.startsWith("#entity/")) return hash;
+  if (!data.publicCatalog && hash.startsWith("#catalog/")) {
+    const query = hash.indexOf("?");
+    const kind = decodeURIComponent(hash.slice(9, query < 0 ? undefined : query));
+    const list = kindList(kind, data.kinds);
+    if (list && data.catalog[kind]) return "#" + list + (/[?&]role=meta\b/.test(hash) ? "?role=meta" : "");
+  }
+  if (data.publicCatalog) return hash;
+  if (!hash.startsWith("#entity/")) {
+    // A dedicated view of a model entity drawn on its page: that page is the address.
+    const query = hash.indexOf("?");
+    const route = reportRoute(data, parseHash(hash));
+    return route.mode === "entity" && route.id && data.metaDetails[route.id]
+      ? "#entity/" + enc(route.id) + (query >= 0 ? hash.slice(query) : "") : hash;
+  }
   const { id } = parseHash(hash);
   if (!id || !data.metaDetails[id] && !data.entityRedirects?.[id]) return hash;
   const query = hash.indexOf("?");
@@ -148,20 +215,20 @@ export function reportRoute(data: CatalogReport, route: Route): Route {
     const id = legacy && `repository:${data.organization.toLowerCase()}/${legacy[1]}`;
     if (id && data.catalog.Repository?.includes(id)) route = { ...route, id };
   }
-  if (route.mode === "campaigns") {
-    const name = campaignNamesSorted(data)[0];
-    if (name) route = { ...route, mode: "campaign", name };
-  }
   if (route.mode === "tracks" && route.name) route = { ...route, name: trackByPath(data, route.name) };
   if (route.mode === "scorecard" && route.name && data.comparisons?.[route.name]) route = { ...route, mode: "compare" };
   if (route.mode === "entity" && route.id && data.metaDetails[route.id]) {
+    if (data.metaDetails[route.id].kind !== "Action" && onModelPage(data, route.id)) return route;
     return { ...metaRoute(data, route.id, data.metaDetails[route.id]), query: route.query, catalogId: route.id };
   }
   if (!route.id && !route.name && !route.rule) return route;
   for (const [id, detail] of Object.entries(data.metaDetails)) {
     const target = metaRoute(data, id, detail);
     if (target.mode === route.mode && target.id === route.id && target.name === route.name
-        && target.scorecard === route.scorecard && target.rule === route.rule) return { ...route, catalogId: id };
+        && target.scorecard === route.scorecard && target.rule === route.rule) {
+      return route.mode !== "compare" && detail.kind !== "Action" && onModelPage(data, id)
+        ? { mode: "entity", id, query: route.query } : { ...route, catalogId: id };
+    }
   }
   return route;
 }
@@ -186,14 +253,4 @@ export function missingTarget(D: ReportData, route: Route) {
     if (!known) return "No entity has the id “" + route.id + "” in this snapshot.";
   }
   return null;
-}
-
-export function notFound(message) {
-  return el(
-    "section",
-    {},
-    el("h2", { textContent: "Not found" }),
-    el("p", { className: "lede", textContent: message + " The link may be from an older report." }),
-    el("p", {}, link("overview", "", "Go to the overview"), " · ", link("catalog", "", "Browse the catalog")),
-  );
 }

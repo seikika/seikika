@@ -1,0 +1,5 @@
+{"type":"SCHEMA","stream":"order_lines","schema":{},"key_properties":["order_id","sku"]}
+{"type":"ACTIVATE_VERSION","stream":"order_lines","version":7}
+{"type":"RECORD","stream":"order_lines","record":{"order_id":42,"sku":"A/1","qty":1},"version":7}
+{"type":"RECORD","stream":"order_lines","record":{"order_id":42,"sku":"50%","qty":2},"version":7}
+{"type":"RECORD","stream":"order_lines","record":{"order_id":"42","sku":"A/1","qty":3},"version":7}

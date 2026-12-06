@@ -1,0 +1,20 @@
+{
+  "evals": [
+    {
+      "prompt": "I tightened the wording of crate-design's small-contract question so it is clearer. Will that throw away the crate assessments?",
+      "expected": "Runs seikika assess impact .seikika --changed-since origin/main, sees small-contract classed as reworded with 0 assessments due, reads both wordings, confirms the question still asks the same thing, and keeps the revision."
+    },
+    {
+      "prompt": "Change scorecard-quality's hard-to-game criterion so it also asks about waivers.",
+      "expected": "Recognises the meaning changed, raises the criterion's revision, runs seikika assess impact to confirm hard-to-game is revised and its assessments become due, and does not edit the old verdicts."
+    },
+    {
+      "prompt": "Rename writing-quality's audience-fit criterion to reader-fit; the question stays the same.",
+      "expected": "Renames the criterion with replaces: [audience-fit], runs seikika assess impact to see it classed as renamed with verdicts kept, then seikika validate."
+    },
+    {
+      "prompt": "A rubric without revisions needs a typo fixed in one question. What happens to its assessments?",
+      "expected": "Runs seikika assess impact and reports the rubric as rewritten with every assessment due, and suggests giving every criterion revision: 1 first so later rewordings keep verdicts."
+    }
+  ]
+}

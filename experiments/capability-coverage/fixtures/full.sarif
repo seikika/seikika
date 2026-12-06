@@ -1,0 +1,69 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "qlty",
+          "informationUri": "https://github.com/qltysh/qlty",
+          "semanticVersion": "0.676.0",
+          "version": "0.676.0 linux-x64 (b18a641 2026-12-01)",
+          "releaseDateUtc": "2026-12-01",
+          "rules": [
+            {
+              "id": "ruff:F401",
+              "helpUri": "https://docs.astral.sh/ruff/rules/unused-import"
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": [
+            {
+              "level": "note",
+              "message": {
+                "text": "Successfully ran ruff in 0.02s [LShYTJ]"
+              },
+              "descriptor": {
+                "id": "qlty:message:invocation.concluded.success"
+              }
+            }
+          ]
+        }
+      ],
+      "columnKind": "utf16CodeUnits",
+      "results": [
+        {
+          "ruleId": "ruff:F401",
+          "level": "warning",
+          "message": {
+            "text": "`os` imported but unused"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dirty.py"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 8,
+                  "endLine": 1,
+                  "endColumn": 10
+                }
+              }
+            }
+          ],
+          "taxa": [
+            {
+              "id": "lint"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

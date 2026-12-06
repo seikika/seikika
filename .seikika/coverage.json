@@ -1,0 +1,49 @@
+{
+  "format": "seikika-coverage-policy/v1",
+  "portal": "seikika",
+  "fileTypeReviewExclude": ["experiments/**"],
+  "fileTypeReviews": {
+    ".py": "Maintainers run Ruff through maintainer-python for non-experiment Python. The coverage policy declares that scope and the score report supplies per-file outcomes.",
+    ".css": "Maintainers run pnpm lint:files through pnpm check in CI for standalone Git-inventory stylesheets. Embedded styles need separate dialect review.",
+    ".go": "The connector SDK and catalog fixture use the cross-language protocol tests in extensions/connectors/tests/check.py. The Go job enforces gofmt, go vet and go test. Experimental modules are outside the maintained tooling review.",
+    "go.mod": "SDK CI runs go test ./... and go vet ./... alongside the SDK protocol harness. A successful build alone leaves test coverage open.",
+    "package.json": "maintainer-package checks maintained manifests. pnpm lint:files enforces the dedicated npm-package-json-lint checks. Three experiment scaffolds are excluded.",
+    ".js": "The connector sandbox cards (extensions/connectors/sandbox/cards) are protocol fixtures, several deliberately faulty. CI runs each through seikika connector test and the browser engine's kit and requires exactly the failures cards.json lists. Node parses them at run time; no linter runs, because their faults are the point.",
+    ".vue": "Components in npm/ui-kit and npm/report-ui are type-checked with vue-tsc in pnpm check, and the report's Storybook stories run through probe.mjs with axe-core. The docs site's components are not type-checked yet: npm/site has no tsconfig.json or vue-tsc step. Each island the site hydrates is named in a testing contract and exercised in Chromium on the built site by npm/report-ui/scripts/docs-simulators.mjs, which npm/site/scripts/check-islands.mjs enforces (D01M93JVAV12TTB7CKM6G1D0P96). Components under examples/ are built by their own examples.",
+    ".astro": "Astro pages and layouts build in pnpm docs:build and the report-ui build, and the smoke and docs-simulator browser tests load the built pages. No astro check step runs, so .astro frontmatter is not type-checked."
+  },
+  "assignments": [
+    {
+      "scorecard": "maintainer-package",
+      "files": ["**/package.json"],
+      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json"],
+      "prefix": "package-json:"
+    },
+    {
+      "scorecard": "maintainer-python",
+      "files": ["**/*.py"],
+      "exclude": ["experiments/**"],
+      "prefix": "maintainer-python:"
+    },
+    {
+      "scorecard": "maintainer-advisories",
+      "files": ["Cargo.lock"],
+      "prefix": "maintainer-advisories:"
+    },
+    {
+      "scorecard": "maintainer-ci-security",
+      "files": [".github/workflows/*.y*ml", ".github/actions/**/action.y*ml", "actions/*/action.y*ml"],
+      "prefix": "workflow:"
+    },
+    {
+      "scorecard": "meta-scorecard",
+      "files": [".seikika/standards/*.yaml"],
+      "definition": "scorecard"
+    },
+    {
+      "scorecard": "meta-rule",
+      "files": [".seikika/standards/*.yaml"],
+      "definition": "rule"
+    }
+  ]
+}

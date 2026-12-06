@@ -1,0 +1,44 @@
+name: languages
+assert:
+  - name: A language carries tokei's counts and its share of all code
+    expect: >-
+      entity('language:rust').name == 'Rust' && entity('language:rust').files
+      == 2 && entity('language:rust').code == 10 &&
+      entity('language:rust').comments == 2 && entity('language:rust').blanks
+      == 2 && entity('language:rust').lines == 14 &&
+      entity('language:rust').codeShare == 45.5
+  - name: Blocks embedded in another language's files are counted apart
+    expect: >-
+      entity('language:rust').embeddedCode == 3 &&
+      entity('language:rust').embeddedFiles == 1 &&
+      entity('language:rust').embeddedComments == 0 &&
+      entity('language:rust').embeddedBlanks == 0 &&
+      entity('language:python').embeddedCode == 1
+  - name: The comment ratio is comment lines per 100 code lines
+    expect: >-
+      entity('language:rust').commentRatio == 20.0 &&
+      entity('language:markdown').commentRatio == 0.0 &&
+      entity('language:markdown').literate
+  - name: A language counts the code units it appears in
+    expect: >-
+      entity('language:rust').unitCount == 2 &&
+      entity('language:markdown').unitCount == 2 &&
+      !entity('language:rust').inaccurate
+  - name: A code unit names its primary language and per-language rows
+    expect: >-
+      entity('code-unit:service/services/web').primary == 'typescript' &&
+      entity('code-unit:service/services/web').languageCount == 2 &&
+      entity('code-unit:service/services/web').languages == ['typescript',
+      'tsx'] && entity('code-unit:service/services/web').primaryShare == 57.1
+      && entity('code-unit:service/services/web').code == 7
+  - name: A unit with no code has no primary language
+    expect: >-
+      entity('code-unit:docs/docs').primary == '' &&
+      entity('code-unit:docs/docs').primaryShare == 0.0 &&
+      entity('code-unit:docs/docs').comments == 7
+  - name: The root unit takes the root directory's name and counts every file
+    expect: >-
+      entity('code-unit:repository/.').name == 'sample' &&
+      entity('code-unit:repository/.').files == 7 &&
+      entity('code-unit:repository/.').primary == 'rust'
+  - {name: Every record becomes an entity, expect: 'orphans() == []'}

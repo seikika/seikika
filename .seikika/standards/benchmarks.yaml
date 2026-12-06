@@ -8,6 +8,16 @@ kinds:
       lifecycle work on open-source repositories with Seikika and with its
       strongest alternative, measuring one or more SDLC layers.
     identityFrom: [connector:workspace]
+    display:
+      summary: question
+      facts:
+        - status
+        - ran
+        - {field: runsPerArm, label: Runs per arm}
+        - layers
+        - {field: registrationGaps, label: Registration gaps}
+        - {field: resultGaps, label: Result gaps}
+      groupBy: status
     fields:
       title: {type: string, description: "The benchmark's name."}
       question:

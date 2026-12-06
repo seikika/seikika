@@ -135,42 +135,41 @@ campaigns:
     track: standards
     owner: group:maintainers
     description: >-
-      Act on every open rule-quality and scorecard-quality finding: fix the
-      standard, or answer the finding in a new, independent assessment
-      (docs/design/meta-standards-review.md).
+      Act on every open scorecard-quality finding, including those it names on
+      a scorecard's rules: fix the standard, or answer the finding in a new
+      assessment (docs/design/meta-standards-review.md).
     start: 2026-11-23
     end: 2027-02-28
     targetPercent: 100
     milestones: [{name: half, targetPercent: 50}]
-    includes:
-    - {scorecard: review-rule, atLeast: bronze}
-    - {scorecard: review-scorecard, atLeast: bronze}
+    includes: [{scorecard: review-scorecard, atLeast: bronze}]
   - name: review-standard-coverage
     title: Review the standards in use
     track: standards
     owner: group:maintainers
     description: >-
-      Obtain current, cited reviews for the rules and scorecards maintained by
-      Seikika.
+      Obtain current, cited reviews of the scorecards maintained by Seikika,
+      each covering its rules.
     start: 2026-11-27
     end: 2027-03-31
     targetPercent: 100
-    includes:
-    - {scorecard: review-rule, atLeast: gold}
-    - {scorecard: review-scorecard, atLeast: gold}
-  - name: review-assessment-evidence
-    title: Verify assessment evidence
+    includes: [{scorecard: review-scorecard, atLeast: gold}]
+  - name: sharpen-rubrics
+    title: Rubrics that let assessors agree
     track: standards
     owner: group:maintainers
     description: >-
-      Cite the evidence behind assessments and independently review their
-      findings.
-    start: 2026-11-27
+      Every rubric agents judge with, rubric-quality included, is well-formed
+      on meta-rubric and has a clean, cited rubric-quality assessment. Judging
+      each rubric once replaces reviewing each assessment written with it
+      (D01M8XJEK8YFTC5R51AKQA6P33X).
+    start: 2026-12-03
     end: 2027-03-31
     targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
     includes:
-    - {scorecard: meta-assessment, atLeast: gold}
-    - {scorecard: review-assessment, atLeast: gold}
+    - {scorecard: meta-rubric, atLeast: gold}
+    - {scorecard: review-rubric, atLeast: gold}
   - name: ci-security-gold
     title: Workflows with no unexplained zizmor finding
     track: delivery
@@ -209,3 +208,22 @@ campaigns:
     start: 2026-11-28
     targetPercent: 100
     includes: [{scorecard: maintainer-module-coupling, atLeast: clean}]
+  - name: raise-line-coverage
+    title: Raise line coverage across packages
+    track: maintainer
+    owner: group:maintainers
+    description: >-
+      The aggregate of uncovered lines across packages. Each package carries
+      its own coverage and its own score: Rust crates on
+      maintainer-rust-coverage, Python standards packages on
+      maintainer-py-coverage, and JavaScript npm packages on
+      maintainer-js-coverage (PackageJson, the same model). Silver means every
+      counted line in that package ran. Shell stays out until CI runs a
+      coverage tool for it.
+    start: 2026-12-02
+    end: 2027-03-31
+    targetPercent: 100
+    includes:
+    - {scorecard: maintainer-rust-coverage, atLeast: silver}
+    - {scorecard: maintainer-py-coverage, atLeast: silver}
+    - {scorecard: maintainer-js-coverage, atLeast: silver}

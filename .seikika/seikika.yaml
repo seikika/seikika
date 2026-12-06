@@ -9,6 +9,9 @@ portal:
   title: Seikika for Seikika
   owner: group:maintainers
   seikika: "0.1"
+  # The core describes these with the portal, so their definitions are scored here too
+  # (docs/design/reserved-kinds.md).
+  describes: [../examples/repo-portal-starter, ../examples/reference-portal]
 
 # Proposal calibration uses its own evidence collector and rules.
 federation:
@@ -16,11 +19,30 @@ federation:
     benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
 
 policies:
+  # Entity pages link each entity's `path` into this repository (entity-pages.md, D01M8YT5VTWYKZC6QMYJVC8XTW3).
+  repository: {url: https://github.com/seikika/seikika, branch: main}
+  consumerChecks:
+    - name: published-package
+      except: [npm/site/src/content/docs/packages/index.mdx]
+      paths:
+      - ^packages/(?P<subject>[a-z0-9][a-z0-9-]*)/.+$
+      - ^npm/site/src/content/docs/packages/(?P<subject>[a-z0-9][a-z0-9-]*)(?:\.mdx?|/.+)$
+      - ^npm/site/public/packages/screens/(?P<subject>[a-z0-9][a-z0-9-]*)\.png$
+      command: [pnpm, verify:package, '{subject}']
+      artifacts:
+      - packages/{subject}/tests/seikika.yaml
+      - npm/site/src/data/package-profiles.ts
+      - /packages/
+      - /packages/{subject}/
+      - /packages/{subject}/reference/
+      - /packages/{subject}/example/
+      - /packages/screens/{subject}.png
   # Logs and reviews whose past entries are never rewritten (AGENTS.md), so wording rules
   # introduced later don't apply to them.
   historicalDocs:
-    # The old single file, so the fixture that still uses that path stays skipped, and the
-    # question list, which is appended to rather than rewritten.
+    # The old single files, so the fixtures that still use those paths stay skipped, and the
+    # question list, which is appended to rather than rewritten. The research log's entries
+    # (docs/research-log/) are skipped by prefix in standards/docs.yaml, like docs/decisions/.
     - docs/decisions.md
     - docs/questions.md
     - docs/research-log.md
@@ -63,6 +85,8 @@ kindGroups:
     - ShellScript
     - File
     - JsonSchema
+    - Language
+    - CodeUnit
   - name: surfaces
     title: Agent and user surfaces
     description: >-
@@ -88,6 +112,7 @@ kindGroups:
       kinds, fields, connectors, rubrics, and the agents' assessments.
     kinds:
     - Scorecard
+    - DecisionGuard
     - Rule
     - Kind
     - Field
@@ -137,9 +162,8 @@ connectors:
         # `seikika get …`, `"$T/seikika" serve …`, the acceptance scripts' `ask owner …`, and
         # subcommands (`seikika assess check`)
         commands: >-
-          (?:\bseikika"?|\bask)\s+((?:connector|token|tools|rebellion|skills)\s+[a-z]+|assess[
-          \t]+(?:brief|check|submit)|describe[
-          \t]+(?:portal|scorecards)|[a-z][a-z-]*)
+          (?:\bseikika"?|\bask)\s+(tools\s+coverage\s+runs|(?:connector|token|tools|rebellion|skills|lifecycle|display)\s+[a-z]+|assess[
+          \t]+[a-z]+|describe[ \t]+(?:portal|scorecards)|[a-z][a-z-]*)
         # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
         # comments: a quoted name alone, or in a comment, calls nothing.
         tools: (?m)^[^/#\n]*?"name"\s*:\s*"([a-z][a-z_]*)"\s*,\s*"arguments"
@@ -155,56 +179,18 @@ connectors:
         - .github/workflows/*.y*ml
         - .github/actions/**/action.y*ml
         - actions/*/action.y*ml
-      # Agent skills (docs/design/skill-standards.md). The directory is the skill; SKILL.md is its manifest.
-      skills:
-        - plugins/**/SKILL.md
-        - skills/**/SKILL.md
-        - .agents/skills/**/SKILL.md
-      # First-party connectors (docs/design/connector-standards.md). One record per crate manifest.
-      connectors: [crates/seikika-connector-*/Cargo.toml]
       # Direct Cargo dependencies (docs/design/dependency-standards.md).
       dependencies: true
-      # Agent instruction files (docs/design/agents-md-standards.md). AGENTS.md is canonical.
-      # The other names are harness aliases and must point at it.
-      agentDocs:
-        - "**/AGENTS.md"
-        - "**/CLAUDE.md"
-        - "**/GEMINI.md"
-        - "**/.cursorrules"
-        - "**/.github/copilot-instructions.md"
-        - "**/.github/instructions/*.instructions.md"
-        - "**/.cursor/rules/**/*.md"
-        - "**/.cursor/rules/**/*.mdc"
-        - "**/.claude/rules/**/*.md"
-      # Agent plugin packages (docs/design/plugin-standards.md).
-      plugins: [plugins/*/plugin.json]
       # The checkout itself: supply-chain config and the repository rollup (D85, D86).
       repo: true
       # npm manifests (docs/design/package-standards.md). One record per package.json.
       packages: ["**/package.json"]
-      standardPackages: [packages/*/seikika-package.yaml]
-      # JSON Schema documents (docs/design/schema-standards.md). The contracts compiled into the binary.
-      schemas: [crates/seikika-model/schema/*.json]
-      schemaSources:
-        - crates/seikika-model/src/schema.rs
-        - examples/reference-portal/tools/validate.py
-      # Example and experiment write-ups (docs/design/example-standards.md).
-      examples:
-        - examples/**/README.md
-        - experiments/**/README.md
-        - docs/examples/*.md
-      # Starlight content pages (docs/design/site-standards.md)
-      pageReview: .seikika/writing-scope.json
-      siteDir: npm/site
-      pages:
-        - npm/site/src/content/docs/**/*.md
-        - npm/site/src/content/docs/**/*.mdx
       # The SDLC layers and their stages, declared as data (D87)
       data:
         - {kind: sdlc-layer, globs: [.seikika/sdlc/layers.yaml], paths: [doc]}
         - kind: sdlc-stage
           globs: [.seikika/sdlc/stages/*.yaml]
-          paths: [docs, checks]
+          paths: [docs, checks, references]
           commands: [commands]
           ci: [checks]
           naming: [docs]
@@ -227,12 +213,21 @@ connectors:
         - kind: testing-contract
           globs: [.seikika/testing/*.yaml]
           paths: [specification, implementation, tests, fixtures, ci]
-          hashPaths: [specification, implementation, tests, fixtures, ci]
+          # Not `ci`: one workflow serves every contract, so any CI edit would stale them all.
+          # `notInCi` (ci-discovers-tests) still fails a test no workflow runs
+          # (D01M8T5JVWYE01JCDHEEK56YB71).
+          hashPaths: [specification, implementation, tests, fixtures]
           ci: [tests]
         - kind: storybook-review
           globs: [.seikika/storybook/*.yaml]
           paths: [guide, map, checker, stories]
           hashPaths: [guide, map, checker, stories]
+        # What each decision forbids and what catches a breach (docs/design/assessment-trust.md §2)
+        - kind: decision-guard
+          globs: [.seikika/guards/*.yaml]
+          paths: [decisionDoc, check, policy, scope]
+          ci: [check]
+          naming: [policy]
         # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
         - {kind: product, globs: [.seikika/comparisons/*.yaml]}
     records:
@@ -242,16 +237,8 @@ connectors:
     - repo
     - workflow
     - action-ref
-    - skill
-    - connector
     - dependency
-    - agent-doc
-    - plugin
     - package-json
-    - standard-package
-    - json-schema
-    - example
-    - site-page
     - sdlc-layer
     - sdlc-stage
     - observability
@@ -259,6 +246,7 @@ connectors:
     - product
     - testing-contract
     - storybook-review
+    - decision-guard
     refresh:
       crate: [external_ids]
       doc: [external_ids]
@@ -266,16 +254,8 @@ connectors:
       repo: [external_ids]
       workflow: [external_ids]
       action-ref: [external_ids]
-      skill: [external_ids]
-      connector: [external_ids]
       dependency: [external_ids]
-      agent-doc: [external_ids]
-      plugin: [external_ids]
       package-json: [external_ids]
-      standard-package: [external_ids]
-      json-schema: [external_ids]
-      example: [external_ids]
-      site-page: [external_ids]
       sdlc-layer: [external_ids]
       sdlc-stage: [external_ids]
       observability: [external_ids]
@@ -283,6 +263,7 @@ connectors:
       product: [external_ids]
       testing-contract: [external_ids]
       storybook-review: [external_ids]
+      decision-guard: [external_ids]
     freshness:
       crate: 5m
       doc: 5m
@@ -290,16 +271,8 @@ connectors:
       repo: 5m
       workflow: 5m
       action-ref: 5m
-      skill: 5m
-      connector: 5m
       dependency: 5m
-      agent-doc: 5m
-      plugin: 5m
       package-json: 5m
-      standard-package: 5m
-      json-schema: 5m
-      example: 5m
-      site-page: 5m
       sdlc-layer: 5m
       sdlc-stage: 5m
       observability: 5m
@@ -307,6 +280,97 @@ connectors:
       product: 5m
       testing-contract: 5m
       storybook-review: 5m
+      decision-guard: 5m
+  # Seikika's own facts (docs/design/workspace-debundling.md §3.5): built from this checkout and
+  # never released, so only this portal reads them. `docs` feeds the design-doc conventions
+  # (status banner, Sources, decision ids) that the Doc kind merges by path.
+  - name: maintainer
+    package: builtin:maintainer
+    runtime: in-image
+    config:
+      root: .
+      exclude: [.seikika/STANDARD.md]
+      docs:
+        - "*.md"
+        - docs/**/*.md
+        - examples/*/README.md
+        - experiments/*/README.md
+        - plugins/**/*.md
+        - .seikika/*.md
+        - actions/*/README.md
+      # The CI files an AGENTS.md check command must appear in.
+      workflows:
+        - .github/workflows/*.y*ml
+        - .github/actions/**/action.y*ml
+        - actions/*/action.y*ml
+      # Agent skills (docs/design/skill-standards.md). The directory is the skill; SKILL.md is its manifest.
+      skills:
+        - plugins/**/SKILL.md
+        - skills/**/SKILL.md
+        - .agents/skills/**/SKILL.md
+      # First-party connectors (docs/design/connector-standards.md). One record per crate manifest.
+      connectors: [crates/seikika-connector-*/Cargo.toml]
+      # Agent instruction files (docs/design/agents-md-standards.md). AGENTS.md is canonical.
+      # The other names are harness aliases and must point at it.
+      agentDocs:
+        - "**/AGENTS.md"
+        - "**/CLAUDE.md"
+        - "**/GEMINI.md"
+        - "**/.cursorrules"
+        - "**/.github/copilot-instructions.md"
+        - "**/.github/instructions/*.instructions.md"
+        - "**/.cursor/rules/**/*.md"
+        - "**/.cursor/rules/**/*.mdc"
+        - "**/.claude/rules/**/*.md"
+      # Agent plugin packages (docs/design/plugin-standards.md).
+      plugins: [plugins/*/plugin.json]
+      standardPackages: [packages/*/seikika-package.yaml]
+      # JSON Schema documents (docs/design/schema-standards.md). The contracts compiled into the binary.
+      schemas: [crates/seikika-model/schema/*.json]
+      schemaSources:
+        - crates/seikika-model/src/schema.rs
+        - examples/reference-portal/tools/validate.py
+      # Example and experiment write-ups (docs/design/example-standards.md).
+      examples:
+        - examples/**/README.md
+        - experiments/**/README.md
+        - docs/examples/*.md
+      # Starlight content pages (docs/design/site-standards.md)
+      pageReview: .seikika/writing-scope.json
+      siteDir: npm/site
+      pages:
+        - npm/site/src/content/docs/**/*.md
+        - npm/site/src/content/docs/**/*.mdx
+    records:
+    - skill
+    - connector
+    - agent-doc
+    - plugin
+    - standard-package
+    - json-schema
+    - example
+    - site-page
+    - doc-conventions
+    refresh:
+      skill: [external_ids]
+      connector: [external_ids]
+      agent-doc: [external_ids]
+      plugin: [external_ids]
+      standard-package: [external_ids]
+      json-schema: [external_ids]
+      example: [external_ids]
+      site-page: [external_ids]
+      doc-conventions: [external_ids]
+    freshness:
+      skill: 5m
+      connector: 5m
+      agent-doc: 5m
+      plugin: 5m
+      standard-package: 5m
+      json-schema: 5m
+      example: 5m
+      site-page: 5m
+      doc-conventions: 5m
   - name: runner
     package: builtin:runner # executes things; slow, so it's refreshed per entity
     runtime: in-image
@@ -383,33 +447,27 @@ include:
   - package: ../packages/meta-scoring
     with:
       track: standards
-      describeCommand:
-        - seikika
-        - describe
-        - portal
-        - .seikika
-        - examples/repo-portal-starter
-        - examples/reference-portal
-        - --results
-        - .seikika=.seikika/results.json
-      manifest: .seikika
-      assessments: [.seikika/assessments/**/*.y*ml]
       reviewScope: entity.portal == 'seikika'
-      sdlcStageRelation: {to: SdlcStage, many: false, unresolved: ignore}
-      sdlcStageMapping: "record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"
-      crateRelation: {to: Crate, many: false, unresolved: ignore}
-      crateMapping: "record.entity.startsWith('crate:') ? [record.entity] : []"
-      sitePageRelation: {to: SitePage, many: false, unresolved: ignore}
-      sitePageMapping: >-
-        record.rubric == 'writing-quality' &&
-        record.entity.startsWith('site-page:') ? [record.entity] : []
-      testingContractRelation:
-        to: TestingContract
-        many: false
-        unresolved: ignore
-      testingContractMapping: >-
-        record.rubric == 'testing-contract-quality' &&
-        record.entity.startsWith('testing-contract:') ? [record.entity] : []
+      portal: .seikika
+  # The languages we write, counted by tokei (D01M92F2SKX621PH8DS7DBGBWTM). Each unit group is
+  # the directories of one code kind; standards/languages.yaml relates them to its entities.
+  - package: ../packages/languages
+    with:
+      units:
+        - {group: crate, globs: [crates/*]}
+        - group: npm-package
+          globs:
+          - npm/*
+          - sites/*
+          - scripts/github-emulate
+          - scripts/playwright-ci
+          - scripts/release
+          - extensions/connectors/node
+          - examples/catalog-ui-extensions
+          - examples/cloudflare-containers
+        - {group: standard-package, globs: [packages/*]}
+        - {group: plugin, globs: [plugins/*]}
+        - {group: repository, globs: [.]}
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).
@@ -511,7 +569,7 @@ include:
         - --lockfile
         - "{files}"
       files: [Cargo.lock]
-      title: No unexplained advisories in Cargo.lock
+      title: Cargo.lock advisories explained
       fix: >-
         Upgrade the crate past the advisory (`cargo update -p <crate>`), or,
         when no fix exists or it doesn't apply, ignore its id under
@@ -537,13 +595,14 @@ mcp:
     Dependency requirements, versions, sources, usedBy; AgentDoc
     missingFiles, commandLines, ciMissingCommands, secretHits, hiddenChars;
     PackageJson wildcardRanges, gitRanges, lockfile, checkScripts,
-    ciUsesInstall; SdkDocs entryPoints, undocumented, referenceGaps;
-    JsonSchema dialect, schemaId, externalRefs; Example missingFiles,
-    commandLines; Plugin misplacedSkills, headerSecrets, pathEscapes,
-    commandToken; SitePage missingFiles, inSidebar, secretHits; Repository
-    dependabotGaps, codeScanning, securityPolicy, workflowOwners. Change the
-    code, refresh_entity, and check the score again. Contract tests count
-    when a test or script contains a tools/call body (name and arguments)
-    naming the tool, outside a comment.
+    ciUsesInstall, coverageTool, linePercent, uncoveredLines; SdkDocs
+    entryPoints, undocumented, referenceGaps; JsonSchema dialect, schemaId,
+    externalRefs; Example missingFiles, commandLines; Plugin
+    misplacedSkills, headerSecrets, pathEscapes, commandToken; SitePage
+    missingFiles, inSidebar, secretHits; Repository dependabotGaps,
+    codeScanning, securityPolicy, workflowOwners. Change the code,
+    refresh_entity, and check the score again. Contract tests count when a
+    test or script contains a tools/call body (name and arguments) naming
+    the tool, outside a comment.
 
-tests: [tests/standards.test.yaml]
+tests: [tests/standards.test.yaml, tests/meta-standards.test.yaml]

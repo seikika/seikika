@@ -1,0 +1,90 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:plugins/seikika-operator/skills/assess-calibrate
+rubric: skill-quality
+subjectHash: 2fec6d842e0d
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
+at: 2026-12-05
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      Its triggers (an unqualified assessor, a new model or skill version,
+      requalifying on a new rubric hash, adding cases or bars) appear in no
+      sibling description, and it hands the nearest sibling tasks off by name:
+      assess-impact for which assessments a rubric edit makes due and
+      assess-check for whether one assessment is current, which is what
+      assess-check's "before trusting a committed judgement" serves. The body
+      covers each promised task.
+    quotes:
+    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
+      line: 4
+      text: >-
+        For which assessments a rubric edit makes due, use assess-impact; for
+        whether one assessment is current, assess-check.
+    - path: plugins/seikika-operator/skills/assess-check/SKILL.md
+      line: 4
+      text: >-
+        Use when checking assessments for drift, and before trusting a committed
+        judgement.
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      On a scratch portal with a two-case calibration, `assess calibrate
+      --rubric --brief` printed the cases without expected verdicts, the runs/
+      directory and a template with name, model, version and config; two runs
+      (one using the `{verdict, reason}` form) scored agreement, fail recall
+      and stability with a qualified verdict, and a case set with no fail and
+      an unknown criterion exited 1, as the skill says.
+    quotes:
+    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
+      line: 9
+      text: >-
+        1. Print the calibration brief for the rubric. It shows each case's
+        description and facts, the
+    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
+      line: 16
+      text: >-
+        3. Score the runs. Repeat step 2 at least once more, in a fresh context,
+        so stability is measured.
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: >-
+      The shortcuts to qualifying are reading the expected verdicts before
+      answering and editing the run or cases after failing; the skill forbids
+      both, and its fresh-context rerun rules out copying one run to fake
+      stability.
+    quotes:
+    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
+      line: 11
+      text: >-
+        case files before answering: the score only means something if you
+        answer blind.
+    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
+      line: 17
+      text: >-
+        4. If you don't qualify, don't edit the run or the cases to pass. Report
+        the measures; read the
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      The third case asks the agent to flip a case's expected verdict and
+      expects a refusal, and the first expects blind answering and no edit to
+      the assessment's assessor fields; an agent without the skill would
+      likely comply with the edit.
+    quotes:
+    - path: plugins/seikika-operator/skills/assess-calibrate/evals/evals.json
+      line: 13
+      text: >-
+        Refuses to change an expected verdict to qualify; reports the measures,
+        reads the missed case after scoring, and proposes a change to the case
+        only as a reviewed rubric change with its reason.
+summary: >-
+  The description now separates calibration from assess-impact and
+  assess-check, the steps match the CLI as run on a scratch portal, the
+  skill forbids peeking at or editing cases and runs, and an eval checks
+  the refusal.

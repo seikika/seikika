@@ -10,6 +10,7 @@ pub use seikika_model::artifacts;
 pub mod assess;
 pub mod confine;
 pub mod connectors;
+pub mod decisions;
 pub mod http_trace;
 pub mod mcp;
 mod public_catalog;
@@ -17,8 +18,10 @@ pub mod reads;
 mod rebellion;
 pub mod report;
 pub mod routes;
+pub mod scope;
 pub mod state;
 pub mod ui;
+pub mod view;
 
 pub use state::{AppState, Config, Published};
 
@@ -59,7 +62,7 @@ pub fn app_state_with(
             report::ReportPublications::load(root, &manifest)
         });
     let manifest_hash = state::policy_hash(manifest_doc, authz.as_ref().map(|a| a.model()));
-    Arc::new(AppState {
+    let s = Arc::new(AppState {
         hub: seikika_connect::Hub::new(),
         authn,
         authz,
@@ -73,7 +76,10 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
-    })
+    });
+    // A `connector` executor reaches the connectors through the hub.
+    actions::HubLine::install(&s);
+    s
 }
 
 /// Serve on `listener` until the process exits (the snapshot loop runs alongside).
@@ -81,6 +87,7 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
     mcp::trace_declare();
     tokio::spawn(state.clone().run_snapshot_loop());
     tokio::spawn(connectors::freshness_loop(state.clone()));
+    tokio::spawn(report::sources_loop(state.clone()));
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),

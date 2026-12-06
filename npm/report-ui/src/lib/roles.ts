@@ -1,0 +1,124 @@
+import { collectionRole, kindRole, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
+import type { CatalogReport, ReportData } from "../types";
+import { assessmentIndex } from "./assessments";
+import { kindList } from "./routes";
+import type { Route } from "./routes";
+
+/** Whether a report has both standards and meta-standards, so the two get separate pages. */
+export function hasBothRoles(data: Pick<ReportData, "scorecards">): boolean {
+  const roles = new Set(Object.values(data.scorecards).map(card => scorecardRole(card)));
+  return roles.has("meta") && roles.has("standard");
+}
+
+/** Count scorecards per role. Comparisons count as neither; a card with no role counts as a standard, as `roleScoped` lists it. */
+export function roleCounts(data: CatalogReport): Record<StandardRole, number> {
+  const counts = { standard: 0, meta: 0 };
+  for (const [name, card] of Object.entries(data.scorecards)) {
+    if (data.comparisons?.[name]) continue;
+    counts[scorecardRole(card) ?? "standard"]++;
+  }
+  return counts;
+}
+
+/**
+ * The report as one role's index sees it: only that role's scorecards and their scores.
+ * Comparisons stay with the standards. Tracks and campaigns are kept; the index lists only cards it has.
+ */
+export function roleScoped(data: CatalogReport, role: StandardRole): CatalogReport {
+  const keep = (name: string) => {
+    const card = data.scorecards[name];
+    const own = scorecardRole(card);
+    return own === role || (role === "standard" && own === null);
+  };
+  const names = Object.keys(data.scorecards).filter(keep);
+  return {
+    ...data,
+    scorecards: Object.fromEntries(names.map(name => [name, data.scorecards[name]])),
+    scores: Object.fromEntries(names.map(name => [name, data.scores[name] ?? {}])),
+    repoRollup: data.repoRollup?.filter(name => names.includes(name)),
+  };
+}
+
+/** The side of the report an item belongs to: an item with no role, or a mixed one, sits with the standards. */
+export function sideOf(role: StandardRole | null | undefined): StandardRole {
+  return role === "meta" ? "meta" : "standard";
+}
+
+/** The side a list route shows: `?role=meta` lists the meta-standards' items, anything else the standards'. */
+export function listSide(route: Route): StandardRole {
+  return route.query?.role === "meta" ? "meta" : "standard";
+}
+
+/** A track is a meta-standard track when every scorecard on it is a meta-standard. */
+export function trackRole(D: ReportData, name: string): StandardRole | null {
+  return collectionRole(Object.values(D.scorecards || {}).filter(card => (card.track || null) === name));
+}
+
+/** A campaign is a meta-standard campaign when every scorecard it includes is a meta-standard. */
+export function campaignRole(D: ReportData, name: string): StandardRole | null {
+  const campaign = (D.campaigns || {})[name];
+  return collectionRole((campaign?.includes || []).map(item => (D.scorecards || {})[item.scorecard]));
+}
+
+/** A rubric judging part of the portal's model, such as rules or scorecards, is a meta-standard rubric. */
+export function rubricRole(rubric: { kind?: string } | undefined, kinds?: ReportData["kinds"]): StandardRole | null {
+  return kindRole(rubric?.kind, kinds);
+}
+
+/** The catalog kind of each entity id. */
+export function kindsById(D: ReportData): Record<string, string> {
+  const kinds: Record<string, string> = {};
+  for (const [kind, ids] of Object.entries(D.catalog || {})) for (const id of ids) kinds[id] = kind;
+  return kinds;
+}
+
+/** An assessment takes its rubric's role, or, without a rubric, its subject's kind. */
+export function assessmentRole(D: ReportData, run: { rubricId?: string; subjectId?: string }, kinds = kindsById(D)): StandardRole | null {
+  const rubric = run.rubricId ? D.rubrics?.[run.rubricId] : undefined;
+  if (rubric) return rubricRole(rubric, D.kinds);
+  return run.subjectId ? kindRole(kinds[run.subjectId], D.kinds) : null;
+}
+
+// Each snapshot's runs by id, built once: listing a side asks for every run's side in turn.
+const RUNS = new WeakMap<object, Map<string, ReturnType<typeof assessmentIndex>["runs"][number]>>();
+const KINDS = new WeakMap<object, Record<string, string>>();
+function kindsOf(D: CatalogReport) {
+  let kinds = KINDS.get(D);
+  if (!kinds) KINDS.set(D, kinds = kindsById(D));
+  return kinds;
+}
+function runsById(D: CatalogReport) {
+  let runs = RUNS.get(D);
+  if (!runs) RUNS.set(D, runs = new Map(assessmentIndex(D).runs.map(run => [run.id, run])));
+  return runs;
+}
+
+/**
+ * The side of its own list a track, campaign, rubric or assessment entity is on, so a link back to the
+ * list lands where the item is listed. Null for other kinds and for reports with one side.
+ */
+export function listedSide(D: CatalogReport, id: string): StandardRole | null {
+  if (!hasBothRoles(D)) return null;
+  const detail = D.metaDetails[id];
+  switch (detail?.kind) {
+    case "Track": return sideOf(trackRole(D, detail.name));
+    case "Campaign": return sideOf(campaignRole(D, detail.name));
+    case "Rubric": return sideOf(rubricRole(D.rubrics?.[detail.name], D.kinds));
+    case "Assessment": {
+      const run = runsById(D).get(id);
+      return sideOf(run ? assessmentRole(D, run, kindsOf(D)) : null);
+    }
+    default: return null;
+  }
+}
+
+/**
+ * The entities of one kind that belong on one side of the catalog. Tracks, campaigns, rubrics and
+ * assessments take their own item's side, so the meta-catalog counts only the meta ones, the same
+ * items its link to their list shows; other kinds are on one side whole.
+ */
+export function idsOnSide(D: CatalogReport, kind: string, side: StandardRole | undefined): string[] {
+  const ids = D.catalog[kind] || [];
+  if (!side || !kindList(kind, D.kinds) || !hasBothRoles(D)) return ids;
+  return ids.filter(id => (listedSide(D, id) ?? side) === side);
+}

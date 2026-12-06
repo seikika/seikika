@@ -32,23 +32,14 @@ include:
   - ../../github-org-federation/meta.yaml
   - ../../github-org-federation/public-connector.yaml
   - ../../github-org-federation/self-publication.yaml
-  - package: ../../../packages/meta-scoring
-    with:
-      track: portal-quality
-      describeCommand:
-        - seikika
-        - describe
-        - portal
-        - examples/github-org-federation/public.yaml
-      manifest: examples/github-org-federation/public.yaml
-      assessments: [examples/github-org-federation/assessments/**/*.y*ml]
+  - {package: ../../../packages/meta-scoring, with: {track: portal-quality}}
 
 policies:
   reportNamespace: seikika-organization
   publicReportSources:
     - github-org
-    - meta-catalog
-    - meta-assessments
+    - seikika
+    - seikika-assessments
     - service-inventory
     - cloudflare
     - grafana
@@ -58,6 +49,11 @@ portal:
   title: Seikika Open Source Projects
   owner: group:platform
   seikika: "0.1"
+  # The organization portal this deployment serves: the core describes it with this one, and
+  # reads its assessments (docs/design/reserved-kinds.md).
+  describes: [../../github-org-federation/public.yaml]
+  assessmentDirectories:
+    scorecard-quality: ../../github-org-federation/assessments/scorecard-quality
 
 authz:
   model: model.fga

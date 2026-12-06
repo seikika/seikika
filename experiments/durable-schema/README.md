@@ -1,6 +1,12 @@
 # durable-schema
 
-**Question** (Q4, D39, [v1-spec.md](../../docs/v1-spec.md) §8.1): can v1's `Durable` contract run on a
+**Status: archived, rejected option ([D01M938EYJJEDCA61SXAB3YS1F7](../../docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)).** Durable workflows are out
+of core Seikika, so there is no `Durable` contract and this schema is not used. Seikika records action
+runs in `seikika.runs` under a per-run lease and leaves durable execution to executors
+([v1-spec.md](../../docs/v1-spec.md) §8.1). The files are kept as the record of the option the
+decision rejected; the result below still holds for the question it asked.
+
+**Question** (Q4 and D39, both since closed): can v1's `Durable` contract run on a
 minimal Postgres schema that is a **column subset of DBOS's system tables**, so that adopting the DBOS
 Rust SDK later is a migration rather than a redesign?
 

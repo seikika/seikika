@@ -1,0 +1,1 @@
+{"type":"record","kind":"attempt","externalId":"release:demo/12","data":{"id":"demo/12","hash":"123456789abc","title":"Release 12","revision":"abc","owner":"group:delivery","source":"https://example.org/12","openedAt":"2026-11-24T12:00:00Z","mergedAt":"2026-11-25T12:00:00Z","dueDate":"2026-11-27","delivery":{"outcome":"failure"}}}

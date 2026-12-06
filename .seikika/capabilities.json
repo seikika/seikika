@@ -1,0 +1,8 @@
+{
+  "format": "seikika-capabilities/v1",
+  "requirements": [
+    {"team":"maintainers","capability":"python-lint","files":["**/*.py"],"exclude":["experiments/**"]},
+    {"team":"maintainers","capability":"stylesheet-lint","files":["**/*.css"]},
+    {"team":"maintainers","capability":"manifest-lint","files":["**/package.json"],"exclude":["experiments/connector-ab/**","experiments/connector-repair-ab/**"]}
+  ]
+}

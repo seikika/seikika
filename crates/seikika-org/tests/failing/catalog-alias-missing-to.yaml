@@ -1,0 +1,9 @@
+why: >-
+  An alias to an entity the parent doesn't have.
+patch:
+  /portals/root/aliases:
+    - source: squad
+      kind: Service
+      from: service:org/squad-web
+      to: service:org/ghost
+expect: [view root error alias.to Service]

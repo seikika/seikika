@@ -17,21 +17,17 @@ connectors:
       token: ${env:GITLAB_TOKEN}
     records: [group, project]
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:gitlab]
-    fields: {title: {type: string}, members: {type: list, items: string}}
     sources: {default: [connector:gitlab]}
     map:
     - from: gitlab/group
       id: "'group:' + record.slug"
-      set: "{'title': record.name, 'members': record.members}"
-authz:
-  model: groups.fga
-  tuples:
-    - kind: Group
-      emit: >-
-        entity.members.map(m, {'user': 'user:' + m, 'relation': 'member',
-        'object': entity.id})
+      set: >-
+        {'title': record.name, 'members': record.members, 'externalIds':
+        ['gitlab:' + record.slug]}
+authz: {model: groups.fga, tuples: []}
 # A self-managed GitLab. gitlab.com and github.com need no entry; any other host does, with its
 # type. Seikika reads the token from this environment variable and sends it only to `url`'s API,
 # never to an action. `projects` limits which projects this portal will start a pipeline in.

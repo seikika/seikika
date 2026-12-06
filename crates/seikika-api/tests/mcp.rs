@@ -16,6 +16,20 @@ async fn start() -> String {
     start_with(|_| {}).await
 }
 
+/// Point each built-in connector at a program that does not exist. A `builtin:` package resolves
+/// through `SEIKIKA_CONNECTORS_DIR` and `PATH`, so a developer who built the connectors would
+/// otherwise run them here, and the tools' results would depend on that shell.
+fn without_installed_connectors(document: &mut Value) {
+    for c in document["connectors"].as_array_mut().into_iter().flatten() {
+        if let Some(name) = c["package"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("builtin:"))
+        {
+            c["package"] = json!(format!("seikika-connector-{name}-not-installed"));
+        }
+    }
+}
+
 /// Start a server on the reference portal with its manifest document changed by `edit`.
 async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
     start_portal(edit, None).await
@@ -31,6 +45,7 @@ async fn start_portal_task(
     guard: Option<&mut RunTestServer>,
 ) -> String {
     let mut src = seikika_model::load::load(&portal()).unwrap();
+    without_installed_connectors(&mut src.document);
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty(), "{errors:?}");
@@ -135,6 +150,7 @@ async fn tools_list_describes_every_input() {
             "query",
             "graph",
             "owner_of",
+            "entity_view",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
@@ -301,6 +317,34 @@ async fn read_tools_over_tools_call() {
         v["scorecards"].as_object().unwrap().len(),
         1,
         "the structured result is narrowed too: {v}"
+    );
+
+    let (v, text) = ok(
+        &url,
+        json!({"name": "entity_view", "arguments": {"id": "repository:checkout-web"}}),
+    )
+    .await;
+    assert_eq!(v["apiVersion"], "seikika.com/view/v1");
+    let ownership = v["standings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["scorecard"] == "ownership")
+        .unwrap();
+    assert_eq!(ownership["level"], "bronze");
+    assert_eq!(ownership["next"]["state"], "blocked");
+    assert!(
+        ownership["next"]["rules"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("branch-protected")),
+        "{ownership}"
+    );
+    assert!(text.starts_with("**"), "{text}");
+    assert!(text.contains("\nOwner: "), "{text}");
+    assert!(
+        text.contains("**ownership**: bronze — next silver needs"),
+        "{text}"
     );
 
     let (v, text) = ok(
@@ -569,7 +613,7 @@ async fn refresh_entity_over_tools_call() {
     );
 
     // What changed: the entity's fields, over the snapshot range the refresh covered.
-    assert_eq!(v["changes"]["fields"], json!(["displayName"]), "{v}");
+    assert_eq!(v["changes"]["fields"], json!(["name"]), "{v}");
     assert_eq!(v["changes"]["to"], json!(snapshot));
     assert!(
         v["changes"]["entities"]
@@ -578,7 +622,7 @@ async fn refresh_entity_over_tools_call() {
             .contains(&json!("user:dave"))
     );
     assert!(
-        text.starts_with("`user:dave`: changed displayName (snapshot "),
+        text.starts_with("`user:dave`: changed name (snapshot "),
         "{text}"
     );
 
@@ -588,7 +632,7 @@ async fn refresh_entity_over_tools_call() {
         json!({"name": "get", "arguments": {"id": "user:dave"}}),
     )
     .await;
-    assert_eq!(v["fields"]["displayName"], "Dave Kim-Park");
+    assert_eq!(v["fields"]["name"], "Dave Kim-Park");
 }
 
 #[tokio::test]

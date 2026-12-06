@@ -116,7 +116,7 @@ impl<'a> Local<'a> {
     ) -> Result<bool, String> {
         let user_type = user.split(':').next().unwrap_or_default();
         for u in self.users.get(&(object, relation)).into_iter().flatten() {
-            if u.eq_ignore_ascii_case(user) || u.strip_suffix(":*") == Some(user_type) {
+            if *u == user || u.strip_suffix(":*") == Some(user_type) {
                 return Ok(true);
             }
             if let Some((set, r)) = u.split_once('#')
@@ -152,7 +152,8 @@ mod tests {
         ];
         let l = Local::new(&m, &tuples);
         assert!(l.check("user:dave", "member", "group:security").unwrap());
-        assert!(l.check("user:Erin", "member", "group:security").unwrap());
+        assert!(l.check("user:erin", "member", "group:security").unwrap());
+        assert!(!l.check("user:Erin", "member", "group:security").unwrap());
         assert!(l.check("user:dave", "member", "group:leads").unwrap());
         assert!(!l.check("user:carol", "member", "group:security").unwrap());
         assert!(!l.check("user:dave", "member", "group:other").unwrap());

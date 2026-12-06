@@ -26,6 +26,9 @@ kinds:
       One OpenSSF Scorecard check on this repository, with Scorecard's own
       score (0-10, or null when it was inconclusive), reason and details.
     identityFrom: ["connector:${param:name}"]
+    display:
+      summary: reason
+      facts: [{field: score, unit: /10}, details, inconclusive]
     fields:
       check:
         type: string

@@ -163,3 +163,46 @@ pub type SharedHttp = Arc<dyn HttpTransport>;
 pub fn default_http() -> Result<SharedHttp, SecretError> {
     Ok(Arc::new(ReqwestTransport::new()?))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{FakeTransport, HttpResponse, HttpTransport};
+
+    #[test]
+    fn fake_transport_returns_the_stub_or_an_error() {
+        let mut http = FakeTransport::default();
+        http.gets.insert(
+            "https://example.test/get".into(),
+            HttpResponse {
+                status: 200,
+                body: "got".into(),
+            },
+        );
+        http.posts.insert(
+            "https://example.test/post".into(),
+            HttpResponse {
+                status: 201,
+                body: "posted".into(),
+            },
+        );
+        let got = http
+            .get("https://example.test/get", &[("authorization", "t")])
+            .unwrap();
+        assert_eq!((got.status, got.body.as_str()), (200, "got"));
+        let posted = http.post("https://example.test/post", &[], "body").unwrap();
+        assert_eq!((posted.status, posted.body.as_str()), (201, "posted"));
+        let missing = http
+            .get("https://example.test/missing", &[])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            missing.contains("https://example.test/missing"),
+            "{missing}"
+        );
+        let missing_post = http
+            .post("https://example.test/missing", &[], "")
+            .unwrap_err()
+            .to_string();
+        assert!(missing_post.contains("no POST stub"), "{missing_post}");
+    }
+}

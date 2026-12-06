@@ -89,8 +89,16 @@ fn negative_cases_are_rejected() {
             std::fs::write(&path, text).unwrap();
         }
         let report = seikika_model::validate_portal(&dir).unwrap();
-        if !report.errors.iter().any(|d| d.code == code) {
-            failures.push(format!("{name}: expected {code}, got {:?}", report.errors));
+        let says = case["message"].as_str().unwrap_or_default();
+        if !report
+            .errors
+            .iter()
+            .any(|d| d.code == code && d.message.contains(says))
+        {
+            failures.push(format!(
+                "{name}: expected {code} saying {says:?}, got {:?}",
+                report.errors
+            ));
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -149,4 +157,58 @@ fn errors_in_included_files_name_the_file() {
         ("cards/more.yaml", "/scorecards/0/rules/0/check")
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A kind in a shared fragment is valid in a portal that declares its connector and not in one
+/// that omits it; the error there names the portal file to edit, not only the fragment (#313).
+#[test]
+fn a_shared_kind_names_the_portal_missing_its_connector() {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "seikika-shared-kind-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    let write = |rel: &str, body: &str| {
+        let p = dir.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    };
+    write(
+        "shared/kinds.yaml",
+        "kinds:\n  - name: Thing\n    identityFrom: [connector:things]\n    fields: {name: {type: string}}\n    sources: {default: [connector:things]}\n    map: [{from: things/thing, id: \"'thing:' + record.name\", set: \"{'name': record.name}\"}]\n",
+    );
+    let portal = |name: &str, connectors: &str| {
+        format!(
+            "apiVersion: seikika.com/v1alpha1\nportal: {{name: {name}, title: T, owner: group:maintainers, seikika: \"0.1\"}}\ninclude: [../shared/kinds.yaml]\n{connectors}"
+        )
+    };
+    write(
+        "main/seikika.yaml",
+        &portal(
+            "main",
+            "connectors:\n  - {name: things, package: builtin:workspace, runtime: in-image, records: [thing]}\n",
+        ),
+    );
+    write("small/seikika.yaml", &portal("small", ""));
+
+    assert!(
+        seikika_model::validate_portal(&dir.join("main"))
+            .unwrap()
+            .ok()
+    );
+    let small = seikika_model::validate_portal(&dir.join("small")).unwrap();
+    let error = small
+        .errors
+        .iter()
+        .find(|d| d.code == "xref.map-from")
+        .expect("the small portal lacks the connector");
+    assert_eq!(error.file, "../shared/kinds.yaml");
+    assert!(
+        error.message.contains("that seikika.yaml does not declare"),
+        "{}",
+        error.message
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }

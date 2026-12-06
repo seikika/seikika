@@ -22,7 +22,7 @@ ZIZMOR=1.32.0   # the github-actions kit's pin
 mkdir -p "$AB_HOME"/{bin,box-bin,upgrade,venv}
 
 # semgrep in its own venv. Its startup version check stalls ~190 s when the network is closed
-# (docs/research-log.md); the wrapper turns it off for both arms alike.
+# (docs/research-log/2026-11-22-box-a-b-preparation.md); the wrapper turns it off for both arms alike.
 if [ ! -x "$AB_HOME/venv/semgrep/bin/semgrep" ]; then
   python3 -m venv "$AB_HOME/venv/semgrep"
   "$AB_HOME/venv/semgrep/bin/pip" install -q "semgrep==$SEMGREP" pyyaml click

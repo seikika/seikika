@@ -7,14 +7,19 @@
 
 > **Implementation status (D01M86BY3YQX3SA1W99QXF1QA1H):** built, with federation, as
 > [federated-actions.md](./federated-actions.md) describes: run states, confirm tokens, the
-> `command`, `change`, `github-workflow`, `in-image` and federated executors, approvals and
+> `command`, `change`, `github-workflow`, `gitlab-pipeline`, `connector`, `webhook` and federated
+> executors, approvals and
 > postcondition verification, in `seikika run` and `seikika serve`. The independent review that
 > D64 asked for is [self-service-review.md](../self-service-review.md); its fixes are folded in
 > here and in v1-spec §6.6 and §7.5. Built differently from this design: confirm tokens also bind
 > the requester and entity and are single-use in a server; approvals are refused over MCP and from
 > personal access tokens (D57); `timed_out` is emitted, `compensated` is not yet; a `change` can land on its base once approved
 > (`land: push`) and is verified by the base. Runs in `serve` are written through to Postgres or
-> the state directory and survive a restart; durable steps across instances are not built.
+> the state directory and survive a restart. Durable step execution is out of core Seikika
+> (D01M938EYJJEDCA61SXAB3YS1F7): an interrupted dispatch fails with its effect unknown, and long
+> work belongs to a detached executor. Actions are commands on the connector protocol
+> (D01M93WWPNRQ4ZACJ7HX61CPY54): the `in-image` and `http` executors, executor protocol v1 and
+> `verify: true` are gone, and verification honours `expect.refresh` (§4, §5).
 
 ---
 
@@ -37,8 +42,8 @@ Three mechanisms make this work:
 
 1. **Preview, then confirm, bound together.** Users and agents see exactly what will happen, and the
    confirmation is valid only for that preview (§3).
-2. **A real executor contract:** `preview`, `run` with progress, `cancel` and an optional `verify`
-   (§5), so executors report outcomes instead of accepting messages.
+2. **A real executor contract:** `preview`, `run` with progress and `cancel` (§5), so executors
+   report outcomes instead of accepting messages.
 3. **Verification against the catalog:** each action declares postconditions in CEL. After the
    executor reports success, Seikika asks the relevant connector for a scoped refresh, recomputes, and
    checks the postcondition (§4).
@@ -48,7 +53,7 @@ Three mechanisms make this work:
 | State | Meaning | Shown as |
 |---|---|---|
 | `previewed` | Inputs validated, policy and approvals evaluated, effects listed | The preview panel |
-| `awaiting_approval` | Durable wait for approvers | Who must approve, and why |
+| `awaiting_approval` | Waiting for approvers; stored with the run, on no timer, and re-checked when each approval arrives | Who must approve, and why |
 | `confirmed` | The requester confirmed this exact preview | — |
 | `dispatched` | The executor accepted the run (it has an id) | "Started" |
 | `running` | Progress events, steps and logs arriving | A live timeline |
@@ -60,8 +65,14 @@ Three mechanisms make this work:
 | `unverified` | The executor reported success but Seikika could not observe the effect (no postcondition, no refresh capability) | A distinct warning state; never rendered as plain success |
 | `cancelled` / `compensated` | Stopped by a user, or undone by a declared compensation | — |
 
-Runs are durable workflows (D39): every transition is checkpointed in Postgres, with idempotency keys,
-deadlines and recovery after restarts.
+Runs are durable records, not durable workflows ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md),
+superseding D39). A run and its spent token are committed before dispatch, and every transition is
+written to `seikika.runs` under a Postgres advisory-lock lease that fences the run's owner. The
+reconcile loop re-checks dispatched and verifying runs every 10 seconds; an approval wait is run state
+re-checked when each approval arrives. A non-detached run that a restart or a dead
+owner cut off is failed with its effect unknown and is never replayed. Long, multi-step or retrying
+work belongs to a detached executor (CI, `http`, or an engine behind it), which receives an
+idempotency key and is polled with `status`.
 
 ## 3. Preview and confirm
 
@@ -88,7 +99,7 @@ Actions declare what must be true afterwards:
 seikika.action("install-approved-app", {
   scope: "day2", on: "repository",
   inputs: { app: seikika.schema.enumFrom("approvedApps(entity)") },
-  executor: seikika.executor.inImage("./executors/github-apps"),
+  executor: { type: "connector", connector: "github" }, // the connector that reads installations
   expect: {
     // CEL over the catalog after the run
     postcondition: "entity.installedApps.exists(a, a.slug == inputs.app)",
@@ -104,8 +115,13 @@ After `executor_succeeded`:
    ([connector-control.md](./connector-control.md) §5).
 2. It waits for `complete`, then for the snapshot that contains the results.
 3. It evaluates the postcondition at that snapshot: true → `succeeded`; false → `failed` with the
-   observed values; refresh unavailable → the executor's `verify` hook; nothing available →
-   `unverified`.
+   observed values; nothing to observe → `unverified`.
+
+A refresh names its scope by `ids` (CEL that yields external ids) or by `selector`, one or more
+`field == expression` terms joined by `&&` whose fields are record fields: `app == inputs.app`
+becomes the selector `{"app": "renovate"}`. The connector must register that scope for the kind;
+otherwise the refresh is skipped with a warning. While it polls, Seikika asks again at most every
+15 s. An action with no `expect.refresh` re-reads the records behind its entity.
 
 Verification also fixes the stale-page problem: when the run ends, the catalog already shows the
 effect, because the run waited for the snapshot that contains it.
@@ -117,45 +133,60 @@ them, so `unverified` is a visible, deliberate choice.
 
 | Operation | Purpose |
 |---|---|
-| `preview(inputs, entity) → effects` | Read-only; optional but strongly encouraged |
-| `run(inputs, idempotency_key) → run_id` | Starts work and returns an executor run id |
-| progress events | Steps, logs, percentage; via stdio, callback or polling |
+| `preview(inputs, entity) → effects, plan` | Read-only; optional but strongly encouraged |
+| `run(inputs, run_id, confirmed effects, plan)` | Does the work, or starts it and says where it carries on |
+| progress events | Steps, logs, percentage; via the connector session, or the CI's run API |
 | terminal status | `succeeded | failed` with outputs or error |
-| `cancel(run_id)` | Best effort |
-| `verify(inputs, outputs) → bool` | Optional read-back when no connector refresh fits |
+| `cancel(run)` | Best effort |
 
 Executors differ in how much of this they can do, and the UI shows the difference honestly:
 
 | Executor | Preview | Progress / status | Cancel | Verification | UX tier |
 |---|---|---|---|---|---|
-| **In-image executor** (child process over stdio, D40) | Native | Native, streamed | Yes | Refresh + postcondition, or `verify` | **Best** (default for rich actions) |
-| **HTTP executor** (same contract over HTTP) | Native | Callbacks + polling | Yes | Same | Best |
+| **Connector** (the connector that reads the system, D01M93WWPNRQ4ZACJ7HX61CPY54) | Native, with a `plan` | Native, streamed; a tracked record for long work | Yes, when declared | Refresh + postcondition | **Best** (default for rich actions) |
 | **GitHub Actions** (`workflow_dispatch`) | Seikika preview only, or a separate dry-run workflow (slow) | Run id from dispatch (`return_run_details`, GitHub changelog 2026-02-19 [S]); status via the Runs API and `workflow_run` webhooks | Yes (cancel run API) | Refresh + postcondition | Good; previews are coarser |
 | **Webhook / queue (fire-and-forget)** | Seikika preview only | None until a callback | No | **Required:** refresh + postcondition, or the action must declare `unverified: true` | Acceptable only with verification |
 
 A webhook or queue publish is never treated as completion: without a postcondition, its runs end as
 `unverified`.
 
-**What is built.** The messages are `crates/seikika-model/schema/executor-messages.schema.json` (protocol v1), and one
-executor speaks them over either transport:
+**What is built.** An action is a command on the connector protocol
+([connector-control.md](./connector-control.md) §4,
+`crates/seikika-model/schema/connector-messages.schema.json`). One tool both reads a system and
+changes it, on one session:
 
-- **`in-image`** runs `command`, or the binary of a released `package`
-  (`github:owner/repo[/app]@version`, installed and pinned in `seikika.lock` by `seikika install`,
-  D90; `command` is then its arguments). One message goes to stdin per call; the replies come back on
-  stdout, one per line.
-- **`http`** POSTs the same message to `url`, with a bearer token from the variable named by
-  `token`. The response body holds the replies: one JSON value, an array, or NDJSON.
-- **A run** that ends in `result` is synchronous. An `accepted` reply with an `executor_run_id` and
-  no `result` leaves the run `dispatched`. Each recheck then sends `status` and records new
-  `progress`, until a `result` arrives or the deadline passes.
-- **Cancel:** cancelling a `dispatched` run sends `cancel`. The CI executors call the cancel API of
-  the workflow run or pipeline instead. Cancel is best effort, and its answer becomes the
-  `cancelled` event's note.
-- **Verify:** with no postcondition, an executor that declares `verify: true` is sent `verify`. A
-  `verify_result` with `ok: true` makes the run `succeeded`, with verification `by: executor`.
-  `ok: false` fails the run. An executor that cannot answer leaves the run `unverified`, and so
-  does an action whose executor declares nothing.
-- **`webhook`** POSTs the `run` message and treats a 2xx response as delivery only.
+- **Offering actions.** The connector lists each action in `register.capabilities.actions` with
+  `{preview, cancel}`, and the portal's `welcome` lists the `actions` feature. A manifest action
+  names it with `executor: {type: connector, connector: <name>, identity: user|service}`. Only the
+  principal travels (`identity: {mode, principal}`): a tool that acts for a user keeps that user's
+  token in its own store (D01M93GXHGQVMN7Q3B32YEERTHZ).
+- **Preview** is a `preview` command. The connector completes with `effects`, `warnings`, `blockers`
+  and an optional opaque `plan` (at most 64 KiB), and reports no records. The confirm token covers a
+  digest of the plan, and the `run` carries it back. Without `preview: true`, Seikika previews its
+  own layer and says so.
+- **Run** is a `run` command with `run_id` and `confirmed_effects`. The connector reports the
+  records it changed, `progress`, and completes with `outputs` and `effects`. An effect it reports
+  that the requester did not confirm (same resource and operation) fails the run.
+- **Delivery.** A run is delivered once: a lost session or a retryable failure fails it with its
+  effect unknown, unless the action is annotated `idempotent`, in which case it is delivered again
+  like a read.
+- **Long work.** A run that carries on after `complete` names a record it can refresh
+  (`tracks: {kind, externalId}`; the kind must be one of the connector's `records`), and may say
+  where in `ack.external`. The run stays `dispatched`, and each recheck refreshes that record at
+  verification priority until `data.state` is `succeeded` (its `data.outputs` join the run's),
+  `failed` or `cancelled`.
+- **Cancel** sends the protocol's `cancel` for the run's command, when the connector declares
+  `cancel: true`. The CI executors call the cancel API of the workflow run or pipeline instead.
+  Cancel is best effort, and its answer becomes the `cancelled` event's note.
+- **Hosts.** `seikika serve` reaches the connector through its hub, whatever its transport, so a
+  remote connector acts over long-poll with no inbound port. `seikika run` in a checkout starts the
+  in-image connector for each command. A `ci:` host of `type: http` is the same protocol over one
+  HTTP request per command.
+- **`webhook`** POSTs the `run` command and treats a 2xx response as delivery only.
+
+Executor protocol v1 (`executor-messages.schema.json`: `preview_result`, `accepted`, `status`,
+`verify`, `verify_result` and the rest) and the `in-image` and `http` executors were deleted with
+D01M93WWPNRQ4ZACJ7HX61CPY54; `seikika validate` names the replacement.
 
 ## 6. Interfaces
 

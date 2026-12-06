@@ -20,6 +20,8 @@ pub struct Analysis {
     pub comprehension_depth: usize,
     /// Fields read as `entity.<field>` (top level only).
     pub fields: Vec<String>,
+    /// Two-level reads, `entity.<first>.<second>`: how extension namespaces are read.
+    pub entity_paths: Vec<(String, String)>,
     /// Every field name selected anywhere (`x.<name>`), e.g. fields of related entities read
     /// through `inbound` lists.
     pub selects: Vec<String>,
@@ -35,6 +37,7 @@ struct Walk {
     depth: usize,
     comprehension_depth: usize,
     fields: BTreeSet<String>,
+    entity_paths: BTreeSet<(String, String)>,
     selects: BTreeSet<String>,
     functions: BTreeSet<String>,
 }
@@ -81,6 +84,12 @@ impl Walk {
                 self.selects.insert(s.field.clone());
                 if matches!(&s.operand.expr, Expr::Ident(root) if root == "entity") {
                     self.fields.insert(s.field.clone());
+                }
+                if let Expr::Select(inner) = &s.operand.expr
+                    && matches!(&inner.operand.expr, Expr::Ident(root) if root == "entity")
+                {
+                    self.entity_paths
+                        .insert((inner.field.clone(), s.field.clone()));
                 }
                 vec![(&*s.operand, loops)]
             }
@@ -141,6 +150,7 @@ pub fn analyse(expr: &str) -> Result<Analysis, String> {
         depth: w.depth,
         comprehension_depth: w.comprehension_depth,
         fields: w.fields.into_iter().collect(),
+        entity_paths: w.entity_paths.into_iter().collect(),
         selects: w.selects.into_iter().collect(),
         functions,
         undeclared,

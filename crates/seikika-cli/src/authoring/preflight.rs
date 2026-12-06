@@ -1,5 +1,6 @@
 //! Resolve path-oriented obligations from the same expanded portal and snapshot as report.
 mod ci;
+mod consumer;
 mod standards;
 use super::shell_arg;
 use crate::report;
@@ -8,6 +9,7 @@ use seikika_derive::{Derived, Entity};
 use seikika_model::{Manifest, manifest::Scorecard};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+pub(crate) use standards::definitions;
 use std::{
     collections::BTreeSet,
     path::{Component, Path, PathBuf},
@@ -46,14 +48,35 @@ fn relative(path: &Path) -> Result<PathBuf, String> {
     Ok(rel)
 }
 
-const PATH_RECORDS: &[(&str, &str)] = &[
-    ("files", "file"),
-    ("docs", "doc"),
-    ("pages", "site-page"),
-    ("packages", "package-json"),
-    ("schemas", "json-schema"),
-    ("examples", "example"),
+/// The connectors whose config selects files by glob, and for each, the config key and the record
+/// kind it yields: what a path would become before any connector has run.
+const PATH_RECORDS: &[(&str, &[(&str, &str)])] = &[
+    (
+        "builtin:workspace",
+        &[
+            ("files", "file"),
+            ("docs", "doc"),
+            ("packages", "package-json"),
+        ],
+    ),
+    (
+        "builtin:maintainer",
+        &[
+            ("docs", "doc-conventions"),
+            ("pages", "site-page"),
+            ("schemas", "json-schema"),
+            ("examples", "example"),
+        ],
+    ),
 ];
+
+/// The path selectors of a connector package, if it has any.
+fn path_records(package: &str) -> Option<&'static [(&'static str, &'static str)]> {
+    PATH_RECORDS
+        .iter()
+        .find(|(p, _)| *p == package)
+        .map(|(_, records)| *records)
+}
 
 fn matches(patterns: &Value, path: &str) -> Result<bool, String> {
     for pattern in patterns.as_array().into_iter().flatten() {
@@ -188,9 +211,9 @@ impl Lookup<'_> {
             let state = match fields {
                 Some(f) if seikika_api::assess::applies(r, f) => "applies",
                 Some(f)
-                    if r.scope_field
-                        .as_ref()
-                        .is_some_and(|key| !f.get(key).is_some_and(Value::is_boolean)) =>
+                    if r.scope_field.as_ref().is_some_and(|key| {
+                        !seikika_model::extend::get(f, key).is_some_and(Value::is_boolean)
+                    }) =>
                 {
                     "pending"
                 }
@@ -198,7 +221,7 @@ impl Lookup<'_> {
                 None if r
                     .scope_field
                     .as_ref()
-                    .is_some_and(|key| subject.known_fields[key].as_bool() == Some(false)) =>
+                    .is_some_and(|key| known(&subject.known_fields, key) == Some(false)) =>
                 {
                     "outside"
                 }
@@ -206,7 +229,7 @@ impl Lookup<'_> {
                     && subject.kind != "Assessment"
                     && r.scope_field
                         .as_ref()
-                        .is_none_or(|key| subject.known_fields[key].as_bool() == Some(true)) =>
+                        .is_none_or(|key| known(&subject.known_fields, key) == Some(true)) =>
                 {
                     "applies"
                 }
@@ -254,9 +277,10 @@ fn lookup_path(
             .output()
             .is_ok_and(|s| s.status.success());
     for c in &lookup.m.connectors {
-        let workspace = c.package == "builtin:workspace";
+        let selectors = path_records(&c.package);
+        let selects = selectors.is_some();
         let observed_runner = existing && c.package == "builtin:runner";
-        if !(workspace || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
+        if !(selects || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
         let cfg = seikika_api::connectors::resolve_config(
@@ -271,13 +295,13 @@ fn lookup_path(
         let rel = rel
             .to_string_lossy()
             .replace(std::path::MAIN_SEPARATOR, "/");
-        observed_subjects(lookup, rows, &c.name, &rel, workspace);
-        if !workspace {
+        observed_subjects(lookup, rows, &c.name, &rel, selects);
+        if !selects {
             // Runner records can establish path ownership after collection. Only the
-            // Workspace connector has prospective path selectors described by PATH_RECORDS.
+            // connectors in PATH_RECORDS have prospective path selectors.
             continue;
         }
-        for &(key, record) in PATH_RECORDS {
+        for &(key, record) in selectors.unwrap_or_default() {
             if !c.records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
                 continue;
             }
@@ -304,13 +328,13 @@ fn observed_subjects(
     rows: &mut Rows,
     connector: &str,
     rel: &str,
-    workspace: bool,
+    selects: bool,
 ) {
     // Match actual connector identity, including custom maps and renamed entities.
     for (id, e) in &lookup.d.entities {
         if e.records.iter().any(|(source, record, ext)| {
             source == connector
-                && ((workspace && ext == &format!("{record}:{rel}"))
+                && ((selects && ext == &format!("{record}:{rel}"))
                     || (e.provenance.get("path") == Some(&format!("connector:{connector}"))
                         && e.fields.get("path").and_then(Value::as_str) == Some(rel)))
         }) {
@@ -463,10 +487,19 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
         .ok()
         .filter(|r| r.status.success())
         .map(|r| String::from_utf8_lossy(&r.stdout).trim().to_owned());
+    let consumer_checks = consumer::checks(m.policies.get("consumerChecks"), path.as_deref())?;
     let result = json!({"path":path,"entity":options.entity,"existing":existing,"portal":options.portal,"sourceRevision":rev,
         "format":"seikika-preflight/v1","manifestDigest":Sha256::digest(serde_json::to_vec(&m).map_err(|e|e.to_string())?).iter().map(|b|format!("{b:02x}")).collect::<String>(), "snapshot":if existing {Some(&d.snapshot)} else {None},"collections":rows.collections,"scorecards":rows.scorecards,"rubrics":rows.rubrics,"campaigns":rows.campaigns,
-        "standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
+        "consumerChecks":consumer_checks,"standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
         "coverage":"Direct subjects in the selected local portal. CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(ExitCode::SUCCESS)
+}
+
+/// A boolean the subject is known to have, reading `ns.field` inside its namespace's object.
+fn known(fields: &Value, key: &str) -> Option<bool> {
+    fields
+        .as_object()
+        .and_then(|f| seikika_model::extend::get(f, key))
+        .and_then(Value::as_bool)
 }

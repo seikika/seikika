@@ -5,6 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { waitForCount } from "./browser-wait.mjs";
 
 const binary = process.env.SEIKIKA_BIN;
 assert(binary, "Set SEIKIKA_BIN to the built CLI");
@@ -137,9 +138,16 @@ try {
   }
   const forbidden = await fetch(live + "/v1/views/report");
   assert.equal(forbidden.status, 401);
-  const response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+  // Ready means the children were read; the core connectors that describe the portal itself
+  // (docs/design/reserved-kinds.md) land in a later snapshot, so wait for the catalog to settle.
+  let response, served;
+  for (let check = 0; check < 150; check++) {
+    response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+    served = await response.json();
+    if (JSON.stringify(served.catalog) === JSON.stringify(snapshot.catalog)) break;
+    await pause();
+  }
   assert.equal(response.headers.get("cache-control"), "private, no-store");
-  const served = await response.json();
   for (const key of ["portalName", "catalog", "entities", "scorecards", "scores", "tracks", "campaigns", "actions", "children"]) {
     assert.deepEqual(served[key], snapshot[key], key);
   }
@@ -151,30 +159,38 @@ try {
     const writes = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("request", request => { if (request.method() !== "GET") writes.push(request.url()); });
-    await page.goto(url + "#catalog/Workflow");
+    // A federated kind lists like any other: cards or the grid, each entity naming its source.
+    await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("link", { name: "alpha workflow", exact: true }).waitFor();
-    assert.equal(await page.locator(".federated-catalog-row").count(), 3);
-    await page.getByRole("combobox", { name: "Group entities" }).selectOption("repository");
-    assert.equal(await page.locator(".federated-catalog-group").count(), 3);
+    const cards = page.locator("#kind-list .kind-card");
+    assert.equal(await cards.count(), 3);
+    await cards.filter({ hasText: "alpha workflow" }).getByText("Child-defined · alpha portal", { exact: true }).waitFor();
+    // An older link grouped by source opens the grid grouped by the Source column.
+    await page.goto(url + "#catalog/Workflow?group=repository");
+    const groups = page.locator("#kind-list .group-label > button");
+    await groups.first().waitFor();
+    assert.equal(await groups.count(), 3);
+    await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("combobox", { name: "Catalog source" }).selectOption({ label: "Child-defined · alpha portal" });
-    assert.equal(await page.locator(".federated-catalog-row").count(), 1);
-    await page.locator(".federated-catalog-group summary").click();
+    await waitForCount(cards, 1);
+    assert.match(new URL(page.url()).hash, /[?&]source=/);
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();
     await page.getByRole("tab", { name: /Campaigns/ }).click();
-    await page.getByRole("combobox", { name: "Campaign", exact: true }).waitFor();
+    await page.getByRole("searchbox", { name: "Search campaigns" }).waitFor();
     await page.evaluate(() => location.hash = "campaign/" + encodeURIComponent("@alpha/zizmor"));
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · alpha portal", exact: true }).waitFor();
     await page.getByText("zizmor findings require review", { exact: false }).first().waitFor();
     const body = page.locator("#report-body");
     const alphaCampaign = await body.innerText();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    const campaigns = body.locator(".federated-catalog-row");
-    await campaigns.filter({ hasText: "Child-defined · alpha portal" }).getByRole("link", { name: "Resolve zizmor findings" }).click();
+    // The campaigns page is every campaign's one list, each child's campaign named with its source.
+    const allCampaigns = body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ });
+    await allCampaigns.click();
+    await body.getByRole("link", { name: /Resolve zizmor findings · Child-defined · alpha portal/ }).first().click();
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · alpha portal", exact: true }).waitFor();
     assert.equal(await body.innerText(), alphaCampaign);
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    await campaigns.filter({ hasText: "Child-defined · beta portal" }).getByRole("link", { name: "Resolve zizmor findings" }).click();
+    await allCampaigns.click();
+    await body.getByRole("link", { name: /Resolve zizmor findings · Child-defined · beta portal/ }).first().click();
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · beta portal", exact: true }).waitFor();
     assert.equal(await body.getByText("zizmor findings require review", { exact: false }).count(), 0);
     await page.getByRole("tab", { name: /Tracks/ }).click();
@@ -254,15 +270,17 @@ try {
       ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" } });
   });
   await page.goto(live + "/report/?as=fixture#search?q=Match");
-  const scope = page.getByRole("combobox", { name: "Federation scope" });
-  await scope.selectOption("repository:org/last");
-  await page.locator(".portal-table").getByRole("link", { name: "repo:50", exact: true }).waitFor();
-  assert.equal(await page.locator(".portal-table tbody tr").count(), 1);
-  await scope.selectOption('child:["app"]');
+  const tree = page.getByRole("tree", { name: "Scope" });
+  const pick = value => tree.locator(`[data-value='${value}']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`);
+  await pick("repository:org/last").click();
+  const results = page.getByRole("region", { name: "Search results" });
+  await results.getByRole("link", { name: "repo:50", exact: true }).waitFor();
+  assert.equal(await results.locator("tbody tr:not(.pad)").count(), 1);
+  await pick('child:["app"]').click();
   await page.getByRole("tab", { name: /^Catalog/ }).click();
   pending = true;
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Federation scope"]')?.value === 'child:["app"]');
+  await tree.locator(`[aria-selected="true"][data-value='child:["app"]']`).waitFor();
   await page.close();
   console.log("Offline and hosted federation parity, scoped pagination and scope restoration passed.");
 } finally {

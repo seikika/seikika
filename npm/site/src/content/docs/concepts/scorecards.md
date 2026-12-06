@@ -5,6 +5,8 @@ description: Understand how rules become levels and how a baseline catches regre
 
 A scorecard groups rules for one kind of catalog entity, such as a repository or a document. If a repository passes every bronze rule and fails one silver rule, its level is bronze. A level requires every rule at that level and below to pass.
 
+Some scorecards rate the work. Others rate those scorecards. The report marks them differently, so a gold medal on a rule is not read as a pass for the page that rule checks. [Standards and meta-standards](/concepts/standards-and-meta-standards/)
+
 Each rule declares a check and can explain why the rule matters, what evidence to report, and what to fix. For example, the starter's `links-resolve` rule checks whether a Markdown file links to files that exist. If it fails, the report lists the missing paths.
 
 | Result | Meaning |
@@ -18,6 +20,10 @@ Each rule declares a check and can explain why the rule matters, what evidence t
 For a concrete case, compare a script that fails ShellCheck with one that fails formatting. The package reports these rules separately so the developer can choose between editing a risky declaration and applying the formatter. [See the two fixture results](/packages/shell/example/)
 
 Use a [campaign](/operators/standards/) to track a goal over existing scorecards. Use an [assessment](/operators/assessments/) when a criterion needs judgment from a person or agent.
+
+## Check a scorecard at a lifecycle stage
+
+Add `lifecycle: {draft: advisory, ci: required}` to a scorecard to show its existing rules during drafting and enforce them in CI. Rubrics use the same stage names. A single plan can show a deterministic broken-link finding alongside a reviewer's judgment about whether the linked example helps the reader finish a task. See [stage assignments and evidence fields](/operators/assessments/#require-a-judgment-at-a-lifecycle-stage).
 
 ## The ratchet
 

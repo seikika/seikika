@@ -101,9 +101,12 @@ const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
 const zone = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 export const hasRunTime = (at: string) => !dateOnly.test(at);
 
-function dateOrder(at?: string) {
+export function runOrder(at?: string) {
   const parsed = Date.parse(at && at.includes("T") && !zone.test(at) ? at + "Z" : at ?? "");
   return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed;
+}
+function dateOrder(at?: string) {
+  return runOrder(at);
 }
 
 const dayFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });

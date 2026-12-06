@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "dependencies-type": "error",
+    "devDependencies-type": "error",
+    "name-format": "error",
+    "no-duplicate-properties": "error",
+    "no-repeated-dependencies": "error",
+    "private-type": "error"
+  }
+}

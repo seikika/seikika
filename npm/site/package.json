@@ -9,16 +9,29 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm --filter @seikika/astro-report build-storybook && astro build && node scripts/copy-storybook.mjs",
+    "build": "node scripts/federation-data.mjs && node scripts/connector-sandbox-data.mjs && pnpm --filter @seikika/astro-report build-storybook && astro build && node scripts/copy-storybook.mjs",
+    "federation:data": "node scripts/federation-data.mjs",
+    "connectors:data": "node scripts/connector-sandbox-data.mjs",
     "preview": "astro preview",
     "generate:cli-docs": "node scripts/check-cli-docs.mjs --write",
     "check:cli-docs": "node scripts/check-cli-docs.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-yaml": "^6.1.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "@seikika/astro-report": "workspace:^",
-    "astro": "^7.4.13",
-    "sharp": "^0.35.5",
+    "@seikika/ui": "workspace:^",
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6",
     "vue": "^3.5.0"
   },
   "devDependencies": {

@@ -1,29 +1,52 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 9102898d231f
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
-at: 2026-11-30
+subjectHash: af4a4d3c15f7
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release 0.5 assessor
+  - Codex release contract reviewer
+  - claude-code
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs exercises the full reference
-      recompute, hand-written assertions, shuffled input order, and a plan
-      containing changed fields for tuples and options.
+      crates/seikika-derive/tests/reference.rs compares the reference outputs
+      for forward and reversed arrival and now for every rotation of an
+      interleaved arrival of each unique fixture record. Its plan test covers
+      field, score and option changes, a lost membership and, reversed, the
+      gained membership (user:alice member of group:payments), so omitting a
+      new permission from a plan is now tested.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares generated output bytes
-      to the tracked reference results and checks changed fields
-      independently. examples/reference-portal/tools/reference.py --check
-      reproduced the tracked outputs on the candidate.
+      The interleaving test compares the five reference files and requires an
+      empty plan against the expected state for each rotation. The reverse
+      plan in crates/seikika-derive/tests/reference.rs requires no removed
+      tuples and exactly the set the forward plan removed. Making
+      crates/seikika-derive/src/plan.rs suppress gains, or report every tuple
+      as gained, failed that assertion; main's tests passed with gains
+      suppressed.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the locked Rust tests and the reference
-      portal check. Both crates/seikika-derive/tests/reference.rs and
-      examples/reference-portal/tools/reference.py consume versioned local
-      fixtures.
-summary: ''
+      .github/workflows/ci.yml requires results from fixture and authorization
+      tests, derives the reference portal and compares five tracked output
+      files. The candidate CLI reported 23 fixture results and one
+      authorization test file with zero failures.
+      examples/reference-portal/tools/reference.py --check also passed.
+    revision: 1
+summary: >-
+  Derivation is checked against the reference outputs under many arrival
+  orders, and planning is checked for lost and gained permissions with an
+  exact-set oracle that suppressed or inflated gains break. Reassessed
+  after porting #253 and adding the gained-membership case; the verdicts
+  that changed need an independent review.

@@ -40,28 +40,24 @@ connectors:
   - {name: idp, package: builtin:scim, runtime: remote, records: [user, group]}
 
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:idp]
-    fields:
-      title: {type: string}
-      githubTeam: {type: string}
-      members: {type: list, items: string}
     sources: {default: [connector:idp]}
     map:
     - from: idp/group
       id: "'group:' + record.slug"
       set: >-
-        {'title': record.displayName, 'githubTeam': record.githubTeam,
-        'members': record.members}
+        {'title': record.displayName, 'externalIds': ['github:' +
+        record.githubTeam], 'members': record.members}
 
   - name: User
     identityFrom: [connector:idp]
-    fields: {displayName: {type: string}, email: {type: string, facet: contact}}
     sources: {default: [connector:idp]}
     map:
     - from: idp/user
       id: "'user:' + record.login"
-      set: "{'displayName': record.name, 'email': record.email}"
+      set: "{'name': record.name, 'email': record.email}"
 
   - name: Repository
     identityFrom: [connector:github]
@@ -208,14 +204,10 @@ scorecards:
 
 authz:
   model: authz/model.fga
-  tuples:
+  tuples: # the core adds Group membership (docs/design/reserved-kinds.md §3.2)
     - static:
       - {user: user:*, relation: viewer, object: portal:acme}
       - {user: group:platform#member, relation: admin, object: portal:acme}
-    - kind: Group
-      emit: >-
-        entity.members.map(m, {'user': 'user:' + m, 'relation': 'member',
-        'object': entity.id})
     - kind: Repository
       emit: "[{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]"
     - kind: Component

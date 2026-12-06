@@ -1,0 +1,4 @@
+why: >-
+  A team type the diagrams don't know draws as unknown.
+patch: {/teams/3/type: tribe}
+expect: [issue warning team.type]

@@ -1,0 +1,63 @@
+apiVersion: seikika.com/assessment/v1
+entity: portal:seikika
+rubric: portal-quality
+subjectHash: 35170a84410d
+rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
+assessor: {kind: agent, name: claude-code independent assessor, model: ''}
+at: 2026-12-05
+verdicts:
+  - criterion: serves-the-goals
+    verdict: pass
+    reason: >-
+      The eight tracks in the current Seikika portal brief map to the
+      maintainer, delivery, documentation, authorization, operator, standards,
+      evidence and comparative goals. The missing voice measure is now
+      explicit: packages/meta-scoring/fragments/portal.yaml checks charter
+      adoption, overdue cases and evidence that objections are answered.
+    revision: 1
+  - criterion: judges-what-needs-it
+    verdict: unsure
+    reason: >-
+      The earlier Skill gap is covered by .seikika/standards/skills.yaml,
+      through skill-quality and review-skill. The meta-voice rationale still
+      says it cannot tell whether people feel safe speaking up. The portal
+      brief contains no demonstrated judgement for that concern, and the
+      charter and playbook do not establish whether the portal intends to
+      measure perceived safety directly.
+    suggestion: >-
+      State that scope and either substantiate it with reader evidence or
+      identify the existing judgement that covers it.
+    revision: 1
+  - criterion: judges-at-the-root
+    verdict: pass
+    reason: >-
+      The standalone portal brief reports no nested rubrics and just 5%
+      agreement among pairs of sibling SDLC stages under one layer. That is
+      below the configured 80% threshold in
+      packages/meta-scoring/fragments/portal.yaml. Stage-level findings remain
+      distinct enough to preserve the existing grain.
+    revision: 1
+  - criterion: worth-its-cost
+    verdict: pass
+    reason: >-
+      The portal brief identifies scorecard-quality, sdlc-stage-quality and
+      crate-design as the three largest review workloads.
+      .seikika/campaigns.yaml tracks scorecard findings. Prior SDLC changes
+      such as cda88d3 act on release-stage evidence. The crate review history
+      covers connector secret storage and beef226b removes its plaintext file
+      backend.
+    revision: 1
+  - criterion: honest-exceptions
+    verdict: fail
+    reason: >-
+      The current .seikika/waivers.yaml has one thiserror waiver with an
+      expiry and an upstream dependency condition. The campaign facts still
+      show cli-skill-coverage and reduce-module-coupling open with zero short,
+      and maintainer-openssf-ten has no end date.
+    suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
+    revision: 1
+summary: >-
+  Voice and skill judgement now have explicit coverage. The stage roll-up
+  evidence is incomplete and some campaigns remain open after completion
+  or lack an end date.
+contributors: [Codex v0.6 release evidence reviewer]

@@ -1,0 +1,39 @@
+# seikika-connector-tokei
+
+A tool in the box that counts lines of code, comments and blanks per language. It links the
+[tokei](https://github.com/XAMPPRocky/tokei) library into the binary, so no `tokei` executable is
+needed, and the counts match `tokei <root>` run with the same options.
+
+This connector brings data from its source into a Seikika portal. Use the binary
+with the matching Seikika release or build both from the same source checkout.
+
+## Use the connector
+
+Include the [languages package](https://github.com/seikika/seikika/tree/main/packages/languages) for a ready-made `Language`
+kind, or declare the connector yourself with `package: builtin:tokei`. Every configuration key is
+optional:
+
+| Key | Meaning |
+| --- | --- |
+| `root` | Directory to count, relative to the portal's working directory. Default `.` |
+| `exclude` | `.gitignore`-style patterns relative to `root`, skipped as well as `.gitignore`, `.ignore` and `.tokeignore` |
+| `hidden`, `noIgnore`, `treatDocStringsAsComments` | tokei's options of the same names |
+| `types` | tokei language names to count, such as `["Rust", "TypeScript"]` |
+| `units` | `[{group, globs}]`: directories to break the counts down by, such as `{group: crate, globs: ["crates/*"]}` |
+
+It emits two record kinds:
+
+- `language` (`language:<id>`): one per language found, with `files`, `code`, `comments`,
+  `blanks`, `lines`, `codeShare`, the `embedded` counts of blocks inside other files, and the
+  per-unit counts in `units`.
+- `code-unit` (`code-unit:<group>/<path>`): one per unit directory with counted files, with its
+  totals, `primary` language and per-language `languages` rows. Only advertised when `units` is set.
+
+```sh
+seikika connector drive --kinds language,code-unit \
+  --config '{"units":[{"group":"crate","globs":["crates/*"]}]}' -- seikika-connector-tokei
+```
+
+- [Install Seikika and connectors](https://seikika.com/start/install/)
+- [Operator guide](https://seikika.com/connectors/tokei/)
+- [Connector source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-tokei/src)

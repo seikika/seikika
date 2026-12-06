@@ -1,0 +1,303 @@
+# Expectations for the default meta-standards added in docs/design/meta-standards.md: tracks,
+# campaigns, scorecard and kind budgets, rubric form and cost, and the rubric for rubrics. Each
+# rule is pinned passing and failing, and each card at every level, over ../fixtures.
+name: meta-standards
+assert:
+  - name: >-
+      a described track with a scorecard, a link and few open campaigns
+      reaches gold
+    expect: >-
+      score('meta-track', 'track:demo/focused').level == 'gold' &&
+      score('meta-track', 'track:demo/focused').rules['focused'] == 'pass' &&
+      score('meta-track', 'track:demo/focused').rules['explains-why'] ==
+      'pass' && score('meta-track', 'track:demo/focused').rules['described']
+      == 'pass' && score('meta-track',
+      'track:demo/focused').rules['has-scorecards'] == 'pass'
+  - name: too many open campaigns keep a track at silver and name them
+    expect: >-
+      score('meta-track', 'track:demo/crowded').level == 'silver' &&
+      score('meta-track', 'track:demo/crowded').rules['focused'] == 'fail' &&
+      score('meta-track', 'track:demo/crowded').evidence['focused'] == ['one
+      is open; the limit is 3 open campaigns', 'two is open; the limit is 3
+      open campaigns', 'three is open; the limit is 3 open campaigns', 'four
+      is open; the limit is 3 open campaigns']
+  - name: a track that links no goal document stops at bronze
+    expect: >-
+      score('meta-track', 'track:demo/unlinked').level == 'bronze' &&
+      score('meta-track', 'track:demo/unlinked').rules['explains-why'] ==
+      'fail' && score('meta-track',
+      'track:demo/unlinked').evidence['explains-why'] == ['track unlinked
+      links no document stating its goal']
+  - name: an undescribed track with no scorecard is none
+    expect: >-
+      score('meta-track', 'track:demo/empty').level == 'none' &&
+      score('meta-track', 'track:demo/empty').rules['described'] == 'fail' &&
+      score('meta-track', 'track:demo/empty').rules['has-scorecards'] ==
+      'fail' && score('meta-track',
+      'track:demo/empty').evidence['has-scorecards'] == ['no scorecard names
+      track empty']
+  - name: a short, dated campaign in a track with a milestone reaches gold
+    expect: >-
+      score('meta-campaign', 'campaign:demo/sprint').level == 'gold' &&
+      score('meta-campaign', 'campaign:demo/sprint').rules['in-track'] ==
+      'pass' && score('meta-campaign',
+      'campaign:demo/sprint').rules['described'] == 'pass' &&
+      score('meta-campaign', 'campaign:demo/sprint').rules['dated'] == 'pass'
+      && score('meta-campaign', 'campaign:demo/sprint').rules['bounded'] ==
+      'pass' && score('meta-campaign',
+      'campaign:demo/sprint').rules['has-milestone'] == 'pass'
+  - name: a 90-day campaign without a milestone stops at silver
+    expect: >-
+      score('meta-campaign', 'campaign:demo/quarter').level == 'silver' &&
+      score('meta-campaign', 'campaign:demo/quarter').rules['has-milestone']
+      == 'fail' && score('meta-campaign',
+      'campaign:demo/quarter').evidence['has-milestone'] == ['90 days with no
+      milestone; add one when a campaign runs over 30']
+  - name: a campaign longer than the limit stops at bronze
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').level == 'bronze' &&
+      score('meta-campaign', 'campaign:demo/marathon').rules['bounded'] ==
+      'fail' && score('meta-campaign',
+      'campaign:demo/marathon').evidence['bounded'] == ['296 days from start
+      to end; the limit is 120']
+  - name: a campaign with no track, outcome or end is none
+    expect: >-
+      score('meta-campaign', 'campaign:demo/wish').level == 'none' &&
+      score('meta-campaign', 'campaign:demo/wish').rules['in-track'] == 'fail'
+      && score('meta-campaign', 'campaign:demo/wish').rules['described'] ==
+      'fail' && score('meta-campaign', 'campaign:demo/wish').rules['dated'] ==
+      'fail' && score('meta-campaign', 'campaign:demo/wish').evidence['dated']
+      == ['campaign wish has no end date']
+  - name: >-
+      a campaign left open past its end and the grace period fails health, a
+      closed one passes
+    expect: >-
+      score('health-campaign', 'campaign:demo/marathon').level == 'none' &&
+      score('health-campaign',
+      'campaign:demo/marathon').rules['closed-on-time'] == 'fail' &&
+      score('health-campaign',
+      'campaign:demo/marathon').evidence['closed-on-time'] == ['40 days past
+      its end date 2026-10-24; re-date it, remove it, or set status: ended']
+      && score('health-campaign',
+      'campaign:demo/quarter').rules['closed-on-time'] == 'pass' &&
+      score('health-campaign', 'campaign:demo/sprint').level == 'bronze'
+  - name: >-
+      a scorecard in a track with a short title and short levels passes the
+      new form rules
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/compact').rules['in-track'] ==
+      'pass' && score('meta-scorecard',
+      'scorecard:demo/compact').rules['concise-title'] == 'pass' &&
+      score('meta-scorecard', 'scorecard:demo/compact').rules['short-levels']
+      == 'pass'
+  - name: a scorecard with no track, a long title and a crowded level fails them
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/everything').rules['in-track']
+      == 'fail' && score('meta-scorecard',
+      'scorecard:demo/everything').evidence['concise-title'] == ['41
+      characters in "Everything a service should eventually do"; the limit is
+      32'] && score('meta-scorecard',
+      'scorecard:demo/everything').evidence['short-levels'] == ['9 rules at
+      the most crowded level; the limit is 7'] && score('meta-scorecard',
+      'scorecard:demo/everything').evidence['in-track'] == ['scorecard
+      everything names no track']
+  - name: >-
+      a kind over the field budget fails fields-within-budget, a lean one
+      passes
+    expect: >-
+      score('meta-kind', 'kind:demo/Kitchen').rules['fields-within-budget'] ==
+      'fail' && score('meta-kind',
+      'kind:demo/Kitchen').evidence['fields-within-budget'] == ['41
+      non-computed fields on Kitchen; the budget is 30'] && score('meta-kind',
+      'kind:demo/Lean').rules['fields-within-budget'] == 'pass'
+  - name: a costly rubric with a compound question fails form and budget
+    expect: >-
+      score('meta-rubric', 'rubric:demo/costly').rules['one-question'] ==
+      'fail' && score('meta-rubric',
+      'rubric:demo/costly').evidence['one-question'] == ['c3 is not one
+      question ending in a question mark'] && score('meta-rubric',
+      'rubric:demo/costly').rules['short'] == 'fail' && score('meta-rubric',
+      'rubric:demo/costly').evidence['short'] == ['8 criteria; the budget is
+      6'] && score('meta-rubric', 'rubric:demo/costly').rules['within-budget']
+      == 'fail' && score('meta-rubric',
+      'rubric:demo/costly').evidence['within-budget'] == ['150 assessments × 8
+      criteria = 1200 verdicts to re-assess them all; the budget is 400'] &&
+      score('meta-rubric', 'rubric:demo/calibrated').rules['one-question'] ==
+      'pass' && score('meta-rubric', 'rubric:demo/calibrated').rules['short']
+      == 'pass' && score('meta-rubric',
+      'rubric:demo/calibrated').rules['within-budget'] == 'pass'
+  - name: >-
+      the rubric for rubrics ranks a clean assessment gold, a doubt silver,
+      none bronze, a finding none
+    expect: >-
+      score('review-rubric', 'rubric:seikika/judged-clean').level == 'gold' &&
+      score('review-rubric',
+      'rubric:seikika/judged-clean').rules['passes-review'] == 'pass' &&
+      score('review-rubric', 'rubric:seikika/judged-clean').rules['no-doubts']
+      == 'pass' && score('review-rubric', 'rubric:seikika/judged-doubt').level
+      == 'silver' && score('review-rubric',
+      'rubric:seikika/judged-doubt').rules['no-doubts'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/judged-doubt').evidence['no-doubts'] == ['right-grain']
+      && score('review-rubric', 'rubric:seikika/crate-design').level ==
+      'bronze' && score('review-rubric',
+      'rubric:seikika/crate-design').rules['assessed'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/crate-design').evidence['assessed'] == ['not assessed
+      against rubric-quality'] && score('review-rubric',
+      'rubric:seikika/judged-stale').level == 'bronze' &&
+      score('review-rubric',
+      'rubric:seikika/judged-stale').evidence['assessed'] == ['the rubric
+      changed since it was assessed'] && score('review-rubric',
+      'rubric:seikika/judged-flagged').level == 'none' &&
+      score('review-rubric',
+      'rubric:seikika/judged-flagged').rules['no-open-findings'] == 'fail' &&
+      score('review-rubric', 'rubric:seikika/judged-clean').rules['assessed']
+      == 'pass' && score('review-rubric',
+      'rubric:seikika/judged-flagged').evidence['no-open-findings'] ==
+      ['right-grain'] && score('review-rubric',
+      'rubric:seikika/crate-design').rules['passes-review'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/judged-flagged').rules['no-doubts'] == 'pass' &&
+      score('review-rubric', 'rubric:demo/costly').level == 'skipped' &&
+      score('review-rubric',
+      'rubric:seikika/judged-clean').rules['no-open-findings'] == 'pass'
+  - name: >-
+      a criterion a rule could decide fails judgement-only, and a hint alone
+      does not
+    expect: >-
+      score('meta-rubric', 'rubric:demo/costly').rules['judgement-only'] ==
+      'fail' && score('meta-rubric',
+      'rubric:demo/costly').evidence['judgement-only'] == ["c2: count ('at
+      most'): a rule or tool could decide this; make it one, or ask only what
+      it leaves open"] && score('meta-rubric',
+      'rubric:demo/calibrated').rules['judgement-only'] == 'pass'
+  - name: >-
+      the root ranks a portal with unscored standards none, a nested rubric
+      bronze, an over-budget graph silver and a sound one gold
+    expect: >-
+      score('meta-portal', 'portal:demo-unscored').level == 'none' &&
+      score('meta-portal', 'portal:demo-unscored').rules['scores-standards']
+      == 'fail' && score('meta-portal',
+      'portal:demo-unscored').evidence['scores-standards'] == ['its own
+      manifest has no scorecard on its scorecard nodes', 'its own manifest has
+      no scorecard on its rule nodes'] && score('meta-portal',
+      'portal:demo-nested').level == 'bronze' && score('meta-portal',
+      'portal:demo-nested').rules['scores-standards'] == 'pass' &&
+      score('meta-portal', 'portal:demo-nested').rules['scores-every-part'] ==
+      'fail' && score('meta-portal',
+      'portal:demo-nested').evidence['scores-every-part'] == ['its own
+      manifest has no scorecard on its campaign nodes'] &&
+      score('meta-portal',
+      'portal:demo-nested').rules['judges-each-chain-once'] == 'fail' &&
+      score('meta-portal',
+      'portal:demo-nested').evidence['judges-each-chain-once'] ==
+      ['rule-quality on Rule, under scorecard-quality on Scorecard (ruleOf)']
+      && score('meta-portal', 'portal:demo-costly').level == 'silver' &&
+      score('meta-portal', 'portal:demo-costly').rules['scores-every-part'] ==
+      'pass' && score('meta-portal',
+      'portal:demo-costly').rules['judges-each-chain-once'] == 'pass' &&
+      score('meta-portal', 'portal:demo-costly').rules['within-budget'] ==
+      'fail' && score('meta-portal', 'portal:seikika').level == 'gold' &&
+      score('meta-portal', 'portal:seikika').rules['within-budget'] == 'pass'
+  - name: >-
+      the root review ranks a clean assessment gold, a doubt silver, a stale
+      or missing one bronze and a finding none
+    expect: >-
+      score('review-portal', 'portal:seikika').level == 'gold' &&
+      score('review-portal', 'portal:seikika').rules['passes-review'] ==
+      'pass' && score('review-portal', 'portal:seikika').rules['assessed'] ==
+      'pass' && score('review-portal', 'portal:seikika-doubt').level ==
+      'silver' && score('review-portal',
+      'portal:seikika-doubt').rules['passes-review'] == 'fail' &&
+      score('review-portal', 'portal:seikika-doubt').evidence['passes-review']
+      == ['worth-its-cost (unsure)'] && score('review-portal',
+      'portal:seikika-stale').level == 'bronze' && score('review-portal',
+      'portal:seikika-stale').evidence['assessed'] == ['the graph changed
+      shape since it was assessed'] && score('review-portal',
+      'portal:seikika-unassessed').rules['assessed'] == 'fail' &&
+      score('review-portal', 'portal:seikika-flagged').level == 'none' &&
+      score('review-portal',
+      'portal:seikika-flagged').rules['no-open-findings'] == 'fail' &&
+      score('review-portal', 'portal:seikika').rules['no-open-findings'] ==
+      'pass' && score('review-portal', 'portal:demo-costly').level ==
+      'skipped'
+  - name: >-
+      a waiver that holds, is needed and is bounded reaches gold; a mitigated
+      one whose controls pass does too
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:held').level ==
+      'gold' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:held').rules['mitigated-is-checked']
+      == 'pass' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').level == 'gold'
+  - name: a mitigated waiver whose control fails stops at silver
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:uncovered').level
+      == 'silver' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:uncovered').evidence['mitigated-is-checked']
+      == ['ready/owned is listed as a mitigation; not all pass on
+      service:uncovered']
+  - name: >-
+      a waiver on a passing rule, running past the limit, stops at bronze and
+      says so
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:unneeded').level
+      == 'bronze' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').evidence['still-needed'] ==
+      ['tested passes on service:unneeded without the waiver'] &&
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').evidence['bounded'] ==
+      ['300 days from decision D01M8Z2FXGPT86NTKBEAVKGYMW1 to expiry; the
+      limit is 180']
+  - name: without committed results, whether a waiver is needed is unknown
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unrun').rules['still-needed'] ==
+      'unknown'
+  - name: a lapsed waiver is none and names why
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:lapsed').level ==
+      'none' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:lapsed').evidence['not-lapsed'] ==
+      ['tested on service:lapsed: expired after 2026-11-30']
+  - name: >-
+      an open campaign every entity in scope meets fails closes-when-met; one
+      still short passes, and one without results is unknown
+    expect: >-
+      score('health-campaign', 'campaign:demo/met').rules['closes-when-met']
+      == 'fail' && score('health-campaign',
+      'campaign:demo/met').evidence['closes-when-met'] == ['all 5 entities in
+      scope meet it; close it with status: ended'] && score('health-campaign',
+      'campaign:demo/sprint').rules['closes-when-met'] == 'pass' &&
+      score('health-campaign',
+      'campaign:demo/marathon').rules['closes-when-met'] == 'unknown' &&
+      score('health-campaign',
+      'campaign:demo/quarter').rules['closes-when-met'] == 'pass'
+  - name: >-
+      a portal whose charter is complete, whose cases are answered and whose
+      rules are rarely contested reaches gold on meta-voice
+    expect: >-
+      score('meta-voice', 'portal:seikika').level == 'gold' &&
+      score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: an empty journal stops meta-voice at silver and says why
+    expect: >-
+      score('meta-voice', 'portal:seikika-doubt').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-doubt').evidence['rules-heard'] ==
+      ['no case has been filed and answered; an empty journal does not show
+      that teams can object']
+  - name: a rule contested on a quarter of its entities stops at silver
+    expect: >-
+      score('meta-voice', 'portal:seikika-unassessed').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-unassessed').evidence['rules-heard']
+      == ['ready/tested: 5 of 20 entities waived or rejected (25%)']
+  - name: an overdue case stops at bronze, and a charter gap is none
+    expect: >-
+      score('meta-voice', 'portal:seikika-flagged').level == 'bronze' &&
+      score('meta-voice',
+      'portal:seikika-flagged').evidence['answered-on-time'] == ['c1 is not
+      acknowledged'] && score('meta-voice', 'portal:seikika-stale').level ==
+      'none' && score('meta-voice',
+      'portal:seikika-stale').evidence['charter-adopted'] == ['standards names
+      no appeal owner'] && score('meta-voice', 'portal:demo-costly').level ==
+      'skipped'

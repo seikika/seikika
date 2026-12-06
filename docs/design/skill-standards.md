@@ -23,7 +23,7 @@ different questions, and the tools that answer them should not be mixed into one
 | Does it state limits, carry eval cases, and hide nothing hostile? | Spec progressive disclosure, Anthropic's "evals first", SkillBench / SkillSpector hard rules that are pure text | gold |
 | Does the skill actually raise task success? | Paired with/without-skill runs (SkillsBench, SkillEvaluator Tier 3, skill-creator, SkillPortrait) | **Not gated.** The gold rule only requires the cases to exist |
 
-The workspace connector emits one `skill` record per `SKILL.md`. It reports facts. `.seikika/seikika.yaml`
+The maintainer connector (`builtin:maintainer`, [workspace-debundling.md](./workspace-debundling.md) §3.5) emits one `skill` record per `SKILL.md`. It reports facts. `.seikika/seikika.yaml`
 holds the thresholds. A skill added after this baseline must reach bronze (`ratchet.newEntitiesAtLeast`),
 which is the spec plus a routable description. CLI commands are catalogued separately: each leaf has
 one skill, and `cli-skill` scores the command (D94, [cli-skills.md](./cli-skills.md)).
@@ -109,6 +109,14 @@ skill, `pass` without it, tokens, tool calls) that never gates alone (D71). The 
 the hook for that job. Tier 2 deduplication, across a catalog large enough to have overlaps, is the
 same kind of follow-on. Four skills do not need it.
 
+**Judged on top: `skill-quality` and `review-skill`** (D01M92J9CE7BXAQVSM820PZ8EY6,
+[assessment-trust.md](./assessment-trust.md) §6.3). Each gold rule above checks that a skill has
+something: a trigger word, a boundary word, eval cases. The rubric asks whether it is the right
+thing. Does the trigger set the skill apart from its siblings? Do the steps run as written? Does
+the boundary rule out the shortcut the skill's own check leaves open? Would the evals fail an agent
+that ignored the skill? Reviews quote what they rest on and come from an assessor qualified on the
+rubric's calibration cases. `review-skill` is advisory.
+
 ## 5. This repository
 
 Measured with `seikika report .seikika --skip runner,github-actions` after the connector change.
@@ -137,7 +145,7 @@ new scorecard clear `meta-rule` / `meta-scorecard` from the first commit (D71).
 
 - Agent Skills specification, `agentskills/agentskills` `docs/specification.mdx`, read from
   `raw.githubusercontent.com` on 2026-11-20. `skills-ref` `validator.py` (frontmatter checks).
-  agentskills.io itself is blocked here; see [research-log.md](../research-log.md).
+  agentskills.io itself is blocked here; see [research-log/environment.md](../research-log/environment.md).
 - Anthropic, "Skill authoring best practices" (`platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices`)
   and "Improving skill-creator" (`claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills`),
   fetched 2026-11-20. skill-reviewer prompt: `anthropics/claude-plugins-official`

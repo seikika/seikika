@@ -1,0 +1,14 @@
+why: >-
+  A mitigated waiver says other controls cover the risk but names none.
+  List them as `scorecard/rule` under `mitigations:`, or use category
+  `waiver`.
+patch:
+  /waivers:
+    - entity: service:a
+      scorecard: ci-baseline
+      rule: covered
+      decision: D01M8Z2FXGPT86NTKBEAVKGYMW1
+      reason: Accepted.
+      expires: 2027-01-31
+      category: mitigated
+expect: [waiver.mitigations /waivers/0/mitigations]

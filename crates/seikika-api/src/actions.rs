@@ -19,7 +19,9 @@ use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod line;
 mod storage;
+pub use line::HubLine;
 
 fn unavailable(detail: String) -> Response {
     tracing::error!(error = %detail, "action storage unavailable");
@@ -236,8 +238,13 @@ async fn fresh_children(s: &AppState, user: &str) {
         external_ids: ids,
         reason: "read the children's branches".into(),
         priority: "interactive",
-        timeout: Duration::from_secs(30),
+        timeout_ms: 30_000,
+        selector: None,
+        since: None,
         requested_by: user.to_owned(),
+        body: None,
+        idempotent: false,
+        keep_records: false,
     });
     let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
     let version = s.store.input_version().await.unwrap_or(0);
@@ -401,20 +408,23 @@ async fn prepared(
     // A preview may invoke a child executor. Admit that invocation under the
     // same identity and permission revision, then release the fence while it runs.
     let guard = s.guard_permissions(p).await.map_err(|_| synchronizing())?;
+    let st = s.clone();
     let task = tokio::task::spawn_blocking(move || {
         let program = program();
-        prepare(
-            &manifest,
-            &derived,
-            Request {
-                action: &name,
-                entity: Some(&entity),
-                inputs,
-                actor: &user,
-                cwd: cwd(),
-                program: &program,
-            },
-        )
+        HubLine::scoped(&st, || {
+            prepare(
+                &manifest,
+                &derived,
+                Request {
+                    action: &name,
+                    entity: Some(&entity),
+                    inputs,
+                    actor: &user,
+                    cwd: cwd(),
+                    program: &program,
+                },
+            )
+        })
     });
     drop(guard);
     let result = task
@@ -515,37 +525,80 @@ pub async fn preview(
     }
 }
 
-/// Reads facts for verification from the published snapshots, asking the connectors behind the
-/// entity to re-read it first.
+/// Reads facts for verification from the published snapshots, asking connectors to re-read them
+/// first, at verification priority: the scopes `expect.refresh` names or, without them, the
+/// records behind the entity. It asks again at most every [`REREAD_EVERY`] while it polls.
 struct Served {
     s: Arc<AppState>,
+    asked: Option<std::time::Instant>,
+}
+
+/// How often verification asks the connectors to re-read the same facts.
+const REREAD_EVERY: Duration = Duration::from_secs(15);
+
+impl Served {
+    fn new(s: &Arc<AppState>) -> Self {
+        Self {
+            s: s.clone(),
+            asked: None,
+        }
+    }
+
+    /// Queue one verification refresh, if `connector` registered that scope for `kind`.
+    fn reread(&self, run: &Run, connector: &str, kind: &str, scope: lifecycle::Scope) {
+        let by = match scope {
+            lifecycle::Scope::Ids(_) => "external_ids",
+            lifecycle::Scope::Selector(_) => "selector",
+        };
+        if !self.s.hub.can_refresh(connector, kind, by) {
+            tracing::warn!(
+                run = run.id,
+                connector,
+                kind,
+                "verification cannot refresh {kind} by {by}: the connector does not register it"
+            );
+            return;
+        }
+        let mut r = seikika_connect::Request {
+            kind: Some(kind.to_owned()),
+            reason: format!("verify run {}", run.id),
+            requested_by: run.requested_by.clone(),
+            ..seikika_connect::Request::new(connector, "refresh", "verification", 60_000)
+        };
+        match scope {
+            lifecycle::Scope::Ids(ids) => r.external_ids = ids,
+            lifecycle::Scope::Selector(m) => r.selector = Some(Value::Object(m)),
+        }
+        self.s.hub.enqueue(r);
+    }
 }
 
 impl Observer for Served {
-    fn observe(&mut self, run: &Run, _: &Expect) -> Result<(Value, String), String> {
+    fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String> {
         let p = self.s.snapshot().ok_or("no snapshot")?;
-        if let Some(e) = p.derived.entities.get(&run.entity) {
-            for (connector, kind, ext) in &e.records {
-                if self.s.hub.can_refresh(connector, kind, "external_ids") {
-                    self.s.hub.enqueue(seikika_connect::Request {
-                        connector: connector.clone(),
-                        command: "refresh",
-                        kind: Some(kind.clone()),
-                        kinds: vec![],
-                        external_ids: vec![ext.clone()],
-                        reason: format!("verify run {}", run.id),
-                        priority: "interactive",
-                        timeout: Duration::from_secs(60),
-                        requested_by: run.requested_by.clone(),
-                    });
-                }
-            }
-        }
-        let e = p
+        let entity = p
             .derived
             .entity_json(&run.entity)
             .ok_or_else(|| format!("{} is gone", run.entity))?;
-        Ok((e, p.snapshot_id.clone()))
+        if self.asked.is_none_or(|t| t.elapsed() >= REREAD_EVERY) {
+            self.asked = Some(std::time::Instant::now());
+            if expect.refresh.is_empty() {
+                for (connector, kind, ext) in p
+                    .derived
+                    .entities
+                    .get(&run.entity)
+                    .map(|e| e.records.clone())
+                    .unwrap_or_default()
+                {
+                    self.reread(run, &connector, &kind, lifecycle::Scope::Ids(vec![ext]));
+                }
+            }
+            for r in &expect.refresh {
+                let scope = lifecycle::refresh_scope(r, &entity, run, &self.s.manifest.policies)?;
+                self.reread(run, &r.connector, &r.kind, scope);
+            }
+        }
+        Ok((entity, p.snapshot_id.clone()))
     }
 }
 
@@ -562,19 +615,22 @@ fn start(
     tokio::spawn(async move {
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
-            let mut ctx = p.context(&run);
-            ctx.grant = grant;
-            let mut obs = Served { s: s.clone() };
-            lifecycle::execute(
-                &mut run,
-                p.exec.as_ref(),
-                &ctx,
-                p.offered.action.expect.as_ref(),
-                &s.manifest.policies,
-                &mut obs,
-                Duration::from_secs(2),
-            );
-            run
+            let line_state = s.clone();
+            HubLine::scoped(&line_state, move || {
+                let mut ctx = p.context(&run);
+                ctx.grant = grant;
+                let mut obs = Served::new(&s);
+                lifecycle::execute(
+                    &mut run,
+                    p.exec.as_ref(),
+                    &ctx,
+                    p.offered.action.expect.as_ref(),
+                    &s.manifest.policies,
+                    &mut obs,
+                    Duration::from_secs(2),
+                );
+                run
+            })
         })
         .await;
         if let Ok(run) = result
@@ -1018,10 +1074,13 @@ pub async fn cancel(
     }
     if let Some(prior) = dispatched {
         let executor = executor_of(&s, &prior);
+        let st = s.clone();
         let task = tokio::task::spawn_blocking(move || {
-            executor?
-                .cancel(&prior, &cwd())
-                .map(|r| r.unwrap_or_else(|e| format!("the executor was not stopped: {e}")))
+            HubLine::scoped(&st, || {
+                executor?
+                    .cancel(&prior, &cwd())
+                    .map(|r| r.unwrap_or_else(|e| format!("the executor was not stopped: {e}")))
+            })
         });
         drop(guard);
         let note = task.await.ok().flatten();
@@ -1060,7 +1119,7 @@ fn recheck_one(s: &Arc<AppState>, run: &mut Run) -> bool {
     let Ok(exec) = off.executor(&program()) else {
         return false;
     };
-    let mut obs = Served { s: s.clone() };
+    let mut obs = Served::new(s);
     lifecycle::recheck(
         run,
         exec.as_ref(),
@@ -1125,10 +1184,12 @@ async fn recheck(s: &Arc<AppState>, run: Run) -> Result<Run, String> {
     };
     let mut current = storage::get(s, &run.id).await?.ok_or("missing run")?;
     let state = s.clone();
-    let (changed, current) =
-        tokio::task::spawn_blocking(move || (recheck_one(&state, &mut current), current))
-            .await
-            .map_err(|e| e.to_string())?;
+    let (changed, current) = tokio::task::spawn_blocking(move || {
+        let st = state.clone();
+        HubLine::scoped(&st, || (recheck_one(&state, &mut current), current))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     if changed {
         lease.save(&current).await?;
     }

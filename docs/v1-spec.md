@@ -21,7 +21,7 @@ One Rust server, shipped as **one container image plus Postgres** (G1), that:
    options) from a consistent snapshot whenever inputs change;
 3. answers agents and people through **MCP, REST, a CLI and a minimal UI**, with OpenFGA-backed
    permissions and owner-only facets;
-4. runs **self-service actions** with preview, confirmation, durable execution and verification;
+4. runs **self-service actions** with preview, confirmation, durably recorded runs and verification;
 5. is configured only by a **manifest in git**, with `validate`, `test`, `plan`, `build`, `deploy` and
    `verify` as the operator SDLC (G2, layer 3 of [the four SDLC layers](./sdlc.md));
 6. gives apps built on a portal (the user SDLC, layer 4) a versioned `/v1` API, stable MCP tool
@@ -40,7 +40,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | CEL for mappings, computed fields, rules, conditions, options | WASM functions (D41); own CEL type checker (critique C4) |
 | Full recompute from a Postgres snapshot | DBSP, logical-decoding change log, checkpoints, epochs (D37) |
 | OpenFGA in the image (co-process by default), reading a tuple view | c-archive linking (Q11), external OpenFGA as the default |
-| Durable runs in-process on Postgres behind `Durable` | Temporal/Restate; DBOS SDK adoption is Q4 |
+| Runs recorded in Postgres (`seikika.runs`) under a per-run lease; long work in detached executors | A durable workflow engine in core: out of scope ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)); Temporal, Argo or Restate run behind an executor |
 | Ingest API + connector control channel | A governed connector standard (D42) |
 | MCP (curated tools), REST + OpenAPI, CLI, minimal UI + UI extension contract | GraphQL (D43); `@seikika/ui` persona Storybook beyond the default kit (D40) |
 | In-image, HTTP, GitHub Actions and webhook executors | Argo, k8s Job, template + PR executors |
@@ -60,12 +60,12 @@ earlier ones. Tracks in [AGENTS.md](../AGENTS.md) map onto these. Every mileston
 
 | # | Milestone | Delivers | Exit criteria |
 |---|---|---|---|
-| **M0** ✅ | Skeleton | Cargo workspace (§4), `seikika validate` (done 2026-11-20: [research-log.md](./research-log.md)) | Validates the reference `seikika.yaml` with the same results as `tools/validate.py`, including cross-reference errors; rejects the negative cases recorded in [research-log.md](./research-log.md) |
+| **M0** ✅ | Skeleton | Cargo workspace (§4), `seikika validate` (done 2026-11-20: [research log](./research-log/2026-11-20-m0-seikika-validate.md)) | Validates the reference `seikika.yaml` with the same results as `tools/validate.py`, including cross-reference errors; rejects the negative cases recorded in the [research log](./research-log/2026-11-20-reference-portal-manifest-and-messages-against-the-schemas.md) |
 | **M1** ✅ | Derived state | `MemStore`, NDJSON fixture loader, the §6 pipeline behind `DerivedState`, `seikika test`, `seikika plan --local` | **Byte-identical** `expected/*.json` and `authz/tuples.expected.json` vs `tools/reference.py`; all `tests/*.test.yaml` pass; a plan between two manifests lists changed fields, levels, tuples and options; 100k-entity synthetic run under the §10.4 budget |
 | **M2** ✅ | Postgres and API | `PgStore` (§8), ingest endpoint, snapshot loop, REST reads (§7.2), snapshot ids | Same outputs as M1 when fixtures arrive through `POST /v1/ingest`; `min_snapshot` read-your-writes works; restart loses nothing |
 | **M3** ✅ | Authorization | Authn (IAP JWT, OIDC, PAT), OpenFGA co-process over the tuple view, facet shaping, `seikika test` runs `.fga.yaml` | Reference `authz/model.fga.yaml` passes through `Authorizer`; A3/A4/A10 behave as specified; a membership removal is enforced within 60 s |
 | **M4** ✅ | Agents and connectors | MCP (§7.3), CLI (§7.7), the read pages of the [minimal UI](./design/minimal-ui.md), connector runtime with control channel (§7.4), GitHub, git-files and SCIM connectors | Acceptance A1–A5 and A11; connector conformance kit passes for all three connectors |
-| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), durable tables (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github-apps` executor. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `in-image` (a command or a pinned released `package`), `http`, `webhook` and federated `seikika` executors, with the protocol's `status`, `cancel` and `verify` messages sent (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`). **Not yet:** durable steps across instances, the UI pages, the `github-apps` executor | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
+| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), run records under a lease (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github` connector's actions. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `connector` (actions as connector commands, D01M93WWPNRQ4ZACJ7HX61CPY54), `webhook` and federated `seikika` executors, with tracked runs, `cancel` and `expect.refresh` verification (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`) under a per-run lease, checked across two instances by `scripts/action-durability-acceptance.py`. Durable step execution is out of scope (D01M938EYJJEDCA61SXAB3YS1F7). **Not yet:** the UI pages, the `github` connector's actions | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
 | **M6** ⏸ | Ship (**paused**, D01M7Y46VDDBK2SW6H96ZSG89MP: repo-level value first, [repo-value.md](./design/repo-value.md)) | Image build, Cloud Run deployment, `plan --remote`, `verify`, the operator SDLC workflow, metrics | A12; the reference workflow runs end to end on a sandbox project; `v0.1` tagged |
 
 ## 4. Architecture and crates
@@ -75,10 +75,10 @@ seikika serve (one binary, roles: all | api | worker; default all)
  ├─ api:      REST · MCP · UI host · authn · facet shaping
  ├─ derive:   snapshot loop → DerivedState::recompute → atomic in-memory swap → tuple delta to Postgres
  ├─ connect:  connector runtime (stdio children, long-poll endpoints) · command scheduler
- ├─ runs:     Durable workflows: previews, runs, approvals, verification
+ ├─ runs:     run records under a lease: previews, runs, approvals, verification
  ├─ exec:     executor clients (stdio children, HTTP, GitHub Actions, webhook)
  └─ openfga:  supervised co-process (unmodified upstream binary) on localhost, Postgres datastore
-Postgres: inputs, derived tables, workflows, audit (§8)
+Postgres: inputs, derived tables, runs, audit (§8)
 ```
 
 Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
@@ -96,12 +96,12 @@ Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
 | `seikika-cli` | The `seikika` binary (server and CLI subcommands) |
 | `seikika-secrets` | Secret backends for connector `${secret:…}` resolution (D55) |
 | `seikika-telemetry` | OpenTelemetry and Prometheus bootstrap, metric catalog, log bridge (§10.5) |
-| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources; `workspace` and `runner` serve Seikika for Seikika. Third-party connectors may be in any language |
+| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources; `workspace` reads a local checkout and `runner` runs local tools; `federation` finds child portals and `assessments` reads every portal's assessment files ([workspace-debundling.md](./design/workspace-debundling.md)). Third-party connectors may be in any language |
 | `executors/*` | First-party executors as separate binaries (any language; Rust or TS) |
 | `ui/` | Embedded Astro/Vue UI (TypeScript) |
 
-The proposed `seikika-durable` crate will enter the workspace with an implementation of the
-`Durable` contract (§8.1). Q4 tracks the choice of SDK or local implementation (D01M8BGQBN0PZ6PE5389FT1W400).
+There is no `seikika-durable` crate and no `Durable` contract: durable workflows are out of core
+Seikika ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md), superseding D39 and the crate provision of D01M8BGQBN0PZ6PE5389FT1W400).
 
 ## 5. The manifest
 
@@ -166,7 +166,7 @@ prose and the model disagree, fix one of them in the same commit.
 
 | Stage | Input | Output | CEL variables |
 |---|---|---|---|
-| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record` |
+| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record`, `observedAt` (the envelope's `observed_at`, or null; D01M8VRYSQN2FXT38V61ZXJZSGP) |
 | 2. Native | Native values | Fragments with source `native` | — |
 | 3. Existence | Fragments | Entities (only if a source in `identityFrom` has a fragment); orphans | — |
 | 4. Merge | Fragments | Field values + provenance per field | — |
@@ -188,7 +188,8 @@ Rules, in order of importance:
   `sources.fields[field]` (else `sources.default`) that has a value. Provenance records which source
   won. Sources not in the list are ignored for that field, never silently used.
 - **Authority (`codeowners`):** owners of `path` = the last matching CODEOWNERS rule (`*`, `/exact`,
-  glob). Teams map to Groups through `teamField`. Claim present and backed → `verified` (owner = claim);
+  glob). A team (`@acme/payments`) maps to the reserved Group whose `externalIds` hold
+  `github:acme/payments` or `gitlab:acme/payments`. Claim present and backed → `verified` (owner = claim);
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
 - **Scorecards:** `appliesTo` false → `skipped`. A rule whose evaluation errors (missing field, type
@@ -216,8 +217,9 @@ raised ([ocean.md](./ocean.md) lesson 6). Scoped refreshes never delete implicit
 entities (fields and provenance), scorecard levels and rule outcomes, tuples (gained and lost access,
 as user-level `ListObjects` deltas for affected objects), options, actions and MCP tools. `--local`
 uses fixtures; `--remote` uploads the candidate manifest to the portal, which runs the plan
-server-side as a durable workflow and returns the diff (no production data leaves the portal except
-the diff, posted on the PR; the portal repo is the boundary, D16).
+server-side and returns the diff. No production data leaves the portal except the diff, posted on
+the PR; the portal repo is the boundary (D16). A plan interrupted by a restart is not resumed; the
+caller retries.
 
 ### 6.5 Facets
 
@@ -231,8 +233,8 @@ inherits the most restrictive facet of the fields its CEL reads, unless the mani
 
 Exactly as [action-runs.md](./design/action-runs.md) §2–§4: preview (Seikika layer always, executor
 layer when supported) → confirmation token `sha256(action version, inputs, effects, facts read,
-requester, entity)`, valid 10 minutes and spent once by a server → optional approval (durable
-wait; in memory until §8.1 lands) → dispatch with idempotency key → progress → executor result →
+requester, entity)`, valid 10 minutes and spent once by a server → optional approval (run
+state in `seikika.runs`, re-checked when each approval arrives; §8.1) → dispatch with idempotency key → progress → executor result →
 verification (refresh commands, wait for the snapshot containing the results, evaluate the
 postcondition) → terminal state. Preconditions and permission are re-checked at dispatch; a
 changed preview returns `preview_stale`, and so does a definition or effects that changed between
@@ -246,7 +248,8 @@ against a key it pinned ([federated-actions.md](./design/federated-actions.md) �
 
 ### 7.1 Rust contracts (G3)
 
-Sketches; names and shapes are binding, details are the implementer's.
+Sketches; names and shapes are binding, details are the implementer's. The `Durable` contract
+that D39 listed here is removed by [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md).
 
 ```rust
 /// Inputs. MemStore for tests and `seikika dev`; PgStore in production.
@@ -272,15 +275,6 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
     async fn list_objects(&self, user: &str, relation: &str, object_type: &str) -> Result<Vec<String>>;
 }
 
-/// Durable workflows on Postgres (DBOS model, D39).
-#[async_trait] pub trait Durable: Send + Sync {
-    async fn start(&self, workflow: &str, input: Value, idempotency_key: &str) -> Result<WorkflowId>;
-    async fn signal(&self, id: WorkflowId, event: &str, payload: Value) -> Result<()>;  // approvals, results
-    async fn recover(&self) -> Result<usize>;   // claim workflows whose owner instance died (Q13)
-}
-// Inside a workflow: ctx.step(name, f) runs f at most once per (workflow, step) and checkpoints its
-// output; ctx.sleep_until / ctx.wait_for(event, deadline) are durable.
-
 /// Executors (action-runs §5).
 #[async_trait] pub trait Executor: Send + Sync {
     async fn preview(&self, req: PreviewRequest) -> Result<PreviewResult>;
@@ -297,6 +291,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=` | List, facet-shaped |
 | `GET /v1/entities/{id}` | One entity with provenance |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
+| `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
 | `PUT /v1/entities/{id}/native/{field}` | Native write (if the field's sources include `native`) with `If-Match` revision |
@@ -327,6 +322,7 @@ Errors use RFC 9457 problem details with `code`, and for authorization failures 
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
+| `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?` | One scorecard across visible entities: level counts and failing rules with evidence; without `scorecard`, every scorecard (D66) |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
@@ -352,7 +348,7 @@ preview → run flow.
 
 Messages: [`crates/seikika-model/schema/connector-messages.schema.json`](../crates/seikika-model/schema/connector-messages.schema.json);
 semantics: [connector-control.md](./design/connector-control.md). Golden conversation:
-[`protocol/install-approved-app.connector.ndjson`](../examples/reference-portal/protocol/install-approved-app.connector.ndjson).
+[`protocol/install-approved-app.ndjson`](../examples/reference-portal/protocol/install-approved-app.ndjson).
 In-image connectors: NDJSON over stdin/stdout, started and supervised by the server (restart with
 backoff). Remote connectors: `POST /v1/ingest` and the long-poll stream, authenticated with a
 per-connector token scoped to its record kinds.
@@ -363,24 +359,27 @@ webhooks for repository and push events; installation visibility per Q14), `git-
 
 ### 7.5 Executor protocol
 
-Messages: [`crates/seikika-model/schema/executor-messages.schema.json`](../crates/seikika-model/schema/executor-messages.schema.json);
-semantics: [action-runs.md](./design/action-runs.md) §5. Golden conversation:
-[`protocol/install-approved-app.executor.ndjson`](../examples/reference-portal/protocol/install-approved-app.executor.ndjson).
-In-image executors are child processes over stdio, started with a cleared environment: a fixed
-base set plus only their declared secrets (built). Running them as a separate Unix user is still
-open (Q12). `http` executors receive the same messages as POST bodies. An executor that answers
-`accepted` with an `executor_run_id` and no `result` keeps the run `dispatched`; Seikika then asks
-after it with `status` and stops it with `cancel`. An executor that declares `verify: true` is sent
-`verify` when the action has no postcondition (built). Credentials for the acting identity arrive
-per request in `identity.credentials` and are never logged. **GitHub Actions executor:** dispatch with `return_run_details` and track that
+Actions are commands on the connector protocol (D01M93WWPNRQ4ZACJ7HX61CPY54): messages are
+[`crates/seikika-model/schema/connector-messages.schema.json`](../crates/seikika-model/schema/connector-messages.schema.json),
+semantics are [action-runs.md](./design/action-runs.md) §5 and
+[connector-control.md](./design/connector-control.md) §4, and the golden conversation is
+[`protocol/install-approved-app.ndjson`](../examples/reference-portal/protocol/install-approved-app.ndjson).
+A `connector` executor names the connector that lists the action in `capabilities.actions`. It gets
+`preview` and `run` on its session, through the hub in `serve` and one process per command in a
+checkout (built). A run is delivered once unless the action is annotated `idempotent`. A run that
+carries on names a record it can refresh (`tracks`) and stays `dispatched` until that record's
+`data.state` ends. Verification refreshes the scopes `expect.refresh` names, at verification
+priority. `identity` is `{mode, principal}`: no credential travels (D01M93GXHGQVMN7Q3B32YEERTHZ).
+Executor protocol v1 and the `in-image` and `http` executors were deleted. **GitHub Actions executor:** dispatch with `return_run_details` and track that
 run id through the runs API; a server that returns no id falls back to the one run named for the
 Seikika run, on the dispatched ref, created after the dispatch. Conclusions map to `result`, a run
 that never finishes is `timed_out`, and previews come from the Seikika layer only. The dispatch
 token and API are the portal's, never a child manifest's. **CI hosts** (D01M87T16JRH53YV6VVWM8PH169,
 [forges.md](./design/forges.md) §4.7): a manifest declares the CI systems it starts runs on under
 `ci:`, apart from `forges:`. Each is `github-actions`, `gitlab-ci`, or `http`, a service that
-speaks this protocol (`run`, `status`, `cancel`) for any other CI, with the child's run record in
-the result's `outputs.record`. `forges[].ci` picks the host a forge's `runner: {type: ci}`
+speaks the connector protocol over HTTP for any other CI: Seikika POSTs a `welcome` and one `run`,
+`refresh` or `cancel`, and the service answers with its `register` and replies. The child's run
+record is in the tracked record's `data.outputs.record`. `forges[].ci` picks the host a forge's `runner: {type: ci}`
 children run on, and the default is the forge's own CI. `github-workflow` and `gitlab-pipeline`
 may take their endpoint and token from a host (`ci:`) (built).
 
@@ -417,7 +416,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika campaign [NAME]` | One campaign's progress and gaps (MCP `campaign_report`) |
 | `seikika assess brief ID` / `assess check` / `assess submit FILE` | Brief a coding agent on an entity (MCP `assessment_brief`), validate a portal's `assessments/`, or push an assessment to a server (D79) |
 | `seikika install [PORTAL] [--frozen]` | Download released executable connectors (`package: github:owner/repo[/app]@version`) for this platform, verify them against `seikika.lock` (pinning new ones), and unpack them into the cache (D90) |
-| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector and executor package resolves and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
+| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector resolves and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
 | `include: [{package: <dir or github:owner/repo[/subdir]@ref>, with: {...}}]` | A package (D89): fragments merged with typed parameters (`${param:name}`; parameters with `tighten` may only move that way); git packages are cloned by `seikika install` (semver tag `v…`, branch, or commit SHA) and pinned in `seikika.lock` by content hash, checked on every load |
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
@@ -437,30 +436,37 @@ Migrations are expand/contract only. Tables (schema `seikika`):
 | `input_versions` | `version` (sequence) | Committed batch metadata: connector, counts, command id, time |
 | `raw_records` | `(connector, kind, external_id)` | Latest `data`, `observed_at`, `version`, `deleted` |
 | `native_values` | `(entity_id, field, revision)` | Value, author, reason, time; latest revision wins |
-| `connector_state` | `(connector, kind)` | Cursor, last full sync, last error |
-| `connectors` | `(name, instance)` | Registration, capabilities, heartbeat |
-| `commands` | `command_id` | Command, scope, priority, deadline, status, requester, result snapshot |
+| `connector_state` | `(connector, kind)` | Not built: cursors are held in memory ([D01M938EYJJEDCA61SXAB3YS1F7](decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)) |
+| `connectors` | `(name, instance)` | Not built: registrations are held in memory (same decision) |
+| `commands` | `command_id` | Not built: connector commands are held in memory by one instance (same decision) |
 | `snapshots` | `snapshot_id` | Input version, manifest hash, published at, summary counts, diagnostics |
 | `derived_tuples` | `(object, relation, subject)` | Current tuples, written as deltas by the leader |
-| `seikika_durable.*` | — | Durable workflow state (§8.1) |
 | `runs` | `run_id` | Action, entity, inputs, requester, state, confirm token hash, executor run id, timeline |
+| `spent_tokens` | `token` | Confirmation tokens already spent and when they were issued, committed with the run they admitted |
 | `audit` | `id` | Every authorization decision that denied, every write, command and run transition |
 
-### 8.1 Durable workflow tables
+<a id="81-durable-workflow-tables"></a>
 
-[`experiments/durable-schema/schema.sql`](../experiments/durable-schema/schema.sql) is the v1 schema:
-a column subset of DBOS's `workflow_status`, `operation_outputs` and `notifications` (same names), plus
-a Seikika `executors` heartbeat table. Semantics, each shown by the experiment's test:
+### 8.1 Run records and leases
 
-| Operation | Implementation |
+Seikika durably records runs and fences their owners; it does not durably execute multi-step
+workflows ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md), superseding D22 and D39). Long, multi-step or retrying work belongs to the executor
+(CI, an `http` service, or an engine such as Temporal behind it).
+
+| Concern | Implementation |
 |---|---|
-| `start(workflow, input, key)` | Insert `workflow_status` (`PENDING`, `deduplication_id = key`); a duplicate key returns the existing workflow |
-| `ctx.step(n, name, f)` | If `operation_outputs(workflow, n)` exists, return it; else run `f`, then insert the output (`ON CONFLICT DO NOTHING`) |
-| `ctx.wait_for(topic, deadline)` / `signal` | `notifications` rows consumed with `FOR UPDATE SKIP LOCKED`; `LISTEN/NOTIFY` wakes waiters; deadline via `workflow_deadline_epoch_ms` |
-| `recover()` | Every 15 s, claim `PENDING` workflows whose `executor_id` heartbeat is older than 60 s; increment `recovery_attempts`; replay from the last stored step |
-| Completion | `status = SUCCESS | ERROR | CANCELLED`, `output` / `error` JSON |
+| Admission | A run and its spent token are inserted in one transaction before dispatch, so one token admits one run across instances |
+| Ownership | Each transition takes a Postgres advisory lock on the run id (`try_run_lease`) and writes through the connection that holds it; losing the connection fences the owner |
+| Approval waits | The run stays `awaiting_approval` in `seikika.runs`, on no timer. Each approval takes the lease and records its decision; the final one re-checks the run against the current definition, effects and approvers, then moves it on or fails it as stale |
+| Detached work | `github-workflow` and `gitlab-pipeline` runs, and a `connector` run that completes with `tracks`, stay `dispatched`; the reconcile loop (every 10 s) polls them (a refresh of the tracked record, or the CI API) until a result or the deadline |
+| Interruption | Any other run in flight that a restart or a dead owner cut off, including one confirmed or approved but not yet dispatched, is failed with its effect unknown and is never replayed; a person or agent checks the target and runs the action again |
+| Idempotency | Protocol executors receive `idempotency_key` (action, entity and run id); `command` executors receive the run id as `SEIKIKA_RUN_ID`, and `github-workflow` as the `seikika_run` input. An executor that retries deduplicates on it |
 
-Adopting the DBOS SDK later (Q4) means migrating these tables to DBOS's full schema, not redesigning.
+[`scripts/action-durability-acceptance.py`](../scripts/action-durability-acceptance.py) checks
+admission, concurrent approvals, interruption and revision fences against two instances sharing one
+database. The DBOS-compatible schema in
+[`experiments/durable-schema`](../experiments/durable-schema/README.md) is archived as a rejected
+option.
 
 ### 8.2 OpenFGA tables
 
@@ -469,7 +475,9 @@ OpenFGA uses its own schema with its Postgres datastore; its `tuple` table is re
 
 **Multiple instances:** every instance recomputes in memory from the same snapshot (deterministic, P1).
 One instance, holding a Postgres advisory lock, publishes `snapshots` rows and the tuple delta. Any
-instance can run workflows; `Durable::recover` reclaims those of dead instances.
+instance can admit and reconcile action runs under the per-run lease (§8.1). Connector control is
+held in memory by one instance's connector hub, so a served portal that runs connectors runs as one
+instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
 
 ## 9. Authentication and authorization
 
@@ -490,8 +498,10 @@ instance can run workflows; `Durable::recover` reclaims those of dead instances.
   defines it) or portal `admin`.
 - **M4 implementation notes (D61, D62):** MCP is Seikika's own JSON-RPC handler at `/mcp` (plain
   JSON responses over Streamable HTTP; no SSE streams or MCP tasks yet), whose tools call the REST
-  handlers in-process. Connector commands are held in memory (lost on restart; they become durable
-  with M5). The UI polls `/v1/snapshot` every 10 s for "newer data" instead of the `/v1/events`
+  handlers in-process. Connector commands are held in memory and stay ephemeral (D01M938EYJJEDCA61SXAB3YS1F7): a restart
+  forgets queued and in-flight commands and cursors, a waiting requester sees its command as unknown
+  and retries, and initial sync and the freshness loop re-derive background work, with a full resync
+  where a cursor was lost. The UI polls `/v1/snapshot` every 10 s for "newer data" instead of the `/v1/events`
   SSE stream, which isn't built yet. The Astro and Vue UI shares components and Storybook stories with the published report. The stdio conformance kit applies to in-image connectors; the
   push-only SCIM connector is checked end to end by `scripts/m4-acceptance.sh`.
 - **Browser sign-in:** v1 relies on the identity-aware proxy for browsers; `oidc` mode verifies bearer
@@ -504,7 +514,7 @@ instance can run workflows; `Durable::recover` reclaims those of dead instances.
 ### 10.1 Image
 
 `FROM ghcr.io/seikika/seikika:<version>` plus `/portal/seikika.yaml`, `authz/`, UI bundle
-`dist/` directories and executor binaries (reference [`Dockerfile`](../examples/reference-portal/Dockerfile)).
+`dist/` directories and connector binaries (reference [`Dockerfile`](../examples/reference-portal/Dockerfile)).
 The base image contains `seikika` and the pinned OpenFGA binary.
 
 ### 10.2 Runtime configuration (environment)
@@ -518,7 +528,7 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
 | `SEIKIKA_SECRET_<NAME>` | Env backend for `${secret:…}` (uppercase, `-` → `_`) |
-| `SEIKIKA_SECRETS_DIR` | Mounted secrets directory (files named by logical secret); first hit after env |
+| `SEIKIKA_SECRETS_DIR` | Refused: Seikika reads no secret from a file, which every connector could read (D01M8VTR44WHRZXHKDKCWYZ7JP0). Use `SEIKIKA_SECRET_<NAME>` or a secret manager |
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path (or inline JSON) listing backends: env, file, Vault KV, AWS/GCP/Azure secret managers, plus logical→provider maps ([secret-vault.md](./design/secret-vault.md)) |
 | `SEIKIKA_SECRETS_REQUIRED` | When `1`/`true`, fail if a `${secret:…}` cannot be resolved (default: omit key + warn) |
 | `SEIKIKA_ROLE` | `all` (default), `api`, `worker` |
@@ -533,7 +543,7 @@ Webhooks and MCP share the service URL.
 
 | Measure | Budget | Evidence |
 |---|---|---|
-| Full recompute, 100k entities / 2M relations / 100 rules, 4 vCPU | ≤ 10 s (the prototype measured ~3 s; the pipeline measures 4.8–4.9 s, and 8.0 s on 2 vCPU, after the scale fixes, 8.0–8.6 s before; see [research-log.md](./research-log.md), *Scale profile*). Each push is gated on instruction counts (`scripts/scale-gate.py`), and the budget is timed weekly on 4 vCPU (`scale-slo.yml`) | [technology-critique.md](./technology-critique.md) §7.1 |
+| Full recompute, 100k entities / 2M relations / 100 rules, 4 vCPU | ≤ 10 s (the prototype measured ~3 s; the pipeline measures 4.8–4.9 s, and 8.0 s on 2 vCPU, after the scale fixes, 8.0–8.6 s before; see the [scale profile](./research-log/2026-11-20-scale-profile.md)). Each push is gated on instruction counts (`scripts/scale-gate.py`), and the budget is timed weekly on 4 vCPU (`scale-slo.yml`) | [technology-critique.md](./technology-critique.md) §7.1 |
 | Webhook → visible | p95 ≤ 60 s | plan §6.6 |
 | Check latency (OpenFGA over the view) | p95 ≤ 10 ms in-container | critique §7.2 (2.4 ms p50 over HTTP) |
 | Seikika preview | p95 ≤ 150 ms | [frontend.md](./design/frontend.md) §6 |
@@ -583,7 +593,7 @@ plus every milestone exit in §3.
 | P9 | A run never reaches `succeeded` unless its postcondition held at a snapshot after the executor result |
 | P10 | A run never dispatches without a valid, unexpired confirm token matching the current preview |
 | P11 | Required approvals always precede dispatch; permission and preconditions are re-checked at dispatch |
-| P12 | Crash between any two run steps causes no duplicate external effect (idempotency key) |
+| P12 | A crash between any two run steps causes no automatic replay and no duplicate external effect from Seikika; an interrupted dispatch fails with its effect unknown, and executors receive an idempotency key |
 | P13 | OpenFGA over the tuple view agrees with the SQL permission view (differential, critique §7.2) |
 
 ## 12. Open questions and the default to use meanwhile
@@ -591,12 +601,11 @@ plus every milestone exit in §3.
 | Q | Default until decided |
 |---|---|
 | Q1 licence | No licence field anywhere; don't publish packages |
-| Q4 durable runtime | Implement `Durable` on the §8.1 schema (DBOS-compatible names); keep the DBOS SDK spike separate |
 | Q7 agent ceilings | Agents act as users only |
 | Q8 GitHub API details | Path confirmed (§7.5); token types verified in the sandbox spike before M5 |
 | Q11 OpenFGA packaging | Co-process |
 | Q12 executor isolation | Separate Unix user + declared secrets only |
-| Q13 Cloud Run | One service, min instances 1, instance-based billing |
+| Q13 Cloud Run | One service, min instances 1, instance-based billing; one instance when the portal runs connectors |
 | Q14 seeing other apps' installations | Read-back through the acting user's token; mark runs `unverified` when nothing can observe the effect |
 
 ## Sources
@@ -604,5 +613,9 @@ plus every milestone exit in §3.
 All decisions: [decisions.md](./decisions/README.md). Measurements: [technology-critique.md](./technology-critique.md)
 §7 and [experiments/](../experiments/README.md). Reference portal and its validation:
 [examples/reference-portal](../examples/reference-portal/README.md),
-[research-log.md](./research-log.md). GitHub endpoints: `github/rest-api-description` at `c9c95fe`
+[research-log/](./research-log/README.md). GitHub endpoints: `github/rest-api-description` at `c9c95fe`
 (see [examples/approved-github-apps.md](./examples/approved-github-apps.md) §2.6).
+
+### Lifecycle assessment plans
+
+`seikika lifecycle plan --at STAGE --portal DIR` evaluates the lifecycle assignments on scorecards and rubrics. The JSON output identifies the snapshot, the staged tree for pre-commit, rule results, criterion freshness, recorded verdicts and the gate decision. Package and portal authors use the same manifest fields. See the [operator guide](../npm/site/src/content/docs/operators/assessments.md#require-a-judgment-at-a-lifecycle-stage).

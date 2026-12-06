@@ -2,14 +2,18 @@
 // dark: no script errors, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
 // includes target-size), and no sideways scroll at 390 px. Exit 1 on any failure.
 //
-//   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json]
+//   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json] [--failures DIR]
+//
+// A failure names the probe line that threw and Playwright's call log. With --failures (or
+// SEIKIKA_PROBE_FAILURES) each failing view also leaves a screenshot there, which CI uploads.
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { reviewMapProblems } from "./review-map.mjs";
+import { failureDetail } from "./probe-failure.mjs";
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -21,7 +25,90 @@ const opt = (name) => {
 const dir = resolve(argv.find((a, i) => !a.startsWith("--") && !(i && argv[i - 1].startsWith("--"))) || "storybook-static");
 const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
+const failuresDir = opt("failures") ?? process.env.SEIKIKA_PROBE_FAILURES;
+if (failuresDir) mkdirSync(failuresDir, { recursive: true });
+/** Each journey question has its section, in the template's order; `collapsed` ones fold. */
+const journey = (order, folded = []) => async (page) => {
+  await page.locator("[data-section]").first().waitFor();
+  const sections = await page.locator("[data-section]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.section, folded: node.tagName === "DETAILS" })));
+  const ids = sections.map(s => s.id);
+  assert.deepEqual(ids.filter(id => order.includes(id)), order, `journey sections in order: ${ids.join(", ")}`);
+  assert.deepEqual(sections.filter(s => s.folded).map(s => s.id), folded, "collapsed sections fold");
+};
+const namespaces = (page) => page.locator(".namespace-card").evaluateAll(nodes => nodes.map(n => n.dataset.namespace));
+const portals = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+const federationPages = JSON.parse(readFileSync(new URL("../fixtures/federation-pages.json", import.meta.url), "utf8"));
 const contracts = {
+  "pages-seikika-for-seikika--entity": async (page) => {
+    await journey(["what", "good", "better", "hotspots", "relate", "code"], [])(page);
+    // A tier 2 table: values the core evaluated, each function linked to its line.
+    const table = page.locator('[data-section="hotspots"] table');
+    await table.waitFor();
+    const link = table.locator("tbody a").first();
+    assert.match(await link.getAttribute("href") ?? "", /^https:\/\/github\.com\/seikika\/seikika\/blob\/main\/crates\/seikika-cli\/.+#L\d+$/);
+  },
+  "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
+  "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),
+  // The ejected page: the extension's shadow root holds one native slot per section, in the
+  // page's order, and each section the host drew is assigned to the slot of its own id.
+  "pages-seikika-for-seikika--entity-ejected": async (page) => {
+    const host = page.locator('[data-catalog-extension="story/crate-page"]');
+    await host.waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-catalog-extension="story/crate-page"]')?.shadowRoot?.querySelector("slot"));
+    const placed = await host.evaluate(node => {
+      const slots = [...node.shadowRoot.querySelectorAll("slot")];
+      return {
+        slots: slots.map(slot => slot.name),
+        assigned: slots.flatMap(slot => slot.assignedElements().map(el => [slot.name, el.dataset.section])),
+      };
+    });
+    assert.deepEqual(placed.slots, ["what", "good", "better", "hotspots", "relate", "code", "act", "fields"], "one slot per section, in order");
+    assert.ok(placed.assigned.length >= 5, `sections are slotted: ${JSON.stringify(placed.assigned)}`);
+    for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
+  },
+  // Federated pages (entity-pages.md §8.1): what each level of federation must tell its reader.
+  "pages-federation--leaf-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.deepEqual(await namespaces(page), ["design", "ci"], "commerce's namespaces.order");
+    await page.getByText("(bar set by ci-platform)").first().waitFor();
+  },
+  "pages-federation--horizontal-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.equal((await namespaces(page))[0], "ci", "ci-platform's focus comes first");
+  },
+  "pages-federation--parent-view": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    assert.deepEqual(await portals(page, ".entity-sources li"), ["enterprise", "ci-platform", "commerce", "design-system"]);
+    await page.getByText("Every source that measures it gives the same level.").waitFor();
+    await page.getByText("term steward").first().waitFor();
+  },
+  "pages-federation--aliased-kind": async (page) => {
+    await page.getByText("kumo calls it a Workload.").waitFor();
+    await page.locator('.facet[data-portal="kumo"]').waitFor();
+    await page.locator('.entity-findings [data-code="term.steward"]').waitFor();
+    await page.getByText("reported by team kumo").first().waitFor();
+  },
+  "pages-federation--distinct-terms": async (page) => {
+    await page.getByText(/This is ui-kit's Component\./).waitFor();
+    await page.locator('.entity-findings [data-code="term.near"]').waitFor();
+  },
+  // Structural, not a text search: the design-system scorecard shares its name with the hidden portal.
+  "pages-federation--restricted-viewer": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    const named = await page.locator("[data-portal]").evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+    assert.ok(!named.includes("design-system"), `no source names the hidden portal: ${named.join(", ")}`);
+  },
+  "pages-federation--every-page": async (page) => {
+    const expected = Object.values(federationPages).flatMap(portals => Object.values(portals))
+      .reduce((n, report) => n + Object.keys(report.views).length, 0);
+    await page.locator(".federated-page").first().waitFor();
+    const pages = await page.locator(".federated-page").evaluateAll(nodes => nodes.map(n => ({
+      page: n.dataset.page, sections: n.querySelectorAll("[data-section]").length, errors: n.querySelectorAll(".block-error").length,
+    })));
+    assert.equal(pages.length, expected, "a page per listed entity");
+    assert.deepEqual(pages.filter(p => !p.sections || p.errors).map(p => p.page), [], "every page has sections and no block error");
+  },
   "start-here--review-map": async (page) => {
     const journeys = page.getByRole("navigation", { name: "Review journeys" });
     const assessment = journeys.getByRole("link", { name: /Examine an assessment/ });
@@ -33,13 +120,22 @@ const contracts = {
     const labels = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
     assert.ok(labels.length > 0, "The review map offers story links");
     assert.equal(new Set(labels).size, labels.length, "Scenario links have distinct accessible names");
+    const expected = reviewMap.flatMap(section => section.scenarios).map(scenario => ({
+      label: `Open interactive story: ${scenario.name}`,
+      path: `/story/${scenario.id}`,
+    }));
+    const actual = await links.evaluateAll(nodes => nodes.map(node => ({
+      label: node.getAttribute("aria-label"),
+      path: new URL(node.href).searchParams.get("path"),
+    })));
+    assert.deepEqual(actual, expected, "Every scenario links to its declared story");
     await links.first().click();
     await page.waitForURL(url => url.searchParams.get("path") === "/story/hosted-portal--home");
   },
   "start-here--assessment-at-two-widths": async (page) => {
     for (const title of ["Wide viewport assessment", "Narrow viewport · up to 390px assessment"]) {
       const frame = page.frameLocator(`iframe[title="${title}"]`);
-      await frame.getByRole("heading", { name: "Criterion results" }).waitFor();
+      await frame.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
@@ -113,31 +209,76 @@ const contracts = {
     await page.getByText("Operations unavailable", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).waitFor();
   },
+  "design-system-components-cascade-select--keyboard": async (page) => {
+    const trigger = page.getByRole("combobox", { name: "Location" });
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.getByRole("listbox", { name: "Location" }).waitFor();
+    await page.getByRole("option", { name: "North America" }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("option", { name: "Canada" }).waitFor();
+    await page.keyboard.press("Enter");
+    await page.getByText("Selected North America / Canada").waitFor();
+  },
+  "design-system-components-cascade-select--disabled-options": async (page) => {
+    const closed = page.getByRole("option", { name: "Closed" });
+    assert.equal(await closed.getAttribute("aria-disabled"), "true");
+    // Playwright skips an aria-disabled option. Force the click to show it does not select.
+    await closed.click({ force: true });
+    await page.getByText("Selected nothing").waitFor();
+    await page.getByRole("option", { name: "Open" }).click();
+    await page.getByText("Selected Open").waitFor();
+  },
   "pages-relationships--team-ownership": async page => {
-    const nav = page.getByRole("navigation", { name: "Federation explorer" });
-    const scope = nav.getByRole("combobox", { name: "Federation scope" });
     const child = 'child:["division","payments"]';
-    await nav.getByRole("link", { name: "Engineering › Commerce › Payments" }).waitFor();
-    const explore = nav.getByRole("button", { name: /Explore federation/ });
-    if (await explore.getAttribute("aria-expanded") !== "true") await explore.press("Enter");
-    await nav.getByRole("button", { name: "Browse entities" }).click();
-    await nav.getByRole("button", { name: "Reset view" }).click();
-    await scope.selectOption(child);
-    await nav.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
-    await nav.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
-    await nav.getByRole("combobox", { name: "Filter by" }).selectOption("field:assessorName");
-    await nav.getByRole("combobox", { name: "Value", exact: true }).selectOption("Ada");
-    await nav.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
-    await nav.getByRole("button", { name: "Assessment", exact: true }).press("Space");
-    await nav.getByRole("button", { name: "Ada", exact: true }).waitFor();
-    await nav.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
+    // Wide screens keep the scope tree in the rail; narrow ones open it in a sheet from the Scope button.
+    const scopeTree = async () => {
+      await page.locator(".report-scope").waitFor();
+      const button = page.locator(".report-scope-button");
+      if (await button.count()) await button.click();
+      return page.getByRole("tree", { name: "Scope" });
+    };
+    const closeScope = async () => {
+      if (await page.getByRole("dialog", { name: "Scope" }).count()) await page.keyboard.press("Escape");
+    };
+    const pick = async value => (await scopeTree()).locator(`[data-value='${value}']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`).click();
+    const selected = async value => { await (await scopeTree()).locator(`[aria-selected="true"][data-value='${value}']`).waitFor(); await closeScope(); };
+    await page.getByRole("link", { name: "Engineering › Commerce › Payments" }).waitFor();
+    const openExplorer = async () => {
+      const explore = page.getByRole("button", { name: /^Explore federation/ });
+      if (await explore.getAttribute("aria-expanded") !== "true") await explore.press("Enter");
+      return page.getByRole("dialog", { name: /^Explore federation/ });
+    };
+    let sheet = await openExplorer();
+    await sheet.getByRole("button", { name: "Browse entities" }).click();
+    await sheet.getByRole("button", { name: "Reset view" }).click();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await pick(child);
+    await selected(child);
+    sheet = await openExplorer();
+    await sheet.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
+    await sheet.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
+    const filter = sheet.getByRole("combobox", { name: "Filter by" });
+    await filter.click();
+    await page.getByRole("option", { name: "assessorName", exact: true }).click();
+    await page.getByRole("option", { name: "is", exact: true }).click();
+    await page.getByRole("option", { name: "Ada", exact: true }).click();
+    await sheet.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
+    await sheet.getByRole("button", { name: "Assessment", exact: true }).press("Space");
+    await sheet.getByRole("button", { name: "Ada", exact: true }).waitFor();
+    await sheet.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
     await page.getByRole("tab", { name: /Catalog/ }).click();
     await page.reload();
-    assert.equal(await scope.inputValue(), child);
-    await nav.getByRole("button", { name: "Remove grouping assessorName" }).waitFor();
-    await nav.getByRole("button", { name: "Relationships", exact: true }).click();
-    await nav.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
-    await nav.getByRole("link", { name: "service:checkout", exact: true }).click();
+    await selected(child);
+    sheet = await openExplorer();
+    await sheet.getByRole("button", { name: "Remove grouping assessorName" }).waitFor();
+    await sheet.getByRole("button", { name: "Relationships", exact: true }).click();
+    await sheet.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
+    await sheet.getByRole("link", { name: "service:checkout", exact: true }).click();
+    await sheet.waitFor({ state: "hidden" });
     await page.locator("#report-body").getByRole("heading", { name: "Related entities" }).waitFor();
     await page.locator(".relation-graph").getByRole("link", { name: "team:platform" }).click();
     await page.locator(".relation-graph").getByRole("heading", { name: /Incoming/ }).waitFor();
@@ -151,26 +292,72 @@ const contracts = {
     await body.getByRole("heading", { name: "Production readiness", exact: true }).waitFor();
     await body.getByRole("button", { name: "Refresh", exact: true }).waitFor();
     assert.equal(await body.locator(".report-catalog-details .asof code").textContent(), "demo-1");
+    // Campaigns have one home: the catalog's list of them opens the campaigns page.
     await page.evaluate(() => { location.hash = "catalog/Campaign"; });
-    await body.locator('#kind-list a[href="#campaign/production"]').click();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    await body.locator('#kind-list a[href="#campaign/production"]').waitFor();
+    await page.waitForURL(url => url.hash === "#campaigns");
+    await body.locator('a[href="#campaign/production"]').first().click();
+    await body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ }).click();
+    await page.waitForURL(url => url.hash.startsWith("#campaigns"));
+    await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
+  },
+  "pages-seikika-for-seikika--overview": async (page) => {
+    // The home leads with the inventory: each kind names its first members, and a search narrows them.
+    const body = page.locator("#report-body");
+    await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
+    const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });
+    await crates.getByRole("link", { name: /seikika-api$/ }).waitFor();
+    await crates.getByRole("link", { name: /^\d+ more →$/ }).waitFor();
+    await body.getByRole("searchbox", { name: "Search kinds and their entities" }).fill("seikika-cli");
+    await crates.locator(".kcard-n").getByText(/^1 of \d+$/).waitFor();
+    assert.equal(await crates.locator(".kcard-m li").count(), 1);
+  },
+  "pages-seikika-for-seikika--catalog-kind": async (page) => {
+    // Cards lead with the facts the kind's display features, under each crate's levels.
+    const card = page.locator(".kind-card").filter({ hasText: "seikika-cli" }).first();
+    await card.getByText("Code", { exact: true }).waitFor();
+    await card.getByText("Line coverage", { exact: true }).waitFor();
+    assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
+  },
+  "pages-seikika-for-seikika--catalog-kind-grid": async (page) => {
+    const grid = page.locator("#report-body");
+    await grid.getByRole("columnheader", { name: /Code/ }).first().waitFor();
+    // Each column has the common data-grid menu: sort, filter, group, move, pin, hide.
+    await grid.getByRole("button", { name: "Column options for Code" }).click();
+    for (const item of ["Sort ascending", "Sort descending", "Filter…", "Group by Code", "Move left", "Move right", "Pin to start", "Hide column"]) {
+      await page.getByRole("menuitem", { name: item }).waitFor();
+    }
+    await page.getByRole("menuitem", { name: "Filter…" }).click();
+    const op = grid.locator(".sk-filter select[data-op]").first();
+    await op.selectOption("gt");
+    await grid.locator(".sk-filter [data-value]").first().fill("5000");
+    const status = await grid.locator(".grid-count").innerText();
+    assert.match(status, /match the filter/, status);
+    const [shown, total] = status.match(/([\d,]+) of ([\d,]+) rows/).slice(1).map(n => Number(n.replaceAll(",", "")));
+    assert.ok(shown > 0 && shown < total, status);
   },
   "pages-seikika-for-seikika--meta-catalog": async (page) => {
     const body = page.locator("#report-body");
     const navigate = path => page.evaluate(path => { location.hash = path; }, path);
+    // Kinds with their own list page link back to it ("All tracks"); the rest to the catalog's list of the kind.
+    const lists = { Campaign: "campaigns", Track: "tracks", Rubric: "rubrics", Assessment: "assessments" };
     const cases = [
       ["Scorecard", "scorecard:seikika/maintainer-skill", "scorecard/maintainer-skill", "How this scorecard is evaluated"],
       ["Rule", "rule:seikika/maintainer-skill/has-example", "rule/maintainer-skill/has-example", "How it is decided"],
-      ["Campaign", "campaign:seikika/cli-skill-coverage", "campaign/cli-skill-coverage", "CLI skills present"],
-      ["Track", "track:seikika/delivery", "track/ci-and-supply-chain", "CI and supply chain"],
+      ["Campaign", "cli skills", "campaign/cli-skill-coverage", "CLI skills present"],
+      ["Track", "supply chain", "track/ci-and-supply-chain", "CI and supply chain"],
       ["Scorecard", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor"],
-      ["Rubric", "rubric:seikika/testing-contract-quality", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
-      ["Assessment", "assessment:crate-design/crate:seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Criterion results"],
+      ["Rubric", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
+      ["Assessment", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Verdict"],
       ["Action", "action:seikika/Review skill", "action/action%3Aseikika%2FReview%20skill", "Review skill"],
     ];
-    for (const [kind, id, path, heading] of cases) {
+    const entityIds = {
+      Campaign: "campaign:seikika/cli-skill-coverage", Track: "track:seikika/delivery",
+      Rubric: "rubric:seikika/testing-contract-quality", Assessment: "assessment:crate-design/crate:seikika-expr",
+    };
+    for (const [kind, search, path, heading] of cases) {
+      const own = lists[kind];
+      const id = entityIds[kind] ?? search;
       if (kind === "Action") {
         await page.getByRole("tab", { name: /^Actions/ }).click();
         await body.getByRole("combobox", { name: "Action" }).selectOption({ label: "Review skill" });
@@ -179,18 +366,21 @@ const contracts = {
         await navigate(path);
       }
       await body.getByRole("heading", { name: heading, exact: true }).waitFor();
-      const backToKind = body.getByRole("link", { name: `Browse ${kind} in Catalog`, exact: true });
+      const backToKind = own
+        ? body.getByRole("link", { name: new RegExp(`^All (meta-standard )?${own}$`) })
+        : body.getByRole("link", { name: new RegExp(`^Browse ${kind} in the (meta-)?catalog$`) });
       await backToKind.waitFor();
       const detail = await body.innerText();
       await backToKind.click();
-      const list = body.locator("#kind-list");
-      await list.getByRole("searchbox").fill(id);
-      await list.locator(`a[href="#${path}"]`).click();
+      if (own) await page.waitForURL(url => url.hash.startsWith("#" + own));
+      const list = own ? body : body.locator("#kind-list");
+      await list.getByRole("searchbox").first().fill(search);
+      await list.locator(`a[href="#${path}"]`).first().click();
       await body.getByRole("heading", { name: heading, exact: true }).waitFor();
       await backToKind.waitFor();
       assert.equal(await body.innerText(), detail, `${kind} detail from the catalog`);
       await backToKind.click();
-      await list.waitFor();
+      await (own ? page.waitForURL(url => url.hash.startsWith("#" + own)) : list.waitFor());
       const query = kind === "Rubric" ? "?q=testing%20contract" : "";
       await navigate("entity/" + encodeURIComponent(id) + query);
       await page.waitForURL(url => url.hash === "#" + path + query);
@@ -198,14 +388,14 @@ const contracts = {
       assert.equal(await body.innerText(), detail, `${kind} detail from an existing entity link`);
       if (kind === "Rubric") {
         await page.goBack();
-        await list.waitFor();
+        await page.waitForURL(url => url.hash.startsWith("#" + own));
         await page.goForward();
         await page.waitForURL(url => url.hash === "#" + path + query);
         await backToKind.waitFor();
       }
     }
     await page.getByRole("tab", { name: /^Campaigns/ }).click();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).waitFor();
+    await body.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
     await navigate("scorecard/maintainer-skill");
     const evaluated = "How this scorecard is evaluated";
     await body.getByRole("button", { name: evaluated, exact: true }).press("Enter");
@@ -225,7 +415,7 @@ const contracts = {
     await page.getByRole("heading", { name: "Testing contract quality", exact: true }).waitFor();
     await page.getByRole("heading", { name: "Rubric criteria", exact: true }).waitFor();
   },
-  "components--campaign-bars": async (page) => {
+  "design-system-components-scores-and-progress--campaign-bars": async (page) => {
     const segments = await page.locator(".kpi-bar.short span.hollow").evaluateAll(
       (nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage),
     );
@@ -238,19 +428,20 @@ const contracts = {
       ? [] : ["an unmeasured comparison track must report that it has no measurements"];
   },
   "pages-assessments--recent-runs": async (page) => {
-    await page.getByRole("button", { name: "Show more runs" }).click();
-    assert.ok(await page.locator(".assessment-runs li").count() > 12);
+    const status = await page.locator(".assessment-runs .grid-count").innerText();
+    const total = Number(status.match(/of ([\d,]+) rows/)?.[1]?.replaceAll(",", ""));
+    assert.ok(total > 12, status);
     await page.getByRole("searchbox", { name: "Search runs" }).fill("seikika-expr");
-    await page.locator(".assessment-runs li").filter({ hasText: "Historical review" }).getByText("Stale · same assessor").waitFor();
+    await page.locator(".assessment-runs tr").filter({ hasText: "Historical review" }).getByText("Stale · same assessor").waitFor();
     const run = page.locator(".assessment-runs").getByRole("link", { name: "seikika-expr", exact: true });
     await run.click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     await page.goBack();
     await page.getByRole("searchbox", { name: "Search runs" }).waitFor();
     assert.equal(await page.getByRole("searchbox", { name: "Search runs" }).inputValue(), "seikika-expr");
     await run.click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
-    await page.getByRole("heading", { name: "Assessment quality scorecards" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
+    await page.getByRole("heading", { name: "Is this record well-formed?" }).waitFor();
     await page.getByText("4 of 4 criteria passed", { exact: true }).waitFor();
     await page.getByText("No current independent review", { exact: true }).waitFor();
     await page.getByText("Recorded verdict", { exact: false }).waitFor();
@@ -262,7 +453,7 @@ const contracts = {
     await page.getByRole("heading", { name: /Historical review of .*seikika-expr/ }).waitFor();
     await page.getByText("Recorded review verdict", { exact: true }).waitFor();
     await page.getByText("Stale · same assessor", { exact: true }).waitFor();
-    assert.equal(await page.locator(".assessment-result .assessment-verdict").getAttribute("data-verdict"), "recorded");
+    assert.equal(await page.locator(".assessment-verdict-line .assessment-verdict").getAttribute("data-verdict"), "recorded");
     await page.getByRole("link", { name: "Assessment quality rubric", exact: true }).click();
     await page.getByRole("heading", { name: "Rubric criteria" }).waitFor();
     assert.match(await page.getByRole("link", { name: "How assessments are reviewed" }).getAttribute("href"), /^https:/);
@@ -274,19 +465,19 @@ const contracts = {
     assert.equal(await page.getByRole("combobox", { name: "Rubric" }).inputValue(), "");
   },
   "pages-assessments--failed-review": async (page) => {
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     const failed = page.locator(".assessment-criteria details").filter({ has: page.locator('[data-verdict="fail"]') }).first();
     assert.equal(await failed.getAttribute("open"), "");
     await failed.getByText("Suggested change").waitFor();
-    await page.getByRole("heading", { name: "Assessment record and citations" }).waitFor();
+    await page.getByRole("heading", { name: "Evidence", exact: true }).waitFor();
     assert.equal(await page.locator(".assessment-summary").getAttribute("open"), "");
-    await page.getByText("Paths refer to the recorded snapshot; links come from criterion explanations.").waitFor();
-    await page.getByRole("link", { name: "Open reviewed assessment" }).click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByText("The record and the files it cites, as of the recorded snapshot; links come from criterion explanations.").waitFor();
+    await page.getByRole("link", { name: "Open the reviewed assessment →" }).click();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
   },
   "pages-assessments--no-evidence-references": async (page) => {
     await page.getByText("No record path, citations, or links were published for this assessment.").waitFor();
-    await page.getByRole("heading", { name: "Rubric guidance" }).waitFor();
+    await page.getByRole("list", { name: "Rubric guidance" }).waitFor();
   },
   "pages-assessments--missing-run": async (page) => {
     await page.getByRole("heading", { name: "Assessment page not found" }).waitFor();
@@ -294,15 +485,15 @@ const contracts = {
     await page.getByRole("region", { name: "Recent runs" }).waitFor();
   },
   "pages-assessments--timed-run": async (page) => {
-    const first = page.locator(".assessment-runs li").first();
+    const first = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first();
     assert.match(await first.innerText(), /seikika-expr/i);
     assert.equal(await first.locator("time").innerText(), "Nov 27, 2026, 20:42 UTC");
     assert.equal(await first.locator("time").getAttribute("datetime"), "2026-11-27T21:42:00+01:00");
     const dateOnly = page.locator('.assessment-runs time[datetime="2026-11-27"]').first();
     assert.equal(await dateOnly.innerText(), "Nov 27, 2026");
     await first.getByRole("link").click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
-    assert.equal(await page.locator('.assessment-result time[datetime="2026-11-27T21:42:00+01:00"]').innerText(), "Nov 27, 2026, 20:42 UTC");
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
+    assert.equal(await page.locator('.assessment-meta time[datetime="2026-11-27T21:42:00+01:00"]').innerText(), "Nov 27, 2026, 20:42 UTC");
   },
   "pages-assessments--no-assessments": async (page) => {
     await page.getByRole("heading", { name: "No assessment runs yet" }).waitFor();
@@ -325,7 +516,9 @@ const contracts = {
     assert.equal(await page.getByRole("tab").count(), 1);
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
     assert.equal(await page.getByRole("link", { name: "Operations" }).getAttribute("href"), "/ops");
-    await page.locator('a[href="#catalog/Repository"]').first().click();
+    await page.locator('#report-body a[href="#catalog/Repository"]').first().click();
+    // Read the kind page, not the home it replaces, before checking that it offers no CEL filter.
+    await page.locator("#kind-list").waitFor();
     assert.equal(await page.getByRole("textbox", { name: /CEL filter/ }).count(), 0);
     await page.locator('a[href="#entity/repository%3Aledger"]').first().click();
     await page.getByRole("heading", { name: "example/ledger", exact: true }).waitFor();
@@ -336,10 +529,22 @@ const contracts = {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
   },
+  "hosted-portal--guest-report-different-scorecard": async (page) => {
+    await page.getByRole("link", { name: "Public scorecards" }).click();
+    await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links the scorecard too, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/recovery"]').length === 1);
+    const recovery = page.locator('#report-body a[href="#scorecard/recovery"]');
+    await recovery.waitFor();
+    assert.match(await recovery.innerText(), /Recovery readiness/);
+    assert.equal(await page.locator('#report-body a[href="#scorecard/readiness"]').count(), 0);
+  },
   "hosted-portal--guest-report": async (page) => {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links this scorecard twice, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/readiness"]').length === 1);
     const readiness = page.locator('#report-body a[href="#scorecard/readiness"]');
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
@@ -350,14 +555,18 @@ const contracts = {
     await page.getByRole("row").filter({ hasText: "Checkout" }).first().waitFor();
   },
   "hosted-portal--assessments": async (page) => {
-    await page.getByRole("tab", { name: "Assessments", exact: true }).waitFor();
-    const run = page.locator(".assessment-runs li").first().getByRole("link");
+    await page.getByRole("tab", { name: /^Assessments/ }).waitFor();
+    const run = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first().getByRole("link");
     assert.match(await run.getAttribute("href"), /^#assessment\//);
   },
   "hosted-portal--assessment-run": async (page) => {
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     assert.match(await page.getByRole("link", { name: "Crate design rubric" }).getAttribute("href"), /^#rubric\//);
     assert.equal(await page.getByRole("link", { name: "Assessments are well-formed" }).getAttribute("href"), "#scorecard/meta-assessment");
+    // The subject leads the page and links to its catalog page, apart from the rubric and the record's meta-standards.
+    const subject = page.locator(".assessment-subject");
+    assert.match(await subject.locator(".assessment-subject-name a").getAttribute("href"), /^#entity\//);
+    await subject.getByRole("link", { name: /in the catalog/ }).waitFor();
   },
 };
 const VIEWS = [
@@ -398,10 +607,27 @@ if (!stories.length || missingContracts.length) {
   throw new Error("No matching stories or missing reader-task stories: " + missingContracts.join(", "));
 }
 
-async function probe(context, story, view) {
+const shotName = (story, view) => join(failuresDir, `${story.id}--${view.name}.png`);
+async function screenshot(page, story, view) {
+  if (!failuresDir) return undefined;
+  const path = shotName(story, view);
+  try {
+    await page.screenshot({ path, fullPage: true, timeout: 10_000 });
+    return path;
+  } catch {
+    return undefined;
+  }
+}
+
+async function probe(context, story, view, last) {
   const page = await context.newPage();
   try {
-    return await check(page, story, view);
+    const result = await check(page, story, view);
+    if (result.failures.length) result.screenshot = await screenshot(page, story, view);
+    return result;
+  } catch (error) {
+    if (last) error.screenshot = await screenshot(page, story, view);
+    throw error;
   } finally {
     await page.close();
   }
@@ -468,15 +694,22 @@ await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (next < jobs.length) {
       const [s, v, context] = jobs[next++];
-      // A render timeout on a busy machine is retried once and reported; any other failure is not.
+      // A probe that throws (a render timeout on a busy machine, a race in a reader task) is retried
+      // once. Both attempts are reported when they fail differently.
+      let first;
       for (let attempt = 1; ; attempt++) {
         try {
-          results.push({ ...(await probe(context, s, v)), attempts: attempt });
-          if (attempt > 1) console.log(`RETRY ${s.id} [${v.name}] rendered on attempt ${attempt}`);
+          results.push({ ...(await probe(context, s, v, attempt === 2)), attempts: attempt });
+          if (attempt > 1) console.log(`RETRY ${s.id} [${v.name}] rendered on attempt ${attempt}; the first attempt: ${first.message}`);
           break;
         } catch (e) {
-          if (attempt < 2) continue;
-          results.push({ story: s.id, view: v.name, attempts: attempt, failures: ["did not render: " + e.message.split("\n")[0]] });
+          const failure = failureDetail(e, "probe.mjs");
+          if (attempt < 2) { first = failure; continue; }
+          results.push({
+            story: s.id, view: v.name, attempts: attempt, screenshot: e.screenshot,
+            failures: ["did not render: " + failure.message],
+            detail: [...failure.detail, ...(first.message !== failure.message ? ["first attempt: " + first.message] : [])],
+          });
           break;
         }
       }
@@ -489,7 +722,11 @@ server.close();
 
 results.sort((a, b) => a.story.localeCompare(b.story) || a.view.localeCompare(b.view));
 const failed = results.filter((r) => r.failures.length);
-for (const r of failed) for (const f of r.failures) console.log(`FAIL ${r.story} [${r.view}] ${f}`);
+for (const r of failed) {
+  for (const f of r.failures) console.log(`FAIL ${r.story} [${r.view}] ${f}`);
+  for (const line of r.detail ?? []) console.log("    " + line);
+  if (r.screenshot) console.log("    screenshot: " + r.screenshot);
+}
 if (opt("out")) writeFileSync(opt("out"), JSON.stringify(results, null, 2) + "\n");
 console.log(`${stories.length} stories × ${VIEWS.length} views: ${results.length - failed.length} passed, ${failed.length} failed`);
 process.exit(failed.length ? 1 : 0);

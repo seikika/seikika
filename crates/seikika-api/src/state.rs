@@ -22,8 +22,16 @@ pub struct Published {
     pub derived: Arc<Derived>,
     pub recompute: Duration,
     pub published_at: std::time::SystemTime,
-    /// `Some` only on the instance that wrote this snapshot's tuples: a follower can ask OpenFGA
-    /// before the leader has written them, so it must not keep the answer.
+    /// The store's epoch: input versions compare only within one (see `Store::epoch`).
+    pub epoch: String,
+    /// `postgres`, `memory` or `exec`: where this portal keeps its inputs.
+    pub store: &'static str,
+    /// The oldest observation in effect among the inputs (RFC 3339), if any record has one.
+    pub as_of: Option<String>,
+    /// Without Postgres, `Some` only on the instance that wrote this snapshot's tuples. With
+    /// Postgres, `Some` on every instance, but used only by reads fenced to this snapshot
+    /// ([`crate::access::FENCE`]): a fenced read proves the published permissions were this
+    /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
 }
@@ -60,29 +68,7 @@ impl FieldIndex {
     }
 }
 
-/// Authorization decisions made against one snapshot. Every tuple is derived, so tuples change
-/// only when a snapshot is published, and a decision holds for exactly the snapshot it was made
-/// in: unlike a TTL cache, a new entity or a revoked grant is never served stale.
-#[derive(Debug, Default)]
-pub struct Decisions(Mutex<HashMap<seikika_authz::Tuple, bool>>);
-
-impl Decisions {
-    /// Bounds memory per snapshot; past it, decisions are still made, just not kept.
-    const MAX: usize = 200_000;
-
-    /// The decision made on `t` in this snapshot, if one was kept.
-    pub fn get(&self, t: &seikika_authz::Tuple) -> Option<bool> {
-        self.0.lock().unwrap().get(t).copied()
-    }
-
-    /// Keep the decision on `t`, unless the snapshot already holds `MAX`.
-    pub fn put(&self, t: seikika_authz::Tuple, allowed: bool) {
-        let mut m = self.0.lock().unwrap();
-        if m.len() < Self::MAX {
-            m.insert(t, allowed);
-        }
-    }
-}
+pub use crate::decisions::Decisions;
 
 /// What every request handler shares: the manifest, the store, authorization and the published snapshot.
 pub struct AppState {
@@ -168,21 +154,40 @@ pub fn parse_min_snapshot(s: &str) -> Option<u64> {
     s.split('.').next()?.parse().ok()
 }
 
+/// Where a snapshot stands against the published permissions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Revision {
+    /// Still the one published: a read made against it may be served.
+    Current,
+    /// A newer publication replaced it: read again against that one.
+    Moved,
+    /// Postgres could not say: fail now rather than wait for it.
+    Unreachable,
+}
+
 impl AppState {
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
         self.current.borrow().clone()
     }
 
-    pub(crate) async fn permission_revision_matches(&self, snapshot: &Arc<Published>) -> bool {
+    /// Whether `snapshot` is still the published one, here and, in a shared portal, in Postgres.
+    pub(crate) async fn permission_revision(&self, snapshot: &Arc<Published>) -> Revision {
         if !self.snapshot().is_some_and(|p| Arc::ptr_eq(snapshot, &p)) {
-            return false;
+            return Revision::Moved;
         }
         match &self.pg {
-            None => true,
-            Some(pg) => {
-                matches!(pg.published_snapshot().await, Ok(Some(head)) if head.generation == snapshot.permission_generation && head.snapshot_id == snapshot.snapshot_id)
-            }
+            None => Revision::Current,
+            Some(pg) => match pg.published_snapshot().await {
+                Ok(Some(head))
+                    if head.generation == snapshot.permission_generation
+                        && head.snapshot_id == snapshot.snapshot_id =>
+                {
+                    Revision::Current
+                }
+                Ok(_) => Revision::Moved,
+                Err(_) => Revision::Unreachable,
+            },
         }
     }
 
@@ -244,6 +249,20 @@ impl AppState {
         }
     }
 
+    /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
+    /// fails, so the publication stays as it was.
+    async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
+        let read = async {
+            Ok::<_, seikika_store::StoreError>((
+                self.store.snapshot().await?,
+                self.store.epoch().await?,
+            ))
+        };
+        read.await
+            .map_err(|e| tracing::error!(error = %e, "reading the store failed"))
+            .ok()
+    }
+
     async fn recompute_and_publish(
         &self,
         previous_snapshot: &mut Option<PublicationHead>,
@@ -251,13 +270,10 @@ impl AppState {
         synced: &mut BTreeSet<seikika_authz::Tuple>,
     ) {
         let started = Instant::now();
-        let inputs = match self.store.snapshot().await {
-            Ok(s) => s,
-            Err(e) => {
-                tracing::error!(error = %e, "snapshot failed");
-                return;
-            }
+        let Some((inputs, epoch)) = self.read_inputs().await else {
+            return;
         };
+        let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
         let derived =
             tokio::task::spawn_blocking(move || FullRecompute.recompute(&manifest, &inputs))
@@ -380,7 +396,10 @@ impl AppState {
             derived: Arc::new(derived),
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
-            decisions: (tuples_written && self.pg.is_none()).then(Decisions::default),
+            epoch,
+            store: self.store.kind(),
+            as_of,
+            decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
             by_field: FieldIndex::default(),
         });
         self.current.send_replace(Some(published));
@@ -421,10 +440,17 @@ impl AppState {
         let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
         let mut synced = BTreeSet::new();
+        let mut reported_policy: Option<Option<String>> = None;
         loop {
             let published = self.snapshot();
             let current = published.as_ref().map(|p| p.input_version);
-            let latest = self.store.input_version().await.unwrap_or(0);
+            // A store that can't be read has not changed: treating it as version 0 recomputed and
+            // republished the unchanged catalog as soon as it came back, which replaced the
+            // snapshot under every read in flight and emptied the decision cache.
+            let Ok(latest) = self.store.input_version().await else {
+                tokio::time::sleep(self.config.poll).await;
+                continue;
+            };
             let mut needs_publication = current != Some(latest);
             if let Some(pg) = &self.pg
                 && let Ok(Some(head)) = pg.published_snapshot().await
@@ -432,6 +458,17 @@ impl AppState {
                 let current_policy = head.policy_hash();
                 let same_policy = current_policy == Some(&self.manifest_hash);
                 if !same_policy && current_policy != self.config.replaces_policy.as_deref() {
+                    if reported_policy.as_ref().map(|policy| policy.as_deref())
+                        != Some(current_policy)
+                    {
+                        tracing::warn!(
+                            active_policy = current_policy.unwrap_or("unknown"),
+                            candidate_policy = %self.manifest_hash,
+                            predecessor_configured = self.config.replaces_policy.is_some(),
+                            "permission publication waiting for an authorized predecessor"
+                        );
+                        reported_policy = Some(current_policy.map(str::to_owned));
+                    }
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.
                     if published.is_some() {
@@ -440,6 +477,7 @@ impl AppState {
                     tokio::time::sleep(self.config.poll).await;
                     continue;
                 }
+                reported_policy = None;
                 needs_publication |=
                     published.is_none_or(|p| p.permission_generation != head.generation);
             }

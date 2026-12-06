@@ -1,0 +1,4 @@
+why: >-
+  A package owned by a team that doesn't exist.
+patch: {/packages/ci/owner: ghost}
+expect: [issue error package.owner-unknown]

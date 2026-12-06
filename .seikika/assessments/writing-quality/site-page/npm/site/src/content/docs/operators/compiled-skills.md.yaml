@@ -1,40 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 761c451cd4a7
-rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-at: 2026-11-30
+subjectHash: 6d0ac604c6d1
+rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors:
+  - Codex release readiness assessor
+  - Codex v0.6 release evidence reviewer
+at: 2026-12-05
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The lead in npm/site/src/content/docs/operators/compiled-skills.md tells
-      the package author to supply guidance and the operator to choose the
-      local scope. The decision table gives each role concrete conditions for
-      trying a skill.
+      npm/site/src/content/docs/operators/compiled-skills.md assigns guidance
+      to the package author and local scope to the operator. Its decision
+      table identifies when an author can pilot a skill in a consumer.
+    revision: 1
   - criterion: task-completion
     verdict: pass
     reason: >-
-      The sections on binding and testing in
-      npm/site/src/content/docs/operators/compiled-skills.md identify the
-      files to copy, the local entity and the expected total. Running
-      examples/standard-skill-consumer/verify.py packages/file-size reproduced
-      the size failure, separate arithmetic failure, exemption, absent subject
-      and drift checks.
+      I replayed examples/standard-skill-consumer/verify.py packages/file-size
+      with the v0.6.0 CLI. A clean consumer detected size and behavior
+      regressions, distinguished exempt from absent files, and reported guide
+      drift after either the consumer limit or publisher guide changed.
+    revision: 1
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      examples/standard-skill-consumer/verify.py passed with the workspace
-      connector. It exercised the same two-line limit and result of five used
-      in the guide. .seikika/writing-evidence/compiled-skills.json also
-      records the preflight controls for pending paths and overlapping
-      assignments.
+      examples/standard-skill-consumer/verify.py exercises the guide's
+      two-line limit and checks that two plus three yields five. The replay
+      detected changes to both the local limit and the upstream guide. The
+      page blob matches .seikika/writing-evidence/compiled-skills.json.
+    revision: 1
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The compiled page built from
-      npm/site/src/content/docs/operators/compiled-skills.md had five task
-      headings below its title and 11 main-content links. Chromium reached
-      Skip to content first, then a main-content target by keyboard at both
-      390px and 1280px. Neither viewport overflowed.
+      The compiled-skills.md Git blob still equals pageGitBlob in
+      .seikika/writing-evidence/compiled-skills.json. Its recorded 375-pixel
+      Chromium procedure reached the main links and activated Copy. The
+      changes to the assessment scope’s Rust authoring files leave that
+      published page source unchanged.
+    revision: 1

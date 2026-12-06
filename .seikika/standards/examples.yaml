@@ -7,7 +7,14 @@ kinds:
     description: >-
       An example or experiment write-up that agents copy: its title, the
       commands it names, its links and the design it cites.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
+    display:
+      summary: path
+      facts:
+        - {field: lines, unit: lines}
+        - {field: commandLines, label: Command lines}
+        - {field: citesDesign, label: Cites a design}
+        - {field: missingFiles, label: Missing files}
     fields:
       path: {type: string}
       title: {type: string}
@@ -16,9 +23,9 @@ kinds:
       missingFiles: {type: list, items: string}
       citesDesign: {type: boolean}
       secretHits: {type: list, items: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/example
+    - from: maintainer/example
       id: "'example:' + record.path"
       set: >-
         {'path': record.path, 'title': record.title, 'lines': record.lines,

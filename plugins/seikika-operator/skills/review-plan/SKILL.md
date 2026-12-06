@@ -19,4 +19,11 @@ Summarise these sections, in this order, for the PR description:
    plugin.
 6. **Notifications:** estimated new issues and updates.
 
+In a Seikika source checkout, use the same reference manifest as the base for
+a local comparison with no changes; the result says "No changes":
+
+```sh
+seikika plan examples/reference-portal --local --base examples/reference-portal/seikika.yaml
+```
+
 Never acknowledge a gate on the user's behalf. Explain it, and name who can.

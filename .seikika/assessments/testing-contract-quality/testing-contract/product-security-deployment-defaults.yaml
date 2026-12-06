@@ -1,37 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 374e923320b3
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex publication contract assessor, model: GPT-6}
-at: 2026-11-30
+subjectHash: b893d725a3f3
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      scripts/security-smoke.py covers shared startup with and without a
-      model, both connector modes and the explicit unrestricted setting.
-      crates/seikika-authz/tests/authn.rs checks JWT issuer, audience and
-      email verification. crates/seikika-api/tests/authz.rs checks external
-      login and email mappings, including missing and ambiguous catalog
-      identities.
+      crates/seikika-cli/src/server.rs tests default loopback, PORT-based
+      binding, and acknowledgement for off-loopback development.
+      crates/seikika-authz/tests/authn.rs checks explicit issuer and audience,
+      while crates/seikika-api/tests/authz.rs covers ambiguous versus unique
+      external identity mappings.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/authz.rs accepts the signed login alice and
-      rejects signed user:alice and org:alice subjects with 403. Its
-      development-header and PAT controls still resolve user:alice.
-      scripts/security-smoke.py checks the reported bind address, the refusal
-      reason for development authentication off loopback, anonymous REST and
-      MCP 401 responses and the exact authenticated PAT identity.
+      scripts/security-smoke.py requires anonymous REST and MCP denial, an
+      authorized request returning the expected identity, and explicit
+      unrestricted opt-in before model-free shared startup. These
+      complementary controls detect both permissive and deny-everything
+      regressions.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The Rust job in .github/workflows/ci.yml requires OpenFGA and runs the
-      API and authz suites with local signing keys and JWKS fixtures. The same
-      workflow executes scripts/security-smoke.py against the built CLI. I
-      reran the CLI smoke on the merged tree, including both fallback modes
-      and model-free startup.
-summary: >-
-  The deployment tests exercise listener defaults, shared identity
-  namespaces, catalog mapping and explicit unrestricted startup.
+      .github/workflows/ci.yml provisions OpenFGA for the authentication tests
+      and executes scripts/security-smoke.py against the built CLI. The local
+      smoke passed the off-loopback development refusal, REST and MCP
+      authentication checks, and explicit shared-access opt-in.
+    revision: 1

@@ -1,38 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 58ec6a45429b
-rubricHash: 50e866a9e076e5b58af69dffbc732371e33b48e87adb9322fc7e45f9542c9198
+subjectHash: 15e3f8378019
+rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-at: 2026-11-30
+contributors: [claude-code, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: reader-navigation
     verdict: pass
     reason: >-
-      In npm/report-ui/stories/review-board.stories.ts the Start here map
-      exposes four journey links with counts. In the built Storybook I used
-      Enter on Examine an assessment and focus moved to review-journey-4 at
-      both 390px and 1280px.
+      npm/report-ui/stories/review-board.stories.ts still exposes a Start here
+      map linking named journeys to story IDs, and
+      docs/design/storybook-review.md tells readers to open those links for
+      interaction. The previous keyboard receipt covers the unchanged jump
+      behavior.
+    revision: 1
   - criterion: task-and-state-coverage
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs exercised the alternative snapshot,
-      restricted ownership, diagnostic recovery and uncertain dispatch
-      stories. The release build passed 111 stories at four views. The map
-      identifies real approval decisions as an open coverage gap.
+      npm/report-ui/scripts/probe.mjs exercises restricted ownership and an
+      uncertain dispatch result in the rendered scenarios, supporting the
+      access and failure states named by the map.
+      docs/design/storybook-review.md separately identifies real approval
+      decisions as unrepresented.
+    revision: 1
   - criterion: responsive-and-accessible
     verdict: pass
     reason: >-
-      In the built review map the assessment jump moved focus to the intended
-      section at 390px and 1280px with no document overflow.
-      npm/report-ui/scripts/probe.mjs additionally checks two interactive
-      assessment frames and runs axe. These results establish that a reviewer
-      can inspect those layouts and keyboard behavior.
+      npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
+      and desktop widths and in both themes, with overflow and axe checks. The
+      review map has a keyboard navigation receipt. The guide identifies
+      screen-reader and user research as separate work.
+    revision: 1
   - criterion: evidence-honesty
     verdict: pass
     reason: >-
-      The coverage note in npm/report-ui/stories/review-board.stories.ts
-      identifies real approvals and representative reader research as open.
-      docs/design/storybook-review.md explains what controlled fixtures and
-      mechanical probes establish. The browser observations here concern the
-      review interface.
+      The coverage note in npm/report-ui/stories/review-board.stories.ts names
+      real approvals and representative reader research as open.
+      docs/design/storybook-review.md distinguishes fixtures and automated
+      checks from user validation.
+    revision: 1

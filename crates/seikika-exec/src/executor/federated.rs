@@ -63,6 +63,7 @@ impl Executor for Federated {
             warnings: strings("warnings"),
             blockers: strings("blockers"),
             executed: true,
+            plan: None,
             child: Some(v),
         })
     }

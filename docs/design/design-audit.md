@@ -83,7 +83,7 @@ change follows `report-ux` and then a `design-audit` pass.
 
 ## Lessons from the 2026-11-30 refinement loops
 
-The [research log](../research-log.md#assessment-evidence-hierarchy) records six focused iterations. They used internal inspection and simulated Storybook interactions; they were not the independent panel described above and did not include representative readers. These observations suggest useful things for future task reviews to look for:
+The [research log](../research-log/2026-11-29-assessment-evidence-hierarchy.md) records six focused iterations. They used internal inspection and simulated Storybook interactions; they were not the independent panel described above and did not include representative readers. These observations suggest useful things for future task reviews to look for:
 
 - **Follow a task through transitions.** Include the state before an action, the result, and recovery. An isolated error frame did not reveal that an old run could remain visible after a later, unconfirmed dispatch.
 - **Name what is known and what is missing.** Separate a failed or restricted read from an empty result; distinguish a snapshot mismatch from a connection failure. Keep available sibling data visible and offer a recovery that actually applies to that condition.

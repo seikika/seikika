@@ -31,6 +31,28 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 | Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
 | Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
+### Upgrading a portal from 0.5 to 0.6
+
+Validate a copy of the portal with the new CLI before deploying it. The 0.6
+reference portal shows the updated manifest and matching permission expectations.
+
+1. Remove custom `fields` from `Group` and `User`. Keep their connector bindings
+   and map onto the core fields. For example, map the user's display name to `name`.
+   Put organization-specific fields in a namespaced `kindExtensions` entry.
+2. Replace CODEOWNERS `authority.teamField` with group `externalIds` such as
+   `github:acme/payments`. Review the group membership and ownership tuples your
+   OpenFGA model accepts, as the core derives those tuples where the model supports them.
+3. Give every continuing waiver an explicit UTC `expires` date. Review
+   expired waivers and pin the files supporting any exception that should lapse when evidence changes.
+4. Run `seikika validate`, `seikika test`, and a reference derive before and after
+   the upgrade. Check that an intended owner still has access and a reader outside
+   the intended group is refused. For a served portal with shared Postgres and
+   OpenFGA, rehearse the policy transition against a copy of its existing store.
+
+[Reserved kind bindings and CODEOWNERS](design/reserved-kinds.md) ·
+[Updated reference portal](../examples/reference-portal/seikika.yaml) ·
+[Shared policy rollout](../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres)
+
 ### Protect the release PR App credential
 
 Before merging this workflow, a repository admin should configure the following in
@@ -231,21 +253,29 @@ publishing runs first to avoid duplicating an in-flight release.
 2. `dist plan` (cargo-dist 0.34.0) lists the archives and installers. `.github/workflows/release.yml`
    is dist's output plus hand patches kept by `allow-dirty = ["ci"]` (D98 — do not format it, and
    reapply the patches if you run `dist generate`).
-3. On a clean `main` with CI green, run the [assessment preflight](#assessment-preflight):
+3. Record the reserved kinds' released shape, so the next release can't remove or retype what this
+   one ships (`reserved.removed`, `reserved.retyped`, D01M91JBYV2Z4TGTJ6YQ1XVXJ61), and commit it.
+   Version Packages does this whenever it changes the Cargo version:
+
+   ```bash
+   SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model write_released -- --ignored
+   ```
+
+4. On a clean `main` with CI green, run the [assessment preflight](#assessment-preflight):
 
    ```bash
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
 
-4. `.github/workflows/release.yml` builds Linux / macOS / Windows archives, shell and PowerShell
+5. `.github/workflows/release.yml` builds Linux / macOS / Windows archives, shell and PowerShell
    installers, attestations, and a GitHub Release.
-5. In the same run, after the release is announced, the `custom-image` job calls
+6. In the same run, after the release is announced, the `custom-image` job calls
    `.github/workflows/image.yml`, which builds `ghcr.io/<owner>/seikika:X.Y.Z` from the Linux
    archives. A release made with `GITHUB_TOKEN` starts no other workflow, so the image is not
    built on a `release` event. For a tag released before this job existed, run
    `gh workflow run image.yml -f tag=vX.Y.Z`.
-6. The `custom-mise` job [checks the operator install](#install-what-a-consumer-needs) after
+7. The `custom-mise` job [checks the operator install](#install-what-a-consumer-needs) after
    the stable release is announced. Its consumer-action smoke test downloads the tagged
    CLI and connectors on Linux x64 and ARM64, then runs the ratchet and builds a static
    repo portal. The scheduled and manual runs use the starter's pinned version.
@@ -327,9 +357,15 @@ from the release commit. CI and the publishing workflow both run these checks.
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-cargo package --workspace --locked --allow-dirty
+mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
+  jq -r '.packages[] | select(.publish == []) | .name')
+cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
 python3 scripts/check-crates-release.py sdk target/package
 ```
+
+Workspace members with `publish = false`, including `seikika-org` and
+`seikika-org-wasm`, are left out of packaging. A published crate may use them only
+as path-only dev-dependencies, which Cargo strips from the archive.
 
 Cargo includes the generated portal and report assets in the crates that embed them.
 The packaging command needs `--allow-dirty` because those files are Git-ignored.
@@ -338,25 +374,43 @@ without frontend tooling.
 
 The protected workflow publishes existing crate names with GitHub OIDC. When the
 plan includes a new name, crates.io requires an owner for its first upload.
-The publish job lists those names and stops before registry smoke tests and tagging.
+The publish job uploads existing crates that can publish independently of the
+first uploads, lists those that still depend on them, and stops before registry
+smoke tests and tagging. Review the first-upload list and confirm the owner has
+a crates.io token with permission to publish new crates before merging the
+version PR. npm publishes independently and may complete during this pause.
 Keep the trusted-publishing requirement enabled on existing crates.
 
 To recover a failed release after a workflow fix, dispatch **Publish Rust crates** on
 `main` with `resume_run` set to the original failed main-push run ID. The gate checks
 the merged Version Packages PR, green main CI, successful archive verification and
 image rehearsal, and the current Cargo version. It restores that run’s embedded UI
-artifact and packages its reviewed commit. Run with `publish=false` for a rehearsal,
-or `publish=true` to resume publication and tagging. The original artifact must
-still be available. A plain manual dispatch selects the current main checkout.
+artifact and crate checksum inventory, then packages its reviewed commit and
+compares every archive with the original inventory. Run with `publish=false`
+for a rehearsal, or `publish=true` to resume publication and tagging. Both
+original artifacts must still be available. A plain manual dispatch selects the
+current main checkout.
 
 For each first upload, check out the original release SHA, download that run’s
-`embedded-ui` artifact into `crates/`, and run the archive and SDK checks above
-using those restored assets (skip the frontend build). Once its exact dependencies
-are in the registry, publish only the new crate with an authorized owner account:
+`embedded-ui` artifact into `crates/`, and download its `crate-release-checksums`
+artifact. Run the archive and SDK checks above using those restored assets. Once
+the exact dependencies are in the registry, confirm the first upload against the
+recorded checksum before publishing with an authorized owner account:
 
 ```bash
-cargo publish --registry crates-io --locked --allow-dirty --package <new-crate-name>
+crate=seikika-connector-tokei
+version=0.6.0
+cargo publish --dry-run --registry crates-io --locked --allow-dirty --no-verify --package "$crate" &&
+grep -F "  $crate-$version.crate" crate-release-checksums.sha256 |
+  (cd target/package && sha256sum --check -) &&
+cargo publish --registry crates-io --locked --allow-dirty --no-verify --package "$crate"
 ```
+
+For 0.6.0, wait for the initial trusted-publisher run to publish the existing
+dependencies of `seikika-connect-core`. Publish that crate first and then
+resume the original run so it can publish `seikika-connect` and the other
+deferred existing crates. Once `seikika-connect` is visible in the index,
+publish `seikika-meta-signals` and `seikika-connector-tokei` in either order.
 
 Then dispatch with the same original `resume_run` and `publish=true`. Published
 versions must match the rebuilt archive checksums. A mismatch stops recovery.
@@ -380,11 +434,14 @@ latest stable, non-yanked CLI release once, then tests that exact version across
 targets with both locked and fresh dependency resolution. Check the failed platform and
 resolution mode in Actions if the scheduled run fails.
 
-Use the pinned Rust toolchain and Python 3.13 to reproduce the portable checks locally.
+Use Python 3.13 and the release's pinned Rust toolchain to reproduce the
+portable checks locally. Run the script and fixtures from the tag you are testing.
 
 ```bash
-python3 scripts/check-crates-release.py install 0.2.1
-python3 scripts/check-crates-release.py install 0.2.1 --resolution fresh
+git worktree add --detach ../seikika-smoke-v0.5.0 v0.5.0
+cd ../seikika-smoke-v0.5.0
+python3 scripts/check-crates-release.py install 0.5.0
+python3 scripts/check-crates-release.py install 0.5.0 --resolution fresh
 ```
 
 The GitHub Release and installer artifacts are built by cargo-dist from the version tag.
@@ -443,13 +500,17 @@ version and provenance in the npm registry. [npm trusted publishing documentatio
 Mise installs each app from the platform-specific cargo-dist archive. An operator installs the
 CLI and the `seikika-connector-<name>` binaries named by the portal's `builtin:<name>` packages.
 The [install guide](../npm/site/src/content/docs/start/install.md) shows the CLI and optional connector
-entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI and workspace
-connector together.
+entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI,
+workspace connector, and runner connector together.
 
-When updating the recommended operator version, update both starter pins and the matching
-examples in the public docs. After cargo-dist announces a stable release, it calls the
+When updating the recommended operator version, update the starter pins and the matching
+examples in the public docs. Every portal also runs the core's reserved `seikika-assessments`
+connector, split from the workspace connector by
+[workspace-debundling.md](design/workspace-debundling.md), so a pin past 0.6.0 also needs
+`seikika-connector-assessments` in the starter config and in `APPS` in `scripts/check-mise.py`.
+After cargo-dist announces a stable release, it calls the
 [mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the CLI and
-workspace connector on Linux using the starter config, checks connector discovery and the
+both connectors on Linux using the starter config, checks connector discovery and the
 report baseline, and resolves the release assets for all five targets with `mise lock`.
 The weekly workflow run repeats the install for the version pinned in the starter.
 
@@ -459,9 +520,10 @@ To repeat the check locally for a published tag, run the following from the repo
 mise exec -- python3 scripts/check-mise.py release v0.2.1
 ```
 
-`scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`
-and `seikika-connector-runner` into one directory after checking each
-`.sha256`, for a checkout that already exists (the same layout as
+`scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
+`seikika-connector-assessments`, `seikika-connector-federation`, `seikika-connector-runner`,
+`seikika-meta-signals` and `seikika-connector-tokei` into one directory after checking each
+`.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
 `actions/report/install.sh`).
 
 In CI, set `seikika-version: "0.2.1"` on `seikika/seikika/actions/report` so the action
@@ -513,4 +575,9 @@ target/debug/seikika assess check .seikika --skip runner,github-actions --requir
 
 Resolve stale assessments and have a different reviewer review the refreshed judgments before
 tagging. For a high-risk pull request, apply `require-fresh-assessments` to run the strict check
-in CI. A label change triggers CI.
+in CI. Adding or removing that label re-runs ci on the head commit; other labels don't start
+or cancel it.
+
+## Review each release
+
+The maintainer release stage includes a retrospective for every merged Version Packages PR from #271 onward. The release operator records what required intervention, what should change and whether the previous improvement helped. The independent daily audit shows the owner, deadline and delivery measurements for each attempt. A missing retrospective becomes overdue after two working days. [Run the audit and record a review](../packages/release-retrospective/README.md).

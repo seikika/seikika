@@ -40,6 +40,23 @@ curl -fsS http://127.0.0.1:8080/readyz
 
 `/healthz` shows that the process answers. `/readyz` returns `"ready":true` and a snapshot after the first catalog is available. Check its connector confinement counts. Verify that an authenticated user can read a known entity, that a caller without access receives a redacted result or denial, and that a connector has supplied recent data. See [the HTTP API reference](/users/api/) for requests you can adapt.
 
-Monitor readiness, connector logs, and catalog freshness. Back up Postgres and retain the manifest revision and image digest. Follow [Releases and upgrades](/start/versions/#verify-an-upgrade) to rehearse rollback. Keep action execution on one owning instance until shared execution and durable recovery are available. An interrupted action can fail after its effect occurred, so inspect the run before retrying.
+Monitor readiness, connector logs, and catalog freshness. Back up Postgres and retain the manifest revision and image digest. Follow [Releases and upgrades](/start/versions/#verify-an-upgrade) to rehearse rollback.
 
 If readiness fails or catalog data is missing, start with [portal troubleshooting](/start/troubleshooting/#running-a-portal). For a parent portal, also check [child access and runners](/operators/federate-actions/#configure-a-shared-parent). If your readers need a saved snapshot, see [static report hosting](/operators/publish/).
+
+## Plan instances and restarts
+
+Run a portal that runs connectors as one instance. Seikika keeps connector commands, sync cursors and the connector processes it supervises in the memory of one instance, and instances do not share them. Set your platform's minimum and maximum instance count to 1, and keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
+
+Actions are safe on several instances that share one database. Postgres records each run before it starts and lets one instance at a time change it, so a confirmation token starts one run and two approvals cannot both complete it.
+
+A restart affects work in progress as follows.
+
+| Work | After a restart |
+|---|---|
+| Queued or running connector commands | Forgotten. Each connector runs a full sync when it registers again. Request any refresh that was in progress again |
+| An action waiting for approval | Kept. Approvers can still approve or reject it |
+| An action its executor accepted to finish later: a CI workflow, or an `http` or `in-image` executor that answered `accepted` | Kept. The portal checks its status again until it finishes |
+| Any other action in flight, such as a `command` executor or an `http` call still waiting for its answer | Failed with its effect unknown. Seikika does not run it again |
+
+Before you run a failed action again, check its target entity to see whether the effect happened. Long or multi-step work belongs in an executor that can resume on its own, such as a CI workflow.

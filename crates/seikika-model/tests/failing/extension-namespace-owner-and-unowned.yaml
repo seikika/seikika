@@ -1,0 +1,8 @@
+why: >-
+  An owned namespace extended by an extension with no owner.
+patch:
+  +/kindExtensions:
+    kind: Service
+    namespace: ci
+    fields: {provider: {type: string}}
+expect: [extension.namespace /kindExtensions/1/namespace]

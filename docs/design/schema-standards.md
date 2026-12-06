@@ -69,7 +69,6 @@ and protocol contracts of this repository.
 |---|---|---|
 | `crates/seikika-model/schema/manifest.schema.json` | gold | Draft 2020-12, `$id` under `seikika.com`, compiled in, local `$ref`s |
 | `crates/seikika-model/schema/connector-messages.schema.json` | gold | The same |
-| `crates/seikika-model/schema/executor-messages.schema.json` | gold | The same |
 
 Fixtures: `json-schema:schema/demo/focused.schema.json` at gold,
 `json-schema:schema/demo/partial.schema.json` at bronze (no title, nothing compiles it),

@@ -1,26 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/verify
 rubric: sdlc-stage-quality
-subjectHash: 76d3ec9fb1e0
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: bd90713ba9f8
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release stage reviewer
   model: GPT-6
-contributors: [cursor-assessor-21, Codex]
-at: 2026-11-30
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    revision: 1
+    verdict: unsure
+    since: 2026-11-30
     reason: >-
-      .seikika/sdlc/stages/operator.yaml defines the exit as a successful
-      seikika verify but lists no command or check. docs/design/sdlc.md §7
-      describes that subcommand as planned.
+      .seikika/sdlc/stages/operator.yaml has neither a verification command
+      nor a listed check. docs/design/sdlc.md describes comparing the deployed
+      portal with the approved plan.
     suggestion: >-
-      Implement a post-deploy comparison against an expected plan and run it
-      against a disposable portal.
+      Register an acceptance case that rejects a deployed snapshot which
+      differs from the approved plan.
   - criterion: agent-can-complete
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       The subcommands in crates/seikika-cli/src/main.rs and the observed CLI
       help have serve, get and plan but no verify. Health checks and reads
@@ -29,16 +36,17 @@ verdicts:
       Publish a reproducible post-deploy verification recipe including exact
       input, assertions and expected failures.
   - criterion: reuses-artifacts
-    verdict: unsure
+    revision: 1
+    verdict: pass
     reason: >-
-      docs/design/sdlc.md designs verify as a CLI read against an existing
-      portal. With no implementation in .seikika/sdlc/stages/operator.yaml I
-      could not demonstrate artifact reuse for a completed run.
-    suggestion: >-
-      Record the CLI release and deployment digest in the first working verify
-      example.
+      .seikika/sdlc/stages/operator.yaml performs no build or install during
+      verification. docs/design/sdlc.md describes reading the already deployed
+      portal; that read design does not establish that the missing verify
+      command works.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       The exit requires a subcommand that the current seikika binary does not
       expose. Operator configuration alone cannot add it under the contract in
@@ -47,7 +55,9 @@ verdicts:
       Make verification an operator-owned scripted contract or add the
       documented CLI operation.
   - criterion: fast-feedback
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       No local or CI gate is listed for verification in
       .seikika/sdlc/stages/operator.yaml, so an agent cannot time or observe
@@ -55,12 +65,6 @@ verdicts:
     suggestion: >-
       Time a runnable fixture deployment check including a deliberately
       incorrect plan.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      The verify stage lists no references or checks in
-      .seikika/sdlc/stages/operator.yaml. Endpoint-specific health tests do
-      not demonstrate plan-wise deployment verification.
-    suggestion: >-
-      Run verify on two differing deployments and make an intentional plan
-      mismatch fail.
+summary: >-
+  The CLI can read deployment health. Verification of a deployed portal
+  against its authorized plan still lacks a command and stage check.

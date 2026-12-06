@@ -43,6 +43,19 @@ seikika token create --user alice --label "Alice portal access" --database-url "
 
 The command prints the token once. Postgres stores its hash. Give the token to the named user through your secret distribution process. The [HTTP API reference](/users/api/) shows how to use it.
 
+### Give a parent portal a read token
+
+A parent portal that reads this portal's report (a `url` entry under `federation.reportSources`) needs its own token. Limit the token to the report and give it an expiry:
+
+```bash
+seikika token create --user division --label "Division parent reader" \
+  --scope report:read --expires-in 90d --database-url "$DATABASE_URL"
+```
+
+A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/views/report/children/{key}`. Any other request, MCP included, gets HTTP 403 with the code `insufficient-scope`. After the token expires, every request gets HTTP 401 with the code `token-expired`. To check a new token, read the report with it (HTTP 200), then `/v1/views/home` (HTTP 403).
+
+Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source, and adds a `warning` from seven days before. Issue a new token before then, and put it in the variable that the parent's source names in `token`. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`.
+
 Keep [connector secrets](/operators/secrets/) separate from user credentials. For vulnerability reporting, follow the [security policy](https://github.com/seikika/seikika/security/policy).
 
 ## Roll out a shared policy on Postgres

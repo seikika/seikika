@@ -8,12 +8,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { readChangesets } from "@changesets/read";
 import { assembleReleasePlan } from "@changesets/assemble-release-plan";
 import { applyReleasePlan } from "@changesets/apply-release-plan";
 import { validateConfig } from "@changesets/config";
-import type { Packages, PackageJSON } from "@changesets/types";
+import type { NewChangeset, Packages, PackageJSON } from "@changesets/types";
 import { checkedPath, json, loadRegistry, manifest, read } from "./registry.ts";
 import type { Settings } from "./registry.ts";
 import { cargoEdit, cargoVersion, yamlEdit } from "./portable.ts";
@@ -25,6 +25,30 @@ import { nativeEdges } from "./native-edges.ts";
 import { compareOutputs } from "./output-digests.ts";
 import { candidateRecord } from "./candidate.ts";
 import { install } from "./transaction.ts";
+
+function changesetSource(changeset: NewChangeset) {
+  const front = changeset.releases
+    .map((release) => JSON.stringify(release.name) + ": " + release.type)
+    .join("\n");
+  return "---\n" + front + "\n---\n\n" + changeset.summary + "\n";
+}
+
+// File order is the directory read, so compare the planned objects by id.
+function mirrorOf(changesets: NewChangeset[]) {
+  return changesets
+    .map((changeset) => ({
+      id: changeset.id,
+      summary: changeset.summary,
+      releases: changeset.releases.map((release) => ({
+        name: release.name,
+        type: release.type,
+      })),
+      ...(changeset.metadata === undefined
+        ? {}
+        : { metadata: changeset.metadata }),
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
 
 async function main() {
   const { values } = parseArgs({
@@ -182,11 +206,6 @@ async function main() {
     const destinations = new Map<string, { dir: string; log: string }>();
     const changesDir = join(stage, ".changeset");
     mkdirSync(changesDir);
-    for (const c of changes)
-      writeFileSync(
-        join(changesDir, c.id + ".md"),
-        read(join(root, ".changeset", c.id + ".md")),
-      );
     function stagePackage(pkg: PackageJSON, source: string, log: string) {
       checkedPath(root, log);
       const dir = join(stage, String(packages.packages.length));
@@ -240,14 +259,17 @@ async function main() {
     const config = validation.config;
     let syntheticId = "dependency-impact";
     while (changes.some((c) => c.id === syntheticId)) syntheticId += "-derived";
-    function assemble(floors: Map<string, Bump>, summary: string) {
-      const derived = {
+    function derivedChangeset(floors: Map<string, Bump>, text: string) {
+      return {
         id: syntheticId,
-        summary,
+        summary: text,
         releases: [...floors]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([name, type]) => ({ name, type })),
       };
+    }
+    function assemble(floors: Map<string, Bump>, text: string) {
+      const derived = derivedChangeset(floors, text);
       return assembleReleasePlan(
         floors.size ? [...changes, derived] : changes,
         packages,
@@ -274,9 +296,24 @@ async function main() {
       "Release dependency changes.",
       ...reasons.map((reason) => "- " + reason),
     ].join("\n");
-    if (impact.floors.size)
-      writeFileSync(join(changesDir, syntheticId + ".md"), summary);
-    const plan = assemble(impact.floors, summary);
+    // The planner keeps these objects. The stage files mirror them, including
+    // the synthetic changeset, so a later read matches. Planning does not use that read.
+    const planned = impact.floors.size
+      ? [...changes, derivedChangeset(impact.floors, summary)]
+      : [...changes];
+    for (const changeset of planned)
+      writeFileSync(
+        join(changesDir, changeset.id + ".md"),
+        changesetSource(changeset),
+      );
+    const mirrored = mirrorOf(await readChangesets(stage));
+    const expected = mirrorOf(planned);
+    if (!isDeepStrictEqual(mirrored, expected))
+      throw Error(
+        "staged changesets do not match the planned changesets: " +
+          JSON.stringify({ mirrored, expected }),
+      );
+    const plan = assembleReleasePlan(planned, packages, config, undefined);
     if (!plan.releases.length && !impact.applied.length)
       throw Error(
         "changesets produced no versioned release or verification work",

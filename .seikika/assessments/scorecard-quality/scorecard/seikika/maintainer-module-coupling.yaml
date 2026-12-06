@@ -2,42 +2,74 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-module-coupling
 rubric: scorecard-quality
 subjectHash: 8bcef077853b
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The four rules in .seikika/standards/module-coupling.yaml cover
-      dependency boundaries and reusable module coupling for maintainers, as
-      described in docs/design/module-coupling.md.
-  - criterion: levels-are-a-ladder
-    verdict: unsure
-    reason: >-
-      The scorecard in .seikika/standards/module-coupling.yaml has a single
-      clean level rather than staged bronze and gold levels; there is no lower
-      tier to compare.
-    suggestion: >-
-      Decide whether a one-level gate is the intended application of the
-      ladder criterion and document the decision.
-  - criterion: no-obvious-gap
-    verdict: unsure
-    reason: >-
-      docs/design/module-coupling.md names deferred server/browser boundaries
-      and computed imports; the present static rules cannot establish those
-      restrictions.
-    suggestion: >-
-      Determine which deferred boundaries are necessary for the scorecard's
-      stated concern and add evidence or record the accepted scope.
-  - criterion: actionable
+      The four rules address independence of reusable modules for maintainers:
+      cycles, deployment boundaries, public entrypoints and
+      deployment-specific navigation. See
+      .seikika/standards/module-coupling.yaml, scripts/check-coupling.mjs,
+      docs/design/module-coupling.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The public-entrypoints fix in .seikika/standards/module-coupling.yaml
-      does not explain the Vite alias or unresolved alias findings emitted by
-      scripts/check-coupling.mjs; deployment-independent also omits misplaced
-      Rust member fixes.
-    suggestion: Extend both fixes to cover each finding emitted by the checker.
+      scripts/check-coupling.mjs checks literal deployment slugs. A computed
+      but fixed destination can evade the static rule. The separate browser
+      probe varies recovery and readiness data, which catches that regression
+      for the tested consumer paths. The scorecard predicate itself is still
+      literal-only.
+    suggestion: >-
+      Use the independent consumer probe as evidence of data-derived
+      navigation in addition to static coupling findings.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      A caller can change the spelling of a fixed destination and clear the
+      literal matcher without changing behavior.
+      npm/report-ui/scripts/probe.mjs does check distinct labels and links for
+      two guest populations, but that browser result is separate from the
+      scorecard rule.
+    suggestion: >-
+      Require the varied consumer fixture evidence for this scorecard when
+      that route changes.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      public-entrypoints tells consumers to declare a dependency and import an
+      export, but the same finding list includes Vite alias declarations and
+      unresolved aliases. That instruction alone cannot repair those
+      configurations. See .seikika/standards/module-coupling.yaml,
+      scripts/check-coupling.mjs, scripts/check-coupling.test.mjs.
+    suggestion: >-
+      Give finding-specific remedies for unresolved aliases, bypassed exports
+      and prohibited alias declarations.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/module-coupling.md defines each of these edges as an
+      architectural violation. A single clean level and failing on any
+      detected cycle or prohibited boundary are consistent with that binary
+      policy. See .seikika/standards/module-coupling.yaml,
+      scripts/check-coupling.mjs, docs/design/module-coupling.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card has rules for the module cycle, deployment boundary, public
+      entrypoint and data-derived destination concerns in
+      docs/design/module-coupling.md. The independent browser probe checks
+      nonempty recovery and readiness menus against their distinct slugs and
+      rejects the other slug, plus an empty control.
 summary: >-
-  The scorecard has a coherent static boundary concern, with unresolved
-  scope and fix coverage.
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex on 2026-11-30.

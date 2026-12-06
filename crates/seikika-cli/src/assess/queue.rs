@@ -172,13 +172,12 @@ impl<'a> ReviewRouting<'a> {
 fn reasons(
     subject: Option<&Value>,
     doc: Option<&Value>,
-    rubric_hash: &str,
-    require_rubric_hash: bool,
+    rubric: &Rubric,
     review: &ReviewRouting<'_>,
     fresh_verdict: Option<&str>,
 ) -> Vec<&'static str> {
     let (subject_changed, rubric_changed) = doc
-        .map(|doc| version_changes(subject, rubric_hash, require_rubric_hash, doc))
+        .map(|doc| version_changes(subject, rubric, doc))
         .unwrap_or_default();
     [
         (
@@ -281,14 +280,10 @@ pub(super) fn pending(
     }
 
     let subject = fields.get(rubric.subject());
-    let mut reasons = reasons(
-        subject,
-        doc,
-        rubric_hash,
-        rubric.require_rubric_hash,
-        &review,
-        verdict,
-    );
+    let mut reasons = reasons(subject, doc, rubric, &review, verdict);
+    if !rubric.lifecycle.is_empty() && row["state"] == "stale" {
+        reasons.push("criterion-inputs-changed-or-unbound");
+    }
     let action = next_action(subject, &review, verdict, passed);
     if verdict.is_some()
         && let Some(doc) = doc
@@ -423,12 +418,12 @@ fn primary_brief(
     }
     let recorded = file.map(|file| &file.doc);
     let state = status(
-        brief.get("subjectHash"),
-        brief["rubricHash"].as_str().unwrap_or_default(),
-        manifest
-            .rubrics
-            .iter()
-            .any(|r| r.name == rubric && r.require_rubric_hash),
+        body["fields"].as_object().ok_or("missing subject fields")?,
+        assess::rubric(
+            manifest,
+            body["kind"].as_str().unwrap_or_default(),
+            Some(rubric),
+        )?,
         recorded,
         assessed,
     );
@@ -673,7 +668,8 @@ mod tests {
             records: Vec::new(),
         };
         let doc = json!({
-            "subjectHash": "current", "rubricHash": "rubric",
+            "subjectHash": "current",
+            "rubricHash": seikika_connect::assessment::rubric_hash(&rubric),
             "assessor": {"name": "independent"}
         });
         let subject = json!("current");
@@ -683,14 +679,7 @@ mod tests {
             "collect-evidence"
         );
         assert_eq!(
-            reasons(
-                Some(&subject),
-                Some(&doc),
-                "rubric",
-                false,
-                &fresh,
-                Some("pass")
-            ),
+            reasons(Some(&subject), Some(&doc), &rubric, &fresh, Some("pass")),
             ["missing-citations"]
         );
 

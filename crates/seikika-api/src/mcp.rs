@@ -55,6 +55,8 @@ fn read_tools() -> Vec<Value> {
              "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])}),
         json!({"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+        json!({"name": "entity_view", "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "scorecard_status", "description": "Scorecard levels and, if you may see them, rule outcomes and fixes.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id, "scorecard": {"type": "string", "description": "Only this scorecard (default: every scorecard)"}}), &["id"])}),
         json!({"name": "scorecard_report", "description": "Results of one scorecard across every entity you may see: level counts and, per entity, the failing rules with their evidence. Filter to one rule's failures to get a work list. Without `scorecard`, lists the scorecards.",
@@ -405,6 +407,16 @@ async fn run_tool(
             )
             .await
         }
+        "entity_view" => {
+            call_rest(
+                state,
+                h,
+                Method::GET,
+                format!("/v1/entities/{id}/view"),
+                None,
+            )
+            .await
+        }
         "scorecard_status" => {
             let (status, mut v) = call_rest(
                 state,
@@ -721,6 +733,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let title = e["fields"]
                     .get("title")
                     .or(e["fields"].get("displayName"))
+                    .or(e["fields"].get("name"))
                     .map(show)
                     .unwrap_or_default();
                 let extra = match e["fields"].get("ownership") {
@@ -784,6 +797,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let _ = writeln!(s, "\nFix: {fix}.");
             }
         }
+        "entity_view" => return crate::view::markdown(v) + &snap,
         "scorecard_status" => {
             for (card, c) in v["scorecards"].as_object().into_iter().flatten() {
                 if a.get("scorecard")

@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/build
 rubric: sdlc-stage-quality
-subjectHash: 3988b28776cc
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: dbc3c060b59a
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-22, Codex]
-at: 2026-11-30
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
     verdict: fail
@@ -19,6 +19,7 @@ verdicts:
     suggestion: >-
       Generate an OpenAPI client from a live fixture and compile a consumer
       that queries its portal-specific kinds.
+    revision: 1
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
@@ -28,6 +29,7 @@ verdicts:
     suggestion: >-
       Publish a generator and a complete sample consumer build with pinned
       dependencies.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: unsure
     reason: >-
@@ -37,6 +39,7 @@ verdicts:
     suggestion: >-
       Ship a versioned generated client fixture and demonstrate the
       clean-consumer install.
+    revision: 1
   - criterion: decoupled-from-core
     verdict: fail
     reason: >-
@@ -46,20 +49,15 @@ verdicts:
     suggestion: >-
       Expose the generated per-portal document through a versioned server
       endpoint.
+    revision: 1
   - criterion: fast-feedback
     verdict: fail
     reason: >-
-      crates/seikika-api/tests/mcp.rs tests runtime tool calls. There is no
-      compiled typed-client gate to time in the user build stage.
+      crates/seikika-api/tests/mcp.rs exercises runtime calls. The typed
+      contract and generated clients in docs/design/user-sdlc.md are still
+      listed as planned, and the stage has no measured local gate for a
+      generated client.
     suggestion: >-
-      Add and measure an offline generate-and-compile fixture for the typed
-      client.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      No typed-client build appears in .seikika/sdlc/stages/user.yaml. MCP
-      tests do not prove clients generated for even one portal, let alone two
-      different schema shapes.
-    suggestion: >-
-      Generate and typecheck clients for both the starter portal and the
-      organization portal.
+      Build a client from one live fixture contract and measure the compile in
+      a local test.
+    revision: 1

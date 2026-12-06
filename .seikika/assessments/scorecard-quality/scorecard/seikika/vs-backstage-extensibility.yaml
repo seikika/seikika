@@ -2,38 +2,72 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-extensibility
 rubric: scorecard-quality
 subjectHash: 7ea313a19929
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-17]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-17]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Language independence and adding a connector without rebuilding the host
-      both concern extension authors' coupling to the core.
+      any-language and without-rebuild describe whether the integration author
+      can implement and deploy a connector independently of the core server.
       (.seikika/standards/backstage-comparison.yaml)
-  - criterion: levels-are-a-ladder
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: pass
     reason: >-
-      A single portability floor is coherent. The fixture distinguishes a
-      product satisfying both language neutrality and independent loading from
-      one that fails both. (.seikika/standards/backstage-comparison.yaml,
-      .seikika/tests/standards.test.yaml,
-      experiments/backstage-compare/RESULTS.md)
-  - criterion: no-obvious-gap
+      The two predicates match the card's narrow stated scope.
+      experiments/backstage-compare/facts.yaml gives the protocol and
+      independently deployed ingest path as evidence for the historical
+      Seikika arm. (.seikika/standards/backstage-comparison.yaml)
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The F11 registration asks for extension size, files touched outside the
-      extension and imported APIs. Both booleans can be true even for a costly
-      integration. (.seikika/standards/backstage-comparison.yaml,
-      experiments/backstage-compare/RESEARCH.md)
+      Both predicates consume manual booleans. Declaring a protocol
+      language-neutral does not prove an extension written outside the host's
+      language actually exchanges valid inventory with the shipped release.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Implement the fixed reference extension and report files, dependencies
-      and outside-core edits alongside the two predicates.
-  - criterion: actionable
+      Run one reference extension in another language against the same server
+      image before and after registering it.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      .seikika/comparisons/backstage.yaml fails both rules. Keeping Seikika's
+      connector protocol and ingest endpoint as directed cannot turn either
+      failed Backstage measurement green.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Make the guidance arm-specific and describe a working external
+      extension, unchanged server artifact and repeatable measurement.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      The fixes identify the connector wire schema and remote ingest path.
-      Those are concrete interfaces to test with a separately packaged
-      connector. (.seikika/standards/backstage-comparison.yaml)
+      Both boolean conditions have explicit adopter costs: language lock-in
+      limits who can build an extension and rebuilding makes deployment depend
+      on a core release. The single conformance level requires independence on
+      both axes. (.seikika/standards/backstage-comparison.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F11 in experiments/backstage-compare/RESEARCH.md also calls for
+      reference-extension size, files touched elsewhere and imported APIs. A
+      highly coupled integration can pass both booleans.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Run the fixed reference extension and record its outside-file and
+      imported-API counts.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

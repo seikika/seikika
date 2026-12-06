@@ -1,41 +1,60 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-python
 rubric: scorecard-quality
-subjectHash: 0f9f1fd094ca
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-13]
-at: 2026-11-30
+subjectHash: 486ff553f19f
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The SARIF binding in .seikika/seikika.yaml asks whether a Python file
-      has outstanding Ruff diagnostics under the repository's lint
-      configuration. (packages/sarif/fragments/sarif.yaml,
-      .seikika/seikika.yaml)
-  - criterion: levels-are-a-ladder
+      The package binds the configured Ruff tool to the tracked Python
+      inventory; .seikika/seikika.yaml explicitly names the tool, files and
+      expected inventory.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: pass
     reason: >-
-      A single clean status is appropriate for this tool integration.
-      Suppressed and unsuppressed fixture findings exercise both sides without
-      assigning arbitrary severity tiers.
-      (packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      no-findings uses the tool's active count.
+      crates/seikika-connect/src/sarif.rs preserves findings by location and
+      packages/sarif/tests/coverage.py distinguishes a clean file from an
+      omitted file.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      A clean Ruff run covers the enabled rules only. ruff.toml selects
-      neither the security nor bugbear family, so a result cannot stand in for
-      broader Python safety checks. (packages/sarif/fragments/sarif.yaml,
-      .seikika/seikika.yaml)
+      no-findings resists inline noqa, but a broad per-file ignore in
+      ruff.toml removes findings before SARIF is emitted, and the scorecard
+      never checks whether the required reason exists.
     suggestion: >-
-      Document the selected safety scope and evaluate a targeted high-value
-      check against known positive and negative fixtures.
-  - criterion: actionable
+      Validate per-file exceptions against a narrowly scoped, reasoned
+      allowance and add an unexplained ignore as a negative case.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      SARIF provides a diagnostic rule and location. Following the named Ruff
-      invocation after changing the line directly verifies the repair; the
-      suppression fixture preserves intentional exceptions.
-      (packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml)
+      The fix in .seikika/seikika.yaml gives both the normal Ruff repair and
+      the reviewed exception path. packages/sarif/tests/coverage.py includes
+      the clean, finding and restored-coverage states.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The clean level and zero threshold are defined in
+      packages/sarif/fragments/sarif.yaml as absence of findings from the
+      selected tool, with existing debt handled by the ratchet.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The stated risk is accumulating configured Ruff findings or silently
+      losing covered files. .seikika/maintained-python-inventory.py and
+      packages/sarif/tests/coverage.py support the separate coverage
+      prerequisite.
+contributors: [Codex release readiness assessor]

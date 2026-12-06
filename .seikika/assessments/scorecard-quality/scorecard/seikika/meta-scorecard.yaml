@@ -1,40 +1,72 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-scorecard
 rubric: scorecard-quality
-subjectHash: de97d532a23f
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-cloud-agent]
-at: 2026-11-30
+subjectHash: 07d99dc15882
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The subject is the quality of a scorecard definition: testable levels, a
-      reason to use it and fixtures that exercise its constituent rules.
-      (packages/meta-scoring/fragments/catalog.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      The lowest tier requires a tested, nonempty ladder; silver adds
-      rationale and rule coverage, and gold requires fixtures reaching every
-      declared level. (packages/meta-scoring/fragments/catalog.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      every-level-has-rules and fixtures-reach-every-level ask about the
+      structure of a scorecard. They serve the maintainer designing its
+      levels. (packages/meta-scoring/fragments/catalog.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      All levels can be reachable in synthetic fixtures while a required
-      collector is unavailable to the intended operators.
-      docs/design/scorecards-for-scorecards.md distinguishes
-      achievable-in-context from fixture structure.
-      (packages/meta-scoring/fragments/catalog.yaml)
+      in-track accepts any nonempty track string. A scorecard assigned to an
+      unrelated track still passes without supplying the motivating goal the
+      rationale describes. (packages/meta-scoring/fragments/catalog.yaml)
     suggestion: >-
-      Ask for a representative live portal or documented prerequisite for
-      attaining each advertised level.
-  - criterion: actionable
+      Test the relationship between the track goal and the scorecard in the
+      review, or narrow the rule to presence of a track.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      short-levels counts rules per level. Moving a rule to a different level
+      brings a crowded level under the cap even if it makes the retry or
+      remediation order worse. (packages/meta-scoring/fragments/catalog.yaml)
+    suggestion: >-
+      Check the revised order with realistic fixture cases and an explicit
+      reason for moving the rule.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      in-track suggests creating a track as an alternative to setting the
+      card's track. Creating a track alone leaves entity.track absent and the
+      predicate false. (packages/meta-scoring/fragments/catalog.yaml)
+    suggestion: >-
+      Require assigning the created track to the failing scorecard and
+      rerunning its rule.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      Missing rules and missing fixture levels identify where a new test case
-      is needed. The meta-scoring test portal can verify the new fixture
-      without changing production data.
+      docs/design/thresholds.md explains the gold requirement to exercise
+      every level. The rationales for concise-title and short-levels
+      explicitly identify their bounds as configurable design choices.
       (packages/meta-scoring/fragments/catalog.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The defined concern is form: declared and exercised levels, described
+      intent and rules with tests. The earlier assessment raised
+      adopter-specific signal availability; the card's cited decision
+      D01M831P5QWJQ4A2FT85N5MXJQF deliberately assigns judgments of
+      substantive quality elsewhere.
+      (packages/meta-scoring/fragments/catalog.yaml)
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

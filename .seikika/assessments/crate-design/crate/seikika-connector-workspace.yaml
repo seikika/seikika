@@ -1,46 +1,55 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-workspace
 rubric: crate-design
-subjectHash: 3aca2f8327da
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [Codex]
-at: 2026-11-30
+subjectHash: "5392822e2520"
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release crate and stage assessor, claude-code]
+at: 2026-12-06
 verdicts:
   - criterion: one-responsibility
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs still introduces three
-      record kinds, yet describes repository, workflow, action and more, and
-      its Source advertises many more. Static checkout inventory is coherent
-      but the introduction misstates its contract.
-    suggestion: >-
-      Replace the count with the configurable families of checkout evidence
-      and link each family to its discovery option.
+      The crate docs in crates/seikika-connector-workspace/src/main.rs state
+      one job: read a local checkout statically, without the network, and list
+      every record family it reports, each a fact from files in that checkout.
+      Child portals, GitHub organizations and assessment files left for
+      crates/seikika-connector-federation and
+      crates/seikika-connector-assessments, and MOVED turns their old keys
+      into a start-up error. docs/v1-spec.md §4 gives it the same role.
   - criterion: small-contract
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs exposes connector
-      capabilities and record messages through Source. Its per-domain
-      extraction modules, such as src/npm.rs and src/workflows.rs, are
-      internal to the binary.
+      No crate depends on it; its contract is the Source protocol in
+      crates/seikika-connector-workspace/src/main.rs, and capabilities names
+      only the kinds a config enables
+      (capabilities_name_only_configured_kinds). Shared extraction it needs
+      comes in through the documented seikika_connect::facts module
+      (crates/seikika-connect/src/facts/mod.rs).
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      The contract in crates/seikika-connector-workspace/src/main.rs is in
-      terms of configured paths and records. Rust syntax analysis and
-      package-file parsing stay inside this connector.
+      Rust parsing with syn (crates/seikika-connector-workspace/src/rust.rs)
+      and cargo metadata (crates/seikika-connector-workspace/src/cargo.rs)
+      stay inside the binary and reach the portal only as JSON records, so
+      either can be replaced without changing another crate.
   - criterion: tests-match-risk
     verdict: unsure
+    since: 2026-12-05
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs tests heading fragments,
-      reference links and IDs, and src/agentsmd.rs tests command discovery.
-      Given the breadth of record kinds I could not trace a process-level
-      refresh test covering data deletion across the different producers.
+      Configuration and the frozen record kinds are tested in
+      crates/seikika-connector-workspace/src/main.rs, Rust parsing in
+      src/rust.rs, workflows in src/workflows.rs and npm ranges in src/npm.rs.
+      src/text.rs, which builds every doc and file record, has no direct test;
+      its link resolution is tested in
+      crates/seikika-connect/src/facts/markdown.rs. Refresh of a deleted file
+      is covered only by the conformance kit that .github/workflows/ci.yml
+      runs.
     suggestion: >-
-      Add a conformance fixture that edits and removes source files, then
-      checks scoped refresh and missing IDs for multiple configured record
-      kinds.
+      Add unit tests for src/text.rs (counts, captures, matchLines, an
+      excluded path) and a refresh test that removes a file and expects
+      not_found for its doc and file records.
+summary: >-
+  After the debundling the crate has one stated job and no dependents.
+  Test depth is uneven: the record builders for docs and files are tested
+  only indirectly.

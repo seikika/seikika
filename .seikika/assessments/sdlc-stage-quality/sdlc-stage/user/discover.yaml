@@ -1,52 +1,48 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/discover
 rubric: sdlc-stage-quality
-subjectHash: c158be80f868
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: 271fab1ee3dd
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-22, Codex]
-at: 2026-11-30
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/mcp.rs calls the tools over the served server,
-      and scripts/m4-acceptance.sh checks CLI reads, detail redaction and the
-      UI. Combined they exercise the named discovery surfaces and permissions.
+      The MCP tests in crates/seikika-api/tests/mcp.rs exercise the served
+      tools and scripts/m4-acceptance.sh checks served CLI reads and browser
+      access. crates/seikika-api/src/mcp.rs forwards caller headers through
+      the same authorization path as REST.
+    revision: 1
   - criterion: agent-can-complete
     verdict: pass
     reason: >-
       docs/design/user-sdlc.md documents read commands and local fixture use.
       get and search help both expose the endpoint, principal and output
       options an agent needs to query an authorized portal.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: pass
     reason: >-
       Existing CLI or MCP clients query the running portal over documented
       endpoints. docs/design/user-sdlc.md shows no build or SDK installation
       step for discovery.
+    revision: 1
   - criterion: decoupled-from-core
     verdict: pass
     reason: >-
       The built-in search/get/owner tooling reads kinds and relations from the
       portal, as described in docs/design/user-sdlc.md. Discovering a new
       entity does not require implementing a core command.
+    revision: 1
   - criterion: fast-feedback
     verdict: pass
     reason: >-
       docs/design/maintainer-sdlc.md §3 records the local M4 acceptance test
       at 7.9 seconds, including the connector-backed read, authorization and
       browser checks in scripts/m4-acceptance.sh.
-  - criterion: beyond-one-reference
-    verdict: unsure
-    reason: >-
-      crates/seikika-api/tests/mcp.rs and scripts/m4-acceptance.sh exercise
-      the served reference portal; they cover multiple identities. I did not
-      identify a second portal checked across all three discovery surfaces
-      with identical access expectations.
-    suggestion: >-
-      Run the same CLI, MCP and browser discovery assertions on a second
-      portal with different kinds and owners.
+    revision: 1

@@ -20,6 +20,13 @@ kinds:
     description: A Rust crate or npm package and its direct internal dependencies.
     identityFrom: [connector:module-coupling]
     sources: {default: [connector:module-coupling]}
+    display:
+      facts:
+        - {field: dependencies, label: Internal dependencies}
+        - cycles
+        - {field: boundaries, label: Boundary violations}
+        - {field: entrypoints, label: Entrypoint bypasses}
+        - {field: deploymentData, label: Deployment links}
     fields:
       name: {type: string, description: Cargo or npm package name.}
       path: {type: string, description: Repository-relative package manifest.}

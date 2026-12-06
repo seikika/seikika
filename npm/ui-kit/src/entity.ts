@@ -108,3 +108,15 @@ export function entityOverview(id: string, kind: string, fields: Record<string, 
  * @throws URIError if `id` contains an unpaired UTF-16 surrogate.
  */
 export const entityHref = (id: string) => "/e/" + encodeURIComponent(id);
+
+/** A principal as a reader says it: `group:payments` reads "payments", `user:ana` "ana". Other ids stay as they are. */
+export function principalLabel(id: string): string {
+  const match = /^(?:group|user|team):(.+)$/.exec(id);
+  return match ? match[1] : id;
+}
+
+/** A field or key name as lower-case words: `deploysPerWeek` → "deploys per week", `ci.coverage` →
+ * "ci coverage", `HTTPServer` → "http server". The Rust page text follows the same rule. */
+export function words(name: string): string {
+  return name.replace(/[._-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
+}

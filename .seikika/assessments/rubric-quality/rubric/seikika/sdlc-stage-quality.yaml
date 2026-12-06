@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/sdlc-stage-quality
+rubric: rubric-quality
+subjectHash: e60fd5c8ebe2
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-05
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      The current five criteria in .seikika/standards/sdlc.yaml ask whether
+      commands complete the stage and detect its exit, reuse artifacts, work
+      outside core and return timely feedback. Empty checks are explicitly
+      delegated to has-exit-check.
+    revision: 1
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      reuses-artifacts still says to fail when a consumer compiles Seikika or
+      installs tools by hand, while its fail example is independent CI jobs
+      rebuilding the embedded UI. Those are meaningfully different audiences
+      and trigger different decisions on the maintainer build stage. See
+      reuses-artifacts and its examples in .seikika/standards/sdlc.yaml.
+    suggestion: >-
+      Include both duplicating a verified build and forcing a consumer source
+      build in the fail line, or split the maintainer and consumer cases.
+    revision: 1
+  - criterion: covers-the-risks
+    verdict: fail
+    reason: >-
+      docs/design/meta-standards-review.md:87 found that sdlc-stage gold
+      trusts the author's own `status:` and gaps (the built rule,
+      .seikika/standards/sdlc.yaml:255). No criterion asks whether the
+      declared status and gaps match what the stage's commands and checks
+      show, so a stage marked built with a hidden gap passes both the card and
+      the review.
+    suggestion: >-
+      Add a criterion such as "Do the stage's declared status and gaps match
+      what its commands and checks show?".
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The current brief has 27 assessed stages and no always-pass flag for the
+      retained criteria. The checked build and user test records show
+      meaningful failure cases, including incompatible exit semantics and
+      repeated builds, so the current data does not show a soft pass line. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml
+      and .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/test.yaml.
+    revision: 1
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One assessment per stage (27 subjects, 162 verdicts). Verdicts differ
+      across stages of one layer: maintainer/build fails reuses-artifacts
+      while maintainer/design-review passes it
+      (.seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/). Each
+      stage has its own exit, commands and checks in .seikika/sdlc/stages/.
+    revision: 1
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      .seikika/standards/sdlc.yaml directs an assessor to try commands and
+      read checks. External registry availability and recorded local duration
+      can change with the same stage definition. The workspace facts hash
+      declared inputs and cannot by itself revalidate whether a remote tag or
+      measured timing is current.
+    suggestion: >-
+      Record timed receipts and pin the versions of the released artifacts a
+      stage assessment relies on.
+    revision: 1
+summary: >-
+  The five questions separate capability from speed, and no longer
+  duplicate the empty-check rule. They need a common artifact-reuse
+  boundary and stronger evidence for status and performance.
+contributors: [Codex v0.6 release evidence reviewer]

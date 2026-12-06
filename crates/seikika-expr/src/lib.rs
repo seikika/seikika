@@ -48,13 +48,19 @@ pub enum Site {
     /// `actions[].expect.refresh[].selector` and `.ids`: record fields are bare names, so only
     /// syntax is checked.
     RefreshScope,
+    /// `kinds[].display.page` blocks: `${…}` in text, `when`, and a table's `rows`.
+    Display,
+    /// A `table` block's `filter`, `sort` and column `value` and `link`, where `row` is one of the
+    /// table's rows.
+    DisplayRow,
 }
 
 impl Site {
     /// The variables an expression at this site may read. `None` means any identifier is allowed.
     pub fn variables(self) -> Option<&'static [&'static str]> {
         match self {
-            Site::Map => Some(&["record"]),
+            // `observedAt` is the record envelope's `observed_at`, or null.
+            Site::Map => Some(&["record", "observedAt"]),
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.
@@ -64,6 +70,16 @@ impl Site {
             Site::Postcondition => Some(&["entity", "inputs", "policy", "outputs"]),
             Site::ContextLookup => Some(&["candidate", "entity", "inputs", "policy"]),
             Site::RefreshScope => None,
+            Site::Display => Some(&["entity", "view"]),
+            Site::DisplayRow => Some(&["entity", "view", "row"]),
+        }
+    }
+
+    /// Functions the runtime adds at this site, beyond the standard library.
+    pub fn functions(self) -> &'static [&'static str] {
+        match self {
+            Site::Display | Site::DisplayRow => &["num", "source", "standing"],
+            _ => &[],
         }
     }
 }
@@ -119,7 +135,7 @@ pub fn check(expr: &str, site: Site) -> Result<(), CelIssue> {
         .functions()
         .into_iter()
         .filter(|f| f.chars().next().is_some_and(|c| c.is_ascii_alphabetic()))
-        .filter(|f| !analysis::declared(f))
+        .filter(|f| !site.functions().contains(f) && !analysis::declared(f))
         .map(str::to_owned)
         .collect();
     if !undeclared.is_empty() {

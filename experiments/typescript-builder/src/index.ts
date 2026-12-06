@@ -46,8 +46,9 @@ export type Field =
   | { type: "list"; items: string; facet?: string; computed?: Cel }
   | { type: "object"; authority: CodeownersAuthority };
 
+/** CODEOWNERS teams (`@acme/payments`) match the reserved Group whose externalIds hold `github:acme/payments`. */
 export interface CodeownersAuthority {
-  type: "codeowners"; claim: string; rules: string; path: string; teamField: `${string}.${string}`;
+  type: "codeowners"; claim: string; rules: string; path: string;
 }
 
 export const field = {
@@ -58,7 +59,7 @@ export const field = {
   ref: (to: { name: string }): Field => ({ type: "ref", to: to.name }),
   list: (items: string, o: { computed?: Cel } = {}): Field => ({ type: "list", items, ...o }),
   /** CODEOWNERS authority (D17): `claim` and `rules` must name fields of the same kind. */
-  codeowners: <F extends string>(a: { claim: F; rules: F; path: string; teamField: `${string}.${string}` }): Field =>
+  codeowners: <F extends string>(a: { claim: F; rules: F; path: string }): Field =>
     ({ type: "object", authority: { type: "codeowners", ...a } }),
 };
 
@@ -94,6 +95,24 @@ export function kind<const N extends string, const F extends Record<string, Fiel
   return { name, spec: spec as KindSpec<F, string>, f };
 }
 
+// --------------------------------------------------------------------------------- reserved kinds
+/** The fields the core declares on the reserved kinds a portal binds (crates/seikika-model/reserved/kinds.yaml). */
+export const reserved = {
+  Group: ["title", "type", "parent", "members", "memberGroups", "collaboratesWith", "consumes",
+          "facilitatedBy", "dottedLineTo", "reportsTo", "externalIds"],
+  User: ["name", "email", "externalIds"],
+} as const;
+type Reserved = typeof reserved;
+
+/** Bind connectors to a reserved kind: no `fields` is emitted, and the core supplies them. `map`'s
+ *  `set` and the typed paths in `f` know the core's field names. */
+export function bind<const N extends keyof Reserved>(
+  name: N, spec: Omit<KindSpec<Record<Reserved[N][number], Field>, never>, "fields" | "relations">,
+): Kind<N, Record<Reserved[N][number], Field>> {
+  const f = Object.fromEntries(reserved[name].map((k) => [k, `entity.${k}`])) as Kind<N, Record<Reserved[N][number], Field>>["f"];
+  return { name, spec: spec as KindSpec<Record<Reserved[N][number], Field>, string>, f };
+}
+
 // ------------------------------------------------------------------------------------- scorecards
 export interface Link { title: string; url: string }
 export interface ScorecardSpec<L extends string> {
@@ -121,8 +140,9 @@ export interface ActionSpec {
   approval?: Cel;
   context?: Record<string, { kind: Kind<string, any>; where: Cel }>;
   preconditions?: readonly Cel[];
-  executor: { type: "in-image" | "http" | "github-workflow" | "webhook"; command?: readonly string[];
-              url?: string; workflow?: string; identity?: "user" | "service"; secrets?: readonly string[] };
+  executor: { type: "command" | "connector" | "change" | "github-workflow" | "gitlab-pipeline" | "webhook";
+              command?: readonly string[]; connector?: Connector<string, string>; url?: string; workflow?: string;
+              identity?: "user" | "service"; secrets?: readonly string[] };
   expect?: { postcondition: Cel; within: Duration;
              refresh?: readonly { connector: Connector<string, string>; kind: string; selector?: Cel; ids?: Cel }[] };
   unverified?: true;
@@ -173,6 +193,7 @@ export function toManifest(p: PortalSpec): Record<string, unknown> {
     },
     actions: p.actions?.map((a) => ({
       name: a.name, ...a.spec, kind: a.spec.kind.name,
+      executor: { ...a.spec.executor, connector: a.spec.executor.connector?.name },
       context: a.spec.context && Object.fromEntries(Object.entries(a.spec.context).map(([n, c]) => [n, { kind: c.kind.name, where: c.where }])),
       expect: a.spec.expect && { ...a.spec.expect,
         refresh: a.spec.expect.refresh?.map((r) => ({ ...r, connector: r.connector.name })) },

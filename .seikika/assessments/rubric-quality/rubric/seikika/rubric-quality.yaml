@@ -1,0 +1,66 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/rubric-quality
+rubric: rubric-quality
+subjectHash: 8165e373ff7e
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: '2026-12-05'
+verdicts:
+- criterion: needs-judgement
+  verdict: pass
+  reason: The six criteria (packages/meta-scoring/fragments/catalog.yaml:1537-1667) ask whether a
+    criterion is redundant, reproducible, risk-complete, softly passed, at the right grain and versioned
+    by what it reads. The form checks are meta-rubric rules (guided :1415, one-question :1429, within-budget
+    :1464, discriminates :1489), and answerable says it judges whether that form works. Only fails-when-it-should's
+    first step (an empty alwaysPass) reads a field; the rest is judgement. No two criteria give the
+    same verdict on every subject.
+  revision: 1
+- criterion: answerable
+  verdict: fail
+  reason: packages/meta-scoring/fragments/catalog.yaml tells stable-subject to fail when something
+    criteria read is unhashed. The guidance does not distinguish a primary evidence dependency from
+    a citation giving context. Its crate illustration still treats a crate hash as enough while small-contract
+    inspects callers.
+  suggestion: State which source changes would materially invalidate a verdict and revise the illustration
+    to include caller inputs.
+  revision: 1
+- criterion: covers-the-risks
+  verdict: pass
+  reason: 'D01M8XH5HSWCWZE1TZ53R3AHZA9 lists seven risks: unanswerable criteria, two asks in one,
+    no fail line, uncalibrated examples, uncovered risks, unearned always-pass and repeats of another
+    criterion or rule; the first four are answerable''s clauses and the rest map to covers-the-risks,
+    fails-when-it-should and needs-judgement. D01M8XJEK8YFTC5R51AKQA6P33X adds grain (right-grain)
+    and cost, which meta-rubric''s within-budget checks (catalog.yaml:1464). Hash scope is stable-subject.
+    Only a strawman pass example goes unasked.'
+  revision: 1
+- criterion: fails-when-it-should
+  verdict: unsure
+  reason: Eight rubric-quality assessments are committed, but their results do not demonstrate that
+    an all-pass criterion reliably distinguishes a well-scoped rubric from a superficially different
+    copy. The pass guidance for an empty alwaysPass fact does not distinguish universal passes from
+    missing current evidence. See the comparison rule and its examples in packages/meta-scoring/fragments/catalog.yaml
+    and the existing records under .seikika/assessments/rubric-quality/rubric/seikika/.
+  suggestion: Include a deliberately underspecified rubric and rerun independent assessments against
+    both versions.
+  revision: 1
+- criterion: right-grain
+  verdict: pass
+  reason: 'It judges each rubric once: 8 subjects and 48 verdicts per refresh, against 1,540 for
+    the per-assessment review it replaced (D01M8XJEK8YFTC5R51AKQA6P33X). A finding names the rubric
+    and criterion, and the fix lands in that rubric''s YAML.'
+  revision: 1
+- criterion: stable-subject
+  verdict: fail
+  reason: crates/seikika-cli/src/model.rs constructs the rubric subject hash from the rubric definition.
+    A test or an assessment illustrating an underlying rubric risk can change independently, although
+    the meta rubric asks reviewers to use those examples.
+  suggestion: Hash the primary evidence referenced by specific rubric-quality criteria.
+  revision: 1
+summary: Well-grained and judgement-worthy, and its merged description names the sources it lacked.
+  But stable-subject has no line on which missed inputs matter and a pass example that contradicts
+  it, and its own hash misses the same-kind scorecards needs-judgement reads.
+contributors:
+- Codex v0.6 release evidence reviewer
