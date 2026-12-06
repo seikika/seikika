@@ -500,17 +500,17 @@ version and provenance in the npm registry. [npm trusted publishing documentatio
 Mise installs each app from the platform-specific cargo-dist archive. An operator installs the
 CLI and the `seikika-connector-<name>` binaries named by the portal's `builtin:<name>` packages.
 The [install guide](../npm/site/src/content/docs/start/install.md) shows the CLI and optional connector
-entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI and workspace
-connector together.
+entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI,
+workspace connector, and runner connector together.
 
-When updating the recommended operator version, update both starter pins and the matching
-examples in the public docs. Every portal also runs the core's reserved connectors, so a pin past
-0.6.0 needs `seikika-connector-runner` (the portal describer) and `seikika-connector-assessments`
-(the reserved `seikika-assessments` connector, split from the workspace connector by
-[workspace-debundling.md](design/workspace-debundling.md)) in the starter config and in `APPS` in
-`scripts/check-mise.py`. After cargo-dist announces a stable release, it calls the
+When updating the recommended operator version, update the starter pins and the matching
+examples in the public docs. Every portal also runs the core's reserved `seikika-assessments`
+connector, split from the workspace connector by
+[workspace-debundling.md](design/workspace-debundling.md), so a pin past 0.6.0 also needs
+`seikika-connector-assessments` in the starter config and in `APPS` in `scripts/check-mise.py`.
+After cargo-dist announces a stable release, it calls the
 [mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the CLI and
-workspace connector on Linux using the starter config, checks connector discovery and the
+both connectors on Linux using the starter config, checks connector discovery and the
 report baseline, and resolves the release assets for all five targets with `mise lock`.
 The weekly workflow run repeats the install for the version pinned in the starter.
 
