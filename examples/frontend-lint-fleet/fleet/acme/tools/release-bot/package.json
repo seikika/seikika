@@ -1,0 +1,14 @@
+{
+  "name": "release-bot",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "release-bot": "bin/release-bot.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
+  }
+}

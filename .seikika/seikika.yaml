@@ -145,6 +145,10 @@ connectors:
         - .seikika/STANDARD.md
         - experiments/connector-ab/**/package.json
         - experiments/connector-repair-ab/**/package.json
+        # Fixture repositories of a fake organization, scored by their own portals (frontend-lint-fleet.md G7)
+        - examples/frontend-lint-fleet/fleet/**
+        - packages/frontend-lint/tests/fleet/**
+        - packages/frontend-lint/tests/local/repo/**
       docs:
         - "*.md"
         - docs/**/*.md
@@ -289,7 +293,12 @@ connectors:
     runtime: in-image
     config:
       root: .
-      exclude: [.seikika/STANDARD.md]
+      exclude:
+        - .seikika/STANDARD.md
+        # Fixture repositories of a fake organization, scored by their own portals (frontend-lint-fleet.md G7)
+        - examples/frontend-lint-fleet/fleet/**
+        - packages/frontend-lint/tests/fleet/**
+        - packages/frontend-lint/tests/local/repo/**
       docs:
         - "*.md"
         - docs/**/*.md

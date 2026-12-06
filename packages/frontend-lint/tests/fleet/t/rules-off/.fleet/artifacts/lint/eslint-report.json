@@ -1,0 +1,26 @@
+[
+  {
+    "filePath": "/builds/t/rules-off/src/a.jsx",
+    "messages": [
+      {
+        "ruleId": "no-undef",
+        "severity": 2,
+        "message": "no-undef failed",
+        "line": 3
+      }
+    ],
+    "suppressedMessages": []
+  },
+  {
+    "filePath": "/builds/t/rules-off/src/b.jsx",
+    "messages": [],
+    "suppressedMessages": [
+      {
+        "ruleId": "eqeqeq",
+        "severity": 2,
+        "message": "eqeqeq failed",
+        "line": 1
+      }
+    ]
+  }
+]

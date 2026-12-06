@@ -246,6 +246,22 @@ fn site_link_exists(root: &Path, rel: &str, target: &str) -> bool {
         || public_file(root, dir, &slug)
         || astro_page(root, dir, &slug)
         || generated_page(root, dir, &slug)
+        || example_story(root, dir, &slug)
+}
+
+/// A worked example's page, which `src/pages/examples/[example].astro` renders from the
+/// repository's `examples/<id>/story.md` (`examples/frontend-lint-fleet` → that story).
+fn example_story(root: &Path, site: &str, slug: &str) -> bool {
+    let Some(id) = slug.strip_prefix("examples/") else {
+        return false;
+    };
+    !id.is_empty()
+        && !id.contains('/')
+        && root
+            .join(site)
+            .join("src/pages/examples/[example].astro")
+            .is_file()
+        && root.join("examples").join(id).join("story.md").is_file()
 }
 
 /// A file shipped next to the site (`public/report/index.html` → `/report/`).
@@ -541,6 +557,24 @@ title: Home
         );
         let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/report.md", None);
         assert_eq!(page["missingFiles"], json!([]));
+    }
+
+    #[test]
+    fn a_link_to_an_example_story_resolves() {
+        let tmp = scratch(
+            "example-story",
+            &[
+                ("npm/site/astro.config.mjs", ""),
+                ("npm/site/src/pages/examples/[example].astro", "---\n---\n"),
+                ("examples/fleet/story.md", "---\ntitle: Fleet\n---\n"),
+                (
+                    "npm/site/src/content/docs/demo/fleet.md",
+                    "---\ntitle: Fleet\ndescription: The fleet.\n---\n[Fleet](/examples/fleet/) [Gone](/examples/gone/)\n",
+                ),
+            ],
+        );
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/fleet.md", None);
+        assert_eq!(page["missingFiles"], json!(["/examples/gone/"]));
     }
 
     #[test]

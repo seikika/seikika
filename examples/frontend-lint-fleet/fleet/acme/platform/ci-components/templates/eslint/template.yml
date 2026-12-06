@@ -1,0 +1,54 @@
+# The front-end platform team's ESLint job, as a GitLab CI/CD component.
+#
+#   include:
+#     - component: gitlab.acme.example/acme/platform/ci-components/eslint@3.2.0
+#
+# It runs the project's own ESLint with the project's own config and keeps two of ESLint's own
+# outputs as artifacts: its built-in JSON report as `eslint-report.json`, and for each package
+# (each directory with a package.json) the configuration ESLint computes there, from
+# `--print-config`, as `<package>/eslint-config.json`. The organization's lint report reads both
+# from the latest default-branch pipeline, and GitLab's `allow_failure` says whether the job
+# blocks: keep the names and formats stable. With `code_quality: true`
+# (the project needs eslint-formatter-gitlab as a devDependency) a second, cached pass writes a
+# Code Quality report for the merge request widget.
+spec:
+  inputs:
+    stage:
+      default: test
+    image:
+      default: node:24
+    working_directory:
+      default: .
+      description: Directory holding the ESLint config, relative to the project root.
+    install:
+      default: corepack enable && pnpm install --frozen-lockfile
+    allow_failure:
+      type: boolean
+      default: false
+    code_quality:
+      type: boolean
+      default: false
+---
+eslint:
+  stage: $[[ inputs.stage ]]
+  image: $[[ inputs.image ]]
+  allow_failure: $[[ inputs.allow_failure ]]
+  script:
+    - $[[ inputs.install ]]
+    - cd "$[[ inputs.working_directory ]]"
+    - npx eslint . --cache --format json --output-file "$CI_PROJECT_DIR/eslint-report.json" || status=$?
+    - |
+      cd "$CI_PROJECT_DIR"
+      for dir in $(git ls-files 'package.json' '*/package.json' | xargs -n1 dirname); do
+        npx eslint --print-config "$dir/index.js" > "$dir/eslint-config.json" || true
+      done
+    - |
+      if [ "$[[ inputs.code_quality ]]" = true ]; then
+        ESLINT_CODE_QUALITY_REPORT="$CI_PROJECT_DIR/gl-code-quality.json" npx eslint . --cache --format gitlab || true
+      fi
+    - exit "${status:-0}"
+  artifacts:
+    when: always
+    paths: [eslint-report.json, eslint-config.json, "**/eslint-config.json"]
+    reports:
+      codequality: gl-code-quality.json

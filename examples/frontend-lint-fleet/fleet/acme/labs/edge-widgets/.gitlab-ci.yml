@@ -1,0 +1,13 @@
+stages: [test]
+oxlint:
+  stage: test
+  image: node:24
+  script:
+    - npm ci
+    - npx oxlint --print-config > oxlint-config.json
+    - npx oxlint --format=gitlab > gl-code-quality.json
+  artifacts:
+    when: always
+    paths: [gl-code-quality.json, oxlint-config.json]
+    reports:
+      codequality: gl-code-quality.json

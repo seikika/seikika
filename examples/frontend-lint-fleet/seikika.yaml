@@ -1,0 +1,74 @@
+# The Acme front-end platform team's portal: one lint standard, scored across every GitLab
+# project in the `acme` group. Run from the Seikika checkout root:
+#   seikika report examples/frontend-lint-fleet --fixtures -o web --out /tmp/acme-lint
+# fixtures/gitlab.ndjson is the gitlab connector's reading of fleet/ (each project's default branch
+# and its latest pipeline's jobs and artifacts) through a fake GitLab API; acceptance-gitlab.py
+# checks a real GitLab gives the same records. Against your own group, set GITLAB_TOKEN (read_api)
+# and the group and url below, and drop --fixtures.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: acme-frontend-lint
+  title: Acme front-end lint adoption
+  owner: group:frontend-platform
+  seikika: "0.2"
+connectors:
+  - name: gitlab
+    package: builtin:gitlab
+    runtime: in-image
+    config:
+      group: acme
+      url: https://gitlab.acme.example
+      token: ${env:GITLAB_TOKEN}
+      repository:
+        units: [package.json]
+        packages: ["**/package.json"]
+        files:
+          - "**/eslint.config.*"
+          - "**/.eslintrc*"
+          - "**/.oxlintrc.json"
+          - "**/biome.json"
+          - "**/eslint-suppressions.json"
+          - .husky/pre-commit
+          - "**/lefthook.yml"
+          - "**/AGENTS.md"
+          - "**/CLAUDE.md"
+        read:
+          - "**/eslint-suppressions.json"
+          - .husky/pre-commit
+          - "**/lefthook.yml"
+          - "**/AGENTS.md"
+          - "**/CLAUDE.md"
+        counts:
+          lint: >-
+            eslint|oxlint|biome (check|lint|ci)|lint-staged|(npm|pnpm|yarn) (run
+            )?lint
+          suppressions: '"count"'
+        artifacts:
+          - {path: eslint-report.json, parse: eslint}
+          - {path: gl-code-quality.json, parse: codequality}
+          - {path: "{unit}/eslint-config.json", parse: print-config}
+          - {path: oxlint-config.json, parse: print-config}
+    records: [project, file, package-json, ci-job, lint, lint-config]
+include:
+  - package: ../../packages/frontend-lint
+    with:
+      owner: group:frontend-platform
+      source: gitlab
+      projectRecord: project
+      results: gitlab
+      resultRecord: lint
+      configRecord: lint-config
+      orgConfig: "@acme/eslint-config"
+      orgPlugin: "@acme/eslint-plugin"
+      orgRules: ["@acme/no-deep-imports", "@acme/no-legacy-http"]
+      linterPolicy: prefer-eslint
+waivers:
+  - entity: unit:acme/mobile/companion-web:.
+    scorecard: frontend-lint
+    rule: org-rules
+    decision: docs/adr/0007-companion-web-biome.md
+    reason: >-
+      Biome cannot load @acme/eslint-plugin. The team plans to move to Oxlint,
+      which loads it through jsPlugins (ADR 0007).
+    expires: 2027-03-31
+tests: [standards.test.yaml]

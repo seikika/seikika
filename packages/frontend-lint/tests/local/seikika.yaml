@@ -1,0 +1,57 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: frontend-lint-local
+  title: "Front-end lint standard package tests: a checkout"
+  owner: group:frontend-platform
+  seikika: "0.1"
+# The package in one repository (repo/), through the connectors a checkout already has: the
+# workspace connector reads package.json and setup files, the runner runs ESLint and its
+# --print-config. fixtures/ are their records from a real run with the example's pinned toolchain
+# (examples/frontend-lint-fleet/tools/regen-evidence.mts re-records them; `--check` fails if stale).
+# Run from the Seikika checkout root.
+connectors:
+  - name: lint-files
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: packages/frontend-lint/tests/local/repo
+      crates: false
+      lastChange: false
+      repo: true
+      units: [package.json]
+      packages: ["**/package.json"]
+      files:
+        - "**/eslint.config.*"
+        - "**/.eslintrc*"
+        - "**/.oxlintrc.json"
+        - "**/biome.json"
+        - "**/eslint-suppressions.json"
+        - .husky/pre-commit
+        - "**/lefthook.yml"
+        - "**/AGENTS.md"
+        - "**/CLAUDE.md"
+      counts:
+        lint: >-
+          eslint|oxlint|biome (check|lint|ci)|lint-staged|(npm|pnpm|yarn) (run
+          )?lint
+        suppressions: '"count"'
+    records: [repo, package-json, file]
+  - name: lint
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: packages/frontend-lint/tests/local/repo
+      jobs:
+        - name: eslint
+          command: [eslint, ., --format, json]
+          parse: eslint
+          units: [package.json]
+        - name: print-config
+          command: [eslint, --print-config, "{unit}/index.js"]
+          parse: print-config
+          per: unit
+          units: [package.json]
+    records: [eslint, print-config]
+include:
+  - {package: ../.., with: {project: acme/checkout, orgRules: [no-undef]}}
+tests: [standards.test.yaml]

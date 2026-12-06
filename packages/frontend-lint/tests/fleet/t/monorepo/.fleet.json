@@ -1,0 +1,19 @@
+{
+  "id": 10,
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "failed",
+    "jobs": [
+      {
+        "name": "eslint",
+        "status": "failed",
+        "allowFailure": false,
+        "artifacts": [
+          "eslint-report.json",
+          "apps/web/eslint-config.json"
+        ]
+      }
+    ]
+  }
+}

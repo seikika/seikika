@@ -8,6 +8,8 @@
     "maintainer-python:examples/acme-live/deploy/scim_seed.py",
     "maintainer-python:examples/federated-storage/adapters/bucket_read.py",
     "maintainer-python:examples/federated-storage/adapters/sqlite_store.py",
+    "maintainer-python:examples/frontend-lint-fleet/acceptance-gitlab.py",
+    "maintainer-python:examples/frontend-lint-fleet/fleet/acme/data/analytics/services/reporting/app/main.py",
     "maintainer-python:examples/github-org-federation/children/kubernetes/check-staging-workspace.py",
     "maintainer-python:examples/github-org-federation/children/magpie/check-packed-assets.py",
     "maintainer-python:examples/github-org-federation/children/security-audit-skill/check-skill-distribution.py",

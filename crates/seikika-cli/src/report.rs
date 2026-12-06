@@ -1441,8 +1441,16 @@ fn excused_rules(m: &seikika_model::Manifest, skip: &[String]) -> BTreeSet<(Stri
     out
 }
 
-/// Unknown outcomes that `--ci` and `--update` still refuse: the rule names no skipped connector.
-fn unexpected_unknowns(m: &seikika_model::Manifest, skip: &[String], now: &Value) -> usize {
+/// Unknown outcomes that `--ci` and `--update` still refuse: the rule names no skipped connector
+/// and, given the baseline's results, the baseline did not already record it as unknown. A rule
+/// this portal has no source for (whether CI blocks, scored from a checkout) is unknown on every
+/// run: the baseline that created it recorded it so, and rewriting it loses nothing.
+fn unexpected_unknowns(
+    m: &seikika_model::Manifest,
+    skip: &[String],
+    now: &Value,
+    recorded: Option<&Value>,
+) -> usize {
     let excused = excused_rules(m, skip);
     let mut n = 0;
     let Some(cards) = now.as_object() else {
@@ -1452,15 +1460,19 @@ fn unexpected_unknowns(m: &seikika_model::Manifest, skip: &[String], now: &Value
         let Some(rows) = rows.as_object() else {
             continue;
         };
-        for row in rows.values() {
+        for (entity, row) in rows {
             let Some(rules) = row.get("unknown").and_then(Value::as_array) else {
                 continue;
             };
+            let before = recorded
+                .and_then(|b| b[card][entity]["unknown"].as_array())
+                .map(Vec::as_slice)
+                .unwrap_or_default();
             for rule in rules {
                 let Some(name) = rule.as_str() else {
                     continue;
                 };
-                if !excused.contains(&(card.clone(), name.to_string())) {
+                if !excused.contains(&(card.clone(), name.to_string())) && !before.contains(rule) {
                     n += 1;
                 }
             }
@@ -1734,7 +1746,9 @@ fn ratchet(
     } else {
         b["results"] != strict_results(&b["results"], &doc["results"], &v.held)
     } || recorded != v.starts;
-    let unexpected = unexpected_unknowns(m, &o.skip, now);
+    // --fail-on-unknown asks for every rule evaluated; --ci and --update only refuse new unknowns.
+    let recorded = (!o.fail_on_unknown).then_some(&b["results"]);
+    let unexpected = unexpected_unknowns(m, &o.skip, now, recorded);
     let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
     let mut text = decide_with_holds(
         o,

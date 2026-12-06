@@ -1,0 +1,172 @@
+[
+  {
+    "filePath": "/builds/acme/web/checkout/eslint.config.js",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/web/checkout/src/address.jsx",
+    "messages": [
+      {
+        "ruleId": "@acme/no-deep-imports",
+        "severity": 2,
+        "message": "Import from '@acme/ui' instead of '@acme/ui/dist/form'; deep paths are not part of its contract.",
+        "line": 2,
+        "column": 23,
+        "messageId": "deep",
+        "endLine": 2,
+        "endColumn": 43,
+        "fix": {
+          "range": [
+            67,
+            87
+          ],
+          "text": "'@acme/ui'"
+        }
+      },
+      {
+        "ruleId": "no-unused-vars",
+        "severity": 2,
+        "message": "'unused' is assigned a value but never used.",
+        "line": 5,
+        "column": 9,
+        "messageId": "unusedVar",
+        "endLine": 5,
+        "endColumn": 15,
+        "suggestions": [
+          {
+            "messageId": "removeVar",
+            "data": {
+              "varName": "unused"
+            },
+            "fix": {
+              "range": [
+                130,
+                147
+              ],
+              "text": ""
+            },
+            "desc": "Remove unused variable 'unused'."
+          }
+        ]
+      }
+    ],
+    "suppressedMessages": [
+      {
+        "ruleId": "@acme/no-legacy-http",
+        "severity": 2,
+        "message": "'@acme/legacy-http' bypasses auth refresh and tracing; import from '@acme/http'.",
+        "line": 1,
+        "column": 25,
+        "messageId": "retired",
+        "endLine": 1,
+        "endColumn": 44,
+        "suppressions": [
+          {
+            "kind": "file",
+            "justification": ""
+          }
+        ]
+      }
+    ],
+    "errorCount": 2,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 1,
+    "fixableWarningCount": 0,
+    "source": "import { request } from '@acme/legacy-http';\nimport { Field } from '@acme/ui/dist/form';\n\nexport function Address({ onSave }) {\n  const unused = 1;\n  return <Field onBlur={(value) => request('PUT', '/address', value).then(onSave)} />;\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/web/checkout/src/payment.jsx",
+    "messages": [
+      {
+        "ruleId": "@acme/no-deep-imports",
+        "severity": 2,
+        "message": "Import from '@acme/ui' instead of '@acme/ui/src/spinner/Spinner'; deep paths are not part of its contract.",
+        "line": 2,
+        "column": 25,
+        "messageId": "deep",
+        "endLine": 2,
+        "endColumn": 55,
+        "fix": {
+          "range": [
+            69,
+            99
+          ],
+          "text": "'@acme/ui'"
+        }
+      },
+      {
+        "ruleId": "@acme/prefer-ui-components",
+        "severity": 1,
+        "message": "Use <Button> from '@acme/ui' instead of a raw <button>.",
+        "line": 6,
+        "column": 10,
+        "messageId": "raw",
+        "endLine": 6,
+        "endColumn": 65
+      }
+    ],
+    "suppressedMessages": [
+      {
+        "ruleId": "@acme/no-legacy-http",
+        "severity": 2,
+        "message": "'@acme/legacy-http' bypasses auth refresh and tracing; import from '@acme/http'.",
+        "line": 1,
+        "column": 25,
+        "messageId": "retired",
+        "endLine": 1,
+        "endColumn": 44,
+        "suppressions": [
+          {
+            "kind": "file",
+            "justification": ""
+          }
+        ]
+      }
+    ],
+    "errorCount": 1,
+    "fatalErrorCount": 0,
+    "warningCount": 1,
+    "fixableErrorCount": 1,
+    "fixableWarningCount": 0,
+    "source": "import { request } from '@acme/legacy-http';\nimport { Spinner } from '@acme/ui/src/spinner/Spinner';\n\nexport function PayButton({ order, busy }) {\n  if (busy) return <Spinner />;\n  return <button onClick={() => request('POST', '/pay', order)}>Pay</button>;\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/web/checkout/src/totals.js",
+    "messages": [],
+    "suppressedMessages": [
+      {
+        "ruleId": "@acme/no-legacy-http",
+        "severity": 2,
+        "message": "'@acme/legacy-http' bypasses auth refresh and tracing; import from '@acme/http'.",
+        "line": 1,
+        "column": 25,
+        "messageId": "retired",
+        "endLine": 1,
+        "endColumn": 44,
+        "suppressions": [
+          {
+            "kind": "file",
+            "justification": ""
+          }
+        ]
+      }
+    ],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import { request } from '@acme/legacy-http';\n\nexport const totals = (cart) => request('GET', `/totals/${cart}`);\n",
+    "usedDeprecatedRules": []
+  }
+]

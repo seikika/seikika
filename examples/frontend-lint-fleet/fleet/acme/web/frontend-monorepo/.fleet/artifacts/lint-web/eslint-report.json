@@ -1,0 +1,36 @@
+[
+  {
+    "filePath": "/builds/acme/web/frontend-monorepo/apps/web/eslint.config.js",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/web/frontend-monorepo/apps/web/src/page.jsx",
+    "messages": [
+      {
+        "ruleId": "@acme/prefer-ui-components",
+        "severity": 1,
+        "message": "Use <Button> from '@acme/ui' instead of a raw <button>.",
+        "line": 4,
+        "column": 41,
+        "messageId": "raw",
+        "endLine": 4,
+        "endColumn": 63
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 1,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import { Button } from '@acme/ui';\n\nexport default function Home() {\n  return <main><Button>Shop now</Button><button type=\"submit\">Subscribe</button></main>;\n}\n",
+    "usedDeprecatedRules": []
+  }
+]

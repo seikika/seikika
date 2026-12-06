@@ -1,0 +1,16 @@
+{
+  "id": 205,
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "pytest",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": []
+      }
+    ]
+  }
+}

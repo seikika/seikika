@@ -1,0 +1,16 @@
+{
+  "id": 204,
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "lint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": []
+      }
+    ]
+  }
+}

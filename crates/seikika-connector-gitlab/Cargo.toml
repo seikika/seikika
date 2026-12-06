@@ -13,6 +13,10 @@ reqwest.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 seikika-connect.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+serde_norway.workspace = true
 
 [lints]
 workspace = true

@@ -1607,8 +1607,8 @@
         },
         "decision": {
           "type": "string",
-          "pattern": "^D[0-9A-HJKMNP-TV-Z]{26}$",
-          "description": "Decision file id. docs/decisions/<id>.md must exist."
+          "pattern": "^(D[0-9A-HJKMNP-TV-Z]{26}|[^\\s:]+\\.md)$",
+          "description": "A Seikika decision id, whose file ../docs/decisions/<id>.md must exist beside the portal, or the portal-relative path of the organization's own decision record ending in .md (for example docs/adr/0007-biome.md)."
         },
         "reason": {
           "type": "string",

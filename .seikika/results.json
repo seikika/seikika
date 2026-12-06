@@ -147,6 +147,14 @@
           "9a88adff"
         ]
       },
+      "benchmark:frontend-lint-fleet-ab": {
+        "method-registered": [
+          "19cc5947"
+        ],
+        "results-recorded": [
+          "dcc0d7a5"
+        ]
+      },
       "benchmark:out-of-box": {
         "sound-method": [
           "9a88adff"
@@ -4613,6 +4621,13 @@
         },
         "level": "silver"
       },
+      "benchmark:frontend-lint-fleet-ab": {
+        "failing": {
+          "method-registered": 1,
+          "results-recorded": 1
+        },
+        "level": "bronze"
+      },
       "benchmark:gate-repair-ab": {
         "level": "gold"
       },
@@ -7858,6 +7873,12 @@
       "doc:docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M90YXPQ6PSWJBAHWRSE9ZFPJ.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M9100RE1QDDNE6ADBP92W5PS.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md": {
         "level": "skipped"
       },
@@ -7886,6 +7907,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M92F2SKX621PH8DS7DBGBWTM.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92HY0RPCR5Q727VFXCT775B.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md": {
@@ -8036,6 +8060,9 @@
         "level": "silver"
       },
       "doc:docs/design/forges.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/frontend-lint-fleet.md": {
         "level": "silver"
       },
       "doc:docs/design/frontend.md": {
@@ -8926,6 +8953,9 @@
       "doc:docs/research-log/2026-12-04-default-pages-and-federated-pages-in-the-product.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-04-front-end-lint-fleet-eslint-oxlint-and-biome-hands-on-and-a.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-04-reserved-kinds.md": {
         "level": "skipped"
       },
@@ -8951,6 +8981,9 @@
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-connector-protocols-compared.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-front-end-lint-fleet-without-lint-inventory-facts-from-their.md": {
         "level": "skipped"
       },
       "doc:docs/research-log/2026-12-05-languages-from-tokei.md": {
@@ -9037,6 +9070,9 @@
       "doc:examples/federated-storage/README.md": {
         "level": "silver"
       },
+      "doc:examples/frontend-lint-fleet/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -9113,6 +9149,9 @@
         "level": "silver"
       },
       "doc:experiments/file-size-authoring/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/frontend-lint-fleet-ab/README.md": {
         "level": "silver"
       },
       "doc:experiments/full-recompute/README.md": {
@@ -9417,6 +9456,9 @@
       "example:examples/federated-storage/README.md": {
         "level": "gold"
       },
+      "example:examples/frontend-lint-fleet/README.md": {
+        "level": "gold"
+      },
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
@@ -9592,6 +9634,9 @@
         },
         "level": "silver"
       },
+      "example:experiments/frontend-lint-fleet-ab/README.md": {
+        "level": "gold"
+      },
       "example:experiments/full-recompute/README.md": {
         "level": "gold"
       },
@@ -9673,6 +9718,9 @@
         "level": "skipped"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "skipped"
+      },
+      "package-json:examples/frontend-lint-fleet/tools/toolchain/package.json": {
         "level": "skipped"
       },
       "package-json:experiments/typescript-builder/package.json": {
@@ -9763,6 +9811,9 @@
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
+      "package-json:examples/frontend-lint-fleet/tools/toolchain/package.json": {
+        "level": "gold"
+      },
       "package-json:experiments/typescript-builder/package.json": {
         "level": "gold"
       },
@@ -9811,6 +9862,9 @@
         "level": "skipped"
       },
       "standard-package:packages/file-size/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/frontend-lint/seikika-package.yaml": {
         "level": "skipped"
       },
       "standard-package:packages/github-actions/seikika-package.yaml": {
@@ -10012,6 +10066,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/dx-fabric.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/fleet-lint-adoption.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/index.md": {
@@ -10285,6 +10342,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/file-size/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/frontend-lint.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/frontend-lint/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/frontend-lint/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/github-actions.md": {

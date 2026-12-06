@@ -493,6 +493,30 @@ fn fail_on_unknown_catches_a_missing_tool() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A rule this portal has no source for is unknown on every run, and the baseline that created
+/// it recorded it so. `--update` still records an improvement elsewhere; a new unknown is refused.
+#[test]
+fn update_keeps_an_unknown_the_baseline_recorded() {
+    let dir = std::env::temp_dir().join(format!("seikika-recorded-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    let write = |tested: Value, undocumented: Value| {
+        let row = serde_json::json!({"type": "record", "kind": "thing", "externalId": "thing:a",
+            "data": {"name": "a", "tested": tested, "undocumented": undocumented}});
+        std::fs::write(dir.join("fixtures/things.ndjson"), row.to_string()).unwrap();
+    };
+    write(Value::Null, serde_json::json!(["intro"]));
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    write(Value::Null, serde_json::json!([]));
+    let (code, v) = report(&dir, &["--update"]);
+    assert_eq!((code, v["written"].as_bool()), (0, Some(true)), "{v}");
+    assert_eq!(report(&dir, &["--ci"]).0, 0);
+    assert_eq!(report(&dir, &["--fail-on-unknown"]).0, 1);
+    write(Value::Null, Value::Null);
+    assert_eq!(report(&dir, &["--update"]).0, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// `--accept` restarts a campaign over the accepted scorecard, keeping the start it replaced
 /// under `restartedFrom`; with `--keep-campaigns` the start stays, and the campaign goes backwards.
 #[test]

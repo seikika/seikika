@@ -12,8 +12,9 @@ fn normalise(path: &str) -> String {
     path.trim_start_matches("./").to_owned()
 }
 
-/// Resolve local SARIF artifact URIs, including percent escapes, against the checkout.
-fn sarif_path(uri: &str, root: &std::path::Path) -> String {
+/// Resolve local SARIF artifact URIs, including percent escapes, against the checkout. Also used
+/// for other tools' absolute paths (ESLint's `filePath`).
+pub fn sarif_path(uri: &str, root: &std::path::Path) -> String {
     if !uri.is_empty()
         && let Ok(root) = root.canonicalize()
         && let Ok(base) = reqwest::Url::from_directory_path(&root)

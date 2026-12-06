@@ -1,0 +1,109 @@
+name: frontend-lint (policy prefer-eslint)
+assert:
+  - name: >-
+      An unreadable project stays in the inventory as unknown; an empty one is
+      read
+    expect: >-
+      score('frontend-lint-inventory',
+      'project:t/unread').rules['inventoried'] == 'unknown' &&
+      score('frontend-lint-inventory', 'project:t/empty').rules['inventoried']
+      == 'pass' && score('frontend-lint-inventory',
+      'project:t/monorepo').level == 'read'
+  - name: A package with no browser dependency is out of scope
+    expect: >-
+      score('frontend-lint', 'unit:t/release-bot:.').level == 'skipped' &&
+      score('frontend-lint', 'unit:t/monorepo:.').level == 'skipped'
+
+  - name: >-
+      The golden path reaches gold from GitLab's job verdict, the report and
+      the printed configuration its job kept
+    expect: score('frontend-lint', 'unit:t/gold:.').level == 'gold'
+  - name: An installed linter with no config is a failed adoption
+    expect: >-
+      score('frontend-lint', 'unit:t/unconfigured:.').level == 'none' &&
+      score('frontend-lint',
+      'unit:t/unconfigured:.').evidence['linter-configured'] == ['installed:
+      eslint', 'no config file in t/unconfigured or above']
+  - name: ESLint 8 with only an eslintrc config is below the supported version
+    expect: >-
+      score('frontend-lint', 'unit:t/eslintrc:.').rules['supported-version']
+      == 'fail' && score('frontend-lint',
+      'unit:t/eslintrc:.').evidence['supported-version'] == ['.:
+      eslint@^8.57.0', 'only a legacy .eslintrc config']
+  - name: >-
+      With no linter report, silver fails rather than passing on configuration
+      alone, and CI blocking is unknown
+    expect: >-
+      score('frontend-lint', 'unit:t/eslintrc:.').rules['measured'] == 'fail'
+      && score('frontend-lint', 'unit:t/eslintrc:.').rules['measured-clean']
+      == 'unknown' && score('frontend-lint',
+      'unit:t/eslintrc:.').rules['blocks-ci'] == 'unknown'
+  - name: An ESLint range that is not semver is unknown, not failing
+    expect: >-
+      score('frontend-lint', 'unit:t/catalog:.').rules['supported-version'] ==
+      'unknown'
+
+  - name: >-
+      Partial adoption: CI allowed to fail, a report for an older commit,
+      errors, a shared rule turned off, bulk suppressions
+    expect: >-
+      score('frontend-lint', 'unit:t/rules-off:.').level == 'bronze' &&
+      score('frontend-lint', 'unit:t/rules-off:.').evidence['blocks-ci'] ==
+      ['lint/eslint-report.json (allowed to fail)'] && score('frontend-lint',
+      'unit:t/rules-off:.').rules['measured-current'] == 'fail' &&
+      score('frontend-lint', 'unit:t/rules-off:.').measures['measured-clean']
+      == 1.0 && score('frontend-lint',
+      'unit:t/rules-off:.').evidence['measured-clean'] ==
+      ['lint/eslint-report.json: 1 error, 0 warnings in 2 files', 'no-undef:
+      1', 'src/a.jsx: 1 error, 0 warnings'] && score('frontend-lint',
+      'unit:t/rules-off:.').evidence['org-rules'] == ['@acme/no-legacy-http is
+      turned off'] && score('frontend-lint',
+      'unit:t/rules-off:.').measures['suppressions-paid-down'] == 2.0
+
+  - name: Oxlint loading the org plugin through jsPlugins meets the org rules
+    expect: >-
+      score('frontend-lint', 'unit:t/oxlint:.').level == 'silver' &&
+      score('frontend-lint', 'unit:t/oxlint:.').rules['org-rules'] == 'pass'
+  - name: Biome is a supported linter, but cannot carry the org rules
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').level == 'silver' &&
+      score('frontend-lint', 'unit:t/biome:.').rules['org-rules'] == 'fail'
+  - name: An empty Code Quality report is a clean, measured run
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').rules['measured-clean'] ==
+      'pass'
+
+  - name: >-
+      In a monorepo, the root's linter, config, hook and agent instructions
+      govern each package
+    expect: >-
+      score('frontend-lint',
+      'unit:t/monorepo:packages/ui').rules['linter-configured'] == 'pass' &&
+      score('frontend-lint',
+      'unit:t/monorepo:packages/ui').rules['guarded-before-commit'] == 'pass'
+      && score('frontend-lint',
+      'unit:t/monorepo:packages/ui').rules['agents-know-the-command'] ==
+      'pass' && score('frontend-lint',
+      'unit:t/monorepo:apps/web').rules['supported-version'] == 'pass'
+  - name: One report at the root is split between the packages it covers
+    expect: >-
+      score('frontend-lint', 'unit:t/monorepo:apps/web').level == 'bronze' &&
+      score('frontend-lint',
+      'unit:t/monorepo:apps/web').measures['measured-clean'] == 3.0 &&
+      score('frontend-lint',
+      'unit:t/monorepo:packages/ui').rules['measured-clean'] == 'pass'
+  - name: >-
+      A package counts its nearest suppressions file, whatever the paths' sort
+      order; a package with no printed configuration has unknown org rules
+    expect: >-
+      score('frontend-lint',
+      'unit:t/monorepo:packages/ui').evidence['suppressions-paid-down'] ==
+      ['eslint-suppressions.json: 2 entries',
+      'packages/ui/eslint-suppressions.json: 1 entry'] &&
+      score('frontend-lint',
+      'unit:t/monorepo:packages/ui').measures['suppressions-paid-down'] == 1.0
+      && score('frontend-lint',
+      'unit:t/monorepo:apps/web').rules['suppressions-paid-down'] == 'pass' &&
+      score('frontend-lint', 'unit:t/monorepo:packages/ui').rules['org-rules']
+      == 'unknown' && score('frontend-lint',
+      'unit:t/monorepo:apps/web').rules['org-rules'] == 'pass'

@@ -1,0 +1,79 @@
+[
+  {
+    "filePath": "/builds/acme/platform/design-system/eslint.config.js",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/platform/design-system/packages/icons/src/index.jsx",
+    "messages": [],
+    "suppressedMessages": [
+      {
+        "ruleId": "no-unused-vars",
+        "severity": 2,
+        "message": "'generatedAt' is assigned a value but never used.",
+        "line": 2,
+        "column": 7,
+        "messageId": "unusedVar",
+        "endLine": 2,
+        "endColumn": 18,
+        "suggestions": [
+          {
+            "messageId": "removeVar",
+            "data": {
+              "varName": "generatedAt"
+            },
+            "fix": {
+              "range": [
+                36,
+                69
+              ],
+              "text": ""
+            },
+            "desc": "Remove unused variable 'generatedAt'."
+          }
+        ],
+        "suppressions": [
+          {
+            "kind": "directive",
+            "justification": ""
+          }
+        ]
+      }
+    ],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/platform/design-system/packages/tokens/src/index.jsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/builds/acme/platform/design-system/packages/ui/src/index.jsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  }
+]

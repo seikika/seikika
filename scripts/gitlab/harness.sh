@@ -37,6 +37,10 @@ start() {
         gitlab_rails['gitlab_shell_ssh_port'] = 2222;
         gitlab_rails['initial_shared_runners_registration_token'] = nil" \
       "gitlab/gitlab-ce:$VERSION-ce.0" >/dev/null
+  else
+    # A harness stopped by a Docker restart keeps its containers: start them again.
+    $DOCKER start "$NAME" >/dev/null
+    if $DOCKER inspect "$NAME-runner" >/dev/null 2>&1; then $DOCKER start "$NAME-runner" >/dev/null; fi
   fi
 }
 

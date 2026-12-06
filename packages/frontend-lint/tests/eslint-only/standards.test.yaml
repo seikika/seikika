@@ -1,0 +1,13 @@
+name: frontend-lint (policy eslint-only)
+assert:
+  - name: Oxlint and Biome are not approved, so they score none
+    expect: >-
+      score('frontend-lint', 'unit:t/oxlint:.').level == 'none' &&
+      score('frontend-lint', 'unit:t/biome:.').level == 'none' &&
+      score('frontend-lint', 'unit:t/biome:.').evidence['approved-engine'] ==
+      ['linter: biome (policy eslint-only)']
+  - name: ESLint projects score as under the default policy
+    expect: >-
+      score('frontend-lint', 'unit:t/gold:.').level == 'gold' &&
+      score('frontend-lint', 'unit:t/rules-off:.').level == 'bronze' &&
+      score('frontend-lint', 'unit:t/monorepo:apps/web').level == 'bronze'

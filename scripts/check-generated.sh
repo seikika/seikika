@@ -88,7 +88,9 @@ else
 fi
 
 # YAML formatting (D97), on the files CI checks.
-mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
+# Fixture repositories keep their owners' style (D01M9100RE1QDDNE6ADBP92W5PS).
+mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml' \
+  ':!examples/frontend-lint-fleet/fleet/' ':!packages/frontend-lint/tests/fleet/')
 if yamark format --check "${yaml[@]}" >"$tmp/yamark" 2>&1; then
   echo "ok      YAML formatting"
 elif $write; then

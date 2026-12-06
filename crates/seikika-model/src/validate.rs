@@ -2052,12 +2052,12 @@ fn check_files(root: &Path, file: &str, m: &Manifest) -> Vec<Diagnostic> {
                 .map(|(i, b)| (format!("/ui/bundles/{i}/path"), b.path.clone())),
         );
     }
-    wanted.extend(m.waivers.iter().enumerate().map(|(i, w)| {
-        (
-            format!("/waivers/{i}/decision"),
-            format!("../docs/decisions/{}.md", w.decision),
-        )
-    }));
+    wanted.extend(
+        m.waivers
+            .iter()
+            .enumerate()
+            .map(|(i, w)| (format!("/waivers/{i}/decision"), w.decision_file())),
+    );
     wanted.extend(m.waivers.iter().enumerate().flat_map(|(i, w)| {
         w.until
             .iter()

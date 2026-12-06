@@ -15,6 +15,7 @@ Use these comparisons to decide what to evaluate for your team. Start with the t
 | A commercial catalog and standards product | [Port](/compare/port/), [Cortex](/compare/cortex/), [OpsLevel](/compare/opslevel/) |
 | A baseline for repository checks | [Betterer](/compare/betterer/) |
 | Supply chain checks, linters, and formatters | [OpenSSF Scorecard](/compare/openssf-scorecard/), [Linters and formatters](/compare/linters-and-formatters/) |
+| Lint adoption across many repositories | [Fleet lint adoption](/compare/fleet-lint-adoption/) |
 | Engineering intelligence and catalog context | [DX Fabric](/compare/dx-fabric/) |
 
 For a pilot, pick one repository and one decision your team already makes. Give both approaches the same input and record what a reviewer can see, who maintains the configuration, and whether the result changes the decision. The individual comparisons suggest a starting case.

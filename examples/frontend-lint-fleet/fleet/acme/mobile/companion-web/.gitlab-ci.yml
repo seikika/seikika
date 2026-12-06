@@ -1,0 +1,10 @@
+stages: [test]
+biome:
+  stage: test
+  image: node:24
+  script:
+    - npm ci
+    - npx biome ci . --reporter=gitlab --colors=off > gl-code-quality.json
+  artifacts:
+    reports:
+      codequality: gl-code-quality.json

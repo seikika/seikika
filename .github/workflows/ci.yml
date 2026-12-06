@@ -59,7 +59,7 @@ jobs:
       - name: YAML is formatted (yamark 0.6.1, D97)
         run: |
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
-          yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
+          yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml' ':!examples/frontend-lint-fleet/fleet/' ':!packages/frontend-lint/tests/fleet/')
       - name: M0 parity with tools/validate.py
         run: cargo build --locked && python scripts/validate-parity.py
       - name: >-
@@ -257,6 +257,18 @@ jobs:
             target/debug/seikika validate "$t"
             target/debug/seikika test "$t"
           done
+      - name: >-
+          Front-end lint fleet: the package's policy and checkout portals, the
+          gitlab connector's fixtures, real-linter evidence, and the team's loop
+        run: |
+          for t in packages/frontend-lint/tests/eslint-only packages/frontend-lint/tests/any-compatible packages/frontend-lint/tests/defaults packages/frontend-lint/tests/local examples/frontend-lint-fleet; do
+            target/debug/seikika validate "$t"
+            target/debug/seikika test "$t"
+          done
+          # Installs tools/toolchain's lockfile (npm ci), reruns every linter and the checkout's
+          # connectors, fails if the committed evidence differs, then replays the team's loop.
+          # (The gitlab connector's fixtures are checked by cargo test: fleet_fixtures.)
+          node examples/frontend-lint-fleet/tools/team-loop.mts --toolchain "$RUNNER_TEMP/frontend-lint-toolchain"
       - name: >-
           CI linters for the ratchet, at the versions the committed baseline was
           made with

@@ -1,0 +1,9 @@
+{
+  "name": "@monorepo/legacy-widgets",
+  "private": true,
+  "main": "src/index.js",
+  "dependencies": {
+    "jquery": "^3.7.1",
+    "react": "^19.2.0"
+  }
+}

@@ -71,6 +71,18 @@ export const profiles: Record<string, Profile> = {
     boundary: 'A file can disappear when Semgrep emits no results for it. The generic SARIF package has a separate suppression policy.',
     links: [['Semgrep', 'https://semgrep.dev/docs/'], ['SARIF package', '/packages/sarif/']],
   },
+  'frontend-lint': {
+    group: 'Code health', icon: 'seti:eslint',
+    uses: [
+      ['Report ESLint adoption across a GitLab group', 'A front-end platform team sees, per package.json directory, whether a linter is configured, blocks CI, runs the shared rules and was measured clean, including projects it could not read.'],
+      ['Raise one repository’s lint level', 'A repository owner or their agent reruns the same scorecard in a checkout, fixes the lowest failing rule and records the gain with the ratchet.'],
+      ['Choose a linter policy', 'An organization decides whether Oxlint and Biome count, and the scorecard and waivers show which packages each choice affects.'],
+    ],
+    inputs: 'In a checkout, the workspace connector and the runner running your ESLint (JSON report and --print-config); across a GitLab group, the gitlab connector reading files and the artifacts CI kept: ESLint JSON, SARIF or Code Quality',
+    output: 'Lint adoption levels per front-end package, project inventory coverage and two campaigns',
+    boundary: 'Whether CI blocks is read from GitLab only; Jenkins is unknown. Shared rules are read from one printed configuration per package. Measured results need a report CI kept, or a local run.',
+    links: [['ESLint', 'https://eslint.org/docs/latest/'], ['Oxlint JS plugins', 'https://oxc.rs/docs/guide/usage/linter/js-plugins'], ['Worked example on GitHub', 'https://github.com/seikika/seikika/tree/main/examples/frontend-lint-fleet']],
+  },
   shell: {
     group: 'Code health', icon: 'seti:shell',
     uses: [

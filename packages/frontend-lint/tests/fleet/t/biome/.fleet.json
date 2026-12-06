@@ -1,0 +1,18 @@
+{
+  "id": 4,
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "biome",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "gl-code-quality.json"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "languageOptions": {
+    "ecmaVersion": "latest"
+  },
+  "rules": {
+    "@acme/no-deep-imports": [
+      2
+    ],
+    "no-undef": [
+      2
+    ],
+    "@acme/no-legacy-http": [
+      0
+    ]
+  }
+}

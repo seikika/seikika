@@ -20,6 +20,7 @@ walked.
 | `exclude` | `[]` | Globs removed from every walk, whatever else matches them |
 | `lastChange` | `true` | Each file's last commit date, from one `git log` over the history. `false` skips it (records have `lastChange: null`); large checkouts are much faster without it |
 | `files` | `[]` | Globs: one `file` record per match |
+| `units` | `[]` | File names that mark a package, such as `package.json`. `file` and `package-json` records gain `unit` (the deepest such directory holding the file) and `unitAndBelow` (that unit and the units nested in it) |
 | `docs` | `[]` | Globs: one `doc` record per Markdown match |
 | `counts` | `{}` | `{name: regex}`: on `file` and `doc` records, matches per regex (`counts.<name>`); on `file` records, the line of each match (`matchLines.<name>`) |
 | `captures` | `{}` | `{name: regex}`: each regex's first group, unique and sorted (`captures.<name>`) |
