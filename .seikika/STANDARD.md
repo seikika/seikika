@@ -429,7 +429,7 @@ See [Seikika for Seikika standards](https://github.com/seikika/seikika/blob/main
 
 Scorecard `maintainer-docs` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
-Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith('docs/decisions/')`.
+Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith('docs/decisions/') && !entity.path.startsWith('docs/research-log/')`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|

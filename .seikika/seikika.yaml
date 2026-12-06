@@ -40,8 +40,9 @@ policies:
   # Logs and reviews whose past entries are never rewritten (AGENTS.md), so wording rules
   # introduced later don't apply to them.
   historicalDocs:
-    # The old single file, so the fixture that still uses that path stays skipped, and the
-    # question list, which is appended to rather than rewritten.
+    # The old single files, so the fixtures that still use those paths stay skipped, and the
+    # question list, which is appended to rather than rewritten. The research log's entries
+    # (docs/research-log/) are skipped by prefix in standards/docs.yaml, like docs/decisions/.
     - docs/decisions.md
     - docs/questions.md
     - docs/research-log.md

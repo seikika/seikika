@@ -32,7 +32,7 @@ and assess the evidence for high-consequence behaviors.
 | **Test** | Unit and integration tests, the differential tests, the relevant acceptance script | §4 |
 | **Review** | `cargo fmt --check`, `cargo clippy -D warnings`; read your own diff | CI |
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |
-| **Record** | Results in [research-log.md](../research-log.md); decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
+| **Record** | Results in [research-log/](../research-log/README.md), one file per entry; decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
 
@@ -103,7 +103,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `pnpm check:browser-waits` |
 | Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `seikika test .seikika`; [run the ratchet locally](../../.seikika/README.md#run-it) |
 
-Each row is recorded with its result in [research-log.md](../research-log.md) when a milestone
+Each row is recorded with its result in [research-log/](../research-log/README.md) when a milestone
 closes.
 
 **Above the pyramid: DX Benchmarks** ([dx-benchmarks.md](./dx-benchmarks.md),
@@ -225,7 +225,7 @@ maintained shell scripts. CI also runs the Bats suite. See the
 |---|---|
 | Workspace, pinned toolchain, fmt/clippy gates | ✅ |
 | Reference-model differential tests, parity, conformance kit | ✅ |
-| Acceptance scripts M2–M4, scale budget, UI freshness in CI | ⚠️ First observed 2026-11-20: acceptance had never run (no Postgres 16 on the runner; fixed); the scale budget fails on 2-vCPU runners (24.4 s vs 10 s; open decision). See [research-log.md](../research-log.md) |
+| Acceptance scripts M2–M4, scale budget, UI freshness in CI | ⚠️ First observed 2026-11-20: acceptance had never run (no Postgres 16 on the runner; fixed); the scale budget fails on 2-vCPU runners (24.4 s vs 10 s; open decision). See the [research log](../research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md) |
 | Acceptance for M5 | ✅ `scripts/m5-acceptance.sh` (no network, no Postgres) and `scripts/gitlab-acceptance.sh` (a real GitLab), both in CI |
 | Acceptance for M6 | Planned with that milestone |
 | Property tests over generated portals (P1–P13 beyond the reference portal) | Planned ([verification.md](./verification.md)) |
@@ -266,8 +266,8 @@ the source in the same environment as the existing pnpm build. Maintainers appro
 
 ## Sources
 
-- Measurements and acceptance results: [research-log.md](../research-log.md) (M0–M4 rows and the
-  maintainer loop timings).
+- Measurements and acceptance results: [research-log/](../research-log/README.md) (the M0–M4 entries and the
+  [maintainer loop timings](../research-log/2026-11-20-maintainer-loop-timings.md)).
 - Milestones and exit criteria: [v1-spec.md](../v1-spec.md) §3; properties §11.3.
 - CI: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml); acceptance scripts in
   [`scripts/`](../../scripts).

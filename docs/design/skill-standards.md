@@ -145,7 +145,7 @@ new scorecard clear `meta-rule` / `meta-scorecard` from the first commit (D71).
 
 - Agent Skills specification, `agentskills/agentskills` `docs/specification.mdx`, read from
   `raw.githubusercontent.com` on 2026-11-20. `skills-ref` `validator.py` (frontmatter checks).
-  agentskills.io itself is blocked here; see [research-log.md](../research-log.md).
+  agentskills.io itself is blocked here; see [research-log/environment.md](../research-log/environment.md).
 - Anthropic, "Skill authoring best practices" (`platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices`)
   and "Improving skill-creator" (`claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills`),
   fetched 2026-11-20. skill-reviewer prompt: `anthropics/claude-plugins-official`

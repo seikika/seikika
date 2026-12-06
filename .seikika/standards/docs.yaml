@@ -113,7 +113,8 @@ scorecards:
     levels: [bronze, silver]
     appliesTo: >-
       !(entity.path in policy.historicalDocs) &&
-      !entity.path.startsWith('docs/decisions/')
+      !entity.path.startsWith('docs/decisions/') &&
+      !entity.path.startsWith('docs/research-log/')
     rules:
     - name: links-resolve
       level: bronze

@@ -27,7 +27,7 @@ so any portal can apply the same standards to a fleet. Related: [seikika-for-sei
 | Supply chain | bronze | Every third-party action is pinned to a commit in every workflow. Bronze is this card's only level |
 
 The reliability numbers are not hypothetical. They are why CI was examined at all: acceptance had
-never run on GitHub, and the scale budget fails on 2-vCPU runners ([research-log.md](../research-log.md)).
+never run on GitHub, and the scale budget fails on 2-vCPU runners ([research log](../research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md)).
 
 **Key design choices:**
 1. **Use the linters; don't re-implement them.**

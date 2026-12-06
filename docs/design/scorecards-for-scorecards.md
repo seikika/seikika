@@ -549,7 +549,7 @@ author.
 
 - Lessons: [seikika-for-seikika.md](./seikika-for-seikika.md) §5–7 (F1–F14 and the fresh-agent run),
   [ratchets.md](./ratchets.md), [github-actions-standards.md](./github-actions-standards.md),
-  [research-log.md](../research-log.md), [decisions.md](../decisions/README.md) D65–D70.
+  [research log](../research-log/2026-11-20-scorecards-for-scorecards.md), [decisions.md](../decisions/README.md) D65–D70.
 - Prior art for self-application: a compiler compiling itself; the
   [meta-catalog](./meta-catalog.md) design (a portal catalogues its own configuration, "including the
   scorecards that score scorecards").

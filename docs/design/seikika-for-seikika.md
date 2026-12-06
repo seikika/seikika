@@ -134,7 +134,7 @@ The rules are deliberately simple. Their value is in the evidence fields an agen
 
 ## 6. The agent loop
 
-*(Results of the two runs are recorded in [research-log.md](../research-log.md).)*
+*(Results of the two runs are recorded in the research log: [the self-portal](../research-log/2026-11-20-seikika-for-seikika.md) and [the fresh-agent run](../research-log/2026-11-20-seikika-for-seikika-fresh-agent-run.md).)*
 
 1. **Maintainer docs (by the authoring agent).** The agent ran `query --kind Doc --filter …` for
    failing docs, read `score doc:…` for the rule and fix, and edited the five docs. It then killed the
@@ -235,7 +235,7 @@ The original findings follow.
   [`crates/seikika-connector-workspace`](../../crates/seikika-connector-workspace),
   [`crates/seikika-connector-runner`](../../crates/seikika-connector-runner),
   [`scripts/self-portal.sh`](../../scripts/self-portal.sh).
-- Measurements and both agent runs: [research-log.md](../research-log.md).
+- Measurements and both agent runs: [research-log/](../research-log/README.md).
 - Connector control and scoped refresh: [connector-control.md](./connector-control.md).
 - Cyclomatic complexity as used here: McCabe, "A Complexity Measure", IEEE TSE SE-2(4), 1976
   (counted as 1 + `if`/`while`/`for`/`loop` + match arms beyond the first + `&&`/`||`).

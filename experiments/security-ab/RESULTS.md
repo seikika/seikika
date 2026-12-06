@@ -90,7 +90,7 @@ not an action's `with:` inputs, and ignores a
   `--local` can't match an Apache-2.0 file.
 - Vulnerabilities reads 10 when `api.osv.dev` is unreachable. The home
   builds said "null" honestly
-  ([../../docs/research-log.md](../../docs/research-log.md)).
+  ([research log](../../docs/research-log/2026-11-22-scorecards-vulnerabilities-check-fails-open.md)).
 
 **Areas neither home build checked:** Binary-Artifacts, Fuzzing, License
 and Packaging. These are Scorecard's signals of a well-run open-source

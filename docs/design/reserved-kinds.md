@@ -7,7 +7,7 @@ remembers, and how packages, the `meta-scoring` tool among them, extend them. It
 inference in [D01M8Y7GGW77FDT9PYVJ3GN129S](../decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md) and
 changes [meta-standards.md](./meta-standards.md) and [meta-catalog.md](./meta-catalog.md). It was
 designed over eight rounds of page mocks on the Seikika for Seikika and reference-portal snapshots
-([research log](../research-log.md)).*
+([research log](../research-log/2026-12-04-reserved-kinds.md)).*
 
 ---
 
@@ -254,7 +254,7 @@ from `connector:seikika`.
 
 ## Sources
 
-- The round 8 board of page mocks, and rounds 1–7 before it ([research log](../research-log.md)).
+- The round 8 board of page mocks, and rounds 1–7 before it ([research log](../research-log/2026-12-04-reserved-kinds.md)).
 - `examples/enterprise-federation/orgs/*.yaml` and `crates/seikika-org/src/scenario.rs`
   (`Team`, `Interaction`) for the org structures.
 - `examples/reference-portal/seikika.yaml` and `authz/model.fga` for the membership and owner

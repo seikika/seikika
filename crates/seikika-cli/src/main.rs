@@ -30,7 +30,7 @@ mod waivers;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 
 /// mimalloc, not the system allocator: the recompute allocates from every thread, and glibc's
-/// malloc was 38% of its profile (docs/research-log.md, *Scale profile*).
+/// malloc was 38% of its profile (docs/research-log/2026-11-20-scale-profile.md).
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 use std::path::PathBuf;

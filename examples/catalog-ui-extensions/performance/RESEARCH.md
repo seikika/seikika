@@ -75,7 +75,7 @@ SEIKIKA_BIN="$PWD/target/dist/seikika" BENCH_REPOS=1000 LIGHTHOUSE_ROUTES=entity
   node examples/catalog-ui-extensions/performance/lighthouse.mjs > distribution-scores.json
 ```
 
-[Seikika scale profile](../../../docs/research-log.md) · [HTTP encoding negotiation](https://www.rfc-editor.org/rfc/rfc9110.html#name-accept-encoding)
+[Seikika scale profile](../../../docs/research-log/2026-11-20-scale-profile.md) · [HTTP encoding negotiation](https://www.rfc-editor.org/rfc/rfc9110.html#name-accept-encoding)
 
 ### Acceptance criteria for a smaller live read
 

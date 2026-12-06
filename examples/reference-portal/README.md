@@ -102,7 +102,7 @@ cargo run -q -p seikika-cli -- validate .   # the same checks in Rust, plus CEL,
 fga model test --tests authz/model.fga.yaml # OpenFGA over the derived tuples
 ```
 
-Results on 2026-11-20 (recorded in [docs/research-log.md](../../docs/research-log.md)):
+Results on 2026-11-20 (recorded in the research log: [schemas](../../docs/research-log/2026-11-20-reference-portal-manifest-and-messages-against-the-schemas.md), [oracle](../../docs/research-log/2026-11-20-reference-portal-pipeline-oracle.md), [OpenFGA](../../docs/research-log/2026-11-20-reference-portal-openfga-model-over-derived-tuples.md)):
 - validate: 0 errors
 - reference: 20/20 assertions pass, outputs unchanged
 - OpenFGA: 3/3 tests, 16/16 checks, 3/3 ListObjects

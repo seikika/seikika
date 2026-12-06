@@ -7844,6 +7844,9 @@
       "doc:docs/decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M94B8SPAKTTEG6RPF0DBZXRV.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8057,6 +8060,9 @@
       "doc:docs/design/report-ux.md": {
         "level": "silver"
       },
+      "doc:docs/design/research-log-files.md": {
+        "level": "silver"
+      },
       "doc:docs/design/reserved-kinds.md": {
         "level": "silver"
       },
@@ -8177,7 +8183,715 @@
       "doc:docs/reference/workspace-connector.md": {
         "level": "silver"
       },
-      "doc:docs/research-log.md": {
+      "doc:docs/research-log/2026-11-19-build-cost-of-dbsp-wasmtime-tantivy-and-async-graphql.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-coupling-of-ocean-integrations-to-ports-api.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-full-pipeline-recompute-at-100k-entities.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-naive-full-recompute.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-openfga-as-a-go-c-archive.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-openfga-model-and-tests-from-the-authorization-doc.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-operator-plugin-manifests-against-agent-plugins-1-0-0.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-operator-plugin-skills-with-skills-ref.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-19-unmodified-openfga-over-derived-tuples.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-agent-assessments.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-agent-skill-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-agents-md-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-betterer-and-alternatives.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-binary-distribution-and-the-sdlc-catalog.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-campaigns-and-tracks.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-ci-after-the-postgresql-fix.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-ci-runs-1314-and-the-conformance-kit-on-the-new-connectors.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-cli-skills.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-connector-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-core-gaps-closed-d66.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-d90-implementation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-decision-files.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-dependency-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-docs-site-by-persona.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-durable-schema.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-example-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-github-actions-tools-and-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-github-rest-openapi-description.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-hosted-report-ux.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-json-schema-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-m0-seikika-validate.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-m1-derived-state-pipeline.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-m2-postgres-ingest-api-snapshot-loop-rest-reads.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-m3-authentication-and-authorization.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-m4-agents-and-connectors.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-maintainer-loop-timings.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-npm-manifest-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-package-registries.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-plugin-alias-citation-supply-chain-and-repository-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-portal-report-on-the-docs-site.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-public-docs-site.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-ratchet-verdicts.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-re-assessment.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-reference-portal-form-subset-check.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-reference-portal-manifest-and-messages-against-the-schemas.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-reference-portal-openfga-model-over-derived-tuples.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-reference-portal-pipeline-oracle.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-report-github-action.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-report-slots.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-repository-ratchet.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-scale-profile.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-scorecards-for-scorecards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-seikika-for-seikika-fresh-agent-run.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-seikika-for-seikika.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-typescript-builder-prototype.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-20-yaml-formatting.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-agent-a-b-r3.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-box-and-tools-take-it-out-and-slots.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-finding-tools.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-mimalloc-as-the-global-allocator.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-missing-data-waivers-and-the-report-gate.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-openfga-wrong-denials.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-out-of-box-r2.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-ratchet-replay-r4.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-root-causes.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-scale-gate.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-serial-glue-removed.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-standards-lifecycle-a-b-r3-round-2.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-standards-lifecycle-a-b-rerun-b-r3.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-standards-packages-and-ratchet-fixes-r3-rerun.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-tool-installation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-21-yamark-0-6-1-is-not-idempotent.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-box-a-b-preparation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-box-a-b-run.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-openssf-scorecard-in-the-box.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-otel-local-testbed.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-results-spec-prior-art.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-scorecards-vulnerabilities-check-fails-open.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-22-security-a-b-a-home-built-scorecard-against-openssf-scorecard.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-connector-a-b-pre-registration.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-connector-a-b-run.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-connector-learning-tax-fixes.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-consumer-install-vs-other-binary-clis.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-deploy-ab-first-run.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-deploy-ab-rerun.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-dx-benchmark-record-correction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-dx-benchmarks-prior-art.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-gate-repair-a-b-r4.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-graphify-a-b.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-graphify-vs-seikika-vs-nothing-on-a-monorepo.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-local-deploy-simulation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-meta-standards-review.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-pin-repair-a-b-r4.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-seikika-vs-backstage-beyond-dx.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-23-yamark-0-6-1-changes-a-flow-mapping-with-an-apostrophe.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-action-cases-in-seikika-test-from-round-3s-friction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-actions-ab-round-0-and-its-friction-fixes.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-actions-ab-round-1-adjudicated.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-actions-ab-round-8-held-out-task-adjudicated.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-actions-gitlab-round-1-adjudicated.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-ci-hosts-apart-from-forges.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-design-audit-capture-from-storybook.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-design-audit-of-the-hosted-report.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-federation-by-git-url-from-round-1s-friction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-forges-on-a-real-gitlab.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-github-actions-0-3-0-on-a-second-portal.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-graphify-red-team.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-openfga-v1-23-0-vs-spicedb-v1-57-1.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-pinned-tools-for-the-design-review-stage.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-second-design-loop-on-the-hosted-report.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-seikika-test-on-the-working-tree-and-the-add-action-skill.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-self-service-coordination-review.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-standard-action-files-from-round-5s-friction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-stories-and-probes-over-three-portals.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-test-defaults-and-the-cut-value-hint-from-round-4s-friction.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-the-report-split-into-modules-proved-equivalent.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-24-the-workspace-walk-skips-what-git-ignores.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-25-astro-and-vue-portal.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-25-cargo-lock-advisories-against-a-pinned-rustsec-snapshot.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-25-github-connector-integration-with-emulate-0-14-0.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-25-the-report-in-typescript-bundled-by-vite.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-cloudflare-containers-example.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-connector-directory-review.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-consumer-action-regression-checks.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-consumer-github-actions.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-github-organization-score-federation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-internal-capability-docs-audit.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-mise-maintainer-setup-and-release-install.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-mise-regression-checks.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-public-docs-audit.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-quickstart-standards-packages-and-the-operator-skill-from-a.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-readme-review.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-reference-documentation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-sdk-documentation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-seikika-rename.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-26-standards-package-directory-review.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-27-container-release-fallback.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-27-embedded-ui-build-inputs.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-27-functional-correctness-scorecards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-27-pull-request-assessment-pilot.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-27-shell-script-standard.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-assessment-improvement-campaign.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-assessment-improvement-loops.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-assessment-workflow-skills.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-cloudflare-demo-opentelemetry-pipeline.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-evidence-for-the-good-standard-bad-standard-rubric.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-federated-inventory-and-source-parity.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-first-stdio-connector-from-a-released-install.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-good-standard-bad-standard-catalog.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-good-standard-bad-standard-evidence-calibration.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-package-author-and-operator-rollout-rehearsal.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-pre-edit-standards-discovery.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-service-catalog.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-shared-connector-simulation-fixtures.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-transfer-of-standard-derived-skills-to-package-and-schema.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-writing-assessment-pilot.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-28-writing-time-feedback-and-the-193-replay.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-assessment-evidence-hierarchy.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-assessment-journey-review-preparation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-benchmark-authoring-pilot.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-entity-detail-availability.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-executable-documentation-and-the-standard-for-standards.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-first-party-connector-field-guides.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-independent-review-of-the-infrastructure-standard-and-promotion.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-infrastructure-standards-gitlab-enforcement-and-recovery.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-nested-component-portals-in-a-checkout-and-on-gitlab.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-portal-access-and-recovery.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-project-charter-entry-points.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-relational-navigation-and-grouping.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-scoped-search-recovery.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-security-monitoring-and-release-defaults.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-storybook-as-a-design-review-surface.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-storybook-journey-navigation.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-29-unconfirmed-action-submission.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-a-fleet-assessment-needs-an-independent-roster.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-connector-use-cases.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-group-wide-ci-audit-before-repository-adoption.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-publishing-the-general-docs.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-review-a-configuration-claim-through-its-consumer.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-seikika-homepage-and-identity.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-11-30-standards-package-marketplace.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-01-an-independent-file-inventory-for-the-sarif-package.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-01-operator-skill-examples-and-evaluation-cases.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-01-team-capability-coverage.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-cascade-select-for-catalog-property-filters.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-enterprise-federation-scenarios-and-the-playground-engine.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-javascript-coverage-is-per-package.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-javascript-line-coverage-on-the-maintainer-portal.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-rubric-fixture-examples.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-rust-and-python-coverage-on-the-same-packages.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-02-seikika-secrets-line-coverage.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-a-rubric-for-rubrics-and-the-meta-standards-for-tracks.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-design-system-gap-analysis-and-report-shell.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-entity-pages-from-the-guide-template.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-entity-view-model-in-the-core.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-extension-contract-v2-and-display-eject.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federated-entity-pages.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federated-storage-across-memory-postgres-an-adapter-git-and-a.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federation-evolution-reorganizations-standards-changes-and.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federation-misconfiguration-hunt.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federation-threat-model-and-exploits.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-federation-under-load-and-the-fixes-for-its-limits.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-fix-text-on-every-example-scorecard-rule.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-kind-display-the-grids-column-menu-and-the-assessment-page.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-light-display-keys.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-page-specs-and-display-expressions.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-path-routes-for-the-sites-report.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-public-pages-on-federation-evolution.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-report-rail-collections-and-the-meta-side.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-root-assessment-findings-voice-grain-waiver-exits.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-root-findings-built-waiver-exits-voice-stage-rules-root-brief.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-rubrics-reviewed-like-rules.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-standards-graphs-and-the-root-assessment.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-03-the-report-ui-without-el.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-04-browser-check-failures-and-the-ui-loop.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-04-building-step-4-group-and-user.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-04-building-steps-1-and-2.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-04-default-pages-and-federated-pages-in-the-product.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-04-reserved-kinds.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-actions-on-the-connector-protocol.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-assessment-trust-step-4-findings.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-assessment-trust-step-5-assessors-and-calibration.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-assessment-trust-step-6-a-rubric-for-skills.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-building-step-3-seikika-meta-signals.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-building-steps-5-and-6-action-and-the-reserved-kind-pages.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-connector-protocols-compared.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-languages-from-tokei.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-pr-361s-ci-what-the-reserved-kinds-broke-elsewhere.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-sandbox-code-editor.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-05-skill-quality-findings-evals-for-report-and-validate.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/README.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/environment.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/primary-sources.md": {
+        "level": "skipped"
+      },
+      "doc:docs/research-log/rerun.md": {
         "level": "skipped"
       },
       "doc:docs/research.md": {

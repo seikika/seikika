@@ -60,7 +60,7 @@ prometheus = { version = "0.14", default-features = false }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "json", "ansi", "std"] }
 tracing-opentelemetry = { version = "0.34.0", default-features = false, features = ["tracing-log"] }
-# The binaries' global allocator: glibc malloc was 38% of the full-recompute profile (docs/research-log.md, *Scale profile*).
+# The binaries' global allocator: glibc malloc was 38% of the full-recompute profile (docs/research-log/2026-11-20-scale-profile.md).
 mimalloc = { version = "0.1.52", default-features = false }
 
 [workspace.lints.rust]

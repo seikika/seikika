@@ -45,7 +45,7 @@ connectors:
 
 | `parse` | Kind | Reads |
 |---|---|---|
-| `sarif` | **Slot** | SARIF 2.1.0, from any tool: ruff, semgrep, zizmor, gitleaks, an ESLint SARIF formatter. Only semgrep and zizmor are checked here (docs/research-log.md) |
+| `sarif` | **Slot** | SARIF 2.1.0, from any tool: ruff, semgrep, zizmor, gitleaks, an ESLint SARIF formatter. Only semgrep and zizmor are checked here ([research log](../research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md)) |
 | `ndjson` | **Slot** | Connector `record` messages a tool prints itself (`seikika describe` does) |
 | `exit` | **Slot** | One record at `<name>:check` with `command`, `exitCode` and bounded failure `evidence`. Use for read-only checks that use zero to pass and nonzero to report a finding. A process that fails to start or ends by signal fails the connector run. |
 | `zizmor`, `actionlint`, `semgrep` | Fitting | Those tools' own JSON. Prefer `sarif` where the tool has it; actionlint has no SARIF output |
@@ -82,4 +82,4 @@ Seikika's parsers, and fails on any difference. CI runs it for Seikika for Seiki
 ## Sources
 
 - [crates/seikika-connector-runner/src/](../../crates/seikika-connector-runner/src/): the jobs (`main.rs`), and the slot and fittings (`lint.rs`)
-- [docs/research-log.md](../research-log.md), *Box and tools*: zizmor 1.32.0 and semgrep 1.163.0 SARIF, checked
+- [Box and tools: take-it-out and slots](../research-log/2026-11-21-box-and-tools-take-it-out-and-slots.md) in the research log: zizmor 1.32.0 and semgrep 1.163.0 SARIF, checked
