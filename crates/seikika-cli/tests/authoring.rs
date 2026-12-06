@@ -36,6 +36,10 @@ fn published_preflight_uses_the_standard_subject_in_every_format() {
         command.extend_from_slice(&["--portal", portal]);
         let index: serde_json::Value = serde_json::from_str(&render("json")).unwrap();
         assert_eq!(index["preflightCommand"], serde_json::json!(command));
+        if card == "module-size" {
+            assert_eq!(index["id"], "file-size/within-limit");
+            assert_eq!(index["rules"][0]["check"], "entity.lines <= 800");
+        }
         let snippet = format!(
             "```sh\n{} '{}'\n```",
             command[..command.len() - 1].join(" "),

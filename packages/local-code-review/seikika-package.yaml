@@ -5,10 +5,22 @@ description: >-
   Check the maintainer's local Open Code Review attestation against the
   diff actually committed.
 parameters:
+  revision:
+    type: string
+    default: HEAD
+    description: >-
+      The commit to score, as any Git revision the checkout can resolve. Its
+      first parent's tree must be present too.
   evidenceCommand:
     type: array
-    default: [python3, packages/local-code-review/review.py, evidence]
-    description: Command run from the checkout root to read the reviewed commit.
+    default: []
+    deprecated: >-
+      Set revision to the commit to score; the package runs its own review
+      helper.
+    description: >-
+      Accepted for compatibility. A command that runs the package's review
+      helper scores the revision after its evidence argument, and any other
+      command runs as your own producer of commit records.
   owner:
     type: string
     default: group:maintainers

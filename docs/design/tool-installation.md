@@ -91,6 +91,11 @@ directory, and the configs printed correctly for this repository's three tools. 
 adapter is not verified hands-on: the session's permission policy refused downloading and running
 mise. It follows mise's documented `mise install <tool>@<version>`.
 
+**mise also runs tasks.** Because it already holds the pins, this repository runs its scripts
+through mise tasks, and `seikika tasks config --for mise|just|task` is designed to print stage tasks the way
+`tools config` prints pins ([task-runners.md](./task-runners.md),
+[task-runner-standards.md](./task-runner-standards.md), D01M94XJB5Q7H95Y1S8HVWW5G2P).
+
 ## 5. Next
 
 | # | Item |

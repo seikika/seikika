@@ -1,0 +1,7 @@
+apiVersion: seikika.com/package/v0
+name: unnamed
+version: 1.0.0
+description: A package that runs a program its README does not name.
+parameters:
+  root: {type: string, default: ., description: The checkout to read.}
+fragments: [fragments/*.yaml]

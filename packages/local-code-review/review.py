@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 import subprocess
 import sys
 
@@ -39,6 +40,31 @@ def attestation(base, result):
     return f"v1 {tree(base)} {result}"
 
 
+def legacy_revision(cli, value, revision):
+    """The revision a deprecated `evidenceCommand` asked for, or None when that command is the
+    consumer's own producer, which then runs in place of the helper."""
+    try:
+        command = json.loads(value)
+    except json.JSONDecodeError as error:
+        cli.error(f"--legacy-command is not JSON: {error}")
+    if not isinstance(command, list) or not all(isinstance(a, str) for a in command):
+        cli.error("--legacy-command must be a JSON list of strings")
+    if not command:
+        return revision
+    print("the local-code-review package's `evidenceCommand` parameter is deprecated: set `revision`, "
+          "which is ignored while `evidenceCommand` is set", file=sys.stderr)
+    helper = next((i for i, a in enumerate(command) if Path(a).name == "review.py"), None)
+    if helper is None:
+        try:
+            sys.exit(subprocess.run(command, check=False).returncode)
+        except OSError as error:
+            cli.exit(1, f"cannot run {command[0]}: {error}\n")
+    rest = command[helper + 1:]
+    if rest[:1] != ["evidence"] or len(rest) > 2:
+        cli.error("--legacy-command runs the review helper without `evidence [REVISION]`; set `revision`")
+    return rest[1] if len(rest) == 2 else "HEAD"
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
@@ -49,9 +75,11 @@ def main():
     trailer.add_argument("candidate", help="the commit ID reviewed by OCR")
     evidence = commands.add_parser("evidence", help="emit a Seikika record for a committed diff")
     evidence.add_argument("revision", nargs="?", default="HEAD")
+    evidence.add_argument("--legacy-command", default="[]", help=argparse.SUPPRESS)
     args = cli.parse_args()
     if args.command == "evidence":
-        revision = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}")
+        wanted = legacy_revision(cli, args.legacy_command, args.revision)
+        revision = git("rev-parse", "--verify", "--end-of-options", wanted + "^{commit}")
         value = attestation(first_parent(revision), tree(revision))
         trailers = git("show", "-s", "--format=%(trailers:key=Open-Code-Review,valueonly)", revision).splitlines()
         print(json.dumps({"type": "record", "kind": "commit", "externalId": "commit:" + revision,

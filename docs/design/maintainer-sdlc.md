@@ -91,25 +91,25 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 
 | Level | Check | Proves | Command |
 |---|---|---|---|
-| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `cargo test` |
+| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`) |
 | Line coverage | One record per package: the `seikika-secrets` crate, the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
-| Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `scripts/validate-parity.py` |
+| Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
 | Authorization | Reference `.fga.yaml` through the Authorizer; DSL converter vs `fga model transform` | Model semantics | `cargo test -p seikika-authz` |
 | Connector | Conformance kit against each in-image connector | Protocol behaviour | `seikika connector test` |
 | GitHub connector integration | Real GitHub connector over stdio and HTTP against a seeded Emulate instance | GitHub response mapping, stateful refresh and authentication | `npm --prefix scripts/github-emulate test` |
 | Connector smoke | Real github, git-files and SCIM connectors feeding `seikika serve` on the in-memory store; derived outputs byte-identical to the reference. No Postgres or OpenFGA, so it runs locally in about a minute; not in CI, which runs the full M4 path | Connectors end to end | `scripts/m4-connectors-smoke.sh` |
-| Acceptance | One script per milestone, on real Postgres 16, OpenFGA, connectors and Chromium (M5 needs none of them) | Exit criteria | `scripts/m2-acceptance.sh`, `m3-…`, `m4-…`, `m5-…` |
+| Acceptance | One script per milestone, on real Postgres 16, OpenFGA, connectors and Chromium (M5 needs none of them) | Exit criteria | `mise run acceptance:m2` … `acceptance:m5` (`scripts/m2-acceptance.sh`, `m3-…`, `m4-…`, `m5-…`) |
 | Scale | 100k entities / 2M relations / 100 rules ≤ 10 s | Budget §10.4 | `cargo run --release -p seikika-derive --example scale` |
-| Format | Tracked `.yaml` and `.yml` match Yamark's fixed point (D97) | One style for embedded objects | `yamark format --check` |
+| Format | Tracked `.yaml` and `.yml` match Yamark's fixed point (D97) | One style for embedded objects | `mise run check:yaml` (`yamark format --check`) |
 | Stylesheets and npm manifests | `pnpm lint:files` checks standalone CSS and maintained package manifests in the Git inventory, including local additions. Frozen connector experiment manifests are excluded. | CSS declaration errors and repeated npm dependencies fail the UI job. |
 | Go connector SDK | In `extensions/connectors/go`, run `gofmt -l . ../tests/sources/catalog.go`, `go vet ./...`, `go vet ../tests/sources/catalog.go` and `go test ./...`. | The Go job requires a clean format check. The cross-language behavior suite is documented in [connector verification](../../extensions/connectors/verification.md). |
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
-| Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `pnpm check`, `pnpm build` |
-| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `pnpm storybook:build`, `pnpm storybook:probe` |
-| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `pnpm check:browser-waits` |
-| Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `seikika test .seikika`; [run the ratchet locally](../../.seikika/README.md#run-it) |
+| Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `mise run check:web`, `mise run build:ui` (`pnpm check`, `pnpm build`) |
+| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `mise run storybook:build`, `mise run storybook:probe` |
+| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `mise run check:browser-waits` |
+| Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `mise run seikika:check`; `mise run seikika:report` [runs the ratchet locally](../../.seikika/README.md#run-it) |
 
 Each row is recorded with its result in [research-log/](../research-log/README.md) when a milestone
 closes.
@@ -175,6 +175,11 @@ From the repository root, run `mise trust` and `mise install` after installing m
 The repository's [mise config](../../mise.toml) uses the Rust version and components from
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
+
+The checks are mise tasks, so AGENTS.md and CI name the same task
+([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
+their descriptions, and `mise run check` runs the fast ones before a push. The command each task
+runs still works alone. The §4 table gives the task next to the command where there is one.
 
 The checkout generates the hosted portal and offline report before compiling the Rust binary.
 Release builders run the same frontend build and package the resulting assets. [Embedded asset build decision](../decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md)

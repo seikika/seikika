@@ -32,3 +32,34 @@ PY
   [ "$status" -eq 1 ]
   [[ "$output" == *"no shell sources match"* ]]
 }
+
+@test "the shell adapter reads pathspecs from --files as the package passes them" {
+  printf '#!/bin/sh\necho ok\n' >one.sh
+  printf '#!/bin/sh\necho ok\n' >launcher
+
+  python3 "$adapter" --files='["*.sh","launcher"]' >records.ndjson
+  [ "$(grep -c '"externalId"' records.ndjson)" -eq 2 ]
+  grep -Fq '"file:launcher"' records.ndjson
+}
+
+@test "a deprecated command parameter still selects its pathspecs" {
+  printf '#!/bin/sh\necho ok\n' >one.sh
+  printf '#!/bin/sh\necho ok\n' >two.sh
+
+  run python3 "$adapter" --files='["*.sh"]' --legacy-command='["python3","tools/check-shell.py","two.sh"]'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"file:two.sh"'* ]]
+  [[ "$output" != *'"file:one.sh"'* ]]
+  [[ "$output" == *"deprecated"* ]]
+}
+
+@test "a legacy command that runs another program is a usage error" {
+  run python3 "$adapter" --legacy-command='["cat","x.ndjson"]'
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"set the \`files\` parameter"* ]]
+}
+
+@test "a legacy command whose program only ends like the adapter is not the adapter" {
+  run python3 "$adapter" --legacy-command='["python3","tools/my-check-shell.py","x.sh"]'
+  [ "$status" -eq 2 ]
+}

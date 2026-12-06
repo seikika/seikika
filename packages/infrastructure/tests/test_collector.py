@@ -1,14 +1,18 @@
 """Boundary cases for a CI producer that joins evidence to an independent inventory."""
 
+import contextlib
 import copy
+import io
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import collect
 from collect import indexed, records
 
 
@@ -115,6 +119,59 @@ class CollectorTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 indexed(path)
 
+
+    def test_a_producer_of_your_own_runs_instead_of_the_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "ran"
+            own = [sys.executable, "-c", f"open({str(marker)!r}, 'w').close(); raise SystemExit(3)"]
+            argv = ["collect.py", "missing.json", "missing.json", "--producer=" + json.dumps(own)]
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as done:
+                    collect.main()
+            self.assertEqual(done.exception.code, 3)
+            self.assertTrue(marker.exists())
+
+    def test_a_command_that_names_the_bundled_adapter_runs_the_pinned_one_with_its_arguments(self):
+        with tempfile.TemporaryDirectory() as temp:
+            inventory, receipts = Path(temp) / "inventory.json", Path(temp) / "receipts.json"
+            inventory.write_text(json.dumps([self.stack]))
+            receipts.write_text(json.dumps([]))
+            old = ["python3", ".seikika/package/collect.py", str(inventory), str(receipts), "--max-age", "60"]
+            argv = ["collect.py", "inventory.json", "receipts.json", "--producer=" + json.dumps(old)]
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(err):
+                collect.main()
+            self.assertEqual(json.loads(out.getvalue())["externalId"], "stack:west")
+            self.assertIn("drop command", err.getvalue())
+            args, command = collect.arguments(["a", "b", "--producer=" + json.dumps(old)])
+            self.assertEqual((args.max_age, command), (60, []))
+            own, command = collect.arguments(["a", "b", "--producer=" + json.dumps(["tools/my-collect.py"])])
+            self.assertEqual(command, ["tools/my-collect.py"])
+
+    def test_a_missing_producer_is_named_not_a_traceback(self):
+        argv = ["collect.py", "a", "b", "--producer=" + json.dumps(["/nonexistent/producer"])]
+        with mock.patch.object(sys, "argv", argv), self.assertRaises(SystemExit) as done:
+            collect.main()
+        self.assertIn("cannot run /nonexistent/producer", str(done.exception.code))
+
+    def test_a_producer_that_is_not_a_json_list_of_strings_is_a_usage_error(self):
+        for bad in ["[x", '"cat"', "[1]"]:
+            with mock.patch.object(sys, "argv", ["collect.py", "a", "b", "--producer=" + bad]), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as done:
+                collect.main()
+            self.assertEqual(done.exception.code, 2, bad)
+
+    def test_without_a_producer_the_inputs_become_records(self):
+        with tempfile.TemporaryDirectory() as temp:
+            inventory, receipts = Path(temp) / "inventory.json", Path(temp) / "receipts.json"
+            inventory.write_text(json.dumps([self.stack]))
+            receipts.write_text(json.dumps([]))
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", ["collect.py", str(inventory), str(receipts), "--max-age=60"]), \
+                    contextlib.redirect_stdout(out):
+                collect.main()
+            self.assertEqual(json.loads(out.getvalue())["externalId"], "stack:west")
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ const captures = [
   ["local-code-review", "packages/local-code-review/tests", "commit:missing", ".rc-row", "The commit carries a review of the staged diff"],
   ["meta-scoring", "packages/meta-scoring/tests", "scorecard:meta-package-test/stale-rubric", ".rule", "Assessed"],
   ["openssf-scorecard", "packages/openssf-scorecard/tests", "openssf:Pinned-Dependencies", ".rc-row", "Ten"],
+  ["package-contract", "packages/package-contract/tests", "package:pkg-fixture/leaky", ".rc-row", "Packages with a stable contract"],
   ["pattern-count", "packages/pattern-count/tests", "person-orm:app/api/team.py", ".rc-row", "No matches"],
   ["pnpm-expo", "packages/pnpm-expo/tests", "expo-app:apps/legacy", ".rule", "Single canonical eas"],
   ["sarif", "packages/sarif/tests", "py-lint:app/messy.py", ".rc-row", "No findings"],
@@ -18,6 +19,7 @@ const captures = [
   ["shell", "packages/shell/tests", "shell:scripts/lint.sh", ".rc-row", "Shellcheck clean"],
   ["sre", "packages/sre/tests", "sre-readiness:checkout@production", ".rc-row", "SRE readiness for checkout (production)"],
   ["storybook", "packages/storybook/tests", "storybook:apps/legacy", ".rule", "Has config"],
+  ["task-runner", "packages/task-runner/tests", "task:mise:lint", ".rc-row", "Tasks anyone can find and run"],
 ];
 
 await captureReports('packages', captures);

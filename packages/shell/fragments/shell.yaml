@@ -14,7 +14,13 @@ connectors:
       root: .
       jobs:
         - name: ${param:name}
-          command: ${param:command}
+          command:
+          - python3
+          # No bytecode: a git package runs from its pinned cache, which must not change.
+          - -B
+          - ${seikika:package}/check-shell.py
+          - --files=${param:files}
+          - --legacy-command=${param:command}
           parse: ndjson
           kinds: [file]
     records: [file]

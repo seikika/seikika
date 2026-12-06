@@ -1,0 +1,25 @@
+# Guards for the package contract decision. See reserved-kinds.yaml for the format.
+records:
+  - id: package-contract-package-token
+    name: the_package_token_becomes_the_package_directory
+    decision: D01M95S4SCV0HFGRSW0WHZT89F4
+    decisionDoc: docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
+    statement: >-
+      The loader substitutes the package directory token in fragments, so a
+      package runs its own files without consumers naming them.
+    basis: measured
+    check: crates/seikika-model/src/package.rs
+    scope: [crates/seikika-model/src/package.rs, docs/design/packages.md]
+  - id: package-contract-scored
+    name: >-
+      running shipped code through the package token passes; telling consumers
+      to copy it fails
+    decision: D01M95S4SCV0HFGRSW0WHZT89F4
+    decisionDoc: docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
+    statement: >-
+      Every package in packages/ is scored against the charter, and a package
+      that tells consumers to name or copy a file it ships fails
+      ships-its-own-code.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages, .seikika/seikika.yaml]

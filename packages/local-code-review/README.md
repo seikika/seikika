@@ -11,10 +11,12 @@ with a configured OCR provider can run `ocr review` directly.
 Install the OCR CLI
 (`npm install -g @alibaba-group/open-code-review@1.14.4` for the tested
 version). Stage the files or hunks you intend to commit. Run from the
-checkout root with Python 3 and a configured Git author.
+checkout root with Python 3 and a configured Git author. The helper is the
+same file the package runs: point `review` at it in a clone of the revision
+you pin, or at this directory in Seikika's own checkout.
 
 ```sh
-review=packages/local-code-review/review.py
+review="$SEIKIKA/packages/local-code-review/review.py"
 candidate=$(python3 "$review" candidate)
 ocr review --commit "$candidate"
 ```
@@ -46,19 +48,24 @@ parent.
 
 ## Score a commit
 
-Copy the package directory into your project at
-`packages/local-code-review`. Add the following to your portal manifest.
+Include the package from a pinned revision. Seikika runs its own review
+helper from the checkout root, so there is nothing to copy; the job needs
+`python3` and `git` on PATH.
 
 ```yaml
-include: [{package: ../packages/local-code-review}]
+include:
+  - package: github:seikika/seikika/packages/local-code-review@<revision>
 ```
 
-The runner executes
-`python3 packages/local-code-review/review.py evidence` from the
-checkout root and reads HEAD. Set `with.evidenceCommand` to the helper's
-location if installed elsewhere. To score another commit, append its
-revision to that command. Use a checkout containing the commit and its
-first parent's tree.
+It scores HEAD. To score another commit, set `revision` to any Git
+revision the checkout can resolve. The checkout must contain that commit
+and its first parent's tree.
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/local-code-review@<revision>
+    with: {revision: HEAD~1}
+```
 
 `seikika report .seikika --all` shows the commit ID and the outcome of
 `reviewed-before-commit`. A single trailer containing both the actual
@@ -72,6 +79,22 @@ Seikika maintainers can score their latest local commit with
 `seikika report .seikika/commit-review --all`. This dedicated portal
 keeps the evidence attached to the developer's commit when a forge
 creates a separate merge commit.
+
+## Limits and compatibility
+
+- The trailer is a declaration. The package checks that it names the
+  committed diff, not that the review was thorough or that OCR ran.
+- A shallow clone without the first parent's commit cannot be scored: the
+  job fails and the commit gets no record.
+- The public surface is the parameters, the `ReviewedCommit` fields, the
+  `reviewed-before-commit` rule and the `Open-Code-Review: v1` trailer
+  format. A renamed parameter keeps working, marked `deprecated:` with its
+  replacement, until the next major version. `evidenceCommand`, which named
+  the helper's path, is deprecated in favour of `revision`; a value that
+  runs the helper still scores the revision it names, and any other command
+  still runs as your own producer. While it is set, `revision` is ignored.
+- It needs a Seikika that substitutes the package directory token in
+  fragments.
 
 [Open Code Review](https://github.com/alibaba/open-code-review) ·
 [Package test portal](tests/seikika.yaml)

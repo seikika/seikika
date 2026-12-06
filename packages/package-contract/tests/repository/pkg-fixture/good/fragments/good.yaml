@@ -1,0 +1,11 @@
+connectors:
+  - name: good
+    package: builtin:runner
+    config:
+      jobs:
+        - name: good
+          command: [python3, "${seikika:package}/adapter.py", "${param:root}"]
+          parse: ndjson
+scorecards:
+  - name: good
+    rules: [{name: within-limit, check: 'entity.findings <= ${param:limit}'}]

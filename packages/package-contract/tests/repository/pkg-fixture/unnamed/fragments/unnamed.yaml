@@ -1,0 +1,8 @@
+connectors:
+  - name: unnamed
+    package: builtin:runner
+    config:
+      jobs:
+        - name: unnamed
+          command: [ruby, "${seikika:package}/scan.rb", "${param:root}"]
+          parse: ndjson

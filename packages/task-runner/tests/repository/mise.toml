@@ -1,0 +1,56 @@
+min_version = "2026.11.14"
+
+[tasks."check:docs"]
+description = "Check the docs' links"
+run = "python3 scripts/check-docs.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."seikika:validate"]
+description = "Validate the portal"
+run = "seikika validate .seikika"
+tags = ["seikika:operator:validate"]
+
+[tasks."seikika:report"]
+description = "Score the repository against the baseline"
+run = "seikika test .seikika"
+tags = ["seikika:operator:monitor"]
+
+[tasks."gen:schema"]
+description = "Generate the JSON Schema"
+run = "python3 scripts/gen.py"
+sources = ["schema/*.yaml"]
+outputs = ["schema.json"]
+
+[tasks."gen:types"]
+description = "Generate the TypeScript types"
+run = "python3 scripts/types.py"
+
+[tasks."deploy:docs"]
+description = "Publish the docs site"
+run = "python3 scripts/publish.py"
+
+[tasks."release:notes"]
+description = "Publish the release notes"
+run = "python3 scripts/notes.py"
+confirm = "Publish the notes?"
+
+[tasks.lint]
+run = "echo $HOME | wc -c"
+
+[tasks.Build_All]
+description = "Build everything the old way"
+run = "python3 scripts/a.py && python3 scripts/b.py && python3 scripts/c.py && python3 scripts/d.py"
+
+[tasks.greet]
+description = "Greet the first argument"
+run = "echo hello $1"
+output = "quiet"
+
+[tasks.serve]
+description = "Serve the site locally"
+run = "scripts/serve.sh"
+run_windows = "pwsh scripts/serve.ps1"
+
+[tasks.ci]
+description = "The checks CI runs"
+depends = ["check:docs", "missing-task"]

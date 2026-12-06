@@ -1,0 +1,23 @@
+# Install mise to run this repository's tasks (D01M94XJB5Q7H95Y1S8HVWW5G2P, docs/design/task-runners.md
+# §5). The job installs its own tools, so tasks run with those on PATH: mise installs no tools and
+# reads no version lists over the network. The version is the minimum mise.toml supports.
+name: mise tasks
+description: Install the pinned mise so a job can call `mise run <task>`.
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        version: 2026.11.14
+        install: false
+        cache: false
+        env: false
+        export_path: false
+        add_shims_to_path: false
+    - shell: bash
+      run: |
+        {
+          echo "MISE_TASK_RUN_AUTO_INSTALL=false"
+          echo "MISE_OFFLINE=1"
+          echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE"
+        } >> "$GITHUB_ENV"

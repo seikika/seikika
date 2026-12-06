@@ -1176,3 +1176,64 @@ fn skipped_entities_stay_out_of_the_baseline() {
     assert!(stored["results"]["quality"].get("thing:b").is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn against_a_commit_reports_what_this_change_made_worse() {
+    // `--against REV` compares with the portal scored at that commit, in a worktree, and writes
+    // nothing: no baseline file is needed or created.
+    let dir = std::env::temp_dir().join(format!("seikika-against-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    let git = |args: &[&str]| {
+        let o = Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .expect("git runs");
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    };
+    git(&["init", "-q"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "base"]);
+    let against = |rev: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["report", ".", "--fixtures", "-o", "json", "--against", rev])
+            .args(["--verdict", "verdict.json"])
+            .current_dir(&dir)
+            .output()
+            .expect("seikika runs");
+        let v = std::fs::read_to_string(dir.join("verdict.json")).expect("a verdict");
+        let v: Value = serde_json::from_str(&v).unwrap();
+        (
+            o.status.code(),
+            v,
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    // Unchanged since HEAD: a pass.
+    let (code, v, err) = against("HEAD");
+    assert_eq!(
+        (code, v["result"].as_str()),
+        (Some(0), Some("pass")),
+        "{v} {err}"
+    );
+    // The change breaks a rule and adds an entity below the floor; both are regressions.
+    portal(&dir, &[("a", false, &[]), ("b", false, &[])]);
+    let (code, v, err) = against("HEAD");
+    assert_eq!(
+        (code, v["result"].as_str()),
+        (Some(1), Some("regressed")),
+        "{v} {err}"
+    );
+    let messages: Vec<&str> = v["regressions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["message"].as_str().unwrap())
+        .collect();
+    assert_eq!(messages.len(), 2, "{v}");
+    assert!(messages.contains(&"tested now fails"), "{v}");
+    assert!(!dir.join("results.json").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

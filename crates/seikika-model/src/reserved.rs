@@ -66,7 +66,7 @@ pub fn is_core_connector(name: &str) -> bool {
 }
 
 /// `a/b/../c` → `a/c`, without touching the file system.
-fn normalize(path: &Path) -> PathBuf {
+pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for c in path.components() {
         match c {
