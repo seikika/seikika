@@ -428,7 +428,7 @@ No time estimates (D25). Each phase ends in an exit check.
 
 | Phase | Work | Exit |
 |---|---|---|
-| **P0 Spike** | Run a manifest-only Airbyte source and an SDK tap (`tap-postgres`) without Docker; capture their output | Transcripts committed with provenance; the §2.4 rules confirmed or corrected against them; recorded in [research-log.md](../research-log.md). Not done here: running third-party code was refused in the session that wrote this plan |
+| **P0 Spike** | Run a manifest-only Airbyte source and an SDK tap (`tap-postgres`) without Docker; capture their output | Transcripts committed with provenance; the §2.4 rules confirmed or corrected against them; recorded in [the research log](../research-log/2026-12-05-connector-adapters-and-portal-coverage.md). Not done here: running third-party code was refused in the session that wrote this plan |
 | **P1 Singer adapter** | Translator, process driver, L0–L3, L7; probes rewritten | Kit passes as a scan-only connector; `seikika validate` refuses an `expect.refresh` whose connector declares no matching scope; `tap-postgres` L5 on 50,000 rows with a full resync deleting the removed rows and an incremental `since`; all L7 invariants hold |
 | **P2 Airbyte adapter** | The same for Airbyte; `GLOBAL` state; `transient_error` retries | Kit passes; a manifest-only source L5 against the HTTP fixture; L6 GitLab differential with every difference explained |
 | **P3 Wave 1 connectors** | Kubernetes, Argo CD, SonarQube; OpenAPI files in git-files | Each passes the kit with `external_ids` lookups, runs in a hermetic CI job, and reaches `maintainer-connector` gold. Argo CD also offers a sync action through `actions`, whose `expect.refresh` verifies it |
@@ -442,7 +442,7 @@ No time estimates (D25). Each phase ends in an exit check.
 |---|---|---|
 | P0 | A transcript and catalog captured from MeltanoLabs `tap-csv` 1.2.0 (Singer SDK 0.54.9), committed as `examples/singer/tap/` and golden case 23; the §2.4 rules held on it (below) | A transcript from an Airbyte source |
 | P1 | `crates/seikika-connector-singer`: translator, process driver, 23 golden transcripts (L0), one of them `tap-csv`'s own output, property tests (L1), the conformance kit against a replay tap (L3), fault injection with a shell tap (L7). `scripts/singer-acceptance.sh` reads `examples/singer` live and compares with its fixture. `seikika validate` refuses a refresh by a scope the connector does not declare (`xref.refresh-scope`) | The probe rewrite (§2.4); L5 with `tap-postgres`; target mode (§3.5) |
-| P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research-log.md](../research-log.md)) | Kubernetes, SonarQube |
+| P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research log](../research-log/2026-12-05-the-argo-cd-connector-against-a-real-argo-cd.md)) | Kubernetes, SonarQube |
 
 Against `tap-csv` 1.2.0 the adapter passed the conformance kit (12 of 12) and read the example the
 same as its fixture. The SDK sends `ACTIVATE_VERSION` once, before the records, with a version in

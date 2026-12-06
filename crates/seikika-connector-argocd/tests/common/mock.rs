@@ -3,8 +3,9 @@
 //! `tick` plays the application controller: it picks up a requested operation, then finishes it.
 //!
 //! Where Argo CD's behaviour is not in the API description, it follows a real Argo CD v2.6.15
-//! (docs/research-log.md): `items: null` for an empty list, `permission denied` for a GET of a
-//! missing application, and NotFound for a list filtered by a missing name.
+//! (the 2026-12-05 Argo CD entry in docs/research-log/): `items: null` for an empty list,
+//! `permission denied` for a GET of a missing application, and NotFound for a list filtered by a
+//! missing name.
 //!
 //! It checks what the real server would refuse, so a test fails if the connector sends it: a
 //! missing or wrong bearer token, a sync while an operation runs, a terminate with nothing running.

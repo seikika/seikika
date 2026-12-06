@@ -470,7 +470,8 @@ mod tests {
     }
 
     /// An Application from a real Argo CD v2.6.15 after a pruning sync a Seikika run started
-    /// (docs/research-log.md): the fields the mock imitates are where the mapping reads them.
+    /// (the 2026-12-05 Argo CD entry in docs/research-log/): the fields the mock imitates are
+    /// where the mapping reads them.
     #[test]
     fn a_real_argo_cd_application_maps_as_the_mock_does() {
         let real: Value = serde_json::from_str(include_str!(
