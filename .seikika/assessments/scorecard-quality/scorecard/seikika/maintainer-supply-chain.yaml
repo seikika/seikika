@@ -23,7 +23,7 @@ verdicts:
     reason: >-
       code-scanning-pinned uses any matching CodeQL SHA anywhere in workflow
       text. One pinned reference can coexist with a floating reference without
-      any failure. (crates/seikika-connector-workspace/src/repo.rs)
+      any failure. (crates/seikika-connect/src/facts/repo.rs)
     suggestion: >-
       Parse uses nodes for every CodeQL action and report each unpinned
       workflow and step.
@@ -33,7 +33,7 @@ verdicts:
     reason: >-
       dependabot extracts ecosystem names with a regex over raw YAML. A
       comment naming an otherwise missing ecosystem can satisfy the rule.
-      (crates/seikika-connector-workspace/src/repo.rs)
+      (crates/seikika-connect/src/facts/repo.rs)
     suggestion: >-
       Parse updates entries and test that a commented-out ecosystem remains
       missing.
@@ -43,7 +43,7 @@ verdicts:
     reason: >-
       code-scanning-pinned instructs maintainers to pin an action, but when
       CodeQL is absent there is nothing to pin; its predicate also fails in
-      that state. (crates/seikika-connector-workspace/src/repo.rs)
+      that state. (crates/seikika-connect/src/facts/repo.rs)
     suggestion: >-
       Distinguish absent scanning from floating references and give the
       installation or pinning fix for each.

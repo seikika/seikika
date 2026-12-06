@@ -4,7 +4,7 @@
 kinds:
   - name: SitePage
     description: One Starlight content page of the public docs site.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
     display:
       summary: slug
       facts:
@@ -84,9 +84,9 @@ kinds:
         description: >-
           Lines matching a credential shape (cloud and provider tokens, private
           keys, URLs with a real password).
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/site-page
+    - from: maintainer/site-page
       id: "'site-page:' + record.path"
       set: >-
         {'path': record.path, 'slug': record.slug, 'title': record.title,

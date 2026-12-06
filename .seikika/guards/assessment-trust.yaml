@@ -145,7 +145,7 @@ records:
     scope:
     - crates/seikika-cli/src/assess/calibrate.rs
     - crates/seikika-cli/src/assess.rs
-    - crates/seikika-connector-workspace/src/main.rs
+    - crates/seikika-connector-assessments/src/main.rs
   - id: qualified-assessor-scored
     name: qualified-assessor
     decision: D01M92BWVM0DGQ2WAM3F7CZGK53
@@ -165,8 +165,8 @@ records:
       A skill's hash covers every text file in its directory, so editing its
       evals or a linked reference stales its skill-quality review.
     basis: measured
-    check: crates/seikika-connector-workspace/src/skills.rs
-    scope: [crates/seikika-connector-workspace/src/skills.rs]
+    check: crates/seikika-maintainer-facts/src/skills.rs
+    scope: [crates/seikika-maintainer-facts/src/skills.rs]
   - id: skill-reviews-scored
     name: review-skill
     decision: D01M92J9CE7BXAQVSM820PZ8EY6

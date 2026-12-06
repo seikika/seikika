@@ -15,7 +15,7 @@ verdicts:
       configure and exercise a first-party connector that speaks the control
       protocol? They address a connector rather than upstream service
       performance. See .seikika/standards/connectors.yaml,
-      crates/seikika-connector-workspace/src/connectors.rs,
+      crates/seikika-maintainer-facts/src/connectors.rs,
       docs/design/connector-standards.md.
   - criterion: rules-measure-intent
     revision: 1
@@ -25,7 +25,7 @@ verdicts:
       connector. Its fix promises every resync kind closes; a missing
       completion for a second kind remains possible. See
       .seikika/standards/connectors.yaml,
-      crates/seikika-connector-workspace/src/connectors.rs.
+      crates/seikika-maintainer-facts/src/connectors.rs.
     suggestion: >-
       Check each announced resync kind against the conformance run and include
       a two-kind fixture with one missing completion.
@@ -37,7 +37,7 @@ verdicts:
       effect. A trivial test can clear silver without establishing a valid
       record, parser or capabilities response. See
       .seikika/standards/connectors.yaml,
-      crates/seikika-connector-workspace/src/connectors.rs.
+      crates/seikika-maintainer-facts/src/connectors.rs.
     suggestion: >-
       Bind the test to an expected message or state transition and include a
       test with an empty body.
@@ -46,7 +46,7 @@ verdicts:
     verdict: fail
     reason: >-
       public-guide asks for a titled, described nonhidden connector page.
-      crates/seikika-connector-workspace/src/site.rs also requires a published
+      crates/seikika-maintainer-facts/src/site.rs also requires a published
       connectors/index.mdx and checks sidebar inclusion independently. The new
       page alone may still give an empty publicGuide.
     suggestion: >-
@@ -60,7 +60,7 @@ verdicts:
       to bronze, message shapes and tests to silver, then exercised
       conformance to gold. One disclosed credential is a floor failure. See
       .seikika/standards/connectors.yaml,
-      crates/seikika-connector-workspace/src/connectors.rs,
+      crates/seikika-maintainer-facts/src/connectors.rs,
       docs/design/connector-standards.md.
   - criterion: covers-the-concern
     revision: 1
@@ -70,7 +70,7 @@ verdicts:
       and worked example for each connector. public-guide establishes a
       discoverable page, but does not test a worked example or its operator
       decision. See .seikika/standards/connectors.yaml,
-      crates/seikika-connector-workspace/src/connectors.rs,
+      crates/seikika-maintainer-facts/src/connectors.rs,
       docs/design/connector-standards.md.
     suggestion: >-
       Link the card to an assessment of the guide and an executable worked

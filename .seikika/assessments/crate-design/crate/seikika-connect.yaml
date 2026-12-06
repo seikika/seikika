@@ -29,7 +29,7 @@ verdicts:
     reason: >-
       crates/seikika-cli/src/lifecycle.rs calls
       seikika_connect::assessment::schema_problems directly, and
-      crates/seikika-connector-workspace/src/main.rs consumes the assessment
+      crates/seikika-connector-assessments/src/main.rs consumes the assessment
       and file modules. These contracts extend beyond the Source and transport
       interface documented in crates/seikika-connect/src/lib.rs.
     suggestion: >-

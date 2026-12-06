@@ -23,7 +23,7 @@ different questions, and the tools that answer them should not be mixed into one
 | Does it state limits, carry eval cases, and hide nothing hostile? | Spec progressive disclosure, Anthropic's "evals first", SkillBench / SkillSpector hard rules that are pure text | gold |
 | Does the skill actually raise task success? | Paired with/without-skill runs (SkillsBench, SkillEvaluator Tier 3, skill-creator, SkillPortrait) | **Not gated.** The gold rule only requires the cases to exist |
 
-The workspace connector emits one `skill` record per `SKILL.md`. It reports facts. `.seikika/seikika.yaml`
+The maintainer connector (`builtin:maintainer`, [workspace-debundling.md](./workspace-debundling.md) §3.5) emits one `skill` record per `SKILL.md`. It reports facts. `.seikika/seikika.yaml`
 holds the thresholds. A skill added after this baseline must reach bronze (`ratchet.newEntitiesAtLeast`),
 which is the spec plus a routable description. CLI commands are catalogued separately: each leaf has
 one skill, and `cli-skill` scores the command (D94, [cli-skills.md](./cli-skills.md)).

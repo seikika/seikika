@@ -1,6 +1,6 @@
 connectors:
   - name: github-org
-    package: builtin:workspace
+    package: builtin:federation
     runtime: in-image
     config:
       githubOrg:

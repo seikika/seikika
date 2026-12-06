@@ -48,14 +48,35 @@ fn relative(path: &Path) -> Result<PathBuf, String> {
     Ok(rel)
 }
 
-const PATH_RECORDS: &[(&str, &str)] = &[
-    ("files", "file"),
-    ("docs", "doc"),
-    ("pages", "site-page"),
-    ("packages", "package-json"),
-    ("schemas", "json-schema"),
-    ("examples", "example"),
+/// The connectors whose config selects files by glob, and for each, the config key and the record
+/// kind it yields: what a path would become before any connector has run.
+const PATH_RECORDS: &[(&str, &[(&str, &str)])] = &[
+    (
+        "builtin:workspace",
+        &[
+            ("files", "file"),
+            ("docs", "doc"),
+            ("packages", "package-json"),
+        ],
+    ),
+    (
+        "builtin:maintainer",
+        &[
+            ("docs", "doc-conventions"),
+            ("pages", "site-page"),
+            ("schemas", "json-schema"),
+            ("examples", "example"),
+        ],
+    ),
 ];
+
+/// The path selectors of a connector package, if it has any.
+fn path_records(package: &str) -> Option<&'static [(&'static str, &'static str)]> {
+    PATH_RECORDS
+        .iter()
+        .find(|(p, _)| *p == package)
+        .map(|(_, records)| *records)
+}
 
 fn matches(patterns: &Value, path: &str) -> Result<bool, String> {
     for pattern in patterns.as_array().into_iter().flatten() {
@@ -256,9 +277,10 @@ fn lookup_path(
             .output()
             .is_ok_and(|s| s.status.success());
     for c in &lookup.m.connectors {
-        let workspace = c.package == "builtin:workspace";
+        let selectors = path_records(&c.package);
+        let selects = selectors.is_some();
         let observed_runner = existing && c.package == "builtin:runner";
-        if !(workspace || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
+        if !(selects || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
         let cfg = seikika_api::connectors::resolve_config(
@@ -273,13 +295,13 @@ fn lookup_path(
         let rel = rel
             .to_string_lossy()
             .replace(std::path::MAIN_SEPARATOR, "/");
-        observed_subjects(lookup, rows, &c.name, &rel, workspace);
-        if !workspace {
+        observed_subjects(lookup, rows, &c.name, &rel, selects);
+        if !selects {
             // Runner records can establish path ownership after collection. Only the
-            // Workspace connector has prospective path selectors described by PATH_RECORDS.
+            // connectors in PATH_RECORDS have prospective path selectors.
             continue;
         }
-        for &(key, record) in PATH_RECORDS {
+        for &(key, record) in selectors.unwrap_or_default() {
             if !c.records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
                 continue;
             }
@@ -306,13 +328,13 @@ fn observed_subjects(
     rows: &mut Rows,
     connector: &str,
     rel: &str,
-    workspace: bool,
+    selects: bool,
 ) {
     // Match actual connector identity, including custom maps and renamed entities.
     for (id, e) in &lookup.d.entities {
         if e.records.iter().any(|(source, record, ext)| {
             source == connector
-                && ((workspace && ext == &format!("{record}:{rel}"))
+                && ((selects && ext == &format!("{record}:{rel}"))
                     || (e.provenance.get("path") == Some(&format!("connector:{connector}"))
                         && e.fields.get("path").and_then(Value::as_str) == Some(rel)))
         }) {

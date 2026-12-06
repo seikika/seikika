@@ -1,14 +1,15 @@
 //! The `repo` record: one per checkout, with the files that repository standards look at (README,
 //! LICENSE, CODEOWNERS and the `.github` directory), CODEOWNERS parsed into rules, and every owner
-//! it names (sorted, unique). It is the entity
-//! that repo-level scorecards (e.g. examples/repo-portal-starter) score.
+//! it names (sorted, unique). It is the entity that repo-level scorecards (e.g.
+//! examples/repo-portal-starter) score. The workspace connector reads it from a checkout; the
+//! federation connector reads the same [`basics`] through the GitHub API.
 
 use regex::Regex;
 use serde_json::{Value, json};
 use std::{path::Path, sync::LazyLock};
 
 /// GitHub's CODEOWNERS locations, in the order GitHub looks.
-pub(crate) const CODEOWNERS: &[&str] = &[".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
+pub const CODEOWNERS: &[&str] = &[".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
 
 fn readme_entrypoint(path: &str) -> bool {
     matches!(
@@ -17,7 +18,9 @@ fn readme_entrypoint(path: &str) -> bool {
     )
 }
 
-pub(crate) fn readme_path(paths: &[String]) -> Option<&str> {
+/// The repository's README: at the root, else in `.github/` or `docs/`, else any root file
+/// whose name starts with `readme`.
+pub fn readme_path(paths: &[String]) -> Option<&str> {
     paths
         .iter()
         .find(|p| readme_entrypoint(p))
@@ -66,7 +69,8 @@ fn readme_words(path: &str, text: &str) -> usize {
     words
 }
 
-pub(crate) fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
+/// Root files named like a license (`LICENSE`, `LICENCE`, `COPYING`, with any suffix).
+pub fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
     paths.iter().map(String::as_str).filter(|path| {
         !path.contains('/')
             && ["license", "licence", "copying"].iter().any(|prefix| {
@@ -77,7 +81,8 @@ pub(crate) fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
     })
 }
 
-pub(crate) fn codeowners_path(paths: &[String]) -> Option<&'static str> {
+/// The CODEOWNERS file GitHub would use, in its lookup order.
+pub fn codeowners_path(paths: &[String]) -> Option<&'static str> {
     CODEOWNERS
         .iter()
         .copied()
@@ -160,7 +165,11 @@ pub fn record(root: &Path, paths: &[String]) -> (String, Value) {
 
 /// The repository basics used by both checkout and GitHub scans. The GitHub reader can
 /// distinguish a rejected file (`None`) from an API failure (`Err`).
-pub(crate) fn basics<E>(
+///
+/// # Errors
+///
+/// The first error `read` returns.
+pub fn basics<E>(
     name: &str,
     paths: &[String],
     mut read: impl FnMut(&str) -> Result<Option<String>, E>,
