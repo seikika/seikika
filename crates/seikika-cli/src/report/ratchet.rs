@@ -318,6 +318,91 @@ fn initialize_baseline(
     Ok(v)
 }
 
+/// The fixed inputs of one gate run.
+struct Gate<'a> {
+    o: &'a Options,
+    m: &'a seikika_model::Manifest,
+    d: &'a Derived,
+    now: &'a Value,
+    holds: &'a GateHolds,
+}
+
+/// The baseline file, and the document `--update` would write to it.
+struct Baseline<'a> {
+    path: &'a std::path::Path,
+    doc: Value,
+}
+
+impl Baseline<'_> {
+    fn write(&self) -> Result<(), String> {
+        std::fs::write(self.path, seikika_derive::pyjson::pretty(&self.doc))
+            .map_err(|e| format!("{}: {e}", self.path.display()))
+    }
+}
+
+impl Gate<'_> {
+    /// The document `--update` writes, each campaign's starting point, and the compact scorecards.
+    fn baseline_doc(
+        &self,
+        before: Option<&Value>,
+    ) -> (Value, Map<String, Value>, BTreeSet<String>) {
+        let (o, m) = (self.o, self.m);
+        let restart: &[String] = if o.keep_campaigns { &[] } else { &o.accept };
+        let starts = campaign_starts(m, self.d, before.map(|b| &b["campaigns"]), restart);
+        let compact = compact_cards(m);
+        let stored = compacted(self.now, &compact);
+        let mut doc = json!({"format": FORMAT, "portal": m.portal.name, "results": stored});
+        if !starts.is_empty() {
+            doc["campaigns"] = Value::Object(starts.clone());
+        }
+        doc["evidence"] = evidence_keys(self.d, &advisory(m));
+        (doc, starts, compact)
+    }
+
+    /// What changed since `before`: compared, known evidence marked, regressions explained and
+    /// local holds applied. The baseline and `--against` share this step.
+    fn changes(&self, v: &mut Verdict, before: &Value, keys: &Value, compact: &BTreeSet<String>) {
+        v.comparison = compare_with(before, self.now, &new_policy(self.m), compact);
+        mark_known(&mut v.comparison.regressions, keys);
+        explain_regressions(&mut v.comparison, before, self.now, self.m, self.d);
+        apply_holds(v, self.holds);
+    }
+
+    /// The verdict against the existing baseline `b`, whose skipped-only rows are already gone:
+    /// whether it is stale, the decision (writing `file` when `--update` may), the stale detail
+    /// and the tidy-up. Returns the summary's baseline line.
+    fn settle(
+        &self,
+        v: &mut Verdict,
+        b: &Value,
+        file: &Baseline,
+        had_skipped: bool,
+    ) -> Result<String, String> {
+        let (o, now) = (self.o, self.now);
+        let write = || file.write();
+        let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
+        let target = expected_results(&b["results"], &file.doc["results"], &v.held);
+        let differs = b["results"] != *target || recorded != v.starts;
+        let unexpected = unexpected_unknowns(self.m, &o.skip, now);
+        let new_held_failure = o.update && adds_held_failure(&b["results"], now, self.holds);
+        let mut text = decide_with_holds(
+            o,
+            v,
+            file.path,
+            differs,
+            unexpected,
+            new_held_failure,
+            &write,
+        )?;
+        if v.result == "stale" {
+            text.push_str(&stale_detail(&b["results"], &target, recorded != v.starts));
+        }
+        let due = [b["evidence"] != file.doc["evidence"], had_skipped];
+        tidy(o, v, &mut text, due, &write)?;
+        Ok(text)
+    }
+}
+
 /// Compare `now` with the baseline at `path`; write it when `--update` allows.
 pub(super) fn ratchet(
     o: &Options,
@@ -329,35 +414,28 @@ pub(super) fn ratchet(
     holds: &GateHolds,
 ) -> Result<Verdict, String> {
     check_accept(o, m)?;
+    let gate = Gate {
+        o,
+        m,
+        d,
+        now,
+        holds,
+    };
     let before = std::fs::read_to_string(path)
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok());
-    let restart: &[String] = if o.keep_campaigns { &[] } else { &o.accept };
-    let starts = campaign_starts(m, d, before.as_ref().map(|b| &b["campaigns"]), restart);
-    let compact = compact_cards(m);
-    let stored = compacted(now, &compact);
-    let mut doc = json!({"format": FORMAT, "portal": m.portal.name, "results": stored});
-    if !starts.is_empty() {
-        doc["campaigns"] = Value::Object(starts.clone());
-    }
-    doc["evidence"] = evidence_keys(d, &advisory(m));
-    let write = || {
-        std::fs::write(path, seikika_derive::pyjson::pretty(&doc))
-            .map_err(|e| format!("{}: {e}", path.display()))
-    };
+    let (doc, starts, compact) = gate.baseline_doc(before.as_ref());
+    let file = Baseline { path, doc };
     let mut v = Verdict::new(now, starts);
     let Some(mut b) = before else {
         if coverage_blocked {
             return Ok(v);
         }
-        return initialize_baseline(o, path, now, holds, v, &write);
+        return initialize_baseline(o, path, now, holds, v, &|| file.write());
     };
     let had_skipped = b["results"] != without_skipped(&b["results"]);
     b["results"] = without_skipped(&b["results"]);
-    v.comparison = compare_with(&b["results"], now, &new_policy(m), &compact);
-    mark_known(&mut v.comparison.regressions, &b["evidence"]);
-    explain_regressions(&mut v.comparison, &b["results"], now, m, d);
-    apply_holds(&mut v, holds);
+    gate.changes(&mut v, &b["results"], &b["evidence"], &compact);
     if coverage_blocked {
         v.summary = change_lines(&v, m, d).join("\n");
         v.summary.push('\n');
@@ -366,30 +444,7 @@ pub(super) fn ratchet(
     (v.accepted, v.comparison.regressions) = std::mem::take(&mut v.comparison.regressions)
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
-    let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
-    let target = expected_results(&b["results"], &doc["results"], &v.held);
-    let differs = b["results"] != *target || recorded != v.starts;
-    let unexpected = unexpected_unknowns(m, &o.skip, now);
-    let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
-    let mut text = decide_with_holds(
-        o,
-        &mut v,
-        path,
-        differs,
-        unexpected,
-        new_held_failure,
-        &write,
-    )?;
-    if v.result == "stale" {
-        text.push_str(&stale_detail(&b["results"], &target, recorded != v.starts));
-    }
-    tidy(
-        o,
-        &mut v,
-        &mut text,
-        [b["evidence"] != doc["evidence"], had_skipped],
-        &write,
-    )?;
+    let text = gate.settle(&mut v, &b, &file, had_skipped)?;
     v.summary = format!("{}\nbaseline: {text}\n", change_lines(&v, m, d).join("\n"));
     Ok(v)
 }
@@ -491,21 +546,15 @@ pub(super) fn against(
     holds: &GateHolds,
 ) -> Result<Verdict, String> {
     let (before, keys) = results_at(o, rev)?;
-    let mut v = Verdict {
-        result: "pass",
-        code: 0,
-        summary: String::new(),
-        written: false,
-        coverage: BTreeMap::new(),
-        comparison: compare_with(&before, now, &new_policy(m), &BTreeSet::new()),
-        accepted: Vec::new(),
-        held: Vec::new(),
-        unknown: unknown_count(now),
-        starts: Map::new(),
+    let mut v = Verdict::new(now, Map::new());
+    let gate = Gate {
+        o,
+        m,
+        d,
+        now,
+        holds,
     };
-    mark_known(&mut v.comparison.regressions, &keys);
-    explain_regressions(&mut v.comparison, &before, now, m, d);
-    apply_holds(&mut v, holds);
+    gate.changes(&mut v, &before, &keys, &BTreeSet::new());
     let n = v.comparison.regressions.len();
     if n > 0 {
         (v.result, v.code) = ("regressed", 1);
