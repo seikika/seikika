@@ -1,7 +1,8 @@
 # Owner labels for round 2 (see README.md, "Labels").
 #
 # For each item, read plugins/seikika-operator/skills/<skill>/SKILL.md (and evals/, siblings' descriptions,
-# the --help of commands it runs) and answer the criterion from brief.md: pass, fail or unsure.
+# the --help of commands it runs) and answer the criterion from brief.md: pass, fail or unsure, or
+# skip to leave it to the adjudicators (README addendum 3). The swipe page fills this file in.
 # Do not open runs/ before every item here is answered: it holds the assessors' answers.
 # 20 items are where the three tiers disagreed and 3 are a spot check of unanimous ones; this file
 # does not say which. A one-line reason after # helps the write-up but is optional.

@@ -104,6 +104,28 @@ at the mid tier's default effort. Neither run's answers are read before both fin
 
 M20 doesn't change the labels. It's scored with the other arms once they exist.
 
+## Addendum 3: two adjudicators beside the owner (registered before they ran)
+
+The owner labels on a phone, so the 23 items in [labels.yaml](./labels.yaml) move to a swipe page:
+pass, fail, unsure, or skip. Two adjudicators label the same 23 items first, to show whether the
+owner's time is needed at all.
+
+- **Adjudicators.** Two fresh sessions, one frontier-tier and one mid-tier, each at its default
+  effort. Each gets [adjudicate.md](./adjudicate.md): the brief's criteria, the 23 items, and the
+  brief's rules on what not to open. The rules also forbid `docs/research-log/`. Neither sees an
+  arm's answers, which items were disagreements, or the other adjudicator's labels. Their transcripts
+  are checked like the arms'.
+- **Owner blind to them.** The page shows an item's adjudicator labels and reasons only after the
+  owner has swiped it. The owner can't change a label once it's revealed.
+- **Labels.** Each item's label is the owner's, where the owner gave one. A skipped item takes the
+  adjudicators' label where the two agree. Otherwise it's left out of scoring and reported as left
+  out. `unsure` is a label, not a skip.
+- **Can the adjudicators stand in for the owner?** Measured on the items the owner labelled. In later
+  rounds, a pair of adjudicators may replace the owner if both hold: (1) where the two agree, they
+  match the owner on all but at most one item; (2) they agree with each other on at least 70% of the
+  items. With 23 items this can reject the pair, but it can't show the pair is reliable. It decides
+  only who labels next time.
+
 ## Results
 
 **Status: cost and stability measured, M20 included; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
