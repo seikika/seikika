@@ -211,6 +211,8 @@
   - npm/site/src/components/connectors/EventLog.vue
   - npm/site/src/lib/connectors/driver.mjs
   - npm/site/src/lib/rove.ts
+  - npm/site/src/components/CodeEditor.vue
+  - npm/site/src/lib/editor.ts
   tests:
   - npm/report-ui/scripts/docs-simulators.mjs
   - npm/site/scripts/connector-sandbox-data.mjs
@@ -234,6 +236,8 @@
   - npm/site/src/components/federation/ScenarioView.vue
   - npm/site/src/components/federation/EvolutionSimulator.vue
   - npm/site/src/lib/rove.ts
+  - npm/site/src/components/CodeEditor.vue
+  - npm/site/src/lib/editor.ts
   tests: [npm/report-ui/scripts/docs-simulators.mjs]
   fixtures:
   - examples/enterprise-federation/changes.yaml

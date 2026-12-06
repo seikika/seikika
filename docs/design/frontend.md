@@ -44,6 +44,11 @@ the site ([module coupling](./module-coupling.md)), and the built page is what r
 | No script error; tab lists and radio groups use arrow keys with one Tab stop (`npm/site/src/lib/rove.ts`); scroll areas are focusable | The same script |
 | No horizontal overflow at 390 px; no serious or critical axe-core WCAG A/AA violation in the islands, light and dark | The same script |
 
+Sandboxes edit code in `npm/site/src/components/CodeEditor.vue`, which wraps CodeMirror 6 and loads
+it, and one language, after hydration ([D01M949J9E8ZHE2Q9BGZ25S097S](../decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md)).
+Tab indents; Escape, then Tab, leaves the editor. Problems an engine reports at a line and column are
+passed as `problems` and marked in the text.
+
 The checks do not establish usability with readers, screen reader output, other browsers or visual
 stability. A component that becomes reusable moves to `@seikika/ui`, where it gets stories and the
 Storybook probe.

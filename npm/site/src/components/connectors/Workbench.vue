@@ -5,6 +5,7 @@ import { Live, conformance } from '../../lib/connectors/driver.mjs';
 import { workerSpawn } from '../../lib/connectors/worker.mjs';
 import type { Card, Check } from '../../lib/connectors/data';
 import EventLog, { type LogEntry } from './EventLog.vue';
+import CodeEditor from '../CodeEditor.vue';
 import { rove } from '../../lib/rove';
 import '../../styles/federation.css';
 import '../../styles/connectors.css';
@@ -142,8 +143,7 @@ onBeforeUnmount(stop);
     <p>{{ card.summary }}</p>
     <div class="cx-split">
       <div>
-        <label class="cx-sr" for="cx-code">Connector source</label>
-        <textarea id="cx-code" v-model="code" class="cx-code" spellcheck="false" />
+        <CodeEditor id="cx-code" v-model="code" language="javascript" label="Connector source" height="26rem" />
         <div class="cx-row" style="margin-top: .5rem">
           <button class="primary" type="button" :disabled="busy === 'kit'" @click="start">{{ busy === 'live' ? 'Restart' : 'Run' }}</button>
           <button type="button" :disabled="busy !== 'live'" @click="stop">Stop</button>
@@ -151,7 +151,7 @@ onBeforeUnmount(stop);
           <button v-if="edited" type="button" @click="code = card.code">Reset code</button>
         </div>
         <p class="fed-muted">
-          The card's globals: <code>connector</code>, <code>upstream</code>, <code>log</code>, <code>crash</code>,
+          Tab indents; Escape, then Tab, leaves the editor. The card's globals: <code>connector</code>, <code>upstream</code>, <code>log</code>, <code>crash</code>,
           <code>sleep</code>, <code>rand</code> and <code>SESSION</code> (restarts so far). Handlers get <code>out</code>
           with <code>record</code>, <code>notFound</code>, <code>delete</code>, <code>snapshotComplete</code>,
           <code>state</code>, <code>error</code> and <code>raw</code>.
