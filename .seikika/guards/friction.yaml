@@ -1,0 +1,28 @@
+# Guards for the friction-report decision. See reserved-kinds.yaml for the format.
+records:
+  - id: friction-labels-agree
+    name: friction.labels
+    decision: D01M96BRJD6A4VTSAFRW5QRPRPT
+    decisionDoc: docs/decisions/D01M96BRJD6A4VTSAFRW5QRPRPT.md
+    statement: >-
+      scripts/friction.py, the friction issue form and the label tables in
+      docs/design/friction-reports.md list the same areas and layers, and the
+      form applies the friction label.
+    basis: measured
+    check: scripts/test_friction.py
+    scope:
+    - scripts/friction.py
+    - .github/ISSUE_TEMPLATE/friction.yml
+    - docs/design/friction-reports.md
+  - id: friction-key-looked-up-first
+    name: friction.one-issue-per-key
+    decision: D01M96BRJD6A4VTSAFRW5QRPRPT
+    decisionDoc: docs/decisions/D01M96BRJD6A4VTSAFRW5QRPRPT.md
+    statement: >-
+      report reads every friction issue, open or closed, and comments on the
+      issue that has the key before it opens a new one; the later of two
+      issues opened for one key at once is closed as a duplicate of the
+      earlier.
+    basis: measured
+    check: scripts/test_friction.py
+    scope: [scripts/friction.py]

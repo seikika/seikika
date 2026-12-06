@@ -80,6 +80,7 @@
     "maintainer-python:scripts/clean-target.py",
     "maintainer-python:scripts/decision-id.py",
     "maintainer-python:scripts/federation-storage-acceptance.py",
+    "maintainer-python:scripts/friction.py",
     "maintainer-python:scripts/line_coverage.py",
     "maintainer-python:scripts/py_coverage.py",
     "maintainer-python:scripts/render-get-skill.py",
@@ -96,6 +97,7 @@
     "maintainer-python:scripts/test-version-packages.py",
     "maintainer-python:scripts/test_check_pins.py",
     "maintainer-python:scripts/test_clean_target.py",
+    "maintainer-python:scripts/test_friction.py",
     "maintainer-python:scripts/test_line_coverage.py",
     "maintainer-python:scripts/validate-parity.py",
     "maintainer-python:sites/good-standard-bad-standard/public/evidence/lint-pair.py"

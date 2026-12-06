@@ -7341,6 +7341,9 @@
       "doc:docs/design/forges.md": {
         "level": "silver"
       },
+      "doc:docs/design/friction-reports.md": {
+        "level": "silver"
+      },
       "doc:docs/design/frontend.md": {
         "level": "silver"
       },
@@ -9641,6 +9644,9 @@
       "task:mise:check:fmt": {
         "level": "gold"
       },
+      "task:mise:check:friction": {
+        "level": "gold"
+      },
       "task:mise:check:generated": {
         "failing": {
           "portable": 1
@@ -9744,6 +9750,18 @@
         "level": "gold"
       },
       "task:mise:dev:storybook": {
+        "level": "gold"
+      },
+      "task:mise:friction:audit": {
+        "level": "gold"
+      },
+      "task:mise:friction:find": {
+        "level": "gold"
+      },
+      "task:mise:friction:labels": {
+        "level": "gold"
+      },
+      "task:mise:friction:report": {
         "level": "gold"
       },
       "task:mise:lint:rust": {

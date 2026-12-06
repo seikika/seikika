@@ -233,6 +233,31 @@ depends = ["build:rust"]
 run = "python3 scripts/check-pins.py --seikika target/debug/seikika"
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:friction"]
+description = "Check the friction script's lookup rules against a fake GitHub, and that its issue form and design doc list the same labels"
+run = "python3 scripts/test_friction.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."friction:find"]
+description = "List the friction issues with a Friction-Key and their sightings (needs gh; arguments as python3 scripts/friction.py find --help, e.g. KEY --similar)"
+run = "python3 scripts/friction.py find"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."friction:report"]
+description = "Report friction: comment on the issue with this Friction-Key, or open one (needs gh; arguments as python3 scripts/friction.py report --help)"
+run = "python3 scripts/friction.py report"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."friction:labels"]
+description = "Create or update the friction, area: and layer: labels on GitHub (needs gh with write access)"
+run = "python3 scripts/friction.py labels"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."friction:audit"]
+description = "Check every friction issue for a key, a layer, matching labels and no key open twice (needs gh); --fix sets the labels"
+run = "python3 scripts/friction.py audit"
+tags = ["seikika:maintainer:monitor"]
+
 # Checks CI runs by name (the ci-calls-tasks rule, docs/design/task-runners.md §5). Most need the
 # binaries `mise run build:rust` puts in target/debug; a task that CI calls in a loop does not
 # depend on that build, so the loop does not rerun cargo for each call.
@@ -691,6 +716,7 @@ depends = [
   "check:coupling",
   "check:fmt",
   "check:pins",
+  "check:friction",
 ]
 tags = ["seikika:maintainer:test"]
 

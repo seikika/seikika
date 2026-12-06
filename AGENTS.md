@@ -170,6 +170,12 @@ The full loop, check pyramid and measured timings are in
   (installs the same zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 pins as pages CI) — a bare
   `report … -o web` without those tools writes `unknown` for ci-lint rules. New S4S standards go in
   `.seikika/standards/<topic>.yaml`.
+- **Friction** (D01M96BRJD6A4VTSAFRW5QRPRPT). When something in the loop costs you time, report it
+  before you finish. That covers a failing helper, a misleading message, a tool you cannot install, or a
+  workaround you had to invent. Write what happened, the evidence and the smallest improvement to a
+  file, then run `python3 scripts/friction.py report --key AREA/slug --layer LAYER --title "…" --body-file FILE`.
+  It adds your evidence to the issue that already has the key instead of opening a duplicate
+  ([friction-reports.md](./docs/design/friction-reports.md)).
 - **Stale assessments:** leave them stale in a feature change unless it falsifies a verdict (a cited
   file removed or renamed, or the described behavior changed). PR CI reports staleness without
   failing, and release preflight re-assesses stale entities in one batch

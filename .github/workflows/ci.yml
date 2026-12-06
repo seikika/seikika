@@ -46,6 +46,10 @@ jobs:
           Every pinned tool version (CI downloads, dist, pnpm, Python
           requirements) agrees with mise.toml
         run: mise run check:pins
+      - name: >-
+          Friction reports: the script's lookup rules, its issue form and its
+          design doc agree (D01M96BRJD6A4VTSAFRW5QRPRPT)
+        run: mise run check:friction
       - name: Assessment planner, result validation and admission fixtures
         run: mise run test:assessment-pr
       - name: Standard rebellion simulation oracles and workload measurements
