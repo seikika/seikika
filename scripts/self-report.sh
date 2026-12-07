@@ -16,6 +16,9 @@
 #   e.g. scripts/self-report.sh --skip runner,github-actions --baseline .seikika/results.json
 #        scripts/self-report.sh --setup-only   # install and check the tools, then stop; in GitHub
 #                                              # Actions, later steps get them on PATH
+#        eval "$(scripts/self-report.sh --setup-only --print-env)"
+#                                              # the same, then give this shell the tools: prints
+#                                              # only `export` lines on stdout, the rest on stderr
 # Environment:
 #   SEIKIKA_BIN_DIR   the seikika binary and connectors to use (default: target/debug)
 #   SEIKIKA_CI_TOOLS  where to install the pinned tools (default: $TMPDIR/seikika-ci-tools)
@@ -25,6 +28,12 @@ cd -- "$repo_dir"
 bin_dir=$(cd -- "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 tools=${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}
 
+print_env=false
+if [[ "${1:-}" == --setup-only && "${2:-}" == --print-env ]]; then
+  # Keep stdout for the export lines alone, so the caller can eval it.
+  print_env=true
+  exec 3>&1 1>&2
+fi
 bash scripts/ci-tools.sh "$tools" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr
 tools=$(cd -- "$tools" && pwd)
 # Kept when it exists: a caller may already run this venv's python3 (stage.sh after --setup-only).
@@ -41,6 +50,14 @@ if [[ "${1:-}" == --setup-only ]]; then
   if [[ -n "${GITHUB_PATH:-}" ]]; then
     printf '%s\n' "$tools/python/bin" "$tools" "$bin_dir" >>"$GITHUB_PATH"
     printf 'OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=%s\n' "$tools" >>"$GITHUB_ENV"
+  fi
+  if $print_env; then
+    {
+      # shellcheck disable=SC2016 # $PATH expands where the caller evals the line
+      printf 'export PATH=%q:"$PATH"\n' "$bin_dir:$tools:$tools/python/bin"
+      printf 'export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=%q\n' "$tools"
+      printf 'export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS=%q\n' "$repo_dir"
+    } >&3
   fi
   exit 0
 fi
