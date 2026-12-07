@@ -109,7 +109,10 @@ jobs:
       - name: >-
           Seikika for Seikika — connector conformance (the protocol checks every
           connector must pass)
+        # The surfaces runner's sdk-docs job runs `cargo rustdoc`. On a cold cache that build
+        # outlasts the kit's 30 s wait, so report:sdk-docs builds it first.
         run: |
+          mise run report:sdk-docs > /dev/null
           mise run test:connector workspace .seikika target/debug/seikika-connector-workspace
           mise run test:connector maintainer .seikika target/debug/seikika-connector-maintainer
           mise run test:connector seikika-assessments .seikika target/debug/seikika-connector-assessments

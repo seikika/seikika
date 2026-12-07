@@ -9922,6 +9922,9 @@
       "task:mise:report:python-roster": {
         "level": "gold"
       },
+      "task:mise:report:sdk-docs": {
+        "level": "gold"
+      },
       "task:mise:report:self": {
         "failing": {
           "portable": 1

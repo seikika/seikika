@@ -513,6 +513,11 @@ description = "Print the maintained Python roster that .seikika/maintained-pytho
 run = "python3 .seikika/maintained-python-inventory.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."report:sdk-docs"]
+description = "Print the SDK docs records the surfaces runner reads (runs cargo rustdoc on seikika-connect)"
+run = "node scripts/sdk-docs.mjs"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:python-roster"]
 description = "Fail if Ruff omits a file on the maintained Python roster"
 run = "python3 .seikika/maintained-python-inventory.py --check-ruff"
