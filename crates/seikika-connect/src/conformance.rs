@@ -19,7 +19,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 pub use seikika_connect_core::conformance::CheckResult;
 
 struct Conn {
-    _child: Child,
+    child: Child,
     stdin: ChildStdin,
     lines: FrameReader<BufReader<ChildStdout>>,
 }
@@ -33,6 +33,16 @@ impl Conn {
             Ok(Ok(Some((message, _)))) => Some(message),
             _ => None,
         }
+    }
+
+    /// The exit status, if the process has ended (or ends within a moment, as after closing
+    /// stdout): a connector that exits on a config error never registers, and saying it exited is
+    /// more use than "no message before the timeout".
+    async fn exited(&mut self) -> Option<std::process::ExitStatus> {
+        tokio::time::timeout(Duration::from_millis(500), self.child.wait())
+            .await
+            .ok()?
+            .ok()
     }
 
     async fn send_line(&mut self, line: &str) {
@@ -76,7 +86,7 @@ fn spawn(program: &str, args: &[String], envs: &[(String, String)]) -> std::io::
     let stdin = child.stdin.take().expect("piped stdin");
     let lines = FrameReader::new(BufReader::new(child.stdout.take().expect("piped stdout")));
     Ok(Conn {
-        _child: child,
+        child,
         stdin,
         lines,
     })
@@ -111,6 +121,10 @@ pub async fn run(
     let mut kit = Kit::new(records);
     let t = Duration::from_millis(TIMEOUT_MS);
     let first = conn.read(tokio::time::Instant::now() + t).await;
+    let exited = match first {
+        None => conn.exited().await,
+        Some(_) => None,
+    };
     kit.on_register(first);
     while let Some(ex) = kit.next_exchange() {
         let msgs = conn
@@ -122,7 +136,21 @@ pub async fn run(
             .await;
         kit.reply(msgs);
     }
-    kit.into_results()
+    explain_exit(kit.into_results(), exited)
+}
+
+/// Say that a connector which never registered exited, and with what status: its stderr, which
+/// the kit passes through, says why (a config it rejects, a missing secret).
+fn explain_exit(
+    mut results: Vec<CheckResult>,
+    exited: Option<std::process::ExitStatus>,
+) -> Vec<CheckResult> {
+    if let Some(status) = exited
+        && let Some(r) = results.iter_mut().find(|r| r.name == "registers first")
+    {
+        r.detail = format!("exited ({status}) before registering; its stderr says why");
+    }
+    results
 }
 
 /// Starts a connector, issues one `resync`, and returns the response messages.
@@ -170,4 +198,26 @@ pub async fn drive_resync(
         return Err("response carries a missing or mismatched command ID".into());
     }
     Ok(msgs)
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_connector_that_exits_before_registering_says_so() {
+        let args = ["-c".to_owned(), "echo bad config >&2; exit 2".to_owned()];
+        let results = super::run("sh", &args, &[], &["item".to_owned()]).await;
+        let first = results
+            .iter()
+            .find(|r| r.name == "registers first")
+            .unwrap();
+        assert!(!first.passed);
+        assert!(
+            first
+                .detail
+                .starts_with("exited (exit status: 2) before registering"),
+            "{}",
+            first.detail
+        );
+    }
 }
