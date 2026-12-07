@@ -84,7 +84,8 @@ pub struct Options {
     pub as_user: Option<String>,
     /// A file holding your own forge token: in a checkout, you are whoever the forge says owns
     /// it, and `--as` must agree. Required where the portal's forge says `identity: true`. The
-    /// token may also be in SEIKIKA_IDENTITY_TOKEN; it goes only to that forge.
+    /// token may also be in SEIKIKA_IDENTITY_TOKEN; it goes only to that forge's API, over HTTPS
+    /// (or to loopback), on the forge's host or its `api.` subdomain.
     #[arg(
         long,
         value_name = "FILE",
@@ -184,13 +185,7 @@ fn actor(o: &Options, m: &Manifest) -> Result<String, String> {
             );
         }
     };
-    let kind =
-        seikika_model::forge::kind_of(f).ok_or_else(|| format!("forge {}: no type", f.url))?;
-    let api = f
-        .api
-        .clone()
-        .unwrap_or_else(|| seikika_model::forge::default_api(kind, &f.url));
-    let who = format!("user:{}", seikika_exec::forge::whoami(kind, &api, &token)?);
+    let who = format!("user:{}", seikika_exec::forge::identify(f, &token)?);
     match claimed {
         Some(c) if !c.eq_ignore_ascii_case(&who) => Err(format!(
             "--as says {c}, but {} says the identity token is {who}",
@@ -890,7 +885,8 @@ fn runs_md(runs: &[Value]) -> String {
 }
 
 /// The approvals in a parent's grant, if this portal pinned the parent's key and the grant is for
-/// exactly this run: the action and its version, entity, inputs, effects and requester.
+/// exactly this run: this portal, the action and its version, entity, inputs, effects and
+/// requester.
 fn granted(
     o: &Options,
     m: &seikika_model::Manifest,
@@ -912,6 +908,11 @@ fn granted(
         })?;
     let g = seikika_exec::grant::open(token, &pin.key, lifecycle::now_secs())?;
     let checks = [
+        // A grant signed before it named its child names none (threat model T19).
+        (
+            "child portal",
+            g.child.as_deref().is_none_or(|c| c == m.portal.name),
+        ),
         ("parent", g.parent == parent),
         ("parent run", g.parent_run == parent_run),
         ("action", g.action == p.offered.action.name),

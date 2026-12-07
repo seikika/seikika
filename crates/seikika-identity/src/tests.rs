@@ -465,6 +465,7 @@ fn gitlab_without_job_project_id_refuses_another_projects_token() {
 fn pin(id: &str) -> Pin {
     Pin {
         id: id.parse().unwrap(),
+        via: vec![],
         attributes: BTreeMap::new(),
         evidence_required: false,
     }
@@ -612,6 +613,54 @@ fn a_publisher_block_with_members_this_version_does_not_know_still_reads() {
     assert_eq!(
         Claim::from_json(&newer).unwrap().id.to_string(),
         "github:github.com/1"
+    );
+}
+
+/// A newer publisher may add an attribute that is not a string; an older parent skips it rather
+/// than refusing the whole publication, and still checks the attributes it pins.
+#[test]
+fn a_publisher_attribute_that_is_not_a_string_is_skipped() {
+    let newer = json!({"id": "github:github.com/1", "via": "github-oidc",
+        "attributes": {"ref": "refs/heads/main", "run": 7, "labels": ["a"], "protected": true}});
+    let claim = Claim::from_json(&newer).unwrap();
+    assert_eq!(
+        claim.attributes,
+        BTreeMap::from([("ref".to_owned(), "refs/heads/main".to_owned())])
+    );
+    let mut p = pin("github:github.com/1");
+    p.attributes.insert("ref".into(), "refs/heads/main".into());
+    assert!(check(&p, Some(&newer), b"{}", None).is_ok());
+    p.attributes.insert("run".into(), "7".into());
+    let err = check(&p, Some(&newer), b"{}", None).unwrap_err();
+    assert!(err.contains("states no run"), "{err}");
+}
+
+/// A pin may name how the claim was established: a claim a forge's OIDC token backs, not one
+/// read from the CI's variables.
+#[test]
+fn a_pin_on_via_refuses_a_claim_established_another_way() {
+    let mut p = pin("github:github.com/812345601");
+    p.via = vec!["github-oidc".into()];
+    let err = check(
+        &p,
+        Some(&claimed("github:github.com/812345601")),
+        b"{}",
+        None,
+    )
+    .unwrap_err();
+    assert_eq!(
+        err,
+        "published via github-environment, and this source accepts only github-oidc"
+    );
+    p.via.push("github-environment".into());
+    assert!(
+        check(
+            &p,
+            Some(&claimed("github:github.com/812345601")),
+            b"{}",
+            None
+        )
+        .is_ok()
     );
 }
 

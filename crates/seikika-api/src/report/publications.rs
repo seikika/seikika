@@ -170,18 +170,45 @@ impl ReportPublications {
     /// kept before a restart: the rewind check and the last good copy outlive the process. A
     /// staged file is read again against what was remembered. A served portal calls this once,
     /// before its first refresh.
+    ///
+    /// What was remembered, and a staged file, is checked against the source's pins before the
+    /// sources' lock is taken, as [`Self::refresh`] does: a verifier runs a program for up to a
+    /// minute, and the server already answers reads.
     pub async fn remember(&self, state_dir: &Path) {
         let dir = state_dir.join("publications");
         let now = now();
+        let root = self.root.clone();
+        let sources = self.sources.read().unwrap().clone();
+        let read = tokio::task::spawn_blocking(move || {
+            sources
+                .into_iter()
+                .map(|mut source| {
+                    let file = dir.join(fetch::hex(&source.key));
+                    source.memory = Some(file.clone());
+                    let restored = memory::restore(&source, &file);
+                    let staged = match (&root, source.transport) {
+                        (Some(root), Some(Transport::Path)) => {
+                            Some(precheck(&source, staged(root, &source)))
+                        }
+                        _ => None,
+                    };
+                    (source.key, file, restored, staged)
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
         let mut changes = Vec::new();
         {
             let mut sources = self.sources.write().unwrap();
-            for source in sources.iter_mut() {
-                let file = dir.join(fetch::hex(&source.key));
+            for (key, file, restored, staged) in read {
+                let Some(source) = sources.iter_mut().find(|s| s.key == key) else {
+                    continue;
+                };
                 source.memory = Some(file.clone());
                 source.accepted = None;
                 source.error = None;
-                match memory::restore(source, &file) {
+                match restored {
                     Ok(Some((accepted, resets))) => {
                         source.accepted = Some(accepted);
                         source.resets = resets;
@@ -195,8 +222,7 @@ impl ReportPublications {
                         });
                     }
                 }
-                if let (Some(root), Some(Transport::Path)) = (&self.root, source.transport) {
-                    let read = staged(root, source);
+                if let Some(read) = staged {
                     changes.extend(source.settle(read, now));
                 }
             }
@@ -283,18 +309,10 @@ impl ReportPublications {
                 // Checked here, before the sources' lock is taken: an identity provider's verify
                 // runs a program for up to a minute, and every read of the portal waits on the lock.
                 let fetched = match fetched {
-                    Ok(fetch::Fetched::Body(bytes, etag, commit)) => {
-                        tokio::task::spawn_blocking(move || {
-                            let checked = source.check(&bytes)?;
-                            Ok(fetch::Fetched::Checked(
-                                Box::new(checked),
-                                bytes,
-                                etag,
-                                commit,
-                            ))
-                        })
-                        .await
-                        .unwrap_or_else(|e| Err(e.to_string()))
+                    Ok(body @ fetch::Fetched::Body(..)) => {
+                        tokio::task::spawn_blocking(move || precheck(&source, Ok(body)))
+                            .await
+                            .unwrap_or_else(|e| Err(e.to_string()))
                     }
                     other => other,
                 };
@@ -604,6 +622,26 @@ fn staged(root: &Path, source: &Source) -> Result<fetch::Fetched, String> {
         .ok_or_else(|| "no path".to_owned())
         .and_then(|p| read(root, Path::new(p)).map_err(str::to_owned))
         .map(|bytes| fetch::Fetched::Body(bytes, None, None))
+}
+
+/// A read's body checked against the source's pins ([`Source::check`]), so that settling it
+/// under the sources' lock runs no verifier. It only reads the source.
+fn precheck(
+    source: &Source,
+    fetched: Result<fetch::Fetched, String>,
+) -> Result<fetch::Fetched, String> {
+    match fetched? {
+        fetch::Fetched::Body(bytes, etag, commit) => {
+            let checked = source.check(&bytes)?;
+            Ok(fetch::Fetched::Checked(
+                Box::new(checked),
+                bytes,
+                etag,
+                commit,
+            ))
+        }
+        other => Ok(other),
+    }
 }
 
 /// How long before a read token expires its source warns (seven days).

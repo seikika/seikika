@@ -130,4 +130,58 @@ mod tests {
         assert!(at_storage.contains("get /object"), "{at_storage}");
         assert!(!at_storage.contains("glpat"), "{at_storage}");
     }
+
+    /// A checkout's manifest names the forge an approver's identity token goes to, and a
+    /// checkout of someone else's repository could name a server of its own as the forge's API.
+    #[test]
+    fn an_identity_token_goes_only_to_its_forges_own_api_over_https() {
+        let user = r#"{"username":"ann","state":"active"}"#;
+        let ok = move |_: &str| {
+            format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{user}",
+                user.len()
+            )
+        };
+        let forge = |url: &str, kind: &str, api: Option<&str>| seikika_model::manifest::Forge {
+            url: url.into(),
+            kind: Some(kind.into()),
+            api: api.map(str::to_owned),
+            identity: true,
+            ..Default::default()
+        };
+        // An API on another host than the forge's.
+        let (collector, seen) = serve(ok);
+        let err = crate::forge::identify(
+            &forge("https://github.com", "github", Some(&collector)),
+            "ghp_not-a-real-token",
+        )
+        .unwrap_err();
+        assert!(err.contains("not on the forge's host"), "{err}");
+        assert!(seen.lock().unwrap().is_empty(), "the token was sent");
+        // Plain HTTP to anything but loopback.
+        let err = crate::forge::identify(
+            &forge("http://git.example.invalid", "gitlab", None),
+            "glpat-not-a-real-token",
+        )
+        .unwrap_err();
+        assert!(err.contains("HTTPS"), "{err}");
+        // The forge's own API: HTTPS, or HTTP to loopback; the API may be its api. subdomain.
+        let (local, seen) = serve(ok);
+        let who = crate::forge::identify(&forge(&local, "gitlab", None), "glpat-not-a-real-token");
+        assert_eq!(who.unwrap(), "ann");
+        assert!(seen.lock().unwrap().contains("get /api/v4/user"));
+        for (url, api) in [
+            ("https://github.com", None),
+            ("https://acme.ghe.com", Some("https://api.acme.ghe.com")),
+            (
+                "https://git.acme.example",
+                Some("https://git.acme.example/api/v3"),
+            ),
+        ] {
+            assert!(
+                crate::forge::identity_api(&forge(url, "github", api)).is_ok(),
+                "{url} {api:?}"
+            );
+        }
+    }
 }

@@ -24,6 +24,11 @@ fn seikika(dir: &Path, state: &Path, args: &[&str]) -> (i32, Value, String) {
 /// A child portal that accepts approvals signed by `org` with `key`, offering a command that is
 /// not idempotent: each run appends a line to `ran.log`.
 fn child(dir: &Path, key: &str) {
+    child_named(dir, key, "child");
+}
+
+/// [`child`], with its `portal.name`.
+fn child_named(dir: &Path, key: &str, name: &str) {
     let git = |args: &[&str]| {
         assert!(
             Command::new("git")
@@ -57,7 +62,7 @@ fn child(dir: &Path, key: &str) {
         dir.join(".seikika/seikika.yaml"),
         format!(
             r#"apiVersion: seikika.com/v1alpha1
-portal: {{name: child, owner: group:maintainers, seikika: "0.5"}}
+portal: {{name: {name}, owner: group:maintainers, seikika: "0.5"}}
 federation:
   runner: {{type: local}}
   acceptApprovalsFrom:
@@ -127,6 +132,7 @@ fn an_approval_grant_starts_one_run_not_one_per_presentation() {
             .unwrap()
             .as_secs()
             + 600,
+        child: preview["portal"].as_str().map(str::to_owned),
     };
     let token = seikika_exec::grant::sign(&grant, &seed).unwrap();
     let run = |state: &Path| {
@@ -198,6 +204,116 @@ fn an_approval_grant_starts_one_run_not_one_per_presentation() {
         );
         assert_eq!(ran(), 1, "a respelled grant ran the action again: {out}");
     }
+}
+
+/// T19: two children that pin one parent's key and offer one action at one version (a shared
+/// package) preview the same entity, inputs and effects, so every other field of a grant for one
+/// matches the other's run, and each keeps its own ledger of spent grants. The grant names the
+/// child it is for, and the sibling refuses it.
+#[test]
+fn a_grant_for_one_child_is_refused_by_its_sibling() {
+    let work = tempfile::tempdir().unwrap();
+    // Each child keeps its own state, and so its own ledger of spent grants.
+    let state = |dir: &Path| dir.with_extension("state");
+    let (gamma, delta) = (work.path().join("gamma"), work.path().join("delta"));
+    let seed = seikika_exec::grant::new_seed();
+    let key = seikika_exec::grant::public_key(&seed).unwrap();
+    // Both act on one entity both catalogue, as children sharing a package would: a portal's
+    // own entity is named after it, which a grant already binds.
+    for (dir, name) in [(&gamma, "gamma"), (&delta, "delta")] {
+        std::fs::create_dir_all(dir).unwrap();
+        child_named(dir, &key, name);
+        let manifest = dir.join(".seikika/seikika.yaml");
+        let yaml = std::fs::read_to_string(&manifest)
+            .unwrap()
+            .replace("    kind: Portal\n", "    kind: Service\n")
+            + "connectors:\n  - {name: inv, package: builtin:git-files, runtime: remote, records: [service]}\n\
+             kinds:\n  - name: Service\n    identityFrom: [connector:inv]\n    sources: {default: [connector:inv]}\n    fields: {path: {type: string}}\n    map:\n    - from: inv/service\n      id: \"'service:' + record.path\"\n      set: \"{'path': record.path}\"\n";
+        std::fs::write(&manifest, yaml).unwrap();
+        std::fs::write(
+            dir.join(".seikika/fixtures/inv.ndjson"),
+            r#"{"type":"record","kind":"service","externalId":"shared","data":{"path":"shared"}}"#,
+        )
+        .unwrap();
+    }
+    let requester = "user:carol";
+    let preview = |dir: &Path| {
+        let (code, preview, out) = seikika(
+            dir,
+            &state(dir),
+            &[
+                "run",
+                "rotate",
+                "-i",
+                "reason=x",
+                "--as",
+                requester,
+                "--fixtures",
+                "-o",
+                "json",
+            ],
+        );
+        assert_eq!(code, 0, "{out}");
+        preview
+    };
+    let (for_gamma, for_delta) = (preview(&gamma), preview(&delta));
+    for field in ["action_version", "entity", "inputs", "effects"] {
+        assert_eq!(for_gamma[field], for_delta[field], "{field}");
+    }
+    let grant = seikika_exec::grant::Grant {
+        parent: "org".into(),
+        parent_run: "run_for_gamma".into(),
+        action: "rotate".into(),
+        action_version: for_gamma["action_version"].as_str().unwrap().into(),
+        entity: for_gamma["entity"].as_str().unwrap().into(),
+        inputs: json!({"reason": "x"}).as_object().unwrap().clone(),
+        effects: seikika_exec::grant::effects_hash(for_gamma["effects"].as_array().unwrap()),
+        requested_by: requester.into(),
+        approvals: vec!["user:ann|user:bob=user:ann".into()],
+        expires: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 600,
+        child: for_gamma["portal"].as_str().map(str::to_owned),
+    };
+    assert_eq!(grant.child.as_deref(), Some("gamma"));
+    let token = seikika_exec::grant::sign(&grant, &seed).unwrap();
+    let present = |dir: &Path| {
+        seikika(
+            dir,
+            &state(dir),
+            &[
+                "run",
+                "rotate",
+                "-i",
+                "reason=x",
+                "--yes",
+                "--fixtures",
+                "--as",
+                requester,
+                "--parent-run",
+                "org/run_for_gamma",
+                "--grant",
+                &token,
+                "-o",
+                "json",
+            ],
+        )
+    };
+    let (code, _, out) = present(&delta);
+    assert!(
+        !delta.join("ran.log").exists(),
+        "gamma's grant ran delta's action: {out}"
+    );
+    assert_ne!(code, 0, "{out}");
+    assert!(out.contains("child portal"), "{out}");
+    let (code, run, out) = present(&gamma);
+    assert_eq!(
+        (code, run["state"].as_str()),
+        (4, Some("unverified")),
+        "{out}"
+    );
 }
 
 /// Answer one HTTP request with a minimal report, and hand back the request's head.

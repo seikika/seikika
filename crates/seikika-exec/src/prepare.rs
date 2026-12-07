@@ -278,8 +278,8 @@ impl Prepared {
     }
 
     /// For a federated run with recorded approvals: the grant that carries them to the child,
-    /// signed with `seed` (hex), naming the child's action, version and effects as its preview
-    /// reported them. `None` when there is nothing to carry.
+    /// signed with `seed` (hex), naming the child portal, its action, version and effects as its
+    /// preview reported them. `None` when there is nothing to carry.
     pub fn grant(&self, run: &Run, seed: &str) -> Result<Option<String>, String> {
         let (Some(c), Some(child)) = (&self.offered.child, &self.preview.child) else {
             return Ok(None);
@@ -303,6 +303,7 @@ impl Prepared {
                 .map(|x| format!("{}={}", x.approver, x.by))
                 .collect(),
             expires: run::now_secs() + crate::grant::GRANT_TTL_SECS,
+            child: child["portal"].as_str().map(str::to_owned),
         };
         crate::grant::sign(&g, seed).map(Some)
     }

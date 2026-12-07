@@ -104,14 +104,15 @@ pub struct Claim {
     pub attributes: BTreeMap<String, String>,
 }
 
-/// The publisher block. Unknown members are ignored, so an older parent reads a newer
-/// publisher's block (a tolerant reader).
+/// The publisher block. Unknown members are ignored, and so are attributes that are not strings,
+/// so an older parent reads a newer publisher's block (a tolerant reader). A claim writes strings
+/// only.
 #[derive(Serialize, Deserialize)]
-struct ClaimJson {
+struct ClaimJson<A> {
     id: String,
     via: String,
-    #[serde(default)]
-    attributes: BTreeMap<String, String>,
+    #[serde(default = "BTreeMap::new")]
+    attributes: BTreeMap<String, A>,
 }
 
 impl Claim {
@@ -125,12 +126,19 @@ impl Claim {
     }
 
     pub fn from_json(v: &Value) -> Result<Self, String> {
-        let raw: ClaimJson = serde_json::from_value(v.clone())
+        let raw: ClaimJson<Value> = serde_json::from_value(v.clone())
             .map_err(|e| format!("the publisher block is malformed: {e}"))?;
         Ok(Claim {
             id: raw.id.parse()?,
             via: raw.via,
-            attributes: raw.attributes,
+            attributes: raw
+                .attributes
+                .into_iter()
+                .filter_map(|(k, v)| match v {
+                    Value::String(s) => Some((k, s)),
+                    _ => None,
+                })
+                .collect(),
         })
     }
 }
@@ -200,6 +208,8 @@ impl Provider for Declared {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pin {
     pub id: PortalId,
+    /// How the claim may have been established, such as `github-oidc`; empty accepts any.
+    pub via: Vec<String>,
     /// Attributes the claim must carry with exactly these values, such as `ref`.
     pub attributes: BTreeMap<String, String>,
     /// Refuse a publication whose provider has no evidence for it.
@@ -234,6 +244,13 @@ pub fn check(
         return Err(format!(
             "published by {}, not the pinned {}",
             claim.id, pin.id
+        ));
+    }
+    if !pin.via.is_empty() && !pin.via.contains(&claim.via) {
+        return Err(format!(
+            "published via {}, and this source accepts only {}",
+            claim.via,
+            pin.via.join(" or ")
         ));
     }
     for (key, want) in &pin.attributes {
