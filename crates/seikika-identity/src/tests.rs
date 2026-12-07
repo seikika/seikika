@@ -307,6 +307,156 @@ fn gitlab_claims_the_project_id_from_its_id_token_or_environment() {
     assert_eq!(claim.attributes["ref"], "refs/tags/v1");
 }
 
+/// Claims shaped as GitLab CE 19.6.2 issued them (research log 2026-12-07), for a pipeline of
+/// project 1 run for a merge request whose source is `source` on branch `branch`.
+fn gitlab_19_claims(issuer: &str, source: &str, branch: &str) -> Value {
+    let now = jwt::now();
+    let (path, protected) = if source == "1" {
+        ("acme/payments", "true")
+    } else {
+        ("contributor/payments", "false")
+    };
+    json!({
+        "iss": issuer, "aud": "seikika", "iat": now, "nbf": now - 5, "exp": now + 3600,
+        "jti": "915a221d-10f8-4fab-b4c3-76e1c3a374c3",
+        "sub": format!("project_path:{path}:ref_type:branch:ref:{branch}"),
+        "project_id": source, "project_path": path,
+        "source_project_id": source, "source_project_path": path,
+        "job_project_id": "1", "job_project_path": "acme/payments",
+        "namespace_id": "2", "namespace_path": "acme", "user_id": "1", "user_login": "root",
+        "user_email": "someone@example.com", "user_access_level": "owner",
+        "pipeline_id": "12", "pipeline_source": "merge_request_event", "job_id": "37",
+        "ref": branch, "ref_type": "branch", "ref_path": format!("refs/heads/{branch}"),
+        "ref_protected": protected, "runner_id": 1, "runner_environment": "self-hosted",
+        "sha": "bcff781c54e9776dc470e06e0646dafab0c3137f",
+        "ci_config_ref_uri": format!("gitlab.test:8929/acme/payments//.gitlab-ci.yml@refs/heads/{branch}"),
+        "project_visibility": "private",
+    })
+}
+
+fn gitlab_job(issuer: &Issuer, token: Option<String>, extra: &[(&str, &str)]) -> (Gitlab, Vars) {
+    let mut v = vars(&[
+        ("GITLAB_CI", "true"),
+        ("CI_SERVER_URL", "https://gitlab.test:8929"),
+        ("CI_PROJECT_ID", "1"),
+    ]);
+    v.extend(vars(extra));
+    if let Some(t) = token {
+        v.insert("SEIKIKA_ID_TOKEN".into(), t);
+    }
+    let gl = Gitlab {
+        issuer: Some(issuer.url.clone()),
+        ..Gitlab::default()
+    };
+    (gl, v)
+}
+
+#[test]
+fn gitlab_19_claims_keep_the_job_project_and_none_of_the_user() {
+    let key = Key::new("g1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let token = key.token(&gitlab_19_claims(&issuer.url, "1", "main"));
+    let (gl, v) = gitlab_job(&issuer, Some(token), &[]);
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.id.to_string(), "gitlab:gitlab.test:8929/1");
+    let json = claim.to_json().to_string();
+    for absent in ["someone@example.com", "root", "owner", "self-hosted"] {
+        assert!(!json.contains(absent), "{absent} in {json}");
+    }
+    let keys: Vec<&str> = claim.attributes.keys().map(String::as_str).collect();
+    assert_eq!(
+        keys,
+        [
+            "event",
+            "protected",
+            "ref",
+            "repository",
+            "run",
+            "sha",
+            "workflow"
+        ]
+    );
+    assert_eq!(claim.attributes["protected"], "true");
+    assert_eq!(claim.attributes["ref"], "refs/heads/main");
+}
+
+/// A maintainer runs a fork's merge request in the project's own pipeline. The token's
+/// `project_id` is the fork; the job and its secrets are the project's; the code, the pipeline
+/// definition and the ref are the fork's, even when the fork's branch is called main.
+#[test]
+fn gitlab_a_fork_merge_request_run_here_names_its_source_and_no_ref() {
+    let key = Key::new("g1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let token = key.token(&gitlab_19_claims(&issuer.url, "3", "main"));
+    let (gl, v) = gitlab_job(&issuer, Some(token), &[]);
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.id.to_string(), "gitlab:gitlab.test:8929/1");
+    assert_eq!(claim.attributes["source"], "gitlab:gitlab.test:8929/3");
+    for absent in ["ref", "workflow", "protected"] {
+        assert!(!claim.attributes.contains_key(absent), "{absent}");
+    }
+    let mut pinned = pin("gitlab:gitlab.test:8929/1");
+    pinned
+        .attributes
+        .insert("ref".into(), "refs/heads/main".into());
+    let refused = check(&pinned, Some(&claim.to_json()), b"{}", None).unwrap_err();
+    assert!(refused.contains("states no ref"), "{refused}");
+
+    // The same pipeline without an ID token, from the job's variables.
+    let (gl, v) = gitlab_job(
+        &issuer,
+        None,
+        &[
+            ("CI_MERGE_REQUEST_SOURCE_PROJECT_ID", "3"),
+            ("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "main"),
+            ("CI_COMMIT_REF_PROTECTED", "false"),
+            ("CI_CONFIG_PATH", ".gitlab-ci.yml"),
+        ],
+    );
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.via, "gitlab-environment");
+    assert_eq!(claim.attributes["source"], "gitlab:gitlab.test:8929/3");
+    assert!(!claim.attributes.contains_key("ref"));
+
+    // A merge request from a branch of the project itself keeps its ref.
+    let (gl, v) = gitlab_job(
+        &issuer,
+        None,
+        &[
+            ("CI_MERGE_REQUEST_SOURCE_PROJECT_ID", "1"),
+            ("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "feature"),
+        ],
+    );
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.attributes["ref"], "refs/heads/feature");
+    assert!(!claim.attributes.contains_key("source"));
+}
+
+/// GitLab before 18.4 states no `job_project_id`; its `project_id` is the merge request's
+/// source, so a token naming another project than the job's cannot say whose pipeline ran.
+#[test]
+fn gitlab_without_job_project_id_refuses_another_projects_token() {
+    let key = Key::new("g1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let mut claims = gitlab_19_claims(&issuer.url, "3", "feature");
+    for old in [
+        "job_project_id",
+        "job_project_path",
+        "source_project_id",
+        "source_project_path",
+    ] {
+        claims.as_object_mut().unwrap().remove(old);
+    }
+    let (gl, v) = gitlab_job(&issuer, Some(key.token(&claims)), &[]);
+    let refused = claim_with(&gl, &v).unwrap_err();
+    assert!(refused.contains("job_project_id"), "{refused}");
+    // In the fork's own pipeline it is the job's project, and the claim stands.
+    let (gl, v) = gitlab_job(&issuer, Some(key.token(&claims)), &[("CI_PROJECT_ID", "3")]);
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.id.to_string(), "gitlab:gitlab.test:8929/3");
+    assert_eq!(claim.attributes["ref"], "refs/heads/feature");
+}
+
 fn pin(id: &str) -> Pin {
     Pin {
         id: id.parse().unwrap(),

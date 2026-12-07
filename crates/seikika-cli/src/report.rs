@@ -1374,6 +1374,25 @@ pub(crate) fn read_publications(
     m: &seikika_model::Manifest,
 ) -> ReportPublications {
     let publications = ReportPublications::load(root, m);
+    // An offline report is read by the public: say which sources it leaves out, and why.
+    let private: Vec<&str> = m
+        .federation
+        .iter()
+        .flat_map(|f| &f.report_sources)
+        .filter(|(_, s)| {
+            seikika_model::sources::Audience::of(s)
+                .is_ok_and(|a| a != seikika_model::sources::Audience::Public)
+        })
+        .map(|(key, _)| key.as_str())
+        .collect();
+    if !private.is_empty() {
+        eprintln!(
+            "NOTE  report sources {} are not public (a source's audience is admins unless it \
+             says otherwise): an offline report leaves them out; set audience: public to \
+             publish one",
+            private.join(", ")
+        );
+    }
     let pending = m
         .federation
         .iter()

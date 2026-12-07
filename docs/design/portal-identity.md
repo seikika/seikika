@@ -46,7 +46,7 @@ providers have none to check.
 | Provider | Identity | Claim | Evidence |
 |---|---|---|---|
 | `github` | `github:<host>/<repository id>` | With `id-token: write`: an Actions OIDC token for audience `seikika`, verified against the issuer's keys, then dropped (`via: github-oidc`). Without: the runner's variables (`github-environment`) | None |
-| `gitlab` | `gitlab:<host>/<project id>` | An `id_tokens` token the job declares (`SEIKIKA_ID_TOKEN`), verified the same way (`gitlab-oidc`). Without: the job's variables (`gitlab-environment`) | None |
+| `gitlab` | `gitlab:<host>/<project id>`, the project whose pipeline ran (`job_project_id`) | An `id_tokens` token the job declares (`SEIKIKA_ID_TOKEN`), verified the same way (`gitlab-oidc`). Without: the job's variables (`gitlab-environment`) | None |
 | `declared` | `declared:<authority>/<subject>`, as the manifest says | The manifest's own word | None |
 | a command (`federation.identityProviders`) | `<name>:<authority>/<subject>`, its own scheme only | `<command> claim` prints it | `<command> verify` reads the bytes on standard input |
 
@@ -54,11 +54,16 @@ The claim's attributes come from the token's verified claims when there is one:
 
 | Attribute | GitHub claim | GitLab claim | Use |
 |---|---|---|---|
-| `repository` | `repository` | `project_path` | A label for people. Never the key |
-| `ref` | `ref` | `ref` with `ref_type` (`refs/heads/…`, `refs/tags/…`) | Pin `refs/heads/main` |
+| `repository` | `repository` | `job_project_path` | A label for people. Never the key |
+| `ref` | `ref` | `ref_path` (`refs/heads/…`, `refs/tags/…`) | Pin `refs/heads/main` |
+| `protected` | — | `ref_protected` (`"true"`, `"false"`) | Pin `"true"`: any protected branch or tag |
 | `workflow` | path of `workflow_ref` | path of `ci_config_ref_uri` | Pin the reviewed workflow file |
 | `event` | `event_name` | `pipeline_source` | Audit |
 | `run`, `runNumber`, `attempt` | `run_id`, `run_number`, `run_attempt` | `pipeline_id` | Ordering in a store (the DX example) |
+| `source` | — | `source_project_id`, when it is not the job's project | Names a fork whose merge request ran here (§3.1) |
+
+GitLab's token also carries the user's login and email (`user_login`, `user_email`). They are not
+copied into the claim.
 
 A parent's check (`seikika_identity::check`) refuses a publication with no publisher, another
 identity, or another value for a pinned attribute. It refuses one whose provider rejects its
@@ -66,6 +71,22 @@ evidence, or that has none when the source requires it. The source keeps the las
 accepted and shows the refusal, as it does for a digest mismatch. A remembered publication is
 checked again when a served parent restarts. An accepted source shows `publisher: {id, via,
 verified}` in the report.
+
+### 3.1 Merge requests from forks
+
+A maintainer can run a fork's merge request in the project's own pipeline, with the project's
+runners and secrets. GitLab then issues a token whose `job_project_id` is the project and whose
+`project_id` and `source_project_id` are the fork. The commit, the pipeline definition and the ref
+are the fork's: GitLab CE 19.6.2 gave `ref_path: refs/heads/main` for a fork's `main`, and a
+`ci_config_ref_uri` that names the project's path with the fork's ref.
+
+The claim is therefore the project's identity, since its pipeline and credentials published it,
+with `source: gitlab:<host>/<fork id>` and without `ref`, `workflow` or `protected`. A pin on any of
+those refuses it, because a publisher that states no value for a pinned attribute is refused.
+Without `job_project_id` (GitLab before 18.4) a token naming another project than the job's cannot
+say whose pipeline ran, and the claim fails. On GitHub a fork's pull request carries
+`refs/pull/<n>/merge`, which a pin on `refs/heads/main` refuses; `pull_request_target` runs the
+base's workflow on the base's ref, so a parent that must exclude it pins `event: push`.
 
 ## 4. Configuration
 
@@ -126,8 +147,13 @@ its bytes. The organization's portal pins each source as in §4. The store's sch
   mistakes, not from someone who skips the fitting.
 - **Forge outage.** A claim that can reach a token needs the forge's token endpoint and keys. It
   fails rather than falls back, so a report is never quietly published without its identity.
-- **GitLab is unverified.** Its adapter follows GitLab's documented ID token claims and CI
-  variables. It has not been run against a GitLab instance.
+- **GitLab.com.** The adapter was run against GitLab CE 19.6.2 (research log 2026-12-07), over
+  HTTPS with a private CA and over loopback HTTP, and step 10 of `scripts/gitlab-acceptance.sh`
+  keeps it so. GitLab.com's issuer was read (`https://gitlab.com`, keys on the same host), not
+  run against.
+- **GitLab's documentation and its behaviour differ.** It documents `ci_config_ref_uri` as `null`
+  when the pipeline definition is in another project; 19.6.2 sends
+  `<host>/<project>//<file>@<other project>@<ref>`, read as `workflow: <file>@<other project>`.
 - **Undocumented GitHub claims.** `sha` and `ref_protected` appear in GitHub's examples but not
   its claims reference. `sha` is carried as an attribute for people; nothing is decided on it.
 - **Served portals.** A portal served by `seikika serve` stamps no publisher yet; only reports
@@ -144,8 +170,10 @@ its bytes. The organization's portal pins each source as in §4. The store's sch
 - actions/toolkit `packages/core/src/oidc-utils.ts`: the token request (`&audience=`, bearer
   `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, response `value`).
 - github/actions-oidc-debugger README: a real token with `exp - iat` = 21600 s (secondary).
-- GitLab Docs, OpenID Connect (OIDC) authentication using ID tokens and predefined CI/CD variables
-  (from training knowledge, not re-read for this design; unverified).
+- GitLab Docs, `doc/ci/secrets/id_token_authentication.md` (token payload) and
+  `doc/ci/variables/predefined_variables.md` in gitlab-org/gitlab, read 2026-12-07; claims checked
+  against tokens from GitLab CE 19.6.2
+  ([research log](../research-log/2026-12-07-portal-identity-on-a-real-gitlab.md)).
 - RFC 8725, JSON Web Token Best Current Practices, §2.8, §3.1, §3.9; RFC 7515 Appendix F
   (detached content); RFC 8017 §8.2.2 (read from GitHub mirrors).
 - [federated-storage.md](./federated-storage.md) §5 (transports) and §10 (command sources trust

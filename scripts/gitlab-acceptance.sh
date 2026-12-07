@@ -328,4 +328,110 @@ OUT=$(SEIKIKA_IDENTITY_TOKEN=$(cat "$WORK/erin.token") run "$WORK/org" --approve
 [ "$(echo "$OUT" | field "['state']")" = succeeded ] || fail "approved with erin's token: $OUT"
 grep -rqs "$(cat "$WORK/erin.token")" "$SEIKIKA_STATE_DIR" && fail "a run record holds an identity token"
 echo "   --as alone refused, --as against another's token refused, a bad token refused; dave's token requested, erin's approved, and no record holds a token"
+echo "10. portal identity: a report built in a pipeline names its project by id, from a verified ID token"
+pipeline() { # pipeline PROJECT_ID PIPELINE_ID: wait for it to finish; print its status
+  local s=created
+  for _ in $(seq 1 120); do
+    s=$(gl GET "/projects/$1/pipelines/$2" | field "['status']")
+    case $s in success | failed | canceled | skipped) break ;; esac
+    sleep 2
+  done
+  echo "$s"
+}
+newest() { # newest PROJECT_ID: the id of its newest pipeline, once there is one
+  for _ in $(seq 1 30); do
+    gl GET "/projects/$1/pipelines?per_page=1" | field "[0]['id']" 2>/dev/null && return 0
+    sleep 2
+  done
+  fail "project $1 started no pipeline"
+}
+publisher() { # publisher PROJECT_ID PIPELINE_ID OUT: the report job's report.json, and its publisher
+  local job
+  job=$(gl GET "/projects/$1/pipelines/$2/jobs" |
+    python3 -c "import json,sys; print([j['id'] for j in json.load(sys.stdin) if j['name'] == 'report'][0])")
+  gl GET "/projects/$1/jobs/$job/artifacts/public/report.json" >"$3"
+  python3 -c "import json,sys; print(json.dumps(json.load(open(sys.argv[1]))['publication']['publisher'], sort_keys=True))" "$3"
+}
+IDP=$(project "$G" identity)
+cp -r "$EX/minimal-repo" "$WORK/src/identity"
+sed -i 's/name: minimal-repo/name: identity/; s/seikika: "0.1"}/seikika: "0.1", identity: {provider: gitlab}}/' \
+  "$WORK/src/identity/.seikika/seikika.yaml"
+cat >"$WORK/src/identity/.gitlab-ci.yml" <<'EOF'
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+report:
+  id_tokens:
+    SEIKIKA_ID_TOKEN: {aud: seikika}
+  script:
+    - seikika report .seikika -o web --out public
+  artifacts:
+    paths: [public/report.json]
+wrong-audience:
+  id_tokens:
+    SEIKIKA_ID_TOKEN: {aud: someone-else}
+  script:
+    - if seikika identity .seikika 2>refused.txt; then exit 1; fi
+    - grep "audience is not seikika" refused.txt
+EOF
+publish "$WORK/src/identity" "$ORG/identity"
+PL=$(newest "$IDP")
+[ "$(pipeline "$IDP" "$PL")" = success ] || fail "the identity project's pipeline on main failed (a token for another audience must be refused)"
+OUT=$(publisher "$IDP" "$PL" "$WORK/identity-main.json")
+WANT="gitlab:$HOST/$IDP"
+echo "$OUT" | grep -q "\"id\": \"$WANT\"" && echo "$OUT" | grep -q '"via": "gitlab-oidc"' &&
+  echo "$OUT" | grep -q '"ref": "refs/heads/main"' && echo "$OUT" | grep -q '"protected": "true"' ||
+  fail "a report on main should be $WANT from a verified token, on protected refs/heads/main: $OUT"
+echo "   main: $WANT, via gitlab-oidc, ref refs/heads/main, protected; a token for another audience refused"
+FRANK=$(user frank)
+gl POST "/projects/$IDP/members" --data "user_id=$FRANK" --data access_level=20 >/dev/null
+FORK=$(gl POST "/projects/$IDP/fork" -H "Sudo: frank" --data "path=identity-fork-$IDP" --data "name=identity-fork-$IDP" | field "['id']")
+for _ in $(seq 1 30); do
+  [ "$(gl GET "/projects/$FORK" | field "['import_status']")" = finished ] && break
+  sleep 2
+done
+gl POST "/projects/$FORK/repository/commits" -H "Sudo: frank" -H "Content-Type: application/json" --data \
+  '{"branch": "main", "commit_message": "A fork change", "actions": [{"action": "create", "file_path": "NOTES.md", "content": "hi"}]}' >/dev/null
+IID=$(gl POST "/projects/$FORK/merge_requests" -H "Sudo: frank" --data source_branch=main --data target_branch=main \
+  --data "target_project_id=$IDP" --data "title=From the fork's main" | field "['iid']")
+# A merge request just opened is still being prepared, and GitLab refuses its pipeline until then.
+PL=
+for _ in $(seq 1 30); do
+  PL=$(gl POST "/projects/$IDP/merge_requests/$IID/pipelines" 2>/dev/null | field "['id']") && break
+  sleep 2
+done
+[ -n "$PL" ] || fail "GitLab created no pipeline in the parent for merge request !$IID"
+[ "$(gl GET "/projects/$IDP/pipelines/$PL" | field "['project_id']")" = "$IDP" ] || fail "the merge request's pipeline should run in the parent"
+[ "$(pipeline "$IDP" "$PL")" = success ] || fail "the fork's merge request pipeline in the parent failed"
+OUT=$(publisher "$IDP" "$PL" "$WORK/identity-fork.json")
+echo "$OUT" | grep -q "\"id\": \"$WANT\"" && echo "$OUT" | grep -q "\"source\": \"gitlab:$HOST/$FORK\"" &&
+  ! echo "$OUT" | grep -q '"ref"' && ! echo "$OUT" | grep -q '"workflow"' ||
+  fail "a fork's merge request run in the parent should name its source and no ref or workflow: $OUT"
+echo "   a fork's merge request from its own main, run in the parent: $WANT with source gitlab:$HOST/$FORK, no ref"
+mkdir -p "$WORK/identity-org"
+cat >"$WORK/identity-org/seikika.yaml" <<EOF
+apiVersion: seikika.com/v1alpha1
+portal: {name: identity-org, owner: group:platform, seikika: "0.5"}
+federation:
+  reportSources:
+    main:
+      title: Main
+      audience: public
+      command: [cat, ../identity-main.json]
+      publisher: {id: "$WANT", attributes: {ref: refs/heads/main}}
+    fork:
+      title: Fork
+      audience: public
+      command: [cat, ../identity-fork.json]
+      publisher: {id: "$WANT", attributes: {ref: refs/heads/main}}
+EOF
+"$BIN/seikika" report "$WORK/identity-org" -o web --out "$WORK/identity-org/out" >/dev/null
+OUT=$(python3 -c "
+import json, sys
+r = json.load(open(sys.argv[1]))
+print(' '.join(c['key'] + '=' + c['source']['status'] for c in sorted(r['children'], key=lambda c: c['key'])))
+" "$WORK/identity-org/out/report.json")
+[ "$OUT" = "fork=unavailable main=fresh" ] || fail "a parent pinned to $WANT on refs/heads/main should take main and refuse the fork: $OUT"
+echo "   a parent pinned to $WANT on refs/heads/main takes main's report and refuses the fork's"
 echo "GitLab acceptance: all checks passed"

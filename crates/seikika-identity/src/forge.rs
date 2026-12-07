@@ -177,6 +177,76 @@ fn gitlab_ref(name: Option<String>, kind: Option<&str>) -> Option<String> {
     })
 }
 
+/// The project whose pipeline this is, from a verified token. GitLab states it as
+/// `job_project_id` (18.4 and later); `project_id` is the merge request's source project, which
+/// is a fork's when a maintainer runs a fork's merge request in the project's own pipeline.
+fn gitlab_job_project(claims: &Map<String, Value>, said: Option<String>) -> Result<String, String> {
+    let project = required(claims, "project_id")?;
+    match (text(claims, "job_project_id"), said) {
+        (Some(job), Some(said)) if said != job => Err(format!(
+            "CI_PROJECT_ID {said} contradicts the token's job_project_id {job}"
+        )),
+        (Some(job), _) => Ok(job),
+        (None, Some(said)) if said != project => Err(format!(
+            "the token states no job_project_id (GitLab 18.4 and later), and its project_id \
+             {project} is not this job's project {said}: a merge request from another project. \
+             Publish from the project's own pipelines, or upgrade GitLab"
+        )),
+        (None, _) => Ok(project),
+    }
+}
+
+/// A verified ID token's claims: the job's project id, the merge request's source project id,
+/// and the attributes.
+fn gitlab_token(
+    claims: &Map<String, Value>,
+    env: Env<'_>,
+) -> Result<(String, String, BTreeMap<String, String>), String> {
+    let id = gitlab_job_project(claims, env("CI_PROJECT_ID"))?;
+    let source = text(claims, "source_project_id")
+        .or_else(|| text(claims, "project_id"))
+        .unwrap_or_else(|| id.clone());
+    let mut attrs = BTreeMap::new();
+    let path = text(claims, "job_project_path")
+        .or_else(|| text(claims, "project_path").filter(|_| source == id));
+    put(&mut attrs, "repository", path);
+    let reference = text(claims, "ref_path")
+        .or_else(|| gitlab_ref(text(claims, "ref"), text(claims, "ref_type").as_deref()));
+    put(&mut attrs, "ref", reference);
+    put(&mut attrs, "protected", text(claims, "ref_protected"));
+    put(
+        &mut attrs,
+        "workflow",
+        text(claims, "ci_config_ref_uri").and_then(|w| workflow_path(&w)),
+    );
+    put(&mut attrs, "event", text(claims, "pipeline_source"));
+    put(&mut attrs, "run", text(claims, "pipeline_id"));
+    put(&mut attrs, "sha", text(claims, "sha"));
+    Ok((id, source, attrs))
+}
+
+/// The job's variables, which only the runner vouches for: the same three as [`gitlab_token`].
+fn gitlab_environment(env: Env<'_>) -> Result<(String, String, BTreeMap<String, String>), String> {
+    let id = env("CI_PROJECT_ID").ok_or("CI_PROJECT_ID is not set")?;
+    let source = env("CI_MERGE_REQUEST_SOURCE_PROJECT_ID").unwrap_or_else(|| id.clone());
+    let mut attrs = BTreeMap::new();
+    put(&mut attrs, "repository", env("CI_PROJECT_PATH"));
+    let reference = match env("CI_COMMIT_TAG") {
+        Some(tag) => gitlab_ref(Some(tag), Some("tag")),
+        None => gitlab_ref(
+            env("CI_COMMIT_BRANCH").or_else(|| env("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME")),
+            Some("branch"),
+        ),
+    };
+    put(&mut attrs, "ref", reference);
+    put(&mut attrs, "protected", env("CI_COMMIT_REF_PROTECTED"));
+    put(&mut attrs, "workflow", env("CI_CONFIG_PATH"));
+    put(&mut attrs, "event", env("CI_PIPELINE_SOURCE"));
+    put(&mut attrs, "run", env("CI_PIPELINE_ID"));
+    put(&mut attrs, "sha", env("CI_COMMIT_SHA"));
+    Ok((id, source, attrs))
+}
+
 impl Provider for Gitlab {
     fn name(&self) -> &str {
         "gitlab"
@@ -192,56 +262,33 @@ impl Provider for Gitlab {
             .to_ascii_lowercase();
         let audience = self.audience.as_deref().unwrap_or(AUDIENCE);
         let var = self.token.as_deref().unwrap_or("SEIKIKA_ID_TOKEN");
-        let mut attrs = BTreeMap::new();
-        let (id, via) = match env(var) {
+        let ((id, source, mut attrs), via) = match env(var) {
             Some(token) => {
                 let issuer = self
                     .issuer
                     .clone()
                     .unwrap_or_else(|| server.trim_end_matches('/').to_owned());
                 let claims =
-                    jwt::verify(&token, &issuer, audience, &jwt::jwks(&issuer)?, jwt::now())?;
-                let id = required(&claims, "project_id")?;
-                if let Some(said) = env("CI_PROJECT_ID")
-                    && said != id
-                {
-                    return Err(format!(
-                        "CI_PROJECT_ID {said} contradicts the token's project_id {id}"
-                    ));
-                }
-                put(&mut attrs, "repository", text(&claims, "project_path"));
-                put(
-                    &mut attrs,
-                    "ref",
-                    gitlab_ref(text(&claims, "ref"), text(&claims, "ref_type").as_deref()),
-                );
-                put(
-                    &mut attrs,
-                    "workflow",
-                    text(&claims, "ci_config_ref_uri").and_then(|w| workflow_path(&w)),
-                );
-                put(&mut attrs, "event", text(&claims, "pipeline_source"));
-                put(&mut attrs, "run", text(&claims, "pipeline_id"));
-                put(&mut attrs, "sha", text(&claims, "sha"));
-                (id, "gitlab-oidc")
+                    jwt::verify(&token, &issuer, audience, &jwt::jwks(&issuer)?, jwt::now())
+                        .map_err(|e| format!("the ID token in {var}: {e}"))?;
+                (gitlab_token(&claims, env)?, "gitlab-oidc")
             }
-            None => {
-                let id = env("CI_PROJECT_ID").ok_or("CI_PROJECT_ID is not set")?;
-                put(&mut attrs, "repository", env("CI_PROJECT_PATH"));
-                let (name, kind) = match env("CI_COMMIT_TAG") {
-                    Some(tag) => (Some(tag), Some("tag")),
-                    None => (env("CI_COMMIT_BRANCH"), Some("branch")),
-                };
-                put(&mut attrs, "ref", gitlab_ref(name, kind));
-                put(&mut attrs, "workflow", env("CI_CONFIG_PATH"));
-                put(&mut attrs, "event", env("CI_PIPELINE_SOURCE"));
-                put(&mut attrs, "run", env("CI_PIPELINE_ID"));
-                put(&mut attrs, "sha", env("CI_COMMIT_SHA"));
-                (id, "gitlab-environment")
-            }
+            None => (gitlab_environment(env)?, "gitlab-environment"),
         };
-        if !id.chars().all(|c| c.is_ascii_digit()) {
-            return Err(format!("{id:?} is not a project id"));
+        for project in [&id, &source] {
+            if !project.chars().all(|c| c.is_ascii_digit()) {
+                return Err(format!("{project:?} is not a project id"));
+            }
+        }
+        // A merge request from another project runs that project's commit and pipeline
+        // definition here: its ref, workflow and protection describe the fork, so a pin on them
+        // must not match. Name the source instead.
+        if source != id {
+            for key in ["ref", "workflow", "protected"] {
+                attrs.remove(key);
+            }
+            let source = PortalId::new("gitlab", &authority, &source)?;
+            attrs.insert("source".into(), source.to_string());
         }
         Ok(Some(Claim {
             id: PortalId::new("gitlab", &authority, &id)?,
@@ -266,6 +313,14 @@ mod tests {
             )
             .as_deref(),
             Some(".gitlab-ci.yml")
+        );
+        // GitLab 19.6 names the job's project and the project holding the configuration.
+        assert_eq!(
+            super::workflow_path(
+                "gitlab.test:8929/acme/platform//.gitlab-ci.yml@acme/ci-templates@refs/heads/main"
+            )
+            .as_deref(),
+            Some(".gitlab-ci.yml@acme/ci-templates")
         );
     }
 }

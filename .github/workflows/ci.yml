@@ -551,7 +551,8 @@ jobs:
       - name: >-
           GitLab acceptance (merge requests, a child's own pipeline with signed
           approvals, refusals, a hybrid org, the gitlab-pipeline executor, GitLab
-          group approvers through the gitlab connector)
+          group approvers through the gitlab connector, portal identity from ID
+          tokens)
         run: mise run acceptance:gitlab
       - name: Run example-owned GitLab acceptance scenarios
         run: |

@@ -32,6 +32,21 @@ fn loopback(url: &str) -> bool {
         .is_some_and(|h| matches!(h, "127.0.0.1" | "localhost" | "[::1]"))
 }
 
+/// An error with its causes, which name what failed: a certificate, a proxy, a refused
+/// connection.
+fn chain(e: &dyn std::error::Error) -> String {
+    let mut out = e.to_string();
+    let mut cause = e.source();
+    while let Some(c) = cause {
+        let text = c.to_string();
+        if !out.contains(&text) {
+            out = format!("{out}: {text}");
+        }
+        cause = c.source();
+    }
+    out
+}
+
 /// GET a URL with an optional bearer token; JSON, at most 1 MiB. Runs on its own thread, so it
 /// works from inside or outside an async runtime.
 pub(crate) fn get_json(url: &str, bearer: Option<&str>) -> Result<Value, String> {
@@ -58,7 +73,10 @@ pub(crate) fn get_json(url: &str, bearer: Option<&str>) -> Result<Value, String>
                 if let Some(token) = &bearer {
                     req = req.bearer_auth(token);
                 }
-                let resp = req.send().await.map_err(|e| format!("{url}: {e}"))?;
+                let resp = req
+                    .send()
+                    .await
+                    .map_err(|e| format!("{url}: {}", chain(&e)))?;
                 if !resp.status().is_success() {
                     return Err(format!("{url} answered {}", resp.status()));
                 }

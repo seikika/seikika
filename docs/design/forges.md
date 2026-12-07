@@ -404,6 +404,13 @@ so the Seikika arm wrapped `seikika run` to ask GitLab who owned each person's t
 Round 1 found a tenth: a loopback `seikika serve` took the header's word on an `identity: true`
 portal (§4.6 now refuses run writes there).
 
+Step 10 is a portal's own identity ([portal-identity.md](./portal-identity.md)): a report built in
+a pipeline names its project from a verified ID token, and a parent pinned to that project's
+`main` refuses a fork's merge request run in the project's pipeline. Its first run found an
+eleventh: GitLab names the fork in such a token's `project_id`, the project in
+`job_project_id`, and the fork's ref in `ref_path`
+([research log](../research-log/2026-12-07-portal-identity-on-a-real-gitlab.md)).
+
 The benchmark [experiments/actions-gitlab](../../experiments/actions-gitlab/README.md) runs
 fresh agents against the same harness. Round 1 passed its pre-registered bar against GitLab CE
 on its own: all six runs fully passed the probes, and Seikika's medians were 247 lines to maintain

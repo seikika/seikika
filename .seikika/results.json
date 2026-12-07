@@ -4274,11 +4274,6 @@
           "1d76dd6b"
         ]
       },
-      "command:identity": {
-        "exercised": [
-          "c75f546e"
-        ]
-      },
       "command:plan": {
         "exercised": [
           "16d572a7"
@@ -15720,10 +15715,7 @@
         "level": "silver"
       },
       "command:identity": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:init": {
         "level": "silver"
