@@ -81,7 +81,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/v1/campaigns", get(crate::reads::campaigns))
         .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
-        .route("/mcp", post(crate::mcp::handle))
+        .route(
+            "/mcp",
+            post(crate::mcp::handle)
+                .layer(axum::extract::DefaultBodyLimit::max(crate::mcp::MAX_BODY)),
+        )
         .route("/e/{id}", get(entity_page))
         .merge(crate::surfaces::routes())
         .fallback(crate::ui::asset)

@@ -319,6 +319,11 @@ Errors use RFC 9457 problem details with `code`, and for authorization failures 
 
 ### 7.3 MCP tools (Streamable HTTP at `/mcp`; `seikika mcp` stdio bridge)
 
+Each `POST /mcp` carries one JSON-RPC 2.0 message as `application/json`, of at most 2 MiB.
+A body that is not one gets error `-32700` (HTTP 413 past the limit, else 400). An `id` that is an
+object, an array or a boolean, which includes a batch, gets `-32600`. A message without an `id` is a
+notification and gets 202 with no body.
+
 | Tool | Inputs | Returns |
 |---|---|---|
 | `search` | `query`, `kind?`, `limit?` | Ranked entity summaries |
