@@ -10,6 +10,8 @@
 #
 # Builds target/debug/seikika and its connectors first (cargo build, a no-op when they are
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
+# With SEIKIKA_BIN_DIR set (as for scripts/self-report.sh), it uses the seikika binary and
+# connectors there and builds nothing: for a worktree that shares a checkout's build (#499).
 # Needs the embedded UI (pnpm build), python3, and the yamark scripts/requirements-yamark.txt
 # pins. The ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika`
 # lists them): without them its connector rules come out unknown or differ from CI.
@@ -26,12 +28,20 @@ case "${1:-}" in
     ;;
 esac
 
-seikika=target/debug/seikika
-export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-cargo build --locked --quiet || {
-  echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
-  exit 2
-}
+if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
+  bin_dir=$(cd -- "$SEIKIKA_BIN_DIR" 2>/dev/null && pwd) && [[ -x "$bin_dir/seikika" ]] || {
+    echo "SEIKIKA_BIN_DIR=$SEIKIKA_BIN_DIR has no seikika binary; build one or unset it" >&2
+    exit 2
+  }
+else
+  bin_dir="$PWD/target/debug"
+  cargo build --locked --quiet || {
+    echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
+    exit 2
+  }
+fi
+seikika="$bin_dir/seikika"
+export SEIKIKA_CONNECTORS_DIR="$bin_dir"
 skip=(--skip "runner,github-actions")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -89,10 +99,10 @@ skill .seikika/edit-shell/recipe.json .opencodereview/rules/edit-seikika-shell.m
 skill .seikika/edit-rust/recipe.json .opencodereview/rules/edit-seikika-rust.md review-rule
 
 # The site's CLI reference, fingerprinted against the binary's command tree (pages workflow).
-if (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then
+if (cd npm/site && SEIKIKA_BIN="$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then
   echo "ok      npm/site/src/data/cli-catalog.fingerprint.json"
 elif $write; then
-  (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs --write >/dev/null)
+  (cd npm/site && SEIKIKA_BIN="$seikika" node scripts/check-cli-docs.mjs --write >/dev/null)
   echo "wrote   npm/site/src/data/cli-catalog.fingerprint.json"
 else
   stale+=("npm/site/src/data/cli-catalog.fingerprint.json")
