@@ -201,10 +201,9 @@ impl GitFiles {
             if !kinds.iter().any(|k| k == &kind) {
                 continue;
             }
-            let name = doc["metadata"]["name"].as_str().unwrap_or_default();
             out.record(
                 &kind,
-                &format!("git:{}/{repo}/{path}#{kind}:{name}", self.org),
+                &self.doc_id(repo, path, &kind, &doc),
                 json!({"repo": repo, "path": path, "content": doc}),
             );
         }
@@ -223,6 +222,12 @@ impl GitFiles {
         Ok(true)
     }
 
+    /// The external id of one split document: `git:<org>/<repo>/<path>#<kind>:<name>`.
+    fn doc_id(&self, repo: &str, path: &str, kind: &str, doc: &Value) -> String {
+        let name = doc["metadata"]["name"].as_str().unwrap_or_default();
+        format!("git:{}/{repo}/{path}#{kind}:{name}", self.org)
+    }
+
     fn file_path(id_path: &str) -> &str {
         id_path.split('#').next().unwrap_or(id_path)
     }
@@ -236,35 +241,31 @@ impl GitFiles {
             return Ok(false);
         };
         let path = Self::file_path(raw);
+        // A scoped refresh re-reads exactly the ids it names (connector-control §4), so only the
+        // requested record is emitted, never its siblings in the same file.
         if self.split && kind == "file" {
-            return Ok(self.emit_file(repo, path, out).await? && id == ext(&self.org, repo, path));
+            return Ok(id == ext(&self.org, repo, path) && self.emit_file(repo, path, out).await?);
         }
         if self.split {
             let Some(text) = self.read(repo, path).await? else {
                 return Ok(false);
             };
-            let mut hit = false;
-            for doc in yaml_documents(&text) {
-                let Some(doc_kind) = catalog_kind(&doc) else {
-                    continue;
-                };
-                if doc_kind != kind {
-                    continue;
-                }
-                let name = doc["metadata"]["name"].as_str().unwrap_or_default();
-                let ext_id = format!("git:{}/{repo}/{path}#{doc_kind}:{name}", self.org);
-                out.record(
-                    &doc_kind,
-                    &ext_id,
-                    json!({"repo": repo, "path": path, "content": doc}),
-                );
-                if ext_id == id {
-                    hit = true;
-                }
-            }
-            return Ok(hit);
+            // Resync emits every document in order, so a repeated name ends with the last one.
+            let found = yaml_documents(&text).into_iter().rev().find(|doc| {
+                catalog_kind(doc).as_deref() == Some(kind)
+                    && id == self.doc_id(repo, path, kind, doc)
+            });
+            let Some(doc) = found else {
+                return Ok(false);
+            };
+            out.record(
+                kind,
+                id,
+                json!({"repo": repo, "path": path, "content": doc}),
+            );
+            return Ok(true);
         }
-        if kind == "catalog-info" {
+        if kind == "catalog-info" && id == ext(&self.org, repo, path) {
             return self.emit(repo, path, out).await;
         }
         Ok(false)
@@ -413,6 +414,119 @@ spec:
         assert_eq!(catalog_kind(&docs[0]).as_deref(), Some("component"));
         assert_eq!(catalog_kind(&docs[1]).as_deref(), Some("api"));
         assert_eq!(docs[0]["metadata"]["name"], "payments-api");
+    }
+
+    /// A split connector over `<tmp>/web/catalog-info.yaml` holding two components and an API,
+    /// and a `README.md` file record.
+    fn split_checkout(dir: &str) -> GitFiles {
+        let root =
+            std::env::temp_dir().join(format!("seikika-git-files-{dir}-{}", std::process::id()));
+        let repo = root.join("web");
+        std::fs::create_dir_all(&repo).unwrap();
+        std::fs::write(
+            repo.join("catalog-info.yaml"),
+            "\
+---
+kind: Component
+metadata:
+  name: alpha
+---
+kind: Component
+metadata:
+  name: beta
+---
+kind: API
+metadata:
+  name: alpha
+",
+        )
+        .unwrap();
+        std::fs::write(repo.join("README.md"), "# web\n").unwrap();
+        GitFiles {
+            org: "acme".into(),
+            paths: vec!["catalog-info.yaml".into()],
+            files: vec!["README.md".into()],
+            split: true,
+            root: Some(root),
+            api: String::new(),
+            token: None,
+            http: reqwest::Client::new(),
+        }
+    }
+
+    /// The `record` and `not_found` lines a `refresh` of `ids` of `kind` emits.
+    async fn refresh(src: &mut GitFiles, kind: &str, ids: &[&str]) -> Vec<Value> {
+        let welcome = json!({"features": ["open"]});
+        let mut opened = seikika_connect::sdk::Opened::refresh(&welcome, kind, ids).unwrap();
+        let cmd = json!({"command": "refresh", "kind": kind, "external_ids": ids});
+        let result = src.handle(&cmd, opened.out()).await;
+        opened
+            .finish(result)
+            .into_iter()
+            .filter(|m| m["type"] == "record" || m["type"] == "not_found")
+            .map(|mut m| {
+                m.as_object_mut().unwrap().remove("command_id");
+                m
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn scoped_refresh_of_a_split_document_emits_only_that_id() {
+        let mut src = split_checkout("one-id");
+        let id = "git:acme/web/catalog-info.yaml#component:alpha";
+        let lines = refresh(&mut src, "component", &[id]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["type"], "record");
+        assert_eq!(lines[0]["kind"], "component");
+        assert_eq!(lines[0]["externalId"], id);
+        assert_eq!(lines[0]["data"]["content"]["metadata"]["name"], "alpha");
+
+        // The API of the same name is another kind; a sibling missing from the file is not found.
+        let missing = "git:acme/web/catalog-info.yaml#component:gamma";
+        let lines = refresh(&mut src, "component", &[missing]).await;
+        assert_eq!(
+            lines,
+            vec![json!({"type": "not_found", "kind": "component", "externalId": missing})]
+        );
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn scoped_refresh_of_a_file_emits_only_an_exact_id() {
+        let mut src = split_checkout("file-id");
+        let id = "git:acme/web/README.md";
+        let lines = refresh(&mut src, "file", &[id]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["externalId"], id);
+
+        // An id with a fragment names no file record, so the file's own record is not emitted.
+        let fragment = "git:acme/web/README.md#component:alpha";
+        let lines = refresh(&mut src, "file", &[fragment]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["type"], "not_found");
+        assert_eq!(lines[0]["externalId"], fragment);
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn scoped_refresh_of_an_unsplit_catalog_emits_only_an_exact_id() {
+        let mut src = split_checkout("unsplit-id");
+        src.split = false;
+        // Without `splitKinds`, the file is one YAML document.
+        let file = src.root.as_ref().unwrap().join("web/catalog-info.yaml");
+        std::fs::write(file, "kind: Component\nmetadata:\n  name: alpha\n").unwrap();
+        let id = "git:acme/web/catalog-info.yaml";
+        let lines = refresh(&mut src, "catalog-info", &[id]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["type"], "record");
+        assert_eq!(lines[0]["externalId"], id);
+
+        let fragment = "git:acme/web/catalog-info.yaml#component:alpha";
+        let lines = refresh(&mut src, "catalog-info", &[fragment]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["type"], "not_found");
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
     }
 
     #[test]
