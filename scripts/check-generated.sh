@@ -7,9 +7,9 @@
 #
 # Builds target/debug/seikika and its connectors first (cargo build, a no-op when they are
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
-# Needs the embedded UI (pnpm build), python3, and yamark 0.6.1. The
-# ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika` lists them):
-# without them its connector rules come out unknown or differ from CI.
+# Needs the embedded UI (pnpm build), python3, and the yamark scripts/requirements-yamark.txt
+# pins. The ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika`
+# lists them): without them its connector rules come out unknown or differ from CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -107,16 +107,21 @@ else
   echo "STALE   Rust formatting (regenerate: cargo fmt --all)"
 fi
 
-# YAML formatting (D97), on the files CI checks.
-mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
-if yamark format --check "${yaml[@]}" >"$tmp/yamark" 2>&1; then
+# YAML formatting (D97): the files CI checks, with the yamark version CI pins (check-yaml.py
+# exits 2 when the yamark on PATH is another version, whose output differs).
+status=0
+python3 scripts/check-yaml.py >"$tmp/yamark" 2>&1 || status=$?
+if [ "$status" -eq 0 ]; then
   echo "ok      YAML formatting"
+elif [ "$status" -eq 2 ]; then
+  stale+=("yamark")
+  echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
 elif $write; then
-  yamark format "${yaml[@]}" >/dev/null
+  python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"
 else
   stale+=("YAML formatting")
-  echo "STALE   YAML formatting (regenerate: yamark format FILES)"
+  echo "STALE   YAML formatting (regenerate: python3 scripts/check-yaml.py --write)"
 fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin

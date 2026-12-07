@@ -74,8 +74,8 @@ run = "cargo fmt --all --check"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:yaml"]
-description = "Check Yamark formatting of every tracked YAML file (D97)"
-run = "python3 scripts/check-yaml.py"
+description = "Check Yamark formatting of every tracked YAML file (D97), with the pinned yamark"
+run = ["python3 scripts/test_check_yaml.py", "python3 scripts/check-yaml.py"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:tasks"]
