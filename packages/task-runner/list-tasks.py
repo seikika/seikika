@@ -8,14 +8,21 @@ task-runner-standards.md §2). It also reads the repository's GitHub Actions wor
 instruction files for the commands that call tasks, or bypass them.
 
 Usage: list-tasks.py [ROOT] [--stage LAYER:STAGE ...] [--stages JSON-LIST]
+       list-tasks.py [ROOT] --check
+
+--check lists what the listing would need and cannot find: a runner's program on PATH, or PyYAML
+for a Taskfile or workflows. It prints one line each and exits 1, or exits 0 with no output.
+`seikika doctor` runs it, so a missing prerequisite shows before a report (#489).
 """
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -93,6 +100,23 @@ def load_yaml(path):
     except ImportError as error:
         raise SystemExit(f"PyYAML is needed to read {path}: pip install pyyaml") from error
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def missing_prerequisites(root):
+    """What the listing of `root` needs and cannot find, one line each."""
+    runners = (("mise", MISE_CONFIGS), ("just", JUSTFILES), ("task", TASKFILES))
+    missing = [
+        f"{program} is not on PATH, and {found.name} needs it to list its tasks"
+        for program, configs in runners
+        for found in [next((root / c for c in configs if (root / c).is_file()), None)]
+        if found is not None and shutil.which(program) is None
+    ]
+    yaml_files = [root / t for t in TASKFILES if (root / t).is_file()]
+    yaml_files += sorted((root / ".github/workflows").glob("*.y*ml"))
+    if yaml_files and importlib.util.find_spec("yaml") is None:
+        where = yaml_files[0].relative_to(root)
+        missing.append(f"PyYAML is not installed for {sys.executable}, and {where} needs it: pip install pyyaml")
+    return missing
 
 
 def tracked(root, *paths):
@@ -856,7 +880,14 @@ def main(argv=None):
                         help="an SDLC stage that must have a task tagged seikika:LAYER:STAGE")
     parser.add_argument("--stages", default="[]", metavar="JSON-LIST",
                         help='the same stages as one JSON list, as the package passes them: ["operator:validate"]')
+    parser.add_argument("--check", action="store_true",
+                        help="list missing prerequisites instead of tasks; exit 1 when there are any")
     args = parser.parse_args(argv)
+    if args.check:
+        missing = missing_prerequisites(args.root)
+        for line in missing:
+            print(line)
+        return 1 if missing else 0
     try:
         stages = json.loads(args.stages)
     except json.JSONDecodeError as error:

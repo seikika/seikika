@@ -13,6 +13,13 @@ connectors:
           - ${seikika:package}/list-tasks.py
           - ${param:root}
           - --stages=${param:stages}
+          # `seikika doctor` runs this, so a missing mise or PyYAML shows before a report.
+          check:
+          - python3
+          - -B
+          - ${seikika:package}/list-tasks.py
+          - ${param:root}
+          - --check
           parse: ndjson
           kinds: [task, task-runner]
     records: [task, task-runner]

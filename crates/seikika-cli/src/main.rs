@@ -347,9 +347,9 @@ enum Command {
         #[command(subcommand)]
         command: ToolsCommand,
     },
-    /// Check that every in-image connector resolves, whether this host would confine it
-    /// (Landlock), and that every declared tool is at its pinned version; exit 1 when something
-    /// is missing.
+    /// Check that every in-image connector resolves and finds its prerequisites (a runner job's
+    /// `check`), whether this host would confine it (Landlock), and that every declared tool is at
+    /// its pinned version; exit 1 when something is missing.
     Doctor {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
