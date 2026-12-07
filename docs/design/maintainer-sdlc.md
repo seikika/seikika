@@ -96,6 +96,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
+| Property | Generated portals: arrival order never changes the derived output (P1); merged fields, provenance, relations and scores equal an oracle computed from the records (P3) | Derived-state semantics beyond the reference portal | `cargo test -p seikika-derive --test properties`; explore further with `PROPTEST_CASES` and `PROPTEST_RNG_SEED` |
 | Authorization | Reference `.fga.yaml` through the Authorizer; DSL converter vs `fga model transform` | Model semantics | `cargo test -p seikika-authz` |
 | Connector | Conformance kit against each in-image connector | Protocol behaviour | `seikika connector test` |
 | GitHub connector integration | Real GitHub connector over stdio and HTTP against a seeded Emulate instance | GitHub response mapping, stateful refresh and authentication | `npm --prefix scripts/github-emulate test` |
@@ -281,7 +282,7 @@ maintained shell scripts. CI also runs the Bats suite. See the
 | Acceptance scripts M2–M4, scale budget, UI freshness in CI | ⚠️ First observed 2026-11-20: acceptance had never run (no Postgres 16 on the runner; fixed); the scale budget fails on 2-vCPU runners (24.4 s vs 10 s; open decision). See the [research log](../research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md) |
 | Acceptance for M5 | ✅ `scripts/m5-acceptance.sh` (no network, no Postgres) and `scripts/gitlab-acceptance.sh` (a real GitLab), both in CI |
 | Acceptance for M6 | Planned with that milestone |
-| Property tests over generated portals (P1–P13 beyond the reference portal) | Planned ([verification.md](./verification.md)) |
+| Property tests over generated portals (P1–P13 beyond the reference portal) | ⚠️ P1 and P3 built (`crates/seikika-derive/tests/properties.rs`, proptest, fixed seed and 128 cases in CI); P4–P6 and P9–P12 planned ([verification.md](./verification.md)) |
 | Deterministic simulation | Deferred (D44) |
 | Velocity tooling (hakari, affected tests, result cache) | Deferred until the loop regresses (D44) |
 
