@@ -43,6 +43,11 @@ ENTITY="application:${APP/\//.}"
 export ARGOCD_URL ARGOCD_PUBLIC_URL=${ARGOCD_PUBLIC_URL:-$ARGOCD_URL}
 export SEIKIKA_SECRET_ARGOCD_TOKEN=${ARGOCD_TOKEN:?ARGOCD_TOKEN is required with ARGOCD_URL}
 export SEIKIKA_CONNECTORS_DIR=$BIN SEIKIKA_STATE_DIR=$WORK/state
+# Git as a fresh machine has it: a user's global or system config (commit signing,
+# push.negotiate, hooks) must not change what this run sees (#490). The run's own global config
+# holds only an identity, so a repository's own user.name (Seikika's clones) still wins.
+export GIT_CONFIG_GLOBAL=$WORK/gitconfig GIT_CONFIG_NOSYSTEM=1
+printf '[user]\n\tname = acceptance\n\temail = acceptance@example.com\n' >"$GIT_CONFIG_GLOBAL"
 
 echo "== validate and conformance against $ARGOCD_URL"
 "$BIN/seikika" validate examples/argocd

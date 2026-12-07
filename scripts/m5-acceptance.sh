@@ -12,6 +12,11 @@ API=127.0.0.1:${API_PORT:-18095}
 URL=http://$API
 export SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_CONNECTORS_DIR=$BIN
 G=(-c user.name=acceptance -c user.email=acceptance@example.com)
+# Git as a fresh machine has it: a user's global or system config (commit signing,
+# push.negotiate, hooks) must not change what this run sees (#490). The run's own global config
+# holds only an identity, so a repository's own user.name (Seikika's clones) still wins.
+export GIT_CONFIG_GLOBAL=$WORK/gitconfig GIT_CONFIG_NOSYSTEM=1
+printf '[user]\n\tname = acceptance\n\temail = acceptance@example.com\n' >"$GIT_CONFIG_GLOBAL"
 PIDS=()
 cleanup() {
   kill "${PIDS[@]}" 2>/dev/null || true
