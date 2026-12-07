@@ -17,6 +17,8 @@ eval "$(echo "$ENVFILE" | grep -E '^GITLAB_(URL|ROOT_TOKEN)=')"
 HOST=${GITLAB_URL#http://}
 export SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_CONNECTORS_DIR=$BIN HOME=$WORK/home
 mkdir -p "$HOME"
+# Git reads its config from that HOME only: no system config either (#490).
+export GIT_CONFIG_NOSYSTEM=1
 git config --global user.name acceptance && git config --global user.email acceptance@example.com
 git config --global credential.helper store && git config --global init.defaultBranch main
 cleanup() { [ -n "${KEEP:-}" ] && echo "kept $WORK" || rm -rf "$WORK"; }
