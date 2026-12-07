@@ -1,0 +1,1 @@
+policy.aliases[entity.name] != null ? 1 : 0

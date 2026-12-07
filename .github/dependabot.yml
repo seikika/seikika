@@ -6,6 +6,14 @@ updates:
     schedule: {interval: weekly}
     groups:
       cargo-minor-and-patch: {patterns: ["*"], update-types: [minor, patch]}
+  # The fuzz targets' own lockfile (fuzz/ is not a workspace member).
+  - package-ecosystem: cargo
+    directory: /fuzz
+    schedule: {interval: weekly}
+    groups:
+      fuzz-cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: cargo
     directory: /experiments/build-cost
     # Keep the recorded benchmark inputs pinned. Security PRs use a separate limit.
