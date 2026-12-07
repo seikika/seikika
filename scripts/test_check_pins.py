@@ -16,7 +16,7 @@ check_pins = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(check_pins)
 SITES = [
     "mise.toml", "package.json", "dist-workspace.toml", "scripts/ci-tools.sh",
-    "scripts/requirements-yamark.txt", "scripts/requirements-report.txt",
+    "scripts/requirements-yamark.txt", "scripts/requirements-report.txt", "ruff.toml",
     "examples/reference-portal/tools/requirements.txt", ".github/actions/mise-tasks/action.yml",
     ".github/actions/install-dist/action.yml", ".github/workflows/release.yml",
 ]
@@ -91,6 +91,12 @@ class CheckPins(unittest.TestCase):
         self.assertIn("package.json (packageManager): pins pnpm 11.26.0", err)
         self.assertIn(".github/workflows/release.yml: pins cargo-dist 0.35.0", err)
         self.assertIn("scripts/requirements-report.txt: pins pyyaml 6.0.3", err)
+
+    def test_ruffs_required_version_follows_the_pin(self):
+        self.edit("ruff.toml", 'required-version = "==0.14.0"', 'required-version = "==0.16.9"')
+        code, err = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("ruff.toml (required-version): pins ruff 0.16.9, mise.toml pins 0.14.0", err)
 
     def test_a_missing_site_is_a_failure_not_a_pass(self):
         (self.root / "scripts/requirements-yamark.txt").unlink()
