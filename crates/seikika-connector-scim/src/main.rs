@@ -532,6 +532,67 @@ mod tests {
         assert!(pushes.lock().unwrap().is_empty());
     }
 
+    #[tokio::test]
+    async fn unauthorized_writes_and_deletes_change_nothing() {
+        let app = Arc::new(app(Some("t")));
+        let group = json!({"displayName": "Core", "members": [{"value": "u1"}]});
+        app.groups
+            .lock()
+            .unwrap()
+            .insert("g1".into(), group.clone());
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", "Bearer x".parse().unwrap());
+        let put = upsert(
+            State(app.clone()),
+            headers.clone(),
+            Path(("Groups".into(), "g1".into())),
+            Json(json!({"displayName": "Core", "members": []})),
+        )
+        .await;
+        assert_eq!(put.status(), StatusCode::UNAUTHORIZED);
+        let delete = remove(
+            State(app.clone()),
+            headers,
+            Path(("Groups".into(), "g1".into())),
+        )
+        .await;
+        assert_eq!(delete.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(app.groups.lock().unwrap().get("g1"), Some(&group));
+    }
+
+    #[tokio::test]
+    async fn a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
+        let (url, pushes) = flaky_seikika().await;
+        let mut a = app(None);
+        a.seikika = url;
+        let app = Arc::new(a);
+        {
+            let mut users = app.users.lock().unwrap();
+            users.insert("u1".into(), json!({"userName": "ada"}));
+            users.insert("u2".into(), json!({"userName": "bob"}));
+        }
+        app.groups.lock().unwrap().insert(
+            "g1".into(),
+            json!({"displayName": "Core", "members": [{"value": "u1"}, {"value": "u2"}]}),
+        );
+        let put = || {
+            upsert(
+                State(app.clone()),
+                HeaderMap::new(),
+                Path(("Groups".into(), "g1".into())),
+                Json(json!({"displayName": "Core", "members": [{"value": "u1"}]})),
+            )
+        };
+        assert_eq!(put().await.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(put().await.status(), StatusCode::OK);
+        let pushes = pushes.lock().unwrap();
+        assert_eq!(pushes.len(), 2);
+        for p in pushes.iter() {
+            assert_eq!(p[0]["externalId"], "idp:group/core");
+            assert_eq!(p[0]["data"]["members"], json!(["ada"]));
+        }
+    }
+
     #[test]
     fn group_records_resolve_members_to_logins_and_read_the_extension() {
         let a = app(None);
