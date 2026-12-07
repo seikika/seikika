@@ -79,8 +79,12 @@ run = ["python3 scripts/test_check_yaml.py", "python3 scripts/check-yaml.py"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:tasks"]
-description = "Validate these task definitions"
-run = "mise tasks validate"
+description = "Validate these task definitions, their scripts' executable bits and usage quoting"
+run = [
+  "mise tasks validate",
+  "python3 scripts/test_check_task_runs.py",
+  "python3 scripts/check-task-runs.py",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:operator-get-skill"]
