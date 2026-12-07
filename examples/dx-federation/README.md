@@ -354,6 +354,10 @@ The fitting replaces the database's host, user and password with `<host>`, `<use
   workflow writing the reports that it fetched from the teams' Pages sites. Seikika's
   [portal identity design](../../docs/design/portal-identity.md) §5 describes evidence a reader
   can check without a stored credential, such as a signature.
+- **Verify the database's certificate.** Without an `sslmode` in the connection string the fitting
+  says `require`, which encrypts but accepts any certificate, so whoever sits between a runner
+  and DX could take the credential. Add `?sslmode=verify-full&sslrootcert=system` (psql 16 or
+  later) to the URL in each secret, once the first publish shows DX's certificate verifies.
 - **Freshness needs the report's `publication.asOf`.** `maxStaleness` measures the age of a
   source's data from it, and a report built by `seikika report` does not carry one yet, so an old
   publication reads as fresh in the organization's portal. The DX checks above use
