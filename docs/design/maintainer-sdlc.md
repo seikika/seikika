@@ -217,6 +217,12 @@ run_auto_install = false
 With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-code-review` ran in
 0–5 s in a cloud session; with mise's defaults, `check:yaml` failed after 19 s (friction #429).
 
+**Disk budget.** A cloud session has a fixed disk allowance, and Cargo's incremental artifacts
+grow with every branch built: one long session reached 15 GB in `target/debug/incremental`
+before builds failed with "No space left on device" (friction #525). Where disk is tight, build
+with `CARGO_INCREMENTAL=0`, as CI does; test-only rebuilds cost no noticeable time without it.
+`scripts/check-generated.sh` warns when that directory passes 5 GB, and removing it is safe.
+
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
 their descriptions, and `mise run check` runs the fast ones before a push. The command each task
