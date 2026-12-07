@@ -202,6 +202,7 @@ that cargo-dist still plans the CLI and workspace connector archives for every r
 | Tool | Used by | Note |
 |---|---|---|
 | Rust, Clippy and rustfmt | Build and workspace checks | The Rust pin stays in `rust-toolchain.toml` (D46) |
+| The `wasm32-unknown-unknown` Rust target | `pnpm docs:build` and `mise run check:connector-sandbox` | Run `rustup target add wasm32-unknown-unknown`. The site's data scripts check for it and print that command |
 | OpenFGA and its `fga` CLI | Authorization tests, M3–M4 acceptance | The tests find `openfga` on `PATH`. The acceptance scripts need `SEIKIKA_OPENFGA_BIN="$(mise which openfga)"` |
 | Python and uv | Reference model, parity, mock GitHub, SCIM feeder | Sync the reference requirements before running the oracle |
 | Yamark, actionlint, zizmor, Ruff, Scorecard and OSV-Scanner | YAML and repository scorecard checks | Fetch the pinned RustSec snapshot with `scripts/ci-tools.sh <dir> rustsec-osv` when running the offline scan |
