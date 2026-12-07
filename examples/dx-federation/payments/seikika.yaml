@@ -1,0 +1,5 @@
+# The payments team's portal: `.seikika/seikika.yaml` in the team's repository. Its workflow
+# (../workflows/team.yml) publishes the report to GitHub Pages and to DX custom tables.
+apiVersion: seikika.com/v1alpha1
+portal: {name: payments, title: Payments, owner: group:payments, seikika: "0.5"}
+include: [../shared/standards.yaml]

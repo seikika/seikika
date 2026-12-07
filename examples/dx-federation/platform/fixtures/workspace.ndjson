@@ -1,0 +1,2 @@
+{"type":"record","kind":"repo","externalId":"repo:acme/platform-infra","data":{"name":"acme/platform-infra","readme":"README.md","readmeWords":220,"licenseHasContent":true,"codeowners":{"path":"CODEOWNERS","rules":[{"line":1,"pattern":"*","owners":["@acme/platform"]}]},"owners":["@acme/platform"],"ownersOk":true}}
+{"type":"record","kind":"repo","externalId":"repo:acme/build-images","data":{"name":"acme/build-images","readme":"README.md","readmeWords":12,"licenseHasContent":false,"codeowners":{"path":"CODEOWNERS","rules":[]},"owners":[],"ownersOk":false}}

@@ -632,6 +632,12 @@ description = "Backstage acceptance: the backstage connector and package over th
 run = "scripts/backstage-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:dx"]
+description = "DX acceptance: the dx-federation example's fitting, portals, workflow gate and SQL against a Postgres stand-in for DX (needs Postgres 16 and jq)"
+depends = ["build:rust"]
+run = "python3 examples/dx-federation/acceptance.py"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:singer"]
 description = "Singer acceptance: the singer adapter and a live read of the example's tap (no network)"
 run = "scripts/singer-acceptance.sh"

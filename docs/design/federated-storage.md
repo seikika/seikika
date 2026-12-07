@@ -159,6 +159,12 @@ A parent declares each child in `federation.reportSources`, by exactly one trans
 
 Common keys: `title`, `audience` (§6), `refresh` and `maxStaleness` (`30s`, `10m`, `2h`, `7d`).
 
+A command source lets a store Seikika does not know carry publications with no change to Seikika.
+In [`examples/dx-federation`](../../examples/dx-federation/README.md), team repositories publish
+from GitHub Actions to DX custom tables (Postgres tables in DX's `custom` schema), and the
+organization's portal reads them back through a fitting, `seikika_dx.py read`, which checks each
+publication's SHA-256 and age before printing it. Both portals are deployed to GitHub Pages.
+
 Every read is bounded. A publication over 16 MiB is refused before it is read in full; HTTP gives
 up after 15s and follows no redirects; a command or git call gets 60s, a cleared environment
 (`PATH`, `HOME`, locale, proxy and CA variables, plus the `env` it declares) and no terminal
@@ -428,6 +434,8 @@ reader tokens, and process groups for commands.
 - `crates/seikika-model/src/sources.rs`: source validation.
 - `examples/federated-storage/`: the six-portal company.
 - `scripts/federation-storage-acceptance.py`: the integration cases.
+- `examples/dx-federation/`: command sources over DX custom tables, published with GitHub
+  Actions and Pages; `examples/dx-federation/acceptance.py` runs it against a Postgres stand-in.
 - [federation.md](./federation.md), [federation-inventory.md](./federation-inventory.md),
   [federated-actions.md](./federated-actions.md), [authorization.md](../authorization.md).
 - RFC 9110 §8.8.3 and §13.1.2 (ETag, If-None-Match), §10.2.3 (Retry-After),

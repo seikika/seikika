@@ -7646,6 +7646,9 @@
       "doc:examples/connector-scaffold/README.md": {
         "level": "silver"
       },
+      "doc:examples/dx-federation/README.md": {
+        "level": "silver"
+      },
       "doc:examples/enterprise-federation/README.md": {
         "level": "silver"
       },
@@ -8039,6 +8042,9 @@
         "level": "gold"
       },
       "example:examples/connector-scaffold/README.md": {
+        "level": "gold"
+      },
+      "example:examples/dx-federation/README.md": {
         "level": "gold"
       },
       "example:examples/enterprise-federation/README.md": {
@@ -9654,6 +9660,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:acceptance:dx": {
+        "level": "gold"
       },
       "task:mise:acceptance:gitlab": {
         "failing": {

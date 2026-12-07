@@ -491,6 +491,10 @@ jobs:
           M3 acceptance (Postgres + OpenFGA over the tuple view, facets, A10,
           PATs, revocation)
         run: PGDIR=$RUNNER_TEMP/pg3 mise run acceptance:m3
+      - name: >-
+          DX acceptance (the dx-federation example's fitting, team and org
+          portals, workflow gate and DX SQL against a Postgres stand-in)
+        run: mise run acceptance:dx
       - name: Playwright for the A11 browser check
         run: |
           set -euo pipefail

@@ -1,0 +1,36 @@
+# The organization's portal. It runs no server and keeps no store: a scheduled workflow
+# (../workflows/org.yml) reads each team's newest publication back out of DX custom tables and
+# publishes the result to GitHub Pages. Seikika runs each command in this directory with a cleared
+# environment plus the variables named in `env`; DX_DATACLOUD_URL is a DX DB user with read scope.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: org
+  title: Acme engineering
+  owner: group:platform
+  seikika: "0.5"
+federation:
+  reportSources:
+    payments:
+      title: Payments
+      command:
+        - python3
+        - ../seikika_dx.py
+        - read
+        - --portal
+        - payments
+        - --max-age
+        - 7d
+      env: [DX_DATACLOUD_URL]
+      audience: public # a static report shows only public sources; see the README
+    platform:
+      title: Platform
+      command:
+        - python3
+        - ../seikika_dx.py
+        - read
+        - --portal
+        - platform
+        - --max-age
+        - 7d
+      env: [DX_DATACLOUD_URL]
+      audience: public
