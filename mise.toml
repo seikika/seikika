@@ -667,7 +667,8 @@ tags = ["seikika:maintainer:verify"]
 [tasks."test:report-ui"]
 description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
 # Node expands the quoted glob, so a new test file runs without editing this line (#493).
-run = "node --test 'npm/report-ui/scripts/*.test.mjs'"
+# Double quotes, not single: cmd.exe passes them through, so the line stays portable.
+run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
