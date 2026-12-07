@@ -29,7 +29,7 @@ verdicts:
       text: A replay of the page's commands at the stated revision produces the
     - path: .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/standards.md.yaml
       line: 20
-      text: I followed npm/site/src/content/docs/start/quickstart.md with a clean
+      text: seikika init --yes produced the docs/links-resolve starter.
     - path: npm/site/src/content/docs/maintainers/writing.md
       line: 90
       text: Run new or changed examples from the stated starting point.

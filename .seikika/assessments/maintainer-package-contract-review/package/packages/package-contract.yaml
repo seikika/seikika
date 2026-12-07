@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: bf253bfd5ad4
+subjectHash: 27aba41e2970
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
 assessor: {kind: agent, name: claude-code}
-at: 2026-12-06
+at: 2026-12-07
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -16,12 +16,11 @@ verdicts:
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 38
-      text: Globs for the package directories to score. A directory counts when it
+      text: Globs for the package directories to score. A directory counts when
+        it
     - path: packages/package-contract/seikika-package.yaml
       line: 44
-      text: >-
-        The directory that holds public guides, if any:
-        `<guides>/<package>.md`
+      text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
   - criterion: survives-a-rewrite
     revision: 1
     verdict: pass
@@ -87,3 +86,4 @@ verdicts:
 summary: >-
   The package meets its own charter. Reviewed by the agent that wrote it,
   so a second reader should re-check survives-a-rewrite and limits-stated.
+contributors: [claude-code, Codex v0.7.0 release assessor]

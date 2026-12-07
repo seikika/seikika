@@ -1,11 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-docs
 rubric: scorecard-quality
-subjectHash: 092ea6b66793
+subjectHash: 3a56ddb88e0f
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-11]
-at: 2026-12-05
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-11
+  - codex-release-rule-review-a
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,6 +31,7 @@ verdicts:
     suggestion: >-
       Require at least one valid source in the section and distinguish an
       empty heading from a sourced claim.
+    since: 2026-12-05
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -38,6 +43,7 @@ verdicts:
     suggestion: >-
       Require positive evidence when a layer or source is mandatory and add
       negative fixtures for both omissions.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -61,6 +67,7 @@ verdicts:
     suggestion: >-
       Limit silver to designs or define the corresponding stronger requirement
       for other documents.
+    since: 2026-12-05
   - criterion: covers-the-concern
     revision: 1
     verdict: fail
@@ -73,6 +80,7 @@ verdicts:
     suggestion: >-
       Add a required layer declaration for documents that the description says
       must identify it.
+    since: 2026-12-05
 summary: >-
   Reassessed under the six revised scorecard criteria. The previous
   assessment was recorded by codex-release-scorecard-assessor on

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 35170a84410d
+subjectHash: a7f744834171
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor: {kind: agent, name: claude-code independent assessor, model: ''}
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
@@ -28,36 +28,43 @@ verdicts:
       State that scope and either substantiate it with reader evidence or
       identify the existing judgement that covers it.
     revision: 1
+    since: 2026-12-05
   - criterion: judges-at-the-root
     verdict: pass
     reason: >-
-      The standalone portal brief reports no nested rubrics and just 5%
-      agreement among pairs of sibling SDLC stages under one layer. That is
-      below the configured 80% threshold in
-      packages/meta-scoring/fragments/portal.yaml. Stage-level findings remain
-      distinct enough to preserve the existing grain.
+      The 326e16bd portal brief lists no nested rubrics and assigns stage
+      judgment to individual SdlcStage subjects linked by stageOf. The review
+      is attached where findings can name the responsible stage.
+      packages/meta-scoring/fragments/portal.yaml checks for excess overlap
+      before recommending aggregation.
     revision: 1
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The portal brief identifies scorecard-quality, sdlc-stage-quality and
-      crate-design as the three largest review workloads.
-      .seikika/campaigns.yaml tracks scorecard findings. Prior SDLC changes
-      such as cda88d3 act on release-stage evidence. The crate review history
-      covers connector secret storage and beef226b removes its plaintext file
-      backend.
+      The current portal brief reports 141 assessment records, 12 rubrics and
+      727 refresh verdicts. The close-review-findings campaign in
+      .seikika/campaigns.yaml tracks changes to the accumulated judgments.
+      cda88d3 and beef226b show concrete release-evidence and connector-secret
+      fixes that responded to reviews.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail
     reason: >-
-      The current .seikika/waivers.yaml has one thiserror waiver with an
-      expiry and an upstream dependency condition. The campaign facts still
-      show cli-skill-coverage and reduce-module-coupling open with zero short,
-      and maintainer-openssf-ten has no end date.
-    suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
+      .seikika/waivers.yaml bounds the thiserror waiver by the upstream
+      table_formatter feature condition. The portal brief still shows
+      cli-skill-coverage and reduce-module-coupling in .seikika/campaigns.yaml
+      as open with zero remaining shortfalls. The maintainer-openssf-ten
+      campaign listed in .seikika/STANDARD.md has no end date.
+    suggestion: >-
+      Close completed campaigns and add an end date to maintainer-openssf-ten.
     revision: 1
+    since: 2026-12-05
 summary: >-
-  Voice and skill judgement now have explicit coverage. The stage roll-up
-  evidence is incomplete and some campaigns remain open after completion
-  or lack an end date.
-contributors: [Codex v0.6 release evidence reviewer]
+  The portal tracks all eight charter-aligned work areas and stage-level
+  judgments remain distinct. The case for measuring perceived safety
+  remains unclear. Campaigns at their goals and without deadlines need
+  review.
+contributors:
+  - Codex v0.6 release evidence reviewer
+  - claude-code independent assessor
+  - Codex v0.7.0 release assessor

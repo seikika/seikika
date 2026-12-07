@@ -1,13 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 6d0ac604c6d1
+subjectHash: a353cad48553
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
-at: 2026-12-05
+  - Codex release 0.5 assessor
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -19,25 +21,27 @@ verdicts:
   - criterion: task-completion
     verdict: pass
     reason: >-
-      I replayed examples/standard-skill-consumer/verify.py packages/file-size
-      with the v0.6.0 CLI. A clean consumer detected size and behavior
-      regressions, distinguished exempt from absent files, and reported guide
-      drift after either the consumer limit or publisher guide changed.
+      The current examples/standard-skill-consumer/verify.py replay passed
+      with the source CLI on 326e16bd. The consumer detected size and behavior
+      regressions, distinguished exempt from absent files and exercised drift
+      in the published guide and local limit.
     revision: 1
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      examples/standard-skill-consumer/verify.py exercises the guide's
-      two-line limit and checks that two plus three yields five. The replay
-      detected changes to both the local limit and the upstream guide. The
-      page blob matches .seikika/writing-evidence/compiled-skills.json.
+      The current examples/standard-skill-consumer/verify.py replay passed the
+      consumer, publishing and preflight cases on 326e16bd. The fixture checks
+      the guide's two-line limit and the arithmetic behavior separately, then
+      checks the guide after both sources change.
     revision: 1
   - criterion: accessibility
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The compiled-skills.md Git blob still equals pageGitBlob in
-      .seikika/writing-evidence/compiled-skills.json. Its recorded 375-pixel
-      Chromium procedure reached the main links and activated Copy. The
-      changes to the assessment scope’s Rust authoring files leave that
-      published page source unchanged.
+      The rendered 375-pixel receipt in
+      .seikika/writing-evidence/compiled-skills.json identifies a prior source
+      revision. The current page has different examples, and a matching
+      rendered check is still due.
     revision: 1
+    suggestion: >-
+      Repeat the narrow-viewport navigation and keyboard copy check on the
+      current page and save its source digest.

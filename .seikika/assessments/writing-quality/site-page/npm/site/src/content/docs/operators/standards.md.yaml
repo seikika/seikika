@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 65d5ba5fc586
+subjectHash: 5aef1922b450
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -17,27 +17,29 @@ verdicts:
   - criterion: task-completion
     verdict: fail
     reason: >-
-      I followed npm/site/src/content/docs/start/quickstart.md with a clean
-      v0.6.0 init --yes, pasted the standards.md campaign and ran seikika
-      validate. It exited with xref.scorecard for repo-hygiene, before the
-      reader could record the milestone.
+      On 326e16bd, seikika init --yes produced the docs/links-resolve starter.
+      I added the campaign from
+      npm/site/src/content/docs/operators/standards.md. Seikika validate
+      failed with xref.scorecard for repo-hygiene before I could record a
+      milestone.
     suggestion: >-
       Use the scorecard and level created by the linked quickstart, or link
       the separate starter that supplies repo-hygiene.
     revision: 1
+    since: 2026-12-05
   - criterion: example-accuracy
     verdict: fail
     reason: >-
-      The linked default quickstart installs the Workspace connector and a
-      Markdown link check. The campaign excerpt expects the separate
-      repo-hygiene scorecard and silver, which the reproduced default manifest
-      does not contain. Compare npm/site/src/content/docs/start/quickstart.md
-      with the campaign excerpt in
-      npm/site/src/content/docs/operators/standards.md.
+      npm/site/src/content/docs/start/quickstart.md starts a
+      docs/links-resolve scorecard. The campaign example in
+      npm/site/src/content/docs/operators/standards.md targets repo-hygiene at
+      silver. A clean init and validation confirmed that the quickstart does
+      not install that scorecard.
     suggestion: >-
       Verify the campaign against a clean copy of the exact linked starting
       setup.
     revision: 1
+    since: 2026-12-05
   - criterion: accessibility
     verdict: unsure
     reason: >-
@@ -48,7 +50,11 @@ verdicts:
       Re-run the keyboard and viewport checks on the current rendered page and
       record its blob.
     revision: 1
-contributors: [Codex v0.6 release evidence reviewer]
+    since: 2026-12-05
+contributors:
+  - Codex v0.6 release evidence reviewer
+  - Codex release product assessor
+  - Codex v0.7.0 release assessor
 summary: >-
   The operator roles still read clearly. The campaign example fails from
   the linked default quickstart, and its accessibility receipt needs the

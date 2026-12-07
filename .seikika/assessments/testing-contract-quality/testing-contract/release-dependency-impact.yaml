@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 6a2467ecf439
+subjectHash: e5699157e893
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -22,19 +18,21 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      scripts/test-npm-changesets.py verifies dry-run/apply parity, a second
-      no-op apply, lockfile alignment and installation from local tarballs.
-      The rebuilt bb7d473c candidate also passed the output-digest assertion
-      in scripts/test-version-packages.py.
+      scripts/test-npm-changesets.py checks dry-run and apply parity, repeat
+      apply, aligned lockfiles and local tarball installs.
+      scripts/test-version-packages.py checks the bot output digest. The
+      rust-rehearsals job in main CI 47757331733 passed both the planning and
+      workflow suites.
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml invokes the release-tools and Changesets
-      suites. All 16 TypeScript tests and 19 applicator cases passed locally.
-      The candidate .changeset/release-plan.json selects @seikika/ui 0.3.0 and
-      @seikika/astro-report 0.4.0 alongside Seikika 0.6.0.
+      .github/workflows/ci.yml invokes mise run test:release:planning and
+      test:release:workflows in rust-rehearsals. Main CI 47757331733 passed
+      the suite. Its tests check the release graph and both npm and portable
+      edits even though this 0.7.0 candidate has no npm bump.
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
+  - Codex v0.7.0 release assessor

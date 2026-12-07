@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: aa452b066b85
+subjectHash: 4eaa3a18db18
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -23,20 +19,20 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      scripts/test-publication-integrity.py executes the workflow’s inventory
-      commands and rejects a changed digest or an absent pending crate. In a
-      separate loopback run, reordering identical entries passed, while
-      changing the actual unpublished CLI archive after recording the original
-      inventory failed with its filename.
+      scripts/test-publication-integrity.py executes the workflow inventory
+      commands. Its fixtures reject changes to an archive digest and omissions
+      from the approved inventory. scripts/release/dist-host.test.ts checks
+      retained upload evidence before resuming release hosting.
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml invokes the release-tools, merged-release and
-      loopback publication suites. I ran all 16 release-tool tests, all eight
-      gate cases and both registry cases; the updated inventory comparison ran
-      locally without live registry credentials.
+      .github/workflows/ci.yml runs the workflow and loopback publication
+      tests through mise run test:release:workflows. Main CI 47757331733
+      passed rust-rehearsals. The fixtures execute the inventory scripts and
+      compare against a loopback registry.
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
+  - Codex v0.7.0 release assessor

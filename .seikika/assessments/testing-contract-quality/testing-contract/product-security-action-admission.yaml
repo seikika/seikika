@@ -1,18 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 1fd91f6949f6
+subjectHash: 7a1ef88c059d
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -37,8 +34,10 @@ verdicts:
     verdict: pass
     reason: >-
       The acceptance job in .github/workflows/ci.yml provisions PostgreSQL and
-      runs scripts/m2-acceptance.sh. That script creates a dedicated
+      invokes mise run acceptance:m2. scripts/m2-acceptance.sh creates the
       action_contract database and invokes
-      scripts/action-durability-acceptance.py, whose assertions compare
-      recorded effects before and after recovery.
+      scripts/action-durability-acceptance.py. The admission checks still run
+      after the ingest parser moved to
+      crates/seikika-connect-core/src/check.rs. Acceptance passed in CI
+      47771188461 for that change.
     revision: 1

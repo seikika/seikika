@@ -1,11 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-connector
 rubric: scorecard-quality
-subjectHash: 105bcb23e3c2
+subjectHash: 1a891ed89c51
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-10]
-at: 2026-12-05
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-10
+  - codex-release-rule-review-a
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -29,6 +33,7 @@ verdicts:
     suggestion: >-
       Check each announced resync kind against the conformance run and include
       a two-kind fixture with one missing completion.
+    since: 2026-12-05
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -41,6 +46,7 @@ verdicts:
     suggestion: >-
       Bind the test to an expected message or state transition and include a
       test with an empty body.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -52,6 +58,7 @@ verdicts:
     suggestion: >-
       Name the published directory index and sidebar prerequisites in the
       repair.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -75,6 +82,7 @@ verdicts:
     suggestion: >-
       Link the card to an assessment of the guide and an executable worked
       example.
+    since: 2026-12-05
 summary: >-
   Reassessed under the six revised scorecard criteria. The previous
   assessment was recorded by codex-release-scorecard-assessor on

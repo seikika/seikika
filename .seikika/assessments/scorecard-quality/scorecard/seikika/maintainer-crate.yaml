@@ -1,11 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-crate
 rubric: scorecard-quality
-subjectHash: 951efe68fec7
+subjectHash: ed7113a406b4
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-07]
-at: 2026-12-05
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-07
+  - codex-release-rule-review-a
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,6 +31,7 @@ verdicts:
     suggestion: >-
       Add behavior-specific review or meaningful negative controls for the
       crate's important contract.
+    since: 2026-12-05
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -39,6 +44,7 @@ verdicts:
     suggestion: >-
       Use behavior coverage or sampled mutation evidence alongside the
       structural floor.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -71,6 +77,7 @@ verdicts:
     suggestion: >-
       Require a sampled, behavior-changing negative control or independent
       review for a crate's main test contract.
+    since: 2026-12-05
 summary: >-
   The earlier assessment also raised possible opt-outs from workspace lint
   policy. The current coverage finding rests on the stated behavioral

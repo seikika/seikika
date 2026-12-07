@@ -1,19 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 20419eb33fbf
+subjectHash: 3ab37550a0bb
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
   - cursor-agent
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -48,14 +45,15 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml requires Landlock during the API tests and runs
-      scripts/security-smoke.py through the built server. I reran the fallback
-      smoke with OpenFGA. Both required refusal and best-effort starts reached
-      their expected readiness counts.
+      .github/workflows/ci.yml requires Landlock during API tests and runs
+      scripts/security-smoke.py through the built server. Main CI 47757331733
+      passed these paths. The smoke asserts exact readiness counters for
+      required refusal and best-effort starts.
+      crates/seikika-cli/src/install.rs adds advice for a missing binary
+      without changing confinement. CI 47773509681 passed the Landlock test
+      and security smoke on the change.
     revision: 1
 summary: >-
-  Process memory and environment are isolated and tested, both refusal
-  modes are exercised, and secrets no longer reach disk, so the contract's
-  claim about sibling credentials is protected. Reassessed by the author
-  of the change that closed the file-mount gap; it needs an independent
-  review.
+  The contract tests sibling process isolation, refusal of connector
+  secret-file mounts, and required and best-effort confinement. OpenFGA's
+  temporary private configuration is removed before connectors start.

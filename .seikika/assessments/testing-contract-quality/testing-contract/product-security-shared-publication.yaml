@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: afdffceaae36
+subjectHash: 2e31ea3ac9d1
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -31,11 +27,16 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml provisions PostgreSQL 16 and OpenFGA and runs
-      scripts/m2-acceptance.sh and scripts/m3-acceptance.sh. The M2 script
-      explicitly includes the ignored shared-store tests. This review checked
-      those CI paths and did not replay the two-replica service.
+      .github/workflows/ci.yml provisions PostgreSQL 16 and OpenFGA before
+      mise run acceptance:m2 and acceptance:m3. M2 explicitly includes the
+      ignored shared-store tests, and M3 exercises both replicas. Acceptance
+      passed in CI 47771188461 after the ingest parser moved to
+      crates/seikika-connect-core/src/check.rs. The A10 fixture in
+      scripts/m3-acceptance.sh retries only while the snapshot is preparing,
+      then still requires 403 for Erin and 200 for Bob. M3 passed in CI
+      47780126773 after the retry change.
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
+  - Codex v0.7.0 release assessor

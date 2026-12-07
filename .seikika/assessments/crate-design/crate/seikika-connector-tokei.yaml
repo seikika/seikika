@@ -1,18 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-tokei
 rubric: crate-design
-subjectHash: 73ec01654358
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor: {kind: agent, name: claude-code}
-at: 2026-12-05
+subjectHash: 95c1bd32e06b
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The crate docs in crates/seikika-connector-tokei/src/main.rs and its
-      README describe one stdio connector that counts lines per language with
-      the tokei library and emits language and code-unit records, the
-      connector-binary role docs/v1-spec.md §4 gives seikika-connector-*.
+      crates/seikika-connector-tokei/src/main.rs documents language summaries,
+      code-unit counts and opt-in source-file counts. All three describe
+      source composition. Its tests check enabled kinds, per-file identity and
+      exclusions.
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -40,3 +40,4 @@ summary: >-
   A single-purpose connector binary that keeps tokei behind the connector
   protocol, with direct tests for its configuration and counting paths and
   conformance tests for its protocol.
+contributors: [claude-code, Codex v0.7.0 release assessor]

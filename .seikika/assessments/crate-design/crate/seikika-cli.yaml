@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 75cba1a63393
+subjectHash: 44d0943286fb
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -13,7 +13,8 @@ contributors:
   - Codex
   - claude-code
   - cursor-agent
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -46,5 +47,11 @@ verdicts:
       crates/seikika-cli/tests/ratchet.rs checks that removing an expected
       subject cannot improve the reported gate, and
       crates/seikika-cli/src/authoring/preflight/consumer.rs tests recipe
-      selection for prospective paths.
+      selection for prospective paths. crates/seikika-cli/src/action_tests.rs
+      selects a Unix executable writer or a direct file write for rejectPush.
+      On Linux, a scratch replay of each writer rejected a push without
+      creating a ref. The direct writer created the hook with no sh on PATH.
+      crates/seikika-cli/src/install.rs tests build, install and skip guidance
+      for a missing built-in connector and checks that a present binary
+      produces no missing-program hint.
     revision: 1

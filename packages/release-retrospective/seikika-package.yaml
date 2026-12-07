@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: release-retrospective
-version: 0.6.0
+version: 0.7.0
 description: Account for every release attempt and review its delivery evidence.
 parameters:
   evidenceCommand:
