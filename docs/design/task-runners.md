@@ -91,7 +91,8 @@ its versions host unreachable, `mise run` spent 68 s retrying before it ran the 
 | Logic lives in `scripts/` (Python when it must run on Windows) | mise `tasks/toml-tasks.md`; Task style guide rule 9 |
 | Documentation and CI write `mise run <task>`, never the `mise <task>` shorthand | mise `tasks/running-tasks.md`: a future subcommand could take the name |
 | Tasks with outputs declare `sources` and `outputs` | mise `tasks/caching.md` |
-| Arguments use a `usage` spec, not `$1` | mise `tasks/task-arguments.md` |
+| Arguments use a `usage` spec, not `$1`, and each one is quoted: `{{usage.out \| quote}}` | mise `tasks/task-arguments.md`. mise substitutes the argument before the shell parses the line, so an unquoted path with a space splits and `$(…)` in it runs. `mise run check:tasks` checks it (`scripts/check-task-runs.py`) |
+| A body that starts with a tracked script finds it executable (mode 100755 in git) or names its interpreter (`bash scripts/x.sh`) | Seikika's rule: a checkout's file mode can differ from git's, so the task passes locally and fails in CI with exit 126. `mise run check:tasks` checks it |
 | Each task's `tags` name its SDLC stage, `seikika:<layer>:<stage>` (`seikika:maintainer:test`) | mise `tasks/task-configuration.md`: "so CI can find a project's checks without guessing from task names"; the stage form is [task-runner-standards.md](./task-runner-standards.md) §5 |
 | A task that publishes, releases or deletes sets `confirm` | mise `tasks/task-configuration.md` |
 | The underlying command still works alone: `pnpm check:coupling`, `cargo test`, `python3 scripts/…` | Take-it-out (D01M7ZRAJT47W11X5X3FEJ6QTX8) |
