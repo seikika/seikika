@@ -7,6 +7,7 @@ const captures = [
   ["github-actions", "packages/github-actions/tests", "workflow:.github/workflows/ci.yml", ".rule", "Main not stuck red"],
   ["infrastructure", "packages/infrastructure/tests", "stack:partial", ".rule", "Preview and policy coverage"],
   ["languages", "packages/languages/tests", "language:typescript", "section", "How does it relate to the rest?"],
+  ["backstage", "packages/backstage/tests", "api:acme/identity", "section", "How does it relate to the rest?"],
   ["local-code-review", "packages/local-code-review/tests", "commit:missing", ".rc-row", "The commit carries a review of the staged diff"],
   ["meta-scoring", "packages/meta-scoring/tests", "scorecard:meta-package-test/stale-rubric", ".rule", "Assessed"],
   ["openssf-scorecard", "packages/openssf-scorecard/tests", "openssf:Pinned-Dependencies", ".rc-row", "Ten"],

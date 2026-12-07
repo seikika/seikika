@@ -12,6 +12,7 @@ const captures = [
   ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
   ['argocd', 'examples/argocd', 'application:argocd.guestbook', '.rc-row', 'Delivery'],
   ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
+  ['backstage', 'examples/backstage-federation', 'component:initech/tps-reports', '.rc-row', 'group-catalog'],
   ['tokei', 'packages/languages/tests', 'code-unit:service/services/web', 'section', 'What is it?'],
   ['federation', 'examples/github-org-federation', 'repository:seikika/no-codeowners', '.rc-row', 'Has codeowners'],
   ['assessments', 'packages/meta-scoring/tests', 'assessment:scorecard-quality/scorecard:meta-package-test/open-finding', 'section', 'Verdict'],
