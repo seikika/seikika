@@ -16,6 +16,7 @@ fn source(yaml: &str) -> Source {
         resets: 0,
         token_expires: None,
         memory: None,
+        pin: None,
     }
 }
 
@@ -534,4 +535,83 @@ fn a_git_remote_cannot_write_the_parents_error_message() {
         fetch::failure_line(b"fatal: couldn't find remote ref main\n"),
         "fatal: couldn't find remote ref main"
     );
+}
+
+fn published_by(publisher: Option<Value>) -> Fetched {
+    let mut report = json!({
+        "portal": "child", "catalog": {}, "scorecards": {}, "scores": {},
+        "publication": {"epoch": "e1", "inputVersion": 1, "asOf": "2025-11-24T16:00:00Z"},
+    });
+    if let Some(p) = publisher {
+        report["publication"]["publisher"] = p;
+    }
+    Fetched::Body(serde_json::to_vec(&report).unwrap(), None, None)
+}
+
+fn pinned(ref_pin: Option<&str>) -> Source {
+    let mut s = source("url: https://child");
+    let mut attributes = std::collections::BTreeMap::new();
+    if let Some(r) = ref_pin {
+        attributes.insert("ref".to_owned(), r.to_owned());
+    }
+    s.pin = Some(Ok((
+        Pin {
+            id: "github:github.com/812345601".parse().unwrap(),
+            attributes,
+            evidence_required: false,
+        },
+        None,
+    )));
+    s
+}
+
+fn claim(id: &str) -> Value {
+    json!({"id": id, "via": "github-oidc", "attributes": {"ref": "refs/heads/main"}})
+}
+
+#[test]
+fn a_pinned_source_accepts_only_its_publisher_and_shows_who_it_was() {
+    let mut s = pinned(Some("refs/heads/main"));
+    s.settle(
+        Ok(published_by(Some(claim("github:github.com/812345601")))),
+        T0,
+    );
+    assert!(s.error.is_none(), "{:?}", s.error);
+    let entry = s.entry_meta(T0);
+    assert_eq!(
+        entry["source"]["publisher"]["id"],
+        "github:github.com/812345601"
+    );
+    assert_eq!(entry["source"]["publisher"]["via"], "github-oidc");
+    // Another repository's publication, an unlabelled one and one from another branch are refused,
+    // and the accepted publication stays.
+    for (bad, why) in [
+        (Some(claim("github:github.com/912345601")), "not the pinned"),
+        (None, "names no publisher"),
+    ] {
+        s.settle(Ok(published_by(bad)), T0 + 60);
+        assert!(s.error.as_deref().unwrap().contains(why), "{:?}", s.error);
+        assert!(s.accepted.is_some());
+    }
+    let mut release = pinned(Some("refs/heads/release"));
+    release.settle(
+        Ok(published_by(Some(claim("github:github.com/812345601")))),
+        T0,
+    );
+    assert!(release.accepted.is_none());
+    assert!(
+        release
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("not the pinned refs/heads/release")
+    );
+}
+
+#[test]
+fn an_unpinned_source_reads_a_publisher_without_checking_it() {
+    let mut s = source("url: https://child");
+    s.settle(Ok(published_by(Some(claim("github:github.com/1")))), T0);
+    assert!(s.error.is_none());
+    assert!(s.entry_meta(T0)["source"].get("publisher").is_none());
 }

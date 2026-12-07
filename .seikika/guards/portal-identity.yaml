@@ -1,0 +1,62 @@
+# Guards for portal identity and schema contracts. See reserved-kinds.yaml for the format.
+records:
+  - id: identity-pinned-sources
+    name: a_pinned_source_accepts_only_its_publisher_and_shows_who_it_was
+    decision: D01M98P6QRFA027AG7C9RZTGEXR
+    decisionDoc: docs/decisions/D01M98P6QRFA027AG7C9RZTGEXR.md
+    statement: >-
+      A parent refuses a publication whose publication.publisher is missing,
+      names another identity, or carries other pinned attributes, and keeps
+      the last publication it accepted.
+    basis: measured
+    check: crates/seikika-api/src/report/publications/tests.rs
+    scope:
+    - crates/seikika-api/src/report/publications.rs
+    - crates/seikika-identity/src/lib.rs
+  - id: identity-tokens-dropped
+    name: github_claims_from_a_verified_token_and_keeps_none_of_it
+    decision: D01M98P6QSRGD4PP6727QGPHFPX
+    decisionDoc: docs/decisions/D01M98P6QSRGD4PP6727QGPHFPX.md
+    statement: >-
+      The GitHub provider verifies its OIDC token against the issuer's keys
+      when it claims, and the claim it returns carries none of the token.
+    basis: measured
+    check: crates/seikika-identity/src/tests.rs
+    scope:
+    - crates/seikika-identity/src/forge.rs
+    - crates/seikika-identity/src/jwt.rs
+  - id: identity-optional-evidence
+    name: a_command_provider_claims_under_its_own_name_and_verifies_evidence
+    decision: D01M98P6QSRGD4PP6727QGPHFPX
+    decisionDoc: docs/decisions/D01M98P6QSRGD4PP6727QGPHFPX.md
+    statement: >-
+      A command provider claims only identities of its own scheme, and its
+      verify verdict decides a source that requires evidence.
+    basis: measured
+    check: crates/seikika-identity/src/tests.rs
+    scope: [crates/seikika-identity/src/command.rs]
+  - id: schema-contract-compatibility
+    name: dropping_a_view_column_without_raising_min_reader_fails
+    decision: D01M98P6QTXK4Z61E1A9GH8GBEB
+    decisionDoc: docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md
+    statement: >-
+      seikika contract check --against refuses a change that removes or
+      retypes a view column unless a new migration raises minReader, and an
+      edit to an applied migration.
+    basis: measured
+    check: crates/seikika-cli/tests/schema_contract.rs
+    scope:
+    - crates/seikika-store/src/schema_contract.rs
+    - crates/seikika-cli/src/contract.rs
+  - id: schema-contract-store
+    name: the_store_declares_its_own_migrations_as_a_contract
+    decision: D01M98P6QTXK4Z61E1A9GH8GBEB
+    decisionDoc: docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md
+    statement: >-
+      PgStore's migrations are declared, in order, in its schema contract,
+      which CI checks against the merge base.
+    basis: measured
+    check: crates/seikika-store/src/schema_contract/tests.rs
+    scope:
+    - crates/seikika-store/migrations
+    - crates/seikika-store/schema-contract.yaml

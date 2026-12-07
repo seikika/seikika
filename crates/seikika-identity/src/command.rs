@@ -1,0 +1,175 @@
+//! A provider in an external program: the extension point for identities no built-in provider
+//! knows, and for evidence such as signatures.
+//!
+//! The program is run as `<command…> claim` or `<command…> verify`, with a cleared environment
+//! except `PATH`, `HOME` and the variables the manifest lists.
+//!
+//! - `claim`: `SEIKIKA_PORTAL` names the portal. Print `{"id": …, "via": …, "attributes": {…}}`
+//!   and exit 0, or exit 3 when this environment is not the provider's. The id's provider must
+//!   be the provider's own name.
+//! - `verify`: the publication's bytes arrive on standard input and the claim, as JSON, in
+//!   `SEIKIKA_PUBLISHER`. Exit 0 when evidence verifies, printing one line that says what was
+//!   verified; 3 when there is no evidence for this publication; anything else refuses, and
+//!   standard error says why.
+
+use crate::{Claim, Env, Evidence, Provider};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// How long the program may run.
+const DEADLINE: Duration = Duration::from_secs(60);
+const LIMIT: usize = 1024 * 1024;
+
+#[derive(Debug, Clone)]
+pub struct CommandProvider {
+    pub name: String,
+    pub command: Vec<String>,
+    /// Variables passed through from the caller's environment.
+    pub env: Vec<String>,
+    /// Where the program runs: the manifest's directory.
+    pub dir: PathBuf,
+}
+
+struct Ran {
+    code: Option<i32>,
+    stdout: String,
+    stderr: String,
+}
+
+impl CommandProvider {
+    fn run(
+        &self,
+        verb: &str,
+        vars: &[(&str, String)],
+        input: &[u8],
+        env: Env<'_>,
+    ) -> Result<Ran, String> {
+        let (program, args) = self
+            .command
+            .split_first()
+            .ok_or_else(|| format!("identity provider {} has no command", self.name))?;
+        let mut cmd = Command::new(program);
+        cmd.args(args)
+            .arg(verb)
+            .current_dir(&self.dir)
+            .env_clear()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        for name in ["PATH", "HOME"]
+            .iter()
+            .copied()
+            .chain(self.env.iter().map(String::as_str))
+        {
+            if let Some(v) = env(name) {
+                cmd.env(name, v);
+            }
+        }
+        for (k, v) in vars {
+            cmd.env(k, v);
+        }
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("identity provider {}: {program}: {e}", self.name))?;
+        let mut stdin = child.stdin.take().expect("piped");
+        let input = input.to_vec();
+        let writer = std::thread::spawn(move || {
+            // A program that does not read its input closes the pipe; that is its choice.
+            let _ = stdin.write_all(&input);
+        });
+        let read = |pipe: Option<Box<dyn std::io::Read + Send>>| {
+            std::thread::spawn(move || {
+                let mut buf = Vec::new();
+                if let Some(p) = pipe {
+                    let _ = p.take(LIMIT as u64 + 1).read_to_end(&mut buf);
+                }
+                buf
+            })
+        };
+        let out = read(child.stdout.take().map(|p| Box::new(p) as _));
+        let err = read(child.stderr.take().map(|p| Box::new(p) as _));
+        let start = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                break status;
+            }
+            if start.elapsed() > DEADLINE {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!(
+                    "identity provider {} did not finish {verb} within {}s",
+                    self.name,
+                    DEADLINE.as_secs()
+                ));
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let _ = writer.join();
+        let stdout = out.join().unwrap_or_default();
+        if stdout.len() > LIMIT {
+            return Err(format!("identity provider {} printed too much", self.name));
+        }
+        Ok(Ran {
+            code: status.code(),
+            stdout: String::from_utf8_lossy(&stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&err.join().unwrap_or_default())
+                .trim()
+                .to_owned(),
+        })
+    }
+}
+
+impl Provider for CommandProvider {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn claim(&self, portal: &str, env: Env<'_>) -> Result<Option<Claim>, String> {
+        let ran = self.run("claim", &[("SEIKIKA_PORTAL", portal.to_owned())], b"", env)?;
+        match ran.code {
+            Some(0) => {}
+            Some(3) => return Ok(None),
+            _ => {
+                return Err(format!(
+                    "identity provider {} could not claim: {}",
+                    self.name, ran.stderr
+                ));
+            }
+        }
+        let value: serde_json::Value = serde_json::from_str(&ran.stdout)
+            .map_err(|e| format!("identity provider {} printed no claim: {e}", self.name))?;
+        let claim = Claim::from_json(&value)?;
+        if claim.id.provider != self.name {
+            return Err(format!(
+                "identity provider {} claimed {}, outside its own scheme",
+                self.name, claim.id
+            ));
+        }
+        Ok(Some(claim))
+    }
+
+    fn verify(&self, claim: &Claim, publication: &[u8]) -> Result<Evidence, String> {
+        let publisher = claim.to_json().to_string();
+        let ran = self.run(
+            "verify",
+            &[("SEIKIKA_PUBLISHER", publisher)],
+            publication,
+            &crate::process_env,
+        )?;
+        match ran.code {
+            Some(0) => Ok(Evidence::Verified(
+                ran.stdout
+                    .lines()
+                    .next()
+                    .unwrap_or("verified")
+                    .trim()
+                    .to_owned(),
+            )),
+            Some(3) => Ok(Evidence::Absent),
+            _ if ran.stderr.is_empty() => Err("no reason given".into()),
+            _ => Err(ran.stderr),
+        }
+    }
+}

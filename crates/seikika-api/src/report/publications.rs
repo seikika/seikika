@@ -7,6 +7,7 @@
 //! data is rather than presenting stale results as current.
 
 use super::remove_child_actions;
+use seikika_identity::{CommandProvider, Pin, Provider};
 use seikika_model::Manifest;
 use seikika_model::manifest::{ReportSource, parse_duration};
 use seikika_model::sources::{Audience, Transport};
@@ -40,6 +41,8 @@ struct Accepted {
     epoch: Option<String>,
     version: Option<u64>,
     as_of: Option<String>,
+    /// Who published it, once its pin matched: `{id, via, verified}`.
+    publisher: Option<Value>,
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +64,8 @@ struct Source {
     token_expires: Option<String>,
     /// Where a served portal keeps what this source accepted ([`ReportPublications::remember`]).
     memory: Option<PathBuf>,
+    /// The publisher this source pins, and the provider here that verifies its evidence.
+    pin: Option<Result<(Pin, Option<CommandProvider>), String>>,
 }
 
 /// Who is reading the parent's report, for each source's audience.
@@ -125,6 +130,10 @@ impl ReportPublications {
                     .as_deref()
                     .and_then(parse_duration)
                     .unwrap_or(DEFAULT_REFRESH),
+                pin: config
+                    .publisher
+                    .as_ref()
+                    .map(|p| crate::identity::pin(p, manifest, root)),
                 config: config.clone(),
                 accepted: None,
                 error: None,
@@ -381,6 +390,27 @@ impl Source {
         }
     }
 
+    /// Check a publication against the publisher this source pins (docs/design/portal-identity.md):
+    /// `{id, via, verified}` when it matches, `None` when the source pins none.
+    fn publisher(&self, report: &Value, bytes: &[u8]) -> Result<Option<Value>, String> {
+        let (pin, verifier) = match &self.pin {
+            None => return Ok(None),
+            Some(Err(e)) => return Err(e.clone()),
+            Some(Ok(p)) => p,
+        };
+        let checked = seikika_identity::check(
+            pin,
+            report["publication"].get("publisher"),
+            bytes,
+            verifier.as_ref().map(|v| v as &dyn Provider),
+        )?;
+        Ok(Some(json!({
+            "id": checked.claim.id.to_string(),
+            "via": checked.claim.via,
+            "verified": checked.verified,
+        })))
+    }
+
     /// Take a read in place of the last publication, unless it is unchanged or goes back in
     /// time. Returns the bytes of a newly accepted publication.
     fn accept(&mut self, fetched: fetch::Fetched, now: u64) -> Result<Option<Vec<u8>>, String> {
@@ -403,6 +433,7 @@ impl Source {
         {
             return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
         }
+        let publisher = self.publisher(&report, &bytes)?;
         let publication = &report["publication"];
         let epoch = publication["epoch"].as_str().map(str::to_owned);
         let version = publication["inputVersion"].as_u64();
@@ -433,6 +464,7 @@ impl Source {
             commit,
             epoch,
             version,
+            publisher,
         });
         Ok(Some(bytes))
     }
@@ -502,6 +534,7 @@ impl Source {
                     ("epoch", a.epoch.as_ref().map(|v| json!(v))),
                     ("inputVersion", a.version.map(|v| json!(v))),
                     ("snapshot", a.report.get("snapshot").cloned()),
+                    ("publisher", a.publisher.clone()),
                 ] {
                     if let Some(value) = value.filter(|v| !v.is_null()) {
                         source[field] = value;

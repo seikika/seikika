@@ -131,6 +131,8 @@ pub(super) fn restore(source: &Source, file: &Path) -> Result<Option<(Accepted, 
     {
         return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
     }
+    // A pin added or changed since, or a planted file, is checked as a fresh read would be.
+    let publisher = source.publisher(&report, bytes)?;
     let text = |field: &str| meta[field].as_str().map(str::to_owned);
     let accepted = Accepted {
         report,
@@ -142,6 +144,7 @@ pub(super) fn restore(source: &Source, file: &Path) -> Result<Option<(Accepted, 
         epoch: text("epoch"),
         version: meta["inputVersion"].as_u64(),
         as_of: text("asOf"),
+        publisher,
     };
     Ok(Some((
         accepted,

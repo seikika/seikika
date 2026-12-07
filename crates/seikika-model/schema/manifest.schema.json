@@ -53,6 +53,19 @@
           "type": "array",
           "description": "Other portals, relative to this one, that the core describes alongside it, so their standards are scored here too (docs/design/reserved-kinds.md).",
           "items": {"type": "string", "minLength": 1}
+        },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider"],
+          "description": "Who publishes this portal: the provider that claims its identity where its report is built. Reports carry the claim as publication.publisher (docs/design/portal-identity.md).",
+          "properties": {
+            "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "description": "github, gitlab, declared, or a provider in federation.identityProviders." },
+            "id": { "type": "string", "pattern": "^declared:[a-z0-9.:-]+/[A-Za-z0-9._-]+$", "description": "With declared: the identity." },
+            "audience": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,200}$", "description": "With github or gitlab: the token audience (default seikika)." },
+            "issuer": { "type": "string", "pattern": "^https://", "description": "With github or gitlab: the token issuer, when not the forge's default." },
+            "token": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$", "description": "With gitlab: the variable holding the job's ID token (default SEIKIKA_ID_TOKEN)." }
+          }
         }
       }
     },
@@ -555,7 +568,18 @@
               "digest": { "type": "string", "pattern": "^sha256:[0-9a-fA-F]{64}$", "description": "Refuse any other bytes." },
               "maxStaleness": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How old the source's data may be before it shows as stale." },
               "refresh": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How often a server reads the source again (default 60s)." },
-              "audience": { "type": "string", "pattern": "^(public|members|admins|group:\\S+)$", "description": "Who in this portal sees the source (default admins)." }
+              "audience": { "type": "string", "pattern": "^(public|members|admins|group:\\S+)$", "description": "Who in this portal sees the source (default admins)." },
+              "publisher": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id"],
+                "description": "Who must have published the source. A publication whose publication.publisher differs is refused (docs/design/portal-identity.md).",
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}:[a-z0-9.:-]+/[A-Za-z0-9._-]+$", "description": "provider:authority/subject, such as github:github.com/812345601." },
+                  "attributes": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Attributes the claim must carry with these values, such as ref." },
+                  "evidence": { "enum": ["optional", "required"], "description": "required refuses a publication whose provider verifies no evidence for it (default optional)." }
+                }
+              }
             }
           }
         },
@@ -714,6 +738,20 @@
         "signingKey": {
           "type": "string",
           "description": "A parent's environment variable holding its approval signing key: 64 hex characters (32 random bytes, e.g. `openssl rand -hex 32`). Without it, a served parent can't pass approvals to its children."
+        },
+        "identityProviders": {
+          "type": "object",
+          "description": "Identity schemes in external programs, keyed by the provider name their identities start with (docs/design/portal-identity.md).",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$", "not": { "enum": ["github", "gitlab", "declared"] } },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command"],
+            "properties": {
+              "command": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Run with claim or verify appended, in the manifest directory, with a cleared environment." },
+              "env": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }, "description": "Environment variables passed to command." }
+            }
+          }
         }
       }
     }

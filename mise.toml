@@ -379,6 +379,13 @@ usage = 'arg "<base>" help="The merge base to compare with, e.g. $(git merge-bas
 run = "seikika tools coverage --changed-since {{usage.base | quote}} --fail-on-new-type"
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:schema-contracts"]
+description = "Check every schema contract (*schema-contract.yaml) and that each is a compatible change from a base revision: applied migrations unchanged, breaking changes named by raised levels"
+depends = ["build:rust"]
+usage = 'arg "<base>" help="The merge base to compare with, e.g. $(git merge-base origin/main HEAD)"'
+run = "git ls-files -z '*schema-contract.yaml' | xargs -0 -I{} seikika contract check {} --against {{usage.base | quote}}"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."check:skills:docs"]
 description = "Check the compiled benchmark-authoring and writing skills match their recipes"
 depends = ["build:rust"]

@@ -12,6 +12,7 @@ pub mod confine;
 pub mod connectors;
 pub mod decisions;
 pub mod http_trace;
+pub mod identity;
 pub mod mcp;
 mod public_catalog;
 pub mod reads;

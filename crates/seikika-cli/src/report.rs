@@ -1497,6 +1497,13 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
         let mut snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
+        // Who published this report, when the portal declares an identity and its provider's
+        // environment is here (docs/design/portal-identity.md). A local run claims nothing.
+        if let Some(publisher) =
+            seikika_api::identity::claim(&m, &root).map_err(|e| format!("portal identity: {e}"))?
+        {
+            snapshot["publication"]["publisher"] = publisher;
+        }
         if let Some(f) = federated {
             snapshot["federated"] = f;
         }

@@ -2961,6 +2961,7 @@ dependencies = [
  "seikika-derive",
  "seikika-exec",
  "seikika-expr",
+ "seikika-identity",
  "seikika-model",
  "seikika-org",
  "seikika-secrets",
@@ -3274,6 +3275,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-identity"
+version = "0.7.0"
+dependencies = [
+ "aws-lc-rs",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-maintainer-facts"
 version = "0.7.0"
 dependencies = [
@@ -3360,6 +3373,8 @@ dependencies = [
  "async-trait",
  "serde",
  "serde_json",
+ "serde_norway",
+ "sha2",
  "sqlx",
  "tempfile",
  "thiserror 2.0.21",

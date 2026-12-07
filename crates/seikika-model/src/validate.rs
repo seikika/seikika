@@ -201,6 +201,7 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
     v.cross_references(&manifest);
     v.federated_display(&manifest);
     v.report_federation(&manifest);
+    v.identity(&manifest);
     v.form_subset(&manifest);
     v.executors(&manifest);
     v.cel(&manifest);
@@ -247,6 +248,78 @@ impl Checker {
                 "/display/focus".to_owned(),
                 format!("display: the focus namespace {focus} is also hidden; remove it from namespaces.hide"),
             );
+        }
+    }
+
+    /// `portal.identity` names a provider this manifest can run, with options that provider takes,
+    /// and each publisher pin that requires evidence names one that can verify it.
+    fn identity(&mut self, m: &Manifest) {
+        const BUILT_IN: [&str; 3] = ["github", "gitlab", "declared"];
+        let commands = m
+            .federation
+            .as_ref()
+            .map(|f| f.identity_providers.clone())
+            .unwrap_or_default();
+        if let Some(identity) = &m.portal.identity {
+            let p = identity.provider.as_str();
+            if !BUILT_IN.contains(&p) && !commands.contains_key(p) {
+                self.push(
+                    "xref.identity",
+                    "/portal/identity/provider".into(),
+                    format!(
+                        "unknown identity provider {p}: use github, gitlab, declared, or declare \
+                         it in federation.identityProviders"
+                    ),
+                );
+            }
+            let options: [(&str, bool, &[&str]); 4] = [
+                ("id", identity.id.is_some(), &["declared"]),
+                (
+                    "audience",
+                    identity.audience.is_some(),
+                    &["github", "gitlab"],
+                ),
+                ("issuer", identity.issuer.is_some(), &["github", "gitlab"]),
+                ("token", identity.token.is_some(), &["gitlab"]),
+            ];
+            for (option, set, takes) in options {
+                if set && !takes.contains(&p) {
+                    self.push(
+                        "identity.option",
+                        format!("/portal/identity/{option}"),
+                        format!("the {p} identity provider takes no {option}"),
+                    );
+                }
+            }
+            if p == "declared" && identity.id.is_none() {
+                self.push(
+                    "identity.option",
+                    "/portal/identity/id".into(),
+                    "a declared identity needs id: declared:<authority>/<subject>".into(),
+                );
+            }
+        }
+        let Some(federation) = &m.federation else {
+            return;
+        };
+        for (key, source) in &federation.report_sources {
+            let Some(pin) = &source.publisher else {
+                continue;
+            };
+            let provider = pin.id.split(':').next().unwrap_or_default();
+            if pin.evidence.as_deref() == Some("required") && !commands.contains_key(provider) {
+                self.push(
+                    "identity.evidence",
+                    format!(
+                        "/federation/reportSources/{}/publisher/evidence",
+                        key.replace('/', "~1")
+                    ),
+                    format!(
+                        "no provider here verifies evidence for {provider} identities: built-in \
+                         providers carry none, so declare one in federation.identityProviders"
+                    ),
+                );
+            }
         }
     }
 

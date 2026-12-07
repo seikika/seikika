@@ -1,0 +1,461 @@
+use super::*;
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::rsa::{KeyPair, KeySize, PublicKeyComponents};
+use aws_lc_rs::signature::{KeyPair as _, RSA_PKCS1_SHA256};
+use serde_json::json;
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+
+fn b64(bytes: &[u8]) -> String {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, b)| n | (*b as u32) << (16 - 8 * i));
+        for i in 0..=chunk.len() {
+            out.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
+        }
+    }
+    out
+}
+
+struct Key {
+    pair: KeyPair,
+    kid: String,
+}
+
+impl Key {
+    fn new(kid: &str) -> Self {
+        Key {
+            pair: KeyPair::generate(KeySize::Rsa2048).unwrap(),
+            kid: kid.into(),
+        }
+    }
+
+    fn jwk(&self) -> Value {
+        let c = PublicKeyComponents::<Vec<u8>>::from(self.pair.public_key());
+        json!({"kty": "RSA", "kid": self.kid, "use": "sig", "alg": "RS256", "n": b64(&c.n), "e": b64(&c.e)})
+    }
+
+    fn sign(&self, header: &Value, claims: &Value) -> String {
+        let input = format!(
+            "{}.{}",
+            b64(header.to_string().as_bytes()),
+            b64(claims.to_string().as_bytes())
+        );
+        let mut sig = vec![0; self.pair.public_modulus_len()];
+        self.pair
+            .sign(
+                &RSA_PKCS1_SHA256,
+                &SystemRandom::new(),
+                input.as_bytes(),
+                &mut sig,
+            )
+            .unwrap();
+        format!("{input}.{}", b64(&sig))
+    }
+
+    fn token(&self, claims: &Value) -> String {
+        self.sign(
+            &json!({"alg": "RS256", "typ": "JWT", "kid": self.kid}),
+            claims,
+        )
+    }
+}
+
+/// A stand-in issuer on loopback: discovery, keys, and the Actions token endpoint, which answers
+/// with whatever token was last [`Issuer::set`].
+struct Issuer {
+    url: String,
+    token: Arc<Mutex<String>>,
+}
+
+impl Issuer {
+    fn start(keys: Vec<Value>) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let issuer = url.clone();
+        let token = Arc::new(Mutex::new(String::new()));
+        let served = token.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap_or_default();
+                let path = line.split(' ').nth(1).unwrap_or("/").to_owned();
+                loop {
+                    let mut h = String::new();
+                    if reader.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" {
+                        break;
+                    }
+                }
+                let body = if path.starts_with("/.well-known/openid-configuration") {
+                    json!({"issuer": issuer, "jwks_uri": format!("{issuer}/keys")})
+                } else if path.starts_with("/keys") {
+                    json!({"keys": keys})
+                } else {
+                    json!({"value": *served.lock().unwrap()})
+                };
+                let body = body.to_string();
+                let mut s = stream;
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        Issuer { url, token }
+    }
+
+    fn set(&self, token: String) {
+        *self.token.lock().unwrap() = token;
+    }
+}
+
+fn github_claims(issuer: &str, aud: &str) -> Value {
+    let now = jwt::now();
+    json!({
+        "iss": issuer, "aud": aud, "iat": now, "nbf": now, "exp": now + 300,
+        "repository": "acme/payments", "repository_id": "812345601",
+        "ref": "refs/heads/main", "event_name": "push", "run_id": "42", "run_attempt": "1",
+        "run_number": "17",
+        "workflow_ref": "acme/payments/.github/workflows/seikika.yml@refs/heads/main",
+    })
+}
+
+type Vars = BTreeMap<String, String>;
+
+fn vars(pairs: &[(&str, &str)]) -> Vars {
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
+}
+
+fn actions(issuer: &Issuer, extra: &[(&str, &str)]) -> Vars {
+    let mut v = vars(&[
+        ("GITHUB_ACTIONS", "true"),
+        ("GITHUB_SERVER_URL", "https://github.com"),
+        ("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request-token"),
+    ]);
+    v.insert(
+        "ACTIONS_ID_TOKEN_REQUEST_URL".into(),
+        format!("{}/token?api-version=2.0", issuer.url),
+    );
+    v.extend(vars(extra));
+    v
+}
+
+fn claim_with(p: &dyn Provider, v: &Vars) -> Result<Option<Claim>, String> {
+    let env = |name: &str| v.get(name).cloned();
+    p.claim("payments", &env)
+}
+
+fn github(issuer: &Issuer) -> Github {
+    Github {
+        audience: None,
+        issuer: Some(issuer.url.clone()),
+    }
+}
+
+#[test]
+fn portal_ids_round_trip_and_reject_names_with_paths() {
+    let id: PortalId = "github:github.com/812345601".parse().unwrap();
+    assert_eq!(id.subject, "812345601");
+    assert_eq!(id.to_string(), "github:github.com/812345601");
+    for bad in [
+        "github.com/812345601",
+        "GitHub:github.com/1",
+        "github:github.com/acme/payments",
+        "github:/1",
+        "declared:acme.example/",
+    ] {
+        assert!(bad.parse::<PortalId>().is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn github_claims_from_a_verified_token_and_keeps_none_of_it() {
+    let key = Key::new("k1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    issuer.set(key.token(&github_claims(&issuer.url, "seikika")));
+    let claim = claim_with(
+        &github(&issuer),
+        &actions(&issuer, &[("GITHUB_REPOSITORY_ID", "812345601")]),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(claim.id.to_string(), "github:github.com/812345601");
+    assert_eq!(claim.via, "github-oidc");
+    assert_eq!(
+        claim.attributes["workflow"],
+        ".github/workflows/seikika.yml"
+    );
+    assert_eq!(claim.attributes["ref"], "refs/heads/main");
+    assert_eq!(claim.attributes["runNumber"], "17");
+    let carried = claim.to_json().to_string();
+    assert!(!carried.contains("eyJ"), "no token in {carried}");
+}
+
+#[test]
+fn github_refuses_forged_or_misdirected_tokens() {
+    let key = Key::new("k1");
+    let other = Key::new("k1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let good = github_claims(&issuer.url, "seikika");
+    let mut expired = good.clone();
+    expired["exp"] = json!(jwt::now() - 3600);
+    let mut elsewhere = good.clone();
+    elsewhere["iss"] = json!("https://token.actions.githubusercontent.com");
+    let cases = [
+        ("another key", other.token(&good), "signature"),
+        (
+            "another audience",
+            key.token(&github_claims(&issuer.url, "sts.amazonaws.com")),
+            "audience",
+        ),
+        ("expired", key.token(&expired), "expired"),
+        ("another issuer", key.token(&elsewhere), "not issued by"),
+        (
+            "alg none",
+            format!(
+                "{}.{}.",
+                b64(br#"{"alg":"none","kid":"k1"}"#),
+                b64(good.to_string().as_bytes())
+            ),
+            "not RS256",
+        ),
+        (
+            "HS256",
+            key.sign(&json!({"alg": "HS256", "kid": "k1"}), &good),
+            "not RS256",
+        ),
+        ("unknown kid", Key::new("k9").token(&good), "no key"),
+    ];
+    for (what, token, expect) in cases {
+        issuer.set(token);
+        let err = claim_with(&github(&issuer), &actions(&issuer, &[])).unwrap_err();
+        assert!(err.contains(expect), "{what}: {err}");
+    }
+    issuer.set(key.token(&good));
+    let err = claim_with(
+        &github(&issuer),
+        &actions(&issuer, &[("GITHUB_REPOSITORY_ID", "1")]),
+    )
+    .unwrap_err();
+    assert!(err.contains("contradicts"), "{err}");
+}
+
+#[test]
+fn github_falls_back_to_the_environment_and_says_so() {
+    let v = vars(&[
+        ("GITHUB_ACTIONS", "true"),
+        ("GITHUB_SERVER_URL", "https://ghe.example.com"),
+        ("GITHUB_REPOSITORY_ID", "77"),
+        ("GITHUB_REPOSITORY", "acme/payments"),
+        ("GITHUB_REF", "refs/heads/main"),
+        (
+            "GITHUB_WORKFLOW_REF",
+            "acme/payments/.github/workflows/seikika.yml@refs/heads/main",
+        ),
+    ]);
+    let claim = claim_with(&Github::default(), &v).unwrap().unwrap();
+    assert_eq!(claim.id.to_string(), "github:ghe.example.com/77");
+    assert_eq!(claim.via, "github-environment");
+    assert_eq!(claim_with(&Github::default(), &vars(&[])).unwrap(), None);
+    let no_id = vars(&[("GITHUB_ACTIONS", "true")]);
+    assert!(
+        claim_with(&Github::default(), &no_id)
+            .unwrap_err()
+            .contains("id-token: write")
+    );
+}
+
+#[test]
+fn gitlab_claims_the_project_id_from_its_id_token_or_environment() {
+    let key = Key::new("g1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let now = jwt::now();
+    let token = key.token(&json!({
+        "iss": issuer.url, "aud": "seikika", "iat": now, "exp": now + 300,
+        "project_id": "4321", "project_path": "acme/payments", "ref": "main", "ref_type": "branch",
+        "pipeline_source": "push", "pipeline_id": "9",
+        "ci_config_ref_uri": "gitlab.example.com/acme/payments//.gitlab-ci.yml@refs/heads/main",
+    }));
+    let mut v = vars(&[
+        ("GITLAB_CI", "true"),
+        ("CI_SERVER_URL", "https://gitlab.example.com"),
+    ]);
+    v.insert("SEIKIKA_ID_TOKEN".into(), token);
+    let gl = Gitlab {
+        issuer: Some(issuer.url.clone()),
+        ..Gitlab::default()
+    };
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.id.to_string(), "gitlab:gitlab.example.com/4321");
+    assert_eq!(claim.via, "gitlab-oidc");
+    assert_eq!(claim.attributes["ref"], "refs/heads/main");
+    assert_eq!(claim.attributes["workflow"], ".gitlab-ci.yml");
+    v.remove("SEIKIKA_ID_TOKEN");
+    v.extend(vars(&[("CI_PROJECT_ID", "4321"), ("CI_COMMIT_TAG", "v1")]));
+    let claim = claim_with(&gl, &v).unwrap().unwrap();
+    assert_eq!(claim.via, "gitlab-environment");
+    assert_eq!(claim.attributes["ref"], "refs/tags/v1");
+}
+
+fn pin(id: &str) -> Pin {
+    Pin {
+        id: id.parse().unwrap(),
+        attributes: BTreeMap::new(),
+        evidence_required: false,
+    }
+}
+
+fn claimed(id: &str) -> Value {
+    json!({"id": id, "via": "github-environment", "attributes": {"ref": "refs/heads/main"}})
+}
+
+#[test]
+fn a_pin_refuses_another_publisher_a_missing_one_and_other_attributes() {
+    let p = pin("github:github.com/812345601");
+    let ok = check(
+        &p,
+        Some(&claimed("github:github.com/812345601")),
+        b"{}",
+        None,
+    )
+    .unwrap();
+    assert_eq!(ok.verified, None);
+    let other = check(
+        &p,
+        Some(&claimed("github:github.com/912345601")),
+        b"{}",
+        None,
+    )
+    .unwrap_err();
+    assert!(other.contains("not the pinned"), "{other}");
+    assert!(
+        check(&p, None, b"{}", None)
+            .unwrap_err()
+            .contains("names no publisher")
+    );
+    let mut on_main = p.clone();
+    on_main
+        .attributes
+        .insert("ref".into(), "refs/heads/release".into());
+    let err = check(
+        &on_main,
+        Some(&claimed("github:github.com/812345601")),
+        b"{}",
+        None,
+    )
+    .unwrap_err();
+    assert!(
+        err.contains("refs/heads/main, not the pinned refs/heads/release"),
+        "{err}"
+    );
+    let mut strict = p.clone();
+    strict.evidence_required = true;
+    let err = check(
+        &strict,
+        Some(&claimed("github:github.com/812345601")),
+        b"{}",
+        None,
+    )
+    .unwrap_err();
+    assert!(err.contains("requires it"), "{err}");
+}
+
+#[test]
+fn a_declared_identity_is_for_portals_no_forge_builds() {
+    let d = Declared {
+        id: "declared:portals.acme.example/payments".parse().unwrap(),
+    };
+    let claim = claim_with(&d, &vars(&[])).unwrap().unwrap();
+    assert_eq!(claim.via, "declared");
+    let wrong = Declared {
+        id: "github:github.com/1".parse().unwrap(),
+    };
+    assert!(claim_with(&wrong, &vars(&[])).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_provider_claims_under_its_own_name_and_verifies_evidence() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("acme-id");
+    std::fs::write(
+        &script,
+        r#"#!/bin/sh
+case "$1" in
+claim)
+  [ -n "$ACME_BUILD" ] || exit 3
+  printf '{"id":"%s:builds.acme.example/%s","via":"acme-build","attributes":{"build":"%s"}}' "${ACME_SCHEME:-acme}" "$SEIKIKA_PORTAL" "$ACME_BUILD" ;;
+verify)
+  body=$(cat)
+  case "$body" in
+  *signed-by-acme*) echo "acme signature over the report" ;;
+  *unsigned*) exit 3 ;;
+  *) echo "signature mismatch" >&2; exit 1 ;;
+  esac ;;
+esac
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let provider = CommandProvider {
+        name: "acme".into(),
+        command: vec![script.display().to_string()],
+        env: vec!["ACME_BUILD".into(), "ACME_SCHEME".into()],
+        dir: dir.path().to_owned(),
+    };
+    let path = std::env::var("PATH").unwrap_or_default();
+    assert_eq!(
+        claim_with(&provider, &vars(&[("PATH", &path)])).unwrap(),
+        None
+    );
+    let claim = claim_with(
+        &provider,
+        &vars(&[("PATH", &path), ("ACME_BUILD", "7"), ("SECRET", "x")]),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(claim.id.to_string(), "acme:builds.acme.example/payments");
+    let impostor = claim_with(
+        &provider,
+        &vars(&[
+            ("PATH", &path),
+            ("ACME_BUILD", "7"),
+            ("ACME_SCHEME", "github"),
+        ]),
+    );
+    assert!(impostor.unwrap_err().contains("outside its own scheme"));
+    let p = Pin {
+        evidence_required: true,
+        ..pin("acme:builds.acme.example/payments")
+    };
+    let json = claim.to_json();
+    let ok = check(&p, Some(&json), b"signed-by-acme", Some(&provider)).unwrap();
+    assert_eq!(
+        ok.verified.as_deref(),
+        Some("acme signature over the report")
+    );
+    let refused = check(&p, Some(&json), b"tampered", Some(&provider)).unwrap_err();
+    assert!(refused.contains("signature mismatch"), "{refused}");
+    let absent = check(&p, Some(&json), b"unsigned", Some(&provider)).unwrap_err();
+    assert!(absent.contains("requires it"), "{absent}");
+}
+
+#[test]
+fn a_publisher_block_with_members_this_version_does_not_know_still_reads() {
+    let newer = json!({"id": "github:github.com/1", "via": "github-oidc", "attributes": {}, "evidence": {"kind": "future"}});
+    assert_eq!(
+        Claim::from_json(&newer).unwrap().id.to_string(),
+        "github:github.com/1"
+    );
+}

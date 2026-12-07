@@ -161,6 +161,10 @@ jobs:
         run: |
           base=$(git merge-base "$BASE_SHA" HEAD)
           mise run check:tool-coverage "$base" >> "$GITHUB_STEP_SUMMARY"
+      - name: Schema contracts stay compatible with the merge base
+        if: ${{ github.event_name == 'pull_request' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        run: mise run check:schema-contracts "$(git merge-base "$BASE_SHA" HEAD)"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
           mise run rehearse:benchmark-authoring
