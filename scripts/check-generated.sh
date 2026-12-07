@@ -5,6 +5,9 @@
 #   scripts/check-generated.sh          check; exit 1 and list the stale files
 #   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
 #
+# An untracked .py, .yaml or .yml file also fails the check: the roster and the YAML check read
+# only tracked files, as CI does, so stage a new file before relying on an `ok`.
+#
 # Builds target/debug/seikika and its connectors first (cargo build, a no-op when they are
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
 # Needs the embedded UI (pnpm build), python3, and yamark 0.6.1. The
@@ -152,6 +155,16 @@ else
   awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
 fi
+
+# The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only
+# those: an untracked script would pass here and fail there once committed (friction #449).
+# A command substitution, not `< <(…)`, so that a git failure stops the script under errexit.
+untracked=$(git ls-files --others --exclude-standard -- '*.py' '*.yaml' '*.yml')
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  stale+=("$file")
+  echo "UNCHECKED $file is untracked: git add it (or remove it) and rerun"
+done <<<"$untracked"
 
 if [ ${#stale[@]} -gt 0 ]; then
   echo "${#stale[@]} to fix: --write regenerates the stale files (review the diff); a FAIL needs its evidence read" >&2
