@@ -160,6 +160,15 @@ Require the Actions check `merge-readiness` on `main`. It succeeds when every CI
 passes, including the Scorecard ratchet in `rust`. Require CodeQL's separate `analyze`
 check as well. These names stay stable as individual CI jobs change.
 
+A pull request runs only the gated jobs its changes can affect (D01M96TKCBNA3SX4678JFVTJXWF).
+The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
+each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
+`rust-rehearsals`, `rust-self-portal`, `rust-workspace`) always run, and main runs every job. Run
+`mise run check:ci-changes` before you push to see what your branch will run. A new job in
+`ci.yml` must be classified in `scripts/ci-changes.py`; `mise run test:ci-changes` fails until it is.
+The Release workflow does not run on pull requests, and CodeQL, like `ci.yml`, cancels a pull
+request's superseded run.
+
 In the Nov 26 sample, 8 of 24 main CI runs were cancelled and all eight had zero recorded
 jobs. That is consistent with GitHub replacing a pending run when another push reaches the
 same concurrency group. The CodeQL jobs on the docs-only PRs #129 and #130 took 20m 00s and

@@ -235,17 +235,7 @@
       }
     },
     "maintainer-ci-speed": {
-      "workflow:.github/workflows/codeql.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
-      "workflow:.github/workflows/release.yml": {
         "cancels-superseded-runs": [
           "12d08aa6"
         ]
@@ -5098,10 +5088,7 @@
         ]
       },
       "workflow:.github/workflows/codeql.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -5176,10 +5163,7 @@
         ]
       },
       "workflow:.github/workflows/release.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -9620,6 +9604,9 @@
       "task:mise:check:browser-waits": {
         "level": "gold"
       },
+      "task:mise:check:ci-changes": {
+        "level": "gold"
+      },
       "task:mise:check:cli-docs": {
         "level": "gold"
       },
@@ -9882,6 +9869,9 @@
         "level": "gold"
       },
       "task:mise:test:check-scripts": {
+        "level": "gold"
+      },
+      "task:mise:test:ci-changes": {
         "level": "gold"
       },
       "task:mise:test:clean-target": {
