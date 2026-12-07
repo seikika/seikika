@@ -134,6 +134,9 @@ fn ready_address(line: &str) -> Result<SocketAddr, String> {
     if !addr.ip().is_loopback() {
         return Err(format!("listen {addr} is not a loopback address"));
     }
+    if addr.port() == 0 {
+        return Err(format!("listen {addr} names no port: print the port bound"));
+    }
     Ok(addr)
 }
 
@@ -204,8 +207,8 @@ async fn run_once(
         }
         Err(e) => return Err(format!("cannot start: {e}")),
     };
-    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?).lines();
-    let first = tokio::time::timeout(READY_TIMEOUT, lines.next_line()).await;
+    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?);
+    let first = tokio::time::timeout(READY_TIMEOUT, capped_line(&mut lines)).await;
     let addr = match first {
         Ok(Ok(Some(line))) => ready_address(&line),
         Ok(Ok(None)) => Err("it exited before saying where it listens".into()),
@@ -228,7 +231,7 @@ async fn run_once(
     // Later stdout lines are the surface's to say; a closed pipe is not an exit.
     let name_for_lines = name.to_owned();
     tokio::spawn(async move {
-        while let Ok(Some(line)) = lines.next_line().await {
+        while let Ok(Some(line)) = capped_line(&mut lines).await {
             tracing::info!(surface = %name_for_lines, "{line}");
         }
     });
@@ -237,6 +240,40 @@ async fn run_once(
         .await
         .map(Some)
         .map_err(|e| format!("lost the process: {e}"))
+}
+
+/// The most of one stdout line core keeps; the rest of a longer line is read and dropped.
+const MAX_LINE: u64 = 64 << 10;
+
+/// The next line a surface prints, without its newline and cut at [`MAX_LINE`] bytes, so a
+/// surface cannot grow core's memory by never ending a line.
+async fn capped_line<R>(r: &mut R) -> std::io::Result<Option<String>>
+where
+    R: tokio::io::AsyncBufRead + Unpin,
+{
+    use tokio::io::AsyncReadExt;
+    let mut line = Vec::new();
+    if (&mut *r)
+        .take(MAX_LINE)
+        .read_until(b'\n', &mut line)
+        .await?
+        == 0
+    {
+        return Ok(None);
+    }
+    let mut ended = line.last() == Some(&b'\n');
+    while !ended {
+        let mut rest = Vec::new();
+        let n = (&mut *r)
+            .take(MAX_LINE)
+            .read_until(b'\n', &mut rest)
+            .await?;
+        ended = n == 0 || rest.last() == Some(&b'\n');
+    }
+    while matches!(line.last(), Some(b'\n' | b'\r')) {
+        line.pop();
+    }
+    Ok(Some(String::from_utf8_lossy(&line).into_owned()))
 }
 
 fn client() -> &'static reqwest::Client {
@@ -281,22 +318,30 @@ fn forwardable(name: &HeaderName) -> bool {
     )
 }
 
-/// What of a surface's answer reaches the caller: not hop-by-hop headers, and no cookies on the
-/// portal's origin.
+/// What of a surface's answer reaches the caller: headers that describe the content and its
+/// caching, and a product's own `x-` headers. The answer is served from the portal's origin, so
+/// nothing that acts on the browser passes: cookies, CORS grants, `clear-site-data`, redirects,
+/// `refresh` or transport policy.
 fn returnable(name: &HeaderName) -> bool {
-    !matches!(
-        name.as_str(),
-        "connection"
-            | "keep-alive"
-            | "proxy-authenticate"
-            | "proxy-connection"
-            | "te"
-            | "trailer"
-            | "transfer-encoding"
-            | "upgrade"
-            | "content-length"
-            | "set-cookie"
-    )
+    let name = name.as_str();
+    matches!(
+        name,
+        "accept-ranges"
+            | "age"
+            | "cache-control"
+            | "content-disposition"
+            | "content-encoding"
+            | "content-language"
+            | "content-range"
+            | "content-type"
+            | "etag"
+            | "expires"
+            | "last-modified"
+            | "link"
+            | "retry-after"
+            | "vary"
+            | "www-authenticate"
+    ) || (name.starts_with("x-") && !name.starts_with("x-seikika-"))
 }
 
 /// The routes that reach surfaces: `/x/{name}`, `/x/{name}/` and `/x/{name}/{*path}`. axum's
@@ -333,7 +378,14 @@ async fn proxy(
         return unavailable(name);
     };
     let prefix = format!("/x/{name}");
-    let url = target(req.uri(), live.addr, &prefix);
+    // A mount spelled with escapes (`/x/ec%68o/…`) names the surface but not this prefix.
+    let Some(url) = target(req.uri(), live.addr, &prefix) else {
+        return problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("write the surface's mount as {prefix}/"),
+        );
+    };
     let method = req.method().clone();
     let req_headers = req.headers().clone();
     let body = match axum::body::to_bytes(req.into_body(), MAX_BODY).await {
@@ -391,16 +443,16 @@ fn unavailable(name: &str) -> Response {
     r
 }
 
-/// The surface's URL for a request to `prefix` + rest: the rest (`/` when empty) and the query.
-fn target(uri: &axum::http::Uri, addr: SocketAddr, prefix: &str) -> String {
+/// The surface's URL for a request to `prefix` + rest: the rest (`/` when empty) and the query;
+/// `None` when the path does not start with `prefix` as written.
+fn target(uri: &axum::http::Uri, addr: SocketAddr, prefix: &str) -> Option<String> {
     let path = uri
         .path()
         .strip_prefix(prefix)
         .filter(|rest| rest.is_empty() || rest.starts_with('/'))
-        .map(|rest| if rest.is_empty() { "/" } else { rest })
-        .unwrap_or("/");
+        .map(|rest| if rest.is_empty() { "/" } else { rest })?;
     let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
-    format!("http://{addr}{path}{query}")
+    Some(format!("http://{addr}{path}{query}"))
 }
 
 /// The caller's headers a surface may see, and the four core sets: the credential, the
@@ -498,6 +550,10 @@ mod tests {
                 r#"{"type":"ready","protocol":"v1","listen":"localhost:7007"}"#,
                 "not an address",
             ),
+            (
+                r#"{"type":"ready","protocol":"v1","listen":"127.0.0.1:0"}"#,
+                "names no port",
+            ),
         ] {
             let e = ready_address(line).unwrap_err();
             assert!(e.contains(says), "{line}: {e}");
@@ -522,8 +578,54 @@ mod tests {
         for h in ["accept", "content-type", "if-none-match", "user-agent"] {
             assert!(forwardable(&HeaderName::from_static(h)), "{h}");
         }
-        assert!(!returnable(&HeaderName::from_static("set-cookie")));
-        assert!(returnable(&HeaderName::from_static("content-type")));
+        for h in [
+            "set-cookie",
+            "access-control-allow-origin",
+            "access-control-allow-credentials",
+            "clear-site-data",
+            "location",
+            "refresh",
+            "strict-transport-security",
+            "content-security-policy",
+            "x-seikika-user",
+            "transfer-encoding",
+            "content-length",
+        ] {
+            assert!(!returnable(&HeaderName::from_static(h)), "{h}");
+        }
+        for h in [
+            "content-type",
+            "etag",
+            "cache-control",
+            "link",
+            "x-total-count",
+        ] {
+            assert!(returnable(&HeaderName::from_static(h)), "{h}");
+        }
+    }
+
+    #[test]
+    fn a_path_is_forwarded_only_under_its_mount_as_written() {
+        let addr: SocketAddr = "127.0.0.1:7".parse().unwrap();
+        let at = |uri: &str| target(&uri.parse().unwrap(), addr, "/x/echo");
+        assert_eq!(at("/x/echo").as_deref(), Some("http://127.0.0.1:7/"));
+        assert_eq!(
+            at("/x/echo/a/b?c=1").as_deref(),
+            Some("http://127.0.0.1:7/a/b?c=1")
+        );
+        assert_eq!(at("/x/ec%68o/admin"), None);
+        assert_eq!(at("/x/echoes/a"), None);
+    }
+
+    #[tokio::test]
+    async fn a_line_that_never_ends_is_cut_and_the_next_is_read() {
+        let mut text = vec![b'a'; MAX_LINE as usize * 3];
+        text.extend_from_slice(b"\nnext\r\n");
+        let mut r = BufReader::new(&text[..]);
+        let first = capped_line(&mut r).await.unwrap().unwrap();
+        assert_eq!(first.len(), MAX_LINE as usize);
+        assert_eq!(capped_line(&mut r).await.unwrap().as_deref(), Some("next"));
+        assert_eq!(capped_line(&mut r).await.unwrap(), None);
     }
 
     #[test]

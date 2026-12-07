@@ -69,8 +69,9 @@ four variables:
 | `SEIKIKA_API_URL` | Where to read `/v1` |
 
 The surface binds a loopback port and prints one line on stdout within 15 seconds:
-`{"type":"ready","protocol":"v1","listen":"127.0.0.1:<port>"}`. A non-loopback address, another
-protocol or silence fails the start. A surface that exits is restarted with the connectors'
+`{"type":"ready","protocol":"v1","listen":"127.0.0.1:<port>"}`. A non-loopback address, port 0,
+another protocol or silence fails the start. Core keeps at most 64 KiB of each line a surface
+prints, so a line that never ends cannot grow core's memory. A surface that exits is restarted with the connectors'
 backoff; meanwhile its routes answer 503 `surface-unavailable` with `Retry-After: 5`.
 `SEIKIKA_SURFACES=off` starts none.
 
@@ -89,9 +90,15 @@ A request to `/x/<name>/<path>` is handled by core:
    `x-seikika-connector` and hop-by-hop headers, and replaces the three surface headers if the
    caller sent them. Bodies are limited to 1 MiB (413); a request times out after
    60 seconds.
-4. **Return** the answer without `set-cookie`, with `content-security-policy: sandbox; default-src
-   'none'` and `x-content-type-options: nosniff`, because it is served from the portal's origin. A
-   surface that cannot be reached is 502 `surface-error`.
+4. **Return** the answer with `content-security-policy: sandbox; default-src 'none'` and
+   `x-content-type-options: nosniff`, because it is served from the portal's origin. Only headers
+   that describe the content and its caching pass (`content-type`, `etag`, `cache-control`, `link`,
+   `retry-after` and the like), and a product's own `x-` headers other than `x-seikika-*`; nothing
+   that acts on the browser does: cookies, CORS grants, `clear-site-data`, redirects or transport
+   policy. A surface that cannot be reached is 502 `surface-error`.
+
+A path whose mount is spelled with escapes (`/x/ec%68o/…`) is 404, never forwarded to the
+surface's root.
 
 The `read` scope allows `GET` and `HEAD` on `/v1/*`, except connector commands, and `POST
 /v1/entities/{id}/refresh`. Everything else is 403 `insufficient-scope`, so a surface cannot ingest,
@@ -105,18 +112,24 @@ included, and resolves it to the caller's `user:` id directly.
 | The surface gets the path, query, prefix, config, the caller as core knows them, and a credential that reads `/v1/me` as the caller and cannot write | `a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller` |
 | The credential stops working when the answer ends | `the_credential_ends_with_the_answer` |
 | An unauthenticated or forged caller never reaches the surface | `a_caller_core_does_not_know_never_reaches_the_surface` |
-| An answer cannot set cookies or run script on the portal's origin | `an_answer_cannot_run_script_or_set_cookies_on_the_portal` |
+| An answer cannot set cookies, grant CORS, clear site data or run script on the portal's origin | `an_answer_cannot_run_script_or_set_cookies_on_the_portal` |
+| The credential reaches no surface, the one it was minted for included | `a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller` |
 | Unknown and stopped surfaces say so | `an_unknown_or_stopped_surface_says_so` |
 | A body over 1 MiB is refused | `a_body_is_forwarded_up_to_its_limit` |
 | A credential cannot be guessed or reused by another server | `a_surface_credential_cannot_be_guessed_or_reused_across_authenticators` |
-| `include=relations` names only entities the caller may view | `listed_relations_name_only_what_the_caller_may_view` |
+| `include=relations`, `GET /v1/entities/{id}`, its `graph` and `/v1/views/entity/{id}` name only entities the caller may view | `listed_relations_name_only_what_the_caller_may_view` |
+| A relation read from a field the caller may not see is not listed | `a_relation_read_from_a_hidden_field_is_not_listed` |
 
 ### 3.4 `include=relations`
 
 A catalog view needs every entity's relations. Reading `/v1/entities/{id}` per entity, as the
 proof of concept did, costs one request per entity per caller. `GET /v1/entities?include=relations`
 adds `inbound` and `outbound` (relation → ids) to each listed item in one pass over the snapshot's
-edges, keeping only ids the caller may view. It is generic: any client can use it.
+edges. A relation is kept only when the caller may view the entity at its other end and, for a
+relation read from a field of its source (a `ref` field, or `ownedBy` from `ownership`), that
+field's facet. `GET /v1/entities/{id}`, its `graph` and `/v1/views/entity/{id}` filter their
+relations the same way. It is generic: any
+client can use it.
 
 ## 4. The Backstage surface
 

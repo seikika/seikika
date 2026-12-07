@@ -109,6 +109,12 @@ async fn a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller() 
         json!({"status": 403, "code": "insufficient-scope"}),
         "{got}"
     );
+    // Nor does it reach a surface, this one included.
+    assert_eq!(
+        got["surfaceRefused"],
+        json!({"status": 403, "code": "insufficient-scope"}),
+        "{got}"
+    );
     let headers = got["headers"].as_object().unwrap();
     assert_eq!(headers["accept"], "application/json");
     for gone in ["cookie", "x-seikika-user"] {
@@ -165,7 +171,18 @@ async fn an_answer_cannot_run_script_or_set_cookies_on_the_portal() {
         .await
         .unwrap();
     assert_eq!(page.status(), 200);
-    assert!(page.headers().get("set-cookie").is_none());
+    for gone in [
+        "set-cookie",
+        "access-control-allow-origin",
+        "access-control-allow-credentials",
+        "clear-site-data",
+    ] {
+        assert!(
+            page.headers().get(gone).is_none(),
+            "{gone} reached the caller"
+        );
+    }
+    assert_eq!(page.headers()["etag"], "\"page\"");
     assert_eq!(
         page.headers()["content-security-policy"],
         "sandbox; default-src 'none'"
@@ -184,6 +201,14 @@ async fn an_unknown_or_stopped_surface_says_so() {
         .await
         .unwrap();
     assert_eq!(unknown.status(), 404);
+    // A mount spelled with escapes is not forwarded to the surface's root.
+    let escaped = client
+        .get(format!("{url}/x/ec%68o/admin"))
+        .header("x-seikika-user", "ada")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(escaped.status(), 404);
     let missing = client
         .get(format!("{url}/x/missing/"))
         .header("x-seikika-user", "ada")

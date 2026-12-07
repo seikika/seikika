@@ -92,7 +92,7 @@ pub enum Scope {
 }
 
 impl Scope {
-    /// The scope written as `report:read`.
+    /// The scope written as `report:read` or `read`.
     pub fn parse(s: &str) -> Option<Scope> {
         match s {
             "report:read" => Some(Scope::ReportRead),
@@ -219,7 +219,8 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
         match attribute.trim().split_once('=') {
             Some(("scope", s)) => {
                 limits.scope = Some(
-                    Scope::parse(s.trim()).ok_or(format!("unknown scope {s:?} (report:read)"))?,
+                    Scope::parse(s.trim())
+                        .ok_or(format!("unknown scope {s:?} (report:read or read)"))?,
                 )
             }
             Some(("expires", at)) => {

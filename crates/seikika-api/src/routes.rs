@@ -577,8 +577,9 @@ async fn page(
     )
 }
 
-/// Add `inbound` and `outbound` to each listed entity, keeping only ids the caller may see, so
-/// a relation never reveals an entity a direct read would refuse.
+/// Add `inbound` and `outbound` to each listed entity. A relation is kept only when the caller
+/// may view the entity at its other end and, for one read from a field of its source, that
+/// field's facet, so a relation never reveals what a direct read would refuse.
 async fn with_relations(
     s: &AppState,
     p: &Published,
@@ -595,37 +596,33 @@ async fn with_relations(
         .iter()
         .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
         .collect();
-    let targets: std::collections::BTreeSet<String> = outbound
+    let ends: std::collections::BTreeSet<String> = outbound
         .values()
         .flatten()
         .map(|(_, t)| t.clone())
         .chain(inbound.values().flat_map(|m| m.values().flatten().cloned()))
+        .chain(ids.iter().map(|id| (*id).to_owned()))
         .collect();
-    let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
-    let mut visible = std::collections::BTreeSet::new();
-    for chunk in targets.chunks(500) {
-        for (id, v) in chunk.iter().zip(s.visibility(caller, chunk).await?) {
-            if v.view {
-                visible.insert((*id).to_owned());
-            }
-        }
-    }
     drop(ids);
+    let vis = crate::reads::visibilities(s, caller, &ends).await?;
+    let sees = |id: &str| vis.get(id).is_some_and(|v| v.view);
     for item in items.iter_mut() {
         let Some(id) = item["id"].as_str().map(str::to_owned) else {
             continue;
         };
         let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (rel, target) in outbound.remove(&id).unwrap_or_default() {
-            if visible.contains(&target) {
+            if sees(&target) && crate::reads::reads_field(s, p, caller, &vis, &id, &rel) {
                 out.entry(rel).or_default().push(target);
             }
         }
         let mut into = inbound.remove(&id).unwrap_or_default();
-        for sources in into.values_mut() {
-            sources.retain(|source| visible.contains(source));
+        for (rel, sources) in into.iter_mut() {
+            sources.retain(|source| {
+                sees(source) && crate::reads::reads_field(s, p, caller, &vis, source, rel)
+            });
         }
-        into.retain(|_, sources| !sources.is_empty());
+        // A declared relation keeps its (possibly empty) list, as the derived state has it.
         item["inbound"] = json!(into);
         item["outbound"] = json!(out);
     }
@@ -666,12 +663,9 @@ async fn get_entity(
         .filter(|_| vis.view)
     {
         Some(mut body) => {
-            body["inbound"] = json!(p.derived.entities[&id].inbound);
-            let mut outbound: BTreeMap<String, Vec<String>> = BTreeMap::new();
-            for (rel, target) in crate::reads::outgoing(&s, &p, &id) {
-                outbound.entry(rel).or_default().push(target);
+            if let Err(r) = with_relations(&s, &p, &caller, std::slice::from_mut(&mut body)).await {
+                return r;
             }
-            body["outbound"] = json!(outbound);
             body["snapshot"] = json!(p.snapshot_id);
             with_snapshot(&p, body)
         }

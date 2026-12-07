@@ -612,7 +612,7 @@ pub fn create_token(
     if let Some(s) = scope
         && Scope::parse(s).is_none()
     {
-        eprintln!("error: unknown scope {s:?} (report:read)");
+        eprintln!("error: unknown scope {s:?} (report:read or read)");
         return ExitCode::from(2);
     }
     let expires_at = match expires_in {

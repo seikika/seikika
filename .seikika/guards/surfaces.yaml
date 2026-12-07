@@ -31,8 +31,9 @@ records:
     decision: D01M96X8TGAM7WXTFXRARRX1PCQ
     decisionDoc: docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md
     statement: >-
-      A surface answers on the portal's origin, so core drops the cookies it
-      sets and sandboxes what it returns.
+      A surface answers on the portal's origin, so core passes only the
+      headers that describe its content, never cookies, CORS grants or
+      clear-site-data, and sandboxes what it returns.
     basis: measured
     check: crates/seikika-surface/tests/proxy.rs
     scope: [crates/seikika-api/src/surfaces.rs]
@@ -41,8 +42,10 @@ records:
     decision: D01M96X8TGAM7WXTFXRARRX1PCQ
     decisionDoc: docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md
     statement: >-
-      GET /v1/entities?include=relations names only entities the caller may
-      view, so a relation never reveals what a direct read refuses.
+      GET /v1/entities?include=relations, GET /v1/entities/{id}, its graph and
+      the entity view name only entities the caller may view, through fields
+      the caller may read, so a relation never reveals what a direct read
+      refuses.
     basis: measured
     check: crates/seikika-api/tests/authz.rs
     scope: [crates/seikika-api/src/routes.rs, crates/seikika-api/src/reads.rs]

@@ -291,8 +291,8 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 
 | Method and path | Purpose |
 |---|---|
-| `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view (D01M96X8TGAM7WXTFXRARRX1PCQ) |
-| `GET /v1/entities/{id}` | One entity with provenance |
+| `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
+| `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
 | `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |

@@ -19,6 +19,13 @@ async fn echo(State(s): State<Arc<Surface>>, caller: Caller, req: Request) -> Re
                 [
                     (header::CONTENT_TYPE, "text/html"),
                     (header::SET_COOKIE, "session=stolen"),
+                    (header::ACCESS_CONTROL_ALLOW_ORIGIN, "https://evil.example"),
+                    (header::ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"),
+                    (
+                        header::HeaderName::from_static("clear-site-data"),
+                        "\"cookies\"",
+                    ),
+                    (header::ETAG, "\"page\""),
                 ],
                 "<script>alert(1)</script>",
             )
@@ -44,6 +51,12 @@ async fn echo(State(s): State<Arc<Surface>>, caller: Caller, req: Request) -> Re
         .await
         .err()
         .map(|e| json!({"status": e.status, "code": e.problem["code"]}));
+    // A surface reached through its own credential, which only reads /v1.
+    let surface_refused = s
+        .get(&caller, &format!("{}/", caller.prefix))
+        .await
+        .err()
+        .map(|e| json!({"status": e.status, "code": e.problem["code"]}));
     Json(json!({
         "method": req.method().as_str(),
         "path": path,
@@ -54,6 +67,7 @@ async fn echo(State(s): State<Arc<Surface>>, caller: Caller, req: Request) -> Re
         "headers": headers,
         "me": me,
         "writeRefused": refused,
+        "surfaceRefused": surface_refused,
     }))
     .into_response()
 }

@@ -230,7 +230,12 @@ impl std::fmt::Debug for Caller {
 impl Caller {
     /// The caller of a request `seikika serve` forwarded, or `None` when a header is missing.
     pub fn from_headers(headers: &HeaderMap) -> Option<Caller> {
-        let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+        // UTF-8, not only ASCII: a user id can name a person in any script.
+        let text = |name: &str| {
+            headers
+                .get(name)
+                .and_then(|v| std::str::from_utf8(v.as_bytes()).ok())
+        };
         Some(Caller {
             token: text("authorization")?
                 .strip_prefix("Bearer ")
@@ -304,6 +309,13 @@ mod tests {
             .is_none()
         );
         assert!(Caller::from_headers(&headers(&[("authorization", "Bearer tbs_abc")])).is_none());
+        // Core forwards a user id as UTF-8, as `HeaderValue::from_str` keeps it.
+        let mut h = headers(&[("authorization", "Bearer tbs_abc")]);
+        h.insert(
+            "seikika-user",
+            axum::http::HeaderValue::from_str("user:zoë").unwrap(),
+        );
+        assert_eq!(Caller::from_headers(&h).unwrap().user, "user:zoë");
     }
 
     #[test]

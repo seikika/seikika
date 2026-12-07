@@ -58,6 +58,77 @@ pub(crate) fn outgoing(s: &AppState, p: &Published, id: &str) -> Vec<(String, St
     out
 }
 
+/// The caller's visibility of each id, asked in batches.
+pub(crate) async fn visibilities(
+    s: &AppState,
+    caller: &crate::access::Caller,
+    ids: &std::collections::BTreeSet<String>,
+) -> Result<BTreeMap<String, crate::access::Visibility>, Response> {
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut out = BTreeMap::new();
+    for chunk in ids.chunks(500) {
+        for (id, v) in chunk.iter().zip(s.visibility(caller, chunk).await?) {
+            out.insert((*id).to_owned(), v);
+        }
+    }
+    Ok(out)
+}
+
+/// Whether the caller may read the field of `source` that a relation named `rel` comes from:
+/// `ownedBy` comes from `ownership`, a ref field from itself, and a mapped relation from no field.
+pub(crate) fn reads_field(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    vis: &BTreeMap<String, crate::access::Visibility>,
+    source: &str,
+    rel: &str,
+) -> bool {
+    let field = if rel == "ownedBy" { "ownership" } else { rel };
+    let facet = p
+        .derived
+        .entities
+        .get(source)
+        .and_then(|e| s.manifest.kinds.iter().find(|k| k.name == e.kind))
+        .and_then(|k| k.fields.get(field))
+        .and_then(|f| f.facet.as_deref());
+    vis.get(source)
+        .is_some_and(|v| v.allows_facet(caller.admin, facet))
+}
+
+/// Up to 50 relations of `id` each way, filtered as `include=relations` filters them.
+async fn readable_relations(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<(Vec<Value>, Vec<Value>), Response> {
+    let out = outgoing(s, p, id);
+    let into = incoming(s, p, id);
+    let ends: BTreeSet<String> = out
+        .iter()
+        .map(|(_, t)| t.clone())
+        .chain(into.iter().map(|(_, f)| f.clone()))
+        .chain([id.to_owned()])
+        .collect();
+    let vis = visibilities(s, caller, &ends).await?;
+    let sees = |x: &str| vis.get(x).is_some_and(|v| v.view);
+    let mut out_rel: Vec<Value> = out
+        .into_iter()
+        .filter(|(r, t)| sees(t) && reads_field(s, p, caller, &vis, id, r))
+        .take(50)
+        .map(|(r, t)| json!({"relation": r, "to": t}))
+        .collect();
+    let in_rel: Vec<Value> = into
+        .into_iter()
+        .filter(|(r, f)| sees(f) && reads_field(s, p, caller, &vis, f, r))
+        .take(50)
+        .map(|(r, f)| json!({"relation": r, "from": f}))
+        .collect();
+    out_rel.sort_by_key(|v| v.to_string());
+    Ok((out_rel, in_rel))
+}
+
 /// References stored on the source, including its applied owner.
 fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -179,15 +250,14 @@ pub async fn graph(
         frontier = next;
     }
     let ids: Vec<&str> = seen.iter().map(String::as_str).collect();
-    let vis = match s.visibility(&caller, &ids).await {
+    let vis = match visibilities(&s, &caller, &seen).await {
         Ok(v) => v,
         Err(r) => return r,
     };
     let visible: BTreeSet<&str> = ids
         .iter()
-        .zip(vis)
-        .filter(|(_, v)| v.view)
-        .map(|(i, _)| *i)
+        .filter(|i| vis.get(**i).is_some_and(|v| v.view))
+        .copied()
         .collect();
     let nodes: Vec<Value> = visible
         .iter()
@@ -198,7 +268,11 @@ pub async fn graph(
         .collect();
     let edges: Vec<Value> = edges
         .into_iter()
-        .filter(|(a, _, b)| visible.contains(a.as_str()) && visible.contains(b.as_str()))
+        .filter(|(a, r, b)| {
+            visible.contains(a.as_str())
+                && visible.contains(b.as_str())
+                && reads_field(&s, &p, &caller, &vis, a, r)
+        })
         .map(|(a, r, b)| json!({"from": a, "relation": r, "to": b}))
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "root": id, "nodes": nodes, "edges": edges}))
@@ -511,17 +585,10 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
             )
         })
         .collect();
-    let mut out_rel: Vec<Value> = outgoing(&s, &p, &id)
-        .into_iter()
-        .take(50)
-        .map(|(r, t)| json!({"relation": r, "to": t}))
-        .collect();
-    let in_rel: Vec<Value> = incoming(&s, &p, &id)
-        .into_iter()
-        .take(50)
-        .map(|(r, f)| json!({"relation": r, "from": f}))
-        .collect();
-    out_rel.sort_by_key(|v| v.to_string());
+    let (out_rel, in_rel) = match readable_relations(&s, &p, &caller, &id).await {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
     let mut actions = Vec::new();
     for a in s
         .manifest

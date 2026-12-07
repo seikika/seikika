@@ -567,9 +567,113 @@ async fn listed_relations_name_only_what_the_caller_may_view() {
         "{payments}"
     );
     assert!(payments["outbound"].is_object());
+    // A direct read of one installation is filtered the same way.
+    let both = dave["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| {
+            let on = i["outbound"]["installedOn"].as_array();
+            on.is_some_and(|a| a.contains(&json!("repository:checkout-web")))
+                && on.is_some_and(|a| a.contains(&json!("repository:payments-api")))
+        })
+        .expect("an installation on both repositories");
+    let (status, one) = get(
+        &format!("{url}/v1/entities/{}", both["id"].as_str().unwrap()),
+        "alice",
+    )
+    .await;
+    assert_eq!(status, 200, "{one}");
+    assert_eq!(
+        one["outbound"]["installedOn"],
+        json!(["repository:payments-api"]),
+        "{one}"
+    );
 
     let (status, bad) = get(&format!("{url}/v1/entities?include=everything"), "dave").await;
     assert_eq!((status, bad["code"].as_str()), (400, Some("bad-include")));
+}
+
+#[tokio::test]
+async fn a_relation_read_from_a_hidden_field_is_not_listed() {
+    // Repository.ownerClaim and ownership become owner-only: their relations must hide too.
+    let Some(state) = build_state_with_model(
+        None,
+        |doc| {
+            let kinds = doc["kinds"].as_array_mut().unwrap();
+            let repo = kinds
+                .iter_mut()
+                .find(|k| k["name"] == "Repository")
+                .unwrap();
+            repo["fields"]["ownerClaim"]["facet"] = json!("owner");
+            repo["fields"]["ownership"]["facet"] = json!("owner");
+        },
+        |_| {},
+        |dsl| dsl,
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let read = |user: &'static str| {
+        let url = url.clone();
+        async move {
+            let (status, one) =
+                get(&format!("{url}/v1/entities/repository:payments-api"), user).await;
+            assert_eq!(status, 200, "{one}");
+            let (status, list) = get(
+                &format!("{url}/v1/entities?kind=Repository&include=relations&limit=200"),
+                user,
+            )
+            .await;
+            assert_eq!(status, 200, "{list}");
+            let listed = list["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|i| i["id"] == "repository:payments-api")
+                .cloned()
+                .unwrap();
+            (one, listed)
+        }
+    };
+    // alice is in the owning team, so she reads the field and its relation.
+    let (one, listed) = read("alice").await;
+    for e in [&one, &listed] {
+        assert_eq!(
+            e["outbound"]["ownerClaim"],
+            json!(["group:payments"]),
+            "{e}"
+        );
+    }
+    // erin may view the repository but not its owner-only fields, nor the relations they name.
+    let (one, listed) = read("erin").await;
+    for e in [&one, &listed] {
+        assert!(e["outbound"].get("ownerClaim").is_none(), "{e}");
+        assert!(e["outbound"].get("ownedBy").is_none(), "{e}");
+    }
+    // The graph and the entity view hide them too.
+    let id = "repository:payments-api";
+    for (user, shown) in [("alice", true), ("erin", false)] {
+        let (status, graph) =
+            get(&format!("{url}/v1/entities/{id}/graph?direction=out"), user).await;
+        assert_eq!(status, 200, "{graph}");
+        let named = graph["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
+        assert_eq!(named, shown, "{user}: {graph}");
+        let (status, view) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
+        assert_eq!(status, 200, "{view}");
+        let named = view["relations"]["out"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
+        assert_eq!(named, shown, "{user}: {view}");
+    }
 }
 
 #[tokio::test]
