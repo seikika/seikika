@@ -7763,6 +7763,9 @@
       "doc:experiments/out-of-box/README.md": {
         "level": "silver"
       },
+      "doc:experiments/package-registries/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/pin-repair-ab/README.md": {
         "level": "silver"
       },
@@ -8262,6 +8265,9 @@
         "level": "gold"
       },
       "example:experiments/out-of-box/ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/package-registries/README.md": {
         "level": "gold"
       },
       "example:experiments/pin-repair-ab/README.md": {

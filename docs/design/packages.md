@@ -250,6 +250,23 @@ From federation §3, Q15 and charter goals G1–G3:
 - Moving tags (`@v1`) are convenient but mutable. `mandatory` includes therefore require exact
   versions in the lockfile.
 
+### 4.5 Evidence: npm and OCI registries next to git (2026-12-07, not decided)
+
+[experiments/package-registries](../../experiments/package-registries/README.md) published
+`meta-scoring` to a private Verdaccio (npm) and a private CNCF Distribution (OCI) on localhost, next
+to a local git remote. Every copy passed the package's own tests. Q23 tracks the proposal.
+
+| Finding | Bearing on this section |
+|---|---|
+| The `seikika.lock` pin is a hash over the package's files, and it matched the git, OCI and npm copies (npm without its wrapper `package.json`) | §4.4 item 2 says "archive SHA-256". The pin that's built is better: one pin verifies every transport. A package needs a declared file set so that wrappers and `tests/` don't change it |
+| The OCI mirror verified a `github:` package against its existing pin with `--frozen`, and refused swapped content | §4.4 item 2 works as designed, with no change to the lock |
+| A stdlib resolver fetched from npm and OCI with no Node and no oras | R3's "Node for every consumer" is wrong for fetching. npm's real costs are a second identity, lifecycle scripts on `npm install`, private registries that allow a version to be reused, and keyword search |
+| `oras push DIR` is not reproducible; Distribution 3.0 has no referrers API | a Seikika archive writer is needed, and the fetcher must fall back to the referrers tag |
+
+Proposed: build the OCI mirror, then `oci://` as an identity. Document npm as tier 0 (`npm install`
+plus a directory include, with `--ignore-scripts`) and don't build a native `npm:` spec yet. The
+experiment's §4 lists twelve gaps, with where each change would go.
+
 ## 5. The S4S monolith
 
 S4S's `.seikika/seikika.yaml` is 1,841 lines: 5 connectors, 21 kinds, 26 scorecards with 143 rules, and
