@@ -49,7 +49,10 @@ tools=$(cd -- "$tools" && pwd)
 export PATH="$bin_dir:$tools:$tools/python/bin:$PATH"
 export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$tools"
 # As .github/actions/mise-tasks sets them: mise lists this checkout's tasks and installs nothing.
+# The ceiling keeps mise from reading the mise.toml of a checkout this one is nested in (a
+# worktree under .claude/worktrees/), which MISE_TRUSTED_CONFIG_PATHS does not trust (#468).
 export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
+export MISE_CEILING_PATHS="${repo_dir%/*}"
 
 seikika tools install .seikika --via pip
 seikika doctor .seikika
@@ -64,6 +67,7 @@ if [[ "${1:-}" == --setup-only ]]; then
       printf 'export PATH=%q:"$PATH"\n' "$bin_dir:$tools:$tools/python/bin"
       printf 'export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=%q\n' "$tools"
       printf 'export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS=%q\n' "$repo_dir"
+      printf 'export MISE_CEILING_PATHS=%q\n' "$MISE_CEILING_PATHS"
     } >&3
   fi
   exit 0
