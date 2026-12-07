@@ -17,8 +17,29 @@ concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    # GitHub starts this workflow for any change to mise.toml, but the rehearsal reads only
+    # min_version, the tool pins and the tasks it runs, so ci-changes.py checks which part changed.
+    # Off pull requests the output stays empty and the rehearsal runs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # A pull request checks out its merge commit, whose first parent is the base it merges into.
+        with: {persist-credentials: false, fetch-depth: 2}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Whether this change reaches the rehearsal
+        id: select
+        if: ${{ github.event_name == 'pull_request' }}
+        run: >-
+          mise run check:workflow-changes .github/workflows/image-rehearsal.yml
+          HEAD^1 >> "$GITHUB_OUTPUT"
   archives:
     name: Image archives (${{ matrix.target }})
+    needs: changes
+    if: ${{ needs.changes.outputs.run != 'false' }}
     strategy:
       matrix:
         include:

@@ -167,7 +167,10 @@ each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repos
 `mise run check:ci-changes` before you push to see what your branch will run. A new job in
 `ci.yml` must be classified in `scripts/ci-changes.py`; `mise run test:ci-changes` fails until it is.
 The Release workflow does not run on pull requests, and CodeQL, like `ci.yml`, cancels a pull
-request's superseded run.
+request's superseded run. The image rehearsal lists `mise.toml` among its trigger paths, so its own
+`changes` job runs `mise run check:workflow-changes .github/workflows/image-rehearsal.yml HEAD^1`
+and builds the two-architecture archives only when the change reaches `min_version`, the tool pins
+or a task the rehearsal runs. A new task or an edit to another task skips it.
 
 In the Nov 26 sample, 8 of 24 main CI runs were cancelled and all eight had zero recorded
 jobs. That is consistent with GitHub replacing a pending run when another push reaches the
