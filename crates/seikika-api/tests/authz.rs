@@ -153,6 +153,37 @@ async fn request_across_publication(
     )
 }
 
+/// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
+/// that may publish while a test runs, and a preview a publication overtakes answers 503
+/// `snapshot-not-ready` by design (`stale_preview_preparation_error_is_discarded`), which a
+/// client retries. Any other answer is returned as it came.
+async fn preview(
+    url: &str,
+    action: &str,
+    user: &str,
+    body: &Value,
+) -> (u16, reqwest::header::HeaderMap, Value) {
+    let started = Instant::now();
+    loop {
+        let r = reqwest::Client::new()
+            .post(format!("{url}/v1/actions/{action}/previews"))
+            .header("x-seikika-user", user)
+            .json(body)
+            .send()
+            .await
+            .unwrap();
+        let (status, headers) = (r.status().as_u16(), r.headers().clone());
+        let doc: Value = r.json().await.unwrap_or(Value::Null);
+        if status != 503
+            || doc["code"] != "snapshot-not-ready"
+            || started.elapsed() > Duration::from_secs(10)
+        {
+            return (status, headers, doc);
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
 async fn assert_synchronizing(response: axum::response::Response) {
     assert_eq!(response.status(), 503);
     let bytes = axum::body::to_bytes(response.into_body(), 8192)
@@ -393,42 +424,24 @@ async fn facets_actions_and_revocation() {
 
     // A10: erin can't preview install-approved-app; the 403 names the missing relation.
     let c = reqwest::Client::new();
+    let action = "install-approved-app";
     let body = json!({"entity": "repository:checkout-web", "inputs": {"app": "snyk-security", "justification": "Need scanning before the audit"}});
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "erin")
-        .json(&body)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 403);
-    assert_eq!(
-        r.headers()["x-seikika-missing-relation"],
-        "can_install_apps"
+    let (status, headers, refused) = preview(&url, action, "erin", &body).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(headers["x-seikika-missing-relation"], "can_install_apps");
+    assert!(
+        refused.to_string().contains("can_install_apps"),
+        "{refused}"
     );
-    assert!(r.text().await.unwrap().contains("can_install_apps"));
     // bob administers checkout-web in GitHub: the Seikika preview passes validation.
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "bob")
-        .json(&body)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 200);
-    let p: Value = r.json().await.unwrap();
+    let (status, _, p) = preview(&url, action, "bob", &body).await;
+    assert_eq!(status, 200, "{p}");
     assert_eq!(p["approval"]["required"], false);
     assert_eq!(p["related"]["installation"][0]["id"], "installation:4413");
     // An option not offered for this repository is rejected.
     let bad = json!({"entity": "repository:checkout-web", "inputs": {"app": "renovate", "justification": "Already there, but try"}});
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "bob")
-        .json(&bad)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 422);
+    let (status, _, rejected) = preview(&url, action, "bob", &bad).await;
+    assert_eq!(status, 422, "{rejected}");
     let (_, actions) = get(
         &format!("{url}/v1/actions?entity=repository:checkout-web"),
         "erin",
