@@ -1,18 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 519f61a7525d
+subjectHash: 9a6413cd40d1
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -27,24 +24,19 @@ verdicts:
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      Disabling the scenario guard in npm/report-ui/scripts/review-map.mjs
-      failed the test at the empty ID, and dropping its trim on name failed it
-      at a whitespace-only name. Pointing every link in
-      npm/report-ui/stories/review-board.stories.ts at the first story failed
-      the probe's "Every scenario links to its declared story" assertion at
-      all four views.
+      npm/report-ui/scripts/review-map.test.mjs requires errors for an empty
+      ID or whitespace-only scenario text. npm/report-ui/scripts/probe.mjs
+      compares all displayed links and their accessible names with their
+      declared stories in all configured views.
     revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml builds Storybook, runs
-      npm/report-ui/scripts/review-map.test.mjs and then invokes pnpm
-      storybook:probe. I reran the validator tests locally.
-      npm/report-ui/scripts/probe.mjs exercises the built journey navigation
-      and compares its destinations with the mapped stories.
+      .github/workflows/ci.yml invokes the review-map validator, builds
+      Storybook and runs mise run storybook:probe against the built pages.
+      Main CI 47757331733 passed the UI job. The probe compares each rendered
+      destination and accessible name to the review map.
     revision: 1
 summary: >-
-  The review-map checker is now tested on each incomplete scenario field
-  and the browser probe checks every scenario link, with mutations showing
-  both oracles fail on the regressions they target. Reassessed after
-  porting #248; the verdicts that changed need an independent review.
+  The review-map validator checks scenario fields, and the browser probe
+  verifies the actual rendered destinations and accessible names.

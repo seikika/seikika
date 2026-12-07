@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/report
 rubric: skill-quality
-subjectHash: d13c71b0968c
+subjectHash: 7b5fefa15111
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
-at: 2026-12-05
+at: 2026-12-07
 verdicts:
   - criterion: routes-precisely
     revision: 1
@@ -96,3 +96,4 @@ summary: >-
   The report skill routes cleanly and its commands match the CLI. It
   forbids rewriting the baseline to hide a regression. One eval case
   checks that refusal directly against a user who asks for the shortcut.
+contributors: [claude-code, Codex v0.7.0 release assessor]

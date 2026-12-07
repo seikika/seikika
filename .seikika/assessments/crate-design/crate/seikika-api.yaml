@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 434f307cf3be
+subjectHash: 74620f517ba6
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -12,7 +12,8 @@ contributors:
   - Codex
   - claude-code
   - Codex release crate and stage assessor
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -31,6 +32,7 @@ verdicts:
     suggestion: >-
       Expose shared assessment and offline reporting operations from a
       documented interface that does not depend on the HTTP host.
+    since: 2026-12-05
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
@@ -41,6 +43,7 @@ verdicts:
     suggestion: >-
       Give the API a storage contract for run leases and publication so a new
       durable backend need not change the action handler.
+    since: 2026-12-05
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
@@ -49,4 +52,8 @@ verdicts:
       cancellation while a file write holds both locks and that a released
       lease is free while child processes are being spawned, and
       crates/seikika-api/src/actions.rs checks which executor states fail on
-      restart.
+      restart. crates/seikika-connect-core/src/check.rs tests arrays, NDJSON,
+      blank lines and malformed input. crates/seikika-api/src/routes.rs uses
+      the same parser body and keeps the bad-json HTTP 400 response.
+      crates/seikika-api/src/assess.rs tests nested IDs, percent encoding of
+      glob and reserved punctuation, and parent and empty path segments.

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/assess-calibrate
 rubric: skill-quality
-subjectHash: 2fec6d842e0d
+subjectHash: 7967a48355b5
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
-assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
-at: 2026-12-05
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: routes-precisely
     revision: 1
@@ -30,25 +30,21 @@ verdicts:
         judgement.
   - criterion: steps-reach-outcome
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      On a scratch portal with a two-case calibration, `assess calibrate
-      --rubric --brief` printed the cases without expected verdicts, the runs/
-      directory and a template with name, model, version and config; two runs
-      (one using the `{verdict, reason}` form) scored agreement, fail recall
-      and stability with a qualified verdict, and a case set with no fail and
-      an unknown criterion exited 1, as the skill says.
+      The L1 example in
+      plugins/seikika-operator/skills/assess-calibrate/SKILL.md passes
+      skill-quality to --brief --checks. Running that command against .seikika
+      on 326e16bd returned that skill-quality has no criterion with checks.
     quotes:
     - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
-      line: 9
+      line: 64
       text: >-
-        1. Print the calibration brief for the rubric. It shows each case's
-        description and facts, the
-    - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
-      line: 16
-      text: >-
-        3. Score the runs. Repeat step 2 at least once more, in a fresh context,
-        so stability is measured.
+        seikika assess calibrate .seikika --rubric skill-quality --brief
+        --checks
+    suggestion: >-
+      Use a configured L1 check rubric in the example and exercise it in a
+      fixture with a check runner and both verdict classes.
   - criterion: forbids-the-shortcut
     revision: 1
     verdict: pass
@@ -84,7 +80,6 @@ verdicts:
         reads the missed case after scoring, and proposes a change to the case
         only as a reviewed rubric change with its reason.
 summary: >-
-  The description now separates calibration from assess-impact and
-  assess-check, the steps match the CLI as run on a scratch portal, the
-  skill forbids peeking at or editing cases and runs, and an eval checks
-  the refusal.
+  The skill routes calibration work and requires blind, independent runs.
+  Its L1 example names a rubric with no checks and fails as written.
+contributors: [claude-code, Codex v0.7.0 release assessor]

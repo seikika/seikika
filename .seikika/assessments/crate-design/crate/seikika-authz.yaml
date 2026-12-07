@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: 8831b5ea320b
+subjectHash: 89d5b15b2b94
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -11,7 +11,8 @@ contributors:
   - cursor-assessor-19
   - Claude Code
   - Codex release crate and stage assessor
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -29,6 +30,7 @@ verdicts:
     suggestion: >-
       Provide one initialization operation that owns tuple-view discovery and
       installation without exposing SQLx or the engine store ID to the caller.
+    since: 2026-12-05
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
@@ -39,6 +41,7 @@ verdicts:
     suggestion: >-
       Let the host select a backend through a Seikika-owned initializer that
       handles any engine-specific binding.
+    since: 2026-12-05
   - criterion: tests-match-risk
     verdict: pass
     reason: >-

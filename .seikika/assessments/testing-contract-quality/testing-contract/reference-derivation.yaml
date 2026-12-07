@@ -1,18 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: af4a4d3c15f7
+subjectHash: cafffcd53563
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -27,26 +24,20 @@ verdicts:
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      The interleaving test compares the five reference files and requires an
-      empty plan against the expected state for each rotation. The reverse
-      plan in crates/seikika-derive/tests/reference.rs requires no removed
-      tuples and exactly the set the forward plan removed. Making
-      crates/seikika-derive/src/plan.rs suppress gains, or report every tuple
-      as gained, failed that assertion; main's tests passed with gains
-      suppressed.
+      The interleaving test in crates/seikika-derive/tests/reference.rs
+      compares all five reference files and requires an empty plan for each
+      rotation. The reverse plan requires no removed tuples and exactly the
+      set of gains the forward plan removed.
     revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml requires results from fixture and authorization
-      tests, derives the reference portal and compares five tracked output
-      files. The candidate CLI reported 23 fixture results and one
-      authorization test file with zero failures.
-      examples/reference-portal/tools/reference.py --check also passed.
+      .github/workflows/ci.yml invokes mise run check:reference:cli for the
+      fixture checks and check:reference:outputs for the independently derived
+      files. Main CI 47757331733 passed the Rust and reference-portal checks.
+      The five tracked outputs and the authorization assertions remain
+      checked.
     revision: 1
 summary: >-
-  Derivation is checked against the reference outputs under many arrival
-  orders, and planning is checked for lost and gained permissions with an
-  exact-set oracle that suppressed or inflated gains break. Reassessed
-  after porting #253 and adding the gained-membership case; the verdicts
-  that changed need an independent review.
+  The fixture protects derived output and both directions of authorization
+  changes.

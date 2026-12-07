@@ -1,19 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 8db4b9f41349
+subjectHash: e6a180764c74
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex release contract reviewer
-  model: GPT-6
-  config: assess-entity
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
   - cursor-agent
   - Codex release 0.5 assessor
-at: 2026-12-05
+  - Codex v0.7.0 release assessor
+at: 2026-12-07
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -34,9 +31,11 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked.
-      crates/seikika-cli/tests/ratchet.rs launches CARGO_BIN_EXE_seikika
-      against private fixture portals, checking the report exit code and
-      structured evidence for regressions, skipped inputs, advisory inventory
-      and lapsed waivers.
+      .github/workflows/ci.yml runs mise run test:rust.
+      crates/seikika-cli/tests/ratchet.rs launches the built CLI against
+      isolated fixture portals and checks the exit code and evidence for
+      regressions, skipped inputs, advisory inventory and lapsed waivers.
+      crates/seikika-cli/src/report.rs leaves a missing connector as an error
+      and caches only a successful response. CI 47773509681 passed the Rust
+      workspace tests on the diagnostic change.
     revision: 1

@@ -339,6 +339,7 @@ impl Observer for Fixtures<'_> {
 /// this process. A fork from another thread (the unit tests run cases in parallel) that lands
 /// while this process holds the hook open for writing keeps that descriptor until the child
 /// execs, and git then cannot run the hook: `Text file busy` (ETXTBSY, #494).
+#[cfg(unix)]
 fn write_hook(path: &Path, body: &str) -> Result<(), String> {
     use std::io::Write;
     let mut child = std::process::Command::new("sh")
@@ -361,6 +362,12 @@ fn write_hook(path: &Path, body: &str) -> Result<(), String> {
         ));
     }
     written.map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+// Git for Windows supplies its own hook interpreter. PowerShell may have only git.exe on PATH.
+#[cfg(not(unix))]
+fn write_hook(path: &Path, body: &str) -> Result<(), String> {
+    std::fs::write(path, body).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 /// A bare origin holding only the base as it would be pushed, and a clone of it whose remote has

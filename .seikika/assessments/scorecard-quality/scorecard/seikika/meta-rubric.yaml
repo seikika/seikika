@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: 3f74255d7225
+subjectHash: c84d429d341d
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
   name: Codex release assessor B
   model: GPT-6
   config: assess-entity@bb7d473c
-at: 2026-12-05
+at: 2026-12-07
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,6 +28,7 @@ verdicts:
     suggestion: >-
       Label the rule as a question-form check and point its evidence to the
       separate B9 judgment.
+    since: 2026-12-05
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -39,6 +40,7 @@ verdicts:
     suggestion: >-
       Add a negative control for indistinguishable opposed examples and
       request semantic assessment of their boundary.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -50,6 +52,7 @@ verdicts:
     suggestion: >-
       Include the measured minimum and required signal, with a short worked
       example.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -69,4 +72,10 @@ verdicts:
     suggestion: >-
       Link a blinded calibration or independent rubric review verifying the
       example pair actually distinguishes the outcomes.
-contributors: [Codex, claude-code, cursor-assessor-03]
+    since: 2026-12-05
+contributors:
+  - Codex
+  - claude-code
+  - cursor-assessor-03
+  - Codex release assessor B
+  - Codex v0.7.0 release assessor

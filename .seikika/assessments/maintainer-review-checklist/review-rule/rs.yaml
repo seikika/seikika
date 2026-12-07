@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: review-rule:rs
 rubric: maintainer-review-checklist
-subjectHash: 9abceda56218
+subjectHash: f7f5f76a7453
 rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
 assessor: {kind: agent, name: claude-code}
-at: 2026-12-06T18:30:00Z
+at: 2026-12-07
 verdicts:
   - criterion: testable-criteria
     revision: 1
@@ -26,8 +26,7 @@ verdicts:
         or receive third-party types.
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 67
-      text: >-
-        - Explain meaningful input constraints and output semantics.
+      text: '- Explain meaningful input constraints and output semantics.'
   - criterion: leaves-tools-alone
     revision: 1
     verdict: pass
@@ -42,8 +41,7 @@ verdicts:
       text: '## Enforced by tools: do not comment on these'
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 20
-      text: >-
-        Keep functions at 80 lines or fewer; split those in the evidence.
+      text: Keep functions at 80 lines or fewer; split those in the evidence.
   - criterion: project-specific
     revision: 1
     verdict: pass
@@ -94,3 +92,4 @@ verdicts:
       text: >-
         Does the crate do one thing, stated in its crate docs, that matches its
         role in docs/v1-spec.md §4?
+contributors: [claude-code, Codex v0.7.0 release assessor]

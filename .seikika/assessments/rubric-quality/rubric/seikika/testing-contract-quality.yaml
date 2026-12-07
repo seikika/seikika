@@ -12,10 +12,10 @@ verdicts:
     reason: >-
       reliable-execution asks whether CI will exercise the cases with visible
       failures, a prediction of a CI run that can be made; the assessments
-      that pass it cite local reruns. meaningful-oracles asks whether a test
-      can pass despite a wrong result, and its pass example is a planted
-      commit that makes the test fail: a mutation or negative-control run,
-      which docs/design/correctness-testing.md itself prescribes.
+      that pass it can cite completed CI runs. meaningful-oracles asks whether
+      a test can pass despite a wrong result, and its pass example is a
+      planted commit that makes the test fail: a mutation or negative-control
+      run, which docs/design/correctness-testing.md itself prescribes.
       risk-coverage (which high-consequence outcomes lack a direct test)
       remains a judgement of adequacy.
     quotes:
@@ -36,8 +36,8 @@ verdicts:
       line: 39
       text: Check the run itself for execution and outcomes.
     - path: .seikika/assessments/testing-contract-quality/testing-contract/product-security-connector-isolation.yaml
-      line: 52
-      text: I reran the fallback smoke with OpenFGA.
+      line: 49
+      text: Main CI 47757331733 passed these paths.
     suggestion: >-
       Replace reliable-execution with a fact from the CI run: per-contract
       test results (JUnit or the suite's report, with skipped and not-run
