@@ -9937,6 +9937,9 @@
       "task:mise:test:rust:authz": {
         "level": "gold"
       },
+      "task:mise:test:rust:crate": {
+        "level": "gold"
+      },
       "task:mise:test:sarif": {
         "level": "gold"
       },
