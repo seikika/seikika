@@ -110,3 +110,78 @@ fn an_unknown_revision_fails_with_exit_2() {
     let out = check(dir.path(), Some("no-such-rev"));
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
 }
+
+fn check_file(file: &Path, rev: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["contract", "check"])
+        .arg(file)
+        .args(["--against", rev])
+        .output()
+        .unwrap()
+}
+
+/// Move `db/` to `store/contract/`, as a crate that takes the contract over would.
+fn moved(dir: &Path) -> std::path::PathBuf {
+    std::fs::create_dir_all(dir.join("store")).unwrap();
+    git(dir, &["mv", "db", "store/contract"]);
+    dir.join("store/contract/schema-contract.yaml")
+}
+
+#[test]
+fn a_moved_contract_is_checked_against_its_old_path() {
+    let dir = repo();
+    let file = moved(dir.path());
+    let out = check_file(&file, "HEAD");
+    assert!(out.status.success(), "{}", stderr(&out));
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        said.contains("moved from db/schema-contract.yaml"),
+        "{said}"
+    );
+    // Moving does not hide an edited migration.
+    std::fs::write(dir.path().join("store/contract/m/1.sql"), "SELECT 1;\n").unwrap();
+    let out = check_file(&file, "HEAD");
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("migration.changed"),
+        "{}",
+        stderr(&out)
+    );
+    assert!(stderr(&out).contains("moved from db/schema-contract.yaml"));
+}
+
+#[test]
+fn a_contract_under_a_new_name_is_new() {
+    let dir = repo();
+    let file = moved(dir.path());
+    std::fs::write(&file, CONTRACT.replace("contract: demo", "contract: other")).unwrap();
+    let out = check_file(&file, "HEAD");
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("a new contract"));
+}
+
+#[test]
+fn two_files_declaring_one_contract_at_the_base_fail_with_exit_2() {
+    let dir = repo();
+    std::fs::create_dir_all(dir.path().join("copy/m")).unwrap();
+    std::fs::copy(
+        dir.path().join("db/schema-contract.yaml"),
+        dir.path().join("copy/schema-contract.yaml"),
+    )
+    .unwrap();
+    std::fs::copy(
+        dir.path().join("db/m/1.sql"),
+        dir.path().join("copy/m/1.sql"),
+    )
+    .unwrap();
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-qm", "copy"]);
+    let file = moved(dir.path());
+    let out = check_file(&file, "HEAD");
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("declare contract demo"),
+        "{}",
+        stderr(&out)
+    );
+}

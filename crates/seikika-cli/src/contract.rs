@@ -125,6 +125,115 @@ fn git_show(base: &Path, rev: &str, path: &str) -> Result<Option<Vec<u8>>, Strin
     }
 }
 
+/// Run git in `dir` and return its standard output, or `None` when it exits non-zero.
+fn git(dir: &Path, args: &[&str]) -> Result<Option<Vec<u8>>, String> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .output()
+        .map_err(|e| format!("git: {e}"))?;
+    Ok(out.status.success().then_some(out.stdout))
+}
+
+/// The contract file at `rev` that `file` is a version of: the same path, or, when the file was
+/// moved, the one file at `rev` that declares the same contract name. `None` when the contract is
+/// new at `rev`; the path it was found at otherwise, relative to the repository's root when moved.
+fn base_contract(file: &Path, rev: &str, name: &str) -> Result<Option<(String, Contract)>, String> {
+    let base = dir(file);
+    let leaf = file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default();
+    if let Some(bytes) = git_show(&base, rev, leaf)? {
+        let at = format!("{} at {rev}", file.display());
+        return load_at(&base, rev, "", &bytes, &at).map(|c| Some((file.display().to_string(), c)));
+    }
+    // Moved or renamed: a contract is named by `contract:`, its ledger key, not by its path.
+    let root = git(&base, &["rev-parse", "--show-toplevel"])?
+        .and_then(|o| String::from_utf8(o).ok())
+        .map(|s| PathBuf::from(s.trim()))
+        .ok_or_else(|| format!("{} is not in a git work tree", file.display()))?;
+    let listed = git(&root, &["ls-tree", "-r", "-z", "--name-only", rev])?
+        .ok_or_else(|| format!("{rev} is not a git revision here"))?;
+    let mut found = Vec::new();
+    for path in listed
+        .split(|b| *b == 0)
+        .filter_map(|p| std::str::from_utf8(p).ok())
+    {
+        if !path.ends_with("schema-contract.yaml") {
+            continue;
+        }
+        let Some(bytes) = git_show(&root, rev, path)? else {
+            continue;
+        };
+        if declared_name(&bytes).as_deref() == Some(name) {
+            found.push((path.to_owned(), bytes));
+        }
+    }
+    match found.as_slice() {
+        [] => Ok(None),
+        [(path, bytes)] => {
+            let dir = Path::new(path)
+                .parent()
+                .map(Path::to_owned)
+                .unwrap_or_default();
+            let prefix = dir.to_string_lossy();
+            let at = format!("{path} at {rev}");
+            load_at(&root, rev, &prefix, bytes, &at).map(|c| Some((path.clone(), c)))
+        }
+        many => Err(format!(
+            "{} files at {rev} declare contract {name}: {}; a contract name is its ledger key \
+             and must be declared once",
+            many.len(),
+            many.iter()
+                .map(|(p, _)| p.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+/// The `contract:` a contract file declares, without loading its migrations.
+fn declared_name(bytes: &[u8]) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Named {
+        contract: String,
+    }
+    serde_norway::from_slice::<Named>(bytes)
+        .ok()
+        .map(|n| n.contract)
+}
+
+/// A contract at `rev` whose migrations are in `prefix` (relative to `dir`).
+fn load_at(
+    dir: &Path,
+    rev: &str,
+    prefix: &str,
+    bytes: &[u8],
+    at: &str,
+) -> Result<Contract, String> {
+    let text = std::str::from_utf8(bytes).map_err(|_| format!("{at} is not UTF-8"))?;
+    Contract::load(text, |p| {
+        let path = if prefix.is_empty() {
+            p.to_owned()
+        } else {
+            format!("{prefix}/{p}")
+        };
+        git_show(dir, rev, &path)?.ok_or_else(|| format!("{p} is absent at {rev}"))
+    })
+    .map_err(|problems| {
+        format!(
+            "{at} does not load: {}",
+            problems
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("; ")
+        )
+    })
+}
+
 fn check(file: &Path, against: Option<&str>) -> ExitCode {
     let contract = match load(file) {
         Ok(c) => c,
@@ -140,16 +249,8 @@ fn check(file: &Path, against: Option<&str>) -> ExitCode {
         );
         return ExitCode::SUCCESS;
     };
-    let base = dir(file);
-    let name = file
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or_default();
-    let old_text = match git_show(&base, rev, name) {
-        Ok(Some(bytes)) => match String::from_utf8(bytes) {
-            Ok(t) => t,
-            Err(_) => return failed(format!("{} at {rev} is not UTF-8", file.display())),
-        },
+    let (was, old) = match base_contract(file, rev, &contract.name) {
+        Ok(Some(found)) => found,
         Ok(None) => {
             println!(
                 "ok {}: a new contract ({} at level {}), absent at {rev}",
@@ -161,32 +262,21 @@ fn check(file: &Path, against: Option<&str>) -> ExitCode {
         }
         Err(e) => return failed(e),
     };
-    let old = match Contract::load(&old_text, |p| {
-        git_show(&base, rev, p)?.ok_or_else(|| format!("{p} is absent at {rev}"))
-    }) {
-        Ok(c) => c,
-        Err(problems) => {
-            return failed(format!(
-                "{} at {rev} does not load: {}",
-                file.display(),
-                problems
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            ));
-        }
+    let moved = if was == file.display().to_string() {
+        String::new()
+    } else {
+        format!(" (moved from {was})")
     };
     let problems = contract.compatible_with(&old);
     if !problems.is_empty() {
         return refuse(
             problems
                 .iter()
-                .map(|p| format!("{} against {rev}: {p}", file.display())),
+                .map(|p| format!("{} against {rev}{moved}: {p}", file.display())),
         );
     }
     println!(
-        "ok {}: compatible with {rev} (level {} -> {})",
+        "ok {}: compatible with {rev}{moved} (level {} -> {})",
         file.display(),
         old.level(),
         contract.level()

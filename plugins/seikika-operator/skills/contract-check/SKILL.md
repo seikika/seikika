@@ -11,6 +11,9 @@ description: >-
 2. Pass `--against` the merge base to check the change: applied migrations unchanged, and every
    removed or retyped table column raises `minWriter`, every removed or retyped view column raises
    `minReader` in the new migration.
+   A contract is named by its `contract:` key, not its path: when the file is not at the same path
+   at the revision, the check compares it with the one file there that declares the same name and
+   says `moved from PATH`. Only a name the revision does not have is a new contract.
 3. Exit 0 is compatible, 1 refuses with a `REFUSED` line per problem, 2 could not tell (an unknown
    revision, a file that does not load at the revision).
 

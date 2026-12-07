@@ -107,3 +107,14 @@ records:
     scope:
     - crates/seikika-dx/src/serve.rs
     - crates/seikika-identity/src/presented.rs
+  - id: schema-contract-moved
+    name: a_moved_contract_is_checked_against_its_old_path
+    decision: D01M98P6QTXK4Z61E1A9GH8GBEB
+    decisionDoc: docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md
+    statement: >-
+      seikika contract check --against compares a moved contract file with the
+      base's file of the same contract name, so a move cannot hide an edited
+      migration.
+    basis: measured
+    check: crates/seikika-cli/tests/schema_contract.rs
+    scope: [crates/seikika-cli/src/contract.rs]

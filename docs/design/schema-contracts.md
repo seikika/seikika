@@ -188,6 +188,8 @@ Acceptance cases are quoted from
 | Correctness | Retyping a table column needs a higher `minWriter` | `retyping_a_table_column_needs_a_higher_writer_level` | Refused |
 | Correctness | Declared relations change only with a migration | `relations_change_only_with_a_migration` | Refused |
 | Correctness | An unknown base revision is a usage error | CLI `an_unknown_revision_fails_with_exit_2` | Exit 2 |
+| Correctness | A moved contract is checked against the base's file of the same `contract:` name, so a move cannot hide an edited migration | CLI `a_moved_contract_is_checked_against_its_old_path`, `a_contract_under_a_new_name_is_new` | Exit 1 for the edit; `moved from …` |
+| Correctness | Two files at the base declaring one contract are a usage error | CLI `two_files_declaring_one_contract_at_the_base_fail_with_exit_2` | Exit 2 |
 | Correctness | Every committed contract is compatible with the merge base | `mise run check:schema-contracts BASE`, in CI | Exit 0 |
 | Correctness | `PgStore`'s own migrations form a valid contract | `the_store_declares_its_own_migrations_as_a_contract` | Passes |
 | Correctness | A drifted checksum or a gap in the ledger is refused | `drift_and_gaps_in_the_ledger_are_refused`; acceptance "an edited ledger checksum is refused" | Refused |
