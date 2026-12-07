@@ -79,8 +79,12 @@ run = ["python3 scripts/test_check_yaml.py", "python3 scripts/check-yaml.py"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:tasks"]
-description = "Validate these task definitions"
-run = "mise tasks validate"
+description = "Validate these task definitions, their scripts' executable bits and usage quoting"
+run = [
+  "mise tasks validate",
+  "python3 scripts/test_check_task_runs.py",
+  "python3 scripts/check-task-runs.py",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:operator-get-skill"]
@@ -646,7 +650,8 @@ description = "Unit-test the report UI's requests, review map, filters, paths, r
 run = """node --test npm/report-ui/scripts/portal-requests.test.mjs npm/report-ui/scripts/review-map.test.mjs \
 npm/report-ui/scripts/cascade-filter.test.mjs npm/report-ui/scripts/report-paths.test.mjs \
 npm/report-ui/scripts/model-routes.test.mjs npm/report-ui/scripts/probe-failure.test.mjs \
-npm/report-ui/scripts/peers.test.mjs npm/report-ui/scripts/select-captures.test.mjs"""
+npm/report-ui/scripts/peers.test.mjs npm/report-ui/scripts/chromium.test.mjs \
+npm/report-ui/scripts/select-captures.test.mjs"""
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]

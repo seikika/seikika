@@ -23,6 +23,13 @@ set -euo pipefail
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd -- "$repo_dir"
 bin_dir=$(cd -- "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
+# The portal's Node jobs (sdk-docs, module-coupling, js-coverage) import TypeScript and the Vue
+# and Astro compilers from the npm workspace. Without them the report ends in a connector error
+# and no ratchet verdict (friction #447), so say what to run before installing anything.
+if [[ "${1:-}" != --setup-only && ! -d node_modules ]]; then
+  echo "self-report: the npm workspace has no node_modules; run \`pnpm install --frozen-lockfile\` first" >&2
+  exit 2
+fi
 tools=${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}
 
 bash scripts/ci-tools.sh "$tools" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr

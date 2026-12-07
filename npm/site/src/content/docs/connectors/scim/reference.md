@@ -61,7 +61,7 @@ Expose the connector to your identity provider through an HTTPS proxy that enfor
 
 A User record carries the login, name and first email address. A provider sending only `active: false` does not remove group membership. Test the group update or resource delete your provider actually sends.
 
-SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable. The current connector expects complete user or group objects for updates. Check that your provider can send them, especially if it uses SCIM PatchOp operations. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. [Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
+SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable. The connector updates a user or group only from a complete object sent with PUT. It answers PATCH (SCIM PatchOp) with 501 Not Implemented, so configure your provider to send full replacements. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. [Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
 
 ## Troubleshoot provisioning
 

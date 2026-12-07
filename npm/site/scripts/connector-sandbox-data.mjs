@@ -15,7 +15,7 @@
 //
 // Run from anywhere: `node npm/site/scripts/connector-sandbox-data.mjs`. Cards run as
 // `node stdio.mjs` child processes here, and as Web Workers in the browser.
-import { execFileSync, spawn as spawnChild } from 'node:child_process';
+import { spawn as spawnChild } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { instantiate } from '../src/lib/connectors/engine.mjs';
 import { Live, conformance, scaledDelay } from '../src/lib/connectors/driver.mjs';
 import { cacheEnabled, dataCache, inputsKey } from './data-cache.mjs';
+import { buildWasm } from './wasm-build.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(site, '../..');
@@ -44,11 +45,7 @@ if (!(timeScale > 0 && Number.isFinite(timeScale))) {
 const REAL_TIME = new Set(['deadline']);
 
 let wasm = process.env.SEIKIKA_CONNECT_WASM;
-if (!wasm) {
-  execFileSync('cargo', ['build', '--locked', '-p', 'seikika-connect-wasm', '--target', 'wasm32-unknown-unknown', '--profile', 'wasm'],
-    { cwd: repo, stdio: 'inherit' });
-  wasm = join(repo, 'target/wasm32-unknown-unknown/wasm/seikika_connect_wasm.wasm');
-}
+if (!wasm) wasm = buildWasm(repo, 'seikika-connect-wasm', 'SEIKIKA_CONNECT_WASM');
 mkdirSync(join(site, 'public/connectors'), { recursive: true });
 copyFileSync(wasm, join(site, 'public/connectors/seikika-connect.wasm'));
 

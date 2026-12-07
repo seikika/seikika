@@ -4,7 +4,7 @@ import { cpus } from "node:os";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { gzipSync } from "node:zlib";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import {
   close,
   id,
@@ -189,7 +189,7 @@ async function measure(browser, count) {
     }
   });
 }
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+const browser = await launchChromium();
 try {
   const results = [];
   for (const size of sizes) {

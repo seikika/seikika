@@ -185,6 +185,27 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
+**Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
+first installs every missing tool in `mise.toml`, and fails when the network refuses
+`mise-versions.jdx.dev`, as a Claude Code cloud session's does. Install the tools another way
+(`scripts/ci-tools.sh <bin-dir> TOOL…`, pip, npm), put them on `PATH`, and tell mise not to install
+anything, as CI's `mise-tasks` action does with `MISE_OFFLINE=1`,
+`MISE_TASK_RUN_AUTO_INSTALL=false` and `MISE_TRUSTED_CONFIG_PATHS`. To set it once for the machine,
+write `~/.config/mise/config.toml`:
+
+```toml
+[settings]
+offline = true
+not_found_auto_install = false
+trusted_config_paths = ["/path/to/seikika"]
+
+[settings.task]
+run_auto_install = false
+```
+
+With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-code-review` ran in
+0–5 s in a cloud session; with mise's defaults, `check:yaml` failed after 19 s (friction #429).
+
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
 their descriptions, and `mise run check` runs the fast ones before a push. The command each task
@@ -202,6 +223,7 @@ that cargo-dist still plans the CLI and workspace connector archives for every r
 | Tool | Used by | Note |
 |---|---|---|
 | Rust, Clippy and rustfmt | Build and workspace checks | The Rust pin stays in `rust-toolchain.toml` (D46) |
+| The `wasm32-unknown-unknown` Rust target | `pnpm docs:build` and `mise run check:connector-sandbox` | Run `rustup target add wasm32-unknown-unknown`. The site's data scripts check for it and print that command |
 | OpenFGA and its `fga` CLI | Authorization tests, M3–M4 acceptance | The tests find `openfga` on `PATH`. The acceptance scripts need `SEIKIKA_OPENFGA_BIN="$(mise which openfga)"` |
 | Python and uv | Reference model, parity, mock GitHub, SCIM feeder | Sync the reference requirements before running the oracle |
 | Yamark, actionlint, zizmor, Ruff, Scorecard and OSV-Scanner | YAML and repository scorecard checks | Fetch the pinned RustSec snapshot with `scripts/ci-tools.sh <dir> rustsec-osv` when running the offline scan |

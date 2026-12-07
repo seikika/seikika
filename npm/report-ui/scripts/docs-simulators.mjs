@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
 const require = createRequire(import.meta.url);
@@ -42,7 +42,7 @@ const site = createServer(async (request, response) => {
 });
 await new Promise((ok, fail) => site.once("error", fail).listen(0, "127.0.0.1", ok));
 const origin = `http://127.0.0.1:${site.address().port}/`;
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+const browser = await launchChromium();
 const only = process.argv.slice(2);
 const failures = [];
 
