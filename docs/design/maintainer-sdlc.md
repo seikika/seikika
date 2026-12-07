@@ -92,7 +92,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Level | Check | Proves | Command |
 |---|---|---|---|
 | Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE` |
-| Line coverage | One record per package: the `seikika-secrets` crate, the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
+| Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
