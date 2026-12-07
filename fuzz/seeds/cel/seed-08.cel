@@ -1,0 +1,1 @@
+"group:" + entity.name in [entity.spec.owner]

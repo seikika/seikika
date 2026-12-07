@@ -1,0 +1,1 @@
+entity.score >= 3 && has(entity.spec.owner)

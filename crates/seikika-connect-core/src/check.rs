@@ -433,6 +433,21 @@ pub fn well_formed_external_id(id: &str) -> bool {
     })
 }
 
+/// The messages of an ingest body: a JSON array, or one JSON object per line (NDJSON). Blank lines
+/// are skipped, invalid UTF-8 is replaced, and an error names the line it is on. The body comes
+/// from the network, so this is a fuzz target (`fuzz/fuzz_targets/ingest.rs`).
+pub fn parse_batch(body: &[u8]) -> Result<Vec<Value>, String> {
+    let text = String::from_utf8_lossy(body);
+    if text.trim_start().starts_with('[') {
+        return serde_json::from_str(&text).map_err(|e| e.to_string());
+    }
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, line)| serde_json::from_str(line).map_err(|e| format!("line {}: {e}", i + 1)))
+        .collect()
+}
+
 /// Splits a batch. An invalid `record`, `delete` or `not_found` tagged with a well-formed command
 /// id is quarantined: Seikika drops it, reports it on that command, and keeps the rest of the
 /// batch. Any other invalid message rejects the batch, because Seikika cannot say what it meant.
@@ -494,6 +509,18 @@ mod tests {
         );
         let h = hints(json!({"type":"record","kind":"team","externalId":"team:a","data":{}}));
         assert!(h[0].contains("not declared"), "{h:?}");
+    }
+
+    #[test]
+    fn a_batch_is_an_array_or_one_object_per_line() {
+        let array = parse_batch(br#" [{"type":"a"},{"type":"b"}]"#).unwrap();
+        assert_eq!(array.len(), 2);
+        let lines = parse_batch(b"{\"type\":\"a\"}\n\n  \n{\"type\":\"b\"}\n").unwrap();
+        assert_eq!(lines, array);
+        assert!(parse_batch(b"").unwrap().is_empty());
+        let e = parse_batch(b"{\"type\":\"a\"}\n\n{oops").unwrap_err();
+        assert!(e.starts_with("line 3: "), "{e}");
+        assert!(parse_batch(b"[{\"type\":\"a\"}").is_err());
     }
 
     #[test]

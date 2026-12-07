@@ -16,6 +16,7 @@ and the outputs must match byte for byte.
 | Property tests | Generated portals and worlds (proptest) for P1, P3–P6; run-lifecycle properties P9–P12 with simulated executors and connectors, including crash injection between steps. **Built:** P1 (any arrival order and batching of a generated portal's records derives byte-identical output) and P3 (field values, provenance, existence, inbound relations, computed fields and scores of generated three-connector portals equal an oracle read from the records alone). P4–P6 and P9–P12 have no property test yet | Rust test suite; P1 and P3: [`crates/seikika-derive/tests/properties.rs`](../../crates/seikika-derive/tests/properties.rs) |
 | Authorization tests | OpenFGA `.fga.yaml` over the *derived* tuples | `authz/*.fga.yaml` |
 | Contract tests | JSON Schemas for the manifest and the connector/executor messages; golden transcripts | `crates/seikika-model/schema/`, `protocol/` |
+| Fuzzing | cargo-fuzz over the parsers that read untrusted input: manifest YAML and validation, CEL, connector ingest batches. ClusterFuzzLite runs them with AddressSanitizer on pull requests that reach them | `fuzz/`, `.clusterfuzzlite/` |
 | Integration | The local simulation: Postgres, the image, a GitHub façade over Forgejo, a SCIM feed, and catalog probes (Q19). A sandbox GitHub org remains the later step that needs a real account | [local-simulation.md](./local-simulation.md); CI |
 
 Keep the `Env` seam (clock, randomness, network, store, process spawning behind one crate) from day one,

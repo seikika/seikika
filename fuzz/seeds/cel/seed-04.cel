@@ -1,0 +1,1 @@
+entity.tags.map(t, t.size()).filter(n, n > 4)

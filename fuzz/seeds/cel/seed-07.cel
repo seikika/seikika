@@ -1,0 +1,1 @@
+inputs.replicas * 2 < 10u

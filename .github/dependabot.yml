@@ -6,6 +6,14 @@ updates:
     schedule: {interval: weekly}
     groups:
       cargo-minor-and-patch: {patterns: ["*"], update-types: [minor, patch]}
+  # The fuzz targets' own lockfile (fuzz/ is not a workspace member).
+  - package-ecosystem: cargo
+    directory: /fuzz
+    schedule: {interval: weekly}
+    groups:
+      fuzz-cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   # No entry for /experiments/build-cost: a finished measurement whose lockfile records the
   # benchmarked inputs. Nothing builds or ships it, and its advisories cannot be fixed in the
   # lockfile (dbsp 0.384.0 pulls actix-web 4, which needs cookie ^0.16; #486). Alerts on it come

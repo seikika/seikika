@@ -977,7 +977,7 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
             "ingest needs a connector token",
         );
     };
-    let messages = match parse_messages(&body) {
+    let messages = match seikika_connect::core::check::parse_batch(&body) {
         Ok(m) => m,
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
@@ -1021,19 +1021,6 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
         }
         Err(r) => r,
     }
-}
-
-/// The messages of an ingest body: a JSON array, or one JSON object per line.
-fn parse_messages(body: &Bytes) -> Result<Vec<Value>, String> {
-    let text = String::from_utf8_lossy(body);
-    if text.trim_start().starts_with('[') {
-        return serde_json::from_str(&text).map_err(|e| e.to_string());
-    }
-    text.lines()
-        .enumerate()
-        .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(i, line)| serde_json::from_str(line).map_err(|e| format!("line {}: {e}", i + 1)))
-        .collect()
 }
 
 /// `batch_sequence`: a connector that numbers its batches gets each applied once, in order.
