@@ -4,6 +4,7 @@ connectors:
     runtime: in-image
     config:
       root: ${param:root}
+      crates: false
       data:
         - {kind: service, globs: [catalog/services.yaml]}
         - {kind: service-environment, globs: [catalog/environments.yaml]}

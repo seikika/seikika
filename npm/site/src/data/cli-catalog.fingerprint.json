@@ -435,12 +435,17 @@
     },
     {
       "name": "connector test",
-      "about": "Run the conformance kit against a connector binary in in-image (stdio) mode. Its config comes from the portal manifest (with --config overriding it as JSON)",
+      "about": "Run the conformance kit against a connector binary in in-image (stdio) mode. Its config comes from the portal manifest (with --config overriding it as JSON). With --all, check every in-image connector instance's registration instead",
       "mcpTool": null,
       "args": [
         {
           "name": "name",
           "long": "name",
+          "positional": false
+        },
+        {
+          "name": "all",
+          "long": "all",
           "positional": false
         },
         {
@@ -459,7 +464,7 @@
           "positional": true
         }
       ],
-      "usage": "seikika connector test [OPTIONS] --name <NAME> -- <PROGRAM>..."
+      "usage": "seikika connector test [OPTIONS] [-- <PROGRAM>...]"
     },
     {
       "name": "derive",
