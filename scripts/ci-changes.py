@@ -5,6 +5,7 @@
     mise run check:ci-changes HEAD^1                     # in CI, on the pull request's merge commit
     python3 scripts/ci-changes.py --all                  # every job
     git diff --name-only A B | python3 scripts/ci-changes.py --paths -
+    mise run check:workflow-changes .github/workflows/image-rehearsal.yml HEAD^1
 
 Each gated job in .github/workflows/ci.yml reads a known set of files (JOBS below). A pull request
 runs a gated job only when one of its changed files is among them. The jobs that score or test the
@@ -27,6 +28,12 @@ Some inputs are read from the repository rather than listed here:
 
 ci.yml and mise.toml are compared with their versions at the merge base, so with --paths, which
 has no base, a change to either runs every job, as does a change to this script.
+
+--workflow FILE decides instead whether another workflow, started by its `pull_request.paths`,
+should run, and prints `run=true|false`. GitHub starts it for any change to a listed file, and a
+listed mise.toml is the one this script reads more closely: as for a ci.yml job, only a change
+outside [tasks] or to a task the workflow runs (through its local actions too) counts. Any other
+changed file matching a listed path runs it.
 
 Prints `JOB=true|false`, one line per gated job, which is the form $GITHUB_OUTPUT takes, and with
 --explain the reason for each job on stderr. Exit status: 0, or 2 on a usage error or when git
@@ -198,6 +205,26 @@ PACKAGE_INCLUDE = re.compile(r"package:\s*[\"']?(\.\.?/[^\s\"',}\]]+)")
 JOB_KEY = re.compile(r"^  ([A-Za-z0-9_-]+):")
 LOCAL_ACTION = re.compile(r"uses:\s*\./((?:\.github/)?actions/[A-Za-z0-9_-]+)")
 MISE_RUN = re.compile(r"mise run ([A-Za-z0-9_:.-]+)")
+
+
+def trigger_paths(text):
+    """The `on.pull_request.paths` list of a workflow, written one `- path` per line."""
+    lines, paths, state = text.splitlines(), [], None
+    for line in lines:
+        if state is None and line == "  pull_request:":
+            state = "event"
+        elif state == "event" and line == "    paths:":
+            state = "paths"
+        elif state == "event" and not line.startswith("    "):
+            break
+        elif state == "paths":
+            item = re.fullmatch(r"      - (\S+)", line)
+            if not item:
+                break
+            paths.append(item.group(1).strip("\"'"))
+    if not paths:
+        raise SystemExit("ci-changes: the workflow lists no pull_request paths")
+    return paths
 
 
 def matches(path, pattern):
@@ -384,6 +411,21 @@ class Repository:
                 selected.add(job)
         return selected, "mise.toml (a task the job runs)"
 
+    def select_workflow(self, paths, workflow):
+        """The reason a pull_request-paths workflow should run for these paths, or None."""
+        text = self.head(workflow)
+        patterns = trigger_paths(text)
+        for path in paths:
+            if any(matches(path, p) for p in EVERY_JOB):
+                return path
+            if path == "mise.toml" and "mise.toml" in patterns:
+                selected, why = self.mise_changes(["workflow"], {"workflow": text})
+                if selected:
+                    return why
+            elif any(matches(path, p) for p in patterns):
+                return path
+        return None
+
     def select(self, paths):
         """Map each gated job to the reason it runs, or None."""
         jobs = self.job_inputs()
@@ -441,10 +483,17 @@ def main(argv=None):
     parser.add_argument(
         "--explain", action="store_true", help="give the reason for each job on stderr"
     )
+    parser.add_argument(
+        "--workflow",
+        metavar="FILE",
+        help="print run=true|false for this pull_request-paths workflow instead",
+    )
     args = parser.parse_args(argv)
 
     if args.all:
         reasons = {job: "--all" for job in JOBS}
+        if args.workflow:
+            reasons = {"run": "--all"}
     else:
         try:
             if args.base:
@@ -468,7 +517,11 @@ def main(argv=None):
                 file=sys.stderr,
             )
             return 2
-        reasons = repository.select([p for p in paths if p])
+        paths = [p for p in paths if p]
+        if args.workflow:
+            reasons = {"run": repository.select_workflow(paths, args.workflow)}
+        else:
+            reasons = repository.select(paths)
     for job, reason in reasons.items():
         print(f"{job}={'true' if reason else 'false'}")
         if args.explain:

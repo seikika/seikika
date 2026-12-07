@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for ci-changes.py: which gated ci.yml jobs a pull request's changed files select.
+"""Tests for ci-changes.py: which gated ci.yml jobs a pull request's changed files select, and
+whether a workflow started by its pull_request paths should run (--workflow).
 
     python3 scripts/test_ci_changes.py      (mise run test:ci-changes)
 
@@ -225,6 +226,62 @@ class Tasks(Fixture):
         self.assertEqual(self.select("mise.toml"), {"scale", "docs"})
 
 
+REHEARSAL = """\
+name: rehearsal
+on:
+  pull_request:
+    paths:
+      - image/**
+      - mise.toml
+  workflow_call:
+jobs:
+  build:
+    steps:
+      - uses: ./.github/actions/outer
+      - run: mise run check:docs
+"""
+
+
+class OtherWorkflow(Fixture):
+    """--workflow: a workflow started by its pull_request paths reads mise.toml task by task."""
+
+    def run_for(self, *paths):
+        path = ".github/workflows/rehearsal.yml"
+        (self.root / path).write_text(REHEARSAL)
+        repository = ci_changes.Repository(
+            root=self.root,
+            base_files=lambda p: self.base.get(p, (self.root / p).read_text()),
+            jobs=self.jobs,
+        )
+        return repository.select_workflow(list(paths), path)
+
+    def test_a_listed_path_runs_it_and_an_unlisted_one_does_not(self):
+        self.assertEqual(self.run_for("image/Dockerfile"), "image/Dockerfile")
+        self.assertIsNone(self.run_for("crates/derive/src/lib.rs"))
+
+    def test_a_task_it_does_not_run_does_not_run_it(self):
+        self.base["mise.toml"] = MISE.replace(
+            'run = "cargo test"', 'run = "cargo nextest run"'
+        )
+        self.assertIsNone(self.run_for("mise.toml"))
+
+    def test_a_task_it_runs_directly_or_through_an_action_runs_it(self):
+        self.base["mise.toml"] = MISE.replace('run = "vale docs"', 'run = "vale ."')
+        self.assertIsNotNone(self.run_for("mise.toml"))
+        self.base["mise.toml"] = MISE.replace(
+            "cargo build -p derive", "cargo build --locked -p derive"
+        )
+        self.assertIsNotNone(self.run_for("mise.toml"))
+
+    def test_a_change_outside_the_tasks_runs_it(self):
+        self.base["mise.toml"] = MISE.replace('python = "3.13"', 'python = "3.12"')
+        self.assertIsNotNone(self.run_for("mise.toml"))
+
+    def test_a_workflow_without_paths_is_an_error(self):
+        with self.assertRaises(SystemExit):
+            ci_changes.trigger_paths("on:\n  pull_request:\njobs: {}\n")
+
+
 class AssessmentRoutes(Fixture):
     def test_the_ui_job_runs_for_the_routes_it_records_evidence_for(self):
         self.jobs["ui"] = ["npm/**"]
@@ -299,6 +356,34 @@ class ThisRepository(unittest.TestCase):
 
     def test_a_package_an_acceptance_example_includes_runs_the_acceptance_job(self):
         self.assertIn("acceptance", self.select("packages/service-catalog/README.md"))
+
+    def test_the_image_rehearsal_reads_mise_toml_task_by_task(self):
+        workflow = ".github/workflows/image-rehearsal.yml"
+        text = (ROOT / workflow).read_text()
+        self.assertIn("      - mise.toml\n", text)
+        self.assertIn(  # yamark may fold the step's run line
+            f"mise run check:workflow-changes {workflow} HEAD^1", " ".join(text.split())
+        )
+        self.assertIn("    if: ${{ needs.changes.outputs.run != 'false' }}\n", text)
+        mise = (ROOT / "mise.toml").read_text()
+        repository = ci_changes.Repository(
+            base_files=lambda path: (
+                mise + '\n[tasks."example:unused"]\nrun = "true"\n'
+                if path == "mise.toml"
+                else (ROOT / path).read_text()
+            )
+        )
+        self.assertIsNone(repository.select_workflow(["mise.toml"], workflow))
+        stage = 'run = "scripts/stage-image-archives.sh'
+        self.assertIn(stage, mise)
+        repository = ci_changes.Repository(
+            base_files=lambda path: (
+                mise.replace(stage, 'run = "bash scripts/stage-image-archives.sh')
+                if path == "mise.toml"
+                else (ROOT / path).read_text()
+            )
+        )
+        self.assertIsNotNone(repository.select_workflow(["mise.toml"], workflow))
 
     def test_the_command_line_prints_github_output_lines(self):
         import contextlib

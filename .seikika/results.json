@@ -9742,6 +9742,9 @@
       "task:mise:check:web": {
         "level": "gold"
       },
+      "task:mise:check:workflow-changes": {
+        "level": "gold"
+      },
       "task:mise:check:writing-draft": {
         "level": "gold"
       },

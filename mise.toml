@@ -290,6 +290,15 @@ usage = 'arg "[base]" default="origin/main" help="The revision to compare with, 
 run = "python3 scripts/ci-changes.py --base {{usage.base | quote}} --explain"
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:workflow-changes"]
+description = "Say whether a workflow started by its pull_request paths should run for this branch, and why"
+usage = '''
+arg "<workflow>" help="The workflow file, e.g. .github/workflows/image-rehearsal.yml"
+arg "[base]" default="origin/main" help="The revision to compare with, through its merge base"
+'''
+run = "python3 scripts/ci-changes.py --base {{usage.base | quote}} --workflow {{usage.workflow | quote}} --explain"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:ci-changes"]
 description = "Unit-test that ci-changes.py selects the ci.yml jobs a pull request's files can affect"
 run = "python3 scripts/test_ci_changes.py"
