@@ -5,11 +5,14 @@
 #   scripts/check-generated.sh          check; exit 1 and list the stale files
 #   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
 #
+# An untracked .py, .yaml or .yml file also fails the check: the roster and the YAML check read
+# only tracked files, as CI does, so stage a new file before relying on an `ok`.
+#
 # Builds target/debug/seikika and its connectors first (cargo build, a no-op when they are
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
-# Needs the embedded UI (pnpm build), python3, and yamark 0.6.1. The
-# ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika` lists them):
-# without them its connector rules come out unknown or differ from CI.
+# Needs the embedded UI (pnpm build), python3, and the yamark scripts/requirements-yamark.txt
+# pins. The ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika`
+# lists them): without them its connector rules come out unknown or differ from CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -107,16 +110,21 @@ else
   echo "STALE   Rust formatting (regenerate: cargo fmt --all)"
 fi
 
-# YAML formatting (D97), on the files CI checks.
-mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
-if yamark format --check "${yaml[@]}" >"$tmp/yamark" 2>&1; then
+# YAML formatting (D97): the files CI checks, with the yamark version CI pins (check-yaml.py
+# exits 2 when the yamark on PATH is another version, whose output differs).
+status=0
+python3 scripts/check-yaml.py >"$tmp/yamark" 2>&1 || status=$?
+if [ "$status" -eq 0 ]; then
   echo "ok      YAML formatting"
+elif [ "$status" -eq 2 ]; then
+  stale+=("yamark")
+  echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
 elif $write; then
-  yamark format "${yaml[@]}" >/dev/null
+  python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"
 else
   stale+=("YAML formatting")
-  echo "STALE   YAML formatting (regenerate: yamark format FILES)"
+  echo "STALE   YAML formatting (regenerate: python3 scripts/check-yaml.py --write)"
 fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
@@ -152,6 +160,16 @@ else
   awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
 fi
+
+# The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only
+# those: an untracked script would pass here and fail there once committed (friction #449).
+# A command substitution, not `< <(…)`, so that a git failure stops the script under errexit.
+untracked=$(git ls-files --others --exclude-standard -- '*.py' '*.yaml' '*.yml')
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  stale+=("$file")
+  echo "UNCHECKED $file is untracked: git add it (or remove it) and rerun"
+done <<<"$untracked"
 
 if [ ${#stale[@]} -gt 0 ]; then
   echo "${#stale[@]} to fix: --write regenerates the stale files (review the diff); a FAIL needs its evidence read" >&2

@@ -235,17 +235,7 @@
       }
     },
     "maintainer-ci-speed": {
-      "workflow:.github/workflows/codeql.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
-      "workflow:.github/workflows/release.yml": {
         "cancels-superseded-runs": [
           "12d08aa6"
         ]
@@ -5103,10 +5093,7 @@
         ]
       },
       "workflow:.github/workflows/codeql.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -5181,10 +5168,7 @@
         ]
       },
       "workflow:.github/workflows/release.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -5494,6 +5478,20 @@
         ]
       },
       "crate:seikika-store": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-surface": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-surface-backstage": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -6913,6 +6911,9 @@
       "dependency:cargo:clap": {
         "level": "gold"
       },
+      "dependency:cargo:futures-util": {
+        "level": "gold"
+      },
       "dependency:cargo:getrandom": {
         "failing": {
           "one-version": 3
@@ -7534,6 +7535,9 @@
         "level": "silver"
       },
       "doc:docs/design/supply-chain-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/surfaces.md": {
         "level": "silver"
       },
       "doc:docs/design/task-runner-standards.md": {
@@ -8780,6 +8784,9 @@
       "site-page:npm/site/src/content/docs/connectors/backstage/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/backstage/surface.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {
         "level": "gold"
       },
@@ -8946,6 +8953,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/surfaces.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/backstage.md": {
@@ -9668,6 +9678,9 @@
       "task:mise:check:browser-waits": {
         "level": "gold"
       },
+      "task:mise:check:ci-changes": {
+        "level": "gold"
+      },
       "task:mise:check:cli-docs": {
         "level": "gold"
       },
@@ -9932,6 +9945,9 @@
       "task:mise:test:check-scripts": {
         "level": "gold"
       },
+      "task:mise:test:ci-changes": {
+        "level": "gold"
+      },
       "task:mise:test:clean-target": {
         "level": "gold"
       },
@@ -9993,6 +10009,9 @@
         "level": "gold"
       },
       "task:mise:test:rust:authz": {
+        "level": "gold"
+      },
+      "task:mise:test:rust:crate": {
         "level": "gold"
       },
       "task:mise:test:sarif": {

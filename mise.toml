@@ -74,8 +74,8 @@ run = "cargo fmt --all --check"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:yaml"]
-description = "Check Yamark formatting of every tracked YAML file (D97)"
-run = "python3 scripts/check-yaml.py"
+description = "Check Yamark formatting of every tracked YAML file (D97), with the pinned yamark"
+run = ["python3 scripts/test_check_yaml.py", "python3 scripts/check-yaml.py"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:tasks"]
@@ -284,9 +284,26 @@ description = "Unit-test that clean-target.py removes only replaced build output
 run = "python3 scripts/test_clean_target.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:ci-changes"]
+description = "List the gated ci.yml jobs this branch's changes would run, and why (default base: origin/main)"
+usage = 'arg "[base]" default="origin/main" help="The revision to compare with, through its merge base"'
+run = "python3 scripts/ci-changes.py --base {{usage.base | quote}} --explain"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:ci-changes"]
+description = "Unit-test that ci-changes.py selects the ci.yml jobs a pull request's files can affect"
+run = "python3 scripts/test_ci_changes.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:assessment-pr"]
 description = "Test the assessment planner, result validation and admission fixtures"
 run = "python3 scripts/test-assessment-pr.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:rust:crate"]
+description = "Run one crate's tests with every feature on, as a workspace run would (e.g. seikika-connect's facts tests)"
+usage = 'arg "<crate>" help="The crate to test, e.g. seikika-connect"'
+run = "cargo test --locked --all-features -p {{usage.crate | quote}}"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:authz"]

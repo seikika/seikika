@@ -91,7 +91,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 
 | Level | Check | Proves | Command |
 |---|---|---|---|
-| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`) |
+| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE` |
 | Line coverage | One record per package: the `seikika-secrets` crate, the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
@@ -160,6 +160,15 @@ Require the Actions check `merge-readiness` on `main`. It succeeds when every CI
 passes, including the Scorecard ratchet in `rust`. Require CodeQL's separate `analyze`
 check as well. These names stay stable as individual CI jobs change.
 
+A pull request runs only the gated jobs its changes can affect (D01M96TKCBNA3SX4678JFVTJXWF).
+The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
+each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
+`rust-rehearsals`, `rust-self-portal`, `rust-workspace`) always run, and main runs every job. Run
+`mise run check:ci-changes` before you push to see what your branch will run. A new job in
+`ci.yml` must be classified in `scripts/ci-changes.py`; `mise run test:ci-changes` fails until it is.
+The Release workflow does not run on pull requests, and CodeQL, like `ci.yml`, cancels a pull
+request's superseded run.
+
 In the Nov 26 sample, 8 of 24 main CI runs were cancelled and all eight had zero recorded
 jobs. That is consistent with GitHub replacing a pending run when another push reaches the
 same concurrency group. The CodeQL jobs on the docs-only PRs #129 and #130 took 20m 00s and
@@ -193,6 +202,7 @@ that cargo-dist still plans the CLI and workspace connector archives for every r
 | Tool | Used by | Note |
 |---|---|---|
 | Rust, Clippy and rustfmt | Build and workspace checks | The Rust pin stays in `rust-toolchain.toml` (D46) |
+| The `wasm32-unknown-unknown` Rust target | `pnpm docs:build` and `mise run check:connector-sandbox` | Run `rustup target add wasm32-unknown-unknown`. The site's data scripts check for it and print that command |
 | OpenFGA and its `fga` CLI | Authorization tests, M3–M4 acceptance | The tests find `openfga` on `PATH`. The acceptance scripts need `SEIKIKA_OPENFGA_BIN="$(mise which openfga)"` |
 | Python and uv | Reference model, parity, mock GitHub, SCIM feeder | Sync the reference requirements before running the oracle |
 | Yamark, actionlint, zizmor, Ruff, Scorecard and OSV-Scanner | YAML and repository scorecard checks | Fetch the pinned RustSec snapshot with `scripts/ci-tools.sh <dir> rustsec-osv` when running the offline scan |

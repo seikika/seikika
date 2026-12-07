@@ -1,0 +1,24 @@
+# Guards for the path-aware CI decision. See reserved-kinds.yaml for the format.
+records:
+  - id: ci-changes-jobs-classified
+    name: ci.jobs-classified
+    decision: D01M96TKCBNA3SX4678JFVTJXWF
+    decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
+    statement: >-
+      Every job in ci.yml is gated by scripts/ci-changes.py, always run or a
+      control job; each gated job waits for `changes` and reads its own
+      output, and merge-readiness requires `changes` to succeed.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [.github/workflows/ci.yml, scripts/ci-changes.py]
+  - id: ci-changes-selects-inputs
+    name: ci.selects-inputs
+    decision: D01M96TKCBNA3SX4678JFVTJXWF
+    decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
+    statement: >-
+      A gated job is selected when a file it reads changed, following crate
+      path dependencies, example package includes, local actions and the mise
+      tasks it runs; a change to the selector selects every job.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [scripts/ci-changes.py]

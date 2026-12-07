@@ -5,5 +5,4 @@ patch:
   /surfaces:
     - {name: backstage, package: builtin:backstage}
     - {name: backstage, package: ./bin/other-catalog}
-expect:
-  - xref.duplicate /surfaces/1
+expect: [xref.duplicate /surfaces/1]
