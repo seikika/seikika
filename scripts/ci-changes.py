@@ -389,7 +389,13 @@ class Repository:
         before = self.base("mise.toml")
         if before is None:
             return set(jobs), "mise.toml (no base to compare)"
-        head, base = tomllib.loads(self.head("mise.toml")), tomllib.loads(before)
+        try:
+            base = tomllib.loads(before)
+        except tomllib.TOMLDecodeError:
+            # A base that mise can't parse either (a duplicate task key, #512) is no base to
+            # compare: run every job, so the change that repairs it is fully checked.
+            return set(jobs), "mise.toml (the base does not parse)"
+        head = tomllib.loads(self.head("mise.toml"))
         head_tasks, base_tasks = head.pop("tasks", {}), base.pop("tasks", {})
         if head != base:
             return set(jobs), "mise.toml (outside [tasks])"
