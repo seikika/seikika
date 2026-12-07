@@ -147,7 +147,11 @@ else
   sed 's/^/  /' "$tmp/pins"
 fi
 
-# The ratchet baseline (D66, D95): never hand-merged, only rewritten by the report.
+# The ratchet baseline (D66, D95): never hand-merged, only rewritten by the report. Its
+# task-runner connector runs mise, set as scripts/self-report.sh sets it: this checkout's tasks
+# only, even in a worktree nested in another checkout, and no installs (#468).
+export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$PWD"
+export MISE_CEILING_PATHS="${PWD%/*}"
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
