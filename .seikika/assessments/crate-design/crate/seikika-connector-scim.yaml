@@ -1,41 +1,115 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: 21d6100c7ad1
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [cursor-assessor-19]
-at: 2026-12-01
+subjectHash: 960f33f844da
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: claude-code-crate-assessor-5}
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-scim/src/main.rs documents remote SCIM user and
-      group provisioning and the resulting revocation records. It declares
-      push-only capabilities for that job.
+      The crate docs at crates/seikika-connector-scim/src/main.rs:1-14 state
+      one job: receive SCIM 2.0 user and group provisioning from an identity
+      provider and push each change to Seikika as `user` and `group` records,
+      for the revocation fast path. That matches its row in docs/v1-spec.md:99
+      (`scim` reads a source as a separate connector binary) and the v1
+      connector list at docs/v1-spec.md:360 (users, groups, memberships; the
+      revocation fast path). Every function in the file (authorization, record
+      mapping, the SCIM handlers including the PATCH refusal, the push-only
+      `Registrar`, `main`) serves that job; the Cargo.toml description and
+      README say the same.
+    quotes:
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 1
+      text: >-
+        //! The SCIM connector (remote): an identity provider provisions users
+        and groups into it with
+    - path: docs/v1-spec.md
+      line: 360
+      text: >-
+        (catalog-info.yaml), `scim` (users, groups, memberships; the revocation
+        fast path).
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      The remote executable accepts documented provider credentials and emits
-      user/group records per crates/seikika-connector-scim/src/main.rs. The
-      SCIM handlers remain private functions.
+      The crate is a binary only (the facts list targets `bin`, zero public
+      items) and no workspace crate depends on it: the only reference outside
+      the crate is a path string in
+      crates/seikika-maintainer-facts/src/connectors.rs:597, not a `use
+      seikika_connector_scim::`. Its contract is the documented command line
+      and environment (crates/seikika-connector-scim/src/main.rs:5-6), the
+      SCIM routes registered at main.rs:294-299, and the record shapes listed
+      at main.rs:8-12, which point to
+      examples/reference-portal/fixtures/idp.ndjson. The PATCH refusal is part
+      of that contract and is documented for operators in
+      npm/site/src/content/docs/connectors/scim/reference.md:64. Handlers and
+      state (`App`, `upsert`, `patch`, `remove`) are private.
+    quotes:
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 5
+      text: >-
+        //! Usage: `seikika-connector-scim --seikika URL --listen ADDR
+        [--connector idp]`
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-scim/src/main.rs keeps its HTTP framework,
-      identity mapping and registration internal. Its caller supplies SCIM
-      requests or consumes connector messages.
+      The crate wraps none of the charter's defaults (cel-rust, OpenFGA,
+      Postgres, React). Its third-party dependencies in
+      crates/seikika-connector-scim/Cargo.toml are axum, serde_json and tokio,
+      all used internally by a binary with no public API, so no caller sees
+      their types. It reaches Seikika only through the Seikika-owned SDK
+      functions `push` and `run_remote` and the `Source` trait
+      (crates/seikika-connector-scim/src/main.rs:21), so the HTTP framework
+      could be swapped without changing any other crate.
+    quotes:
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 21
+      text: use seikika_connect::sdk::{Out, Source, push, run_remote};
   - criterion: tests-match-risk
-    verdict: fail
+    revision: 1
+    verdict: pass
     reason: >-
-      In crates/seikika-connector-scim/src/main.rs, remove deletes the local
-      user or group before awaiting the downstream push. After a failed push,
-      a retry returns 404 without resending the deletion. The poisoned-state
-      tests cover a different failure.
-    suggestion: >-
-      Add a failing-push then retry test for both resource kinds that observes
-      downstream revocation, and retain pending deletion information until
-      delivery succeeds.
+      Riskiest paths: write authorization (an unauthenticated PUT could add a
+      group member), SCIM-to-record mapping, membership removal by PUT, delete
+      delivery, and PATCH. Each now has a direct handler- or function-level
+      test in crates/seikika-connector-scim/src/main.rs, and `cargo test -p
+      seikika-connector-scim` passes 11 tests. Authorization: the predicate
+      and the guarded read (main.rs:323-361), plus
+      `unauthorized_writes_and_deletes_change_nothing` (main.rs:535-561),
+      which sends a PUT and a DELETE with the wrong token, gets 401 for both
+      and finds the group unchanged; `create` reaches the same guard through
+      `upsert` (main.rs:150). Mapping: user and group records, including the
+      extension and dropped members (main.rs:334-344, 596-615). Membership
+      removal:
+      `a_put_that_drops_a_member_pushes_the_group_without_them_and_retries`
+      (main.rs:563-594) drops a member by PUT, gets 502 when the first push is
+      refused and 200 on retry, and checks that both pushes carry
+      `idp:group/core` with members `["ada"]` only. Delete delivery: a refused
+      push keeps the resource and the retry re-pushes the delete for both
+      kinds (main.rs:447-497). PATCH: refused with 401 or 501 without touching
+      state or pushing (main.rs:513-533), as documented in
+      npm/site/src/content/docs/connectors/scim/reference.md:64. Residual,
+      lower-risk paths without tests: the `"x"` id fallback in `create`
+      (main.rs:144-149), which SCIM's required `userName` and `displayName`
+      make unlikely, and the guard that keeps a resource rewritten while its
+      delete is in flight (main.rs:215-218).
+    quotes:
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 536
+      text: async fn unauthorized_writes_and_deletes_change_nothing() {
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 564
+      text: >-
+        async fn
+        a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
+summary: >-
+  A focused, binary-only SCIM receiver with a documented command line, no
+  dependents and no wrapped defaults. Write authorization, membership
+  removal by PUT (including a failed push and retry), delete delivery and
+  the PATCH refusal each have a direct test, which closes the
+  tests-match-risk finding. Only low-risk edges remain untested: the
+  `create` id fallback and the in-flight rewrite guard in `remove`.
