@@ -103,7 +103,9 @@ impl Portal {
 
     async fn get(&self, path: &str) -> Value {
         let r = self.http.get(self.catalog(path)).send().await.unwrap();
-        assert_eq!(r.status(), 200, "{path}");
+        // The status and the endpoint, not the path: a path can carry an entity's uid.
+        let endpoint = path.split(['?', '/']).nth(1).unwrap_or_default();
+        assert_eq!(r.status(), 200, "GET /{endpoint}");
         r.json().await.unwrap()
     }
 }
@@ -285,6 +287,27 @@ async fn queries_page_in_order_and_refs_answer_in_order() {
         .await
         .unwrap();
     assert_eq!(by_refs["items"], json!([{"kind": "API"}, null]));
+
+    // A body that is not the shape asked for, or names too many refs, is Backstage's InputError.
+    let too_many = json!({"entityRefs": vec!["api:acme/identity"; 10_001]});
+    for (path, body) in [
+        ("/entities/by-refs", "not json".to_owned()),
+        ("/entities/by-refs", json!({"entityRefs": [1]}).to_string()),
+        ("/entities/by-refs", too_many.to_string()),
+        ("/refresh", json!({}).to_string()),
+    ] {
+        let r = p
+            .http
+            .post(p.catalog(path))
+            .header("content-type", "application/json")
+            .body(body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 400, "{path}");
+        let answer: Value = r.json().await.unwrap();
+        assert_eq!(answer["error"]["name"], "InputError", "{path}: {answer}");
+    }
 }
 
 #[tokio::test]

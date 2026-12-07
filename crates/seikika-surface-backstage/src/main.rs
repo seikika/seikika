@@ -18,8 +18,9 @@
 
 mod catalog;
 
+use axum::Json;
 use axum::Router;
-use axum::body::Bytes;
+use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, RawQuery, State};
 use axum::http::{Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
@@ -302,17 +303,19 @@ async fn entities(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Respo
     ok(Value::Array(page))
 }
 
-/// A `by-query` cursor: the query it pages, and where the page starts.
-#[derive(Clone, serde::Serialize, serde::Deserialize)]
+/// A `by-query` cursor: the query it pages, and where the page starts. Its text is that query
+/// as a query string, hex-encoded, and is read back with the parser every request uses.
+#[derive(Clone)]
 struct Cursor {
     filter: Vec<String>,
-    #[serde(rename = "orderField")]
     order_field: Vec<String>,
     term: String,
-    #[serde(rename = "termFields")]
     term_fields: Vec<String>,
     offset: usize,
 }
+
+/// The longest cursor accepted, in characters: far more than any query a client pages.
+const MAX_CURSOR: usize = 16 << 10;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -334,11 +337,26 @@ fn unhex(text: &str) -> Option<Vec<u8>> {
 impl Cursor {
     /// The query a `by-query` request pages: the one its cursor carries, or its own parameters.
     fn from_query(q: &Query) -> Result<Cursor, String> {
-        if let Some(c) = q.one("cursor") {
-            return unhex(c)
-                .and_then(|b| serde_json::from_slice::<Cursor>(&b).ok())
-                .ok_or_else(|| "malformed cursor".to_owned());
+        let Some(c) = q.one("cursor") else {
+            return Cursor::from_params(q);
+        };
+        let malformed = || "malformed cursor".to_owned();
+        if c.len() > MAX_CURSOR {
+            return Err(malformed());
         }
+        let text = unhex(c)
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or_else(malformed)?;
+        let inner = Query(params(Some(&text)));
+        // A cursor names a query; it never names another cursor.
+        if inner.one("cursor").is_some() {
+            return Err(malformed());
+        }
+        Cursor::from_params(&inner).map_err(|_| malformed())
+    }
+
+    /// The query a request's own parameters describe.
+    fn from_params(q: &Query) -> Result<Cursor, String> {
         Ok(Cursor {
             filter: q.all("filter").map(str::to_owned).collect(),
             order_field: q.all("orderField").map(str::to_owned).collect(),
@@ -361,11 +379,24 @@ impl Cursor {
 
     /// The opaque text of this query at `offset`.
     fn at(&self, offset: usize) -> String {
-        let at = Cursor {
-            offset,
-            ..self.clone()
-        };
-        hex(&serde_json::to_vec(&at).unwrap_or_default())
+        let mut pairs: Vec<String> = Vec::new();
+        for f in &self.filter {
+            pairs.push(format!("filter={}", encode(f)));
+        }
+        for o in &self.order_field {
+            pairs.push(format!("orderField={}", encode(o)));
+        }
+        if !self.term.is_empty() {
+            pairs.push(format!("fullTextFilterTerm={}", encode(&self.term)));
+        }
+        if !self.term_fields.is_empty() {
+            pairs.push(format!(
+                "fullTextFilterFields={}",
+                encode(&self.term_fields.join(","))
+            ));
+        }
+        pairs.push(format!("offset={offset}"));
+        hex(pairs.join("&").as_bytes())
     }
 }
 
@@ -435,30 +466,49 @@ async fn by_query(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Respo
     ok(json!({"items": items, "totalItems": total, "pageInfo": page_info}))
 }
 
-/// A JSON body (an empty one is `{}`); the error is Backstage's message for it.
-fn body_of(bytes: &Bytes) -> Result<Value, String> {
-    if bytes.iter().all(u8::is_ascii_whitespace) {
-        return Ok(json!({}));
-    }
-    serde_json::from_slice(bytes).map_err(|_| "request body is not JSON".to_owned())
+/// The most bytes of a request body read: a `by-refs` list of [`MAX_REFS`] refs fits.
+const MAX_BODY: usize = 1 << 20;
+/// The most refs one `by-refs` request may name.
+const MAX_REFS: usize = 10_000;
+
+/// The body of `POST /entities/by-refs`.
+#[derive(serde::Deserialize)]
+struct RefsBody {
+    #[serde(rename = "entityRefs")]
+    entity_refs: Vec<String>,
+    #[serde(default)]
+    fields: Vec<String>,
 }
 
-async fn by_refs(State(app): S, caller: Caller, RawQuery(q): RawQuery, bytes: Bytes) -> Response {
+/// The body of `POST /refresh`.
+#[derive(serde::Deserialize)]
+struct RefreshBody {
+    #[serde(rename = "entityRef")]
+    entity_ref: String,
+}
+
+/// A typed JSON body, or the message of Backstage's `InputError` naming what it should be.
+fn body_of<T>(body: Result<Json<T>, JsonRejection>, shape: &str) -> Result<T, String> {
+    body.map(|Json(b)| b)
+        .map_err(|e| format!("the body must be JSON: {shape} ({})", e.body_text()))
+}
+
+async fn by_refs(
+    State(app): S,
+    caller: Caller,
+    RawQuery(q): RawQuery,
+    body: Result<Json<RefsBody>, JsonRejection>,
+) -> Response {
     let q = Query(params(q.as_deref()));
-    let body = match body_of(&bytes) {
+    let body = match body_of(body, "{\"entityRefs\": [<ref>…], \"fields\": [<field>…]}") {
         Ok(b) => b,
         Err(e) => return input_error(e),
     };
-    let Some(refs) = body["entityRefs"].as_array() else {
-        return input_error("entityRefs must be a list of entity refs");
-    };
-    let mut fields: Vec<String> = body["fields"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect();
+    if body.entity_refs.len() > MAX_REFS {
+        return input_error(format!("entityRefs may name at most {MAX_REFS} refs"));
+    }
+    let refs = body.entity_refs;
+    let mut fields = body.fields;
     fields.extend(q.fields());
     let view = match app.view(&caller).await {
         Ok(v) => v,
@@ -469,8 +519,7 @@ async fn by_refs(State(app): S, caller: Caller, RawQuery(q): RawQuery, bytes: By
     let items: Vec<Value> = refs
         .iter()
         .map(|r| {
-            r.as_str()
-                .and_then(|r| view.by_ref(r))
+            view.by_ref(r)
                 .filter(|i| admitted.contains(i))
                 .map_or(Value::Null, |i| project(&view.entities[i], &fields))
         })
@@ -537,14 +586,16 @@ async fn facets(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Respons
     ok(json!({"facets": out}))
 }
 
-async fn refresh(State(app): S, caller: Caller, bytes: Bytes) -> Response {
-    let body = match body_of(&bytes) {
+async fn refresh(
+    State(app): S,
+    caller: Caller,
+    body: Result<Json<RefreshBody>, JsonRejection>,
+) -> Response {
+    let body = match body_of(body, "{\"entityRef\": <ref>}") {
         Ok(b) => b,
         Err(e) => return input_error(e),
     };
-    let Some(text) = body["entityRef"].as_str() else {
-        return input_error("entityRef must be an entity ref");
-    };
+    let text = body.entity_ref.as_str();
     let view = match app.view(&caller).await {
         Ok(v) => v,
         Err(r) => return r,
@@ -595,6 +646,7 @@ fn routes(app: Arc<App>) -> Router {
         .route("/entity-facets", get(facets))
         .route("/refresh", post(refresh))
         .fallback(unsupported)
+        .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .with_state(app);
     Router::new()
         .nest("/api/catalog", catalog)
@@ -728,16 +780,29 @@ mod tests {
     #[test]
     fn a_cursor_round_trips_and_a_forged_one_is_refused() {
         let c = Cursor {
-            filter: vec!["kind=component".into()],
-            order_field: vec![],
-            term: String::new(),
-            term_fields: vec![],
-            offset: 4,
+            filter: vec!["kind=component,spec.type=service".into(), "kind=api".into()],
+            order_field: vec!["metadata.name,desc".into()],
+            term: "tps & co".into(),
+            term_fields: vec!["metadata.title".into(), "metadata.name".into()],
+            offset: 0,
         };
-        let text = hex(&serde_json::to_vec(&c).unwrap());
-        let back: Cursor = serde_json::from_slice(&unhex(&text).unwrap()).unwrap();
-        assert_eq!((back.offset, back.filter), (4, c.filter));
-        assert!(unhex("zz").is_none());
-        assert!(unhex("abc").is_none());
+        let cursor =
+            |text: &str| Cursor::from_query(&Query(params(Some(&format!("cursor={text}")))));
+        let back = cursor(&c.at(4)).unwrap();
+        assert_eq!(back.offset, 4);
+        assert_eq!(back.filter, c.filter);
+        assert_eq!(back.order_field, c.order_field);
+        assert_eq!(back.term, c.term);
+        assert_eq!(back.term_fields, c.term_fields);
+        for forged in [
+            "zz".to_owned(),
+            "abc".to_owned(),
+            hex(b"offset=-1"),
+            hex(&[0xff, 0xfe]),
+            hex(format!("cursor={}", c.at(0)).as_bytes()),
+            "a".repeat(MAX_CURSOR + 2),
+        ] {
+            assert!(cursor(&forged).is_err(), "{forged}");
+        }
     }
 }
