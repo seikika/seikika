@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import { checkPortalFederation } from "./portal-federation.mjs";
 
 // Serve the same frontend built for the Rust server. Playwright supplies the report responses.
@@ -25,7 +25,7 @@ let browser;
 try {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  browser = await launchChromium();
   await checkPortalFederation(browser, "http://127.0.0.1:" + server.address().port);
   console.log("Portal focus and federation regressions passed");
 } finally {

@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 // The region around a heading, such as the section a block draws. A rule's heading sits in a
@@ -41,7 +41,7 @@ export async function captureReports(section, captures) {
   let browser;
   try {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
-    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+    browser = await launchChromium();
     const page = await browser.newPage({ viewport: { width: 850, height: 900 }, deviceScaleFactor: 1.5, reducedMotion: 'reduce' });
     // Inspect the service observations at their fixture time so the metric values are visible.
     await page.clock.setFixedTime(new Date('2026-09-10T12:02:00Z'));

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 import { checkPackageGuide, packageManifest } from '../../site/scripts/check-package-guides.mjs';
 import { servePackageBuild } from '../../site/scripts/serve-package-build.mjs';
 
@@ -23,7 +23,7 @@ function run(command, args, cwd = root) {
 async function navigate(output, manifest) {
   const server = await servePackageBuild(root, output);
   try {
-    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage();
       page.setDefaultTimeout(5000);
