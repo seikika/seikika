@@ -665,12 +665,10 @@ run = "python3 scripts/scale-gate.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:report-ui"]
-description = "Unit-test the report UI's requests, review map, filters, paths, routes, probes and peers"
-run = """node --test npm/report-ui/scripts/portal-requests.test.mjs npm/report-ui/scripts/review-map.test.mjs \
-npm/report-ui/scripts/cascade-filter.test.mjs npm/report-ui/scripts/report-paths.test.mjs \
-npm/report-ui/scripts/model-routes.test.mjs npm/report-ui/scripts/probe-failure.test.mjs \
-npm/report-ui/scripts/peers.test.mjs npm/report-ui/scripts/chromium.test.mjs \
-npm/report-ui/scripts/select-captures.test.mjs"""
+description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
+# Node expands the quoted glob, so a new test file runs without editing this line (#493).
+# Double quotes, not single: cmd.exe passes them through, so the line stays portable.
+run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
