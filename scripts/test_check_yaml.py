@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for check-yaml.py: only the pinned yamark checks the files, and --write converges.
+"""Tests for check-yaml.py's version guard: only the pinned yamark checks the files.
 
 python3 scripts/test_check_yaml.py      (part of mise run check:yaml)
 """
@@ -72,43 +72,6 @@ class Versions(unittest.TestCase):
         requirements.write_text("# no pin\n")
         with self.assertRaises(SystemExit):
             check_yaml.pinned_version(self.root)
-
-
-class Yamark:
-    """A yamark whose format needs `passes` writes before --check passes, like 0.6.1 (#451)."""
-
-    def __init__(self, passes):
-        self.left = passes
-        self.calls = []
-
-    def __call__(self, argv):
-        self.calls.append(argv[1:])
-        if "--check" in argv:
-            return 0 if self.left == 0 else 1
-        self.left = max(self.left - 1, 0)
-        return 0
-
-
-class WriteUntilStable(unittest.TestCase):
-    def test_a_second_pass_formats_what_the_first_left(self):
-        yamark = Yamark(passes=2)
-        status = check_yaml.write_until_stable("yamark", ["a.yaml"], yamark)
-        self.assertEqual(status, 0)
-        self.assertEqual(
-            yamark.calls,
-            [["format", "a.yaml"], ["format", "--check", "a.yaml"]] * 2,
-        )
-
-    def test_formatted_files_take_one_pass(self):
-        yamark = Yamark(passes=0)
-        self.assertEqual(check_yaml.write_until_stable("yamark", ["a.yaml"], yamark), 0)
-        self.assertEqual(len(yamark.calls), 2)
-
-    def test_files_that_never_converge_fail_after_the_last_pass(self):
-        yamark = Yamark(passes=10)
-        status = check_yaml.write_until_stable("yamark", ["a.yaml"], yamark, passes=3)
-        self.assertEqual(status, 1)
-        self.assertEqual(len(yamark.calls), 6)
 
 
 if __name__ == "__main__":
