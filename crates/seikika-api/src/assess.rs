@@ -11,19 +11,41 @@ use std::fmt::Write as _;
 
 /// Where an assessment of `entity` against `rubric` lives, relative to the portal directory.
 pub fn file_for(rubric: &str, entity: &str) -> String {
-    format!("assessments/{rubric}/{}.yaml", entity.replace(':', "/"))
+    format!("assessments/{rubric}/{}.yaml", entity_path(entity))
 }
 
 /// The output path for a rubric in this portal, including shared assessment directories.
 pub fn assessment_path(m: &Manifest, rubric: &str, entity: &str) -> String {
     match m.portal.assessment_directories.get(rubric) {
-        Some(dir) => format!(
-            "{}/{}.yaml",
-            dir.trim_end_matches('/'),
-            entity.replace(':', "/")
-        ),
+        Some(dir) => format!("{}/{}.yaml", dir.trim_end_matches('/'), entity_path(entity)),
         None => file_for(rubric, entity),
     }
+}
+
+/// An entity id as a relative file path: each `:` or `/` starts a directory, and anything a shell
+/// would expand or a file system rejects is percent-encoded (`review-rule:**/*.rs` becomes
+/// `review-rule/%2A%2A/%2A.rs`), as are `.` and `..` segments, so the path stays inside the
+/// assessment directory (#426). Seikika reads the entity id from the file, never from its path.
+fn entity_path(entity: &str) -> String {
+    entity
+        .split([':', '/'])
+        .map(|segment| match segment {
+            "" => "%".to_string(),
+            "." | ".." => segment.replace('.', "%2E"),
+            _ => segment.chars().fold(String::new(), |mut out, c| {
+                if c.is_control() || "%*?[]{}<>|\"\\".contains(c) {
+                    let mut utf8 = [0; 4];
+                    for byte in c.encode_utf8(&mut utf8).bytes() {
+                        let _ = write!(out, "%{byte:02X}");
+                    }
+                } else {
+                    out.push(c);
+                }
+                out
+            }),
+        })
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// The rubric named `name`, or the only rubric for `kind`.
@@ -301,4 +323,38 @@ fn example_lines(examples: &Value) -> Vec<String> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::file_for;
+
+    #[test]
+    fn an_entity_id_becomes_directories() {
+        assert_eq!(
+            file_for("doc-review", "file:docs/design/a.md"),
+            "assessments/doc-review/file/docs/design/a.md.yaml"
+        );
+    }
+
+    #[test]
+    fn glob_and_reserved_characters_are_percent_encoded() {
+        assert_eq!(
+            file_for("rule-review", "review-rule:**/*.rs"),
+            "assessments/rule-review/review-rule/%2A%2A/%2A.rs.yaml"
+        );
+        assert_eq!(
+            file_for("r", "k:a?b[c]{d}<e>|f\"g\\h%i"),
+            "assessments/r/k/a%3Fb%5Bc%5D%7Bd%7D%3Ce%3E%7Cf%22g%5Ch%25i.yaml"
+        );
+    }
+
+    #[test]
+    fn a_path_never_leaves_the_assessment_directory() {
+        assert_eq!(
+            file_for("r", "k:../../etc/passwd"),
+            "assessments/r/k/%2E%2E/%2E%2E/etc/passwd.yaml"
+        );
+        assert_eq!(file_for("r", "k:/a//b"), "assessments/r/k/%/a/%/b.yaml");
+    }
 }
