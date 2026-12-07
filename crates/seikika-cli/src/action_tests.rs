@@ -335,6 +335,34 @@ impl Observer for Fixtures<'_> {
     }
 }
 
+/// Writes an executable git hook through a child `sh`, so its write descriptor never opens in
+/// this process. A fork from another thread (the unit tests run cases in parallel) that lands
+/// while this process holds the hook open for writing keeps that descriptor until the child
+/// execs, and git then cannot run the hook: `Text file busy` (ETXTBSY, #494).
+fn write_hook(path: &Path, body: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut child = std::process::Command::new("sh")
+        .args(["-c", r#"cat > "$1" && chmod 755 "$1""#, "sh"])
+        .arg(path)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot start sh to write {}: {e}", path.display()))?;
+    let written = child
+        .stdin
+        .take()
+        .expect("stdin is piped")
+        .write_all(body.as_bytes());
+    let status = child.wait().map_err(|e| e.to_string())?;
+    // A shell that could not create the file also breaks the pipe: its status is the cause.
+    if !status.success() {
+        return Err(format!(
+            "cannot write {}: sh exited {status}",
+            path.display()
+        ));
+    }
+    written.map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
 /// A bare origin holding only the base as it would be pushed, and a clone of it whose remote has
 /// the executor's remote name.
 struct Scratch {
@@ -384,14 +412,7 @@ impl Scratch {
         if let Some(msg) = reject {
             let hook = s.origin.join("hooks/pre-receive");
             let quoted = msg.replace('\'', r"'\''");
-            std::fs::write(&hook, format!("#!/bin/sh\necho '{quoted}' >&2\nexit 1\n"))
-                .map_err(|e| e.to_string())?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
-                    .map_err(|e| e.to_string())?;
-            }
+            write_hook(&hook, &format!("#!/bin/sh\necho '{quoted}' >&2\nexit 1\n"))?;
         }
         Ok(s)
     }
