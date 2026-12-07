@@ -182,16 +182,26 @@ fn inputs(
         .load(std::sync::atomic::Ordering::Relaxed)
         .then(|| Some((cache::dir()?, cache::checkout(cwd.unwrap_or(root))?)))
         .flatten();
+    let running =
+        std::sync::Mutex::new(jobs.iter().map(|c| c.name.clone()).collect::<BTreeSet<_>>());
+    let (done, finished) = std::sync::mpsc::channel::<()>();
     let results: Vec<_> = std::thread::scope(|scope| {
         let handles: Vec<_> = jobs
             .iter()
             .map(|c| {
                 let reuse = reuse.as_ref();
-                let handle = scope.spawn(move || resync_one(c, reuse, cwd));
+                let running = &running;
+                let handle = scope.spawn(move || {
+                    let result = resync_one(c, reuse, cwd);
+                    lock(running).remove(&c.name);
+                    result
+                });
                 (&c.name, handle)
             })
             .collect();
-        handles
+        let running = &running;
+        scope.spawn(move || watch_slow_connectors(running, &finished));
+        let results = handles
             .into_iter()
             .map(|(name, handle)| {
                 (
@@ -201,7 +211,10 @@ fn inputs(
                         .unwrap_or_else(|_| Err("connector thread panicked".into())),
                 )
             })
-            .collect()
+            .collect();
+        // Dropping the sender wakes the watch at once, so it adds no wait to a fast run.
+        drop(done);
+        results
     });
     let mut store = seikika_store::MemStore::new();
     for (name, result) in results {
@@ -213,6 +226,48 @@ fn inputs(
         store.ingest(name, &batch);
     }
     Ok(store)
+}
+
+/// When a connector is still running after this long, say which and how to leave it out.
+const SLOW_CONNECTOR_NOTICE: std::time::Duration = std::time::Duration::from_secs(15);
+
+fn lock<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Until `finished` disconnects, name the connectors still in `running` after
+/// [`SLOW_CONNECTOR_NOTICE`], then once a minute, so a command that waits on them is not silent
+/// (friction #430).
+fn watch_slow_connectors(
+    running: &std::sync::Mutex<BTreeSet<String>>,
+    finished: &std::sync::mpsc::Receiver<()>,
+) {
+    let start = std::time::Instant::now();
+    let mut next = SLOW_CONNECTOR_NOTICE;
+    loop {
+        match finished.recv_timeout(next.saturating_sub(start.elapsed())) {
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Ok(()) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+        }
+        let names: Vec<String> = lock(running).iter().cloned().collect();
+        if !names.is_empty() {
+            eprintln!("{}", slow_connector_notice(&names, next.as_secs()));
+        }
+        next += std::time::Duration::from_secs(60);
+    }
+}
+
+fn slow_connector_notice(names: &[String], seconds: u64) -> String {
+    let (noun, pronoun) = if names.len() == 1 {
+        ("connector", "it")
+    } else {
+        ("connectors", "them")
+    };
+    format!(
+        "seikika: still running {noun} {} after {seconds} s; --skip {} leaves {pronoun} out",
+        names.join(", "),
+        names.join(",")
+    )
 }
 
 /// The ratchet's view of the results: level and failing rules with evidence counts (null when the
@@ -1598,6 +1653,29 @@ fn decisions_md(body: &mut String, local: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_slow_connector_notice_names_the_connectors_and_the_skip_that_leaves_them_out() {
+        assert_eq!(
+            slow_connector_notice(&["runner".into()], 15),
+            "seikika: still running connector runner after 15 s; --skip runner leaves it out"
+        );
+        assert_eq!(
+            slow_connector_notice(&["github-actions".into(), "runner".into()], 75),
+            "seikika: still running connectors github-actions, runner after 75 s; \
+             --skip github-actions,runner leaves them out"
+        );
+    }
+
+    #[test]
+    fn the_slow_connector_watch_stops_when_the_connectors_are_done() {
+        let running = std::sync::Mutex::new(BTreeSet::from(["slow".to_string()]));
+        let (done, finished) = std::sync::mpsc::channel();
+        drop(done);
+        let start = std::time::Instant::now();
+        watch_slow_connectors(&running, &finished);
+        assert!(start.elapsed() < std::time::Duration::from_millis(100));
+    }
 
     #[cfg(unix)]
     #[test]
