@@ -185,6 +185,27 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
+**Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
+first installs every missing tool in `mise.toml`, and fails when the network refuses
+`mise-versions.jdx.dev`, as a Claude Code cloud session's does. Install the tools another way
+(`scripts/ci-tools.sh <bin-dir> TOOL…`, pip, npm), put them on `PATH`, and tell mise not to install
+anything, as CI's `mise-tasks` action does with `MISE_OFFLINE=1`,
+`MISE_TASK_RUN_AUTO_INSTALL=false` and `MISE_TRUSTED_CONFIG_PATHS`. To set it once for the machine,
+write `~/.config/mise/config.toml`:
+
+```toml
+[settings]
+offline = true
+not_found_auto_install = false
+trusted_config_paths = ["/path/to/seikika"]
+
+[settings.task]
+run_auto_install = false
+```
+
+With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-code-review` ran in
+0–5 s in a cloud session; with mise's defaults, `check:yaml` failed after 19 s (friction #429).
+
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
 their descriptions, and `mise run check` runs the fast ones before a push. The command each task
