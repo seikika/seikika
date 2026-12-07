@@ -50,6 +50,26 @@ def staged_base(amend):
     return first_parent(head.stdout.strip()) if amend else head.stdout.strip()
 
 
+def branch_note():
+    """A note when the staged files share none with the commits the branch adds to the default
+    branch: often the next change, staged on the previous change's branch (#535). None otherwise."""
+    for default in ("origin/HEAD", "origin/main", "main"):
+        found = subprocess.run(["git", "merge-base", "HEAD", default], capture_output=True, text=True)
+        if found.returncode == 0:
+            break
+    else:
+        return None
+    since = found.stdout.strip()
+    own = set(git("diff", "--name-only", since, "HEAD").splitlines())
+    staged = set(git("diff", "--cached", "--name-only").splitlines())
+    if not own or not staged or own & staged:
+        return None
+    commits = git("rev-list", "--count", f"{since}..HEAD")
+    return (f"note: the staged files share none with the {commits} commit(s) this branch adds to "
+            f"{default}. If this is a separate change, move it to a new branch from {default} "
+            f"(the staged files come along): git switch -c NAME {default}\n")
+
+
 def attestation(base, result):
     return f"v1 {tree(base)} {result}"
 
@@ -105,6 +125,8 @@ def main():
         # A synthetic empty parent makes the initial diff usable by OCR's --commit mode.
         parent = base or commit_tree(empty_tree(), "Empty review base")
         print(commit_tree(result, "Staged Open Code Review candidate", parent))
+        if base and (note := branch_note()):
+            sys.stderr.write(note)
         return
     reviewed = git("rev-parse", "--verify", "--end-of-options", args.candidate + "^{commit}")
     if tree(reviewed) != result or tree(first_parent(reviewed)) != tree(base):

@@ -21,6 +21,11 @@ candidate=$(python3 "$review" candidate)
 ocr review --commit "$candidate"
 ```
 
+`candidate` prints a note on stderr when the staged files share none with
+the commits the branch already adds to `origin/main`: often the next change,
+staged on the previous change's branch. The note shows how to move it to a
+new branch; the candidate is printed either way.
+
 For delegate mode, give your reviewing agent the candidate ID. Have it
 run `ocr delegate preview --commit "$candidate"`, resolve the selected
 files with `ocr delegate rule --commit "$candidate" -- <paths…>`, and

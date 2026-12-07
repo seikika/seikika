@@ -65,6 +65,26 @@ class LocalReviewTest(unittest.TestCase):
         self.assertEqual(self.review("candidate"), self.review("candidate"))
         self.assertNotEqual(self.review("candidate"), first)
 
+    def test_a_change_unrelated_to_the_branch_gets_a_note(self):
+        def note():
+            return subprocess.run([sys.executable, HELPER, "candidate"], cwd=self.repo,
+                                  capture_output=True, text=True, check=True).stderr
+        (self.repo / "base").write_text("main")
+        self.git("add", "base")
+        self.git("commit", "-qm", "Main")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (self.repo / "first").write_text("first change")
+        self.git("add", "first")
+        self.assertEqual(note(), "")  # on the default branch's tip, nothing to compare
+        self.git("switch", "-qc", "topic")
+        self.git("commit", "-qm", "First change")
+        (self.repo / "second").write_text("the next change")
+        self.git("add", "second")
+        self.assertIn("share none with the 1 commit(s) this branch adds to origin/main", note())
+        (self.repo / "first").write_text("a follow-up")
+        self.git("add", "first")
+        self.assertEqual(note(), "")  # a follow-up to the branch's own change
+
     def commit_twice(self):
         (self.repo / "file").write_text("one")
         self.git("add", "file")
