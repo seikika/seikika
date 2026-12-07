@@ -110,7 +110,7 @@ jobs:
       # about a minute with a cold cache, longer than a conformance exchange's 30 s limit (#506).
       # Building those docs here first makes the job read a warm build.
       - name: Build seikika-connect's docs for the surfaces connector's sdk-docs job
-        run: node scripts/sdk-docs.mjs > /dev/null
+        run: mise run report:sdk-docs > /dev/null
       - name: >-
           Seikika for Seikika — connector conformance (the protocol checks every
           connector must pass)
