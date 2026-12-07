@@ -258,6 +258,21 @@ pub struct ListQuery {
     entity: Option<String>,
 }
 
+/// The action and run routes: list, preview and start actions; read, approve, cancel and verify
+/// runs.
+pub fn routes() -> axum::Router<Arc<AppState>> {
+    use axum::routing::{get, post};
+    axum::Router::new()
+        .route("/v1/actions", get(list))
+        .route("/v1/actions/{name}/previews", post(preview))
+        .route("/v1/actions/{name}/runs", post(create_run))
+        .route("/v1/runs", get(list_runs))
+        .route("/v1/runs/{id}", get(get_run))
+        .route("/v1/runs/{id}/approvals", post(approve))
+        .route("/v1/runs/{id}/cancel", post(cancel))
+        .route("/v1/runs/{id}/verify", post(verify))
+}
+
 /// `GET /v1/actions?entity=` — the actions offered (on the entity), with whether the caller may
 /// run them. A child portal's actions are offered on its portal entity.
 pub async fn list(

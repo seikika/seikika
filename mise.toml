@@ -522,6 +522,11 @@ description = "Print the maintained Python roster that .seikika/maintained-pytho
 run = "python3 .seikika/maintained-python-inventory.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."report:sdk-docs"]
+description = "Print the SDK docs records the surfaces runner reads (runs cargo rustdoc on seikika-connect)"
+run = "node scripts/sdk-docs.mjs"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:python-roster"]
 description = "Fail if Ruff omits a file on the maintained Python roster"
 run = "python3 .seikika/maintained-python-inventory.py --check-ruff"
@@ -615,6 +620,11 @@ tags = ["seikika:maintainer:verify"]
 [tasks."acceptance:argocd"]
 description = "Argo CD acceptance: the argocd connector and a verified sync against the stand-in (no network)"
 run = "scripts/argocd-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:backstage"]
+description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
+run = "scripts/backstage-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:singer"]

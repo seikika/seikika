@@ -6,6 +6,10 @@
 //!    configured issuer.
 //! 3. **Dev mode** only: the `x-seikika-user` header is trusted.
 //!
+//! A **surface credential** (`tbs_…`) is none of these: core mints one for each request it hands
+//! to a surface and forgets it when the response ends ([`Authenticator::delegate`],
+//! D01M96X8TGAM7WXTFXRARRX1PCQ). It reads `/v1` as the caller who made that request.
+//!
 //! **Token mode** accepts only personal access tokens: what a server that binds a non-loopback
 //! address runs when no mode is configured.
 //!
@@ -17,7 +21,7 @@ use jsonwebtoken::{DecodingKey, Validation, decode, decode_header};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::sync::RwLock;
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 /// Selects which credentials the server accepts and validates.
@@ -82,13 +86,17 @@ pub enum Scope {
     /// Read the portal's report (`GET /v1/views/report` and one child of it), and nothing else:
     /// what a parent portal's reader token needs.
     ReportRead,
+    /// Read anything under `/v1` the subject may read, and ask for an entity's refresh; no other
+    /// write, no MCP, no surface. What a surface credential may do.
+    Read,
 }
 
 impl Scope {
-    /// The scope written as `report:read`.
+    /// The scope written as `report:read` or `read`.
     pub fn parse(s: &str) -> Option<Scope> {
         match s {
             "report:read" => Some(Scope::ReportRead),
+            "read" => Some(Scope::Read),
             _ => None,
         }
     }
@@ -97,6 +105,7 @@ impl Scope {
     pub fn name(self) -> &'static str {
         match self {
             Scope::ReportRead => "report:read",
+            Scope::Read => "read",
         }
     }
 
@@ -110,6 +119,13 @@ impl Scope {
                         "/v1/views/report" | "/v1/views/report/children/{key}"
                     )
             }
+            Scope::Read => match method {
+                "GET" | "HEAD" => {
+                    route.starts_with("/v1/") && route != "/v1/connectors/{name}/commands"
+                }
+                "POST" => route == "/v1/entities/{id}/refresh",
+                _ => false,
+            },
         }
     }
 }
@@ -203,7 +219,8 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
         match attribute.trim().split_once('=') {
             Some(("scope", s)) => {
                 limits.scope = Some(
-                    Scope::parse(s.trim()).ok_or(format!("unknown scope {s:?} (report:read)"))?,
+                    Scope::parse(s.trim())
+                        .ok_or(format!("unknown scope {s:?} (report:read or read)"))?,
                 )
             }
             Some(("expires", at)) => {
@@ -279,7 +296,7 @@ impl AuthConfig {
 pub struct Identity {
     /// An email or a login.
     pub subject: String,
-    /// `iap`, `oidc`, `pat` or `dev`.
+    /// `iap`, `oidc`, `pat`, `surface` or `dev`.
     pub method: &'static str,
     /// What the credential may do and until when (a personal access token's scope and expiry).
     pub limits: Limits,
@@ -344,6 +361,34 @@ pub struct Authenticator {
     http: reqwest::Client,
     keys: RwLock<Option<(Instant, JwkSet)>>,
     pats: Option<Box<dyn PatLookup>>,
+    delegated: Delegated,
+}
+
+/// Live surface credentials: sha256 of the token → the `user:` id it reads as and when it ends.
+type Delegated = Arc<Mutex<HashMap<String, (String, u64)>>>;
+
+/// A surface credential for one request ([`Authenticator::delegate`]). Dropping it revokes the
+/// token, so a credential lives no longer than the response it was minted for.
+#[derive(Debug)]
+pub struct Delegation {
+    token: String,
+    hash: String,
+    delegated: Delegated,
+}
+
+impl Delegation {
+    /// The bearer token: `tbs_` and 64 hex digits.
+    pub fn token(&self) -> &str {
+        &self.token
+    }
+}
+
+impl Drop for Delegation {
+    fn drop(&mut self) {
+        if let Ok(mut live) = self.delegated.lock() {
+            live.remove(&self.hash);
+        }
+    }
 }
 
 impl Authenticator {
@@ -354,6 +399,64 @@ impl Authenticator {
             http: reqwest::Client::new(),
             keys: RwLock::new(None),
             pats,
+            delegated: Arc::default(),
+        }
+    }
+
+    /// Mint a credential that reads `/v1` as `user` (a `user:` id core has already resolved) with
+    /// [`Scope::Read`], for at most `ttl`. It is revoked when the returned [`Delegation`] drops.
+    pub fn delegate(&self, user: &str, ttl: Duration) -> std::io::Result<Delegation> {
+        use std::io::Read;
+        let mut bytes = [0u8; 32];
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        let token = format!(
+            "tbs_{}",
+            bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        );
+        let hash = pat_hash(&token);
+        let now = jsonwebtoken::get_current_timestamp();
+        let mut live = self
+            .delegated
+            .lock()
+            .map_err(|_| std::io::Error::other("surface credentials are unavailable"))?;
+        // A response that was never dropped (a leaked future) still ends at its expiry.
+        live.retain(|_, (_, until)| *until > now);
+        live.insert(hash.clone(), (user.to_owned(), now + ttl.as_secs().max(1)));
+        Ok(Delegation {
+            token,
+            hash,
+            delegated: self.delegated.clone(),
+        })
+    }
+
+    /// How many surface credentials are live: what a test reads to see that one was revoked.
+    pub fn delegations_live(&self) -> usize {
+        self.delegated.lock().map_or(0, |live| live.len())
+    }
+
+    fn surface_credential(&self, token: &str) -> Result<Identity, AuthError> {
+        let now = jsonwebtoken::get_current_timestamp();
+        let found = self
+            .delegated
+            .lock()
+            .map_err(|_| AuthError::Unavailable("surface credentials are unavailable".into()))?
+            .get(&pat_hash(token))
+            .cloned();
+        match found {
+            Some((user, until)) if until > now => Ok(Identity {
+                subject: user,
+                method: "surface",
+                limits: Limits {
+                    scope: Some(Scope::Read),
+                    expires_at: Some(until),
+                },
+            }),
+            Some(_) => Err(AuthError::Expired(
+                "the surface credential has expired".into(),
+            )),
+            None => Err(AuthError::Invalid(
+                "unknown or ended surface credential".into(),
+            )),
         }
     }
 
@@ -459,6 +562,9 @@ impl Authenticator {
         {
             if bearer.starts_with("tbx_") {
                 return self.personal_access_token(&bearer).await;
+            }
+            if bearer.starts_with("tbs_") {
+                return self.surface_credential(&bearer);
             }
             if self.config.mode == Mode::Oidc {
                 return self

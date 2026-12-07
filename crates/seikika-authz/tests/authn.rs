@@ -351,3 +351,70 @@ fn utc_instants_convert_to_unix_seconds() {
     assert_eq!(unix_seconds("2100-02-29T00:00:00Z"), None);
     assert_eq!(unix_seconds("2027-01-01T00:00:00+01:00"), None);
 }
+
+fn bearer(token: &str) -> impl Fn(&str) -> Option<String> + '_ {
+    move |h: &str| (h == "authorization").then(|| format!("Bearer {token}"))
+}
+
+#[tokio::test]
+async fn a_surface_credential_reads_as_the_caller_until_its_response_ends() {
+    // Any mode: a surface credential is core's own, not the deployment's sign-in.
+    for mode in [Mode::IapGoogle, Mode::Oidc, Mode::Token, Mode::Dev] {
+        let a = Authenticator::new(config(mode.clone()), None);
+        let d = a
+            .delegate("user:ada@acme.example", std::time::Duration::from_secs(60))
+            .unwrap();
+        assert!(d.token().starts_with("tbs_") && d.token().len() == 68);
+        let id = a.authenticate(bearer(d.token())).await.unwrap();
+        assert_eq!(id.subject, "user:ada@acme.example", "{mode:?}");
+        assert_eq!(id.method, "surface");
+        assert_eq!(id.limits.scope, Some(Scope::Read));
+        assert!(id.limits.expires_at.is_some());
+        assert_eq!(a.delegations_live(), 1);
+
+        let token = d.token().to_owned();
+        drop(d);
+        assert_eq!(a.delegations_live(), 0);
+        assert!(matches!(
+            a.authenticate(bearer(&token)).await,
+            Err(AuthError::Invalid(_))
+        ));
+    }
+}
+
+#[tokio::test]
+async fn a_surface_credential_cannot_be_guessed_or_reused_across_authenticators() {
+    let a = Authenticator::new(config(Mode::Token), None);
+    let b = Authenticator::new(config(Mode::Token), None);
+    let d = a
+        .delegate("user:ada", std::time::Duration::from_secs(60))
+        .unwrap();
+    let e = a
+        .delegate("user:ada", std::time::Duration::from_secs(60))
+        .unwrap();
+    assert_ne!(d.token(), e.token());
+    assert!(b.authenticate(bearer(d.token())).await.is_err());
+    assert!(a.authenticate(bearer("tbs_00")).await.is_err());
+}
+
+#[test]
+fn the_read_scope_reads_v1_and_asks_for_refreshes_and_nothing_else() {
+    let read = Scope::parse("read").unwrap();
+    assert_eq!(read.name(), "read");
+    for (method, route, allowed) in [
+        ("GET", "/v1/entities", true),
+        ("HEAD", "/v1/entities/{id}", true),
+        ("GET", "/v1/views/report", true),
+        ("POST", "/v1/entities/{id}/refresh", true),
+        ("GET", "/v1/connectors/{name}/commands", false),
+        ("POST", "/v1/ingest", false),
+        ("PUT", "/v1/entities/{id}/native/{field}", false),
+        ("POST", "/v1/actions/{name}/runs", false),
+        ("POST", "/mcp", false),
+        ("GET", "/x/{name}/{*path}", false),
+        ("GET", "/e/{id}", false),
+        ("GET", "", false),
+    ] {
+        assert_eq!(read.allows(method, route), allowed, "{method} {route}");
+    }
+}

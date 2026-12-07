@@ -816,3 +816,72 @@ async fn standard_decisions_preserve_intent_gate_and_private_history() {
     assert!(!after.to_string().contains("private://"));
     std::fs::remove_dir_all(root).unwrap();
 }
+
+/// The JSON-RPC envelope: what is not one request gets an error and no tool runs.
+#[tokio::test]
+async fn malformed_messages_are_refused_before_any_tool_runs() {
+    let url = start().await;
+    let c = reqwest::Client::new();
+    let post = |body: Vec<u8>, json: bool| {
+        let rb = c
+            .post(format!("{url}/mcp"))
+            .header("x-seikika-user", "dave");
+        let rb = if json {
+            rb.header("content-type", "application/json")
+        } else {
+            rb
+        };
+        rb.body(body).send()
+    };
+    let answer = |r: reqwest::Response| async move {
+        let status = r.status().as_u16();
+        let v: Value = r.json().await.unwrap();
+        assert_eq!(
+            (&v["jsonrpc"], &v["id"]),
+            (&json!("2.0"), &Value::Null),
+            "{v}"
+        );
+        (status, v["error"]["code"].clone())
+    };
+
+    // Not JSON, or JSON without its content type: a parse error.
+    let r = post(b"{not json".to_vec(), true).await.unwrap();
+    assert_eq!(answer(r).await, (400, json!(-32700)));
+    let r = post(
+        br#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#.to_vec(),
+        false,
+    )
+    .await
+    .unwrap();
+    assert_eq!(answer(r).await, (400, json!(-32700)));
+    // A body past the limit is refused unread.
+    let r = post(vec![b' '; seikika_api::mcp::MAX_BODY + 1], true)
+        .await
+        .unwrap();
+    assert_eq!(answer(r).await, (413, json!(-32700)));
+    // An id that is an object, an array or a boolean, and a batch: an invalid request.
+    for body in [
+        json!({"jsonrpc": "2.0", "id": {"x": 1}, "method": "ping"}),
+        json!({"jsonrpc": "2.0", "id": true, "method": "ping"}),
+        json!([{"jsonrpc": "2.0", "id": 1, "method": "ping"}]),
+    ] {
+        let r = post(body.to_string().into_bytes(), true).await.unwrap();
+        assert_eq!(answer(r).await, (400, json!(-32600)), "{body}");
+    }
+
+    // Without an id it is a notification; with a null one, a request.
+    let r = post(
+        br#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.to_vec(),
+        true,
+    );
+    assert_eq!(r.await.unwrap().status(), 202);
+    let r = post(
+        br#"{"jsonrpc":"2.0","id":null,"method":"ping"}"#.to_vec(),
+        true,
+    )
+    .await
+    .unwrap();
+    let v: Value = r.json().await.unwrap();
+    assert_eq!((&v["id"], &v["result"]), (&Value::Null, &json!({})), "{v}");
+    assert_eq!(rpc(&url, "ping", json!(null)).await, json!({}));
+}

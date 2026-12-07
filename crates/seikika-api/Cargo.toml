@@ -17,7 +17,8 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tokio.workspace = true
-reqwest.workspace = true
+futures-util.workspace = true
+reqwest = { workspace = true, features = ["stream"] }
 seikika-derive.workspace = true
 seikika-exec.workspace = true
 seikika-expr.workspace = true
