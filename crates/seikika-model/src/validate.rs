@@ -302,23 +302,7 @@ impl Checker {
         let Some(federation) = &m.federation else {
             return;
         };
-        // A provider's verify reads publications a child wrote; like a command source, it is
-        // never handed the server's own credentials (threat model F3).
-        for (name, provider) in &federation.identity_providers {
-            for (i, var) in provider.env.iter().enumerate() {
-                if crate::sources::servers_own(var) {
-                    self.push(
-                        "identity.env",
-                        format!("/federation/identityProviders/{name}/env/{i}"),
-                        format!(
-                            "{var} is one of the server's own credentials and settings; an \
-                             identity provider may not be handed it. Give the command a variable \
-                             of its own"
-                        ),
-                    );
-                }
-            }
-        }
+        self.identity_env(federation);
         for (key, source) in &federation.report_sources {
             let Some(pin) = &source.publisher else {
                 continue;
@@ -336,6 +320,26 @@ impl Checker {
                          providers carry none, so declare one in federation.identityProviders"
                     ),
                 );
+            }
+        }
+    }
+
+    /// A provider's verify reads publications a child wrote; like a command source, it is never
+    /// handed the server's own credentials (threat model F3).
+    fn identity_env(&mut self, federation: &crate::manifest::Federation) {
+        for (name, provider) in &federation.identity_providers {
+            for (i, var) in provider.env.iter().enumerate() {
+                if crate::sources::servers_own(var) {
+                    self.push(
+                        "identity.env",
+                        format!("/federation/identityProviders/{name}/env/{i}"),
+                        format!(
+                            "{var} is one of the server's own credentials and settings; an \
+                             identity provider may not be handed it. Give the command a variable \
+                             of its own"
+                        ),
+                    );
+                }
             }
         }
     }

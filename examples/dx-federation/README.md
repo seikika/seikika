@@ -12,23 +12,24 @@ Actions. This example gives them Seikika portals without a server or a Postgres 
 - **DX** queries the same tables: a scorecard check can require a Seikika level, and Data Studio
   can join levels with DX's own pull request data.
 
-This is about a tool, not the box. `seikika_dx.py` is a thin fitting between two tools that know
-nothing of each other: Seikika reads its children through the `command` transport of
+This is about a tool, not the box. `seikika-dx` ([crate](../../crates/seikika-dx/README.md)) is a
+fitting between two tools that know nothing of each other: Seikika reads its children through the `command` transport of
 `federation.reportSources` ([federated storage design](../../docs/design/federated-storage.md)
 §5), and DX custom tables are plain Postgres tables in the `custom` schema of a DX Data Cloud
 database ([DX documentation](https://docs.getdx.com/custom-tables/)). The two hard parts are in
 Seikika and work for any store: [portal identity](../../docs/design/portal-identity.md) says who
 published a report, and a [schema contract](../../docs/design/schema-contracts.md) keeps a shared
-database usable while its clients upgrade at different times. The fitting uses only the Python
-standard library, `psql` and the `seikika` binary.
+database usable while its clients upgrade at different times. The fitting is one Rust binary that
+Seikika's releases ship next to `seikika`; it needs no `psql`. It can write to DX directly, or run
+as a [proxy](#a-proxy-in-front-of-dx) that alone holds the database's credential.
 
 ```text
 team repo ── push to main ──► GitHub Actions: seikika report (id-token: write)
                                │  claims github:github.com/<repository id>; token verified, dropped
                                ├─► GitHub Pages: the team's report
-                               └─► seikika_dx.py publish ──► DX custom.seikika_* (contract guard)
+                               └─► seikika-dx publish ──(or a proxy)──► DX custom.seikika_*
                                                                          │
-org repo ── hourly ──► GitHub Actions: seikika report ── command ── seikika_dx.py read
+org repo ── hourly ──► GitHub Actions: seikika report ── command ── seikika-dx read
                         │  pins each source's publisher, ref and workflow
                         └─► GitHub Pages: the organization's portal
 DX scorecards and Data Studio ── SQL ──► custom.seikika_v1_levels, custom.seikika_v1_rule_outcomes
@@ -36,21 +37,22 @@ DX scorecards and Data Studio ── SQL ──► custom.seikika_v1_levels, cus
 
 | Path | What it is |
 |---|---|
-| [`seikika_dx.py`](seikika_dx.py) | The fitting: `publish`, `read` and `audit` |
-| [`schema-contract.yaml`](schema-contract.yaml), [`migrations/`](migrations/0001_v1.sql) | The tables' contract: migrations, levels and the columns clients rely on |
+| [`crates/seikika-dx`](../../crates/seikika-dx/README.md) | The fitting: `publish`, `read`, `audit`, `migrate`, `verify` and `serve` (the proxy) |
+| [`schema-contract.yaml`](../../crates/seikika-dx/contract/schema-contract.yaml), [`migrations/`](../../crates/seikika-dx/contract/migrations/0001_v1.sql) | The tables' contract, built into `seikika-dx`: migrations, levels and the columns clients rely on |
 | [`shared/standards.yaml`](shared/standards.yaml) | The standard every team runs: a README and CODEOWNERS at bronze, team owners and a licence at silver |
 | [`payments/`](payments/seikika.yaml), [`platform/`](platform/seikika.yaml) | Two team portals with `portal.identity: {provider: github}`, and fixtures of what their repositories contain |
 | [`org/seikika.yaml`](org/seikika.yaml) | The organization's portal: one command source per team, pinned to its publisher |
 | [`workflows/team.yml`](workflows/team.yml), [`workflows/org.yml`](workflows/org.yml) | The GitHub Actions workflows |
 | [`acceptance.py`](acceptance.py) | Runs all of it, and attacks it, against stand-ins for DX and GitHub |
 
-The workflows need a Seikika release that includes `portal.identity` and `seikika contract`.
+The workflows need a Seikika release that includes `portal.identity` and `seikika-dx`.
 They pin `seikika-version: 0.2.1`, which predates both; change the pin to the first release that
 has them.
 
 ## A shared database is a contract
 
-Every team's workflow and every reader meet in one database, with no service in front of it. That
+Every team's workflow and every reader meet in one database, with no service in front of it
+unless you run the [proxy](#a-proxy-in-front-of-dx). That
 is the integration-database pattern, which Martin Fowler warns against: its schema has to take
 every client into account, so no client can change it alone. This example keeps the pattern,
 because DX is where the data has to be, and adds the discipline that makes it hold:
@@ -68,7 +70,7 @@ because DX is where the data has to be, and adds the discipline that makes it ho
 
 ## Run it locally
 
-From a source checkout, with the CLI built (`cargo build -p seikika-cli`), score one team from
+From a source checkout, with the binaries built (`cargo build -p seikika-cli -p seikika-dx`), score one team from
 its fixtures:
 
 ```sh
@@ -80,7 +82,7 @@ CODEOWNERS mixes a team with a person and it has no licence. Outside GitHub Acti
 names no publisher; `seikika identity examples/dx-federation/payments` says so and exits 1.
 
 To run the whole example, you need Postgres 16 binaries (`PGBIN`, default
-`/usr/lib/postgresql/16/bin`), `psql`, `openssl`, `git` and `jq`. No DX account, GitHub account or
+`/usr/lib/postgresql/16/bin`), `psql` (for the stand-in's setup), `openssl`, `git` and `jq`. No DX account, GitHub account or
 network is needed:
 
 ```sh
@@ -93,8 +95,9 @@ stand-in for GitHub's OIDC provider, with an OpenID configuration, a JWKS and th
 a job calls, signing with keys made by `openssl`. The real `seikika report` builds each team's
 report in a GitHub Actions environment, both teams publish, the organization's portal reads them
 back, and the SQL on this page runs as the `read` user. Then the script forges tokens, publishes
-from other repositories and branches, relabels and edits rows, reorders runs and evolves the
-schema. Success ends with `29 passed, 0 failed`. Set `KEEP=1` to keep its files.
+from other repositories and branches, relabels and edits rows, reorders runs, runs
+`seikika-dx serve` as a proxy and attacks it, and evolves the schema. Success ends with
+`39 passed, 0 failed`. Set `KEEP=1` to keep its files.
 
 ## Set it up for your organization
 
@@ -120,8 +123,7 @@ schema. Success ends with `29 passed, 0 failed`. Set `KEEP=1` to keep its files.
    `published payments as github:github.com/ID (github-oidc) generation RUN_ID attempt 1: 2 levels, 8 rule outcomes`.
    The first publish creates the tables. In the organization's run, "Every team was read" prints
    no warnings and the audit job passes. With the `read` URL in `DX_DATACLOUD_URL`,
-   `seikika contract verify schema-contract.yaml --as reader --database-url-env DX_DATACLOUD_URL`
-   shows the level the database is at.
+   `seikika-dx verify --as reader` shows the level the database is at.
 
 ## Identity: who published each report
 
@@ -150,7 +152,7 @@ publication from that block, never from its own arguments:
 | `generation`, `attempt` | `run` and `attempt`. A provider without numeric runs gets a generation from the report's SHA-256 (its first 63 bits), so the same bytes publish once |
 | `run_number`, `workflow`, `ref`, `event`, `repository`, `commit_sha` | `runNumber`, `workflow`, `ref`, `event`, `repository`, `sha` |
 
-Readers check identity twice. `seikika_dx.py read --publisher ID` returns a publisher's newest
+Readers check identity twice. `seikika-dx read --publisher ID` returns a publisher's newest
 row only if the stored bytes match their SHA-256 and name that same publisher. The organization's
 manifest then pins each source, and Seikika refuses any publication whose publisher differs:
 
@@ -172,12 +174,57 @@ publisher:
 | A source's command pointed at another publisher | Reads the wrong team | The pin refuses it (`published by …, not the pinned …`) |
 | Someone who recreates a deleted repository's name | Publishes as that name | It gets a new repository id, so the pins ignore it |
 
-This is safety, not security. Every team holds a credential that can write any row, because DX
-grants scopes to the whole schema, and the database keeps no evidence that a reader could check
-later: storing GitHub's token for that would put a bearer credential in a table. What the example
-adds is that honest mistakes cannot cross between teams or branches, and that the organization's
-portal shows only what its manifest pins. For security, take the write credential away from the
-teams (see [Limits](#limits)).
+Written directly, this is safety, not security. Every team holds a credential that can write any
+row, because DX grants scopes to the whole schema, and the database keeps no evidence that a
+reader could check later: storing GitHub's token for that would put a bearer credential in a
+table. What direct mode adds is that honest mistakes cannot cross between teams or branches, and
+that the organization's portal shows only what its manifest pins. For security, take the write
+credential away from the teams with the [proxy](#a-proxy-in-front-of-dx).
+
+## A proxy in front of DX
+
+`seikika-dx serve` is the same binary, run as a small HTTP service that alone holds the
+`read_write` credential. Teams and the organization's portal send it an OIDC ID token minted for
+it, from the job that built the report, instead of a database URL. The rows the proxy writes are
+the rows a direct publish writes, so DX's checks and the organization's pins do not change. Run it
+on Cloud Run, in a container next to `seikika serve`, or as a step in a trusted CI job; the
+[design](../../docs/design/dx-proxy.md) covers each.
+
+```yaml
+# policy.yaml: nothing is allowed that it does not name
+audience: https://dx-proxy.acme.example     # tokens for `seikika report` (aud: seikika) are refused
+issuers:
+  - {provider: github, issuer: https://token.actions.githubusercontent.com, authority: github.com}
+publishers:
+  - id: github:github.com/812345601         # acme/payments, by repository id
+    portals: [payments]
+    attributes: {ref: refs/heads/main, workflow: .github/workflows/seikika.yml, event: push}
+readers:
+  - id: github:github.com/812345700         # the organization's repository
+    attributes: {ref: refs/heads/main}
+keep: 90
+```
+
+```sh
+DX_DATACLOUD_URL='postgres://…?sslmode=verify-full&sslrootcert=system' \
+  seikika-dx serve --policy policy.yaml          # listens on $PORT, or 8080
+```
+
+In a team's workflow, set the organization variable `DX_PROXY_URL` and drop the secret;
+`seikika-dx publish` then asks GitHub for a token with that audience (`id-token: write`). On
+GitLab CI, declare `id_tokens: {DX_ID_TOKEN: {aud: https://dx-proxy.acme.example}}` and add a
+`{provider: gitlab, …}` issuer.
+
+| Request | Who | What the proxy checks |
+|---|---|---|
+| `POST /v1/publications` | A publisher | The token (signature, issuer from the policy, its own audience, expiry), then the policy (repository id, portal, `ref`, `workflow`, `event`), then that the report agrees with the token. Every column comes from the token |
+| `GET /v1/publications/{portal}?publisher=ID` | A reader | The token and the reader list; the client checks the digest and publisher again |
+| `GET /v1/audit` | A reader | As `seikika-dx audit` |
+| `GET /healthz`, `/readyz` | Anyone | Liveness; readiness reaches the database |
+
+A token is good for one run's attempt: replayed with the same report it changes nothing, and with
+another report it is refused with 409. Bodies are capped at 16 MiB before they are read, every
+request has a deadline, and each request is logged as one JSON line without its token.
 
 ## Ordering and freshness
 
@@ -195,7 +242,7 @@ unique within a repository, not as increasing, so it identifies a run but does n
 
 ## The contract
 
-[`schema-contract.yaml`](schema-contract.yaml) declares the schema (`custom`), the ledger
+[`schema-contract.yaml`](../../crates/seikika-dx/contract/schema-contract.yaml) declares the schema (`custom`), the ledger
 (`seikika_dx_migrations`), an append-only list of migrations, and every table and view clients
 rely on, with each column's type as Postgres's `format_type` prints it. A client's **level** is
 the id of the newest migration in the file it ships with; this fitting is at level 1.
@@ -341,23 +388,23 @@ ORDER BY d.day, l.level_rank DESC;
 | A team's newest publication is from another branch or workflow | The same, with the pin's message, until main publishes again |
 | No team can be read, or the read password is wrong | "Every team was read" fails, and the portal deployed last stays up |
 | Level or rule rows differ from the stored report, or two publishers score one entity | The audit job fails and lists them |
-| The database's contract needs a newer fitting | Exit 1, `the contract refuses this client: …`. Update the fitting's SHA |
+| The database's contract needs a newer fitting | Exit 1, `the contract refuses this client: …`. Update the Seikika release |
+| The proxy refuses a token or the policy refuses a publisher | Exit 1 with the proxy's reason, such as `the token's event is pull_request, not push` |
 | An applied migration's checksum differs | Exit 1, `drifted` or `ledger.drift`. Restore the migration, or the ledger row |
 
-The fitting replaces the database's host, user and password with `<host>`, `<user>` and
-`<password>` in its errors, because an error appears in the organization's public report.
+The fitting replaces the database's host, user and password in its errors, because an error
+appears in the organization's public report.
 
 ## Limits
 
-- **Safety, not security,** as above. For security, take the write credential away from the
-  teams: a small broker that alone holds it and accepts GitHub OIDC tokens, or the organization's
-  workflow writing the reports that it fetched from the teams' Pages sites. Seikika's
+- **Direct mode is safety, not security,** as above; the proxy is security against teams, not
+  against whoever holds the proxy's credential or DX's admin. Seikika's
   [portal identity design](../../docs/design/portal-identity.md) §5 describes evidence a reader
   can check without a stored credential, such as a signature.
 - **Verify the database's certificate.** Without an `sslmode` in the connection string the fitting
   says `require`, which encrypts but accepts any certificate, so whoever sits between a runner
-  and DX could take the credential. Add `?sslmode=verify-full&sslrootcert=system` (psql 16 or
-  later) to the URL in each secret, once the first publish shows DX's certificate verifies.
+  and DX could take the credential. Add `?sslmode=verify-full&sslrootcert=system` to the URL in
+  each secret, once the first publish shows DX's certificate verifies.
 - **Freshness needs the report's `publication.asOf`.** `maxStaleness` measures the age of a
   source's data from it, and a report built by `seikika report` does not carry one yet, so an old
   publication reads as fresh in the organization's portal. The DX checks above use

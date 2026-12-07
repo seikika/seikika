@@ -2,7 +2,7 @@
 # (../workflows/team.yml) publishes the report to GitHub Pages and to DX custom tables. In GitHub
 # Actions, `seikika report` stamps the report with this repository's identity
 # (publication.publisher, github:github.com/<repository id>), from GitHub's OIDC token, which it
-# verifies and then drops; seikika_dx.py keys the team's rows by it.
+# verifies and then drops; seikika-dx keys the team's rows by it.
 apiVersion: seikika.com/v1alpha1
 portal:
   name: platform

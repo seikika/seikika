@@ -1,4 +1,4 @@
-# The schema contract of the DX custom tables that seikika_dx.py writes and reads
+# The schema contract of the DX custom tables that seikika-dx writes and reads, built into it
 # (docs/design/schema-contracts.md). Every team's publish and every reader shares one database,
 # so this file is the agreement between them: an append-only list of migrations, each stating
 # the oldest client level that can still write (minWriter) and read (minReader) once it is
@@ -8,7 +8,7 @@
 #   seikika contract check schema-contract.yaml [--against BASE]    offline; CI runs it
 #   seikika contract migrate schema-contract.yaml --database-url-env DX_DATACLOUD_URL
 #   seikika contract verify schema-contract.yaml --as reader --database-url-env DX_DATACLOUD_URL
-#   seikika contract guard schema-contract.yaml --as writer          SQL seikika_dx.py runs first
+#   seikika contract guard schema-contract.yaml --as writer          SQL seikika-dx runs first
 #
 # Tables are the writers' surface; queries read the seikika_v1_* views.
 contract: seikika-dx

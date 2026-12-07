@@ -84,3 +84,26 @@ records:
     basis: measured
     check: crates/seikika-store/tests/schema_contract_pg.rs
     scope: [crates/seikika-store/src/schema_contract/pg.rs]
+  - id: dx-proxy-policy
+    name: publishers_are_held_to_their_portals_and_attributes
+    decision: D01M991K30PNS27D703TEJNK895
+    decisionDoc: docs/decisions/D01M991K30PNS27D703TEJNK895.md
+    statement: >-
+      The DX proxy serves only the publishers and readers its policy names,
+      each held to its portals and exact token attributes.
+    basis: measured
+    check: crates/seikika-dx/src/policy.rs
+    scope: [crates/seikika-dx/src/policy.rs]
+  - id: dx-proxy-token
+    name: a report must agree with the token it is sent with
+    decision: D01M991K30PNS27D703TEJNK895
+    decisionDoc: docs/decisions/D01M991K30PNS27D703TEJNK895.md
+    statement: >-
+      The DX proxy refuses tokens minted for another audience or not signed by
+      a trusted issuer, takes every column from the verified token, and
+      refuses a report that disagrees with it or replays a run's attempt.
+    basis: measured
+    check: examples/dx-federation/acceptance.py
+    scope:
+    - crates/seikika-dx/src/serve.rs
+    - crates/seikika-identity/src/presented.rs

@@ -77,7 +77,7 @@ async fn guard(c: &Contract, role: Role) -> Option<String> {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn the_guard_names_the_first_problem_in_one_query() {
     schema("guard_audit").await;
     let one = "CREATE TABLE guard_audit.t (id int);";
@@ -124,7 +124,7 @@ async fn the_guard_names_the_first_problem_in_one_query() {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn a_migration_that_commits_is_caught_and_writes_no_ledger_row() {
     schema("commit_audit").await;
     let c = contract(
@@ -165,7 +165,7 @@ async fn a_migration_that_commits_is_caught_and_writes_no_ledger_row() {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn verify_prints_types_the_same_whatever_the_search_path() {
     schema("path_audit").await;
     let c = contract(
@@ -198,7 +198,7 @@ async fn verify_prints_types_the_same_whatever_the_search_path() {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn the_guard_stays_fast_with_a_thousand_migrations() {
     schema("many_audit").await;
     let sqls: Vec<String> = (1..=1000)
@@ -246,7 +246,7 @@ async fn the_guard_stays_fast_with_a_thousand_migrations() {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn a_failing_migration_leaves_nothing_applied() {
     schema("fail_audit").await;
     let c = contract(
@@ -276,7 +276,7 @@ async fn a_failing_migration_leaves_nothing_applied() {
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn concurrent_migrations_apply_each_migration_once() {
     schema("race_audit").await;
     let c = contract(
@@ -330,7 +330,7 @@ where
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
 async fn a_migration_waits_for_guarded_transactions() {
     schema("wait_audit").await;
     let one = "CREATE TABLE wait_audit.t (id int);";

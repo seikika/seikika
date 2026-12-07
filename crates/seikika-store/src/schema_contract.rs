@@ -17,7 +17,10 @@ use std::fmt;
 
 #[cfg(feature = "postgres")]
 pub mod pg;
+mod redact;
 mod sql;
+
+pub use redact::redact;
 
 /// One migration, with the SQL it runs and that SQL's SHA-256.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -382,27 +385,7 @@ fn load_migrations(
             ));
             continue;
         }
-        match read(&m.file)
-            .and_then(|b| String::from_utf8(b).map_err(|_| format!("{} is not UTF-8", m.file)))
-        {
-            Ok(sql) if sql.trim().is_empty() => out.push(problem(
-                "migration.file",
-                format!("{at}: {} is empty", m.file),
-            )),
-            // The checksum is of the bytes as they are; a checkout that turned LF into CRLF
-            // would otherwise read as drift against every live store, far from its cause.
-            Ok(sql) if sql.contains('\r') || sql.starts_with('\u{feff}') => out.push(problem(
-                "migration.bytes",
-                format!(
-                    "{at}: {} has a carriage return or a byte order mark; save it with LF line \
-                     endings and no BOM (`*.sql text eol=lf` in .gitattributes)",
-                    m.file
-                ),
-            )),
-            Ok(sql) if let Some(why) = sql::outside_transaction(&sql) => out.push(problem(
-                "migration.transaction",
-                format!("{at}: {}: {why}", m.file),
-            )),
+        match migration_sql(&m.file, read) {
             Ok(sql) => migrations.push(Migration {
                 id: m.id,
                 description: m.description,
@@ -412,10 +395,39 @@ fn load_migrations(
                 min_writer: m.min_writer,
                 min_reader: m.min_reader,
             }),
-            Err(e) => out.push(problem("migration.file", format!("{at}: {e}"))),
+            Err((code, e)) => out.push(problem(code, format!("{at}: {e}"))),
         }
     }
     migrations
+}
+
+/// A migration file's SQL, or the problem's code and message: it must be non-empty UTF-8 with
+/// LF line endings and no BOM, and must not control the migrator's transaction.
+fn migration_sql(
+    file: &str,
+    read: &impl Fn(&str) -> Result<Vec<u8>, String>,
+) -> Result<String, (&'static str, String)> {
+    let sql = read(file)
+        .and_then(|b| String::from_utf8(b).map_err(|_| format!("{file} is not UTF-8")))
+        .map_err(|e| ("migration.file", e))?;
+    if sql.trim().is_empty() {
+        return Err(("migration.file", format!("{file} is empty")));
+    }
+    // The checksum is of the bytes as they are; a checkout that turned LF into CRLF would
+    // otherwise read as drift against every live store, far from its cause.
+    if sql.contains('\r') || sql.starts_with('\u{feff}') {
+        return Err((
+            "migration.bytes",
+            format!(
+                "{file} has a carriage return or a byte order mark; save it with LF line \
+                 endings and no BOM (`*.sql text eol=lf` in .gitattributes)"
+            ),
+        ));
+    }
+    if let Some(why) = sql::outside_transaction(&sql) {
+        return Err(("migration.transaction", format!("{file}: {why}")));
+    }
+    Ok(sql)
 }
 
 /// The declared relations, and the problems with them.

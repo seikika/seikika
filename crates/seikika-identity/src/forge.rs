@@ -35,7 +35,7 @@ fn workflow_path(reference: &str) -> Option<String> {
 }
 
 /// Percent-encode a query value (RFC 3986 unreserved characters pass).
-fn encode(s: &str) -> String {
+pub(crate) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
@@ -50,6 +50,44 @@ fn put(attrs: &mut BTreeMap<String, String>, key: &str, value: Option<String>) {
     if let Some(v) = value.filter(|v| !v.is_empty()) {
         attrs.insert(key.to_owned(), v);
     }
+}
+
+/// A verified GitHub Actions token's repository id and attributes.
+pub(crate) fn github_token(
+    claims: &Map<String, Value>,
+) -> Result<(String, BTreeMap<String, String>), String> {
+    let id = required(claims, "repository_id")?;
+    let mut attrs = BTreeMap::new();
+    put(&mut attrs, "repository", text(claims, "repository"));
+    put(&mut attrs, "ref", text(claims, "ref"));
+    put(
+        &mut attrs,
+        "workflow",
+        text(claims, "workflow_ref").and_then(|w| workflow_path(&w)),
+    );
+    put(&mut attrs, "event", text(claims, "event_name"));
+    put(&mut attrs, "run", text(claims, "run_id"));
+    put(&mut attrs, "runNumber", text(claims, "run_number"));
+    put(&mut attrs, "attempt", text(claims, "run_attempt"));
+    put(&mut attrs, "sha", text(claims, "sha"));
+    Ok((id, attrs))
+}
+
+/// A GitHub claim from a repository id, checked to be one.
+pub(crate) fn github_claim(
+    authority: &str,
+    id: &str,
+    via: &str,
+    attributes: BTreeMap<String, String>,
+) -> Result<Claim, String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_digit()) {
+        return Err(format!("{id:?} is not a repository id"));
+    }
+    Ok(Claim {
+        id: PortalId::new("github", authority, id)?,
+        via: via.into(),
+        attributes,
+    })
 }
 
 /// GitHub Actions. Identity: `github:<host>/<repository id>`.
@@ -103,7 +141,7 @@ impl Provider for Github {
                     .ok_or("GitHub's token endpoint answered without a value")?;
                 let issuer = self.issuer(&server, &authority);
                 let claims = jwt::verify(token, &issuer, audience, &jwt::jwks(&issuer)?)?;
-                let id = required(&claims, "repository_id")?;
+                let (id, token_attrs) = github_token(&claims)?;
                 if let Some(said) = env("GITHUB_REPOSITORY_ID")
                     && said != id
                 {
@@ -111,18 +149,7 @@ impl Provider for Github {
                         "GITHUB_REPOSITORY_ID {said} contradicts the token's repository_id {id}"
                     ));
                 }
-                put(&mut attrs, "repository", text(&claims, "repository"));
-                put(&mut attrs, "ref", text(&claims, "ref"));
-                put(
-                    &mut attrs,
-                    "workflow",
-                    text(&claims, "workflow_ref").and_then(|w| workflow_path(&w)),
-                );
-                put(&mut attrs, "event", text(&claims, "event_name"));
-                put(&mut attrs, "run", text(&claims, "run_id"));
-                put(&mut attrs, "runNumber", text(&claims, "run_number"));
-                put(&mut attrs, "attempt", text(&claims, "run_attempt"));
-                put(&mut attrs, "sha", text(&claims, "sha"));
+                attrs = token_attrs;
                 (id, "github-oidc")
             }
             _ => {
@@ -145,14 +172,7 @@ impl Provider for Github {
                 (id, "github-environment")
             }
         };
-        if !id.chars().all(|c| c.is_ascii_digit()) {
-            return Err(format!("{id:?} is not a repository id"));
-        }
-        Ok(Some(Claim {
-            id: PortalId::new("github", &authority, &id)?,
-            via: via.into(),
-            attributes: attrs,
-        }))
+        github_claim(&authority, &id, via, attrs).map(Some)
     }
 }
 
@@ -197,7 +217,7 @@ fn gitlab_job_project(claims: &Map<String, Value>, said: Option<String>) -> Resu
 
 /// A verified ID token's claims: the job's project id, the merge request's source project id,
 /// and the attributes.
-fn gitlab_token(
+pub(crate) fn gitlab_token(
     claims: &Map<String, Value>,
     env: Env<'_>,
 ) -> Result<(String, String, BTreeMap<String, String>), String> {
@@ -246,6 +266,36 @@ fn gitlab_environment(env: Env<'_>) -> Result<(String, String, BTreeMap<String, 
     Ok((id, source, attrs))
 }
 
+/// A GitLab claim for the job's project `id`, run for the merge request source project `source`.
+pub(crate) fn gitlab_claim(
+    authority: &str,
+    id: &str,
+    source: &str,
+    via: &str,
+    mut attrs: BTreeMap<String, String>,
+) -> Result<Claim, String> {
+    for project in [id, source] {
+        if project.is_empty() || !project.chars().all(|c| c.is_ascii_digit()) {
+            return Err(format!("{project:?} is not a project id"));
+        }
+    }
+    // A merge request from another project runs that project's commit and pipeline definition
+    // here: its ref, workflow and protection describe the fork, so a pin on them must not match.
+    // Name the source instead.
+    if source != id {
+        for key in ["ref", "workflow", "protected"] {
+            attrs.remove(key);
+        }
+        let source = PortalId::new("gitlab", authority, source)?;
+        attrs.insert("source".into(), source.to_string());
+    }
+    Ok(Claim {
+        id: PortalId::new("gitlab", authority, id)?,
+        via: via.into(),
+        attributes: attrs,
+    })
+}
+
 impl Provider for Gitlab {
     fn name(&self) -> &str {
         "gitlab"
@@ -261,7 +311,7 @@ impl Provider for Gitlab {
             .to_ascii_lowercase();
         let audience = self.audience.as_deref().unwrap_or(AUDIENCE);
         let var = self.token.as_deref().unwrap_or("SEIKIKA_ID_TOKEN");
-        let ((id, source, mut attrs), via) = match env(var) {
+        let ((id, source, attrs), via) = match env(var) {
             Some(token) => {
                 let issuer = self
                     .issuer
@@ -273,26 +323,7 @@ impl Provider for Gitlab {
             }
             None => (gitlab_environment(env)?, "gitlab-environment"),
         };
-        for project in [&id, &source] {
-            if !project.chars().all(|c| c.is_ascii_digit()) {
-                return Err(format!("{project:?} is not a project id"));
-            }
-        }
-        // A merge request from another project runs that project's commit and pipeline
-        // definition here: its ref, workflow and protection describe the fork, so a pin on them
-        // must not match. Name the source instead.
-        if source != id {
-            for key in ["ref", "workflow", "protected"] {
-                attrs.remove(key);
-            }
-            let source = PortalId::new("gitlab", &authority, &source)?;
-            attrs.insert("source".into(), source.to_string());
-        }
-        Ok(Some(Claim {
-            id: PortalId::new("gitlab", &authority, &id)?,
-            via: via.into(),
-            attributes: attrs,
-        }))
+        gitlab_claim(&authority, &id, &source, via, attrs).map(Some)
     }
 }
 

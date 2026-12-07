@@ -19,8 +19,7 @@ federation:
     payments:
       title: Payments
       command:
-        - python3
-        - ../seikika_dx.py
+        - seikika-dx
         - read
         - --portal
         - payments
@@ -37,8 +36,7 @@ federation:
     platform:
       title: Platform
       command:
-        - python3
-        - ../seikika_dx.py
+        - seikika-dx
         - read
         - --portal
         - platform

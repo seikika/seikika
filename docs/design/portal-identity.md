@@ -138,13 +138,15 @@ such a provider.
 `publication.publisher.id`, so one team's workflow cannot overwrite another's rows by mistake, even with the
 same portal name. Its `read` refuses a row whose stored publisher differs from the claim inside
 its bytes. The organization's portal pins each source as in §4. The store's schema is a
-[schema contract](./schema-contracts.md).
+[schema contract](./schema-contracts.md). Through the [DX proxy](./dx-proxy.md), the claim comes
+from a token the proxy verified rather than from the report, which turns §7's safety into
+security against the teams.
 
 ## 7. Limits
 
 - **Safety, not security.** A claim without evidence is as good as whoever can write the
-  publication. The DX credential is shared, so the checks protect honest teams from each other's
-  mistakes, not from someone who skips the fitting. Pinned attributes are the publisher's word
+  publication. Where the DX credential is shared, the checks protect honest teams from each other's
+  mistakes, not from someone who skips the fitting; the [DX proxy](./dx-proxy.md) removes that. Pinned attributes are the publisher's word
   too, and `via` cannot be pinned: a `github-environment` claim passes the same pin as a
   `github-oidc` one.
 - **Optional evidence stops no attacker.** With `evidence: optional` a publication without

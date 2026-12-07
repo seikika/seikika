@@ -4,6 +4,95 @@
 //! transaction block would fail every run. Comments, string literals, quoted identifiers and
 //! dollar-quoted bodies are skipped, so a function body's `BEGIN … END` is not mistaken for one.
 
+/// The index after a `-- …` comment that starts at `i`.
+fn line_comment(b: &[u8], mut i: usize) -> usize {
+    while i < b.len() && b[i] != b'\n' {
+        i += 1;
+    }
+    i
+}
+
+/// The index after a `/* … */` comment that starts at `i`. Block comments nest in Postgres.
+fn block_comment(b: &[u8], mut i: usize) -> usize {
+    let mut nest = 0;
+    while i < b.len() {
+        if b[i] == b'/' && b.get(i + 1) == Some(&b'*') {
+            nest += 1;
+            i += 2;
+        } else if b[i] == b'*' && b.get(i + 1) == Some(&b'/') {
+            nest -= 1;
+            i += 2;
+            if nest == 0 {
+                break;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    i
+}
+
+/// The index after a string literal that starts at `i`. `E'…'` allows backslash escapes; a
+/// doubled quote is a quote in either form.
+fn string(b: &[u8], mut i: usize) -> usize {
+    let escapes = i > 0 && matches!(b[i - 1], b'e' | b'E');
+    i += 1;
+    while i < b.len() {
+        let doubled = b[i] == b'\'' && b.get(i + 1) == Some(&b'\'');
+        if (escapes && b[i] == b'\\') || doubled {
+            i += 2;
+        } else if b[i] == b'\'' {
+            return i + 1;
+        } else {
+            i += 1;
+        }
+    }
+    i
+}
+
+/// The index after a quoted identifier that starts at `i`.
+fn quoted(b: &[u8], mut i: usize) -> usize {
+    i += 1;
+    while i < b.len() && !(b[i] == b'"' && b.get(i + 1) != Some(&b'"')) {
+        i += if b[i] == b'"' { 2 } else { 1 };
+    }
+    i + 1
+}
+
+/// The index after a `$tag$ … $tag$` body that starts at `i`, where the tag is empty or an
+/// identifier; `None` if `$` starts no body here (`$1`, or a `$` inside a word).
+fn dollar(b: &[u8], i: usize) -> Option<usize> {
+    let ident = |c: &u8| c.is_ascii_alphanumeric() || *c == b'_';
+    if b.get(i.wrapping_sub(1)).is_some_and(ident) {
+        return None;
+    }
+    let end = i + 1 + b[i + 1..].iter().position(|c| !ident(c))?;
+    if b[end] != b'$' || b[i + 1..end].first().is_some_and(u8::is_ascii_digit) {
+        return None;
+    }
+    let tag = &b[i..=end];
+    let body = end + 1;
+    Some(
+        b[body..]
+            .windows(tag.len())
+            .position(|w| w == tag)
+            .map_or(b.len(), |n| body + n + tag.len()),
+    )
+}
+
+/// The index after whatever starts at `i` and holds no words: a comment, a literal, a quoted
+/// identifier or a dollar-quoted body. `None` if none starts there.
+fn skip(b: &[u8], i: usize) -> Option<usize> {
+    match (b[i], b.get(i + 1)) {
+        (b'-', Some(b'-')) => Some(line_comment(b, i)),
+        (b'/', Some(b'*')) => Some(block_comment(b, i)),
+        (b'\'', _) => Some(string(b, i)),
+        (b'"', _) => Some(quoted(b, i)),
+        (b'$', _) => dollar(b, i),
+        _ => None,
+    }
+}
+
 /// The words of each top-level statement, uppercased, without literals or comments.
 fn statements(sql: &str) -> Vec<Vec<String>> {
     let b = sql.as_bytes();
@@ -12,96 +101,28 @@ fn statements(sql: &str) -> Vec<Vec<String>> {
     let mut depth = 0usize;
     let mut i = 0;
     while i < b.len() {
+        if let Some(next) = skip(b, i) {
+            i = next;
+            continue;
+        }
         let c = b[i];
-        match c {
-            b'-' if b.get(i + 1) == Some(&b'-') => {
-                while i < b.len() && b[i] != b'\n' {
-                    i += 1;
-                }
-            }
-            b'/' if b.get(i + 1) == Some(&b'*') => {
-                // Block comments nest in Postgres.
-                let mut nest = 0;
-                while i < b.len() {
-                    if b[i] == b'/' && b.get(i + 1) == Some(&b'*') {
-                        nest += 1;
-                        i += 2;
-                    } else if b[i] == b'*' && b.get(i + 1) == Some(&b'/') {
-                        nest -= 1;
-                        i += 2;
-                        if nest == 0 {
-                            break;
-                        }
-                    } else {
-                        i += 1;
-                    }
-                }
-                continue;
-            }
-            b'\'' => {
-                // E'…' allows backslash escapes; a doubled quote is a quote in either form.
-                let escapes = i > 0 && matches!(b[i - 1], b'e' | b'E');
+        if c == b';' && depth == 0 {
+            out.push(Vec::new());
+        } else if c.is_ascii_alphabetic() || c == b'_' {
+            let start = i;
+            while i < b.len() && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'_' | b'$')) {
                 i += 1;
-                while i < b.len() {
-                    if escapes && b[i] == b'\\' {
-                        i += 2;
-                        continue;
-                    }
-                    if b[i] == b'\'' {
-                        if b.get(i + 1) == Some(&b'\'') {
-                            i += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    i += 1;
-                }
             }
-            b'"' => {
-                i += 1;
-                while i < b.len() && !(b[i] == b'"' && b.get(i + 1) != Some(&b'"')) {
-                    i += if b[i] == b'"' { 2 } else { 1 };
-                }
+            let word = sql[start..i].to_ascii_uppercase();
+            let words = out.last_mut().expect("never empty");
+            match word.as_str() {
+                "ATOMIC" if words.last().is_some_and(|w| w == "BEGIN") => depth += 1,
+                "CASE" if depth > 0 => depth += 1,
+                "END" if depth > 0 => depth -= 1,
+                _ => {}
             }
-            b'$' if !b
-                .get(i.wrapping_sub(1))
-                .is_some_and(|p| p.is_ascii_alphanumeric() || *p == b'_') =>
-            {
-                // $tag$ … $tag$, where the tag is empty or an identifier.
-                let tag_end = b[i + 1..]
-                    .iter()
-                    .position(|c| !(c.is_ascii_alphanumeric() || *c == b'_'))
-                    .map(|n| i + 1 + n);
-                if let Some(end) = tag_end.filter(|e| b[*e] == b'$')
-                    && !b[i + 1..end].first().is_some_and(u8::is_ascii_digit)
-                {
-                    let tag = &b[i..=end];
-                    let body = end + 1;
-                    i = b[body..]
-                        .windows(tag.len())
-                        .position(|w| w == tag)
-                        .map_or(b.len(), |n| body + n + tag.len());
-                    continue;
-                }
-            }
-            b';' if depth == 0 => out.push(Vec::new()),
-            c if c.is_ascii_alphabetic() || c == b'_' => {
-                let start = i;
-                while i < b.len() && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'_' | b'$')) {
-                    i += 1;
-                }
-                let word = sql[start..i].to_ascii_uppercase();
-                let words = out.last_mut().expect("never empty");
-                match word.as_str() {
-                    "ATOMIC" if words.last().is_some_and(|w| w == "BEGIN") => depth += 1,
-                    "CASE" if depth > 0 => depth += 1,
-                    "END" if depth > 0 => depth -= 1,
-                    _ => {}
-                }
-                words.push(word);
-                continue;
-            }
-            _ => {}
+            words.push(word);
+            continue;
         }
         i += 1;
     }

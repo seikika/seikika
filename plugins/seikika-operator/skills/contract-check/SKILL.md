@@ -16,7 +16,7 @@ description: >-
 
 ```
 seikika contract check crates/seikika-store/schema-contract.yaml
-seikika contract check examples/dx-federation/schema-contract.yaml --against "$(git merge-base origin/main HEAD)"
+seikika contract check crates/seikika-dx/contract/schema-contract.yaml --against "$(git merge-base origin/main HEAD)"
 mise run check:schema-contracts "$(git merge-base origin/main HEAD)"
 ```
 

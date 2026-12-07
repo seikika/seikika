@@ -4,17 +4,21 @@
 #
 # The portal declares `identity: {provider: github}`, so `seikika report` asks GitHub for an OIDC
 # token (hence `id-token: write`), verifies it, stamps the report with this repository's identity
-# (publication.publisher) and drops the token. The publish step keys the rows by that identity, so
-# this workflow cannot overwrite another team's publication by mistake, and stores no credential.
-# Anyone with the write credential can still write any row (README, Limits). It first
-# migrates the tables to the fitting's schema contract (../schema-contract.yaml).
+# (publication.publisher) and drops the token. `seikika-dx publish` stores it in one of two ways:
 #
-# Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika, and set
-# seikika-version to a release with `portal.identity` and `seikika contract` (0.2.1 predates
-# both). The portal name is the report's own (`portal.name` in .seikika/seikika.yaml).
-# DX_DATACLOUD_WRITE_URL is the connection string of a DX DB user with read_write scope (DX: Admin,
-# DB Access, DB Users), stored as an organization secret that only the publishing repositories
-# can read.
+# - Direct: DX_DATACLOUD_WRITE_URL, a DX DB user with read_write scope (DX: Admin, DB Access, DB
+#   Users), is an organization secret that only the publishing repositories can read. The rows are
+#   keyed by this repository's identity, so the workflow cannot overwrite another team's
+#   publication by mistake; anyone holding the secret can still write any row (README, Limits).
+#   Each publish first migrates the tables to the schema contract built into seikika-dx.
+# - Through the organization's seikika-dx proxy: set the organization variable DX_PROXY_URL and
+#   leave the secret out. The job asks GitHub for a second token, minted for the proxy, and sends
+#   it instead of a credential; the proxy alone holds the database's (README, A proxy in front of
+#   DX).
+#
+# Replace ACTION_SHA (two places) with one full commit SHA of seikika/seikika, and set
+# seikika-version to a release with `portal.identity` and seikika-dx (0.2.1 predates both). The
+# portal name is the report's own (`portal.name` in .seikika/seikika.yaml).
 name: seikika
 on:
   push: {branches: [main]}
@@ -27,35 +31,22 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write # seikika report's identity claim; it verifies the token and drops it
+      id-token: write # seikika report's identity claim, and the proxy's token when there is one
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: {persist-credentials: false}
-      - name: The DX fitting and its contract, at the actions' commit
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          repository: seikika/seikika
-          ref: ACTION_SHA
-          path: .seikika-dx
-          sparse-checkout: |
-            examples/dx-federation/seikika_dx.py
-            examples/dx-federation/schema-contract.yaml
-            examples/dx-federation/migrations/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: seikika/seikika/actions/setup@ACTION_SHA
-        with: {seikika-version: 0.2.1}
+        with: {seikika-version: 0.2.1, extras: seikika-dx}
       - name: Build the portal
         id: portal
         uses: seikika/seikika/actions/build-portal@ACTION_SHA
         with: {format: web}
       - name: Store the report in DX custom tables, under this repository's identity
         env:
+          DX_PROXY_URL: ${{ vars.DX_PROXY_URL }}
           DX_DATACLOUD_URL: ${{ secrets.DX_DATACLOUD_WRITE_URL }}
           REPORT: ${{ steps.portal.outputs.report-json }}
-        run: >-
-          python3 .seikika-dx/examples/dx-federation/seikika_dx.py publish
-          "$REPORT" --keep 90
+        run: seikika-dx publish "$REPORT" --keep 90
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}

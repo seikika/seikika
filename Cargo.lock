@@ -3251,6 +3251,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-dx"
+version = "0.7.0"
+dependencies = [
+ "axum",
+ "clap",
+ "reqwest",
+ "seikika-identity",
+ "seikika-store",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "sqlx",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-exec"
 version = "0.7.0"
 dependencies = [

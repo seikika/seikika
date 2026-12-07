@@ -14,7 +14,7 @@ description: >-
    store is behind, or a migration drifted.
 
 ```
-seikika contract guard examples/dx-federation/schema-contract.yaml --as writer > guard.sql
+seikika contract guard crates/seikika-dx/contract/schema-contract.yaml --as writer > guard.sql
 psql "$DX_DATACLOUD_URL" -v ON_ERROR_STOP=1 -1 -f guard.sql -f publish.sql
 ```
 

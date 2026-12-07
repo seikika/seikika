@@ -23,6 +23,7 @@ default /usr/lib/postgresql/16/bin), psql, openssl, git, bash and jq. Set KEEP=1
 import base64
 import concurrent.futures
 import hashlib
+import http.client
 import http.server
 import json
 import os
@@ -36,7 +37,9 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,14 +51,18 @@ PGBIN = Path(os.environ.get("PGBIN", "/usr/lib/postgresql/16/bin"))
 RUNAS = ["runuser", "-u", "postgres", "--"] if os.geteuid() == 0 else []
 PASSWORDS = {"dx_admin": "admin-pw", "dx_rw": "rw-pw", "dx_ro": "ro-pw"}
 WORKFLOW = ".github/workflows/seikika.yml"
-FITTING = ("seikika_dx.py", "schema-contract.yaml", "migrations")
+# seikika-dx, built beside seikika, and the contract built into it.
+DXBIN = Path(os.environ.get("SEIKIKA_DX_BIN", BIN.parent / "seikika-dx")).resolve()
+CONTRACT = ROOT / "crates" / "seikika-dx" / "contract" / "schema-contract.yaml"
 # Repository ids as GitHub would issue them; the organization's manifest pins acme's.
 REPOS = {
     "acme/payments": 812345601,
     "acme/platform": 812345602,
     "evil/payments": 912345601,
+    "acme/org": 812345700,
 }
-ACME, PLATFORM, EVIL = (f"github:github.com/{i}" for i in REPOS.values())
+ACME, PLATFORM, EVIL, ORG = (f"github:github.com/{i}" for i in REPOS.values())
+PROCESSES = []  # started in the background, stopped at the end
 
 RESULTS = []
 
@@ -422,6 +429,68 @@ class GitHub:
         }
 
 
+class Proxy:
+    """`seikika-dx serve`: the only holder of the read_write credential, on loopback."""
+
+    def __init__(self, work, github, url, policy):
+        self.port = next(p for p in range(18390, 18490) if free(p))
+        self.url = f"http://127.0.0.1:{self.port}"
+        self.policy = work / "proxy-policy.yaml"
+        self.policy.write_text(policy.replace("ISSUER", github.issuer))
+        self.log = work / "proxy.log"
+        self.process = subprocess.Popen(
+            [DXBIN, "serve", "--policy", self.policy, "--listen", f"127.0.0.1:{self.port}"],
+            env=clean_env(
+                {
+                    "DX_DATACLOUD_URL": url,
+                    "SSL_CERT_FILE": str(github.ca),
+                    "NO_PROXY": "127.0.0.1",
+                    "no_proxy": "127.0.0.1",
+                }
+            ),
+            stdout=subprocess.DEVNULL,
+            stderr=self.log.open("wb"),
+        )
+        PROCESSES.append(self.process)
+        for _ in range(200):
+            if self.get("/healthz")[0] == 200:
+                return
+            assert self.process.poll() is None, self.log.read_text()
+            time.sleep(0.05)
+        raise AssertionError(f"the proxy did not start: {self.log.read_text()}")
+
+    def request(self, method, path, body=None, token=None):
+        """(status, body bytes) of one request, without the client."""
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        req = urllib.request.Request(
+            self.url + path, data=body, method=method, headers=headers
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(req, timeout=60) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+        except OSError:
+            return 0, b""
+
+    def get(self, path, token=None):
+        return self.request("GET", path, token=token)
+
+    def declare(self, method, path, length, token=None):
+        """The status of a request that declares LENGTH bytes of body and sends none."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        try:
+            conn.putrequest(method, path)
+            conn.putheader("Content-Length", str(length))
+            if token:
+                conn.putheader("Authorization", f"Bearer {token}")
+            conn.endheaders()
+            return conn.getresponse().status
+        finally:
+            conn.close()
+
+
 def actions(
     repository, run, run_number, attempt=1, ref="refs/heads/main", workflow=WORKFLOW
 ):
@@ -454,13 +523,11 @@ def clean_env(extra=None):
 
 
 def install(directory):
-    """A copy of the fitting: the script, its contract and its migrations."""
+    """A copy of the contract seikika-dx is built with, and its migrations, which a test can
+    extend to stand for a newer client (`seikika-dx --contract FILE`)."""
     directory.mkdir(parents=True, exist_ok=True)
-    for name in FITTING:
-        if (HERE / name).is_dir():
-            shutil.copytree(HERE / name, directory / name)
-        else:
-            shutil.copy(HERE / name, directory / name)
+    shutil.copy(CONTRACT, directory / CONTRACT.name)
+    shutil.copytree(CONTRACT.parent / "migrations", directory / "migrations")
     return directory
 
 
@@ -499,17 +566,20 @@ class Run:
         assert done.returncode == 0 and report, f"{portal}: {done.stderr[-600:]}"
         return report
 
-    def fitting(self, url, *args, env=None, fitting=HERE):
+    def fitting(self, url, *args, env=None, fitting=None):
+        """seikika-dx ARGS, directly against the database at URL; FITTING is a directory
+        holding a newer contract to run it with."""
         extra = {"DX_DATACLOUD_URL": url} if url else {}
+        newer = ["--contract", fitting / CONTRACT.name] if fitting else []
         done = subprocess.run(
-            [sys.executable, fitting / "seikika_dx.py", *map(str, args)],
-            env=clean_env({**extra, "SEIKIKA": str(BIN), **(env or {})}),
+            [DXBIN, *newer, *map(str, args)],
+            env=clean_env({**extra, **(env or {})}),
             capture_output=True,
             check=False,
         )
         return done.returncode, done.stdout, done.stderr.decode()
 
-    def publish(self, report, *args, fitting=HERE, url=None):
+    def publish(self, report, *args, fitting=None, url=None):
         return self.fitting(url or self.rw, "publish", report, *args, fitting=fitting)
 
     def read(self, portal, publisher=ACME, url=None):
@@ -517,7 +587,7 @@ class Run:
             url or self.ro, "read", "--portal", portal, "--publisher", publisher
         )
 
-    def contract(self, command, *args, url=None, file=HERE / "schema-contract.yaml"):
+    def contract(self, command, *args, url=None, file=CONTRACT):
         env = clean_env({"DX_DATACLOUD_URL": url or self.ro})
         args = (
             [*args, "--database-url-env", "DX_DATACLOUD_URL"]
@@ -533,7 +603,7 @@ class Run:
         )
         return done.returncode, done.stdout + done.stderr
 
-    def org(self, name, url=None, edit=None):
+    def org(self, name, url=None, edit=None, env=None):
         """Build the organization's portal from a copy of the example, its manifest optionally
         edited, as org.yml does: the fitting installed next to the portal directory."""
         example = install(self.work / name / "example")
@@ -544,7 +614,7 @@ class Run:
         out = self.work / name / "out"
         done = subprocess.run(
             [BIN, "report", example / "org", "-o", "web", "--out", out],
-            env=clean_env({"DX_DATACLOUD_URL": url or self.ro}),
+            env=clean_env({"DX_DATACLOUD_URL": url or self.ro, **(env or {})}),
             capture_output=True,
             text=True,
             check=False,
@@ -634,6 +704,7 @@ def main():
     for tool in ("psql", "jq", "bash", "openssl", "git"):
         assert shutil.which(tool), f"{tool} is not installed"
     assert BIN.exists(), f"{BIN} is missing: cargo build -p seikika-cli"
+    assert DXBIN.exists(), f"{DXBIN} is missing: cargo build -p seikika-dx"
     work = Path(tempfile.mkdtemp(prefix="seikika-dx-"))
     if RUNAS:
         os.chmod(work, 0o755)
@@ -643,6 +714,8 @@ def main():
         dx.start()
         run(Run(dx, github, work))
     finally:
+        for process in PROCESSES:
+            process.kill()
         github.server.shutdown()
         dx.stop()
         if os.environ.get("KEEP"):
@@ -688,7 +761,7 @@ def run(t):
         )
         assert code == 1 and "migration.changed" in out, (code, out)
         guard = subprocess.run(
-            [BIN, "contract", "guard", HERE / "schema-contract.yaml", "--as", "writer"],
+            [BIN, "contract", "guard", CONTRACT, "--as", "writer"],
             capture_output=True,
             text=True,
             check=True,
@@ -787,7 +860,7 @@ def run(t):
             "SELECT contract, id, min_writer, min_reader, sha256"
             " FROM custom.seikika_dx_migrations"
         )
-        file = sha256((HERE / "migrations" / "0001_v1.sql").read_bytes())
+        file = sha256((CONTRACT.parent / "migrations" / "0001_v1.sql").read_bytes())
         assert ledger == [["seikika-dx", "1", "1", "1", file]], ledger
         rows = stored("TRUE")
         assert rows == [
@@ -1182,6 +1255,225 @@ def run(t):
         assert code == 0 and "::warning" not in out, (code, out)
         return "2 children fresh, digests equal the teams' report.json; the gate passes"
 
+    # --- A proxy in front of DX -----------------------------------------------------------------
+
+    # The proxy holds the read_write credential alone. Teams present an OIDC ID token minted for
+    # it, from the same GitHub Actions job that built the report, and hold no credential.
+    audience = "https://dx-proxy.acme.example"
+    proxy = Proxy(
+        work,
+        github,
+        t.rw,
+        f"""
+audience: {audience}
+issuers:
+  - {{provider: github, issuer: ISSUER, authority: github.com}}
+publishers:
+  - id: {ACME}
+    portals: [payments]
+    attributes: {{ref: refs/heads/main, workflow: {WORKFLOW}, event: push}}
+  - id: {PLATFORM}
+    portals: [platform]
+    attributes: {{ref: refs/heads/main, workflow: {WORKFLOW}, event: push}}
+readers:
+  - id: {ORG}
+    attributes: {{ref: refs/heads/main}}
+keep: 90
+""",
+    )
+
+    oidc = work / "oidc"  # payments with the stand-in issuer, from the id-token case above
+
+    def built(job):
+        return t.report("payments", job, directory=oidc)
+
+    def through(job, *args):
+        """seikika-dx ARGS sent to the proxy from JOB, with no database credential."""
+        done = subprocess.run(
+            [DXBIN, *map(str, args), "--url", proxy.url, "--audience", audience],
+            env=clean_env(job),
+            capture_output=True,
+            check=False,
+        )
+        return done.returncode, done.stdout, done.stderr.decode()
+
+    def token(job, aud=audience):
+        """The OIDC token JOB's request token gets for AUD, as the client asks for one."""
+        bearer = job["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+        return github.token({"aud": aud, **github.jobs[bearer]})
+
+    @case("the proxy migrates, is ready, and a team publishes through it with no credential")
+    def _():
+        assert proxy.get("/readyz")[0] == 200, proxy.log.read_text()
+        job = github.job(actions("acme/payments", 7000050, 50))
+        report = built(job)
+        code, _, err = through(job, "publish", report)
+        assert code == 0 and "published payments as " + ACME + " (github-oidc)" in err, (code, err)
+        latest["payments"] = report.read_bytes()
+        row = stored(f"publisher = '{ACME}' AND generation = 7000050")
+        assert row == [[ACME, "payments", "7000050", "1", "github-oidc", "acme/payments",
+                        "refs/heads/main", WORKFLOW, "50"]], row
+        assert "DX_DATACLOUD_URL" not in job, "the job held the database's credential"
+        return err.strip()
+
+    @case("the proxy refuses requests without a valid token minted for it")
+    def _():
+        job = github.job(actions("acme/payments", 7000051, 51))
+        report = built(job).read_bytes()
+        assert proxy.request("POST", "/v1/publications", report)[0] == 401
+        assert proxy.get("/v1/audit")[0] == 401
+        now = int(time.time())
+        claims = github.jobs[job["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]]
+        bad = {
+            "a token for seikika report": token(job, aud="seikika"),
+            "an expired token": github.token({"aud": audience, **claims, "iat": now - 900,
+                                              "nbf": now - 900, "exp": now - 600}),
+            "a token not signed by the issuer": token(job)[:-8] + "AAAAAAAA",
+            "not a token": "not.a.token",
+        }
+        other = Key(work, "key-other")
+        github.signer = other
+        try:
+            bad["a key the issuer does not publish"] = token(job)
+        finally:
+            github.signer = github.key
+        for what, value in bad.items():
+            status, body = proxy.request("POST", "/v1/publications", report, token=value)
+            assert status == 401, (what, status, body)
+        assert stored("generation = 7000051") == [], "a refused token stored a row"
+        done = subprocess.run(
+            [DXBIN, "audit", "--url", "http://dx-proxy.example"],
+            env=clean_env({"DX_ID_TOKEN": token(job)}),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 2 and "not HTTPS" in done.stderr, done.stderr
+        return f"no token, {', '.join(bad)}: 401; http:// to another host: exit 2"
+
+    @case("the proxy holds each publisher to its policy: repository, portal, branch, event")
+    def _():
+        attempts = {
+            "a repository the policy does not name": (
+                github.job(actions("evil/payments", 7000052, 52)), "payments",
+                f"{EVIL} may not publish here"),
+            "another team's portal": (
+                github.job(actions("acme/payments", 7000053, 53)), "platform",
+                "may publish payments, not platform"),
+            "a feature branch": (
+                github.job(actions("acme/payments", 7000054, 54, ref="refs/heads/feature")),
+                "payments", "ref is refs/heads/feature, not refs/heads/main"),
+            "a pull request": (
+                github.job({**actions("acme/payments", 7000055, 55),
+                            "GITHUB_EVENT_NAME": "pull_request"}),
+                "payments", "event is pull_request, not push"),
+        }
+        for what, (job, portal, message) in attempts.items():
+            report = built(job)
+            if portal == "platform":
+                # A payments job's token with a report that names the platform portal.
+                text = json.loads(report.read_bytes())
+                text["publication"]["portal"] = "platform"
+                report.write_text(json.dumps(text))
+            code, _, err = through(job, "publish", report)
+            assert code == 1 and message in err, (what, code, err)
+        assert stored("generation BETWEEN 7000052 AND 7000055") == []
+        return f"{len(attempts)} refused with exit 1, nothing stored"
+
+    @case("a report must agree with the token it is sent with")
+    def _():
+        evil = built(github.job(actions("evil/payments", 7000056, 56)))
+        acme = github.job(actions("acme/payments", 7000057, 57))
+        code, _, err = through(acme, "publish", evil)
+        assert code == 1 and f"the report names {EVIL}, but the token is {ACME}'s" in err, (code, err)
+        earlier = built(github.job(actions("acme/payments", 7000058, 58)))
+        code, _, err = through(acme, "publish", earlier)
+        assert code == 1 and "the report says run 7000058, but the token says 7000057" in err, (
+            code, err)
+        assert stored("generation BETWEEN 7000056 AND 7000058") == []
+        return "another publisher's report and another run's report: exit 1"
+
+    @case("a replayed token can publish only its own run's report, once")
+    def _():
+        job = github.job(actions("acme/payments", 7000059, 59))
+        report = built(job)
+        stolen = token(job)
+        status, body = proxy.request("POST", "/v1/publications", report.read_bytes(), stolen)
+        assert status == 201, (status, body)
+        latest["payments"] = report.read_bytes()
+        status, body = proxy.request("POST", "/v1/publications", report.read_bytes(), stolen)
+        assert status == 200 and json.loads(body)["outcome"] == "already", (status, body)
+        forged = json.loads(report.read_bytes())
+        forged["scores"] = {}
+        status, body = proxy.request(
+            "POST", "/v1/publications", json.dumps(forged).encode(), stolen
+        )
+        assert status == 409 and b"different report" in body, (status, body)
+        code, out, err = t.read("payments")
+        assert code == 0 and out == latest["payments"], err
+        return "the same bytes: already; other bytes for that run: 409"
+
+    @case("only readers read through the proxy, and they get the same bytes and audit")
+    def _():
+        org = github.job(actions("acme/org", 7000060, 60))
+        code, out, err = through(org, "read", "--portal", "payments", "--publisher", ACME)
+        assert code == 0 and out == latest["payments"], (code, err)
+        team = github.job(actions("acme/payments", 7000061, 61))
+        code, _, err = through(team, "read", "--portal", "payments", "--publisher", ACME)
+        assert code == 1 and f"{ACME} may not read here" in err, (code, err)
+        code, _, err = through(org, "read", "--portal", "billing", "--publisher", ACME)
+        assert code == 1 and "published no portal billing" in err, (code, err)
+        via_proxy = through(org, "audit")
+        direct = t.fitting(t.ro, "audit")
+        assert via_proxy[0] == direct[0] and via_proxy[2] == direct[2], (via_proxy, direct)
+        return f"reader: same bytes; publisher: exit 1; audit exit {direct[0]} both ways"
+
+    @case("the organization's portal reads every team through the proxy")
+    def _():
+        org = github.job(actions("acme/org", 7000062, 62))
+        passed = ["GITHUB_ACTIONS", "ACTIONS_ID_TOKEN_REQUEST_URL",
+                  "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "SSL_CERT_FILE", "NO_PROXY"]
+
+        def via_proxy(text):
+            text = text.replace(
+                "        - read\n",
+                f"        - read\n        - --url\n        - {proxy.url}\n"
+                f"        - --audience\n        - {audience}\n",
+            )
+            return text.replace("env: [DX_DATACLOUD_URL]", f"env: [{', '.join(passed)}]")
+
+        report, children = t.org("org-proxy", url="postgres://nobody@127.0.0.1:1/none",
+                                 edit=via_proxy, env=org)
+        for name in ("payments", "platform"):
+            source = children[name]["source"]
+            assert source["status"] == "fresh", (name, source)
+        assert children["payments"]["digest"] == sha256(latest["payments"])
+        return "both teams fresh, read with the org job's token, no database URL"
+
+    @case("too large a report is refused before it is stored, and only after the token")
+    def _():
+        job = github.job(actions("acme/payments", 7000063, 63))
+        over = 16 * 1024 * 1024 + 1
+        status = proxy.declare("POST", "/v1/publications", over, token(job))
+        assert status == 413, status
+        status = proxy.declare("POST", "/v1/publications", over)
+        assert status == 401, status
+        assert stored("generation = 7000063") == []
+        return "with a token: 413; without: 401"
+
+    @case("the proxy logs every request and never a token or the credential, and stops on SIGTERM")
+    def _():
+        proxy.process.terminate()
+        assert proxy.process.wait(timeout=30) == 0, proxy.log.read_text()
+        log = proxy.log.read_text()
+        lines = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
+        assert any(r.get("status") == 403 for r in lines), log[-600:]
+        assert all("ms" in r for r in lines if r.get("route") in ("publish", "read", "audit"))
+        for token_ in github.issued:
+            assert token_ not in log and token_.split(".")[2] not in log, "a token was logged"
+        assert "rw-pw" not in log and "dx_rw" not in log, "the credential was logged"
+        return f"{len(lines)} JSON lines; exit 0 on SIGTERM"
+
     # --- The contract evolves -------------------------------------------------------------------
 
     note = newer_client(
@@ -1216,7 +1508,7 @@ def run(t):
     def _():
         code, out = t.contract("check", file=note / "schema-contract.yaml")
         assert code == 0 and "at level 2" in out, (code, out)
-        report = t.report("payments", actions("acme/payments", 7000032, 32))
+        report = t.report("payments", actions("acme/payments", 7000072, 72))
         code, _, err = t.publish(report, fitting=note)
         assert code == 0, err
         ledger = dx.sql(
@@ -1224,7 +1516,7 @@ def run(t):
             " ORDER BY id"
         )
         assert ledger == [["1", "1", "1"], ["2", "1", "1"]], ledger
-        report = t.report("payments", actions("acme/payments", 7000033, 33))
+        report = t.report("payments", actions("acme/payments", 7000073, 73))
         code, _, err = t.publish(report)
         assert code == 0, err
         latest["payments"] = report.read_bytes()
@@ -1253,13 +1545,23 @@ def run(t):
         "a migration 3 with minWriter 3 refuses the old client's publish, not its reads"
     )
     def _():
-        report = t.report("payments", actions("acme/payments", 7000034, 34))
+        report = t.report("payments", actions("acme/payments", 7000074, 74))
         code, _, err = t.publish(report, fitting=breaking)
         assert code == 0, err
         latest["payments"] = report.read_bytes()
-        late = t.report("payments", actions("acme/payments", 7000035, 35))
+        late = t.report("payments", actions("acme/payments", 7000075, 75))
         code, _, err = t.publish(late)
         assert code == 1 and "needs a writer at contract level 3" in err, (code, err)
+        # A proxy built at level 1 refuses to start rather than serve publishers it would fail.
+        serve = subprocess.run(
+            [DXBIN, "serve", "--policy", proxy.policy, "--listen", "127.0.0.1:0"],
+            env=clean_env({"DX_DATACLOUD_URL": t.rw}),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert serve.returncode == 1 and "contract level 3" in serve.stderr, serve.stderr
         code, out, err = t.read("payments")
         assert code == 0 and out == latest["payments"], err
         code, out = t.contract("verify", "--as", "writer", url=t.rw)
@@ -1279,7 +1581,7 @@ def run(t):
         assert code == 1 and "ledger.drift" in out, (code, out)
         code, _, err = t.publish(reports["main"], fitting=breaking)
         assert code == 1 and "ledger.drift" in err, (code, err)
-        file = sha256((HERE / "migrations" / "0001_v1.sql").read_bytes())
+        file = sha256((CONTRACT.parent / "migrations" / "0001_v1.sql").read_bytes())
         dx.as_rw(
             f"UPDATE custom.seikika_dx_migrations SET sha256 = '{file}' WHERE id = 1"
         )
@@ -1310,7 +1612,7 @@ def run(t):
     def _():
         dx.as_rw(
             "UPDATE custom.seikika_publication SET report = report || '\\x20'::bytea"
-            f" WHERE publisher = '{ACME}' AND generation = 7000034"
+            f" WHERE publisher = '{ACME}' AND generation = 7000074"
         )
         report, children = t.org("org-tampered")
         source = children["payments"]["source"]
@@ -1341,7 +1643,7 @@ def run(t):
     def _():
         bad = dx.url("dx_ro", password="not-the-password")
         code, _, err = t.read("payments", url=bad)
-        assert code == 2 and "<user>" in err and "<host>" in err, (code, err)
+        assert code == 2 and "***" in err, (code, err)
         for secret in ("dx_ro", "127.0.0.1", "not-the-password"):
             assert secret not in err, f"{secret!r} in {err!r}"
         code, _, err = t.publish(
@@ -1356,6 +1658,34 @@ def run(t):
             "the org report leaks"
         )
         return err.strip()[:110]
+
+    @case("with sslmode=verify-full the fitting checks DX's certificate, and refuses another")
+    def _():
+        data = dx.dir / "data"
+        for name in ("leaf.pem", "leaf.key"):
+            shutil.copy(work / "tls" / name, data / name)
+            os.chmod(data / name, 0o600)
+            if RUNAS:
+                shutil.chown(data / name, "postgres")
+        for setting in ("ssl = on", "ssl_cert_file = 'leaf.pem'", "ssl_key_file = 'leaf.key'"):
+            dx.sql(f"ALTER SYSTEM SET {setting}", db="postgres")
+        dx.sql("SELECT pg_reload_conf()", db="postgres")
+        time.sleep(0.5)
+        base = dx.url("dx_ro").replace("?sslmode=disable", "")
+        trusted = f"{base}?sslmode=verify-full&sslrootcert={github.ca}"
+        code, _, err = t.fitting(trusted, "verify", "--as", "reader")
+        assert code == 0, err
+        # No root that signed it: the system's, which do not include the stand-in's CA.
+        code, _, err = t.fitting(f"{base}?sslmode=verify-full", "verify", "--as", "reader")
+        assert code == 2 and "certificate" in err and "ro-pw" not in err, (code, err)
+        untrusted = err.strip()
+        # The default, require, encrypts without checking the certificate.
+        code, _, err = t.fitting(base, "verify", "--as", "reader")
+        assert code == 0, err
+        # libpq's spelling of the same: the system's roots, not a file named system.
+        code, _, err = t.fitting(f"{base}?sslmode=verify-full&sslrootcert=system", "verify")
+        assert code == 2 and "invalid peer certificate" in err, (code, err)
+        return f"with the CA: ok; require: ok; system roots: {untrusted.split(': ', 3)[-1][:60]}"
 
     @case(
         "bad input is refused with exit 2 before the database; an unknown portal exits 1"

@@ -340,12 +340,6 @@
           "435cf3c5",
           "a4976948",
           "e080117f"
-        ],
-        "public-api-documented": [
-          "289a07d4",
-          "435cf3c5",
-          "a4976948",
-          "e080117f"
         ]
       },
       "crate:seikika-model": {
@@ -5516,6 +5510,13 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-dx": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-exec": {
         "level": "gold",
         "unknown": [
@@ -5532,10 +5533,9 @@
       },
       "crate:seikika-identity": {
         "failing": {
-          "fully-documented": 4,
-          "public-api-documented": 4
+          "fully-documented": 4
         },
-        "level": "bronze",
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -7435,6 +7435,9 @@
         "level": "silver"
       },
       "doc:docs/design/dx-benchmarks.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/dx-proxy.md": {
         "level": "silver"
       },
       "doc:docs/design/enterprise-federation.md": {

@@ -38,14 +38,17 @@ struct Ran {
     stderr: String,
 }
 
+type Output = std::sync::mpsc::Receiver<(u8, Vec<u8>)>;
+
 impl CommandProvider {
-    fn run(
+    /// The program for `verb`, in the manifest's directory with a cleared environment except
+    /// `PATH`, `HOME`, the listed variables and `vars`.
+    fn command(
         &self,
         verb: &str,
         vars: &[(&str, String)],
-        input: &[u8],
         env: Env<'_>,
-    ) -> Result<Ran, String> {
+    ) -> Result<Command, String> {
         let (program, args) = self
             .command
             .split_first()
@@ -73,9 +76,24 @@ impl CommandProvider {
         for (k, v) in vars {
             cmd.env(k, v);
         }
-        let mut child = cmd
-            .spawn()
-            .map_err(|e| format!("identity provider {}: {program}: {e}", self.name))?;
+        Ok(cmd)
+    }
+
+    fn run(
+        &self,
+        verb: &str,
+        vars: &[(&str, String)],
+        input: &[u8],
+        env: Env<'_>,
+    ) -> Result<Ran, String> {
+        let mut cmd = self.command(verb, vars, env)?;
+        let mut child = cmd.spawn().map_err(|e| {
+            format!(
+                "identity provider {}: {}: {e}",
+                self.name,
+                cmd.get_program().to_string_lossy()
+            )
+        })?;
         let group = Group(child.id());
         let mut stdin = child.stdin.take().expect("piped");
         let input = input.to_vec();
@@ -96,10 +114,28 @@ impl CommandProvider {
         };
         read(1, child.stdout.take().map(|p| Box::new(p) as _));
         read(2, child.stderr.take().map(|p| Box::new(p) as _));
+        let status = self.wait(&mut child, &group, verb)?;
+        // Whatever it left running would hold its output open.
+        group.kill();
+        let (stdout, stderr) = self.collect(&output)?;
+        Ok(Ran {
+            code: status.code(),
+            stdout: String::from_utf8_lossy(&stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&stderr).trim().to_owned(),
+        })
+    }
+
+    /// Its exit status, or an error once it has run past the deadline and been killed.
+    fn wait(
+        &self,
+        child: &mut std::process::Child,
+        group: &Group,
+        verb: &str,
+    ) -> Result<std::process::ExitStatus, String> {
         let start = Instant::now();
-        let status = loop {
+        loop {
             if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-                break status;
+                return Ok(status);
             }
             if start.elapsed() > DEADLINE {
                 group.kill();
@@ -112,9 +148,11 @@ impl CommandProvider {
                 ));
             }
             std::thread::sleep(Duration::from_millis(20));
-        };
-        // Whatever it left running would hold its output open.
-        group.kill();
+        }
+    }
+
+    /// Standard output and error, once both are closed, with output capped at `LIMIT`.
+    fn collect(&self, output: &Output) -> Result<(Vec<u8>, Vec<u8>), String> {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         for _ in 0..2 {
             match output.recv_timeout(Duration::from_secs(1)) {
@@ -131,11 +169,7 @@ impl CommandProvider {
         if stdout.len() > LIMIT {
             return Err(format!("identity provider {} printed too much", self.name));
         }
-        Ok(Ran {
-            code: status.code(),
-            stdout: String::from_utf8_lossy(&stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&stderr).trim().to_owned(),
-        })
+        Ok((stdout, stderr))
     }
 }
 

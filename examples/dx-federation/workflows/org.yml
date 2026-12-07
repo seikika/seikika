@@ -8,9 +8,12 @@
 # The audit job checks the rows DX scorecards query against the stored reports, and fails visibly
 # without holding back the portal.
 #
-# Replace ACTION_SHA (five places) with one full commit SHA of seikika/seikika, and set
-# seikika-version to a release with `portal.identity` and `seikika contract` (0.2.1 predates
-# both). DX_DATACLOUD_READ_URL is the connection string of a DX DB user with read scope.
+# Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika, and set
+# seikika-version to a release with `portal.identity` and seikika-dx (0.2.1 predates both).
+# DX_DATACLOUD_READ_URL is the connection string of a DX DB user with read scope. With a seikika-dx
+# proxy instead, add `--url https://PROXY` to each source's command in ../org/seikika.yaml, list
+# ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN in its `env`, set DX_PROXY_URL
+# for the audit, grant both jobs `id-token: write`, and drop the secret.
 name: seikika
 on:
   schedule: [{cron: 17 * * * *}]
@@ -25,26 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: {persist-credentials: false}
-      - name: The DX fitting and its contract, at the actions' commit
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          repository: seikika/seikika
-          ref: ACTION_SHA
-          path: .seikika-dx
-          sparse-checkout: |
-            examples/dx-federation/seikika_dx.py
-            examples/dx-federation/schema-contract.yaml
-            examples/dx-federation/migrations/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      # The manifest's sources run `python3 ../seikika_dx.py`, next to .seikika/, which reads its
-      # schema contract beside it.
-      - run: >-
-          cp -R .seikika-dx/examples/dx-federation/seikika_dx.py
-          .seikika-dx/examples/dx-federation/schema-contract.yaml
-          .seikika-dx/examples/dx-federation/migrations .
-      - uses: seikika/seikika/actions/setup@ACTION_SHA
-        with: {seikika-version: 0.2.1}
+      - uses: seikika/seikika/actions/setup@ACTION_SHA # the sources run seikika-dx read
+        with: {seikika-version: 0.2.1, extras: seikika-dx}
       - name: Build the portal from the teams' publications in DX
         id: portal
         uses: seikika/seikika/actions/build-portal@ACTION_SHA
@@ -69,24 +54,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: The DX fitting and its schema contract
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          repository: seikika/seikika
-          ref: ACTION_SHA
-          path: .seikika-dx
-          sparse-checkout: |
-            examples/dx-federation/seikika_dx.py
-            examples/dx-federation/schema-contract.yaml
-            examples/dx-federation/migrations/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: seikika/seikika/actions/setup@ACTION_SHA # seikika contract guard
-        with: {seikika-version: 0.2.1}
+      - uses: seikika/seikika/actions/setup@ACTION_SHA
+        with: {seikika-version: 0.2.1, extras: seikika-dx}
       - name: Current publications match their rows, one publisher per entity
         env:
           DX_DATACLOUD_URL: ${{ secrets.DX_DATACLOUD_READ_URL }}
-        run: python3 .seikika-dx/examples/dx-federation/seikika_dx.py audit
+        run: seikika-dx audit
   deploy:
     needs: build
     runs-on: ubuntu-latest

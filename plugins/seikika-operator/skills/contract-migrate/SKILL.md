@@ -16,7 +16,7 @@ description: >-
    rolled back.
 
 ```
-DX_DATACLOUD_URL=… seikika contract migrate examples/dx-federation/schema-contract.yaml --database-url-env DX_DATACLOUD_URL
+DX_DATACLOUD_URL=… seikika contract migrate crates/seikika-dx/contract/schema-contract.yaml --database-url-env DX_DATACLOUD_URL
 ```
 
 A store ahead of the file is left alone while it still admits this level: upgrade the client when

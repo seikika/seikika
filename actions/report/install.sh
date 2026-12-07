@@ -39,8 +39,19 @@ download() {
     curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256"
   fi
 }
+# SEIKIKA_EXTRA names more released apps to install, such as seikika-dx; each must be in the release.
+extra=()
+for app in ${SEIKIKA_EXTRA:-}; do
+  case "$app" in
+    seikika-[a-z0-9-]*) extra+=("$app") ;;
+    *)
+      echo "seikika: $app is not a Seikika app" >&2
+      exit 2
+      ;;
+  esac
+done
 for app in seikika-cli seikika-connector-workspace seikika-connector-assessments seikika-connector-federation \
-  seikika-connector-runner seikika-meta-signals seikika-connector-tokei; do
+  seikika-connector-runner seikika-meta-signals seikika-connector-tokei "${extra[@]}"; do
   case "$app:$tag" in
     seikika-connector-tokei:v0.[0-5].*) continue ;;
   esac

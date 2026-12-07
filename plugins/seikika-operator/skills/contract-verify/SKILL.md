@@ -14,7 +14,7 @@ description: >-
    declared column is missing or has another type). Exit 2 could not reach the database.
 
 ```
-seikika contract verify examples/dx-federation/schema-contract.yaml --as reader --database-url-env DX_DATACLOUD_READ_URL
+seikika contract verify crates/seikika-dx/contract/schema-contract.yaml --as reader --database-url-env DX_DATACLOUD_READ_URL
 ```
 
 Do not edit the contract file to match a drifted database. Find who changed the schema outside a

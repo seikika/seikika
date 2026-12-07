@@ -166,7 +166,8 @@ that publisher is refused like a digest mismatch, and the last good one stays.
 A command source lets a store Seikika does not know carry publications with no change to Seikika.
 In [`examples/dx-federation`](../../examples/dx-federation/README.md), team repositories publish
 from GitHub Actions to DX custom tables (Postgres tables in DX's `custom` schema), and the
-organization's portal reads them back through a fitting, `seikika_dx.py read`. Each source pins
+organization's portal reads them back through a fitting, `seikika-dx read`, from the database
+or through a [proxy](./dx-proxy.md) that holds its credential. Each source pins
 the repository that must have published it ([portal identity](./portal-identity.md)), and the
 tables follow a [schema contract](./schema-contracts.md). Both portals are deployed to GitHub Pages.
 
