@@ -232,6 +232,22 @@ impl GitFiles {
         id_path.split('#').next().unwrap_or(id_path)
     }
 
+    /// Whether a refresh id may name `repo` and `path`: a repository name GitHub allows (not `.`
+    /// or `..`), and a path the config lists for this kind. Ids can come from an action's inputs,
+    /// so `git:acme/../secret` must not read outside the checkout or call another API path (#508).
+    fn refreshable(&self, kind: &str, repo: &str, path: &str) -> bool {
+        let repo_ok = !matches!(repo, "" | "." | "..")
+            && repo
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
+        let configured = if kind == "file" {
+            &self.files
+        } else {
+            &self.paths
+        };
+        repo_ok && configured.iter().any(|p| p == path)
+    }
+
     async fn refresh_one(&self, kind: &str, id: &str, out: &mut Out) -> Result<bool, String> {
         let prefix = format!("git:{}/", self.org);
         let Some((repo, raw)) = id
@@ -241,6 +257,9 @@ impl GitFiles {
             return Ok(false);
         };
         let path = Self::file_path(raw);
+        if !self.refreshable(kind, repo, path) {
+            return Ok(false);
+        }
         // A scoped refresh re-reads exactly the ids it names (connector-control §4), so only the
         // requested record is emitted, never its siblings in the same file.
         if self.split && kind == "file" {
@@ -527,6 +546,54 @@ metadata:
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert_eq!(lines[0]["type"], "not_found");
         std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn refresh_reads_only_configured_paths_inside_the_checkout() {
+        let mut src = split_checkout("escape");
+        let root = src.root.clone().unwrap();
+        // A file beside the checkout, which a `..` segment would otherwise reach.
+        let outside = root.with_extension("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("README.md"), "secret\n").unwrap();
+        std::fs::write(root.join("web/notes.md"), "not configured\n").unwrap();
+        let escape = format!(
+            "../{}/README.md",
+            outside.file_name().unwrap().to_str().unwrap()
+        );
+        for (kind, id) in [
+            ("file", format!("git:acme/web/{escape}")),
+            (
+                "file",
+                format!("git:acme/../{}/README.md", outside.display()),
+            ),
+            ("file", "git:acme/./README.md".to_string()),
+            ("file", "git:acme/web//etc/hostname".to_string()),
+            ("file", "git:acme/web/notes.md".to_string()),
+            (
+                "component",
+                "git:acme/../web/catalog-info.yaml#component:alpha".to_string(),
+            ),
+            (
+                "component",
+                "git:acme/web/../web/catalog-info.yaml#component:alpha".to_string(),
+            ),
+        ] {
+            let lines = refresh(&mut src, kind, &[&id]).await;
+            assert_eq!(
+                lines,
+                vec![json!({"type": "not_found", "kind": kind, "externalId": id})],
+                "{id}"
+            );
+        }
+        let mut unsplit = split_checkout("escape-unsplit");
+        unsplit.split = false;
+        let id = "git:acme/../web/catalog-info.yaml";
+        let lines = refresh(&mut unsplit, "catalog-info", &[id]).await;
+        assert_eq!(lines[0]["type"], "not_found", "{lines:?}");
+        for dir in [root, outside, unsplit.root.unwrap()] {
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]
