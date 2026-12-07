@@ -9,27 +9,28 @@ also stands up GitHub's side of OIDC: an issuer with an OpenID configuration and
 token endpoint a GitHub Actions job asks (ACTIONS_ID_TOKEN_REQUEST_URL), signing RS256 tokens
 with keys made by `openssl`.
 
-Then it runs the example and attacks it. Each case prints PASS or FAIL; any FAIL exits 1:
-identity (a repository writes only under its own id; forged, replayed, relabelled and rolled
-back publications are refused by readers), ordering (stale runs, re-run attempts, a renamed
-workflow), the contract (migrations, checksums, writer and reader levels, column drift, the v1
-views), the README's DX SQL, the organization's portal and its workflow gate, and the errors.
+Team reports are built by the real `seikika report`, which stamps `publication.publisher` from
+GitHub's environment or a verified OIDC token. Then the script runs the example and attacks it.
+Each case prints PASS or FAIL; any FAIL exits 1: identity (publishers, the organization's pins,
+relabelled rows), ordering (stale runs, re-run attempts, concurrent publishes), the schema
+contract (migrations, levels, ledger and column drift), the README's DX SQL, the organization's
+portal and its workflow gate, and the errors.
 
 Needs: target/debug/seikika (SEIKIKA_BIN names another build), Postgres 16 binaries (PGBIN,
-default /usr/lib/postgresql/16/bin), psql, openssl, bash and jq. Set KEEP=1 to keep the files.
+default /usr/lib/postgresql/16/bin), psql, openssl, git, bash and jq. Set KEEP=1 to keep the files.
 """
 
 import base64
 import concurrent.futures
 import hashlib
 import http.server
-import importlib.util
 import json
 import os
 import re
 import secrets
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -40,15 +41,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-BIN = Path(os.environ.get("SEIKIKA_BIN", ROOT / "target" / "debug" / "seikika"))
+BIN = Path(
+    os.environ.get("SEIKIKA_BIN", ROOT / "target" / "debug" / "seikika")
+).resolve()
 PGBIN = Path(os.environ.get("PGBIN", "/usr/lib/postgresql/16/bin"))
-FITTING = HERE / "seikika_dx.py"
 RUNAS = ["runuser", "-u", "postgres", "--"] if os.geteuid() == 0 else []
 PASSWORDS = {"dx_admin": "admin-pw", "dx_rw": "rw-pw", "dx_ro": "ro-pw"}
 WORKFLOW = ".github/workflows/seikika.yml"
-# Repository ids as GitHub would issue them; the organization's manifest pins the same ones.
-REPOS = {"acme/payments": (812345601, 8100001), "acme/platform": (812345602, 8100001),
-         "acme/sandbox": (812345699, 8100001), "evil/payments": (912345601, 9100001)}
+FITTING = ("seikika_dx.py", "schema-contract.yaml", "migrations")
+# Repository ids as GitHub would issue them; the organization's manifest pins acme's.
+REPOS = {
+    "acme/payments": 812345601,
+    "acme/platform": 812345602,
+    "evil/payments": 912345601,
+}
+ACME, PLATFORM, EVIL = (f"github:github.com/{i}" for i in REPOS.values())
 
 RESULTS = []
 
@@ -64,7 +71,10 @@ def case(name):
         except Exception as e:  # a crashed case is a failed case
             RESULTS.append(("FAIL", name, f"{type(e).__name__}: {e}"))
         status, _, detail = RESULTS[-1]
-        print(f"{status}  {name}: {detail} ({time.monotonic() - started:.1f}s)", flush=True)
+        print(
+            f"{status}  {name}: {detail} ({time.monotonic() - started:.1f}s)",
+            flush=True,
+        )
         return fn
 
     return wrap
@@ -77,6 +87,10 @@ def free(port):
 
 def b64url(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 class DX:
@@ -93,12 +107,38 @@ class DX:
         if RUNAS:
             shutil.chown(self.dir, "postgres")
             shutil.chown(pwfile, "postgres")
-        subprocess.run([*RUNAS, PGBIN / "initdb", "-A", "scram-sha-256", "-U", "dx_admin",
-                        "--pwfile", pwfile, "-D", self.dir / "data"],
-                       check=True, stdout=subprocess.DEVNULL)
-        subprocess.run([*RUNAS, PGBIN / "pg_ctl", "-D", self.dir / "data", "-w", "-o",
-                        f"-p {self.port} -k {self.dir} -c listen_addresses=127.0.0.1",
-                        "-l", self.dir / "log", "start"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(
+            [
+                *RUNAS,
+                PGBIN / "initdb",
+                "-A",
+                "scram-sha-256",
+                "-U",
+                "dx_admin",
+                "--pwfile",
+                pwfile,
+                "-D",
+                self.dir / "data",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            [
+                *RUNAS,
+                PGBIN / "pg_ctl",
+                "-D",
+                self.dir / "data",
+                "-w",
+                "-o",
+                f"-p {self.port} -k {self.dir} -c listen_addresses=127.0.0.1",
+                "-l",
+                self.dir / "log",
+                "start",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
         self.sql("CREATE DATABASE dxdc", db="postgres")
         # DX's side: the custom schema, two DB users and DX-managed tables (documented columns
         # only), which both scopes can read but neither may change.
@@ -118,8 +158,20 @@ class DX:
         """)
 
     def stop(self):
-        subprocess.run([*RUNAS, PGBIN / "pg_ctl", "-D", self.dir / "data", "-w", "-m", "fast",
-                        "stop"], check=False, stdout=subprocess.DEVNULL)
+        subprocess.run(
+            [
+                *RUNAS,
+                PGBIN / "pg_ctl",
+                "-D",
+                self.dir / "data",
+                "-w",
+                "-m",
+                "fast",
+                "stop",
+            ],
+            check=False,
+            stdout=subprocess.DEVNULL,
+        )
 
     def url(self, user, password=None, port=None):
         password = PASSWORDS[user] if password is None else password
@@ -129,48 +181,162 @@ class DX:
         """Rows as lists of strings; with check=False, (returncode, stderr) instead."""
         env = {**os.environ, "PGPASSWORD": PASSWORDS[user]}
         done = subprocess.run(
-            ["psql", "--no-psqlrc", "-h", "127.0.0.1", "-p", str(self.port), "-U", user, "-d", db,
-             "-v", "ON_ERROR_STOP=1", "-Atq", "-F", "\t", "-c", script],
-            env=env, capture_output=True, text=True, check=False)
+            [
+                "psql",
+                "--no-psqlrc",
+                "-h",
+                "127.0.0.1",
+                "-p",
+                str(self.port),
+                "-U",
+                user,
+                "-d",
+                db,
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-Atq",
+                "-F",
+                "\t",
+                "-c",
+                script,
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         if not check:
             return done.returncode, done.stderr
         assert done.returncode == 0, f"psql as {user}: {done.stderr.strip()}"
         return [line.split("\t") for line in done.stdout.splitlines() if line]
 
     def as_rw(self, script):
-        """DDL a newer seikika_dx.py would run, as the read_write user that owns the tables."""
+        """What anyone holding the read_write connection string can do."""
         return self.sql(script, user="dx_rw")
 
 
 class Key:
     """An RSA signing key made by openssl, and its JWK."""
 
-    def __init__(self, work, kid, bits=2048):
+    def __init__(self, work, kid):
         self.kid = kid
-        self.path = work / f"{kid}.pem"
-        subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
-                        f"rsa_keygen_bits:{bits}", "-out", self.path], check=True,
-                       capture_output=True)
-        modulus = subprocess.run(["openssl", "rsa", "-in", self.path, "-noout", "-modulus"],
-                                 check=True, capture_output=True, text=True).stdout
+        self.path = work / f"{kid}-{secrets.token_hex(4)}.pem"
+        subprocess.run(
+            [
+                "openssl",
+                "genpkey",
+                "-algorithm",
+                "RSA",
+                "-pkeyopt",
+                "rsa_keygen_bits:2048",
+                "-out",
+                self.path,
+            ],
+            check=True,
+            capture_output=True,
+        )
+        modulus = subprocess.run(
+            ["openssl", "rsa", "-in", self.path, "-noout", "-modulus"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
         n = bytes.fromhex(modulus.strip().split("=", 1)[1])
-        self.jwk = {"kty": "RSA", "alg": "RS256", "use": "sig", "kid": kid, "n": b64url(n),
-                    "e": "AQAB"}
+        self.jwk = {
+            "kty": "RSA",
+            "alg": "RS256",
+            "use": "sig",
+            "kid": kid,
+            "n": b64url(n),
+            "e": "AQAB",
+        }
 
     def sign(self, data):
-        return subprocess.run(["openssl", "dgst", "-sha256", "-sign", self.path], input=data,
-                              check=True, capture_output=True).stdout
+        return subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", self.path],
+            input=data,
+            check=True,
+            capture_output=True,
+        ).stdout
+
+
+def tls(directory):
+    """A CA and a certificate for 127.0.0.1 that it signs, made by openssl; returns the CA."""
+    directory.mkdir()
+    (directory / "ext").write_text(
+        "subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n"
+        "extendedKeyUsage=serverAuth\n"
+    )
+    for argv in (
+        [
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            "ca.key",
+            "-out",
+            "ca.pem",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=stand-in GitHub CA",
+            "-addext",
+            "basicConstraints=critical,CA:TRUE",
+            "-addext",
+            "keyUsage=critical,keyCertSign",
+        ],
+        [
+            "req",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            "leaf.key",
+            "-out",
+            "leaf.csr",
+            "-subj",
+            "/CN=127.0.0.1",
+        ],
+        [
+            "x509",
+            "-req",
+            "-in",
+            "leaf.csr",
+            "-CA",
+            "ca.pem",
+            "-CAkey",
+            "ca.key",
+            "-CAcreateserial",
+            "-out",
+            "leaf.pem",
+            "-days",
+            "1",
+            "-extfile",
+            "ext",
+        ],
+    ):
+        subprocess.run(
+            ["openssl", *argv], cwd=directory, check=True, capture_output=True
+        )
+    return directory / "ca.pem"
 
 
 class GitHub:
-    """GitHub's OIDC provider and a GitHub Actions job's token endpoint, on loopback."""
+    """GitHub's OIDC provider and a GitHub Actions job's token endpoint, on loopback. Mirrors the
+    stand-in issuer in crates/seikika-identity/src/tests.rs."""
 
     def __init__(self, work):
         self.port = next(p for p in range(18190, 18290) if free(p))
-        self.issuer = f"http://127.0.0.1:{self.port}"
-        self.keys = [Key(work, "key-1")]
-        self.signer = self.keys[0]
+        # The manifest takes an https issuer only, so the stand-in serves TLS with a certificate
+        # from its own CA, which the builds trust through SSL_CERT_FILE.
+        self.issuer = f"https://127.0.0.1:{self.port}"
+        self.ca = tls(work / "tls")
+        self.key = Key(work, "key-1")
+        self.signer = self.key  # what the token endpoint signs with; a test may swap it
         self.jobs = {}  # request token -> the claims of the job that holds it
+        self.issued = []  # every token handed out, to check none is stored
         github = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -180,19 +346,20 @@ class GitHub:
             def do_GET(self):
                 url = urllib.parse.urlsplit(self.path)
                 if url.path == "/.well-known/openid-configuration":
-                    body = {"issuer": github.issuer,
-                            "jwks_uri": github.issuer + "/.well-known/jwks",
-                            "id_token_signing_alg_values_supported": ["RS256"]}
-                elif url.path == "/.well-known/jwks":
-                    body = {"keys": [k.jwk for k in github.keys]}
+                    body = {
+                        "issuer": github.issuer,
+                        "jwks_uri": github.issuer + "/keys",
+                    }
+                elif url.path == "/keys":
+                    body = {"keys": [github.key.jwk]}
                 elif url.path == "/idtoken":
-                    bearer = self.headers.get("Authorization", "").removeprefix("bearer ")
-                    job = github.jobs.get(bearer)
-                    if job is None:
+                    auth = self.headers.get("Authorization", "")
+                    job = github.jobs.get(auth.partition(" ")[2])
+                    if not auth.lower().startswith("bearer ") or job is None:
                         self.send_error(401)
                         return
                     aud = urllib.parse.parse_qs(url.query)["audience"][0]
-                    body = {"value": github.token({**job, "aud": aud})}
+                    body = {"value": github.token({"aud": aud, **job})}
                 else:
                     self.send_error(404)
                     return
@@ -204,92 +371,231 @@ class GitHub:
                 self.wfile.write(data)
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(work / "tls" / "leaf.pem", work / "tls" / "leaf.key")
+        self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def token(self, claims, key=None, header=None):
-        key = key or self.signer
+    def token(self, claims):
         now = int(time.time())
-        claims = {"iss": self.issuer, "iat": now, "nbf": now - 5, "exp": now + 6 * 3600,
-                  "jti": secrets.token_hex(8), **claims}
-        head = header or {"alg": "RS256", "typ": "JWT", "kid": key.kid}
-        signing_input = f"{b64url(json.dumps(head).encode())}.{b64url(json.dumps(claims).encode())}"
-        return f"{signing_input}.{b64url(key.sign(signing_input.encode()))}"
+        claims = {
+            "iss": self.issuer,
+            "iat": now,
+            "nbf": now - 5,
+            "exp": now + 300,
+            **claims,
+        }
+        head = {"alg": "RS256", "typ": "JWT", "kid": self.signer.kid}
+        signing_input = (
+            f"{b64url(json.dumps(head).encode())}.{b64url(json.dumps(claims).encode())}"
+        )
+        token = f"{signing_input}.{b64url(self.signer.sign(signing_input.encode()))}"
+        self.issued.append(token)
+        return token
 
-    def job(self, repository, run_id, run_number, attempt=1, ref="refs/heads/main",
-            event="push", workflow=WORKFLOW, **extra):
-        """The environment of a GitHub Actions job with `id-token: write`."""
-        repository_id, owner_id = REPOS[repository]
+    def job(self, env, **extra):
+        """A GitHub Actions job with `id-token: write`: ENV (see `actions`) plus a request token
+        whose OIDC token carries the same claims."""
         bearer = secrets.token_hex(16)
+        repository, ref = env["GITHUB_REPOSITORY"], env["GITHUB_REF"]
         self.jobs[bearer] = {
-            "sub": f"repo:{repository}:ref:{ref}", "repository": repository,
-            "repository_id": str(repository_id), "repository_owner": repository.split("/")[0],
-            "repository_owner_id": str(owner_id), "run_id": str(run_id),
-            "run_number": str(run_number), "run_attempt": str(attempt), "ref": ref,
-            "ref_type": "branch", "event_name": event, "sha": secrets.token_hex(20),
-            "workflow_ref": f"{repository}/{workflow}@{ref}", "workflow_sha": secrets.token_hex(20),
-            "repository_visibility": "private", "runner_environment": "github-hosted", **extra}
-        return {"ACTIONS_ID_TOKEN_REQUEST_URL": f"{self.issuer}/idtoken?api-version=2.0",
-                "ACTIONS_ID_TOKEN_REQUEST_TOKEN": bearer, "GITHUB_ACTIONS": "true",
-                "GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": repository}
+            "sub": f"repo:{repository}:ref:{ref}",
+            "repository": repository,
+            "repository_id": env["GITHUB_REPOSITORY_ID"],
+            "ref": ref,
+            "ref_type": "branch",
+            "event_name": env["GITHUB_EVENT_NAME"],
+            "workflow_ref": env["GITHUB_WORKFLOW_REF"],
+            "run_id": env["GITHUB_RUN_ID"],
+            "run_number": env["GITHUB_RUN_NUMBER"],
+            "run_attempt": env["GITHUB_RUN_ATTEMPT"],
+            "sha": env["GITHUB_SHA"],
+            **extra,
+        }
+        return {
+            **env,
+            "ACTIONS_ID_TOKEN_REQUEST_URL": f"{self.issuer}/idtoken?api-version=2.0",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": bearer,
+            "SSL_CERT_FILE": str(self.ca),
+            "NO_PROXY": "127.0.0.1",
+            "no_proxy": "127.0.0.1",
+        }
+
+
+def actions(
+    repository, run, run_number, attempt=1, ref="refs/heads/main", workflow=WORKFLOW
+):
+    """The variables GitHub Actions sets in every job, which the identity provider falls back to
+    without `id-token: write`."""
+    return {
+        "GITHUB_ACTIONS": "true",
+        "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_REPOSITORY": repository,
+        "GITHUB_REPOSITORY_ID": str(REPOS[repository]),
+        "GITHUB_REF": ref,
+        "GITHUB_WORKFLOW_REF": f"{repository}/{workflow}@{ref}",
+        "GITHUB_EVENT_NAME": "push",
+        "GITHUB_RUN_ID": str(run),
+        "GITHUB_RUN_NUMBER": str(run_number),
+        "GITHUB_RUN_ATTEMPT": str(attempt),
+        "GITHUB_SHA": secrets.token_hex(20),
+    }
+
+
+def clean_env(extra=None):
+    """This process's environment without libpq, GitHub or Actions variables, plus EXTRA."""
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PG", "GITHUB_", "ACTIONS_", "DX_"))
+    }
+    env["PATH"] = f"{BIN.parent}{os.pathsep}{env.get('PATH', '')}"
+    return {**env, **(extra or {})}
+
+
+def install(directory):
+    """A copy of the fitting: the script, its contract and its migrations."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for name in FITTING:
+        if (HERE / name).is_dir():
+            shutil.copytree(HERE / name, directory / name)
+        else:
+            shutil.copy(HERE / name, directory / name)
+    return directory
 
 
 class Run:
     def __init__(self, dx, github, work):
         self.dx, self.github, self.work = dx, github, work
         self.rw, self.ro = dx.url("dx_rw"), dx.url("dx_ro")
+        self.builds = 0
 
-    def fitting(self, url, *args, env=None):
-        clean = {k: v for k, v in os.environ.items()
-                 if not k.startswith(("PG", "GITHUB_", "ACTIONS_"))}
-        clean.update({"DX_DATACLOUD_URL": url, **(env or {})})
-        done = subprocess.run([sys.executable, FITTING, *map(str, args)], env=clean,
-                              capture_output=True, check=False)
+    def build(self, portal, env, directory=HERE):
+        """`seikika report PORTAL --fixtures -o web` in a GitHub Actions environment: the
+        report.json's bytes and the result."""
+        self.builds += 1
+        out = self.work / f"build-{self.builds}"
+        done = subprocess.run(
+            [
+                BIN,
+                "report",
+                directory / portal,
+                "--fixtures",
+                "-o",
+                "web",
+                "--out",
+                out,
+            ],
+            env=clean_env(env),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        report = out / "report.json"
+        return (report if report.exists() else None), done
+
+    def report(self, portal, env, directory=HERE):
+        report, done = self.build(portal, env, directory)
+        assert done.returncode == 0 and report, f"{portal}: {done.stderr[-600:]}"
+        return report
+
+    def fitting(self, url, *args, env=None, fitting=HERE):
+        extra = {"DX_DATACLOUD_URL": url} if url else {}
+        done = subprocess.run(
+            [sys.executable, fitting / "seikika_dx.py", *map(str, args)],
+            env=clean_env({**extra, "SEIKIKA": str(BIN), **(env or {})}),
+            capture_output=True,
+            check=False,
+        )
         return done.returncode, done.stdout, done.stderr.decode()
 
-    def publish(self, report, repository, run_id, run_number, *args, **job):
-        return self.fitting(self.rw, "publish", report, "--issuer", self.github.issuer,
-                            "--workflow", WORKFLOW, *args,
-                            env=self.github.job(repository, run_id, run_number, **job))
+    def publish(self, report, *args, fitting=HERE, url=None):
+        return self.fitting(url or self.rw, "publish", report, *args, fitting=fitting)
 
-    def read(self, portal, repository, *args, url=None, pin=True):
-        pinned = ["--repository-id", REPOS[repository][0]] if pin else []
-        return self.fitting(url or self.ro, "read", "--portal", portal, "--repository",
-                            repository, *pinned, "--issuer", self.github.issuer, "--workflow",
-                            WORKFLOW, *args)
+    def read(self, portal, publisher=ACME, url=None):
+        return self.fitting(
+            url or self.ro, "read", "--portal", portal, "--publisher", publisher
+        )
 
-    def seikika(self, *args, env=None):
-        base = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
-        base.update(env or {})
-        return subprocess.run([BIN, *map(str, args)], env=base, capture_output=True, text=True,
-                              check=False)
+    def contract(self, command, *args, url=None, file=HERE / "schema-contract.yaml"):
+        env = clean_env({"DX_DATACLOUD_URL": url or self.ro})
+        args = (
+            [*args, "--database-url-env", "DX_DATACLOUD_URL"]
+            if command != "check"
+            else args
+        )
+        done = subprocess.run(
+            [BIN, "contract", command, file, *map(str, args)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return done.returncode, done.stdout + done.stderr
 
-    def org(self, name, url=None):
-        """Build the organization's portal from a copy of the example whose sources trust this
-        stand-in issuer instead of GitHub's."""
-        example = self.work / "example"
-        if not example.exists():
-            shutil.copytree(HERE / "org", example / "org")
-            shutil.copy(FITTING, example / "seikika_dx.py")
+    def org(self, name, url=None, edit=None):
+        """Build the organization's portal from a copy of the example, its manifest optionally
+        edited, as org.yml does: the fitting installed next to the portal directory."""
+        example = install(self.work / name / "example")
+        shutil.copytree(HERE / "org", example / "org")
+        if edit:
             manifest = example / "org" / "seikika.yaml"
-            text = manifest.read_text()
-            assert text.count("- read\n") == 2, "the org manifest's sources changed shape"
-            manifest.write_text(text.replace(
-                "- read\n", f"- read\n        - --issuer\n        - {self.github.issuer}\n"))
-        out = self.work / name
-        done = self.seikika("report", example / "org", "-o", "web", "--out", out,
-                            env={"DX_DATACLOUD_URL": url or self.ro})
+            manifest.write_text(edit(manifest.read_text()))
+        out = self.work / name / "out"
+        done = subprocess.run(
+            [BIN, "report", example / "org", "-o", "web", "--out", out],
+            env=clean_env({"DX_DATACLOUD_URL": url or self.ro}),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         assert done.returncode == 0, done.stderr[-800:]
         report = json.loads((out / "report.json").read_text())
         return out / "report.json", {c["key"]: c for c in report["children"]}
 
     def count(self, where="TRUE"):
-        return int(self.dx.sql(f"SELECT count(*) FROM custom.seikika_publication WHERE {where}")[0][0])
+        rows = self.dx.sql(
+            f"SELECT count(*) FROM custom.seikika_publication WHERE {where}"
+        )
+        return int(rows[0][0])
+
+
+def newer_client(work, name, migrations, columns=None):
+    """A newer copy of the fitting: its contract with MIGRATIONS appended, as (id, sql, min
+    writer, min reader), and COLUMNS {relation: [column]} declared."""
+    directory = install(work / name)
+    contract = directory / "schema-contract.yaml"
+    text = contract.read_text()
+    entries = ""
+    for number, sql, writer, reader in migrations:
+        (directory / "migrations" / f"{number:04d}_newer.sql").write_text(sql)
+        entries += (
+            f"  - id: {number}\n    file: migrations/{number:04d}_newer.sql\n"
+            f"    description: migration {number} of a newer client\n"
+            f"    minWriter: {writer}\n    minReader: {reader}\n"
+        )
+    text = text.replace("relations:\n", entries + "relations:\n", 1)
+    for relation, added in (columns or {}).items():
+        head = f"  {relation}:\n"
+        start = text.index(head)
+        end = text.find("\n  seikika_", start + len(head))
+        end = len(text) if end < 0 else end + 1
+        block = (
+            text[start:end].rstrip("\n")
+            + "".join(f"\n      - {c}" for c in added)
+            + "\n"
+        )
+        text = text[:start] + block + text[end:]
+    contract.write_text(text)
+    return directory
 
 
 def readme_sql():
     """The SQL blocks of the README, each after a `<!-- dx-sql: NAME -->` marker."""
     text = (HERE / "README.md").read_text()
-    blocks = dict(re.findall(r"<!-- dx-sql: ([a-z-]+) -->\s*```sql\n(.*?)```", text, re.S))
+    blocks = dict(
+        re.findall(r"<!-- dx-sql: ([a-z-]+) -->\s*```sql\n(.*?)```", text, re.S)
+    )
     assert blocks, "README.md has no dx-sql blocks"
     return blocks
 
@@ -304,29 +610,28 @@ def scorecard_check(dx, sql, identifier):
 def org_gate(report):
     """The organization workflow's "Every team was read" step, as GitHub runs a `run:` block."""
     lines = (HERE / "workflows" / "org.yml").read_text().splitlines()
-    start = next(i for i, line in enumerate(lines) if "name: Every team was read" in line)
+    start = next(
+        i for i, line in enumerate(lines) if "name: Every team was read" in line
+    )
     run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
     indent = len(lines[run]) - len(lines[run].lstrip())
     body = []
-    for line in lines[run + 1:]:
+    for line in lines[run + 1 :]:
         if line.strip() and len(line) - len(line.lstrip()) <= indent:
             break
         body.append(line)
-    done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c",
-                           "\n".join(body)], env={**os.environ, "REPORT": str(report)},
-                          capture_output=True, text=True, check=False)
+    done = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", "\n".join(body)],
+        env={**os.environ, "REPORT": str(report)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     return done.returncode, done.stdout
 
 
-def load_fitting():
-    spec = importlib.util.spec_from_file_location("seikika_dx", FITTING)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def main():
-    for tool in ("psql", "jq", "bash", "openssl"):
+    for tool in ("psql", "jq", "bash", "openssl", "git"):
         assert shutil.which(tool), f"{tool} is not installed"
     assert BIN.exists(), f"{BIN} is missing: cargo build -p seikika-cli"
     work = Path(tempfile.mkdtemp(prefix="seikika-dx-"))
@@ -351,419 +656,467 @@ def main():
 
 def run(t):
     dx, github, work = t.dx, t.github, t.work
-    team, reports = {}, {}
+    latest = {}  # portal -> the bytes acme's newest publication of it should have
 
-    # --- Setup and the happy path ---------------------------------------------------------------
+    def stored(where):
+        return dx.sql(
+            f"SELECT publisher, portal, generation, attempt, via, repository, ref,"
+            f" workflow, run_number FROM custom.seikika_publication WHERE {where}"
+            " ORDER BY sequence"
+        )
 
-    @case("each team portal scores its fixtures into report.json")
+    # --- The contract file ----------------------------------------------------------------------
+
+    @case("the schema contract checks offline, and an edited migration fails --against")
     def _():
-        for name in ("payments", "platform"):
-            done = t.seikika("report", HERE / name, "--fixtures", "-o", "web", "--out", work / name)
-            assert done.returncode == 0, f"{name}: {done.stderr[-500:]}"
-            reports[name] = work / name / "report.json"
-            team[name] = reports[name].read_bytes()
-        levels = {n: {e: s["level"] for e, s in json.loads(b)["scores"]["repo-hygiene"].items()}
-                  for n, b in team.items()}
-        assert levels == {
-            "payments": {"repository:acme/ledger": "bronze", "repository:acme/payments-api": "silver"},
-            "platform": {"repository:acme/build-images": "none",
-                         "repository:acme/platform-infra": "silver"},
-        }, levels
-        return "payments: silver + bronze; platform: silver + none"
-
-    @case("before the first publish, check and read say there are no tables")
-    def _():
-        code, _, err = t.fitting(t.ro, "check")
-        assert code == 2 and "no Seikika tables" in err, (code, err)
-        code, _, err = t.read("payments", "acme/payments")
-        assert code == 2 and "no Seikika tables" in err, (code, err)
-        code, _, err = t.fitting(t.ro, "migrate")
-        assert code == 2 and "permission denied" in err, (code, err)
-        return "exit 2; the read user cannot migrate"
-
-    @case("a signed publish creates the contract and keys rows by repository id")
-    def _():
-        code, out, err = t.publish(reports["payments"], "acme/payments", 7000010, 10)
-        assert code == 0, err
-        assert out.startswith(b"::add-mask::ey"), "the token was not masked in the job log"
-        code, _, err = t.publish(reports["platform"], "acme/platform", 7100007, 7)
-        assert code == 0, err
-        ledger = dx.sql("SELECT id, min_writer, min_reader FROM custom.seikika_dx_migrations")
-        assert ledger == [["1", "1", "1"]], ledger
-        rows = dx.sql("SELECT publisher, portal, generation, attempt, repository, run_number,"
-                      " workflow, token IS NOT NULL FROM custom.seikika_publication ORDER BY 1")
-        assert rows == [
-            ["github:812345601", "payments", "7000010", "1", "acme/payments", "10", WORKFLOW, "t"],
-            ["github:812345602", "platform", "7100007", "1", "acme/platform", "7", WORKFLOW, "t"],
-        ], rows
-        counts = dx.sql("SELECT (SELECT count(*) FROM custom.seikika_level),"
-                        " (SELECT count(*) FROM custom.seikika_rule_outcome)")
-        assert counts == [["4", "16"]], counts
-        code, _, err = t.fitting(t.ro, "check")
-        assert code == 0 and "contract 1: ok" in err, (code, err)
-        return "publisher github:<repository_id>, generation = run id, token stored and masked"
-
-    @case("read verifies GitHub's signature and prints the report byte for byte")
-    def _():
-        for name in ("payments", "platform"):
-            code, out, err = t.read(name, f"acme/{name}", "--max-age", "7d")
-            assert code == 0, err
-            assert out == team[name], f"{name}: the bytes differ"
-            code, out, err = t.read(name, f"acme/{name}", pin=False)
-            assert code == 0 and out == team[name], err
-        return "with and without a pinned repository id"
+        code, out = t.contract("check")
+        assert code == 0 and "contract seikika-dx at level 1, 7 relations" in out, (
+            code,
+            out,
+        )
+        repo = install(work / "contract-git")
+        git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", "v1"], check=True)
+        sql = repo / "migrations" / "0001_v1.sql"
+        sql.write_text(
+            sql.read_text().replace("CHECK (attempt > 0)", "CHECK (attempt >= 0)")
+        )
+        code, out = t.contract(
+            "check", "--against", "HEAD", file=repo / "schema-contract.yaml"
+        )
+        assert code == 1 and "migration.changed" in out, (code, out)
+        guard = subprocess.run(
+            [BIN, "contract", "guard", HERE / "schema-contract.yaml", "--as", "writer"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert "seikika-contract:custom.seikika-dx" in guard, guard
+        return "level 1; migration 1 edited: migration.changed, exit 1"
 
     # --- Identity -------------------------------------------------------------------------------
 
-    @case("one repository cannot overwrite another's publication")
-    def _():
-        before = dx.sql("SELECT report_sha256 FROM custom.seikika_publication"
-                        " WHERE publisher = 'github:812345601'")
-        # platform's workflow publishes a report under the name `payments`, by mistake or not.
-        forged = work / "forged.json"
-        forged.write_bytes(team["payments"].replace(b'"silver"', b'"gold"'))
-        code, _, err = t.publish(forged, "acme/platform", 7100008, 8)
-        assert code == 0, err
-        after = dx.sql("SELECT report_sha256 FROM custom.seikika_publication"
-                       " WHERE publisher = 'github:812345601'")
-        assert before == after, "payments' rows changed"
-        code, out, err = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"], err
-        dx.sql("DELETE FROM custom.seikika_publication WHERE publisher = 'github:812345602'"
-               " AND portal = 'payments'")
-        return "it lands under platform's id; payments' reader is unaffected"
+    reports = {}
 
-    @case("only main, a push or schedule, and the pinned workflow may publish")
+    @case("seikika report stamps each team's report with its repository's identity")
     def _():
-        denied = {
-            "a branch": dict(ref="refs/heads/feature"),
-            "a pull request": dict(ref="refs/pull/4/merge", event="pull_request"),
-            "pull_request_target": dict(event="pull_request_target"),
-            "another workflow": dict(workflow=".github/workflows/other.yml"),
+        reports["payments"] = t.report(
+            "payments", actions("acme/payments", 7000010, 10)
+        )
+        reports["platform"] = t.report("platform", actions("acme/platform", 7100007, 7))
+        latest.update({n: r.read_bytes() for n, r in reports.items()})
+        payments = json.loads(latest["payments"])
+        publisher = payments["publication"]["publisher"]
+        assert publisher["id"] == ACME and publisher["via"] == "github-environment", (
+            publisher
+        )
+        assert publisher["attributes"] == {
+            **publisher["attributes"],
+            "repository": "acme/payments",
+            "ref": "refs/heads/main",
+            "workflow": WORKFLOW,
+            "event": "push",
+            "run": "7000010",
+            "attempt": "1",
+        }, publisher
+        levels = {
+            n: {
+                e: s["level"]
+                for e, s in json.loads(b)["scores"]["repo-hygiene"].items()
+            }
+            for n, b in latest.items()
         }
-        for what, job in denied.items():
-            code, _, err = t.publish(reports["payments"], "acme/payments", 7000099, 99, **job)
-            assert code == 1 and "token:" in err, (what, code, err)
-        assert t.count("generation = 7000099") == 0
-        code, _, err = t.fitting(t.rw, "publish", reports["payments"])
-        assert code == 2 and "id-token: write" in err, (code, err)
-        return "branch, pull_request, pull_request_target and other workflows refused"
+        assert levels == {
+            "payments": {
+                "repository:acme/ledger": "bronze",
+                "repository:acme/payments-api": "silver",
+            },
+            "platform": {
+                "repository:acme/build-images": "none",
+                "repository:acme/platform-infra": "silver",
+            },
+        }, levels
+        return f"{ACME} via github-environment; payments silver + bronze, platform silver + none"
 
-    @case("a token GitHub did not sign, or signed for something else, is refused on write")
+    @case("outside GitHub Actions a report names no publisher, and publish refuses it")
     def _():
-        fitting = load_fitting()
-        stranger = Key(work, "key-1-stranger")  # same kid, another key
-        weak = Key(work, "weak", bits=1024)
-        github.keys.append(weak)
-        aud = fitting.audience(fitting.statement("payments", "0" * 64))
-        claims = {**github.jobs[next(iter(github.jobs))], "aud": aud}
-        tokens = {
-            "a stranger's key": github.token(claims, key=stranger, header={
-                "alg": "RS256", "typ": "JWT", "kid": "key-1"}),
-            "alg none": github.token(claims, header={"alg": "none", "kid": "key-1"}),
-            "HS256": github.token(claims, header={"alg": "HS256", "kid": "key-1"}),
-            "an unknown kid": github.token(claims, header={"alg": "RS256", "kid": "key-9"}),
-            "a 1024-bit key": github.token(claims, key=weak),
-            "another audience": github.token({**claims, "aud": "sts.amazonaws.com"}),
-            "another issuer": github.token({**claims, "iss": "https://example.com"}),
+        local = t.report("payments", {})
+        assert "publisher" not in json.loads(local.read_bytes())["publication"]
+        done = subprocess.run(
+            [BIN, "identity", HERE / "payments"],
+            env=clean_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 1, (done.returncode, done.stderr)
+        done = subprocess.run(
+            [BIN, "identity", HERE / "payments"],
+            env=clean_env(actions("acme/payments", 1, 1)),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0 and json.loads(done.stdout)["id"] == ACME, (
+            done.stdout
+        )
+        code, _, err = t.publish(local)
+        assert code == 1 and "portal.identity" in err, (code, err)
+        return "seikika identity exits 1 locally; publish exit 1 names portal.identity"
+
+    @case(
+        "before the first publish, read finds nothing and the read user cannot migrate"
+    )
+    def _():
+        code, _, err = t.read("payments")
+        assert code == 1 and "nothing is published yet" in err, (code, err)
+        code, _, err = t.publish(reports["payments"], url=t.ro)
+        assert code == 2 and "permission denied" in err, (code, err)
+        code, out = t.contract("verify", "--as", "reader")
+        assert code == 1 and "ledger.missing" in out, (code, out)
+        return "read exit 1; publish as the read user exit 2; verify: ledger.missing"
+
+    @case("the first publish migrates the contract and keys rows by publisher")
+    def _():
+        for name in ("payments", "platform"):
+            code, _, err = t.publish(reports[name])
+            assert code == 0 and "published" in err, err
+        ledger = dx.sql(
+            "SELECT contract, id, min_writer, min_reader, sha256"
+            " FROM custom.seikika_dx_migrations"
+        )
+        file = sha256((HERE / "migrations" / "0001_v1.sql").read_bytes())
+        assert ledger == [["seikika-dx", "1", "1", "1", file]], ledger
+        rows = stored("TRUE")
+        assert rows == [
+            [
+                ACME,
+                "payments",
+                "7000010",
+                "1",
+                "github-environment",
+                "acme/payments",
+                "refs/heads/main",
+                WORKFLOW,
+                "10",
+            ],
+            [
+                PLATFORM,
+                "platform",
+                "7100007",
+                "1",
+                "github-environment",
+                "acme/platform",
+                "refs/heads/main",
+                WORKFLOW,
+                "7",
+            ],
+        ], rows
+        counts = dx.sql(
+            "SELECT (SELECT count(*) FROM custom.seikika_level),"
+            " (SELECT count(*) FROM custom.seikika_rule_outcome)"
+        )
+        assert counts == [["4", "16"]], counts
+        for role, url in (("reader", t.ro), ("writer", t.rw)):
+            code, out = t.contract("verify", "--as", role, url=url)
+            assert code == 0 and "store is at level 1" in out, (role, code, out)
+        return "ledger seikika-dx 1 with the file's SHA-256; verify as reader and writer: ok"
+
+    @case(
+        "in a job with id-token: write, the publisher comes from a verified OIDC token"
+    )
+    def _():
+        portal = work / "oidc"
+        shutil.copytree(HERE / "payments", portal / "payments")
+        shutil.copytree(HERE / "shared", portal / "shared")
+        manifest = portal / "payments" / "seikika.yaml"
+        text = manifest.read_text()
+        assert "identity: {provider: github}" in text, (
+            "the payments manifest changed shape"
+        )
+        manifest.write_text(
+            text.replace(
+                "identity: {provider: github}",
+                f"identity: {{provider: github, issuer: '{github.issuer}'}}",
+            )
+        )
+        reports["oidc"] = t.report(
+            "payments",
+            github.job(actions("acme/payments", 7000011, 11)),
+            directory=portal,
+        )
+        raw = reports["oidc"].read_bytes()
+        assert json.loads(raw)["publication"]["publisher"]["via"] == "github-oidc"
+        code, _, err = t.publish(reports["oidc"])
+        assert code == 0 and "(github-oidc)" in err, err
+        latest["payments"] = raw
+        code, out, err = t.read("payments")
+        assert code == 0 and out == raw, err
+        dump = "\n".join(
+            "\t".join(r)
+            for r in dx.sql("SELECT p::text FROM custom.seikika_publication p")
+        )
+        assert github.issued, "no token was requested"
+        for token in github.issued:
+            assert token.encode() not in raw and token not in dump, "a token was kept"
+            assert token.split(".")[2] not in dump
+        return f"via github-oidc; {len(github.issued)} token(s) issued, none in the report or rows"
+
+    @case(
+        "a token GitHub did not sign, or signed for another audience, fails seikika report"
+    )
+    def _():
+        portal = work / "oidc"
+        forgeries = {
+            "a stranger's key": dict(
+                signer=Key(work, "key-1")
+            ),  # same kid, another key
+            "another audience": dict(aud="sts.amazonaws.com"),
         }
-        fitting._JWKS.clear()
-        for what, token in tokens.items():
+        for what, how in forgeries.items():
+            signer = how.pop("signer", None)
+            github.signer = signer or github.key
             try:
-                fitting.verify_token(token, github.issuer, aud)
-                raise AssertionError(f"{what}: accepted")
-            except fitting.Refused:
-                pass
-        github.keys.remove(weak)
-        good = github.token(claims)
-        fitting._JWKS.clear()
-        assert fitting.verify_token(good, github.issuer, aud)["repository"] == claims["repository"]
-        return f"{len(tokens)} forgeries refused; the genuine token verifies"
+                job = github.job(actions("acme/payments", 7000099, 99), **how)
+                report, done = t.build("payments", job, directory=portal)
+            finally:
+                github.signer = github.key
+            assert done.returncode != 0 and report is None, (what, done.returncode)
+            assert "portal identity" in done.stderr, (what, done.stderr[-300:])
+        return "; ".join(forgeries) + ": seikika report fails, no report.json"
 
-    @case("readers refuse publications whose rows and token disagree")
+    @case("read prints each team's newest publication byte for byte")
     def _():
-        columns = ("publisher, portal, generation, attempt, attested_at, writer, issuer, repository,"
-                   " repository_id, owner_id, workflow, run_number, ref, event, commit_sha, run_url,"
-                   " token, statement, report_sha256, report")
-        copy = f"INSERT INTO custom.seikika_publication ({columns}) SELECT "
-        attacks = {
-            # payments' genuine row, replayed as platform's publication of `payments`
-            "replayed into another repository": (
-                copy + columns.replace("publisher,", "'github:812345602',", 1)
-                .replace("repository,", "'acme/platform',", 1)
-                .replace("repository_id,", "812345602,", 1),
-                "payments", "acme/platform"),
-            # payments' row relabelled as a newer generation (a rollback that looks fresh)
-            "relabelled as newer": (
-                copy + columns.replace("generation,", "generation + 1,", 1)
-                .replace("attested_at,", "NOW() + INTERVAL '1 minute',", 1),
-                "payments", "acme/payments"),
-        }
-        for what, (insert, portal, repository) in attacks.items():
-            dx.as_rw(insert + " FROM custom.seikika_publication"
-                     " WHERE publisher = 'github:812345601' AND generation = 7000010")
-            code, _, err = t.read(portal, repository)
-            assert code == 1, (what, code, err)
-            dx.as_rw("DELETE FROM custom.seikika_publication WHERE published_at > NOW() - INTERVAL"
-                     " '5 seconds' AND NOT (publisher = 'github:812345601' AND generation = 7000010)"
-                     " AND NOT (publisher = 'github:812345602' AND generation = 7100007)")
-        code, out, err = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"], err
-        return ", ".join(attacks) + ": exit 1"
+        for name in ("payments", "platform"):
+            code, out, err = t.read(name, ACME if name == "payments" else PLATFORM)
+            assert code == 0 and out == latest[name], f"{name}: {err}"
+        return "payments (github-oidc) and platform (github-environment)"
 
-    @case("a repository recreated under the same name is not trusted by name alone")
+    @case(
+        "another repository publishing the same portal name lands under its own publisher"
+    )
     def _():
-        # acme/payments deleted and recreated by someone else: same name, another id.
-        evil = dict(REPOS)
-        evil_id = REPOS["evil/payments"][0]
-        REPOS["acme/payments"] = (evil_id, 9100001)
-        try:
-            code, _, err = t.publish(reports["payments"], "acme/payments", 9000001, 1)
-            assert code == 0, err
-        finally:
-            REPOS.update(evil)
-        code, _, err = t.read("payments", "acme/payments", pin=False)
-        assert code == 1 and "more than one repository" in err, (code, err)
-        code, out, err = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"], err
-        dx.as_rw(f"DELETE FROM custom.seikika_publication WHERE publisher = 'github:{evil_id}'")
-        return "by name: refused as ambiguous; pinned id: the original repository"
+        reports["evil"] = t.report("payments", actions("evil/payments", 9000001, 1))
+        code, _, err = t.publish(reports["evil"])
+        assert code == 0, err
+        assert [r[:2] for r in stored(f"publisher = '{EVIL}'")] == [[EVIL, "payments"]]
+        code, out, _ = t.read("payments")
+        assert out == latest["payments"], "acme's read changed"
+        code, out, _ = t.read("payments", EVIL)
+        assert out == reports["evil"].read_bytes()
+        _, children = t.org("org-evil")
+        child = children["payments"]
+        assert child["source"]["status"] == "fresh", child["source"]
+        assert child["digest"] == sha256(latest["payments"]), (
+            "the org read another publication"
+        )
+        return f"evil/payments' rows are under {EVIL}; the org still reads acme's"
 
-    @case("age comes from GitHub's signed iat, not from a database column")
+    @case(
+        "a row relabelled to another publisher is refused by read and by the org's pin"
+    )
     def _():
-        fitting = load_fitting()
-        old = int(time.time()) - 8 * 86400
-        text = fitting.statement("payments", hashlib.sha256(team["payments"]).hexdigest())
-        job = github.jobs[github.job("acme/payments", 7000001, 1)["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]]
-        token = github.token({**job, "aud": fitting.audience(text), "iat": old, "nbf": old,
-                              "exp": old + 3600})
+        columns = (
+            "portal, generation, attempt, via, repository, ref, workflow, event,"
+            " run_number, commit_sha, report_sha256, report"
+        )
         dx.as_rw(
-            "DELETE FROM custom.seikika_publication WHERE publisher = 'github:812345601';"
-            "INSERT INTO custom.seikika_publication (publisher, portal, generation, attempt,"
-            " attested_at, published_at, writer, issuer, repository, repository_id, owner_id,"
-            " workflow, run_number, ref, event, token, statement, report_sha256, report) VALUES"
-            f" ('github:812345601', 'payments', 7000001, 1, to_timestamp({old}), NOW(), 1,"
-            f" '{github.issuer}', 'acme/payments', 812345601, 8100001, '{WORKFLOW}', 1,"
-            f" 'refs/heads/main', 'push', '{token}', $s${text}$s$,"
-            f" '{hashlib.sha256(team['payments']).hexdigest()}',"
-            f" decode('{team['payments'].hex()}', 'hex'))")
-        code, _, err = t.read("payments", "acme/payments", "--max-age", "7d")
-        assert code == 1 and "older than 7d" in err, (code, err)
-        dx.as_rw("UPDATE custom.seikika_publication SET attested_at = NOW()"
-                 " WHERE publisher = 'github:812345601'")
-        code, _, err = t.read("payments", "acme/payments", "--max-age", "7d")
-        assert code == 1 and "do not match its token" in err, (code, err)
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000010, 10)
-        assert code == 0, err
-        code, out, _ = t.read("payments", "acme/payments", "--max-age", "7d")
-        assert out == team["payments"]
-        return "an 8-day-old token is stale even with published_at = now; a moved date is caught"
+            f"INSERT INTO custom.seikika_publication (publisher, {columns})"
+            f" SELECT '{ACME}', {columns} FROM custom.seikika_publication"
+            f" WHERE publisher = '{EVIL}'"
+        )
+        code, _, err = t.read("payments")
+        assert code == 1 and f"its report names {EVIL}" in err, (code, err)
+        dx.as_rw(
+            f"DELETE FROM custom.seikika_publication WHERE publisher = '{ACME}'"
+            " AND generation = 9000001"
+        )
+        code, out, _ = t.read("payments")
+        assert code == 0 and out == latest["payments"]
 
-    @case("after GitHub rotates its key, old tokens are refused and a new publish recovers")
+        def mispoint(
+            text,
+        ):  # the payments source reads evil's publications; its pin stays acme
+            command = f"        - --publisher\n        - {ACME}\n"
+            assert text.count(command) == 1, "the org manifest changed shape"
+            return text.replace(command, f"        - --publisher\n        - {EVIL}\n")
+
+        _, children = t.org("org-mispointed", edit=mispoint)
+        source = children["payments"]["source"]
+        assert source["status"] == "unavailable", source
+        assert f"published by {EVIL}, not the pinned {ACME}" in source.get(
+            "error", ""
+        ), source
+        return "read exit 1; a source reading another publisher: refused by the pin"
+
+    @case(
+        "the org's pin refuses a publication from another branch until main publishes"
+    )
     def _():
-        github.keys.append(Key(work, "key-2"))
-        github.signer = github.keys[-1]
-        github.keys.pop(0)
-        code, _, err = t.read("platform", "acme/platform")
-        assert code == 1 and "rotated" in err, (code, err)
-        code, _, err = t.publish(reports["platform"], "acme/platform", 7100009, 9)
+        feature = t.report(
+            "payments", actions("acme/payments", 7000012, 12, ref="refs/heads/feature")
+        )
+        code, _, err = t.publish(feature)
         assert code == 0, err
-        code, out, err = t.read("platform", "acme/platform")
-        assert code == 0 and out == team["platform"], err
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000012, 12)
+        _, children = t.org("org-branch")
+        source = children["payments"]["source"]
+        assert source["status"] == "unavailable", source
+        assert (
+            "ref refs/heads/feature, not the pinned refs/heads/main" in source["error"]
+        ), source
+        reports["main"] = t.report("payments", actions("acme/payments", 7000013, 13))
+        code, _, err = t.publish(reports["main"])
         assert code == 0, err
-        return "kid key-1 gone from the JWKS: exit 1 until each team publishes with key-2"
+        latest["payments"] = reports["main"].read_bytes()
+        _, children = t.org("org-main")
+        assert children["payments"]["source"]["status"] == "fresh", children["payments"]
+        return "refs/heads/feature: unavailable; main's next run: fresh"
 
     # --- Ordering -------------------------------------------------------------------------------
 
     @case("a run that finishes after a newer run is not published")
     def _():
-        late = work / "late.json"
-        late.write_bytes(team["payments"] + b"\n")
-        code, _, err = t.publish(late, "acme/payments", 7000005, 5)
+        late = t.report("payments", actions("acme/payments", 7000005, 5))
+        code, _, err = t.publish(late)
         assert code == 0 and "not published" in err, (code, err)
-        code, out, _ = t.read("payments", "acme/payments")
-        assert out == team["payments"], "the late run replaced the newer one"
+        code, out, _ = t.read("payments")
+        assert out == latest["payments"], "the late run replaced the newer one"
         return err.strip()
 
     @case("a re-run replaces its earlier attempt; a late earlier attempt does not")
     def _():
-        rerun = work / "rerun.json"
-        rerun.write_bytes(team["payments"] + b" ")
-        code, _, err = t.publish(rerun, "acme/payments", 7000012, 12, attempt=2)
+        rerun = t.report("payments", actions("acme/payments", 7000013, 13, attempt=2))
+        code, _, err = t.publish(rerun)
         assert code == 0, err
-        rows = dx.sql("SELECT attempt FROM custom.seikika_publication"
-                      " WHERE publisher = 'github:812345601' AND generation = 7000012")
+        rows = dx.sql(
+            f"SELECT attempt FROM custom.seikika_publication WHERE publisher = '{ACME}'"
+            " AND generation = 7000013"
+        )
         assert rows == [["2"]], rows
-        code, out, _ = t.read("payments", "acme/payments")
-        assert out == rerun.read_bytes()
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000012, 12, attempt=1)
+        latest["payments"] = rerun.read_bytes()
+        code, out, _ = t.read("payments")
+        assert out == latest["payments"]
+        code, _, err = t.publish(reports["main"])
         assert code == 0 and "not published" in err, (code, err)
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000012, 12, attempt=2)
-        assert code == 1 and "different report" in err, (code, err)
-        code, _, err = t.publish(rerun, "acme/payments", 7000012, 12, attempt=2)
+        code, _, err = t.publish(rerun)
         assert code == 0 and "already published" in err, (code, err)
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000013, 13)
-        assert code == 0, err
+        other = work / "rerun-other.json"
+        other.write_bytes(latest["payments"] + b" ")
+        code, _, err = t.publish(other)
+        assert code == 1 and "different report" in err, (code, err)
         return "attempt 2 replaced 1; attempt 1 late: skipped; same attempt, other bytes: exit 1"
 
-    @case("a renamed workflow starts its run numbers again and still publishes")
-    def _():
-        code, _, err = t.fitting(
-            t.rw, "publish", reports["platform"], "--issuer", github.issuer,
-            env=github.job("acme/platform", 7100100, 1, workflow=".github/workflows/portal.yml"))
-        assert code == 0, err
-        code, out, err = t.fitting(t.ro, "read", "--portal", "platform", "--repository",
-                                   "acme/platform", "--issuer", github.issuer)
-        assert code == 0 and out == team["platform"], err
-        newest = dx.sql("SELECT workflow, run_number FROM custom.seikika_v1_publications"
-                        " WHERE portal = 'platform' AND current")
-        assert newest == [[".github/workflows/portal.yml", "1"]], newest
-        code, _, err = t.read("platform", "acme/platform")
-        assert code == 1 and "workflow" in err, "the pinned workflow accepted another file"
-        code, _, err = t.publish(reports["platform"], "acme/platform", 7100101, 10)
-        assert code == 0, err
-        return "run 1 of portal.yml is current (ordered by write sequence); a --workflow pin refuses it"
-
-    @case("concurrent publishes from both teams neither deadlock nor lose the newest")
+    @case("8 concurrent publishes all succeed and the newest run is current")
     def _():
         jobs = [("payments", "acme/payments", 7000020 + i, 20 + i) for i in range(4)]
         jobs += [("platform", "acme/platform", 7100020 + i, 20 + i) for i in range(4)]
+        built = [(t.report(p, actions(r, run, n)), p, n) for p, r, run, n in jobs]
         with concurrent.futures.ThreadPoolExecutor(8) as pool:
-            results = list(pool.map(lambda j: t.publish(reports[j[0]], *j[1:]), jobs))
+            results = list(pool.map(lambda b: t.publish(b[0]), built))
         assert all(code == 0 for code, _, _ in results), [r[2] for r in results if r[0]]
-        current = dx.sql("SELECT portal, run_number FROM custom.seikika_v1_publications"
-                         " WHERE current ORDER BY portal")
+        current = dx.sql(
+            "SELECT portal, run_number FROM custom.seikika_v1_publications"
+            " WHERE current AND publisher <> $$" + EVIL + "$$ ORDER BY portal"
+        )
+        assert current == [["payments", "23"], ["platform", "23"]], current
+        for report, portal, n in built:
+            if n == 23:
+                latest[portal] = report.read_bytes()
         skipped = sum("not published" in err for _, _, err in results)
-        assert current == [["payments", "23"], ["platform", "23"]], (current, skipped)
-        stored = dx.sql("SELECT portal, max(run_number) FROM custom.seikika_publication"
-                        " GROUP BY portal ORDER BY portal")
-        assert stored == [["payments", "23"], ["platform", "23"]], stored
-        return f"8 publishes, {skipped} skipped as stale, run 23 newest for each team"
+        return f"8 exit 0 ({skipped} skipped as stale); run 23 is current for each team"
 
-    # --- The contract ---------------------------------------------------------------------------
-
-    @case("a newer, additive migration leaves this script working")
-    def _():
-        dx.as_rw("""
-            ALTER TABLE custom.seikika_level ADD COLUMN note TEXT;
-            CREATE OR REPLACE VIEW custom.seikika_v1_levels AS
-            SELECT p.publisher, p.portal, p.generation, p.attested_at, p.repository, p.signed,
-                   p.current, l.scorecard, l.entity, l.entity_kind, l.entity_key, l.level,
-                   l.level_rank, s.level_count, l.note
-            FROM custom.seikika_v1_publications p
-            JOIN custom.seikika_scorecard s ON s.publisher = p.publisher AND s.portal = p.portal
-             AND s.generation = p.generation
-            JOIN custom.seikika_level l ON l.publisher = s.publisher AND l.portal = s.portal
-             AND l.generation = s.generation AND l.scorecard = s.scorecard;
-            INSERT INTO custom.seikika_dx_migrations
-              (id, description, sha256, min_writer, min_reader, applied_by)
-            VALUES (2, 'a note on each level', repeat('2', 64), 1, 1, 'a newer seikika_dx.py');
-        """)
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000030, 30)
-        assert code == 0, err
-        code, out, err = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"], err
-        code, _, err = t.fitting(t.ro, "check")
-        assert code == 0 and "newer columns: note" in err and "[2]" in err, (code, err)
-        return "publish and read work; check notes the new column and migration 2"
-
-    @case("Postgres refuses to change a v1 view's existing columns")
-    def _():
-        code, err = dx.sql("CREATE OR REPLACE VIEW custom.seikika_v1_levels AS SELECT"
-                           " publisher, portal FROM custom.seikika_level", user="dx_rw",
-                           check=False)
-        assert code != 0 and "cannot drop columns from view" in err, (code, err)
-        return err.strip().splitlines()[0][:80]
-
-    @case("a migration older writers would get wrong stops them, and readers when it must")
-    def _():
-        dx.as_rw("INSERT INTO custom.seikika_dx_migrations (id, description, sha256, min_writer,"
-                 " min_reader, applied_by) VALUES (3, 'breaking for writers', repeat('3', 64),"
-                 " 3, 1, 'a newer seikika_dx.py')")
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000031, 31)
-        assert code == 2 and "newer seikika_dx.py to act as a writer" in err, (code, err)
-        code, out, _ = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"], "a reader was stopped by a writer change"
-        dx.as_rw("UPDATE custom.seikika_dx_migrations SET min_reader = 3 WHERE id = 3")
-        code, _, err = t.read("payments", "acme/payments")
-        assert code == 2 and "as a reader" in err, (code, err)
-        dx.as_rw("DELETE FROM custom.seikika_dx_migrations WHERE id = 3")
-        return "min_writer 3: publish exit 2, read fine; min_reader 3: read exit 2"
-
-    @case("an edited migration or a changed column is detected")
-    def _():
-        dx.as_rw("UPDATE custom.seikika_dx_migrations SET sha256 = repeat('0', 64) WHERE id = 1")
-        code, _, err = t.read("payments", "acme/payments")
-        assert code == 2 and "migration 1 in the database differs" in err, (code, err)
-        code, _, err = t.publish(reports["payments"], "acme/payments", 7000032, 32)
-        assert code == 2 and "migration 1 in the database differs" in err, (code, err)
-        fitting = load_fitting()
-        dx.as_rw(f"UPDATE custom.seikika_dx_migrations SET sha256 = "
-                 f"'{fitting.checksum(fitting.MIGRATIONS[0])}' WHERE id = 1")
-        dx.as_rw("ALTER TABLE custom.seikika_publication ALTER COLUMN event TYPE varchar(40)")
-        code, _, err = t.fitting(t.ro, "check")
-        assert code == 2 and "seikika_publication: columns differ" in err, (code, err)
-        dx.as_rw("ALTER TABLE custom.seikika_publication ALTER COLUMN event TYPE text")
-        code, _, err = t.fitting(t.ro, "check")
-        assert code == 0, err
-        return "checksum: read and publish exit 2; a column retyped by hand: check exit 2"
-
-    @case("removing a publication removes its rows, and --keep prunes old generations")
+    @case(
+        "--keep prunes old generations, and deleting a publication cascades to its rows"
+    )
     def _():
         for i in range(3):
-            code, _, err = t.publish(reports["platform"], "acme/platform", 7100040 + i, 40 + i,
-                                     "--keep", 2)
+            report = t.report("platform", actions("acme/platform", 7100040 + i, 40 + i))
+            code, _, err = t.publish(report, "--keep", 2)
             assert code == 0, err
-        kept = dx.sql("SELECT run_number FROM custom.seikika_publication"
-                      " WHERE publisher = 'github:812345602' ORDER BY 1")
+        latest["platform"] = report.read_bytes()
+        kept = dx.sql(
+            f"SELECT run_number FROM custom.seikika_publication"
+            f" WHERE publisher = '{PLATFORM}' ORDER BY 1"
+        )
         assert kept == [["41"], ["42"]], kept
-        orphans = dx.sql("SELECT count(*) FROM custom.seikika_level l WHERE NOT EXISTS (SELECT 1"
-                         " FROM custom.seikika_publication p WHERE (p.publisher, p.portal,"
-                         " p.generation) = (l.publisher, l.portal, l.generation))")
+        orphans = dx.sql(
+            "SELECT count(*) FROM custom.seikika_level l WHERE NOT EXISTS (SELECT 1"
+            " FROM custom.seikika_publication p WHERE (p.publisher, p.portal,"
+            " p.generation) = (l.publisher, l.portal, l.generation))"
+        )
         assert orphans == [["0"]], orphans
         return "platform keeps runs 41 and 42; no orphaned levels"
 
-    # --- Unsigned publications ------------------------------------------------------------------
+    # --- Audit and DX's side --------------------------------------------------------------------
 
-    @case("an unsigned publication is kept apart and ignored by signed readers")
+    @case("audit checks current publications and finds rows changed behind them")
     def _():
-        code, _, err = t.fitting(t.rw, "publish", reports["payments"], "--unsigned",
-                                 "--generation", 1)
+        code, _, err = t.fitting(t.ro, "audit")
+        assert code == 1 and f"scored by {ACME} and {EVIL}" in err, (code, err)
+        dx.as_rw(f"DELETE FROM custom.seikika_publication WHERE publisher = '{EVIL}'")
+        code, _, err = t.fitting(t.ro, "audit")
         assert code == 0, err
-        code, out, err = t.fitting(t.ro, "read", "--portal", "payments", "--unsigned")
-        assert code == 0 and out == team["payments"], err
-        code, out, _ = t.read("payments", "acme/payments")
-        assert code == 0 and out == team["payments"]
-        code, _, err = t.fitting(t.rw, "publish", reports["payments"], "--unsigned")
-        assert code == 2, err
-        return "read --unsigned returns it; --repository readers never see it"
-
-    # --- DX's side ------------------------------------------------------------------------------
+        dx.as_rw(
+            "UPDATE custom.seikika_level SET level = 'silver', level_rank = 2"
+            " WHERE entity_key = 'acme/ledger'"
+        )
+        code, out, err = t.fitting(t.ro, "audit", env={"GITHUB_ACTIONS": "true"})
+        assert code == 1 and "seikika_level does not match the stored report" in err, (
+            code,
+            err,
+        )
+        assert f"::warning title=DX publication::{ACME} payments".encode() in out, out
+        heal = t.report("payments", actions("acme/payments", 7000031, 31))
+        code, _, err = t.publish(heal)
+        assert code == 0, err
+        latest["payments"] = heal.read_bytes()
+        code, _, err = t.fitting(t.ro, "audit")
+        assert code == 0, err
+        return "two publishers of one entity: exit 1; a level edited: exit 1, warning; republish heals"
 
     sql = readme_sql()
 
     @case("README: the level check gives PASS, WARN and FAIL as DX expects")
     def _():
-        got = {i: scorecard_check(dx, sql["level-check"], i) for i in
-               ("payments-api", "ledger", "platform-infra", "build-images", "billing")}
+        got = {
+            i: scorecard_check(dx, sql["level-check"], i)
+            for i in (
+                "payments-api",
+                "ledger",
+                "platform-infra",
+                "build-images",
+                "billing",
+            )
+        }
         assert got == {
-            "payments-api": ("PASS", "silver"), "ledger": ("WARN", "bronze"),
-            "platform-infra": ("PASS", "silver"), "build-images": ("FAIL", "none"),
+            "payments-api": ("PASS", "silver"),
+            "ledger": ("WARN", "bronze"),
+            "platform-infra": ("PASS", "silver"),
+            "build-images": ("FAIL", "none"),
             "billing": ("FAIL", "not scored by Seikika"),
         }, got
-        dx.as_rw("UPDATE custom.seikika_publication SET attested_at = attested_at - INTERVAL"
-                 " '9 days' WHERE publisher = 'github:812345602'")
+        dx.as_rw(
+            "UPDATE custom.seikika_publication SET published_at = published_at - INTERVAL"
+            f" '9 days' WHERE publisher = '{PLATFORM}'"
+        )
         status, output = scorecard_check(dx, sql["level-check"], "platform-infra")
-        dx.as_rw("UPDATE custom.seikika_publication SET attested_at = attested_at + INTERVAL"
-                 " '9 days' WHERE publisher = 'github:812345602'")
+        dx.as_rw(
+            "UPDATE custom.seikika_publication SET published_at = published_at + INTERVAL"
+            f" '9 days' WHERE publisher = '{PLATFORM}'"
+        )
         assert status == "WARN" and output.startswith("silver (stale"), (status, output)
-        return "silver PASS, bronze WARN, none and unscored FAIL, 9 days old WARN (stale)"
+        return (
+            "silver PASS, bronze WARN, none and unscored FAIL, 9 days old WARN (stale)"
+        )
 
     @case("README: the rule check reports the failing rule's evidence")
     def _():
-        got = {i: scorecard_check(dx, sql["rule-check"], i) for i in
-               ("payments-api", "ledger", "billing")}
+        got = {
+            i: scorecard_check(dx, sql["rule-check"], i)
+            for i in ("payments-api", "ledger", "billing")
+        }
         assert got == {
             "payments-api": ("PASS", "pass"),
             "ledger": ("FAIL", "no readable LICENSE at the root"),
@@ -792,58 +1145,178 @@ def run(t):
               (9, 205, NOW() - INTERVAL '3 days', NOW() - INTERVAL '2 days', 3600);
         """)
         got = dx.sql(sql["merge-time"], user="dx_ro")
-        expected = [["silver", "2", "4", "5.0"], ["bronze", "1", "1", "10.0"],
-                    ["none", "1", "2", "40.0"]]
+        expected = [
+            ["silver", "2", "4", "5.0"],
+            ["bronze", "1", "1", "10.0"],
+            ["none", "1", "2", "40.0"],
+        ]
         assert got == expected, got
         return "silver 5.0 h, bronze 10.0 h, none 40.0 h median to merge"
 
-    @case("README: the daily trend counts each portal's last signed generation of the day")
+    @case("README: the daily trend counts each portal's last publication of the day")
     def _():
         got = dx.sql(sql["trend"], user="dx_ro")
         today = dx.sql("SELECT CURRENT_DATE")[0][0]
-        assert got == [[today, "silver", "2"], [today, "bronze", "1"], [today, "none", "1"]], got
+        assert got == [
+            [today, "silver", "2"],
+            [today, "bronze", "1"],
+            [today, "none", "1"],
+        ], got
         return f"{today}: 2 silver, 1 bronze, 1 none"
-
-    @case("audit verifies the current publications and finds rows changed behind them")
-    def _():
-        dx.as_rw("DELETE FROM custom.seikika_publication WHERE publisher = 'unsigned'")
-        code, _, err = t.fitting(t.ro, "audit", "--issuer", github.issuer, "--max-age", "7d")
-        assert code == 0, err
-        dx.as_rw("UPDATE custom.seikika_level SET level = 'silver', level_rank = 2"
-                 " WHERE entity_key = 'acme/ledger'")
-        code, out, err = t.fitting(t.ro, "audit", "--issuer", github.issuer,
-                                   env={"GITHUB_ACTIONS": "true"})
-        assert code == 1 and "seikika_level does not match the signed report" in err, (code, err)
-        assert b"::warning title=DX publication::acme/payments payments" in out, out
-        status, _ = scorecard_check(dx, sql["level-check"], "ledger")
-        assert status == "PASS", "the stand-in did not apply the change"
-        code, _, _ = t.publish(reports["payments"], "acme/payments", 7000033, 33)
-        assert code == 0
-        code, _, err = t.fitting(t.ro, "audit", "--issuer", github.issuer)
-        assert code == 0, err
-        return "clean: exit 0; a level edited in place: exit 1 with a warning; republish heals"
 
     # --- The organization's portal --------------------------------------------------------------
 
-    @case("the organization's portal reads both teams from DX, verified")
+    @case(
+        "the organization's portal reads both teams from DX, pinned to their publishers"
+    )
     def _():
         report, children = t.org("org")
         assert sorted(children) == ["payments", "platform"], sorted(children)
         for name, child in children.items():
-            assert child["source"]["status"] == "fresh", (name, child["source"])
-            assert child["source"]["transport"] == "command", child["source"]
-            assert child["digest"] == hashlib.sha256(team[name]).hexdigest(), name
+            source = child["source"]
+            assert source["status"] == "fresh", (name, source)
+            assert source["transport"] == "command", source
+            assert source["publisher"]["id"] in (ACME, PLATFORM), source
+            assert child["digest"] == sha256(latest[name]), name
         code, out = org_gate(report)
         assert code == 0 and "::warning" not in out, (code, out)
         return "2 children fresh, digests equal the teams' report.json; the gate passes"
 
+    # --- The contract evolves -------------------------------------------------------------------
+
+    note = newer_client(
+        work,
+        "client-2",
+        [
+            (
+                2,
+                (
+                    "ALTER TABLE custom.seikika_level ADD COLUMN note TEXT;\n"
+                    "CREATE OR REPLACE VIEW custom.seikika_v1_levels AS\n"
+                    "SELECT p.publisher, p.portal, p.generation, p.published_at, p.repository, p.current,\n"
+                    "       l.scorecard, l.entity, l.entity_kind, l.entity_key, l.level, l.level_rank,\n"
+                    "       s.level_count, l.note\n"
+                    "FROM custom.seikika_v1_publications p\n"
+                    "JOIN custom.seikika_scorecard s\n"
+                    "  ON s.publisher = p.publisher AND s.portal = p.portal AND s.generation = p.generation\n"
+                    "JOIN custom.seikika_level l\n"
+                    "  ON l.publisher = s.publisher AND l.portal = s.portal AND l.generation = s.generation\n"
+                    " AND l.scorecard = s.scorecard;\n"
+                ),
+                1,
+                1,
+            )
+        ],
+        {"seikika_level": ["note text"], "seikika_v1_levels": ["note text"]},
+    )
+
+    @case(
+        "a newer client applies an additive migration 2; the old client still writes and reads"
+    )
+    def _():
+        code, out = t.contract("check", file=note / "schema-contract.yaml")
+        assert code == 0 and "at level 2" in out, (code, out)
+        report = t.report("payments", actions("acme/payments", 7000032, 32))
+        code, _, err = t.publish(report, fitting=note)
+        assert code == 0, err
+        ledger = dx.sql(
+            "SELECT id, min_writer, min_reader FROM custom.seikika_dx_migrations"
+            " ORDER BY id"
+        )
+        assert ledger == [["1", "1", "1"], ["2", "1", "1"]], ledger
+        report = t.report("payments", actions("acme/payments", 7000033, 33))
+        code, _, err = t.publish(report)
+        assert code == 0, err
+        latest["payments"] = report.read_bytes()
+        code, out, err = t.read("payments")
+        assert code == 0 and out == latest["payments"], err
+        code, out = t.contract("verify", "--as", "reader")
+        assert code == 0 and "store is at level 2" in out, (code, out)
+        return "ledger 1, 2; the level-1 fitting publishes and reads; verify: ok at store level 2"
+
+    breaking = newer_client(
+        work,
+        "client-3",
+        [
+            (2, (note / "migrations" / "0002_newer.sql").read_text(), 1, 1),
+            (
+                3,
+                "COMMENT ON TABLE custom.seikika_publication IS 'writers below 3 must stop';\n",
+                3,
+                1,
+            ),
+        ],
+        {"seikika_level": ["note text"], "seikika_v1_levels": ["note text"]},
+    )
+
+    @case(
+        "a migration 3 with minWriter 3 refuses the old client's publish, not its reads"
+    )
+    def _():
+        report = t.report("payments", actions("acme/payments", 7000034, 34))
+        code, _, err = t.publish(report, fitting=breaking)
+        assert code == 0, err
+        latest["payments"] = report.read_bytes()
+        late = t.report("payments", actions("acme/payments", 7000035, 35))
+        code, _, err = t.publish(late)
+        assert code == 1 and "needs a writer at contract level 3" in err, (code, err)
+        code, out, err = t.read("payments")
+        assert code == 0 and out == latest["payments"], err
+        code, out = t.contract("verify", "--as", "writer", url=t.rw)
+        assert code == 1 and "ledger.newer" in out, (code, out)
+        code, _, err = t.fitting(t.ro, "audit")
+        assert code == 0, err
+        return "level-3 client publishes; level-1 publish exit 1; level-1 read and audit work"
+
+    @case("an edited ledger checksum is refused")
+    def _():
+        dx.as_rw(
+            "UPDATE custom.seikika_dx_migrations SET sha256 = repeat('0', 64) WHERE id = 1"
+        )
+        code, _, err = t.read("payments")
+        assert code == 1 and "migration 1 of seikika-dx drifted" in err, (code, err)
+        code, out = t.contract("verify", "--as", "reader")
+        assert code == 1 and "ledger.drift" in out, (code, out)
+        code, _, err = t.publish(reports["main"], fitting=breaking)
+        assert code == 1 and "ledger.drift" in err, (code, err)
+        file = sha256((HERE / "migrations" / "0001_v1.sql").read_bytes())
+        dx.as_rw(
+            f"UPDATE custom.seikika_dx_migrations SET sha256 = '{file}' WHERE id = 1"
+        )
+        code, out, _ = t.read("payments")
+        assert code == 0 and out == latest["payments"]
+        return "read, verify and publish: exit 1; restored: read works"
+
+    @case("a view column retyped behind the contract makes verify refuse")
+    def _():
+        view = (
+            "CREATE VIEW custom.seikika_v1_rule_outcomes AS SELECT l.publisher, l.portal,"
+            " l.generation, l.published_at, l.repository, l.current, l.scorecard, l.entity,"
+            " l.entity_key, o.rule, o.outcome, o.evidence{} AS evidence"
+            " FROM custom.seikika_v1_levels l JOIN custom.seikika_rule_outcome o"
+            " ON o.publisher = l.publisher AND o.portal = l.portal"
+            " AND o.generation = l.generation AND o.scorecard = l.scorecard"
+            " AND o.entity = l.entity;"
+        )
+        dx.as_rw("DROP VIEW custom.seikika_v1_rule_outcomes;" + view.format("::jsonb"))
+        code, refused = t.contract("verify", "--as", "reader")
+        assert code == 1 and "evidence is jsonb, not text" in refused, (code, refused)
+        dx.as_rw("DROP VIEW custom.seikika_v1_rule_outcomes;" + view.format(""))
+        code, out = t.contract("verify", "--as", "reader")
+        assert code == 0, out
+        return refused.strip().split(": ", 2)[-1]
+
     @case("a tampered publication makes that team unavailable; the rest still deploy")
     def _():
-        dx.as_rw("UPDATE custom.seikika_publication SET report = report || '\\x20'::bytea"
-                 " WHERE publisher = 'github:812345601' AND generation = 7000033")
+        dx.as_rw(
+            "UPDATE custom.seikika_publication SET report = report || '\\x20'::bytea"
+            f" WHERE publisher = '{ACME}' AND generation = 7000034"
+        )
         report, children = t.org("org-tampered")
-        assert children["payments"]["source"]["status"] == "unavailable", children["payments"]
-        assert "SHA-256" in children["payments"]["source"].get("error", ""), children["payments"]
+        source = children["payments"]["source"]
+        assert source["status"] == "unavailable" and "SHA-256" in source.get(
+            "error", ""
+        ), source
         assert children["platform"]["source"]["status"] == "fresh", children["platform"]
         code, out = org_gate(report)
         assert code == 0 and "::warning title=payments not read::" in out, (code, out)
@@ -851,10 +1324,15 @@ def run(t):
 
     @case("when no team can be read, the organization workflow stops before deploying")
     def _():
-        dx.as_rw("DELETE FROM custom.seikika_publication WHERE publisher = 'github:812345602'")
+        dx.as_rw(
+            f"DELETE FROM custom.seikika_publication WHERE publisher = '{PLATFORM}'"
+        )
         report, _ = t.org("org-none")
         code, out = org_gate(report)
-        assert code == 1 and "::error::" in out and out.count("::warning") == 2, (code, out)
+        assert code == 1 and "::error::" in out and out.count("::warning") == 2, (
+            code,
+            out,
+        )
         return "two warnings, then exit 1"
 
     # --- Errors ---------------------------------------------------------------------------------
@@ -862,41 +1340,77 @@ def run(t):
     @case("a wrong password fails without naming the host, user or password")
     def _():
         bad = dx.url("dx_ro", password="not-the-password")
-        code, _, err = t.read("payments", "acme/payments", url=bad)
+        code, _, err = t.read("payments", url=bad)
         assert code == 2 and "<user>" in err and "<host>" in err, (code, err)
         for secret in ("dx_ro", "127.0.0.1", "not-the-password"):
             assert secret not in err, f"{secret!r} in {err!r}"
+        code, _, err = t.publish(
+            reports["main"], url=dx.url("dx_rw", password="not-the-pw")
+        )
+        assert code == 2, (code, err)
+        for secret in ("dx_rw", "127.0.0.1", "not-the-pw"):
+            assert secret not in err, f"{secret!r} in {err!r}"
         report, _ = t.org("org-denied", url=bad)
         text = report.read_text()
-        assert "dx_ro" not in text and "not-the-password" not in text, "the org report leaks"
-        return err.strip()[:100]
+        assert "dx_ro" not in text and "not-the-password" not in text, (
+            "the org report leaks"
+        )
+        return err.strip()[:110]
 
-    @case("the read user cannot publish; bad input is refused before the database")
+    @case(
+        "bad input is refused with exit 2 before the database; an unknown portal exits 1"
+    )
     def _():
-        code, _, err = t.fitting(t.ro, "publish", reports["payments"], "--unsigned",
-                                 "--generation", 5)
-        assert code == 2 and "permission denied" in err, (code, err)
         big = work / "big.json"
         big.write_bytes(b'{"scores": {}, "pad": "' + b"x" * (16 * 1024 * 1024) + b'"}')
         junk = work / "junk.json"
         junk.write_text('{"portal": "x"}')
+        nojson = work / "nojson.json"
+        nojson.write_text("not json")
+        noportal = work / "noportal.json"
+        noportal.write_text('{"scores": {}, "publication": {"portal": "Bad Name"}}')
+        forged = work / "forged-id.json"
+        forged.write_text(
+            json.dumps(
+                {
+                    "scores": {},
+                    "publication": {
+                        "portal": "payments",
+                        "publisher": {"id": "acme/payments", "via": "x"},
+                    },
+                }
+            )
+        )
         refusals = {
-            "over 16 MiB": ([big, "--portal", "payments"], "16777216 bytes"),
-            "not a report": ([junk, "--portal", "payments"], "not a Seikika report"),
-            "another portal's report": ([reports["payments"], "--portal", "platform"],
-                                        "is portal 'payments'"),
-            "--generation on a signed publish": ([reports["payments"], "--generation", 3],
-                                                 "only for --unsigned"),
+            "over 16 MiB": (["publish", big], "16777216 bytes"),
+            "not JSON": (["publish", nojson], "is not JSON"),
+            "not a report": (["publish", junk], "not a Seikika report"),
+            "no portal name": (["publish", noportal], "no valid publication.portal"),
+            "a malformed publisher": (["publish", forged], "is not a portal identity"),
+            "a malformed --publisher": (
+                ["read", "--portal", "payments", "--publisher", "acme/payments"],
+                "not a portal identity",
+            ),
+            "a malformed --portal": (
+                ["read", "--portal", "Pay", "--publisher", ACME],
+                "not a portal name",
+            ),
         }
         for what, (args, message) in refusals.items():
-            code, _, err = t.fitting(t.rw, "publish", *args)
+            code, _, err = t.fitting(t.rw, *args)
             assert code == 2 and message in err, (what, code, err)
+        code, _, err = t.fitting(
+            None, "read", "--portal", "payments", "--publisher", ACME
+        )
+        assert code == 2 and "DX_DATACLOUD_URL" in err, (code, err)
+        code, _, err = t.fitting("mysql://x@y/z", "audit")
+        assert code == 2 and "postgres://" in err, (code, err)
         closed = next(p for p in range(55520, 55600) if free(p))
-        code, _, _ = t.read("payments", "acme/payments", url=dx.url("dx_ro", port=closed))
+        code, _, _ = t.read("payments", url=dx.url("dx_ro", port=closed))
         assert code == 2
-        code, _, err = t.read("billing", "acme/payments")
-        assert code == 1 and "no publication" in err, (code, err)
-        return "exit 2 for each; a closed port exit 2; an unknown portal exit 1"
+        code, _, err = t.read("billing")
+        assert code == 1 and "published no portal billing" in err, (code, err)
+        return f"{len(refusals) + 3} exit 2; an unknown portal exit 1"
 
 
 if __name__ == "__main__":

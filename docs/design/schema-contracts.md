@@ -46,14 +46,15 @@ no contract.
 
 ## 3. The ledger and the guard
 
-`migrate` takes the contract's advisory lock exclusively, creates the ledger if needed, refuses
-on drift (an applied migration whose checksum differs) or a gap, applies the missing migrations
-with their ledger rows in one transaction, and verifies the result. A store already ahead of the
+`migrate` takes the contract's advisory lock exclusively and creates the ledger only if it is
+missing, so a store that is up to date needs no CREATE privilege. It refuses on drift (an applied
+migration whose checksum differs) or a gap, applies the missing migrations with their ledger rows
+in one transaction, and verifies the result. A store already ahead of the
 file is left alone while its migrations still admit the client's level.
 
 `guard` prints SQL that takes the same lock shared and asserts, without procedural code, that the
-ledger has this file's migrations with their checksums and that no applied migration's level for
-this role is above the client's. A failure is an error whose message starts `seikika-contract:`.
+ledger exists, that it has this file's migrations with their checksums, and that no applied
+migration's level for this role is above the client's. A failure is an error whose message starts `seikika-contract:`.
 A client runs it first in each transaction, so a migration cannot change the schema between the
 check and the write.
 

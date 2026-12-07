@@ -195,7 +195,8 @@ fn guard_sql_quotes_and_checks_every_known_migration() {
     assert!(sql.starts_with("SELECT pg_advisory_xact_lock_shared"));
     assert!(sql.contains(&c.migrations[0].sha256));
     assert!(sql.contains("max(min_writer)"));
-    assert_eq!(sql.matches("::integer;").count(), 3);
+    assert_eq!(sql.matches("::integer;").count(), 4);
+    assert!(sql.contains("to_regclass('custom.demo_migrations')"));
 }
 
 /// The store's own schema is declared as a contract, and lists the same files `PgStore` applies.

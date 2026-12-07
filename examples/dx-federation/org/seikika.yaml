@@ -3,10 +3,11 @@
 # publishes the result to GitHub Pages. Seikika runs each command in this directory with a cleared
 # environment plus the variables named in `env`; DX_DATACLOUD_URL is a DX DB user with read scope.
 #
-# Each source names the repository that publishes the team's portal, and pins its numeric id
-# (`gh api repos/acme/payments --jq .id`): names can be reused after a repository is deleted or
-# renamed, ids cannot. `read` returns the newest publication only if GitHub signed it for that
-# repository, from the main branch, by .github/workflows/seikika.yml, within the last 7 days.
+# Each source reads the publications of one publisher: the identity `seikika report` stamped on
+# the team's reports, github:github.com/<repository id> (`gh api repos/acme/payments --jq .id`).
+# Names can be reused after a repository is deleted or renamed; ids cannot. `read` refuses rows
+# whose report names another publisher, and Seikika refuses a publication unless its publisher is
+# the pinned one, built from the main branch by .github/workflows/seikika.yml.
 apiVersion: seikika.com/v1alpha1
 portal:
   name: org
@@ -23,15 +24,15 @@ federation:
         - read
         - --portal
         - payments
-        - --repository
-        - acme/payments
-        - --repository-id
-        - "812345601"
-        - --workflow
-        - .github/workflows/seikika.yml
-        - --max-age
-        - 7d
+        - --publisher
+        - github:github.com/812345601
       env: [DX_DATACLOUD_URL]
+      publisher:
+        id: github:github.com/812345601
+        attributes:
+          ref: refs/heads/main
+          workflow: .github/workflows/seikika.yml
+      maxStaleness: 7d
       audience: public # a static report shows only public sources; see the README
     platform:
       title: Platform
@@ -41,13 +42,13 @@ federation:
         - read
         - --portal
         - platform
-        - --repository
-        - acme/platform
-        - --repository-id
-        - "812345602"
-        - --workflow
-        - .github/workflows/seikika.yml
-        - --max-age
-        - 7d
+        - --publisher
+        - github:github.com/812345602
       env: [DX_DATACLOUD_URL]
+      publisher:
+        id: github:github.com/812345602
+        attributes:
+          ref: refs/heads/main
+          workflow: .github/workflows/seikika.yml
+      maxStaleness: 7d
       audience: public

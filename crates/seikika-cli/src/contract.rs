@@ -257,18 +257,21 @@ fn database(file: &Path, var: &str, role: Role, migrate: bool) -> ExitCode {
     }
 }
 
-/// Keep the URL's password out of an error message.
+/// Keep the URL's password and user name out of an error message.
 fn redact(message: &str, url: &str) -> String {
-    let password = url
+    let auth = url
         .split_once("://")
         .and_then(|(_, rest)| rest.split_once('@'))
-        .and_then(|(auth, _)| auth.split_once(':'))
-        .map(|(_, p)| p)
-        .filter(|p| !p.is_empty());
-    match password {
-        Some(p) => message.replace(p, "***"),
-        None => message.to_owned(),
+        .map(|(auth, _)| auth);
+    let (user, password) = match auth.map(|a| a.split_once(':').unwrap_or((a, ""))) {
+        Some((u, p)) => (u, p),
+        None => ("", ""),
+    };
+    let mut out = message.to_owned();
+    for secret in [password, user].into_iter().filter(|s| s.len() > 1) {
+        out = out.replace(secret, "***");
     }
+    out
 }
 
 /// Run one `seikika contract` subcommand and return its exit code.
@@ -297,11 +300,14 @@ pub fn run(command: Command) -> ExitCode {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn redacts_the_password_only() {
+    fn redacts_the_user_and_password() {
         let url = "postgres://dx:s3cr3t@db.example/x";
         assert_eq!(
-            super::redact("auth failed for dx with s3cr3t", url),
-            "auth failed for dx with ***"
+            super::redact(
+                "password authentication failed for user \"dx\" with s3cr3t",
+                url
+            ),
+            "password authentication failed for user \"***\" with ***"
         );
         assert_eq!(
             super::redact("no password", "postgres://db/x"),

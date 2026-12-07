@@ -126,10 +126,13 @@ pub async fn migrate(url: &str, c: &Contract, by: &str) -> Result<Migrated, Erro
             format!("schema {} does not exist; its owner creates it", c.schema),
         )));
     }
-    sqlx::raw_sql(sqlx::AssertSqlSafe(ledger_ddl(c)))
-        .execute(&mut *tx)
-        .await
-        .map_err(failed)?;
+    // Only when missing: CREATE … IF NOT EXISTS still needs CREATE on the schema.
+    if !ledger_exists(&mut tx, c).await? {
+        sqlx::raw_sql(sqlx::AssertSqlSafe(ledger_ddl(c)))
+            .execute(&mut *tx)
+            .await
+            .map_err(failed)?;
+    }
     let before = applied(&mut tx, c).await?;
     // Every applied migration this file knows must match it; a newer store must still take us.
     match admits(c, &before, Role::Writer) {
@@ -264,6 +267,11 @@ pub fn guard(c: &Contract, role: Role) -> String {
         "SELECT pg_advisory_xact_lock_shared(hashtextextended({}, 0));\n",
         literal(&c.lock_key())
     );
+    // First, so a store never migrated fails with this message, not "relation does not exist".
+    sql.push_str(&fail(
+        format!("to_regclass({}) IS NOT NULL", literal(&ledger)),
+        format!("{ledger} does not exist: migrate first"),
+    ));
     sql.push_str(&fail(
         format!(
             "(SELECT count(*) FROM {ledger} WHERE contract = {name} AND id <= {}) = {}",
