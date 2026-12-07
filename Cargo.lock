@@ -3256,6 +3256,8 @@ version = "0.7.0"
 dependencies = [
  "axum",
  "clap",
+ "hyper",
+ "hyper-util",
  "reqwest",
  "seikika-identity",
  "seikika-store",

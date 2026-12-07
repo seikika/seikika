@@ -14,6 +14,7 @@
 //!   - id: github:github.com/812345700
 //!     attributes: {ref: refs/heads/main}
 //! keep: 90
+//! limits: {requestsPerMinute: 600}   # per caller; the default
 //! ```
 
 use seikika_identity::{Claim, Issuer, PortalId};
@@ -51,12 +52,35 @@ pub struct Policy {
     /// Keep only the newest N generations of each publisher's portal; 0 keeps all.
     #[serde(default)]
     pub keep: u32,
+    /// How much each caller may ask of the service.
+    #[serde(default)]
+    pub limits: Limits,
+}
+
+/// Per-caller limits, counted by verified identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Limits {
+    /// Requests one identity may make in a minute; more are answered 429.
+    pub requests_per_minute: u32,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        // An organization's portal reads every team in one run; this leaves room for hundreds.
+        Limits {
+            requests_per_minute: 600,
+        }
+    }
 }
 
 impl Policy {
     /// Parse and check a policy file.
     pub fn parse(text: &str) -> Result<Self, String> {
         let p: Policy = serde_norway::from_str(text).map_err(|e| e.to_string())?;
+        if p.limits.requests_per_minute == 0 {
+            return Err("limits.requestsPerMinute must be at least 1".into());
+        }
         if p.publishers.is_empty() && p.readers.is_empty() {
             return Err("the policy names no publishers and no readers".into());
         }
@@ -109,6 +133,15 @@ impl Policy {
             }
         }
         Err(why.join("; "))
+    }
+
+    /// Does the policy name this identity at all, as a publisher or a reader? Only those are
+    /// counted against a limit, so the count is bounded by the policy.
+    pub fn names(&self, claim: &Claim) -> bool {
+        self.publishers
+            .iter()
+            .chain(&self.readers)
+            .any(|g| matches(g, claim))
     }
 
     /// May this verified claim read?
@@ -216,6 +249,22 @@ readers:
     }
 
     #[test]
+    fn only_identities_the_policy_names_are_named() {
+        let p = Policy::parse(POLICY).unwrap();
+        assert!(p.names(&claim("github:github.com/1", &[])));
+        assert!(p.names(&claim("github:github.com/9", &[])));
+        assert!(!p.names(&claim("github:github.com/3", &[])));
+    }
+
+    #[test]
+    fn limits_default_to_room_for_an_organization() {
+        let p = Policy::parse(POLICY).unwrap();
+        assert_eq!(p.limits.requests_per_minute, 600);
+        let p = Policy::parse(&format!("{POLICY}limits: {{requestsPerMinute: 5}}\n")).unwrap();
+        assert_eq!(p.limits.requests_per_minute, 5);
+    }
+
+    #[test]
     fn a_policy_must_name_what_it_allows() {
         for bad in [
             "audience: a\nissuers: []\n",
@@ -223,6 +272,7 @@ readers:
             "audience: a\nissuers: []\npublishers: [{id: nope, portals: [x]}]\n",
             "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1', portals: [x]}]\n",
             "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1'}]\nextra: 1\n",
+            "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1'}]\nlimits: {requestsPerMinute: 0}\n",
         ] {
             assert!(Policy::parse(bad).is_err(), "{bad}");
         }

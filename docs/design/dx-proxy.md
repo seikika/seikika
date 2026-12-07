@@ -32,7 +32,7 @@ behaviour is tested by the same acceptance script as the direct path (§6).
 
 | Request | Who | Answer |
 |---|---|---|
-| `POST /v1/publications` with a `report.json` | A publisher | 201 stored, 200 already stored or a newer run has published, 400 not a report, 401 no valid token, 403 the policy refuses, 409 a different report for this run's attempt, 413 over 16 MiB, 422 the report disagrees with the token |
+| `POST /v1/publications` with a `report.json` | A publisher | 201 stored, 200 already stored or a newer run has published, 400 not a report, 401 no valid token, 403 the policy refuses, 409 a different report for this run's attempt, 413 over 16 MiB, 422 the report disagrees with the token, 429 over the caller's limit, 503 the issuer's keys cannot be had |
 | `GET /v1/publications/{portal}?publisher=ID` | A reader | The newest report's bytes, with `x-seikika-sha256`; 404 none |
 | `GET /v1/audit` | A reader | `{ok, problems}`, as `seikika-dx audit` |
 | `GET /healthz` | Anyone | The process is up |
@@ -42,6 +42,12 @@ The client is the same binary: `seikika-dx publish|read|audit --url URL` asks th
 token with the audience (by default the URL), refuses plain HTTP to anything but loopback,
 follows no redirect, and checks what it reads again: the digest and that the report names the
 publisher it asked for. A refusal exits 1 and a usage or transport error exits 2, as directly.
+
+The client tries four times. It retries 429, 502, 503 and 504 and a proxy that does not answer,
+after 2, 4 and then 8 s, or after the `Retry-After` the proxy sent if that is longer, and gives up
+at once if the proxy asks it to wait over a minute. Retrying is safe because a publication is
+idempotent per run attempt (§4): a publish that was stored before its answer was lost is answered
+200 the second time. Every other answer is final.
 
 ## 3. The policy
 
@@ -58,11 +64,12 @@ readers:
   - id: github:github.com/812345700
     attributes: {ref: refs/heads/main}
 keep: 90                                     # generations kept per publisher and portal
+limits: {requestsPerMinute: 600}             # per caller identity; the default
 ```
 
 Nothing is allowed that the policy does not name. It refuses unknown keys, an audience of
 `seikika` (the audience `seikika report` asks for, so that a token stamped into a report's build
-cannot be replayed here), a publisher with no portals, and a reader with portals. Identities are
+cannot be replayed here), a publisher with no portals, a reader with portals, and a limit of 0. Identities are
 repository ids, not names: a deleted repository's name can be taken, its id cannot.
 
 ## 4. Threat model
@@ -74,12 +81,14 @@ The security audit ([research log](../research-log/2026-12-07-identity-and-feder
 |---|---|---|
 | A token minted for another service, such as `seikika report`'s, is presented | The audience must be the proxy's own; the policy refuses `seikika` as one | "the proxy refuses requests without a valid token minted for it" |
 | A token from an issuer the attacker runs | The issuer comes from the policy; the token's `iss` only selects among those, then is verified. Keys come from that issuer's discovery document, whose `issuer` must match | The same case: a key the issuer does not publish, a broken signature, an expired token |
-| A key id made up to make the proxy hammer the issuer | An unknown `kid` refetches the keys at most once a minute; keys are cached for 15 minutes | `presented.rs` unit tests |
+| A key id made up to make the proxy hammer the issuer | An unknown `kid` refetches the keys at most once a minute, and never answers from stale keys; keys are cached for 15 minutes | `made_up_key_ids_refetch_the_keys_at_most_once_per_interval` in `crates/seikika-identity/src/tests.rs` |
+| The issuer is down or slow | Keys fetched before keep verifying for up to 6 hours; a failed fetch is not retried for 10 s, doubling to 5 minutes; one fetch runs at a time and the rest wait for it. A token the proxy cannot check is answered 503 with `Retry-After`, never 401, so a client retries instead of reporting a bad token | `while_the_issuer_is_down_known_keys_keep_working_and_retries_back_off`, `an_issuer_never_reached_is_unavailable_not_invalid`, `concurrent_first_requests_wait_for_one_fetch`; "a caller over its limit gets 429, and an issuer that is down gives 503, not 401" |
+| One caller floods the proxy | Each verified identity may make `limits.requestsPerMinute` requests a minute (600 by default), then gets 429 with `Retry-After`. Only identities the policy names are counted, so any repository that can mint a token cannot grow the table; the rest are refused by the policy | The same case |
 | A team writes another team's rows | Every column comes from the verified token, never from the report; the report must agree | "a report must agree with the token it is sent with" |
 | A fork's pull request, `pull_request_target`, a feature branch or another workflow holds a valid token for the base repository | The policy pins `ref`, `workflow` and `event` per publisher | "the proxy holds each publisher to its policy" |
 | A token is replayed within its lifetime (about an hour on GitHub) | Rows are keyed by publisher, portal, run and attempt: the same report changes nothing, another is refused with 409, and an older run never replaces a newer one | "a replayed token can publish only its own run's report, once" |
 | A reader is not who it claims, or a publisher reads | Readers are a separate list; the client re-checks digest and publisher | "only readers read through the proxy" |
-| A large or slow request exhausts the proxy | The token is checked before the body is read; a declared length over 16 MiB is refused before reading, a streamed one at 16 MiB; tokens over 16 KiB are refused unparsed; every request has a 120 s deadline; the pool is bounded | "too large a report is refused before it is stored, and only after the token" |
+| A large or slow request exhausts the proxy | The token is checked before the body is read; a declared length over 16 MiB is refused before reading, a streamed one at 16 MiB; tokens over 16 KiB are refused unparsed; a client has 15 s to send a request's headers and 120 s for the rest; at most 256 connections are served at once and more are closed as they arrive; the database pool is bounded | "too large a report is refused before it is stored, and only after the token" |
 | The credential or a token leaks through logs or errors | Logs are one JSON line per request with route, status, caller id and time; no header is logged. Database errors are scrubbed of user, password and host | "the proxy logs every request and never a token or the credential" |
 | A machine between the proxy and DX takes the credential | `sslmode=require` by default; `verify-full` checks DX's certificate against the system's roots or `sslrootcert` | "with sslmode=verify-full the fitting checks DX's certificate" |
 | A token is sent over plain HTTP or redirected elsewhere | The client refuses `http://` except to loopback and follows no redirect | "the proxy refuses requests without a valid token minted for it" |
@@ -100,8 +109,15 @@ clients that need a newer contract.
 | Beside `seikika serve` in one container | Both binaries in one image, the proxy on another port. One runner then serves the organization's portal and the DX proxy, as the deployment charter asks (one image) | The proxy's environment holds the DX secret; `seikika serve` does not need it |
 | A step in a trusted CI job | `seikika-dx serve --listen 127.0.0.1:PORT` in a protected-branch job of the organization's repository, with the credential as that job's secret; other steps reach it on loopback | Only as strong as that job's isolation; useful to test a policy against real tokens before deploying it |
 
-It stops on SIGTERM after finishing open requests, which is what Cloud Run sends before it
-stops an instance. Health is `/healthz` for liveness and `/readyz` for readiness; readiness
+| Flag | Default | What |
+|---|---|---|
+| `--listen` | `0.0.0.0:$PORT`, or 8080 | Where to listen |
+| `--connections` | 4 | Database connections; at most DX's limit divided by the maximum instances |
+| `--max-clients` | 256 | Client connections served at once; more are closed as they arrive. Set it to the platform's concurrency or above |
+| `--header-timeout` | 15 | Seconds a client has to send a request's headers |
+
+On SIGTERM it stops accepting, lets open requests finish for up to 8 s and exits 0; Cloud Run
+kills an instance 10 s after it sends SIGTERM. Health is `/healthz` for liveness and `/readyz` for readiness; readiness
 fails while DX is unreachable or its ledger no longer admits this binary as a writer. A proxy
 older than the store's `minWriter` refuses to start (exit 1), so a rollout of an older image
 fails its health check instead of refusing every publish.
@@ -113,9 +129,9 @@ service as above. Neither was tried.
 
 | What | Where | Result |
 |---|---|---|
-| Policy, report and contract units | `cargo test -p seikika-dx` | 11 passed |
-| Presented-token verification | `cargo test -p seikika-identity` | passed |
-| Proxy end to end: start, publish, refusals, policy, agreement, replay, readers, the organization's portal through the proxy, body limits, logs, SIGTERM, TLS to the database | `mise run acceptance:dx` (CI: the `acceptance` job) | 39 passed, 0 failed |
+| Policy, report, contract and client-retry units | `cargo test -p seikika-dx` | 17 passed |
+| Presented-token verification: audience, issuer, made-up key ids, an issuer outage, concurrent first requests | `cargo test -p seikika-identity` | 20 passed |
+| Proxy end to end: start, publish, refusals, policy, agreement, replay, readers, the organization's portal through the proxy, body limits, rate limit, an issuer that is down, logs, SIGTERM, TLS to the database | `mise run acceptance:dx` (CI: the `acceptance` job) | 40 passed, 0 failed |
 
 The stand-ins are a Postgres 16 shaped like DX Data Cloud and a GitHub OIDC issuer on loopback
 ([research log](../research-log/2026-12-07-seikika-dx-proxy-oidc-authenticated-writes-to-dx-custom-tables.md)).
@@ -127,13 +143,13 @@ No real DX or GitHub was used.
   carry the publisher's claim, not a signature a reader can check. Evidence a reader can verify
   without trusting the writer is [portal-identity.md](./portal-identity.md) §5.
 - **One policy per proxy.** A policy change is a redeploy. There is no admin API.
-- **No rate limit per caller.** The deadline, body cap and pool bound the work per request, not
-  the number of requests; put the service behind the platform's limits.
-- **No header timeout.** The deadline starts once a request's headers have arrived; a client that
-  sends them slowly holds a connection until the platform's front end (Cloud Run's, or a load
-  balancer) closes it. Do not expose the binary directly to the internet without one.
-- **No negative cache for an issuer that is down.** While an issuer's keys cannot be fetched,
-  each request naming that issuer tries again, for up to 20 s on a blocking thread.
+- **Limits are per instance.** The rate limit counts in each instance's memory, so N instances
+  allow N times the limit, and a request that carries no valid token is refused before it is
+  counted. Unauthenticated floods are the platform's to absorb (Cloud Run's front end, or a load
+  balancer with its own limits); do not expose the binary to the internet without one.
+- **Key fetches still block a thread.** The verifier fetches an issuer's keys with a blocking
+  client on Tokio's blocking pool, for up to 20 s; only one fetch runs at a time, so a slow
+  issuer holds one thread, and requests that already have keys do not wait.
 - **Run ids order nothing.** As directly, ordering is the database's sequence; the run id only
   identifies a run's publication.
 - **GitLab through the proxy** uses the adapter that was run against GitLab CE 19.6.2

@@ -7,7 +7,7 @@
 //!     seikika-dx migrate | verify [--as reader]
 //! Through a proxy, with an OIDC ID token instead (`--url` or DX_PROXY_URL): the same
 //! publish, read and audit. The proxy itself, the only holder of the credential:
-//!     seikika-dx serve --policy POLICY.yaml [--listen ADDR]
+//!     seikika-dx serve --policy POLICY.yaml [--listen ADDR] [--max-clients N] [--header-timeout S]
 //!
 //! Exit status: 0 on success (and when a newer run has already published), 1 when a publication
 //! is missing, refused or tampered with, or the contract refuses this client, 2 on a usage or
@@ -18,7 +18,7 @@ use seikika_dx::client::Client;
 use seikika_dx::db::{Error, Published, Store};
 use seikika_dx::policy::Policy;
 use seikika_dx::report::{self, Invalid, Publication};
-use seikika_dx::serve::{App, run};
+use seikika_dx::serve::{App, Serving, run};
 use seikika_identity::{PortalId, Verifier};
 use seikika_store::schema_contract::{Contract, Role};
 use std::io::Write;
@@ -106,6 +106,12 @@ enum Command {
         /// Database connections to keep, at most.
         #[arg(long, default_value_t = 4)]
         connections: u32,
+        /// Client connections to serve at once; more are closed as they arrive.
+        #[arg(long, default_value_t = 256)]
+        max_clients: usize,
+        /// Seconds a client may take to send a request's headers before it is cut off.
+        #[arg(long, default_value_t = 15, value_parser = clap::value_parser!(u64).range(1..=300))]
+        header_timeout: u64,
     },
 }
 
@@ -281,6 +287,7 @@ async fn serve(
     policy: &Path,
     listen: Option<String>,
     connections: u32,
+    serving: Serving,
 ) -> Result<(), Exit> {
     let text = std::fs::read_to_string(policy)
         .map_err(|e| Exit::Failed(format!("{}: {e}", policy.display())))?;
@@ -296,12 +303,8 @@ async fn serve(
             std::env::var("PORT").unwrap_or_else(|_| "8080".into())
         )
     });
-    let app = Arc::new(App {
-        policy,
-        verifier: Arc::new(verifier),
-        store,
-    });
-    run(app, &listen).await.map_err(Exit::Failed)
+    let app = Arc::new(App::new(policy, Arc::new(verifier), store));
+    run(app, &listen, serving).await.map_err(Exit::Failed)
 }
 
 async fn main_(cli: Cli) -> Result<(), Exit> {
@@ -348,7 +351,15 @@ async fn main_(cli: Cli) -> Result<(), Exit> {
             policy,
             listen,
             connections,
-        } => serve(contract, &policy, listen, connections).await,
+            max_clients,
+            header_timeout,
+        } => {
+            let serving = Serving {
+                connections: max_clients,
+                header_timeout: std::time::Duration::from_secs(header_timeout),
+            };
+            serve(contract, &policy, listen, connections, serving).await
+        }
     }
 }
 

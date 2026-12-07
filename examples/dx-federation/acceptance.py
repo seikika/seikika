@@ -432,12 +432,12 @@ class GitHub:
 class Proxy:
     """`seikika-dx serve`: the only holder of the read_write credential, on loopback."""
 
-    def __init__(self, work, github, url, policy):
+    def __init__(self, work, github, url, policy, name="proxy"):
         self.port = next(p for p in range(18390, 18490) if free(p))
         self.url = f"http://127.0.0.1:{self.port}"
-        self.policy = work / "proxy-policy.yaml"
+        self.policy = work / f"{name}-policy.yaml"
         self.policy.write_text(policy.replace("ISSUER", github.issuer))
-        self.log = work / "proxy.log"
+        self.log = work / f"{name}.log"
         self.process = subprocess.Popen(
             [DXBIN, "serve", "--policy", self.policy, "--listen", f"127.0.0.1:{self.port}"],
             env=clean_env(
@@ -476,6 +476,17 @@ class Proxy:
 
     def get(self, path, token=None):
         return self.request("GET", path, token=token)
+
+    def headers(self, path, token):
+        """(status, Retry-After) of a GET with TOKEN."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        try:
+            conn.request("GET", path, headers={"Authorization": f"Bearer {token}"})
+            answer = conn.getresponse()
+            answer.read()
+            return answer.status, answer.getheader("Retry-After")
+        finally:
+            conn.close()
 
     def declare(self, method, path, length, token=None):
         """The status of a request that declares LENGTH bytes of body and sends none."""
@@ -1460,6 +1471,49 @@ keep: 90
         assert status == 401, status
         assert stored("generation = 7000063") == []
         return "with a token: 413; without: 401"
+
+    @case("a caller over its limit gets 429, and an issuer that is down gives 503, not 401")
+    def _():
+        # A second proxy with room for two requests a minute, which also trusts an issuer that
+        # is not listening.
+        down = f"https://127.0.0.1:{next(p for p in range(18490, 18590) if free(p))}"
+        small = Proxy(
+            work,
+            github,
+            t.rw,
+            f"""
+audience: {audience}
+issuers:
+  - {{provider: github, issuer: ISSUER, authority: github.com}}
+  - {{provider: github, issuer: {down}, authority: github.example}}
+publishers:
+  - id: {ACME}
+    portals: [payments]
+readers:
+  - id: {ORG}
+    attributes: {{ref: refs/heads/main}}
+limits: {{requestsPerMinute: 2}}
+""",
+            name="limited",
+        )
+        org = github.job(actions("acme/org", 7000064, 64))
+        try:
+            reader = token(org)
+            got = [small.headers("/v1/audit", reader) for _ in range(3)]
+            assert [s for s, _ in got] == [200, 200, 429], got
+            assert 1 <= int(got[2][1]) <= 60, got
+            bearer = org["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+            elsewhere = github.token({"aud": audience, **github.jobs[bearer], "iss": down})
+            status, retry = small.headers("/v1/audit", elsewhere)
+            assert status == 503 and retry is not None and int(retry) >= 1, (status, retry)
+            # The outage is remembered: the next request does not wait on the issuer again.
+            started = time.monotonic()
+            assert small.headers("/v1/audit", elsewhere)[0] == 503
+            assert time.monotonic() - started < 2, "the proxy retried a down issuer at once"
+        finally:
+            small.process.terminate()
+            small.process.wait(timeout=30)
+        return f"third audit: 429, Retry-After {got[2][1]}; issuer down: 503, Retry-After {retry}"
 
     @case("the proxy logs every request and never a token or the credential, and stops on SIGTERM")
     def _():

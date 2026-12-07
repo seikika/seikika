@@ -12,7 +12,7 @@ use crate::{Claim, Env, jwt};
 use jsonwebtoken::jwk::Jwk;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The forge whose adapter reads an issuer's tokens.
@@ -37,22 +37,85 @@ pub struct Issuer {
 
 /// A token is longer than this only by mistake or malice.
 const MAX_TOKEN: usize = 16 * 1024;
-/// How long an issuer's keys are used before they are fetched again.
-const KEYS_FOR: Duration = Duration::from_secs(15 * 60);
-/// A token naming a key the cached set lacks refetches the set at most this often, so tokens
-/// with made-up key ids cannot make the service hammer the issuer.
-const REFETCH_AFTER: Duration = Duration::from_secs(60);
 
-struct Keys {
-    fetched: Instant,
-    keys: Vec<Jwk>,
+/// How the verifier caches each issuer's keys, and how it behaves while an issuer is down.
+#[derive(Debug, Clone, Copy)]
+pub struct Timing {
+    /// How long keys are used before they are fetched again.
+    pub keys_for: Duration,
+    /// A token naming a key the cached set lacks refetches the set at most this often, so
+    /// tokens with made-up key ids cannot make the service hammer the issuer.
+    pub refetch_after: Duration,
+    /// After a failed fetch, wait this long before trying again; doubled on each further
+    /// failure, up to `retry_at_most`.
+    pub retry_after: Duration,
+    /// The longest wait between attempts while an issuer stays down.
+    pub retry_at_most: Duration,
+    /// While the issuer cannot be reached, keep using the keys last fetched for this long after
+    /// they were fetched. Past it, tokens from that issuer are refused as unavailable.
+    pub stale_for: Duration,
+}
+
+impl Default for Timing {
+    fn default() -> Self {
+        Timing {
+            keys_for: Duration::from_secs(15 * 60),
+            refetch_after: Duration::from_secs(60),
+            retry_after: Duration::from_secs(10),
+            retry_at_most: Duration::from_secs(5 * 60),
+            stale_for: Duration::from_secs(6 * 60 * 60),
+        }
+    }
+}
+
+/// Why a presented token was not accepted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refused {
+    /// The token is not valid here: the caller's fault, as HTTP 401.
+    Invalid(String),
+    /// The issuer's keys could not be had, so the token could not be checked: not the caller's
+    /// fault, and worth retrying after this long, as HTTP 503.
+    Unavailable(String, Duration),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refused::Invalid(m) | Refused::Unavailable(m, _) => f.write_str(m),
+        }
+    }
+}
+
+impl From<String> for Refused {
+    fn from(m: String) -> Self {
+        Refused::Invalid(m)
+    }
+}
+
+impl From<&str> for Refused {
+    fn from(m: &str) -> Self {
+        Refused::Invalid(m.to_owned())
+    }
+}
+
+/// What is known of one issuer's keys.
+#[derive(Default)]
+struct Known {
+    /// The keys last fetched, and when.
+    keys: Option<(Instant, Vec<Jwk>)>,
+    /// The last failure: when, why, and how long to wait before the next attempt.
+    failed: Option<(Instant, String, Duration)>,
 }
 
 /// Verifies presented tokens against trusted issuers, with each issuer's keys cached.
 pub struct Verifier {
     audience: String,
     issuers: Vec<Issuer>,
-    keys: Mutex<HashMap<String, Keys>>,
+    timing: Timing,
+    known: Mutex<HashMap<String, Known>>,
+    /// One lock per issuer, held while a thread fetches its keys; others use what is known
+    /// rather than wait, and a slow issuer does not hold up another.
+    fetching: Mutex<HashMap<String, Arc<Mutex<()>>>>,
 }
 
 #[derive(Deserialize)]
@@ -91,8 +154,17 @@ impl Verifier {
         Ok(Verifier {
             audience: audience.to_owned(),
             issuers,
-            keys: Mutex::new(HashMap::new()),
+            timing: Timing::default(),
+            known: Mutex::new(HashMap::new()),
+            fetching: Mutex::new(HashMap::new()),
         })
+    }
+
+    /// The same verifier with other cache and outage timings.
+    #[must_use]
+    pub fn with_timing(mut self, timing: Timing) -> Self {
+        self.timing = timing;
+        self
     }
 
     /// The audience tokens must carry.
@@ -100,34 +172,120 @@ impl Verifier {
         &self.audience
     }
 
-    fn keys(&self, issuer: &str, kid_missing: bool) -> Result<Vec<Jwk>, String> {
+    /// The keys to verify `issuer`'s tokens with: cached while fresh, fetched by one thread at a
+    /// time, and the last ones fetched while the issuer is down, for `stale_for`. With
+    /// `kid_missing` the cached set is known to lack the token's key, so it is refetched (at most
+    /// once per `refetch_after`) and never used stale.
+    fn keys(&self, issuer: &str, kid_missing: bool) -> Result<Vec<Jwk>, Refused> {
+        let t = self.timing;
+        let fresh = |age: Duration| age < t.keys_for && (!kid_missing || age < t.refetch_after);
+        let cached = self.cached(issuer)?;
+        if let Some((at, keys)) = &cached
+            && fresh(at.elapsed())
         {
-            let cache = self.keys.lock().map_err(|_| "the key cache is poisoned")?;
-            if let Some(k) = cache.get(issuer) {
-                let age = k.fetched.elapsed();
-                if age < KEYS_FOR && (!kid_missing || age < REFETCH_AFTER) {
-                    return Ok(k.keys.clone());
-                }
+            return Ok(keys.clone());
+        }
+        let stale = !kid_missing;
+        if let Some(wait) = self.backing_off(issuer)? {
+            let state = format!(
+                "could not be fetched; retrying in {} s",
+                wait.as_secs().max(1)
+            );
+            return self.fallback(issuer, &state, stale);
+        }
+        let asked = Instant::now();
+        // One fetch at a time. While another thread fetches, use the keys known, if any; with
+        // none known yet, wait for that fetch rather than refuse.
+        let lock = Arc::clone(
+            self.fetching
+                .lock()
+                .map_err(|_| "the key fetch locks are poisoned")?
+                .entry(issuer.to_owned())
+                .or_default(),
+        );
+        let _fetching = match lock.try_lock() {
+            Ok(guard) => guard,
+            Err(_) if cached.is_some() => return self.fallback(issuer, "are being fetched", stale),
+            Err(_) => lock.lock().map_err(|_| "the key fetch lock is poisoned")?,
+        };
+        // Keys fetched while this thread waited are as good as its own fetch.
+        if let Some((at, keys)) = self.cached(issuer)?
+            && at > asked
+        {
+            return Ok(keys);
+        }
+        if self.backing_off(issuer)?.is_some() {
+            return self.fallback(issuer, "could not be fetched", stale);
+        }
+        let fetched = jwt::jwks(issuer);
+        let mut known = self.known.lock().map_err(|_| "the key cache is poisoned")?;
+        let k = known.entry(issuer.to_owned()).or_default();
+        match fetched {
+            Ok(keys) => {
+                k.keys = Some((Instant::now(), keys.clone()));
+                k.failed = None;
+                Ok(keys)
+            }
+            Err(e) => {
+                let wait = k
+                    .failed
+                    .as_ref()
+                    .map_or(t.retry_after, |(_, _, w)| (*w * 2).min(t.retry_at_most));
+                k.failed = Some((Instant::now(), e, wait));
+                drop(known);
+                self.fallback(issuer, "could not be fetched", stale)
             }
         }
-        let keys = jwt::jwks(issuer)?;
-        let mut cache = self.keys.lock().map_err(|_| "the key cache is poisoned")?;
-        cache.insert(
-            issuer.to_owned(),
-            Keys {
-                fetched: Instant::now(),
-                keys: keys.clone(),
+    }
+
+    /// The keys last fetched for `issuer`, and when.
+    fn cached(&self, issuer: &str) -> Result<Option<(Instant, Vec<Jwk>)>, Refused> {
+        let known = self.known.lock().map_err(|_| "the key cache is poisoned")?;
+        Ok(known.get(issuer).and_then(|k| k.keys.clone()))
+    }
+
+    /// How much longer to wait before fetching again after a failure, if at all.
+    fn backing_off(&self, issuer: &str) -> Result<Option<Duration>, Refused> {
+        let known = self.known.lock().map_err(|_| "the key cache is poisoned")?;
+        Ok(known
+            .get(issuer)
+            .and_then(|k| k.failed.as_ref())
+            .and_then(|(at, _, wait)| wait.checked_sub(at.elapsed())))
+    }
+
+    /// The last keys fetched, if `stale` allows them and they are within `stale_for`; otherwise
+    /// unavailable, saying why and when to try again.
+    fn fallback(&self, issuer: &str, state: &str, stale: bool) -> Result<Vec<Jwk>, Refused> {
+        let known = self.known.lock().map_err(|_| "the key cache is poisoned")?;
+        let k = known.get(issuer);
+        if stale
+            && let Some((at, keys)) = k.and_then(|k| k.keys.as_ref())
+            && at.elapsed() < self.timing.stale_for
+        {
+            return Ok(keys.clone());
+        }
+        let (why, retry) = k.and_then(|k| k.failed.as_ref()).map_or(
+            (String::new(), Duration::from_secs(1)),
+            |(at, e, wait)| {
+                (
+                    format!(": {e}"),
+                    wait.saturating_sub(at.elapsed())
+                        .max(Duration::from_secs(1)),
+                )
             },
         );
-        Ok(keys)
+        Err(Refused::Unavailable(
+            format!("the keys of {issuer} {state}{why}"),
+            retry,
+        ))
     }
 
     /// The claim a presented token makes, once it verifies: signed by a trusted issuer's key,
     /// for this audience, and in date. Blocks while it fetches keys; call it off an async
     /// runtime's workers.
-    pub fn verify(&self, token: &str) -> Result<Claim, String> {
+    pub fn verify(&self, token: &str) -> Result<Claim, Refused> {
         if token.len() > MAX_TOKEN {
-            return Err(format!("the token is over {MAX_TOKEN} bytes"));
+            return Err(format!("the token is over {MAX_TOKEN} bytes").into());
         }
         // Read `iss` unverified only to choose which trusted issuer's keys to verify with;
         // `jwt::verify` then requires that same `iss`.
@@ -152,11 +310,17 @@ impl Verifier {
         match issuer.provider {
             Forge::Github => {
                 let (id, attrs) = github_token(&claims)?;
-                github_claim(&issuer.authority, &id, "github-oidc", attrs)
+                Ok(github_claim(&issuer.authority, &id, "github-oidc", attrs)?)
             }
             Forge::Gitlab => {
                 let (id, source, attrs) = gitlab_token(&claims, &|_| None)?;
-                gitlab_claim(&issuer.authority, &id, &source, "gitlab-oidc", attrs)
+                Ok(gitlab_claim(
+                    &issuer.authority,
+                    &id,
+                    &source,
+                    "gitlab-oidc",
+                    attrs,
+                )?)
             }
         }
     }

@@ -21,14 +21,25 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use seikika_identity::{Claim, PortalId, Verifier};
+use seikika_identity::{Claim, PortalId, Refused, Verifier};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// How long one request may take, reading its body included.
+/// How long one request may take once its headers are in, reading its body included.
 const DEADLINE: Duration = Duration::from_secs(120);
+/// How long requests in flight may run after SIGTERM: Cloud Run kills an instance 10 s after it.
+const DRAIN: Duration = Duration::from_secs(8);
+
+/// How the service bounds its clients.
+#[derive(Debug, Clone, Copy)]
+pub struct Serving {
+    /// Client connections open at once; more are closed as they arrive.
+    pub connections: usize,
+    /// How long a client may take to send a request's headers.
+    pub header_timeout: Duration,
+}
 
 /// What the service holds.
 pub struct App {
@@ -38,6 +49,54 @@ pub struct App {
     pub verifier: Arc<Verifier>,
     /// The database, which only the service can reach.
     pub store: Store,
+    /// Requests counted per caller in the current minute.
+    windows: Mutex<HashMap<String, (Instant, u32)>>,
+}
+
+impl App {
+    /// The service, with nothing counted yet.
+    pub fn new(policy: Policy, verifier: Arc<Verifier>, store: Store) -> Self {
+        App {
+            policy,
+            verifier,
+            store,
+            windows: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Count one request by `claim`, or refuse it with 429 until its minute is over. Identities
+    /// the policy does not name are not counted: the policy refuses them next, and counting them
+    /// would let any repository that can mint a token grow the table.
+    fn admit(&self, claim: &Claim) -> Result<(), Answer> {
+        if !self.policy.names(claim) {
+            return Ok(());
+        }
+        let minute = Duration::from_secs(60);
+        let most = self.policy.limits.requests_per_minute;
+        let mut windows = self.windows.lock().unwrap_or_else(|e| e.into_inner());
+        let (start, count) = windows
+            .entry(claim.id.to_string())
+            .or_insert((Instant::now(), 0));
+        if start.elapsed() >= minute {
+            (*start, *count) = (Instant::now(), 0);
+        }
+        if *count >= most {
+            let wait = minute.saturating_sub(start.elapsed());
+            let mut a = answer(
+                StatusCode::TOO_MANY_REQUESTS,
+                "limited",
+                format!(
+                    "over {most} requests a minute; try again in {} s",
+                    wait.as_secs().max(1)
+                ),
+            )
+            .by(claim);
+            a.retry = Some(wait);
+            return Err(a);
+        }
+        *count += 1;
+        Ok(())
+    }
 }
 
 /// The routes, for `serve` and for tests.
@@ -56,6 +115,8 @@ struct Answer {
     status: StatusCode,
     body: Value,
     who: Option<String>,
+    /// When to try again, for 429 and 503.
+    retry: Option<Duration>,
 }
 
 fn answer(status: StatusCode, outcome: &str, message: impl Into<String>) -> Answer {
@@ -63,6 +124,7 @@ fn answer(status: StatusCode, outcome: &str, message: impl Into<String>) -> Answ
         status,
         body: json!({"outcome": outcome, "message": message.into()}),
         who: None,
+        retry: None,
     }
 }
 
@@ -99,11 +161,25 @@ fn respond(route: &str, started: Instant, a: Answer) -> Response {
         r.headers_mut()
             .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
     }
+    if let Some(retry) = a.retry {
+        r.headers_mut().insert(
+            header::RETRY_AFTER,
+            HeaderValue::from(retry.as_secs().max(1)),
+        );
+    }
     r
 }
 
-/// The verified claim of the bearer token, or the answer refusing it.
+/// The verified claim of the bearer token, counted against its limit, or the answer refusing
+/// it: 401 for a token that is not good here, 503 when the issuer's keys cannot be had, 429 over
+/// the limit.
 async fn caller(app: &App, headers: &HeaderMap) -> Result<Claim, Answer> {
+    let claim = verified(app, headers).await?;
+    app.admit(&claim)?;
+    Ok(claim)
+}
+
+async fn verified(app: &App, headers: &HeaderMap) -> Result<Claim, Answer> {
     let token = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
@@ -126,12 +202,21 @@ async fn caller(app: &App, headers: &HeaderMap) -> Result<Claim, Answer> {
     tokio::task::spawn_blocking(move || verifier.verify(&token))
         .await
         .map_err(|e| answer(StatusCode::INTERNAL_SERVER_ERROR, "failed", e.to_string()))?
-        .map_err(|e| {
-            answer(
+        .map_err(|e| match e {
+            Refused::Invalid(m) => answer(
                 StatusCode::UNAUTHORIZED,
                 "unauthenticated",
-                format!("the token: {e}"),
-            )
+                format!("the token: {m}"),
+            ),
+            Refused::Unavailable(m, retry) => {
+                let mut a = answer(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "unavailable",
+                    format!("the token cannot be checked now: {m}"),
+                );
+                a.retry = Some(retry);
+                a
+            }
         })
 }
 
@@ -340,9 +425,16 @@ async fn ready(State(app): State<Arc<App>>) -> Response {
     }
 }
 
-/// Serve until SIGTERM or Ctrl-C, letting requests in flight finish: Cloud Run and Kubernetes
-/// send SIGTERM before they stop an instance.
-pub async fn run(app: Arc<App>, listen: &str) -> Result<(), String> {
+/// Serve until SIGTERM or Ctrl-C, then let requests in flight finish for up to `DRAIN`: Cloud
+/// Run and Kubernetes send SIGTERM before they stop an instance. At most `serving.connections`
+/// are open at once; a client that takes over `serving.header_timeout` to send a request's
+/// headers is cut off.
+pub async fn run(app: Arc<App>, listen: &str, serving: Serving) -> Result<(), String> {
+    use hyper_util::rt::{TokioIo, TokioTimer};
+    use hyper_util::server::graceful::GracefulShutdown;
+    use hyper_util::service::TowerToHyperService;
+
+    let connections = serving.connections;
     let listener = tokio::net::TcpListener::bind(listen)
         .await
         .map_err(|e| format!("listening on {listen}: {e}"))?;
@@ -350,22 +442,73 @@ pub async fn run(app: Arc<App>, listen: &str) -> Result<(), String> {
     eprintln!(
         "{}",
         json!({"route": "start", "listen": at.to_string(), "audience": app.verifier.audience(),
-               "publishers": app.policy.publishers.len(), "readers": app.policy.readers.len()})
+               "publishers": app.policy.publishers.len(), "readers": app.policy.readers.len(),
+               "connections": connections})
     );
-    let stop = async {
-        let ctrl_c = tokio::signal::ctrl_c();
-        #[cfg(unix)]
-        {
-            let mut term =
-                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-                    .expect("a SIGTERM handler");
-            tokio::select! { _ = ctrl_c => {}, _ = term.recv() => {} }
+    let mut http = hyper::server::conn::http1::Builder::new();
+    http.timer(TokioTimer::new())
+        .header_read_timeout(serving.header_timeout)
+        .keep_alive(true);
+    let open = Arc::new(tokio::sync::Semaphore::new(connections.max(1)));
+    let graceful = GracefulShutdown::new();
+    let service = TowerToHyperService::new(router(app));
+    let stop = stopped();
+    tokio::pin!(stop);
+    loop {
+        tokio::select! {
+            accepted = listener.accept() => {
+                let stream = match accepted {
+                    Ok((stream, _)) => stream,
+                    Err(e) => {
+                        // Out of file descriptors, say: let some connections close first.
+                        eprintln!("{}", json!({"route": "accept", "message": e.to_string()}));
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        continue;
+                    }
+                };
+                // Over the limit, the connection is closed at once; the platform retries elsewhere.
+                let Ok(permit) = Arc::clone(&open).try_acquire_owned() else {
+                    eprintln!("{}", json!({"route": "accept", "status": 503,
+                                          "message": "too many open connections"}));
+                    continue;
+                };
+                let _ = stream.set_nodelay(true);
+                let conn = http.serve_connection(TokioIo::new(stream), service.clone());
+                let conn = graceful.watch(conn);
+                tokio::spawn(async move {
+                    let _ = conn.await;
+                    drop(permit);
+                });
+            }
+            () = &mut stop => break,
         }
-        #[cfg(not(unix))]
-        let _ = ctrl_c.await;
-    };
-    axum::serve(listener, router(app))
-        .with_graceful_shutdown(stop)
-        .await
-        .map_err(|e| e.to_string())
+    }
+    // Refuse new connections at once rather than leave them waiting in the backlog.
+    drop(listener);
+    eprintln!("{}", json!({"route": "stop", "message": "draining"}));
+    tokio::select! {
+        () = graceful.shutdown() => Ok(()),
+        () = tokio::time::sleep(DRAIN) => {
+            eprintln!("{}", json!({"route": "stop", "message": format!(
+                "requests still open after {} s were cut off", DRAIN.as_secs())}));
+            Ok(())
+        }
+    }
+}
+
+/// SIGTERM or Ctrl-C.
+async fn stopped() {
+    let ctrl_c = tokio::signal::ctrl_c();
+    #[cfg(unix)]
+    {
+        let Ok(mut term) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        else {
+            let _ = ctrl_c.await;
+            return;
+        };
+        tokio::select! { _ = ctrl_c => {}, _ = term.recv() => {} }
+    }
+    #[cfg(not(unix))]
+    let _ = ctrl_c.await;
 }

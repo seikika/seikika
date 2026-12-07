@@ -21,7 +21,7 @@ mod presented;
 
 pub use command::CommandProvider;
 pub use forge::{AUDIENCE, Github, Gitlab};
-pub use presented::{Forge, Issuer, Verifier, request_token};
+pub use presented::{Forge, Issuer, Refused, Timing, Verifier, request_token};
 
 /// A publisher's identity: `provider:authority/subject`.
 ///

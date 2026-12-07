@@ -11,6 +11,8 @@ publish.workspace = true
 [dependencies]
 axum.workspace = true
 clap.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
 reqwest.workspace = true
 seikika-identity.workspace = true
 seikika-store = { workspace = true, features = ["postgres"] }

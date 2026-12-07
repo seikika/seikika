@@ -7036,6 +7036,12 @@
       "dependency:cargo:globset": {
         "level": "gold"
       },
+      "dependency:cargo:hyper": {
+        "level": "gold"
+      },
+      "dependency:cargo:hyper-util": {
+        "level": "gold"
+      },
       "dependency:cargo:ignore": {
         "level": "gold"
       },

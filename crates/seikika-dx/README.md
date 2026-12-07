@@ -30,8 +30,10 @@ refused or missing, and 2 on a usage or connection error.
   is built into the binary. Every transaction runs its guard first, so clients of different
   versions share one database safely; `--contract FILE` tries a newer one.
 - **Proxy.** `serve` checks tokens, its policy (repository ids, portals, `ref`, `workflow`,
-  `event`), body size and time, then writes the same rows a direct publish would. It logs one JSON
-  line per request and no token, and stops on SIGTERM. It runs on Cloud Run, in a container beside
+  `event`), body size and time, and a per-caller rate limit, then writes the same rows a direct
+  publish would. It keeps verifying with known keys while an issuer is down and answers 503 with
+  `Retry-After` when it cannot check a token, which the client retries. It logs one JSON line per
+  request and no token, and drains for 8 s on SIGTERM. It runs on Cloud Run, in a container beside
   `seikika serve`, or as a CI step.
 
 This Rust crate is part of the Seikika framework. Use it when running a DX integration.

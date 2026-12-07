@@ -97,7 +97,7 @@ report in a GitHub Actions environment, both teams publish, the organization's p
 back, and the SQL on this page runs as the `read` user. Then the script forges tokens, publishes
 from other repositories and branches, relabels and edits rows, reorders runs, runs
 `seikika-dx serve` as a proxy and attacks it, and evolves the schema. Success ends with
-`39 passed, 0 failed`. Set `KEEP=1` to keep its files.
+`40 passed, 0 failed`. Set `KEEP=1` to keep its files.
 
 ## Set it up for your organization
 
@@ -203,6 +203,7 @@ readers:
   - id: github:github.com/812345700         # the organization's repository
     attributes: {ref: refs/heads/main}
 keep: 90
+limits: {requestsPerMinute: 600}            # per caller, the default
 ```
 
 ```sh
@@ -224,7 +225,10 @@ GitLab CI, declare `id_tokens: {DX_ID_TOKEN: {aud: https://dx-proxy.acme.example
 
 A token is good for one run's attempt: replayed with the same report it changes nothing, and with
 another report it is refused with 409. Bodies are capped at 16 MiB before they are read, every
-request has a deadline, and each request is logged as one JSON line without its token.
+request has a deadline, and each request is logged as one JSON line without its token. A caller
+over its limit gets 429, and while GitHub's keys cannot be fetched a token the proxy has not seen
+the keys for gets 503; both carry `Retry-After`, and the client retries them, and a proxy that is
+restarting, up to four times.
 
 ## Ordering and freshness
 
@@ -390,6 +394,7 @@ ORDER BY d.day, l.level_rank DESC;
 | Level or rule rows differ from the stored report, or two publishers score one entity | The audit job fails and lists them |
 | The database's contract needs a newer fitting | Exit 1, `the contract refuses this client: …`. Update the Seikika release |
 | The proxy refuses a token or the policy refuses a publisher | Exit 1 with the proxy's reason, such as `the token's event is pull_request, not push` |
+| The proxy is restarting, over its limit or cannot reach GitHub's keys | The client retries after 2, 4 and 8 s, or the proxy's `Retry-After`, then exits 2 with the last answer |
 | An applied migration's checksum differs | Exit 1, `drifted` or `ledger.drift`. Restore the migration, or the ledger row |
 
 The fitting replaces the database's host, user and password in its errors, because an error

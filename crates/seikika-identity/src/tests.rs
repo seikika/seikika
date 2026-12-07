@@ -9,6 +9,7 @@ use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 fn b64(bytes: &[u8]) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
@@ -63,15 +64,26 @@ impl Key {
 struct Issuer {
     url: String,
     token: Arc<Mutex<String>>,
+    /// The JWKS it serves, which a test may rotate.
+    keys: Arc<Mutex<Vec<Value>>>,
+    /// While set, every request is answered with 503.
+    down: Arc<std::sync::atomic::AtomicBool>,
+    /// Fetches of its keys so far: requests for its OpenID configuration, the first step.
+    fetches: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl Issuer {
     fn start(keys: Vec<Value>) -> Self {
+        use std::sync::atomic::Ordering::SeqCst;
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let issuer = url.clone();
         let token = Arc::new(Mutex::new(String::new()));
         let served = token.clone();
+        let keys = Arc::new(Mutex::new(keys));
+        let down = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let fetches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (set, off, count) = (keys.clone(), down.clone(), fetches.clone());
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let mut reader = BufReader::new(stream.try_clone().unwrap());
@@ -84,15 +96,25 @@ impl Issuer {
                         break;
                     }
                 }
+                let mut s = stream;
+                if path.starts_with("/.well-known/openid-configuration") {
+                    count.fetch_add(1, SeqCst);
+                }
+                if off.load(SeqCst) {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                    );
+                    continue;
+                }
                 let body = if path.starts_with("/.well-known/openid-configuration") {
                     json!({"issuer": issuer, "jwks_uri": format!("{issuer}/keys")})
                 } else if path.starts_with("/keys") {
-                    json!({"keys": keys})
+                    json!({"keys": *set.lock().unwrap()})
                 } else {
                     json!({"value": *served.lock().unwrap()})
                 };
                 let body = body.to_string();
-                let mut s = stream;
                 let _ = write!(
                     s,
                     "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -100,7 +122,13 @@ impl Issuer {
                 );
             }
         });
-        Issuer { url, token }
+        Issuer {
+            url,
+            token,
+            keys,
+            down,
+            fetches,
+        }
     }
 
     fn set(&self, token: String) {
@@ -673,4 +701,189 @@ fn an_answer_without_end_is_cut_off_at_the_limit() {
     // An IPv6 loopback issuer without a port is this machine's, not refused as plain HTTP.
     let err = jwt::get_json("http://[::1]/", None).unwrap_err();
     assert!(!err.contains("not HTTPS"), "{err}");
+}
+
+// --- Presented tokens: a service verifying CI jobs' tokens (presented.rs) ---------------------
+
+const PROXY: &str = "https://dx-proxy.acme.example";
+
+fn verifier(issuer: &Issuer, timing: Timing) -> Verifier {
+    Verifier::new(
+        PROXY,
+        vec![crate::Issuer {
+            provider: Forge::Github,
+            issuer: issuer.url.clone(),
+            authority: "github.com".into(),
+        }],
+    )
+    .unwrap()
+    .with_timing(timing)
+}
+
+fn fetches(issuer: &Issuer) -> usize {
+    issuer.fetches.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+fn quick() -> Timing {
+    Timing {
+        keys_for: Duration::from_secs(600),
+        refetch_after: Duration::from_millis(200),
+        retry_after: Duration::from_millis(200),
+        retry_at_most: Duration::from_millis(400),
+        stale_for: Duration::from_secs(600),
+    }
+}
+
+#[test]
+fn a_presented_token_must_be_for_this_service_from_a_trusted_issuer() {
+    let key = Key::new("k1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let v = verifier(&issuer, Timing::default());
+    let claim = v
+        .verify(&key.token(&github_claims(&issuer.url, PROXY)))
+        .unwrap();
+    assert_eq!(claim.id.to_string(), "github:github.com/812345601");
+    assert_eq!(claim.via, "github-oidc");
+    assert_eq!(claim.attributes["ref"], "refs/heads/main");
+    for (what, token) in [
+        (
+            "seikika report's audience",
+            key.token(&github_claims(&issuer.url, AUDIENCE)),
+        ),
+        (
+            "an untrusted issuer",
+            key.token(&github_claims("https://evil.example", PROXY)),
+        ),
+        ("an expired token", {
+            let mut c = github_claims(&issuer.url, PROXY);
+            c["exp"] = json!(now() - 600);
+            c["nbf"] = json!(now() - 900);
+            key.token(&c)
+        }),
+        (
+            "another key",
+            Key::new("k1").token(&github_claims(&issuer.url, PROXY)),
+        ),
+        ("not a JWT", "not.a.jwt".into()),
+        ("too long", "x".repeat(17 * 1024)),
+    ] {
+        assert!(
+            matches!(v.verify(&token), Err(Refused::Invalid(_))),
+            "{what} was not refused as invalid"
+        );
+    }
+    assert!(Verifier::new(AUDIENCE, vec![]).is_err());
+}
+
+#[test]
+fn made_up_key_ids_refetch_the_keys_at_most_once_per_interval() {
+    let key = Key::new("k1");
+    // Keys are made first: making one can take longer than a short interval.
+    let (made_up, rotated) = (Key::new("unused"), Key::new("k2"));
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let interval = Duration::from_secs(2);
+    let v = verifier(
+        &issuer,
+        Timing {
+            refetch_after: interval,
+            ..quick()
+        },
+    );
+    v.verify(&key.token(&github_claims(&issuer.url, PROXY)))
+        .unwrap();
+    assert_eq!(fetches(&issuer), 1);
+    for n in 0..20 {
+        let header = json!({"alg": "RS256", "typ": "JWT", "kid": format!("made-up-{n}")});
+        let e = v
+            .verify(&made_up.sign(&header, &github_claims(&issuer.url, PROXY)))
+            .unwrap_err();
+        assert!(matches!(e, Refused::Invalid(_)), "{e}");
+    }
+    assert_eq!(fetches(&issuer), 1, "made-up key ids made it fetch again");
+    // A rotated key is picked up once the interval has passed.
+    issuer.keys.lock().unwrap().push(rotated.jwk());
+    std::thread::sleep(interval + Duration::from_millis(50));
+    v.verify(&rotated.token(&github_claims(&issuer.url, PROXY)))
+        .unwrap();
+    assert_eq!(fetches(&issuer), 2);
+}
+
+#[test]
+fn while_the_issuer_is_down_known_keys_keep_working_and_retries_back_off() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let (key, other) = (Key::new("k1"), Key::new("k2"));
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let v = verifier(
+        &issuer,
+        Timing {
+            keys_for: Duration::from_millis(50),
+            stale_for: Duration::from_millis(1500),
+            ..quick()
+        },
+    );
+    let good = key.token(&github_claims(&issuer.url, PROXY));
+    v.verify(&good).unwrap();
+    issuer.down.store(true, SeqCst);
+    std::thread::sleep(Duration::from_millis(80));
+    // Expired from the cache, the issuer down: the keys last fetched still verify.
+    for _ in 0..10 {
+        v.verify(&good).unwrap();
+    }
+    assert_eq!(fetches(&issuer), 2, "one failed attempt, then it backs off");
+    // A key the stale set lacks is unavailable, not invalid: the issuer may have rotated.
+    let rotated = other.token(&github_claims(&issuer.url, PROXY));
+    assert!(matches!(v.verify(&rotated), Err(Refused::Unavailable(..))));
+    // Past stale_for, tokens are refused as unavailable, with a time to retry.
+    std::thread::sleep(Duration::from_millis(1500));
+    match v.verify(&good) {
+        Err(Refused::Unavailable(m, retry)) => {
+            assert!(m.contains("could not be fetched"), "{m}");
+            assert!(retry >= Duration::from_secs(1));
+        }
+        other => panic!("{other:?}"),
+    }
+    let attempts = fetches(&issuer);
+    assert!(
+        attempts <= 2 + 1500 / 200 + 1,
+        "{attempts} attempts in 1.5 s"
+    );
+    // Back up: the next attempt after the backoff fetches and verifies again.
+    issuer.down.store(false, SeqCst);
+    std::thread::sleep(Duration::from_millis(450));
+    v.verify(&good).unwrap();
+}
+
+#[test]
+fn an_issuer_never_reached_is_unavailable_not_invalid() {
+    let key = Key::new("k1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    issuer.down.store(true, std::sync::atomic::Ordering::SeqCst);
+    let v = verifier(&issuer, quick());
+    let e = v
+        .verify(&key.token(&github_claims(&issuer.url, PROXY)))
+        .unwrap_err();
+    assert!(matches!(e, Refused::Unavailable(..)), "{e}");
+    let before = fetches(&issuer);
+    for _ in 0..10 {
+        let _ = v.verify(&key.token(&github_claims(&issuer.url, PROXY)));
+    }
+    assert_eq!(fetches(&issuer), before, "it retried within the backoff");
+}
+
+#[test]
+fn concurrent_first_requests_wait_for_one_fetch() {
+    let key = Key::new("k1");
+    let issuer = Issuer::start(vec![key.jwk()]);
+    let v = Arc::new(verifier(&issuer, quick()));
+    let token = key.token(&github_claims(&issuer.url, PROXY));
+    let threads: Vec<_> = (0..16)
+        .map(|_| {
+            let (v, token) = (v.clone(), token.clone());
+            std::thread::spawn(move || v.verify(&token))
+        })
+        .collect();
+    for t in threads {
+        t.join().unwrap().unwrap();
+    }
+    assert_eq!(fetches(&issuer), 1);
 }
