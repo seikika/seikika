@@ -102,8 +102,7 @@ impl Provider for Github {
                     .as_str()
                     .ok_or("GitHub's token endpoint answered without a value")?;
                 let issuer = self.issuer(&server, &authority);
-                let claims =
-                    jwt::verify(token, &issuer, audience, &jwt::jwks(&issuer)?, jwt::now())?;
+                let claims = jwt::verify(token, &issuer, audience, &jwt::jwks(&issuer)?)?;
                 let id = required(&claims, "repository_id")?;
                 if let Some(said) = env("GITHUB_REPOSITORY_ID")
                     && said != id
@@ -268,9 +267,8 @@ impl Provider for Gitlab {
                     .issuer
                     .clone()
                     .unwrap_or_else(|| server.trim_end_matches('/').to_owned());
-                let claims =
-                    jwt::verify(&token, &issuer, audience, &jwt::jwks(&issuer)?, jwt::now())
-                        .map_err(|e| format!("the ID token in {var}: {e}"))?;
+                let claims = jwt::verify(&token, &issuer, audience, &jwt::jwks(&issuer)?)
+                    .map_err(|e| format!("the ID token in {var}: {e}"))?;
                 (gitlab_token(&claims, env)?, "gitlab-oidc")
             }
             None => (gitlab_environment(env)?, "gitlab-environment"),

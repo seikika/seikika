@@ -1,21 +1,17 @@
-//! OIDC ID tokens: RS256 only, keys from the issuer's JWKS found by OpenID discovery (RFC 8725
-//! §3.1: the algorithm is fixed here, never taken from the token). HTTPS only, except to this
-//! machine, so tests can stand in for an issuer.
+//! OIDC ID tokens, verified with `jsonwebtoken`: RS256 only, keys from the issuer's JWKS found
+//! by OpenID discovery (RFC 8725 §3.1: the algorithm is fixed here, never taken from the token).
+//! Discovery and keys over HTTPS only, except to this machine, so tests can stand in for an
+//! issuer.
 
-use aws_lc_rs::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
+use jsonwebtoken::errors::ErrorKind;
+use jsonwebtoken::jwk::{AlgorithmParameters, Jwk, KeyAlgorithm, PublicKeyUse};
+use jsonwebtoken::{Algorithm, DecodingKey, Validation};
 use serde_json::{Map, Value};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 /// How far clocks may disagree.
 const LEEWAY: u64 = 60;
 const LIMIT: usize = 1024 * 1024;
-
-pub(crate) fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs()
-}
 
 pub(crate) fn host(url: &str) -> Option<&str> {
     let rest = url
@@ -92,52 +88,10 @@ pub(crate) fn get_json(url: &str, bearer: Option<&str>) -> Result<Value, String>
     })
 }
 
-/// Strict base64url without padding (RFC 7515 §2).
-pub(crate) fn b64url(s: &str) -> Result<Vec<u8>, String> {
-    let value = |c: u8| -> Option<u32> {
-        Some(match c {
-            b'A'..=b'Z' => c - b'A',
-            b'a'..=b'z' => c - b'a' + 26,
-            b'0'..=b'9' => c - b'0' + 52,
-            b'-' => 62,
-            b'_' => 63,
-            _ => return None,
-        } as u32)
-    };
-    if s.len() % 4 == 1 {
-        return Err("bad base64url length".into());
-    }
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    for chunk in s.as_bytes().chunks(4) {
-        let mut n = 0u32;
-        for (i, c) in chunk.iter().enumerate() {
-            n |= value(*c).ok_or("bad base64url character")? << (18 - 6 * i);
-        }
-        let bytes = n.to_be_bytes();
-        out.extend_from_slice(&bytes[1..chunk.len()]);
-        // Reject non-canonical encodings: the unused low bits must be zero.
-        let unused = match chunk.len() {
-            2 => n & 0xffff,
-            3 => n & 0xff,
-            _ => 0,
-        };
-        if unused != 0 {
-            return Err("non-canonical base64url".into());
-        }
-    }
-    Ok(out)
-}
-
-fn object(bytes: &[u8], what: &str) -> Result<Map<String, Value>, String> {
-    match serde_json::from_slice(bytes) {
-        Ok(Value::Object(m)) => Ok(m),
-        _ => Err(format!("the token's {what} is not a JSON object")),
-    }
-}
-
 /// The issuer's signing keys, found through its OpenID configuration. The `jwks_uri` must be on
-/// the issuer's own host.
-pub(crate) fn jwks(issuer: &str) -> Result<Vec<Value>, String> {
+/// the issuer's own host. Keys this library cannot read (another key type, an unknown algorithm)
+/// are skipped, not fatal: an issuer may publish keys for other uses.
+pub(crate) fn jwks(issuer: &str) -> Result<Vec<Jwk>, String> {
     let config = get_json(
         &format!(
             "{}/.well-known/openid-configuration",
@@ -156,73 +110,64 @@ pub(crate) fn jwks(issuer: &str) -> Result<Vec<Value>, String> {
     if host(uri) != host(issuer) {
         return Err(format!("the jwks_uri {uri} is not on {issuer}'s host"));
     }
-    let keys = get_json(uri, None)?;
-    keys["keys"]
-        .as_array()
-        .cloned()
-        .ok_or_else(|| "the JWKS has no keys".to_owned())
+    let set = get_json(uri, None)?;
+    let keys = set["keys"].as_array().ok_or("the JWKS has no keys")?;
+    Ok(keys
+        .iter()
+        .filter_map(|k| serde_json::from_value(k.clone()).ok())
+        .collect())
 }
 
-/// Verify an RS256 token from `issuer` for `audience`, now, against `keys`; return its claims.
+/// Verify an RS256 token from `issuer` for `audience` against `keys`; return its claims.
 pub(crate) fn verify(
     token: &str,
     issuer: &str,
     audience: &str,
-    keys: &[Value],
-    at: u64,
+    keys: &[Jwk],
 ) -> Result<Map<String, Value>, String> {
-    let parts: Vec<&str> = token.split('.').collect();
-    let [h, p, s] = parts.as_slice() else {
-        return Err("the token is not a compact JWS".into());
-    };
-    let header = object(&b64url(h)?, "header")?;
-    if header.get("alg").and_then(Value::as_str) != Some("RS256") {
+    let header = jsonwebtoken::decode_header(token)
+        .map_err(|e| format!("the token is not RS256 (its header: {e})"))?;
+    if header.alg != Algorithm::RS256 {
         return Err("the token is not RS256".into());
     }
-    if header.contains_key("crit") {
+    // RFC 7515 §4.1.11: a recipient must refuse critical parameters it does not understand,
+    // and this one understands none.
+    if header.crit.is_some() {
         return Err("the token has critical header parameters".into());
     }
-    let kid = header.get("kid").and_then(Value::as_str);
+    let kid = header.kid.ok_or("the token names no key (kid)")?;
     let key = keys
         .iter()
         .find(|k| {
-            k["kty"] == "RSA"
-                && k.get("kid").and_then(Value::as_str) == kid
-                && k.get("use").is_none_or(|u| u == "sig")
-                && k.get("alg").is_none_or(|a| a == "RS256")
+            k.common.key_id.as_deref() == Some(kid.as_str())
+                && matches!(k.algorithm, AlgorithmParameters::RSA(_))
+                && k.common
+                    .public_key_use
+                    .as_ref()
+                    .is_none_or(|u| *u == PublicKeyUse::Signature)
+                && k.common
+                    .key_algorithm
+                    .is_none_or(|a| a == KeyAlgorithm::RS256)
         })
         .ok_or("no key in the issuer's JWKS matches the token")?;
-    let n = b64url(key["n"].as_str().ok_or("a JWKS key has no n")?)?;
-    let e = b64url(key["e"].as_str().ok_or("a JWKS key has no e")?)?;
-    let signature = b64url(s)?;
-    RsaPublicKeyComponents { n: &n, e: &e }
-        .verify(
-            &RSA_PKCS1_2048_8192_SHA256,
-            format!("{h}.{p}").as_bytes(),
-            &signature,
-        )
-        .map_err(|_| "the token's signature does not verify")?;
-    let claims = object(&b64url(p)?, "payload")?;
-    if claims.get("iss").and_then(Value::as_str) != Some(issuer) {
-        return Err(format!("the token was not issued by {issuer}"));
-    }
-    let aud_ok = match claims.get("aud") {
-        Some(Value::String(a)) => a == audience,
-        Some(Value::Array(a)) => a.len() == 1 && a[0] == audience,
-        _ => false,
-    };
-    if !aud_ok {
-        return Err(format!("the token's audience is not {audience}"));
-    }
-    let time = |name: &str| claims.get(name).and_then(Value::as_u64);
-    let exp = time("exp").ok_or("the token has no exp")?;
-    if exp + LEEWAY < at {
-        return Err("the token has expired".into());
-    }
-    for name in ["nbf", "iat"] {
-        if time(name).is_some_and(|t| t > at + LEEWAY) {
-            return Err(format!("the token's {name} is in the future"));
-        }
-    }
-    Ok(claims)
+    let key = DecodingKey::from_jwk(key).map_err(|e| format!("the issuer's key {kid}: {e}"))?;
+    let mut rules = Validation::new(Algorithm::RS256);
+    rules.leeway = LEEWAY;
+    rules.validate_nbf = true;
+    rules.set_issuer(&[issuer]);
+    rules.set_audience(&[audience]);
+    rules.set_required_spec_claims(&["exp", "iss", "aud"]);
+    let data =
+        jsonwebtoken::decode::<Map<String, Value>>(token, &key, &rules).map_err(|e| {
+            match e.kind() {
+                ErrorKind::InvalidSignature => "the token's signature does not verify".to_owned(),
+                ErrorKind::ExpiredSignature => "the token has expired".to_owned(),
+                ErrorKind::ImmatureSignature => "the token is not valid yet (nbf)".to_owned(),
+                ErrorKind::InvalidIssuer => format!("the token was not issued by {issuer}"),
+                ErrorKind::InvalidAudience => format!("the token's audience is not {audience}"),
+                ErrorKind::MissingRequiredClaim(claim) => format!("the token has no {claim}"),
+                _ => format!("the token does not verify: {e}"),
+            }
+        })?;
+    Ok(data.claims)
 }

@@ -3279,6 +3279,8 @@ name = "seikika-identity"
 version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
+ "base64 0.23.1",
+ "jsonwebtoken",
  "reqwest",
  "serde",
  "serde_json",

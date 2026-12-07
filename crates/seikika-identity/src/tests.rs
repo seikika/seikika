@@ -2,24 +2,16 @@ use super::*;
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::rsa::{KeyPair, KeySize, PublicKeyComponents};
 use aws_lc_rs::signature::{KeyPair as _, RSA_PKCS1_SHA256};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use jsonwebtoken::get_current_timestamp as now;
 use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
 fn b64(bytes: &[u8]) -> String {
-    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::new();
-    for chunk in bytes.chunks(3) {
-        let n = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |n, (i, b)| n | (*b as u32) << (16 - 8 * i));
-        for i in 0..=chunk.len() {
-            out.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
-        }
-    }
-    out
+    URL_SAFE_NO_PAD.encode(bytes)
 }
 
 struct Key {
@@ -117,7 +109,7 @@ impl Issuer {
 }
 
 fn github_claims(issuer: &str, aud: &str) -> Value {
-    let now = jwt::now();
+    let now = now();
     json!({
         "iss": issuer, "aud": aud, "iat": now, "nbf": now, "exp": now + 300,
         "repository": "acme/payments", "repository_id": "812345601",
@@ -208,7 +200,7 @@ fn github_refuses_forged_or_misdirected_tokens() {
     let issuer = Issuer::start(vec![key.jwk()]);
     let good = github_claims(&issuer.url, "seikika");
     let mut expired = good.clone();
-    expired["exp"] = json!(jwt::now() - 3600);
+    expired["exp"] = json!(now() - 3600);
     let mut elsewhere = good.clone();
     elsewhere["iss"] = json!("https://token.actions.githubusercontent.com");
     let cases = [
@@ -235,6 +227,19 @@ fn github_refuses_forged_or_misdirected_tokens() {
             "not RS256",
         ),
         ("unknown kid", Key::new("k9").token(&good), "no key"),
+        (
+            "no kid",
+            key.sign(&json!({"alg": "RS256", "typ": "JWT"}), &good),
+            "names no key",
+        ),
+        (
+            "a critical header",
+            key.sign(
+                &json!({"alg": "RS256", "kid": "k1", "crit": ["exp"], "exp": 1}),
+                &good,
+            ),
+            "critical",
+        ),
     ];
     for (what, token, expect) in cases {
         issuer.set(token);
@@ -279,7 +284,7 @@ fn github_falls_back_to_the_environment_and_says_so() {
 fn gitlab_claims_the_project_id_from_its_id_token_or_environment() {
     let key = Key::new("g1");
     let issuer = Issuer::start(vec![key.jwk()]);
-    let now = jwt::now();
+    let now = now();
     let token = key.token(&json!({
         "iss": issuer.url, "aud": "seikika", "iat": now, "exp": now + 300,
         "project_id": "4321", "project_path": "acme/payments", "ref": "main", "ref_type": "branch",
@@ -310,7 +315,7 @@ fn gitlab_claims_the_project_id_from_its_id_token_or_environment() {
 /// Claims shaped as GitLab CE 19.6.2 issued them (research log 2026-12-07), for a pipeline of
 /// project 1 run for a merge request whose source is `source` on branch `branch`.
 fn gitlab_19_claims(issuer: &str, source: &str, branch: &str) -> Value {
-    let now = jwt::now();
+    let now = now();
     let (path, protected) = if source == "1" {
         ("acme/payments", "true")
     } else {

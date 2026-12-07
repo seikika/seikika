@@ -14,8 +14,10 @@ GitHub repository by its numeric id. A provider establishes it where the report 
 | `declared` | any id the operator assigns | The manifest says so. For portals that no forge builds |
 | a command | whatever the command claims under its own name | An external program, which may also verify evidence such as a signature |
 
-No token is stored. A claim without evidence gives safety, not security: it stops one team's
-portal from being read as another's by mistake, and anyone who can write the publication can
+Tokens are verified with the `jsonwebtoken` crate on its aws-lc-rs backend, the one the rest of the
+workspace uses: RS256 only, keys from the issuer's JWKS found by OpenID discovery on the issuer's
+own host. No token is stored. A claim without evidence gives safety, not security: it stops one
+team's portal from being read as another's by mistake, and anyone who can write the publication can
 still forge it. A command provider can add evidence that a parent verifies.
 
 This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's internals.
