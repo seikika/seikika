@@ -74,5 +74,5 @@ agent that designed neither experiment (D01M83RDWQ5EVKY5SFHDWAD5HFH, P7):
 
 **Where:** [experiments/connector-ab/ADJUDICATION.md](../../experiments/connector-ab/ADJUDICATION.md),
 [experiments/deploy-ab/ADJUDICATION.md](../../experiments/deploy-ab/ADJUDICATION.md),
-[portal/benchmarks/connector-ab.yaml](../../portal/benchmarks/connector-ab.yaml),
-[portal/benchmarks/deploy-ab.yaml](../../portal/benchmarks/deploy-ab.yaml)
+[portal/benchmarks/connector-ab.yaml](../../.seikika/benchmarks/connector-ab.yaml),
+[portal/benchmarks/deploy-ab.yaml](../../.seikika/benchmarks/deploy-ab.yaml)

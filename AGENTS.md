@@ -185,7 +185,8 @@ The full loop, check pyramid and measured timings are in
   except `.github/workflows/release.yml` (cargo-dist / D98); whitespace-only CI edits still fail
   until reformatted.
 - **When you change a decision:** mint an id with `python3 scripts/decision-id.py` and add
-  `docs/decisions/<id>.md`. Do not edit a decision file that is already there. Update the owning
+  `docs/decisions/<id>.md`. Do not edit a decision file that is already there, except to correct a
+  broken relative link (D01M97554M5GE1XD815V74FAA40). Update the owning
   design doc, and update `plan.md` §4.7/§8/§10 if affected.
 - **Sources:**
   - Prefer primary sources. Many vendor docs sites are blocked in cloud sessions; read their GitHub

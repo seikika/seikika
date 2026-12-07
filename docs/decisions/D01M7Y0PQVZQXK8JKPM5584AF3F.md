@@ -13,4 +13,4 @@ A total instruction count alone isn't enough. Before the serial-glue fix, the to
 
 **Status:** ✅
 
-**Where:** [v1-spec.md](../v1-spec.md) §10.4, [research-log.md](../research-log.md) (*Scale gate*)
+**Where:** [v1-spec.md](../v1-spec.md) §10.4, [research-log.md](../research-log/2026-11-21-scale-gate.md) (*Scale gate*)

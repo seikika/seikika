@@ -21,4 +21,4 @@ registry access and links as package manifest facts.
 Operators can compose the shared components in their own Astro builds. Independently loaded
 UI modules are part of the proposed extension design.
 
-See [frontend architecture](../design/frontend.md) and [Vue components](../../ui-kit/README.md).
+See [frontend architecture](../design/frontend.md) and [Vue components](../../npm/ui-kit/README.md).

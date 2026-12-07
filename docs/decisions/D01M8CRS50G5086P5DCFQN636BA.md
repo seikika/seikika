@@ -14,4 +14,4 @@ The workspace connector emits one `standard-package` record for every matching p
 ## Sources
 
 - [Package directory audit](../audits/package-directory.md)
-- [Standards package scorecard](../../portal/standards/standard-packages.yaml)
+- [Standards package scorecard](../../.seikika/standards/standard-packages.yaml)

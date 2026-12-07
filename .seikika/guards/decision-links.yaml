@@ -1,0 +1,12 @@
+# Guards for the links in decision files. See reserved-kinds.yaml for the format.
+records:
+  - id: decision-links-resolve
+    name: maintainer-decision-links
+    decision: D01M97554M5GE1XD815V74FAA40
+    decisionDoc: docs/decisions/D01M97554M5GE1XD815V74FAA40.md
+    statement: >-
+      Every relative link in a decision file resolves, so a moved target is
+      reported until the link is pointed at the content's current path.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [docs/decisions]

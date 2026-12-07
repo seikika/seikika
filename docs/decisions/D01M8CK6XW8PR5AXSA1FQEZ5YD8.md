@@ -14,5 +14,5 @@ uses rustdoc and the npm exports to find reference coverage gaps. The `maintaine
 scorecard requires gold from new SDKs and ratchets the measured gaps against `portal/results.json`.
 Review behavior, failure modes, and the example output against implementation and tests.
 
-See the [SDK documentation comments guide](../../site/src/content/docs/maintainers/sdk-docs.md)
+See the [SDK documentation comments guide](../../npm/site/src/content/docs/maintainers/sdk-docs.md)
 and the [coverage audit](../audits/sdk-documentation-2026-11-26.md).

@@ -15,4 +15,4 @@ from one release and expose all installed binaries on `PATH`. Start with v0.2.0,
 names use `seikika-`. The first-party config can ship in the release tag.
 
 See the [maintainer setup](../design/maintainer-sdlc.md#5-local-prerequisites) and the
-[operator install guide](../../site/src/content/docs/start/install.md). [Mise Rust toolchains](https://mise.jdx.dev/lang/rust.html), [GitHub backend](https://mise.jdx.dev/dev-tools/backends/github.html).
+[operator install guide](../../npm/site/src/content/docs/start/install.md). [Mise Rust toolchains](https://mise.jdx.dev/lang/rust.html), [GitHub backend](https://mise.jdx.dev/dev-tools/backends/github.html).

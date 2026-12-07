@@ -11,4 +11,4 @@ The pages build now builds Seikika, installs actionlint (SHA-256-pinned, `script
 
 **Status:** ✅
 
-**Where:** [.github/workflows/pages.yml](../../.github/workflows/pages.yml), [portal/README.md](../../portal/README.md#layout)
+**Where:** [.github/workflows/pages.yml](../../.github/workflows/pages.yml), [portal/README.md](../../.seikika/README.md#layout)
