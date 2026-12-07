@@ -193,6 +193,64 @@ pub fn required_equalities(expr: &str) -> Vec<(String, String)> {
     out
 }
 
+/// The `entity` paths (`system`, `spec.owner`) that `expr` compares with `null` (`==` or `!=`,
+/// either way round) without also testing them with `has()`. Reading an absent field is an error
+/// in CEL, so on an entity without the field the comparison is unknown, not `true` or `false`.
+pub fn unguarded_null_comparisons(expr: &str) -> Vec<String> {
+    /// `entity.a.b` as `a.b`; `test` reads a `has()` macro's select as the path it tests.
+    fn path(e: &IdedExpr, test: bool) -> Option<String> {
+        let Expr::Select(s) = &e.expr else {
+            return None;
+        };
+        if s.test != test {
+            return None;
+        }
+        match &s.operand.expr {
+            Expr::Ident(root) if root == "entity" => Some(s.field.clone()),
+            _ => path(&s.operand, false).map(|p| format!("{p}.{}", s.field)),
+        }
+    }
+    fn is_null(e: &IdedExpr) -> bool {
+        matches!(&e.expr, Expr::Literal(cel::common::ast::LiteralValue::Null))
+    }
+    fn walk(e: &IdedExpr, compared: &mut BTreeSet<String>, tested: &mut BTreeSet<String>) {
+        tested.extend(path(e, true));
+        let children: Vec<&IdedExpr> = match &e.expr {
+            Expr::Call(c) => {
+                if let ("_==_" | "_!=_", true, [a, b]) =
+                    (c.func_name.as_str(), c.target.is_none(), c.args.as_slice())
+                {
+                    let field = if is_null(b) { a } else { b };
+                    if is_null(a) != is_null(b) {
+                        compared.extend(path(field, false));
+                    }
+                }
+                c.target.iter().map(|t| &**t).chain(&c.args).collect()
+            }
+            Expr::Comprehension(c) => vec![
+                &c.iter_range,
+                &c.accu_init,
+                &c.loop_cond,
+                &c.loop_step,
+                &c.result,
+            ],
+            Expr::List(l) => l.elements.iter().collect(),
+            Expr::Map(m) => entries(&m.entries),
+            Expr::Struct(s) => entries(&s.entries),
+            Expr::Select(s) => vec![&*s.operand],
+            Expr::Ident(_) | Expr::Literal(_) | Expr::Unspecified => vec![],
+        };
+        for child in children {
+            walk(child, compared, tested);
+        }
+    }
+    let (mut compared, mut tested) = (BTreeSet::new(), BTreeSet::new());
+    if let Ok(p) = cel::Program::compile(expr) {
+        walk(p.expression(), &mut compared, &mut tested);
+    }
+    compared.difference(&tested).cloned().collect()
+}
+
 /// A scorecard level or rule outcome required by a fixture assertion.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ScoreAssertion {
@@ -325,6 +383,30 @@ mod tests {
             "true || string(\"score('a', 'x:1').rules['first'] == 'pass'\") == ''",
         ] {
             assert!(assertions(source).is_empty(), "{source}");
+        }
+    }
+
+    #[test]
+    fn finds_null_comparisons_without_has() {
+        assert_eq!(
+            unguarded_null_comparisons("entity.system != null"),
+            ["system"]
+        );
+        assert_eq!(unguarded_null_comparisons("null == entity.a.b"), ["a.b"]);
+        assert_eq!(
+            unguarded_null_comparisons("entity.items.all(i, entity.x != null)"),
+            ["x"]
+        );
+        for none in [
+            "has(entity.system)",
+            "entity.system != ''",
+            "has(entity.a.b) && entity.a.b != null",
+            "!has(entity.x) || entity.x == null",
+            "null == null",
+            "other.x != null",
+            "not cel (",
+        ] {
+            assert!(unguarded_null_comparisons(none).is_empty(), "{none}");
         }
     }
 
