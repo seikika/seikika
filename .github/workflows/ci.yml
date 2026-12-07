@@ -120,6 +120,8 @@ jobs:
           mise run test:connector surfaces .seikika target/debug/seikika-connector-runner
           mise run test:connector ci-lint .seikika target/debug/seikika-connector-runner
           mise run test:connector tokei .seikika target/debug/seikika-connector-tokei
+          # Every other instance, a package's second instance of a connector included (#424).
+          mise run test:connector-registrations .seikika
       # The docs site's connector sandbox runs these cards in the browser on
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
@@ -294,12 +296,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           args=()
           # The labels as they are now: a re-run replays the event that started the run, with its old labels.
+          # When the API refuses (a burst of merges exhausts the token's rate limit, friction #505), the
+          # event's labels stand in, so the read cannot fail this required job.
           REQUIRE_FRESH_ASSESSMENTS=false
           if [[ -n "$PR_NUMBER" ]]; then
-            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name')
+            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name'); then
+              echo "::warning::could not read the pull request's labels; using the labels from the event that started the run"
+              labels=$(jq -r '.[]' <<< "$EVENT_LABELS")
+            fi
             if grep -qx require-fresh-assessments <<< "$labels"; then REQUIRE_FRESH_ASSESSMENTS=true; fi
           fi
           release_preflight=false

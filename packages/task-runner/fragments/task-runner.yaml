@@ -13,6 +13,13 @@ connectors:
           - ${seikika:package}/list-tasks.py
           - ${param:root}
           - --stages=${param:stages}
+          # `seikika doctor` runs this, so a missing mise or PyYAML shows before a report.
+          check:
+          - python3
+          - -B
+          - ${seikika:package}/list-tasks.py
+          - ${param:root}
+          - --check
           parse: ndjson
           kinds: [task, task-runner]
     records: [task, task-runner]
@@ -246,11 +253,20 @@ scorecards:
       level: silver
       check: entity.windows in ['portable', 'variant', 'skipped']
       evidence: >-
-        entity.shellSyntax.size() > 0 ? entity.shellSyntax :
-        entity.programs.map(p, p + ' needs a POSIX shell')
+        entity.shellSyntax.size() > 0 ? entity.shellSyntax.map(s, s + ': ' + {
+        'command-substitution': 'compute the value in a script', 'variable':
+        "set it in the task's env, or read it in a script", 'env-prefix': "move
+        the assignment to the task's env", 'single-quote': 'use double quotes,
+        which cmd.exe passes through', 'semicolon': 'list the commands as
+        separate entries, or use a script', 'glob': 'double-quote it for a
+        program that expands globs, or list the files', 'tilde': 'use a path
+        relative to the repository', 'process-substitution': 'write a temporary
+        file in a script'}[s]) : entity.programs.map(p, p + ' needs a POSIX
+        shell')
       fix: >-
         Make the body one command with no shell syntax and move logic into a
-        script, or add a Windows variant (run_windows, a [windows] recipe).
+        script, or add a Windows variant (run_windows, a [windows] recipe). The
+        evidence names the portable form for each piece of shell syntax.
       rationale: >-
         A task that needs sh fails for a contributor on Windows without Git
         Bash, with an error from the shell instead of the check.

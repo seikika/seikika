@@ -7,9 +7,10 @@
 mise.toml's [tools] table is the one list of maintainer tool versions. Every other place that
 names a version must agree with it: scripts/ci-tools.sh (the SHA-256-pinned downloads that CI, the
 Cloudflare build and the site preview install), the mise-tasks action, the pnpm and cargo-dist
-pins, the hashed requirements files, the `engines.node` floor of every tracked package.json (no
-lower than mise.toml's node major) and, with --seikika, the tools the Seikika-for-Seikika portal
-pins (`seikika tools config .seikika --for mise`), which `seikika doctor` enforces.
+pins, ruff.toml's required-version, the hashed requirements files, the `engines.node` floor of
+every tracked package.json (no lower than mise.toml's node major) and, with --seikika, the tools
+the Seikika-for-Seikika portal pins (`seikika tools config .seikika --for mise`), which
+`seikika doctor` enforces.
 
 Exit status: 0 when every pin agrees, 1 when one disagrees or a site cannot be read (each is
 printed as `FILE: what disagrees`), 2 on a usage error. Needs Python 3.11 or later (tomllib), git
@@ -118,6 +119,10 @@ def check_files(pins):
 
     found = re.search(r"^yamark==(\S+)", pins.read("scripts/requirements-yamark.txt"), re.M)
     pins.expect("scripts/requirements-yamark.txt", "pypi:yamark", found.group(1) if found else "nothing")
+
+    # ruff refuses to run at any other version than the config's required-version (#491).
+    required = tomllib.loads(pins.read("ruff.toml") or "").get("required-version", "nothing")
+    pins.expect("ruff.toml (required-version)", "ruff", required.removeprefix("=="))
 
     dist = tomllib.loads(pins.read("dist-workspace.toml") or "")
     pins.expect("dist-workspace.toml", "cargo-dist", dist.get("dist", {}).get("cargo-dist-version", "nothing"))

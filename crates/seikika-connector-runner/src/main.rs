@@ -5,6 +5,8 @@
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG`: `{"name"?: "runner", "root"?: ".", "jobs": [job]}` where a job is
 //! `{"name", "command": [argv], "per"?: "crate" | "once", "parse": "cargo-test" | "clippy" | "ndjson" | "tally" | "sarif" | "zizmor" | "actionlint" | "semgrep" | "scorecard"}`, and `"tracked": true` to run in an export of the git-tracked files.
+//! A job's `"check": [argv]` is for `seikika doctor`, not the runner: a command that prints the job's
+//! missing prerequisites, one per line, and exits non-zero when there are any.
 //! In `per: crate` jobs, `{crate}` in the command is replaced by each workspace member's name and
 //! the job emits one record of kind `<name>` with external id `<name>:<crate>`. `ndjson` jobs print
 //! connector `record` messages themselves (e.g. `seikika describe`); they are passed through, and

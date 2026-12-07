@@ -425,7 +425,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika campaign [NAME]` | One campaign's progress and gaps (MCP `campaign_report`) |
 | `seikika assess brief ID` / `assess check` / `assess submit FILE` | Brief a coding agent on an entity (MCP `assessment_brief`), validate a portal's `assessments/`, or push an assessment to a server (D79) |
 | `seikika install [PORTAL] [--frozen]` | Download released executable connectors (`package: github:owner/repo[/app]@version`) for this platform, verify them against `seikika.lock` (pinning new ones), and unpack them into the cache (D90) |
-| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector resolves and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
+| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector resolves and finds its prerequisites (a runner job's `check` command), and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
 | `include: [{package: <dir or github:owner/repo[/subdir]@ref>, with: {...}}]` | A package (D89): fragments merged with typed parameters (`${param:name}`; parameters with `tighten` may only move that way); git packages are cloned by `seikika install` (semver tag `v…`, branch, or commit SHA) and pinned in `seikika.lock` by content hash, checked on every load |
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |

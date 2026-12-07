@@ -22,11 +22,12 @@ assert:
     expect: >-
       score('task-runner-tasks', 'task:mise:lint').rules['portable'] == 'fail'
       && score('task-runner-tasks', 'task:mise:lint').evidence['portable'] ==
-      ['variable'] && score('task-runner-tasks',
-      'task:mise:serve').rules['portable'] == 'pass' &&
-      score('task-runner-tasks', 'task:task:unix-only').rules['portable'] ==
+      ["variable: set it in the task's env, or read it in a script"] &&
+      score('task-runner-tasks', 'task:mise:serve').rules['portable'] ==
       'pass' && score('task-runner-tasks',
-      'task:just:bundle').rules['portable'] == 'fail'
+      'task:task:unix-only').rules['portable'] == 'pass' &&
+      score('task-runner-tasks', 'task:just:bundle').rules['portable'] ==
+      'fail'
   - name: >-
       four commands fail short-body and a badly cased name fails
       named-in-groups

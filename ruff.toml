@@ -2,6 +2,10 @@
 # (docs/design/seikika-and-tools.md, take-it-out). Seikika for Seikika carries ruff in its box
 # (.seikika/standards/python.yaml) and passes it no settings of its own.
 target-version = "py311"
+# Ruff versions report different findings (0.16.9 gave 682 where the pin gives 55, friction #491):
+# a ruff from PATH at another version stops here instead. scripts/check-pins.py keeps this at
+# mise.toml's pin.
+required-version = "==0.14.0"
 
 [lint]
 # A bare `# noqa` hides a finding from ruff's own output, so these two make suppressions visible:

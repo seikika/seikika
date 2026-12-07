@@ -10027,6 +10027,9 @@
       "task:mise:test:connector": {
         "level": "gold"
       },
+      "task:mise:test:connector-registrations": {
+        "level": "gold"
+      },
       "task:mise:test:coverage-records": {
         "level": "gold"
       },
