@@ -1,4 +1,5 @@
 import { captureReports } from './capture-reports.mjs';
+import { selectCaptures } from './select-captures.mjs';
 
 // Package, fixture portal, catalog identity, visible report region and heading.
 const captures = [
@@ -22,4 +23,5 @@ const captures = [
   ["task-runner", "packages/task-runner/tests", "task:mise:lint", ".rc-row", "Tasks anyone can find and run"],
 ];
 
-await captureReports('packages', captures);
+// Slugs as arguments capture only those: `node npm/report-ui/scripts/package-captures.mjs task-runner`.
+await captureReports('packages', selectCaptures(captures, process.argv.slice(2)));
