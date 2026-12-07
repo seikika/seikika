@@ -262,6 +262,8 @@ class Labels(unittest.TestCase):
         created = friction.ensure_labels(gh)
         self.assertEqual(len(created), len(friction.KINDS) + len(friction.LAYERS) + len(friction.AREAS))
         self.assertIn("create health", created)
+        # GitHub refuses a label description over 100 characters (HTTP 422).
+        self.assertEqual([n for n, (_, d) in friction.wanted_labels().items() if len(d) > 100], [])
         self.assertEqual(friction.ensure_labels(gh), [])
         gh.labels["area:ci"]["color"] = "ffffff"
         self.assertEqual(friction.ensure_labels(gh), ["update area:ci"])

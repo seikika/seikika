@@ -50,8 +50,8 @@ class Kind(NamedTuple):
 KINDS = {
     "friction": Kind("friction", "d93f0b", "Developer-experience friction: something in the loop cost time "
                      "(docs/design/friction-reports.md)", "Friction-Key"),
-    "health": Kind("health", "b60205", "Repository-health finding: a defect or gap a review found that no "
-                   "check catches yet (docs/design/friction-reports.md)", "Finding-Key"),
+    "health": Kind("health", "b60205", "A review's finding that no check catches yet "
+                   "(docs/design/friction-reports.md)", "Finding-Key"),
 }
 FRICTION = KINDS["friction"]
 
