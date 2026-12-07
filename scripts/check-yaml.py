@@ -10,6 +10,10 @@ scripts/requirements-yamark.txt pins, which CI installs. `yamark` has no --versi
 version is read from the pip package that installed the executable, as this python3 sees it.
 Exit status: Yamark's own (0, or 1 when a file is not formatted), or 2 when yamark is missing or
 not the pinned version.
+
+Yamark 0.6.1's format is not idempotent: a quoted value in a flow mapping it expands keeps its
+quotes until a second pass drops them (#451). So --write formats until --check passes, at most
+PASSES times.
 """
 
 import argparse
@@ -24,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = (":!.github/workflows/release.yml", ":!pnpm-lock.yaml")
 REQUIREMENTS = "scripts/requirements-yamark.txt"
 INSTALL = f"python3 -m pip install --require-hashes -r {REQUIREMENTS}"
+PASSES = 3
 
 
 def tracked_yaml():
@@ -70,6 +75,30 @@ def version_problem(executable, installed, pinned):
     return None
 
 
+def write_until_stable(executable, files, run, passes=PASSES):
+    """Format `files` until `yamark format --check` passes; return the last check's status.
+
+    `run(argv)` runs one yamark command and returns its exit status.
+    """
+    status = 1
+    for attempt in range(1, passes + 1):
+        run([executable, "format", *files])
+        status = run([executable, "format", "--check", *files])
+        if status == 0:
+            print(f"check-yaml: formatted {len(files)} files ({attempt} pass(es))")
+            return 0
+    print(
+        f"check-yaml: yamark format still changes files after {passes} passes; "
+        "report the input upstream and format the file by hand",
+        file=sys.stderr,
+    )
+    return status
+
+
+def run_yamark(argv):
+    return subprocess.run(argv, cwd=ROOT, check=False).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
@@ -83,8 +112,9 @@ def main():
         print(f"check-yaml: {problem}", file=sys.stderr)
         return 2
     files = tracked_yaml()
-    command = [executable, "format", *([] if args.write else ["--check"]), *files]
-    return subprocess.run(command, cwd=ROOT, check=False).returncode
+    if args.write:
+        return write_until_stable(executable, files, run_yamark)
+    return run_yamark([executable, "format", "--check", *files])
 
 
 if __name__ == "__main__":
