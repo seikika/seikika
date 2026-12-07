@@ -7,7 +7,7 @@ sidebar:
 
 Use **action federation** when teams own their actions in Git and you want to offer those actions from one portal. The **parent portal** lists each **child repository**, shows its actions, and records approvals. The child keeps its action definition and decides which parent's signatures to trust.
 
-This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and the Seikika CLI from the [0.2 source install](/start/install/#build-from-source). Run the commands from the root of that source checkout. The tutorial uses a local identity for each role.
+This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and the [v0.7.0 CLI](/start/install/). Run the commands from the root of the [v0.7.0 checkout](https://github.com/seikika/seikika/tree/v0.7.0). The tutorial uses a local identity for each role.
 
 ## 1. Set up the parent and child
 
@@ -31,7 +31,7 @@ Create the parent manifest. The child key `service` gives the action its target 
 mkdir "$practice_dir/org"
 cat > "$practice_dir/org/seikika.yaml" <<'MANIFEST'
 apiVersion: seikika.com/v1alpha1
-portal: {name: org, owner: 'group:platform', seikika: "0.2"}
+portal: {name: org, owner: 'group:platform', seikika: "0.7"}
 federation:
   children:
     - {git: ../service.git, branch: main, key: service}

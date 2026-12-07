@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. They describe the 0.2 source track. Declare one connector entry for each Backstage deployment. [Connector overview](/connectors/backstage/) · [Worked example](/connectors/backstage/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. Declare one connector entry for each Backstage deployment. [Connector overview](/connectors/backstage/) · [Worked example](/connectors/backstage/example/)
 
 ## Settings
 

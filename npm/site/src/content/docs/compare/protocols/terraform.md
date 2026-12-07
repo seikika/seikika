@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/terraform/ against the primary 
 ## Versions compared
 
 - Plugin protocol 6.11 (and 5.10) at the Terraform v1.17.3 tag, [`ae1d170`](https://github.com/hashicorp/terraform/blob/ae1d170d0a48b0b5f70666c43d6d190c9ca49b55/docs/plugin-protocol/tfplugin6.proto#L4-L19). Its README says only `.proto` files in release tags are official. The startup handshake comes from `hashicorp/go-plugin` at [`415e29b`](https://github.com/hashicorp/go-plugin/blob/415e29b9562b51ba63782ecbd719927b022c43eb/README.md); Terraform's README says it is not otherwise documented.
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

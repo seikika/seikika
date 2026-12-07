@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/port-ocean/ against the primary
 ## Versions compared
 
 - `port-labs/ocean` framework 0.66.0 at [`a7cf416`](https://github.com/port-labs/ocean/blob/a7cf416331fc2efecb1ad66cfc54cc213ae93051/pyproject.toml#L2-L3). Ocean has no separate protocol version; the contract is its Python API plus Port's REST API, whose schema is not in this repository.
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

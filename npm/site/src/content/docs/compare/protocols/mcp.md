@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/mcp/ against the primary source
 ## Versions compared
 
 - MCP specification revision 2026-07-28 (latest) at [`e1effa0`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/e1effa02221f6406a7ae04940df16801c9e16351/docs/specification/2026-07-28/index.mdx). This revision removed `initialize` and sessions, and replaced `resources/subscribe` with `subscriptions/listen` ([changelog](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/e1effa02221f6406a7ae04940df16801c9e16351/docs/specification/2026-07-28/changelog.mdx?plain=1#L12-L28)); comparisons with earlier revisions are out of date.
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

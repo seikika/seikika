@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/lsp/ against the primary source
 ## Versions compared
 
 - LSP 3.18 (current; 3.19 is upcoming, with an empty change log) at [`78d0093`](https://github.com/microsoft/language-server-protocol/blob/78d0093f452920febabb3d50b89c00ce693f8c48/_data/specifications.yml#L4-L9).
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/airbyte/ against the primary so
 ## Versions compared
 
 - Airbyte protocol: `airbytehq/airbyte-protocol` at [`79375c2`](https://github.com/airbytehq/airbyte-protocol/blob/79375c2c6cbd8436c9d283be1ba964fc4e85e62d/protocol-models/src/main/resources/airbyte_protocol/v0/airbyte_protocol.yaml). The repository's latest release is 0.19.0; the YAML itself says `version: 0.3.2`. Platform docs: `airbytehq/airbyte` at [`128c721`](https://github.com/airbytehq/airbyte/blob/128c72134aacb35981ed115f4128bf7025a684e7/docs/platform/understanding-airbyte/airbyte-protocol.md).
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

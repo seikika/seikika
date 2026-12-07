@@ -33,7 +33,7 @@ Fact-check https://seikika.com/compare/protocols/singer/ against the primary sou
 
 - Singer specification 0.3.0 in `singer-io/getting-started` at [`f795829`](https://github.com/singer-io/getting-started/blob/f795829cf36565d10c79a454f65533e9f3454f0e/docs/SPEC.md).
 - Reference library `singer-python` 6.9.0 at [`f9c3c18`](https://github.com/singer-io/singer-python/blob/f9c3c1870d13eb32684896f20373846606b33a31/singer/messages.py).
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

@@ -7,7 +7,7 @@ sidebar:
 
 A **surface** answers another product's API from your portal. Tools written for that product then read Seikika without a change. A Backstage frontend or `@backstage/catalog-client`, for example, reads the portal through the [Backstage surface](/connectors/backstage/surface/). Each surface is its own program. `seikika serve` starts it and serves it under `/x/<name>/`. The core server never learns the other product's API.
 
-This page is for operators who run `seikika serve`. It describes the 0.2 source track, where surfaces are available from a [source build](/start/install/#build-from-source).
+Use Seikika v0.7.0 with `seikika serve` and install the binaries for the surfaces you enable. [Install Seikika](/start/install/)
 
 ## Declare a surface
 

@@ -1,5 +1,5 @@
 ---
-import { packageRevision, packageSource, standardPackage } from '../lib/standard-packages';
+import { packageReleaseTag, packageSource, standardPackage } from '../lib/standard-packages';
 const { slug } = Astro.props;
 const { profile, manifest } = standardPackage(slug);
 const params = Object.entries(manifest.parameters ?? {});
@@ -8,7 +8,7 @@ const base = '/packages/' + slug + '/';
 <p>Set these keys under <code>include[].with</code> for <code>{slug}</code>. The table reads the package manifest from this checkout. <a href={base}>Setup and verification</a> · <a href={base + 'example/'}>Worked example</a></p>
 <dl>
   <dt>Package version</dt><dd>{manifest.version} · maintained by Seikika</dd>
-  <dt>Source pin</dt><dd><a href={packageSource(slug)}><code>{packageRevision(slug).slice(0, 12)}</code></a> · <a href="/packages/#pin-and-install">Pin and lock an include</a></dd>
+  <dt>Source pin</dt><dd><a href={packageSource(slug)}><code>{packageReleaseTag}</code></a> · <a href="/packages/#pin-and-install">Pin and lock an include</a></dd>
   <dt>Prerequisites</dt><dd>{profile.inputs}</dd>
 </dl>
 <h2 id="parameters">Parameters</h2>

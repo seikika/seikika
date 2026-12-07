@@ -8,7 +8,7 @@ pull request fails when anything gets worse than the committed `.seikika/results
 
 Copy [`mise.example.toml`](mise.example.toml) to `mise.toml` at the
 repository root or merge its entries into your existing mise config. Run `mise trust`, `mise install`, then
-`mise exec -- seikika doctor .seikika` to verify the CLI and its runner and workspace connectors.
+`mise exec -- seikika doctor .seikika` to verify the CLI and its Assessments, Runner, and Workspace connectors.
 
 | Scorecard | Kind | Bronze | Silver |
 |---|---|---|---|

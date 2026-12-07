@@ -19,14 +19,16 @@ For example, a file rename might lead the team to record this finding.
 
 > New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
 
-The exercise below uses a disposable repository to practice that link check. Put a CLI with `init` and the matching Workspace connector on `PATH` in the same terminal. If your release predates `init`, use the [source build](/start/install/#build-from-source).
+The exercise below uses a disposable repository to practice that link check. Install the
+[v0.7.0 CLI and starter connectors](/start/install/#install-for-a-repo-portal) in the
+practice directory. Activate mise in that terminal so the examples can find the tools.
 
 ## 1. Create a portal
 
-Start in a disposable directory so you can edit the practice files freely.
+From the parent of the practice directory, start the wizard.
 
 ```bash
-mkdir seikika-practice && cd seikika-practice
+mkdir -p seikika-practice && cd seikika-practice
 seikika init
 ```
 

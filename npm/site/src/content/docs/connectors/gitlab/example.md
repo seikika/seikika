@@ -14,7 +14,7 @@ The operator maps a project by numeric ID and maps its namespace to a Group. A s
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From the root of the [v0.7.0 checkout](https://github.com/seikika/seikika/tree/v0.7.0), use the [matching CLI](/start/install/) to replay the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
 
 ```sh
 seikika report examples/nested-monorepo/.seikika --fixtures -o html --out gitlab-report.html

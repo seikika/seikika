@@ -14,7 +14,7 @@ In the manifest, the operator maps GitHub’s `repository` record to the Reposit
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From the root of the [v0.7.0 checkout](https://github.com/seikika/seikika/tree/v0.7.0), use the [matching CLI](/start/install/) to replay the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
 
 ```sh
 seikika report examples/reference-portal --fixtures -o html --out github-report.html

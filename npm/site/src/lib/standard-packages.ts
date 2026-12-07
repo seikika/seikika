@@ -37,14 +37,6 @@ export function standardPackage(id: string) {
   return { manifest, profile: profiles[id] };
 }
 
-// The package artifacts documented in this edition, independently of site-only changes.
-const packagePins: Record<string, string> = {
-  'capability-coverage': '305e05a85a35e3ebef1b4312a2ff061b72fb9b5f',
-  sarif: 'v0.4.0',
-  'release-retrospective': '60d88356b624bd5909f5182f51ea82e53182210a',
-  // Not in a release yet: document the branch it is built on.
-  languages: 'main',
-  backstage: 'main',
-};
-export const packageRevision = (id: string) => packagePins[id] ?? '7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf';
-export const packageSource = (id: string) => `https://github.com/seikika/seikika/tree/${packageRevision(id)}/packages/${id}`;
+// The release whose package manifests match the reference tables.
+export const packageReleaseTag = 'v0.7.0';
+export const packageSource = (id: string) => `https://github.com/seikika/seikika/tree/${packageReleaseTag}/packages/${id}`;

@@ -14,7 +14,7 @@ service ownership, scorecards, and self-service actions.
 | If you want to | Start here |
 | --- | --- |
 | Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
-| Review standards coverage in a checkout | Run `seikika tools coverage` for applicable tools and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
+| Review standards coverage in a checkout | From a current source build, run `seikika tools coverage` for applicable tools and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
 | Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
 | Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
 | Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |
@@ -22,7 +22,7 @@ service ownership, scorecards, and self-service actions.
 | Find the right CLI and connector | [Install Seikika](https://seikika.com/start/install/) for release and source build options. |
 
 See [versions and upgrades](https://seikika.com/start/versions/) for compatibility
-and the [releases](https://github.com/seikika/seikika/releases) for available binaries.
+and the [v0.7.0 release](https://github.com/seikika/seikika/releases/tag/v0.7.0) for current binaries.
 
 ## Use or extend Seikika
 

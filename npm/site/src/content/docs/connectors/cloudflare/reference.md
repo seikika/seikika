@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/cloudflare/) · [Worked example](/connectors/cloudflare/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/cloudflare/) · [Worked example](/connectors/cloudflare/example/)
 
 ## Settings
 

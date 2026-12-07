@@ -5,39 +5,39 @@ sidebar:
   order: 11
 ---
 
-Keep a **scorecard** for an ongoing standard. Use a **campaign** to track a specific goal over the scorecard's results, such as moving every repository to silver. Use a **track** if you want to group related scorecards and campaigns in the report.
+Keep a **scorecard** for an ongoing standard. Use a **campaign** to track a specific goal over the scorecard's results, such as checking that every Markdown file has working links. Use a **track** if you want to group related scorecards and campaigns in the report.
 
 ## Track a goal with a campaign
 
-Add this example to the manifest from the [repo portal quickstart](/start/quickstart/). It uses the starter's existing `repo-hygiene` scorecard. Add a goal under `includes` with a level in `atLeast`, named `rules`, or both. When you add several includes, each entity must meet all of them for the campaign to count it as meeting the goal.
+In the [repo portal quickstart](/start/quickstart/) checkout, add this example at the top level of `.seikika/seikika.yaml`. It uses the starter's `docs` scorecard and its bronze level. Add a goal under `includes` with a level in `atLeast`, named `rules`, or both. When you add several includes, each entity must meet all of them for the campaign to count it as meeting the goal.
 
 ```yaml
 campaigns:
-  - name: repository-basics
-    title: Repository basics to silver
+  - name: docs-links
+    title: Docs with working links
     owner: group:maintainers
     targetPercent: 100
     includes:
-      - scorecard: repo-hygiene
-        atLeast: silver
+      - scorecard: docs
+        atLeast: bronze
 ```
 
-From the checkout root, use the [0.2 source CLI and workspace connector](/start/install/#build-from-source). Keep your report connector settings consistent with CI.
+From the checkout root, use the [v0.7.0 CLI and starter connectors](/start/install/#install-for-a-repo-portal). Keep your report connector settings consistent with CI.
 
 ```bash
 seikika validate .seikika
 seikika report .seikika --baseline .seikika/results.json --update
-seikika campaign repository-basics --portal .seikika --baseline .seikika/results.json
+seikika campaign docs-links --portal .seikika --baseline .seikika/results.json
 ```
 
-Look for the number of repositories that meet the goal and how many were short at the recorded start. Commit the manifest and the reviewed baseline. The local command shows totals. In a running portal, use `seikika campaign NAME --url PORTAL_URL` with your credentials to see gaps for the entities you can view. You can also browse the **Campaigns** tab in a [static report](/operators/publish/).
+With both quickstart files restored, look for `2 of 2 meet it (100%)`. Commit the manifest and the reviewed baseline. The local command shows totals. In a running portal, use `seikika campaign NAME --url PORTAL_URL` with your credentials to see gaps for the entities you can view. You can also browse the **Campaigns** tab in a [static report](/operators/publish/).
 
 ## Review an intentional change
 
-If a change makes a rule stricter, compare the old and new manifests with [Change a portal](/operators/portal/). Review the new findings with the scorecard owner. To accept expected regressions for one scorecard into the baseline, use the following from the checkout root. Replace `repo-hygiene` with the scorecard you changed.
+If a change makes a rule stricter, compare the old and new manifests with [Change a portal](/operators/portal/). Review the new findings with the scorecard owner. To accept expected regressions for one scorecard into the baseline, use the following from the checkout root. Replace `docs` with the scorecard you changed.
 
 ```bash
-seikika report .seikika --baseline .seikika/results.json --update --accept repo-hygiene
+seikika report .seikika --baseline .seikika/results.json --update --accept docs
 ```
 
 This accepts regressions for that scorecard. Regressions for other scorecards still fail the command. By default, campaigns that include the accepted scorecard record a new start. If a tool upgrade adds findings and you want those findings to count against the existing campaign start, add `--keep-campaigns`. Review and commit the baseline change, then rerun with `--ci`.
@@ -48,7 +48,7 @@ Ask whether the team would still reject this requirement if it had enough time t
 
 ### Configure a source and delegate for this checkout
 
-Use the source build that includes `seikika rebellion`. Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
+Use Seikika v0.7.0 or later. Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
 
 ```json
 {

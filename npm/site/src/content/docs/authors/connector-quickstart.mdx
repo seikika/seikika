@@ -7,7 +7,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Build an executable that turns one inventory item into a catalog entity. You’ll see the item twice. First, you’ll read the record your connector sends. Then you’ll ask a local portal for the entity it created from that record.
 
-You need Bash, Git, curl, and **one** of the runtimes below. Put the Seikika CLI on your `PATH`. This walkthrough uses the released v0.2.1 CLI and a separate, pinned copy of the SDK source. You can do the whole exercise with fixture data and no upstream account. [Install the CLI](/start/install/#install-the-cli-globally) · [v0.2.1 release and checksums](https://github.com/seikika/seikika/releases/tag/v0.2.1)
+You need Bash, Git, curl, and **one** of the runtimes below. Put the Seikika CLI on your `PATH`. This walkthrough uses the v0.7.0 CLI and SDK source from the same release. You can do the whole exercise with fixture data and no upstream account. [Install the CLI](/start/install/#install-the-cli-globally) · [v0.7.0 release and checksums](https://github.com/seikika/seikika/releases/tag/v0.7.0)
 
 ## Set up a workspace
 
@@ -18,7 +18,7 @@ mkdir inventory-connector && cd inventory-connector
 seikika --version
 git init -q source
 git -C source sparse-checkout set extensions/connectors examples/connector-scaffold/portal
-git -C source fetch --depth=1 https://github.com/seikika/seikika.git b7c955db7f360bb629b1d5a7b8ed1c33260a8907
+git -C source fetch --depth=1 https://github.com/seikika/seikika.git refs/tags/v0.7.0
 git -C source checkout -q --detach FETCH_HEAD
 mkdir bin portal
 ```
@@ -164,7 +164,7 @@ Look for one record with these values (field order can vary).
 {"kind":"example-item","externalId":"example:alpha","data":{"id":"alpha","title":"Example alpha"}}
 ```
 
-Try changing `--kinds example-item` to `--kinds unknown`. On v0.2.1 the command exits with `resync did not complete successfully`. Restore `example-item` and run it again. This check helps catch a mismatch between what your program advertises and what your portal requests.
+Try changing `--kinds example-item` to `--kinds unknown`. The command exits with status 2 and reports an unsupported kind. Restore `example-item` and run it again. This check helps catch a mismatch between what your program advertises and what your portal requests.
 
 ## Map the record and test the connector
 
@@ -179,7 +179,7 @@ seikika validate portal
 seikika connector test --name example --portal portal -- ./bin/seikika-connector-example
 ```
 
-Expect validation to pass. On v0.2.1 the last line of the connector test reads `example: 10 passed, 0 failed`. The test launches the program itself. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
+Expect validation to pass. Expect `example: 17 passed, 0 failed`. The test launches the program itself. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
 
 ## Read the mapped entity
 
@@ -202,6 +202,6 @@ Press Ctrl+C in the first terminal to stop the portal. To clean up, close the tu
 
 ## Connect your own source
 
-Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
+Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/refs/tags/v0.7.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
 
-Give the operator your executable, any interpreter and SDK files it needs, the manifest mapping, and the CLI versions you tested. Install them in the portal runtime and run the same `connector test` against its CLI before enabling collection. To qualify a new SDK, run the shared wire cases as well. [SDKs and examples](/reference/sdks/) · [Conformance suite](https://github.com/seikika/seikika/tree/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors#run-conformance-and-integration-checks)
+Give the operator your executable, any interpreter and SDK files it needs, the manifest mapping, and the CLI versions you tested. Install them in the portal runtime and run the same `connector test` against its CLI before enabling collection. To qualify a new SDK, run the shared wire cases as well. [SDKs and examples](/reference/sdks/) · [Conformance suite](https://github.com/seikika/seikika/tree/refs/tags/v0.7.0/extensions/connectors#run-conformance-and-integration-checks)

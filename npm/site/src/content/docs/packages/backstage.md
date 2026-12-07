@@ -14,7 +14,7 @@ Add the package and one connector entry per deployment to your portal manifest. 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/backstage@main
+  - package: github:seikika/seikika/packages/backstage@v0.7.0
     with:
       aliases:
         component:globex/shared-ui: component:acme/design-system
@@ -44,7 +44,7 @@ connectors:
     records: *records
 ```
 
-The package is on `main` and needs `seikika-connector-backstage` from the same revision. Pin a tag that contains `packages/backstage` once one exists. [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
+Install `seikika-connector-backstage` from the same v0.7.0 release as the CLI. [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
 
 ## What each entity holds
 
@@ -60,11 +60,11 @@ The IDs and references of domains, systems, components, APIs, resources and grou
 
 ## Verify the mapping
 
-From the Seikika checkout root, run the package’s fixture test. It reads what the connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
+From the v0.7.0 checkout root, run the package’s fixture test. It reads what the connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
 
 ```sh
 seikika validate packages/backstage/tests
 seikika test packages/backstage/tests
 ```
 
-The test prints `8 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)
+The test prints `8 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/v0.7.0/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/v0.7.0/examples/backstage-federation)

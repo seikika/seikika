@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 5aef1922b450
+subjectHash: 8b7ffa55f41e
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
 assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 at: 2026-12-07
@@ -15,29 +15,29 @@ verdicts:
       information each needs.
     revision: 1
   - criterion: task-completion
-    verdict: fail
+    verdict: unsure
     reason: >-
       On 326e16bd, seikika init --yes produced the docs/links-resolve starter.
-      I added the campaign from
-      npm/site/src/content/docs/operators/standards.md. Seikika validate
-      failed with xref.scorecard for repo-hygiene before I could record a
-      milestone.
+      The original campaign failed validation on that starter. With released
+      v0.7.0, I followed npm/site/src/content/docs/start/quickstart.md in an
+      empty directory and copied the campaign from
+      npm/site/src/content/docs/operators/standards.md after restoring the
+      link. Validation passed and the campaign reported two qualifying
+      Markdown files. This run did not exercise the shared-portal hearing or
+      waiver procedures.
     suggestion: >-
-      Use the scorecard and level created by the linked quickstart, or link
-      the separate starter that supplies repo-hygiene.
+      Replay the hearing and waiver examples against the current release.
     revision: 1
     since: 2026-12-05
   - criterion: example-accuracy
-    verdict: fail
+    verdict: unsure
     reason: >-
-      npm/site/src/content/docs/start/quickstart.md starts a
-      docs/links-resolve scorecard. The campaign example in
-      npm/site/src/content/docs/operators/standards.md targets repo-hygiene at
-      silver. A clean init and validation confirmed that the quickstart does
-      not install that scorecard.
+      Seikika 0.7.0 accepted docs at bronze, and its campaign command printed
+      2 of 2 meet it (100%). Those values agree with
+      npm/site/src/content/docs/operators/standards.md. This run did not
+      verify the served portal responses or waiver output.
     suggestion: >-
-      Verify the campaign against a clean copy of the exact linked starting
-      setup.
+      Refresh the evidence for the served portal and waiver examples.
     revision: 1
     since: 2026-12-05
   - criterion: accessibility
@@ -56,6 +56,5 @@ contributors:
   - Codex release product assessor
   - Codex v0.7.0 release assessor
 summary: >-
-  The operator roles still read clearly. The campaign example fails from
-  the linked default quickstart, and its accessibility receipt needs the
-  current page source.
+  The revised campaign runs against the released quickstart. The hearing,
+  waivers, and rendered accessibility still need current receipts.

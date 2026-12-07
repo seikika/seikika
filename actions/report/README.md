@@ -17,7 +17,7 @@ For separate steps, use [setup](../setup/README.md) to install the CLI,
    personal handles), and LICENSE, and checks the docs' relative links. Edit or add scorecards as
    the team likes. In JS/TS repos, ignore `.seikika/**` in ESLint so fixture YAML is not parsed as
    code (see the [starter README](../../examples/repo-portal-starter/README.md)).
-2. Add the workflow when v0.2.1 is available on [GitHub Releases](https://github.com/seikika/seikika/releases). To try CI before then, pin the action to a commit SHA and omit `seikika-version` so the action builds from that source.
+2. Add the workflow below. It uses the [v0.7.0 release](https://github.com/seikika/seikika/releases/tag/v0.7.0) for the action and the installed CLI.
 
    ```yaml
    # .github/workflows/seikika.yml
@@ -34,9 +34,12 @@ For separate steps, use [setup](../setup/README.md) to install the CLI,
      report:
        runs-on: ubuntu-latest
        steps:
-         - uses: actions/checkout@v4
-         - uses: seikika/seikika/actions/report@c14c9fbb60405f9fea12d86de3d0b32b717755d9
+         - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
            with:
+             persist-credentials: false
+         - uses: seikika/seikika/actions/report@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
+           with:
+             seikika-version: '0.7.0'
              mode: ${{ inputs.mode || 'ci' }}
    ```
 
@@ -72,7 +75,7 @@ The job summary says which, and how to update the baseline.
 | `html` | `true` | Also produce the one-page HTML report |
 | `artifact-name` | `seikika-report` | Name of the uploaded artifact (Markdown and HTML reports; the baseline in `update` mode) |
 | `seikika-dir` | | A directory with prebuilt `seikika` and `seikika-connector-*` binaries. When empty, the action builds them from its own source at the pinned commit and caches them, so the first run per commit compiles and later runs restore |
-| `seikika-version` | — | A released Seikika version (e.g. `0.2.1`): download its binaries, SHA-256-verified, instead of building from source (D90) |
+| `seikika-version` | — | A released Seikika version (e.g. `0.7.0`): download its binaries, SHA-256-verified, instead of building from source (D90) |
 
 **Outputs:**
 - `result`: `pass`, `regressed`, `stale`, `missing-baseline`, `unknown`, `incomplete` or `error`;
@@ -113,7 +116,7 @@ system's format (for example a GitLab Code Quality report, or a comment).
 
 ## Notes
 
-- Prefer `seikika-version: "0.2.1"` (or later) so the action downloads attested binaries (D90).
+- Set `seikika-version: "0.7.0"` so the action downloads binaries and verifies their SHA-256 checksums (D90).
   When that input is empty it still builds from the action's source (Linux runners; cold start is
   slow). If the Seikika repository is private, the job token needs `contents: read` on it.
 - **`seikika.lock`:** when the file exists, the action runs `seikika install --frozen` before

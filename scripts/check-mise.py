@@ -17,10 +17,12 @@ STARTER = ROOT / "examples/repo-portal-starter"
 REPOSITORY = "seikika/seikika"
 APPS = {
     "seikika": "seikika-cli",
+    "seikika-connector-assessments": "seikika-connector-assessments",
     "seikika-connector-runner": "seikika-connector-runner",
     "seikika-connector-workspace": "seikika-connector-workspace",
 }
 FIRST_BOOTSTRAP_RELEASE = (0, 3)
+FIRST_ASSESSMENTS_CONNECTOR_RELEASE = (0, 7)
 TARGETS = {
     "linux-arm64": "aarch64-unknown-linux-gnu",
     "linux-x64": "x86_64-unknown-linux-gnu",
@@ -90,12 +92,22 @@ def check_release(config_text, pinned_version, tag):
         tagged.check_returncode()
 
     version = tag.removeprefix("v") if tag else pinned_version
+    major_minor = tuple(map(int, version.split(".")[:2]))
+    apps = APPS
     if version != pinned_version:
         # A new release can be tested before it becomes the version recommended in the docs.
         config_text = config_text.replace(f'version = "{pinned_version}"', f'version = "{version}"')
         tools = tomllib.loads(config_text)["tools"]
         if any(tools[tool]["version"] != version for tool in APPS):
             raise SystemExit(f"Could not set starter pins to {version}")
+    if major_minor < FIRST_ASSESSMENTS_CONNECTOR_RELEASE:
+        # Earlier CLIs read assessment files through Workspace.
+        assessments = "seikika-connector-assessments"
+        apps = {tool: app for tool, app in APPS.items() if tool != assessments}
+        config_text = "".join(
+            line for line in config_text.splitlines(keepends=True)
+            if not line.startswith(f"{assessments} = ")
+        )
 
     with tempfile.TemporaryDirectory(prefix="seikika-mise-") as tmp:
         work = Path(tmp)
@@ -118,7 +130,7 @@ def check_release(config_text, pinned_version, tag):
         run("git", "init", "--quiet")
         run("mise", "trust")
         run("mise", "install")
-        executables = {tool: Path(run("mise", "which", tool, capture_output=True).stdout.strip()) for tool in APPS}
+        executables = {tool: Path(run("mise", "which", tool, capture_output=True).stdout.strip()) for tool in apps}
         for tool, executable in executables.items():
             if not executable.is_relative_to(work):
                 raise SystemExit(f"mise resolved {tool} outside the clean install: {executable}")
@@ -128,13 +140,13 @@ def check_release(config_text, pinned_version, tag):
         run("mise", "exec", "--", "seikika", "doctor", ".seikika")
         run("mise", "exec", "--", "seikika", "report", ".seikika", "--baseline", ".seikika/results.json", "--update")
         run("mise", "exec", "--", "seikika", "report", ".seikika", "--baseline", ".seikika/results.json", "--ci")
-        if tuple(map(int, version.split(".", 2)[:2])) >= FIRST_BOOTSTRAP_RELEASE:
+        if major_minor >= FIRST_BOOTSTRAP_RELEASE:
             run("mise", "exec", "--", sys.executable, ROOT / "scripts/assessment-probes.py",
                 "onboarding", "--seikika", executables["seikika"])
 
         run("mise", "lock", "--platform", ",".join(TARGETS))
         locked_tools = tomllib.loads((project / "mise.lock").read_text())["tools"]
-        for tool, app in APPS.items():
+        for tool, app in apps.items():
             [locked] = locked_tools[tool]
             for platform in TARGETS:
                 asset = locked.get(f"platforms.{platform}", {})
