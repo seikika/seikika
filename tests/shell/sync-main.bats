@@ -50,7 +50,7 @@ on_main() {
   [ "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 3 ]
 }
 
-@test "a conflict in any other file aborts the merge and names it" {
+@test "a conflict in any other file keeps the merge in progress and names it" {
   echo two >notes.txt
   git commit -qam "feature notes"
   on_main notes.txt three
@@ -59,9 +59,44 @@ on_main() {
   run scripts/sync-main.sh
   [ "$status" -eq 1 ]
   [[ "$output" == *"  notes.txt"* ]]
-  [ ! -f .git/MERGE_HEAD ]
+  [[ "$output" == *"--continue"* ]]
+  git rev-parse -q --verify MERGE_HEAD
   [ "$(git rev-parse HEAD)" = "$head" ]
   [ ! -e regenerated.log ]
+}
+
+@test "with another conflict, the baseline is still taken from main and --continue finishes" {
+  echo '{"results": "feature"}' >.seikika/results.json
+  echo two >notes.txt
+  git commit -qam "feature baseline and notes"
+  on_main .seikika/results.json '{"results": "main"}'
+  on_main notes.txt three
+
+  run scripts/sync-main.sh
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"took origin/main's .seikika/results.json"* ]]
+  [[ "$output" == *"  notes.txt"* ]]
+  [[ "$output" != *"  .seikika/results.json"* ]]
+  [ "$(cat .seikika/results.json)" = '{"results": "main"}' ]
+
+  run scripts/sync-main.sh --continue
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"still conflicted"*"  notes.txt"* ]]
+  [ ! -e regenerated.log ]
+
+  echo resolved >notes.txt
+  git add notes.txt
+  run scripts/sync-main.sh --continue
+  [ "$status" -eq 0 ]
+  [ "$(cat regenerated.log)" = regenerated ]
+  [[ "$output" == *"git commit --no-edit --trailer"* ]]
+  git rev-parse -q --verify MERGE_HEAD
+}
+
+@test "--continue with no merge in progress says so" {
+  run scripts/sync-main.sh --continue
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no merge in progress"* ]]
 }
 
 @test "an untracked file in the merge's way stops it with git's reason" {
