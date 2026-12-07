@@ -8,6 +8,10 @@
 //! `domain`, `resource`) so a multi-document `catalog-info.yaml` becomes one entity per kind.
 //! `files` (for example `["README.md"]`) emits `file` records `{repo, path, present: true}`.
 //! The external id of a split document is `git:<org>/<repo>/<path>#<kind>:<name>`.
+//!
+//! A refresh reads only inside the checkout or the org's repositories: it answers `not_found`
+//! for an id whose repository or path has an empty, `.` or `..` segment or a `\`, `%`, `?` or
+//! `#`, or whose path is not in `paths` (in `files`, for a `file` record).
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
@@ -232,15 +236,32 @@ impl GitFiles {
         id_path.split('#').next().unwrap_or(id_path)
     }
 
+    /// The repository and file a refresh id of `kind` names, or `None` when the id is not one
+    /// this connector may read, so that every refresh branch answers such an id `not_found`.
+    ///
+    /// Ids may carry run inputs (an action's `refresh.ids`), so the repository and path are
+    /// checked before they reach the file system or the contents API. Each must be plain `/`
+    /// segments, none of them empty, `.` or `..`, with no `\`, `%`, `?` or `#`; this keeps the
+    /// read inside `<root>/<repo>` and inside `/repos/<org>/<repo>/contents/`. The path must also
+    /// be one this connector reads: a `files` entry for a `file` record, a `paths` entry otherwise.
+    fn refresh_target<'a>(&self, kind: &str, id: &'a str) -> Option<(&'a str, &'a str)> {
+        let (repo, raw) = id
+            .strip_prefix(&format!("git:{}/", self.org))?
+            .split_once('/')?;
+        let path = Self::file_path(raw);
+        let read = if self.split && kind == "file" {
+            &self.files
+        } else {
+            &self.paths
+        };
+        (plain_segments(repo) && plain_segments(path) && read.iter().any(|p| p == path))
+            .then_some((repo, path))
+    }
+
     async fn refresh_one(&self, kind: &str, id: &str, out: &mut Out) -> Result<bool, String> {
-        let prefix = format!("git:{}/", self.org);
-        let Some((repo, raw)) = id
-            .strip_prefix(&prefix)
-            .and_then(|rest| rest.split_once('/'))
-        else {
+        let Some((repo, path)) = self.refresh_target(kind, id) else {
             return Ok(false);
         };
-        let path = Self::file_path(raw);
         // A scoped refresh re-reads exactly the ids it names (connector-control §4), so only the
         // requested record is emitted, never its siblings in the same file.
         if self.split && kind == "file" {
@@ -270,6 +291,13 @@ impl GitFiles {
         }
         Ok(false)
     }
+}
+
+/// Whether `s` is one or more `/`-separated segments that stay where they are joined: no empty,
+/// `.` or `..` segment (so no leading `/`), no `\` (a separator on Windows) and none of `%`, `?`
+/// and `#`, which a URL would decode or cut.
+fn plain_segments(s: &str) -> bool {
+    !s.contains(['\\', '%', '?', '#']) && s.split('/').all(|seg| !matches!(seg, "" | "." | ".."))
 }
 
 fn decode_base64(s: &str) -> String {
@@ -416,11 +444,13 @@ spec:
         assert_eq!(docs[0]["metadata"]["name"], "payments-api");
     }
 
-    /// A split connector over `<tmp>/web/catalog-info.yaml` holding two components and an API,
-    /// and a `README.md` file record.
+    /// A split connector over `<tmp>/checkout/web/catalog-info.yaml` holding two components and
+    /// an API, and a `README.md` file record. Beside the checkout, outside `root`, lie a
+    /// `catalog-info.yaml` naming the component `secret` and a `README.md` that no id may reach.
     fn split_checkout(dir: &str) -> GitFiles {
-        let root =
+        let base =
             std::env::temp_dir().join(format!("seikika-git-files-{dir}-{}", std::process::id()));
+        let root = base.join("checkout");
         let repo = root.join("web");
         std::fs::create_dir_all(&repo).unwrap();
         std::fs::write(
@@ -442,6 +472,12 @@ metadata:
         )
         .unwrap();
         std::fs::write(repo.join("README.md"), "# web\n").unwrap();
+        std::fs::write(
+            base.join("catalog-info.yaml"),
+            "kind: Component\nmetadata:\n  name: secret\n",
+        )
+        .unwrap();
+        std::fs::write(base.join("README.md"), "# outside\n").unwrap();
         GitFiles {
             org: "acme".into(),
             paths: vec!["catalog-info.yaml".into()],
@@ -452,6 +488,11 @@ metadata:
             token: None,
             http: reqwest::Client::new(),
         }
+    }
+
+    /// Removes the checkout made by `split_checkout` and the files beside it.
+    fn remove_checkout(src: GitFiles) {
+        std::fs::remove_dir_all(src.root.unwrap().parent().unwrap()).unwrap();
     }
 
     /// The `record` and `not_found` lines a `refresh` of `ids` of `kind` emits.
@@ -489,7 +530,7 @@ metadata:
             lines,
             vec![json!({"type": "not_found", "kind": "component", "externalId": missing})]
         );
-        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+        remove_checkout(src);
     }
 
     #[tokio::test]
@@ -506,7 +547,7 @@ metadata:
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert_eq!(lines[0]["type"], "not_found");
         assert_eq!(lines[0]["externalId"], fragment);
-        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+        remove_checkout(src);
     }
 
     #[tokio::test]
@@ -526,7 +567,183 @@ metadata:
         let lines = refresh(&mut src, "catalog-info", &[fragment]).await;
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert_eq!(lines[0]["type"], "not_found");
-        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+        remove_checkout(src);
+    }
+
+    /// Refreshes `git:acme/<rest>` in each refresh branch and checks that every branch answers
+    /// `not_found` and emits nothing. In `rest`, `{file}` stands for the branch's file (the split
+    /// catalog id carries a `#component:secret` fragment) and `{base}` for the directory that
+    /// holds the checkout.
+    async fn assert_rejected(dir: &str, rest: &str) {
+        let mut src = split_checkout(dir);
+        let base = src.root.as_ref().unwrap().parent().unwrap().to_owned();
+        let rest = rest.replace("{base}", base.to_str().unwrap());
+        let cases = [
+            (
+                true,
+                "component",
+                rest.replace("{file}", "catalog-info.yaml#component:secret"),
+            ),
+            (true, "file", rest.replace("{file}", "README.md")),
+            (
+                false,
+                "catalog-info",
+                rest.replace("{file}", "catalog-info.yaml"),
+            ),
+        ];
+        for (split, kind, rest) in cases {
+            src.split = split;
+            let id = format!("git:acme/{rest}");
+            let lines = refresh(&mut src, kind, &[&id]).await;
+            assert_eq!(
+                lines,
+                vec![json!({"type": "not_found", "kind": kind, "externalId": id})],
+                "{kind} {id}"
+            );
+        }
+        remove_checkout(src);
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_a_dot_dot_repo() {
+        assert_rejected("dotdot-repo", "../{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_a_dot_dot_path_segment() {
+        assert_rejected("dotdot-path", "web/../../{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_a_dot_segment() {
+        assert_rejected("dot-repo", "./{file}").await;
+        assert_rejected("dot-path", "web/./{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_an_empty_segment() {
+        assert_rejected("empty-repo", "/web/{file}").await;
+        assert_rejected("empty-path", "web/sub//{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_an_absolute_path() {
+        // `git:acme/web//<base>/...`: the path starts with `/`, which `Path::join` would follow.
+        assert_rejected("absolute", "web/{base}/{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_a_backslash() {
+        assert_rejected("backslash-repo", "..\\{file}").await;
+        assert_rejected("backslash-path", "web/..\\..\\{file}").await;
+    }
+
+    #[tokio::test]
+    async fn refresh_rejects_a_path_the_connector_does_not_read() {
+        // Inside the checkout, but in neither `paths` nor `files`: resync never emits it.
+        let mut src = split_checkout("unlisted");
+        let notes = src.root.as_ref().unwrap().join("web/notes.yaml");
+        std::fs::write(notes, "kind: Component\nmetadata:\n  name: secret\n").unwrap();
+        let cases = [
+            (
+                true,
+                "component",
+                "git:acme/web/notes.yaml#component:secret",
+            ),
+            (true, "file", "git:acme/web/notes.yaml"),
+            (false, "catalog-info", "git:acme/web/notes.yaml"),
+            // A `files` entry names no catalog document, and a `paths` entry no `file` record.
+            (true, "component", "git:acme/web/README.md#component:alpha"),
+            (false, "catalog-info", "git:acme/web/README.md"),
+            (true, "file", "git:acme/web/catalog-info.yaml"),
+        ];
+        for (split, kind, id) in cases {
+            src.split = split;
+            let lines = refresh(&mut src, kind, &[id]).await;
+            assert_eq!(
+                lines,
+                vec![json!({"type": "not_found", "kind": kind, "externalId": id})],
+                "{kind} {id}"
+            );
+        }
+        remove_checkout(src);
+    }
+
+    /// A stand-in for the GitHub contents API on a local port: it answers every request with
+    /// one YAML component as base64 `content` and records the request paths.
+    async fn contents_api() -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let paths = seen.clone();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = Vec::new();
+                let mut buf = [0u8; 1024];
+                while !request.ends_with(b"\r\n\r\n") {
+                    let n = stream.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&buf[..n]);
+                }
+                let line = String::from_utf8_lossy(&request)
+                    .lines()
+                    .next()
+                    .map(str::to_owned);
+                let path = line.and_then(|l| l.split(' ').nth(1).map(str::to_owned));
+                paths.lock().unwrap().push(path.unwrap_or_default());
+                // "kind: Component\nmetadata:\n  name: alpha\n"
+                let body =
+                    r#"{"content": "a2luZDogQ29tcG9uZW50Cm1ldGFkYXRhOgogIG5hbWU6IGFscGhhCg=="}"#;
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        (url, seen)
+    }
+
+    #[tokio::test]
+    async fn refresh_in_github_mode_requests_only_plain_ids() {
+        let (api, seen) = contents_api().await;
+        let mut src = GitFiles {
+            org: "acme".into(),
+            paths: vec!["catalog-info.yaml".into()],
+            files: Vec::new(),
+            split: false,
+            root: None,
+            api,
+            token: None,
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+        };
+        let id = "git:acme/web/catalog-info.yaml";
+        let lines = refresh(&mut src, "catalog-info", &[id]).await;
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["type"], "record");
+        assert_eq!(lines[0]["data"]["content"]["metadata"]["name"], "alpha");
+        assert_eq!(
+            *seen.lock().unwrap(),
+            vec!["/repos/acme/web/contents/catalog-info.yaml"]
+        );
+
+        // URL normalisation would turn these into requests for other repositories' files.
+        for id in [
+            "git:acme/../other/contents/catalog-info.yaml",
+            "git:acme/web/../../other/contents/catalog-info.yaml",
+            "git:acme/%2e%2e/catalog-info.yaml",
+            "git:acme/web?ref=x/catalog-info.yaml",
+        ] {
+            let lines = refresh(&mut src, "catalog-info", &[id]).await;
+            assert_eq!(
+                lines,
+                vec![json!({"type": "not_found", "kind": "catalog-info", "externalId": id})]
+            );
+        }
+        assert_eq!(seen.lock().unwrap().len(), 1, "{:?}", seen.lock().unwrap());
     }
 
     #[test]
