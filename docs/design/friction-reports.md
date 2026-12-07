@@ -1,9 +1,10 @@
 # Friction reports: one GitHub issue per Friction-Key
 
-*Status: decided, 2026-12-06 (D01M96BRJD6A4VTSAFRW5QRPRPT). This is maintainer process, in all
-four SDLC layers: how a person or an agent who loses time in Seikika's development loop reports it,
-so the next session finds the report instead of filing it again. It is about neither the box nor a
-tool. `scripts/friction.py` is the supported path; it calls `gh api` and nothing else.*
+*Status: decided, 2026-12-06 (D01M96BRJD6A4VTSAFRW5QRPRPT); repository-health findings added
+2026-12-07 (D01M974GY521ZQJ5WYY5BY2P3E1, §6). This is maintainer process, in all four SDLC layers:
+how a person or an agent who loses time in Seikika's development loop reports it, so the next
+session finds the report instead of filing it again. It is about neither the box nor a tool.
+`scripts/friction.py` is the supported path; it calls `gh api` and nothing else.*
 
 ---
 
@@ -60,6 +61,9 @@ key a second reporter would choose. Look for nearby keys with `find --similar` f
 | `area:build` | cargo, pnpm and generated files |
 | `area:environment` | Cloud sessions, sandboxes and network access |
 | `area:docs` | AGENTS.md, design docs and skills |
+| `area:code` | Seikika's own source: a bug or a risky pattern in a crate, package or script |
+| `area:security` | Supply chain, advisories, secrets and authentication |
+| `area:tests` | Test suites, fuzzing and coverage |
 
 | Label | Meaning ([docs/sdlc.md](../sdlc.md)) |
 |---|---|
@@ -68,7 +72,7 @@ key a second reporter would choose. Look for nearby keys with `find --similar` f
 | `layer:operator` | Choosing standards and gates for a portal |
 | `layer:user` | Building apps on portal evidence and actions |
 
-`python3 scripts/friction.py labels` creates these labels and `friction`, and corrects their
+`python3 scripts/friction.py labels` creates these labels, `friction` and `health` (§6), and corrects their
 colour and description. It leaves every other label alone. The tables above are checked against
 the script by `scripts/test_friction.py`.
 
@@ -118,13 +122,41 @@ repository could avoid it. Otherwise report it upstream. Facts about the environ
 blocked host, go in [environment.md](../research-log/environment.md). The friction they cause goes
 here, under `area:environment`, if the repository could route around it.
 
-## 6. Not done
+## 6. Repository-health findings
+
+**A defect or gap that a review found and no check catches yet is a GitHub issue labelled
+`health`, whose body starts with `Finding-Key: AREA/slug` and `Layer: LAYER`.** File it with
+`python3 scripts/friction.py report --kind health …`. The key, the areas, the layers, sightings,
+reopening and races are the friction rules above, in a namespace of their own: a `Finding-Key` is
+looked up only among `health` issues.
+
+Friction is time lost in the loop. A health finding is something wrong with the repository that a
+review noticed: a hollow fuzz target, a secret compared in non-constant time, a broken link. A
+review that costs real tokens, such as a repository-health review or a DX Benchmark arm, files each
+finding that nothing else will raise again.
+
+| Found by | File it? | Why |
+|---|---|---|
+| A scorecard or a stored assessment | No | The ratchet reports it on every run. In the repository-health A/B (2026-12-07), the Seikika arm raised 10 of its 12 findings again, because they came from scorecards |
+| A free review: reading code, running tools by hand | Yes | The same method raised 8 of its 18 findings again, and a real bug from round 1 was dropped in round 2 though the code had not changed |
+| Time lost while running the loop | As friction (§4) | Friction keeps its own label and triage |
+
+**Write the body** as for friction: what was found and where (file and line, command and output,
+commit), why it matters, the smallest fix, and whether a check could catch it.
+
+**Fixing one.** First confirm it still reproduces on current `main`; this repository moves fast,
+and a finding another change fixed is closed as completed with the commit that fixed it. Prefer a
+fix that adds the check: a lint, a scorecard rule with fixtures, a test. The finding then moves to
+the first row of the table and cannot come back unseen. Triage outcomes are §5's.
+
+## 7. Not done
 
 | Option | Why not now |
 |---|---|
 | A CI gate on the issues | The issues are not in the diff, and a pull request's CI should not fail because someone filed an issue. `friction:audit` is run at triage |
 | Scoring friction in Seikika for Seikika | The github connector does not read issues. A connector extractor would need the justification AGENTS.md asks for (*The box and the tools*) |
 | Severity labels | The sighting count measures recurrence, which reporters can observe. Severity is a triager's judgement |
+| An issue form for health findings | Reviews that find them are agents' runs, which call the script. People can open a `health` issue by hand and run `python3 scripts/friction.py audit --kind health --fix` |
 
 ## Sources
 

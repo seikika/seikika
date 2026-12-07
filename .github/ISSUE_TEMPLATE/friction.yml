@@ -16,9 +16,9 @@ body:
       label: Friction-Key
       description: >-
         AREA/slug. AREA is one of `cli`, `ci`, `tasks`, `tools`, `helpers`,
-        `checks`, `build`, `environment` or `docs`. The slug names the component
-        and the symptom, not your session, in 3-60 lower-case letters, digits
-        and hyphens.
+        `checks`, `build`, `environment`, `docs`, `code`, `security` or `tests`.
+        The slug names the component and the symptom, not your session, in 3-60
+        lower-case letters, digits and hyphens.
       placeholder: tools/ci-tools-reinstalls
     validations: {required: true}
   - type: dropdown

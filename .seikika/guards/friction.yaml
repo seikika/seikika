@@ -26,3 +26,14 @@ records:
     basis: measured
     check: scripts/test_friction.py
     scope: [scripts/friction.py]
+  - id: health-findings-own-namespace
+    name: friction.health-kind
+    decision: D01M974GY521ZQJ5WYY5BY2P3E1
+    decisionDoc: docs/decisions/D01M974GY521ZQJ5WYY5BY2P3E1.md
+    statement: >-
+      report --kind health files a health issue keyed by a Finding-Key line,
+      looks the key up only among health issues, and audits only them; the
+      friction and health labels share the area and layer labels.
+    basis: measured
+    check: scripts/test_friction.py
+    scope: [scripts/friction.py, docs/design/friction-reports.md]
