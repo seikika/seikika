@@ -294,12 +294,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           args=()
           # The labels as they are now: a re-run replays the event that started the run, with its old labels.
+          # When the API refuses (a burst of merges exhausts the token's rate limit, friction #505), the
+          # event's labels stand in, so the read cannot fail this required job.
           REQUIRE_FRESH_ASSESSMENTS=false
           if [[ -n "$PR_NUMBER" ]]; then
-            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name')
+            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name'); then
+              echo "::warning::could not read the pull request's labels; using the labels from the event that started the run"
+              labels=$(jq -r '.[]' <<< "$EVENT_LABELS")
+            fi
             if grep -qx require-fresh-assessments <<< "$labels"; then REQUIRE_FRESH_ASSESSMENTS=true; fi
           fi
           release_preflight=false
