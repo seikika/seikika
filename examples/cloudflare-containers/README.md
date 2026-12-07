@@ -162,10 +162,42 @@ Use the same Durable Object name and a single container instance. The container'
 The bundled seven-fork portal includes the [Seikika demo service](seikika-forks/seikika.yaml). Add the optional Worker secret `SEIKIKA_CLOUDFLARE_CATALOG_TOKEN` using an account-owned token with Metadata Read-Only access to the `seikika` Worker. It gives the catalog rollout history for the declared production Worker. The Grafana connector uses the already public demo endpoint. After a rollout, open `/e/service%3Aseikika-demo` as a guest, match the latest Worker version and traffic shares with Cloudflare, and compare recent metric values with the linked dashboard.
 
 
-When a deployment changes the portal manifest or OpenFGA model, follow the
-[shared policy rollout](../../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres).
-Set `SEIKIKA_REPLACES_POLICY` on the target Worker or Preview before starting
-its new container. Production container logs include a permission publication
-warning when the installed policy blocks startup. On a Preview, this warning
-is available when container logs are enabled. Verify the installed predecessor
-against the last approved policy before using the logged digest.
+## Promote the hosted demo to production
+
+The demo operator approves the full Git commit in the production Worker’s
+**Settings → Builds → Build variables and secrets** under
+`SEIKIKA_APPROVED_PRODUCTION_COMMIT`. Keep this gate on the production deploy
+command. The Preview command continues to publish to isolated Previews.
+
+```sh
+if ! revision=$(git rev-parse --verify 'HEAD^{commit}') ||
+   ! test "$revision" = "${SEIKIKA_APPROVED_PRODUCTION_COMMIT:-}"; then
+  echo "Seikika production deployment held: approve the exact reviewed commit in Workers Builds after reviewing the policy handoff."
+  exit 1
+fi
+cd .build && npm exec -- wrangler deploy --config ./wrangler.toml
+```
+
+1. Review the exact candidate and verify its catalog and permission checks in
+   an isolated environment. Review the resolved manifest and OpenFGA model,
+   including inherited package fragments. Those fragments can change the
+   policy digest even if the top-level portal manifest is unchanged.
+2. If the digest will change, read the active `manifest_hash` from an
+   authenticated `GET /v1/snapshot`. Verify it against the last approved
+   deployment and set `SEIKIKA_REPLACES_POLICY` as a temporary secret on the
+   production Worker. Wrangler can replace dashboard plain-text variables at deploy.
+   [Shared policy rollout](../../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres)
+3. Set the approved build commit and retry its held build. For a policy change,
+   confirm the runtime secret is still bound on the new deployment.
+4. Check private readiness and the signed-out catalog before recording success.
+   The homepage can return 200 while the catalog returns 503. Check
+   `/v1/views/home?public_catalog=true` for the expected snapshot, repositories,
+   and workflows, then open `/e/service%3Aseikika-demo`. As a signed-out visitor,
+   check that `/v1/actions` still requires sign-in. Remove the temporary
+   predecessor binding after the new policy is serving.
+
+If the catalog returns `snapshot-not-ready`, check the production container logs
+for `permission publication waiting for an authorized predecessor`. Verify the
+logged predecessor against the last approved policy and the active image against
+the reviewed commit before authorizing a handoff. If the container already
+started without the binding, roll the same verified image after setting it.
