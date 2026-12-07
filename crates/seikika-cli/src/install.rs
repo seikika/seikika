@@ -371,6 +371,79 @@ fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
     usize::from(problem)
 }
 
+/// The runner jobs that name a `check` command: (job name, argv). `seikika doctor` runs each one;
+/// the connector itself ignores it (#489).
+fn check_jobs(config: &Value) -> Vec<(String, Vec<String>)> {
+    let jobs = config["jobs"].as_array().into_iter().flatten();
+    jobs.filter_map(|job| {
+        let argv: Vec<String> = job["check"]
+            .as_array()?
+            .iter()
+            .filter_map(|a| a.as_str().map(str::to_owned))
+            .collect();
+        let name = job["name"].as_str().unwrap_or("job").to_owned();
+        (!argv.is_empty()).then_some((name, argv))
+    })
+    .collect()
+}
+
+/// Run one `check` command in `root`: `Err` with what it printed (stdout, else stderr) when it
+/// exits non-zero or cannot start.
+fn run_check(root: &Path, argv: &[String]) -> Result<(), String> {
+    let out = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .current_dir(root)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| format!("{}: {e}", argv[0]))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let printed = if out.stdout.trim_ascii().is_empty() {
+        &out.stderr
+    } else {
+        &out.stdout
+    };
+    let text = String::from_utf8_lossy(printed).trim().to_owned();
+    Err(if text.is_empty() {
+        format!("{} exited with {}", argv[0], out.status)
+    } else {
+        text
+    })
+}
+
+/// Print each in-image connector job's `check` result; the names of connectors whose check failed.
+fn doctor_checks(m: &seikika_model::Manifest) -> Vec<String> {
+    let mut failed = Vec::new();
+    for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
+        let config = seikika_api::connectors::resolve_config(
+            &c.name,
+            c.config.as_ref().unwrap_or(&Value::Null),
+        );
+        let root = PathBuf::from(config["root"].as_str().unwrap_or("."));
+        for (job, argv) in check_jobs(&config) {
+            let what = if job == c.name {
+                format!("connector {job}")
+            } else {
+                format!("connector {} job {job}", c.name)
+            };
+            match run_check(&root, &argv) {
+                Ok(()) => println!("ok      {what}: prerequisites found"),
+                Err(why) => {
+                    println!("MISSING {what}: prerequisites");
+                    for line in why.lines() {
+                        println!("          {line}");
+                    }
+                    if !failed.contains(&c.name) {
+                        failed.push(c.name.clone());
+                    }
+                }
+            }
+        }
+    }
+    failed
+}
+
 /// Why an in-image connector cannot start, when its program is missing: the program, how to get
 /// it, and how to leave the connector out (#435). `None` when the program is there.
 pub(crate) fn missing_connector(
@@ -429,13 +502,13 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let mut problems = 0;
-    let mut missing = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
     for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
         let bin = seikika_api::connectors::binary_for(&c.package);
         let found = Path::new(&bin).is_file() || which(&bin);
         if !found {
             problems += 1;
-            missing.push(c.name.as_str());
+            missing.push(c.name.clone());
         }
         let hint = if artifacts::parse(&c.package).is_some() {
             "run seikika install".to_owned()
@@ -453,6 +526,12 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
                 format!(": {bin} not found; {hint}")
             }
         );
+    }
+    for name in doctor_checks(&m) {
+        problems += 1;
+        if !missing.contains(&name) {
+            missing.push(name);
+        }
     }
     if !missing.is_empty() {
         println!(
@@ -632,6 +711,32 @@ mod tests {
         assert!(p && l.starts_with("REFUSED"), "{l}");
         let (p, _) = confinement_line(true, Confinement::parse("strict"));
         assert!(p);
+    }
+
+    #[test]
+    fn doctor_runs_each_jobs_check_and_reports_what_it_prints() {
+        let config = json!({"jobs": [
+            {"name": "tasks", "command": ["true"], "check": ["sh", "-c", "echo mise is not on PATH; exit 1"]},
+            {"name": "quiet", "command": ["true"], "check": ["sh", "-c", "echo gone >&2; exit 3"]},
+            {"name": "fine", "command": ["true"], "check": ["true"]},
+            {"name": "none", "command": ["true"]},
+        ]});
+        let jobs = check_jobs(&config);
+        let names: Vec<_> = jobs.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["tasks", "quiet", "fine"]);
+        let here = Path::new(".");
+        assert_eq!(
+            run_check(here, &jobs[0].1).unwrap_err(),
+            "mise is not on PATH"
+        );
+        assert_eq!(run_check(here, &jobs[1].1).unwrap_err(), "gone");
+        assert_eq!(run_check(here, &jobs[2].1), Ok(()));
+        let absent = ["seikika-no-such-program".to_owned()];
+        assert!(
+            run_check(here, &absent)
+                .unwrap_err()
+                .starts_with("seikika-no-such-program: ")
+        );
     }
 
     #[test]

@@ -105,7 +105,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Fuzzing | cargo-fuzz targets in `fuzz/` for input Seikika does not control: a manifest file through `validate_manifest`, CEL through compile, check, analysis and evaluation, and a connector's ingest body through `parse_batch` and `partition` | No panic, sanitizer error, timeout or out-of-memory on any input | `cargo +nightly fuzz run TARGET` in `fuzz/`; ClusterFuzzLite fuzzes the targets a pull request affects (`.github/workflows/fuzz.yml`, not a required check) |
 | Scale | 100k entities / 2M relations / 100 rules ≤ 10 s | Budget §10.4 | `cargo run --release -p seikika-derive --example scale` |
 | Format | Tracked `.yaml` and `.yml` match Yamark's fixed point (D97) | One style for embedded objects | `mise run check:yaml` (`yamark format --check`) |
-| Stylesheets and npm manifests | `pnpm lint:files` checks standalone CSS and maintained package manifests in the Git inventory, including local additions. Frozen connector experiment manifests are excluded. | CSS declaration errors and repeated npm dependencies fail the UI job. |
+| Stylesheets, npm manifests and front-end code | `pnpm lint:files` checks standalone CSS, maintained package manifests and, with ESLint (`eslint.config.mjs`), the npm workspace's TypeScript, Vue and JavaScript in the Git inventory, including local additions. Frozen connector experiment manifests are excluded. ESLint violations that predate it are in `eslint-suppressions.json`; `pnpm lint:js` runs ESLint alone. | CSS declaration errors, repeated npm dependencies, and new ESLint errors or stale suppressions fail CI's native lint coverage step. |
 | Go connector SDK | In `extensions/connectors/go`, run `gofmt -l . ../tests/sources/catalog.go`, `go vet ./...`, `go vet ../tests/sources/catalog.go` and `go test ./...`. | The Go job requires a clean format check. The cross-language behavior suite is documented in [connector verification](../../extensions/connectors/verification.md). |
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
 | Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `mise run check:web`, `mise run build:ui` (`pnpm check`, `pnpm build`) |
@@ -216,6 +216,12 @@ run_auto_install = false
 
 With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-code-review` ran in
 0–5 s in a cloud session; with mise's defaults, `check:yaml` failed after 19 s (friction #429).
+
+**Disk budget.** A cloud session has a fixed disk allowance, and Cargo's incremental artifacts
+grow with every branch built: one long session reached 15 GB in `target/debug/incremental`
+before builds failed with "No space left on device" (friction #525). Where disk is tight, build
+with `CARGO_INCREMENTAL=0`, as CI does; test-only rebuilds cost no noticeable time without it.
+`scripts/check-generated.sh` warns when that directory passes 5 GB, and removing it is safe.
 
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with

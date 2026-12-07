@@ -125,7 +125,7 @@ run = "python3 scripts/check-mise.py maintainer"
 tags = ["seikika:maintainer:build"]
 
 [tasks."check:web"]
-description = "Run every npm workspace check: UI types, browser waits, CSS and manifests"
+description = "Run every npm workspace check: UI types, browser waits, CSS, manifests and ESLint"
 run = "pnpm check"
 tags = ["seikika:maintainer:design-review"]
 
@@ -158,8 +158,13 @@ run = "pnpm check:browser-waits"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:files"]
-description = "Lint standalone CSS and the maintained npm manifests"
+description = "Lint standalone CSS, the maintained npm manifests and the npm workspace's TypeScript, Vue and JavaScript"
 run = "pnpm lint:files"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."lint:js"]
+description = "Run ESLint alone on the npm workspace's TypeScript, Vue and JavaScript, with its bulk suppressions"
+run = "pnpm lint:js"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."storybook:build"]
@@ -332,6 +337,12 @@ arg "<portal>" help="The portal that configures it, e.g. .seikika"
 arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-workspace"
 '''
 run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
+tags = ["seikika:package-author:test"]
+
+[tasks."test:connector-registrations"]
+description = "Check that every in-image connector instance in a portal advertises only its declared record kinds"
+usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
+run = "seikika connector test --all --portal {{usage.portal | quote}}"
 tags = ["seikika:package-author:test"]
 
 [tasks."check:connector-sandbox"]

@@ -153,6 +153,33 @@ fn explain_exit(
     results
 }
 
+/// Starts a connector and runs only the kit's checks on its `register` message (that it registers,
+/// and that its capabilities name only the declared `records` kinds), then stops it. Cheap enough
+/// to run for every instance in a portal, where [`run`] would resync each one.
+pub async fn register(
+    program: &str,
+    args: &[String],
+    envs: &[(String, String)],
+    records: &[String],
+) -> Vec<CheckResult> {
+    let mut conn = match spawn(program, args, envs) {
+        Ok(c) => c,
+        Err(e) => {
+            return vec![CheckResult {
+                name: "starts".into(),
+                passed: false,
+                detail: format!("cannot start {program}: {e}"),
+            }];
+        }
+    };
+    let mut kit = Kit::new(records);
+    let first = conn
+        .read(tokio::time::Instant::now() + Duration::from_millis(TIMEOUT_MS))
+        .await;
+    kit.on_register(first);
+    kit.into_results()
+}
+
 /// Starts a connector, issues one `resync`, and returns the response messages.
 ///
 /// Pass the executable and its arguments separately. Use `envs` to override inherited

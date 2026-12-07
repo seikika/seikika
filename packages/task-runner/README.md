@@ -47,7 +47,9 @@ The public guide is [Task runner standards](../../npm/site/src/content/docs/pack
 
 - The listing needs each runner the repository uses. If one is missing, the adapter exits with
   `mise is not on PATH` (or the runner's name), the job produces no records, and nothing is scored
-  until the runner is installed: a missing runner never reads as a pass.
+  until the runner is installed: a missing runner never reads as a pass. `seikika doctor` runs
+  the job's `check` (`list-tasks.py --check`), which names a missing runner or PyYAML before a
+  report does.
 - Workflow and agent-doc commands are read as text. A check run inside a script, or inside an
   action from another repository, is not seen; local composite actions are read.
 - The public surface is the parameters above, the two scorecards and their rule names, the `Task`

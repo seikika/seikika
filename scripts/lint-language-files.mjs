@@ -1,8 +1,9 @@
-// Both native linters use Git's tracked and nonignored inventory, including local additions.
+// The native linters use Git's tracked and nonignored inventory, including local additions.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
+import { ESLint } from "eslint";
 import { NpmPackageJsonLint } from "npm-package-json-lint";
 import stylelint from "stylelint";
 
@@ -69,11 +70,52 @@ if (manifests.length) {
 }
 console.log(`npm-package-json-lint checked ${manifests.length} maintained manifests.`);
 
+// ESLint takes eslint.config.mjs and eslint-suppressions.json from the root, as `pnpm lint:js`
+// does, and fails on the same violations and on suppressions that no longer occur.
+const scriptSubjects = [];
+const scripts = await files(["npm/*.js", "npm/*.mjs", "npm/*.ts", "npm/*.mts", "npm/*.vue"]);
+const eslint = new ESLint({ applySuppressions: true });
+const linted = [];
+for (const path of scripts) {
+  if (await eslint.isPathIgnored(path)) scriptSubjects.push({ path, state: "skipped" });
+  else linted.push(path);
+}
+const results = linted.length ? await eslint.lintFiles(linted) : [];
+assert.deepEqual(results.map(row => relative(".", row.filePath)).sort(), linted);
+const suppressions = await readFile("eslint-suppressions.json", "utf8").then(JSON.parse, error => {
+  if (error.code === "ENOENT") return {};
+  throw error;
+});
+const stale = [];
+for (const row of results) {
+  const path = relative(".", row.filePath);
+  for (const [rule, { count }] of Object.entries(suppressions[path] ?? {})) {
+    const found = row.messages.filter(message => message.ruleId === rule).length
+      + row.suppressedMessages.filter(message => message.ruleId === rule
+        && message.suppressions.some(suppression => suppression.kind === "file")).length;
+    if (found < count) stale.push(`${path}: ${rule} (${count} suppressed, ${found} found)`);
+  }
+  if (receipt) {
+    const rules = [...new Set(row.messages.map(message => message.ruleId ?? "parse"))].sort();
+    const state = row.fatalErrorCount ? "error" : rules.length ? "findings" : "evaluated";
+    scriptSubjects.push(state === "findings" ? { path, state, rules } : { path, state });
+  }
+}
+const report = (await eslint.loadFormatter("stylish")).format(results);
+if (report) process.stderr.write(report);
+if (results.some(row => row.errorCount || row.warningCount)) process.exitCode = 1;
+if (stale.length) {
+  console.error(`Suppressions that no longer occur; run \`pnpm lint:js --prune-suppressions\`:\n  ${stale.join("\n  ")}`);
+  process.exitCode = 1;
+}
+console.log(`ESLint checked ${linted.length} npm workspace scripts and components.`);
+
 if (receipt) {
   const runs = [];
   for (const [capability, engine, subjects] of [
     ["stylesheet-lint", "stylelint", cssSubjects],
     ["manifest-lint", "npm-package-json-lint", manifestSubjects],
+    ["frontend-lint", "eslint", scriptSubjects],
   ]) {
     const { version } = JSON.parse(await readFile(`node_modules/${engine}/package.json`, "utf8"));
     runs.push({ id: engine, team: "maintainers", capability, provider: "direct", engine,
