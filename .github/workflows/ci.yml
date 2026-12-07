@@ -106,6 +106,11 @@ jobs:
         # A missing binary or a kernel without Landlock fails these tests here instead of skipping them (tests-pass).
         env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}
         run: mise run test:rust:authz
+      # The surfaces connector's sdk-docs job runs `cargo rustdoc -p seikika-connect`, which takes
+      # about a minute with a cold cache, longer than a conformance exchange's 30 s limit (#506).
+      # Building those docs here first makes the job read a warm build.
+      - name: Build seikika-connect's docs for the surfaces connector's sdk-docs job
+        run: node scripts/sdk-docs.mjs > /dev/null
       - name: >-
           Seikika for Seikika — connector conformance (the protocol checks every
           connector must pass)
