@@ -135,7 +135,7 @@ such a provider.
 ## 6. In the DX example
 
 [examples/dx-federation](../../examples/dx-federation/README.md) keys each publication by
-`publication.publisher.id`, so one team's workflow cannot overwrite another's rows, even with the
+`publication.publisher.id`, so one team's workflow cannot overwrite another's rows by mistake, even with the
 same portal name. Its `read` refuses a row whose stored publisher differs from the claim inside
 its bytes. The organization's portal pins each source as in §4. The store's schema is a
 [schema contract](./schema-contracts.md).
@@ -144,7 +144,18 @@ its bytes. The organization's portal pins each source as in §4. The store's sch
 
 - **Safety, not security.** A claim without evidence is as good as whoever can write the
   publication. The DX credential is shared, so the checks protect honest teams from each other's
-  mistakes, not from someone who skips the fitting.
+  mistakes, not from someone who skips the fitting. Pinned attributes are the publisher's word
+  too, and `via` cannot be pinned: a `github-environment` claim passes the same pin as a
+  `github-oidc` one.
+- **Optional evidence stops no attacker.** With `evidence: optional` a publication without
+  evidence is accepted, so removing it passes. Use `required` wherever a verifier exists.
+- **Evidence needs its own scheme.** A pin's verifier is the command provider with the pin's
+  provider name, and `federation.identityProviders` cannot use `github`, `gitlab` or `declared`.
+  A pin on `github:…` therefore cannot require evidence yet; the §5 wrappers would claim under a
+  scheme of their own. A pin that names its verifier separately would close this.
+- **A verifier runs a program on a child's bytes.** It gets `PATH`, `HOME` and the variables it
+  lists, never the server's own (`identity.env`, like a command source). A served parent runs it
+  before taking the sources' lock, except when it restores remembered publications at startup.
 - **Forge outage.** A claim that can reach a token needs the forge's token endpoint and keys. It
   fails rather than falls back, so a report is never quietly published without its identity.
 - **GitLab.com.** The adapter was run against GitLab CE 19.6.2 (research log 2026-12-07), over
