@@ -58,6 +58,9 @@ impl CommandProvider {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        // Its own process group, so whatever it starts ends with it.
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
         for name in ["PATH", "HOME"]
             .iter()
             .copied()
@@ -73,29 +76,33 @@ impl CommandProvider {
         let mut child = cmd
             .spawn()
             .map_err(|e| format!("identity provider {}: {program}: {e}", self.name))?;
+        let group = Group(child.id());
         let mut stdin = child.stdin.take().expect("piped");
         let input = input.to_vec();
-        let writer = std::thread::spawn(move || {
+        std::thread::spawn(move || {
             // A program that does not read its input closes the pipe; that is its choice.
             let _ = stdin.write_all(&input);
         });
-        let read = |pipe: Option<Box<dyn std::io::Read + Send>>| {
+        let (sent, output) = std::sync::mpsc::channel();
+        let read = |stream: u8, pipe: Option<Box<dyn std::io::Read + Send>>| {
+            let sent = sent.clone();
             std::thread::spawn(move || {
                 let mut buf = Vec::new();
                 if let Some(p) = pipe {
                     let _ = p.take(LIMIT as u64 + 1).read_to_end(&mut buf);
                 }
-                buf
-            })
+                let _ = sent.send((stream, buf));
+            });
         };
-        let out = read(child.stdout.take().map(|p| Box::new(p) as _));
-        let err = read(child.stderr.take().map(|p| Box::new(p) as _));
+        read(1, child.stdout.take().map(|p| Box::new(p) as _));
+        read(2, child.stderr.take().map(|p| Box::new(p) as _));
         let start = Instant::now();
         let status = loop {
             if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
                 break status;
             }
             if start.elapsed() > DEADLINE {
+                group.kill();
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(format!(
@@ -106,18 +113,41 @@ impl CommandProvider {
             }
             std::thread::sleep(Duration::from_millis(20));
         };
-        let _ = writer.join();
-        let stdout = out.join().unwrap_or_default();
+        // Whatever it left running would hold its output open.
+        group.kill();
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        for _ in 0..2 {
+            match output.recv_timeout(Duration::from_secs(1)) {
+                Ok((1, buf)) => stdout = buf,
+                Ok((_, buf)) => stderr = buf,
+                Err(_) => {
+                    return Err(format!(
+                        "identity provider {}: its output stayed open after it exited",
+                        self.name
+                    ));
+                }
+            }
+        }
         if stdout.len() > LIMIT {
             return Err(format!("identity provider {} printed too much", self.name));
         }
         Ok(Ran {
             code: status.code(),
             stdout: String::from_utf8_lossy(&stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&err.join().unwrap_or_default())
-                .trim()
-                .to_owned(),
+            stderr: String::from_utf8_lossy(&stderr).trim().to_owned(),
         })
+    }
+}
+
+/// A provider's process group, killed once the provider exits or runs out of time.
+struct Group(u32);
+
+impl Group {
+    fn kill(&self) {
+        #[cfg(unix)]
+        if let Some(pid) = rustix::process::Pid::from_raw(self.0 as i32) {
+            let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+        }
     }
 }
 
