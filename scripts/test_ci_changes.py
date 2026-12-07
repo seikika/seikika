@@ -277,6 +277,15 @@ class ThisRepository(unittest.TestCase):
         self.assertIn("- changes\n", block)
         self.assertIn('.changes.result == "success"', block)
 
+    def test_merge_readiness_waits_for_every_other_job(self):
+        block = self.blocks["merge-readiness"]
+        needs = set(re.findall(r"^      - ([\w-]+)$", block, re.M))
+        self.assertEqual(
+            set(self.blocks) - {"merge-readiness"} - needs,
+            set(),
+            "a job merge-readiness does not wait for can fail without blocking a merge",
+        )
+
     def test_a_docs_page_selects_no_gated_job(self):
         self.assertEqual(self.select("docs/research-log/2026-12-06-example.md"), set())
 
