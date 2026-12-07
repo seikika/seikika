@@ -3,8 +3,8 @@ entity: rubric:seikika/writing-quality
 rubric: rubric-quality
 subjectHash: 8778fbd70e6c
 rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-5}
-at: 2026-12-06
+assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+at: 2026-12-07
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -90,14 +90,17 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The brief's alwaysPass fact is empty: two assessments under
-      .seikika/assessments/writing-quality/site-page/, fewer than the three
-      the fact needs, and the standards.md one fails task-completion and
-      example-accuracy.
+      The assessment at
+      .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/standards.md.yaml
+      records the original validation failure from a clean starter. The
+      campaign fix passed on v0.7.0. Its revised task-completion verdict stays
+      unsure because the other procedures still need evidence. The rubric
+      detected the broken example and did not grant a pass on unrelated
+      claims.
     quotes:
     - path: .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/standards.md.yaml
-      line: 18
-      text: "verdict: fail"
+      line: 21
+      text: The original campaign failed validation on that starter.
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -131,3 +134,4 @@ summary: >-
   task-completion and the command half of example-accuracy predict a
   replay the repository already runs, and accessibility's overflow and
   keyboard checks are a rendered probe; those should become page facts.
+contributors: [claude-code-rubric-assessor-5, Codex v0.7.0 release assessor]
