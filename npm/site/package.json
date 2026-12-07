@@ -5,7 +5,7 @@
   "description": "Public documentation for Seikika, built with Astro Starlight and published to GitHub Pages.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "astro dev",

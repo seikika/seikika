@@ -5,7 +5,7 @@
   "description": "The first-party Seikika Astro, Vue, and Storybook workspace.",
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "build": "pnpm --filter seikika-portal-ui build && pnpm --filter @seikika/astro-report build",

@@ -7,12 +7,13 @@
 mise.toml's [tools] table is the one list of maintainer tool versions. Every other place that
 names a version must agree with it: scripts/ci-tools.sh (the SHA-256-pinned downloads that CI, the
 Cloudflare build and the site preview install), the mise-tasks action, the pnpm and cargo-dist
-pins, the hashed requirements files and, with --seikika, the tools the Seikika-for-Seikika portal
+pins, the hashed requirements files, the `engines.node` floor of every tracked package.json (no
+lower than mise.toml's node major) and, with --seikika, the tools the Seikika-for-Seikika portal
 pins (`seikika tools config .seikika --for mise`), which `seikika doctor` enforces.
 
 Exit status: 0 when every pin agrees, 1 when one disagrees or a site cannot be read (each is
-printed as `FILE: what disagrees`), 2 on a usage error. Needs Python 3.11 or later (tomllib) and,
-for --seikika, a built seikika binary.
+printed as `FILE: what disagrees`), 2 on a usage error. Needs Python 3.11 or later (tomllib), git
+(to list the tracked package.json files) and, for --seikika, a built seikika binary.
 """
 
 import argparse
@@ -44,6 +45,12 @@ CI_ONLY = {
     "staticcheck": "Go lint for experiments; no maintainer task runs it",
     "opa": "the infrastructure example's policy tests in CI; no maintainer task runs it",
     "rustsec-osv": "a database commit, not a tool version",
+}
+# package.json directories whose engines.node may stay below mise.toml's node, and why. A manifest
+# with no engines.node is left to maintainer-package's engines-declared rule.
+NODE_FLOOR_EXEMPT = {
+    "experiments/": "each experiment records the runtime it ran on; CI runs typescript-builder on Node 22",
+    "extensions/connectors/node/": "the connector SDK supports Node 22.18+ (extensions/connectors/verification.md)",
 }
 
 
@@ -134,6 +141,42 @@ def check_files(pins):
         )
 
 
+def node_floor(spec):
+    """The lowest Node major a range admits (`>=24` and `^24.1 || 26` give 24), or None when an
+    alternative has no lower bound (`<26`, `*`)."""
+    majors = [re.match(r"\s*(?:>=|\^|~|=)?\s*v?(\d+)", each) for each in spec.split("||")]
+    return None if not all(majors) else min(int(each.group(1)) for each in majors)
+
+
+def check_node_engines(pins):
+    want = re.match(r"\d+", pins.tools.get("node", ""))
+    if not want:
+        pins.problems.append("mise.toml: [tools] has no node major to compare engines.node with")
+        return
+    try:
+        listed = subprocess.run(["git", "ls-files", "-z", "--", "package.json", "*/package.json"], cwd=ROOT,
+                                capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        pins.problems.append(f"package.json: `git ls-files` failed: {error}")
+        return
+    for path in sorted(filter(None, listed.split("\0"))):
+        if any(path.startswith(prefix) for prefix in NODE_FLOOR_EXEMPT):
+            continue
+        try:
+            manifest = json.loads(pins.read(path) or "{}")
+        except ValueError as error:
+            pins.problems.append(f"{path}: cannot parse: {error}")
+            continue
+        engines = manifest.get("engines") if isinstance(manifest, dict) else None
+        spec = engines.get("node") if isinstance(engines, dict) else None
+        if spec is None:
+            continue
+        floor = node_floor(str(spec))
+        if floor is None or floor < int(want.group()):
+            pins.problems.append(f"{path}: engines.node {spec!r} admits Node below {want.group()}, mise.toml pins "
+                                 f"node {pins.tools['node']}; raise the floor or add the directory to NODE_FLOOR_EXEMPT")
+
+
 def check_portal(pins, seikika):
     try:
         listed = subprocess.run([seikika, "tools", "config", ".seikika", "--for", "mise"], cwd=ROOT,
@@ -154,6 +197,7 @@ def main(argv=None):
     pins = Pins()
     check_ci_tools(pins)
     check_files(pins)
+    check_node_engines(pins)
     if args.seikika:
         check_portal(pins, args.seikika)
     for problem in pins.problems:

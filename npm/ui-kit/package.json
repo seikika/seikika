@@ -4,7 +4,7 @@
   "description": "Vue design system, entity pages, and scorecard components for Seikika Astro portals.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=24" },
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/ui-kit" },
   "publishConfig": { "access": "public" },
   "files": ["src"],
