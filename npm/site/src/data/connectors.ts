@@ -281,6 +281,47 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'The No findings rule points to line 3 of messy.py. Its active F401 finding is the unused os import.',
     fixture: 'packages/sarif/tests',
   },
+  backstage: {
+    name: 'Backstage',
+    family: 'Organization standards',
+    runtime: 'in-image',
+    headline: 'Several Backstage catalogs, one set of standards',
+    purpose: 'Read the software catalog of each Backstage deployment your organization runs, such as those of companies it acquired, through Backstage’s Catalog REST API. With the Backstage package, one portal holds every deployment’s components, APIs, systems, teams and people, and scores them against the same standards. The connector only reads and loads no Backstage code.',
+    useCases: [
+      {
+        title: 'Score acquired catalogs against one standard',
+        decision: 'A platform engineer at the acquiring company scores every component, whichever Backstage catalogued it, on one scorecard, and decides which teams to ask for an owner, a system or a retirement plan.',
+        evidence: 'examples/backstage-federation/seikika.yaml',
+      },
+      {
+        title: 'Find the people behind a team in another company',
+        decision: 'An engineer opens a team from an acquired company and reads its members as email logins. A person catalogued in two deployments is one user, so the engineer sees that the same colleague belongs to both payments teams before deciding whom to ask.',
+        evidence: 'packages/backstage/tests/catalog.test.yaml',
+      },
+      {
+        title: 'Tell an outage from a removal',
+        decision: 'An operator decides whether entities that are missing were removed from a Backstage or not read. A failed page, a refused token or an HTML answer fails the read and closes no snapshot, so a report names the deployment that failed and can skip it to report the others.',
+        evidence: 'scripts/backstage-acceptance.sh',
+      },
+    ],
+    technology: [
+      ['Backstage software catalog', 'https://backstage.io/docs/features/software-catalog/'],
+      ['Catalog REST API', 'https://backstage.io/docs/features/software-catalog/software-catalog-api/'],
+      ['Backstage descriptor format', 'https://backstage.io/docs/features/software-catalog/descriptor-format/'],
+    ],
+    flow: ['Backstage Catalog REST API', 'backstage-component per deployment', 'Component on group-catalog'],
+    capabilities: [
+      ['Federation', 'Declare one connector entry per Backstage deployment. Each keeps its own snapshot and freshness, and the order of the entries decides whose claims win.'],
+      ['Catalog mapping', 'The Backstage package maps every entry into Domain, System, Component, API, Resource, Group and User, and merges the duplicates you list in its aliases.'],
+      ['People', 'Join users across deployments by email, including users that relations name and the entry does not read.'],
+    ],
+    kinds: ['backstage-api', 'backstage-component', 'backstage-domain', 'backstage-group', 'backstage-resource', 'backstage-system', 'backstage-user', 'backstage-<kind> for each kind added in config'],
+    upstream: 'Backstage Catalog REST API under /api/catalog, with an optional bearer token; tested against a stand-in that serves responses captured from @backstage/plugin-catalog-backend 4.0.6',
+    sync: 'Full read of the requested kinds, paged by Backstage’s cursor, or refresh of one entity by external ID.',
+    story: 'Score three companies’ components against one standard',
+    caption: 'Initech’s tps-reports stays at bronze on group-catalog: it has an owner, but In a system and Not deprecated fail because it has no system and its lifecycle is deprecated.',
+    fixture: 'examples/backstage-federation',
+  },
   scim: {
     name: 'SCIM',
     family: 'Identity',

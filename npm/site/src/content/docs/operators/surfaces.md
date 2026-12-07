@@ -1,0 +1,56 @@
+---
+title: Serve another product's API
+description: Declare a surface so tools written for another product, such as a Backstage frontend, read your portal as each signed-in caller.
+sidebar:
+  order: 13
+---
+
+A **surface** answers another product's API from your portal. Tools written for that product then read Seikika without a change. A Backstage frontend or `@backstage/catalog-client`, for example, reads the portal through the [Backstage surface](/connectors/backstage/surface/). Each surface is its own program. `seikika serve` starts it and serves it under `/x/<name>/`. The core server never learns the other product's API.
+
+This page is for operators who run `seikika serve`. It describes the 0.2 source track, where surfaces are available from a [source build](/start/install/#build-from-source).
+
+## Declare a surface
+
+Add a `surfaces` list to `seikika.yaml`:
+
+```yaml
+surfaces:
+  - name: backstage            # served at /x/backstage/
+    package: builtin:backstage # the program seikika-surface-backstage
+    config: {origin: acme-group}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The path segment under `/x/`. Names must be unique; `seikika validate` reports a repeated one as `xref.duplicate` |
+| `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable |
+| `config` | Passed to the program as JSON. Each surface documents its own keys |
+
+Run `seikika validate` on the portal, then start the server. The log names each surface when it is ready:
+
+```text
+surface listening at /x/backstage/ surface=backstage addr=127.0.0.1:40829
+```
+
+## How a request is answered
+
+1. The server signs in the caller with the portal's own methods. A caller who has not signed in gets `401` and never reaches the surface.
+2. The server gives the surface a credential for this request only. It reads `/v1` as the caller and can ask for a refresh, and the server revokes it when the response ends. The surface sees what the caller may see and cannot write.
+3. The caller's own token and cookies never reach the surface. The server removes any cookie the surface tries to set and sandboxes its answer, because the answer comes from the portal's origin.
+
+A surface therefore needs no credentials of its own. Grant access through the portal's [authorization model](/operators/access/), and a surface follows it.
+
+## When a surface does not answer
+
+| Answer | Meaning | What to do |
+| --- | --- | --- |
+| `404 unknown-surface` | No surface has that name | Check `name` in the manifest and the path after `/x/` |
+| `503 surface-unavailable`, `Retry-After: 5` | The program has not started, has exited, or is restarting | Read the server log for the surface's name. A missing `builtin:` program means it is not installed next to `seikika` |
+| `502 surface-error` | The program did not answer | Read the server log; the program's own errors are logged under its name |
+| `413` | The request body is over 1 MiB | Send a smaller request |
+
+The server restarts a surface that exits, with increasing delays. To start the server without any surface, set `SEIKIKA_SURFACES=off`; surface routes then answer `503`.
+
+## Write a surface
+
+A surface is any program that reads four variables, listens on a loopback port and prints one line, such as `{"type":"ready","protocol":"v1","listen":"127.0.0.1:41234"}`. In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.

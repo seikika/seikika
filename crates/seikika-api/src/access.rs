@@ -128,6 +128,10 @@ impl AppState {
 
     fn user_for(&self, id: &seikika_authz::authn::Identity) -> Option<String> {
         let subject = id.subject.as_str();
+        // Core resolved this user when it minted the credential (crate::surfaces).
+        if id.method == "surface" {
+            return subject.starts_with("user:").then(|| subject.to_owned());
+        }
         let external = matches!(id.method, "iap" | "oidc");
         let email = if external {
             self.authn.config.subject_claim == "email"

@@ -25,6 +25,16 @@ async fn build_state(
     edit: impl FnOnce(&mut Value),
     configure: impl FnOnce(&mut seikika_authz::OpenFga),
 ) -> Option<Arc<seikika_api::AppState>> {
+    build_state_with_model(root, edit, configure, |dsl| dsl).await
+}
+
+/// [`build_state`] with the reference portal's OpenFGA model rewritten by `model`.
+async fn build_state_with_model(
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+    model: impl FnOnce(String) -> String,
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -42,7 +52,7 @@ async fn build_state(
     edit(&mut src.document);
     let (m, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     let m = m.unwrap();
-    let dsl = std::fs::read_to_string(portal().join("authz/model.fga")).unwrap();
+    let dsl = model(std::fs::read_to_string(portal().join("authz/model.fga")).unwrap());
     let mut fga = seikika_authz::OpenFga::start(
         seikika_authz::Datastore::Memory,
         "seikika-acme",
@@ -79,10 +89,13 @@ async fn start_with_state(
     edit: impl FnOnce(&mut Value),
 ) -> Option<(String, Arc<seikika_api::AppState>)> {
     let state = build_state(root, edit, |_| {}).await?;
+    Some((listen(state.clone()).await, state))
+}
 
+async fn listen(state: Arc<seikika_api::AppState>) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state.clone(), listener));
+    tokio::spawn(seikika_api::serve(state, listener));
     let c = reqwest::Client::new();
     for _ in 0..100 {
         if c.get(format!("{url}/readyz"))
@@ -91,7 +104,7 @@ async fn start_with_state(
             .map(|r| r.status().is_success())
             .unwrap_or(false)
         {
-            return Some((url, state));
+            return url;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -138,6 +151,37 @@ async fn request_across_publication(
         before.snapshot_id.clone(),
         after.snapshot_id.clone(),
     )
+}
+
+/// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
+/// that may publish while a test runs, and a preview a publication overtakes answers 503
+/// `snapshot-not-ready` by design (`stale_preview_preparation_error_is_discarded`), which a
+/// client retries. Any other answer is returned as it came.
+async fn preview(
+    url: &str,
+    action: &str,
+    user: &str,
+    body: &Value,
+) -> (u16, reqwest::header::HeaderMap, Value) {
+    let started = Instant::now();
+    loop {
+        let r = reqwest::Client::new()
+            .post(format!("{url}/v1/actions/{action}/previews"))
+            .header("x-seikika-user", user)
+            .json(body)
+            .send()
+            .await
+            .unwrap();
+        let (status, headers) = (r.status().as_u16(), r.headers().clone());
+        let doc: Value = r.json().await.unwrap_or(Value::Null);
+        if status != 503
+            || doc["code"] != "snapshot-not-ready"
+            || started.elapsed() > Duration::from_secs(10)
+        {
+            return (status, headers, doc);
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
 }
 
 async fn assert_synchronizing(response: axum::response::Response) {
@@ -380,42 +424,24 @@ async fn facets_actions_and_revocation() {
 
     // A10: erin can't preview install-approved-app; the 403 names the missing relation.
     let c = reqwest::Client::new();
+    let action = "install-approved-app";
     let body = json!({"entity": "repository:checkout-web", "inputs": {"app": "snyk-security", "justification": "Need scanning before the audit"}});
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "erin")
-        .json(&body)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 403);
-    assert_eq!(
-        r.headers()["x-seikika-missing-relation"],
-        "can_install_apps"
+    let (status, headers, refused) = preview(&url, action, "erin", &body).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(headers["x-seikika-missing-relation"], "can_install_apps");
+    assert!(
+        refused.to_string().contains("can_install_apps"),
+        "{refused}"
     );
-    assert!(r.text().await.unwrap().contains("can_install_apps"));
     // bob administers checkout-web in GitHub: the Seikika preview passes validation.
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "bob")
-        .json(&body)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 200);
-    let p: Value = r.json().await.unwrap();
+    let (status, _, p) = preview(&url, action, "bob", &body).await;
+    assert_eq!(status, 200, "{p}");
     assert_eq!(p["approval"]["required"], false);
     assert_eq!(p["related"]["installation"][0]["id"], "installation:4413");
     // An option not offered for this repository is rejected.
     let bad = json!({"entity": "repository:checkout-web", "inputs": {"app": "renovate", "justification": "Already there, but try"}});
-    let r = c
-        .post(format!("{url}/v1/actions/install-approved-app/previews"))
-        .header("x-seikika-user", "bob")
-        .json(&bad)
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), 422);
+    let (status, _, rejected) = preview(&url, action, "bob", &bad).await;
+    assert_eq!(status, 422, "{rejected}");
     let (_, actions) = get(
         &format!("{url}/v1/actions?entity=repository:checkout-web"),
         "erin",
@@ -464,6 +490,203 @@ async fn facets_actions_and_revocation() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     eprintln!("revocation enforced after {:?}", started.elapsed());
+}
+
+/// `include=relations` (D01M96X8TGAM7WXTFXRARRX1PCQ) names only entities the caller may view, so
+/// a relation never reveals what a direct read refuses. Here repositories are visible to their
+/// owners and portal admins only.
+#[tokio::test]
+async fn listed_relations_name_only_what_the_caller_may_view() {
+    let Some(state) = build_state_with_model(
+        None,
+        |_| {},
+        |_| {},
+        |dsl| {
+            let open = "define can_view: viewer from portal";
+            assert!(dsl.contains(open));
+            dsl.replace(
+                open,
+                "define can_view: member from owner or admin from portal",
+            )
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let list = |user: &'static str, kind: &'static str| {
+        let url = url.clone();
+        async move {
+            get(
+                &format!("{url}/v1/entities?kind={kind}&include=relations&limit=200"),
+                user,
+            )
+            .await
+        }
+    };
+    let (status, dave) = list("dave", "GitHubAppInstallation").await;
+    assert_eq!(status, 200, "{dave}");
+    let installed = |page: &Value| -> Vec<String> {
+        page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|i| {
+                i["outbound"]["installedOn"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .map(|t| t.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let everything = installed(&dave);
+    assert!(
+        everything.contains(&"repository:checkout-web".to_owned()),
+        "{dave}"
+    );
+    // erin owns nothing: every installation is listed, and no repository it names.
+    let (_, erin) = list("erin", "GitHubAppInstallation").await;
+    assert_eq!(
+        erin["items"].as_array().unwrap().len(),
+        dave["items"].as_array().unwrap().len()
+    );
+    assert!(installed(&erin).is_empty(), "{erin}");
+    // alice sees her team's repositories and no others.
+    let (_, alice) = list("alice", "GitHubAppInstallation").await;
+    let hers = installed(&alice);
+    assert!(
+        hers.contains(&"repository:payments-api".to_owned()),
+        "{alice}"
+    );
+    assert!(
+        !hers.contains(&"repository:checkout-web".to_owned()),
+        "{alice}"
+    );
+    assert!(hers.len() < everything.len());
+    // Inbound is filtered the same way: a repository's installations are visible to its owner.
+    let (_, repos) = list("alice", "Repository").await;
+    let payments = repos["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["id"] == "repository:payments-api")
+        .unwrap();
+    assert!(
+        payments["inbound"]["installedOn"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty()),
+        "{payments}"
+    );
+    assert!(payments["outbound"].is_object());
+    // A direct read of one installation is filtered the same way.
+    let both = dave["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| {
+            let on = i["outbound"]["installedOn"].as_array();
+            on.is_some_and(|a| a.contains(&json!("repository:checkout-web")))
+                && on.is_some_and(|a| a.contains(&json!("repository:payments-api")))
+        })
+        .expect("an installation on both repositories");
+    let (status, one) = get(
+        &format!("{url}/v1/entities/{}", both["id"].as_str().unwrap()),
+        "alice",
+    )
+    .await;
+    assert_eq!(status, 200, "{one}");
+    assert_eq!(
+        one["outbound"]["installedOn"],
+        json!(["repository:payments-api"]),
+        "{one}"
+    );
+
+    let (status, bad) = get(&format!("{url}/v1/entities?include=everything"), "dave").await;
+    assert_eq!((status, bad["code"].as_str()), (400, Some("bad-include")));
+}
+
+#[tokio::test]
+async fn a_relation_read_from_a_hidden_field_is_not_listed() {
+    // Repository.ownerClaim and ownership become owner-only: their relations must hide too.
+    let Some(state) = build_state_with_model(
+        None,
+        |doc| {
+            let kinds = doc["kinds"].as_array_mut().unwrap();
+            let repo = kinds
+                .iter_mut()
+                .find(|k| k["name"] == "Repository")
+                .unwrap();
+            repo["fields"]["ownerClaim"]["facet"] = json!("owner");
+            repo["fields"]["ownership"]["facet"] = json!("owner");
+        },
+        |_| {},
+        |dsl| dsl,
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let read = |user: &'static str| {
+        let url = url.clone();
+        async move {
+            let (status, one) =
+                get(&format!("{url}/v1/entities/repository:payments-api"), user).await;
+            assert_eq!(status, 200, "{one}");
+            let (status, list) = get(
+                &format!("{url}/v1/entities?kind=Repository&include=relations&limit=200"),
+                user,
+            )
+            .await;
+            assert_eq!(status, 200, "{list}");
+            let listed = list["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|i| i["id"] == "repository:payments-api")
+                .cloned()
+                .unwrap();
+            (one, listed)
+        }
+    };
+    // alice is in the owning team, so she reads the field and its relation.
+    let (one, listed) = read("alice").await;
+    for e in [&one, &listed] {
+        assert_eq!(
+            e["outbound"]["ownerClaim"],
+            json!(["group:payments"]),
+            "{e}"
+        );
+    }
+    // erin may view the repository but not its owner-only fields, nor the relations they name.
+    let (one, listed) = read("erin").await;
+    for e in [&one, &listed] {
+        assert!(e["outbound"].get("ownerClaim").is_none(), "{e}");
+        assert!(e["outbound"].get("ownedBy").is_none(), "{e}");
+    }
+    // The graph and the entity view hide them too.
+    let id = "repository:payments-api";
+    for (user, shown) in [("alice", true), ("erin", false)] {
+        let (status, graph) =
+            get(&format!("{url}/v1/entities/{id}/graph?direction=out"), user).await;
+        assert_eq!(status, 200, "{graph}");
+        let named = graph["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
+        assert_eq!(named, shown, "{user}: {graph}");
+        let (status, view) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
+        assert_eq!(status, 200, "{view}");
+        let named = view["relations"]["out"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
+        assert_eq!(named, shown, "{user}: {view}");
+    }
 }
 
 #[tokio::test]

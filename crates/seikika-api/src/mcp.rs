@@ -7,6 +7,7 @@ use crate::routes::router;
 use crate::state::AppState;
 use axum::body::{Body, to_bytes};
 use axum::extract::State;
+use axum::extract::rejection::JsonRejection;
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
@@ -1099,26 +1100,63 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
     s + &snap
 }
 
+/// The largest `POST /mcp` body, in bytes: axum's default limit, stated where the route is.
+pub const MAX_BODY: usize = 2 << 20;
+
+/// One JSON-RPC 2.0 message to `POST /mcp`. Members other than these are ignored.
+#[derive(serde::Deserialize)]
+pub struct Rpc {
+    /// `Some` whenever the member is present, `null` included; absent, the message is a
+    /// notification.
+    #[serde(default, deserialize_with = "present")]
+    id: Option<Value>,
+    #[serde(default)]
+    method: Value,
+    #[serde(default)]
+    params: Value,
+}
+
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> {
+    serde::Deserialize::deserialize(d).map(Some)
+}
+
+fn rpc_error(status: StatusCode, code: i64, message: String) -> Response {
+    let error = json!({"jsonrpc": "2.0", "id": null, "error": {"code": code, "message": message}});
+    (status, axum::Json(error)).into_response()
+}
+
 /// `POST /mcp`
 pub async fn handle(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    body: axum::body::Bytes,
+    body: Result<axum::Json<Rpc>, JsonRejection>,
 ) -> Response {
-    let Ok(msg) = serde_json::from_slice::<Value>(&body) else {
-        return (StatusCode::BAD_REQUEST, axum::Json(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}))).into_response();
+    let msg = match body {
+        Ok(axum::Json(msg)) => msg,
+        Err(e) => {
+            let status = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                e.status()
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            return rpc_error(status, -32700, format!("parse error: {}", e.body_text()));
+        }
     };
-    if msg.get("id").is_none() {
+    let Some(id) = msg.id else {
         return StatusCode::ACCEPTED.into_response(); // notification
+    };
+    // JSON-RPC 2.0 §4: an id is a string, a number or null (a batch array lands here too).
+    if id.is_object() || id.is_array() || id.is_boolean() {
+        let message = "invalid request: the id must be a string, a number or null".to_owned();
+        return rpc_error(StatusCode::BAD_REQUEST, -32600, message);
     }
     // Every request needs an identity (same as REST).
     if let Err(r) = state.caller(&headers).await {
         return r;
     }
-    let id = msg["id"].clone();
-    let result = match msg["method"].as_str().unwrap_or_default() {
+    let result = match msg.method.as_str().unwrap_or_default() {
         "initialize" => Ok(json!({
-            "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or(PROTOCOL),
+            "protocolVersion": msg.params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
             "capabilities": {"tools": {"listChanged": false}},
             "serverInfo": {"name": "seikika", "title": state.manifest.portal.title, "version": env!("CARGO_PKG_VERSION")},
             "instructions": state.manifest.mcp.as_ref().and_then(|m| m.get("instructions")).cloned().unwrap_or(Value::Null),
@@ -1126,11 +1164,8 @@ pub async fn handle(
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": builtin_tools()})),
         "tools/call" => {
-            let name = msg["params"]["name"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
-            let args = msg["params"]["arguments"].clone();
+            let name = msg.params["name"].as_str().unwrap_or_default().to_owned();
+            let args = msg.params["arguments"].clone();
             let (text, structured, is_error) = run_tool(&state, &headers, &name, &args).await;
             trace_call(&name, is_error);
             seikika_telemetry::catalog::record_mcp_tool(

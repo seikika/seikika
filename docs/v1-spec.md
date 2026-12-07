@@ -114,6 +114,7 @@ The schema is [`crates/seikika-model/schema/manifest.schema.json`](../crates/sei
 | `portal` | Name, owner, pinned Seikika version |
 | `policies` | Named values, readable in CEL as `policy.<name>` |
 | `connectors` | Package, runtime (`in-image` or `remote`), config with `${env:…}` and `${secret:…}`, record kinds, required refresh scopes, freshness per record kind |
+| `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable) and config (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
 | `kinds` | Fields (types, facets, computed, authority), relations, identity sources, per-field source precedence, write-back, mapping rules |
 | `scorecards` | Kind, owner, ordered levels, `appliesTo`, rules (`check`, `fix`), facets; optional `track`; optional `compare: {subject, peers, verdict}` (`verdict`: `anyBehind` or `majority`, D01M87WF2QZVPTD8CGDZKY133CD), with per-rule `value`, `better` (`lower` or `higher`), `unit` and `tolerance`, for a comparative scorecard (D01M857ZB468ZM2YS6GNSEG6YB9) |
 | `tracks` | Long-term programs: name, owner, optional title/description (D01M7Y11G0YZT23W26Z9D3XW68Y) |
@@ -290,8 +291,8 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 
 | Method and path | Purpose |
 |---|---|
-| `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=` | List, facet-shaped |
-| `GET /v1/entities/{id}` | One entity with provenance |
+| `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
+| `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
 | `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
@@ -311,11 +312,17 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
 | `POST /v1/plans` | Remote plan (CI OIDC token) |
 | `GET /v1/snapshot` · `/healthz` · `/readyz` · `/metrics` | Snapshot info, health, Prometheus |
+| Any method on `/x/{name}/{path}` | A surface's API: core authenticates the caller and forwards to the surface with a per-request read credential ([surfaces.md](./design/surfaces.md) §3) |
 
 Errors use RFC 9457 problem details with `code`, and for authorization failures the missing
 `relation`. Pagination is cursor-based; `fields` projects.
 
 ### 7.3 MCP tools (Streamable HTTP at `/mcp`; `seikika mcp` stdio bridge)
+
+Each `POST /mcp` carries one JSON-RPC 2.0 message as `application/json`, of at most 2 MiB.
+A body that is not one gets error `-32700` (HTTP 413 past the limit, else 400). An `id` that is an
+object, an array or a boolean, which includes a batch, gets `-32600`. A message without an `id` is a
+notification and gets 202 with no body.
 
 | Tool | Inputs | Returns |
 |---|---|---|
@@ -492,6 +499,10 @@ instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
 - **Revocation:** a SCIM membership removal is ingested, recomputed and published within 60 s
   (P7).
 - **Agents:** an agent acts as a user (OAuth or PAT); agent ceilings stay open (Q7).
+- **Surface credentials (D01M96X8TGAM7WXTFXRARRX1PCQ):** core mints a `tbs_` bearer for each request
+  it forwards to a surface. It reads as that request's caller with the `read` scope (`GET`/`HEAD` on
+  `/v1/*` but connector commands, and `POST /v1/entities/{id}/refresh`) and is revoked when the
+  response ends. It is accepted in every auth mode and never leaves the server's host.
 - **Facet rules as implemented in M3 (D60):** a field facet named `public` (or none) needs `can_view`;
   `operator` needs portal `admin`; any other name (e.g. `contact`) is owner-only and needs
   `can_view_details`. Kinds the OpenFGA model doesn't define are visible to every signed-in user
@@ -534,6 +545,7 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path (or inline JSON) listing backends: env, file, Vault KV, AWS/GCP/Azure secret managers, plus logical→provider maps ([secret-vault.md](./design/secret-vault.md)) |
 | `SEIKIKA_SECRETS_REQUIRED` | When `1`/`true`, fail if a `${secret:…}` cannot be resolved (default: omit key + warn) |
 | `SEIKIKA_ROLE` | `all` (default), `api`, `worker` |
+| `SEIKIKA_SURFACES` | `off` starts no surface; their routes answer 503 |
 
 ### 10.3 Cloud Run reference settings
 
