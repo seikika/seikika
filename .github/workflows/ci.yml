@@ -875,6 +875,7 @@ jobs:
       - rust-workspace
       - crates-archives
       - otel-testbed
+      - go-sdk
       - github-connector
       - acceptance
       - gitlab-acceptance
