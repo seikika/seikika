@@ -185,6 +185,12 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
+To use the self-report's pinned tools (actionlint, ShellCheck, bats, the Python venv and the
+rest) in a local shell, as `scripts/check-generated.sh`'s ratchet and the shell tests need, run
+`eval "$(mise run -q report:self -- --setup-only --print-env)"`. It installs and checks the tools
+as CI does, and prints only `export` lines on stdout: `target/debug`, the tools and the venv on
+`PATH`, `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY`, and the mise variables CI sets.
+
 **Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
 first installs every missing tool in `mise.toml`, and fails when the network refuses
 `mise-versions.jdx.dev`, as a Claude Code cloud session's does. Install the tools another way
