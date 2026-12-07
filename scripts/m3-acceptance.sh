@@ -87,10 +87,23 @@ echo "4. A4: bob sees failing rules"
 as bob "$URL/v1/entities/repository:checkout-web/scorecards" | json '{k: v["outcome"] for k, v in d["scorecards"]["ownership"]["rules"].items()}'
 echo "5. A10: erin's preview is refused with the missing relation"
 BODY='{"entity":"repository:checkout-web","inputs":{"app":"snyk-security","justification":"Need scanning before the audit"}}'
-CODE=$(as erin -o "$WORK/a10.json" -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$URL/v1/actions/install-approved-app/previews")
+# A preview needs published permissions: until then the server answers 503 snapshot-not-ready,
+# as crates/seikika-api/tests/authz.rs's preview helper allows. Retry that, for up to 10 s.
+preview() {
+  local code
+  for _ in $(seq 100); do
+    code=$(as "$1" -o "$2" -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$URL/v1/actions/install-approved-app/previews")
+    if [ "$code" != 503 ] || ! grep -q snapshot-not-ready "$2"; then
+      break
+    fi
+    sleep 0.1
+  done
+  echo "$code"
+}
+CODE=$(preview erin "$WORK/a10.json")
 echo "  HTTP $CODE: $(json 'd["detail"]' <"$WORK/a10.json")"
 [ "$CODE" = 403 ]
-CODE=$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$URL/v1/actions/install-approved-app/previews")
+CODE=$(preview bob "$WORK/a10-bob.json")
 echo "  bob (GitHub admin of checkout-web): HTTP $CODE"
 [ "$CODE" = 200 ]
 
