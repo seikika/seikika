@@ -1,0 +1,97 @@
+---
+title: Serve a portal as a Backstage catalog
+description: Let Backstage frontends and catalog clients read a Seikika portal through Backstage's Catalog REST API, as each signed-in caller.
+sidebar:
+  label: Backstage surface
+  order: 4
+---
+
+The Backstage connector reads Backstage catalogs into a portal. The Backstage **surface** does the reverse. It answers Backstage's Catalog REST API from the portal, so a Backstage frontend, `@backstage/catalog-client` or a script written for `/api/catalog` can read the merged catalog. It only reads. Each caller sees what the portal lets them see. [Connector overview](/connectors/backstage/) · [Surfaces](/operators/surfaces/)
+
+This guide uses the three-company example and its saved fixtures, so it needs no Backstage. You need a current [source build](/start/install/#build-from-source) with `seikika-surface-backstage` built beside `seikika`, plus `curl` and `jq`. Run the commands from the source checkout root.
+
+## 1. Declare the surface
+
+The example's manifest already declares it:
+
+```yaml
+surfaces:
+  - name: backstage
+    package: builtin:backstage
+    config: {origin: acme-group}
+```
+
+## 2. Serve the example
+
+In a first terminal, serve the fixtures without starting the connectors:
+
+```sh
+SEIKIKA_CONNECTORS=off seikika serve examples/backstage-federation --fixtures --listen 127.0.0.1:8080
+```
+
+The server log shows `surface listening at /x/backstage/`. On a loopback address the server trusts the `x-seikika-user` header, so the commands below sign in as `ada`.
+
+## 3. Read the catalog as Backstage serves it
+
+In a second terminal, read one component by its Backstage reference:
+
+```sh
+curl -s -H 'x-seikika-user: ada' \
+  http://127.0.0.1:8080/x/backstage/api/catalog/entities/by-name/component/initech/tps-reports \
+  | jq '{spec: {owner: .spec.owner, lifecycle: .spec.lifecycle, consumesApis: .spec.consumesApis}, relations}'
+```
+
+```json
+{
+  "spec": {
+    "owner": "group:initech/tps",
+    "lifecycle": "deprecated",
+    "consumesApis": ["api:acme/identity"]
+  },
+  "relations": [
+    {"targetRef": "api:acme/identity", "type": "consumesApi"},
+    {"targetRef": "group:initech/tps", "type": "ownedBy"}
+  ]
+}
+```
+
+Initech's component consumes Acme's identity API: Initech catalogued that API under its own name, and the operator's alias merged the two. Count lifecycles with Backstage's facets endpoint:
+
+```sh
+curl -s -H 'x-seikika-user: ada' \
+  'http://127.0.0.1:8080/x/backstage/api/catalog/entity-facets?facet=spec.lifecycle&filter=kind=component'
+```
+
+```json
+{"facets":{"spec.lifecycle":[{"count":4,"value":"production"},{"count":1,"value":"deprecated"},{"count":1,"value":"experimental"}]}}
+```
+
+Without the `x-seikika-user` header, the same request gets `401`: the surface answers only callers the portal has signed in.
+
+## 4. Point a Backstage client at it
+
+Give the client the catalog's base URL, `<portal URL>/x/backstage/api/catalog`, and send each request as a signed-in caller. With `@backstage/catalog-client`, set this URL in `discoveryApi.getBaseUrl`. A deployed portal signs callers in through its identity-aware proxy or a [personal access token](/operators/access/).
+
+## Configuration
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `origin` | `portal` | Named in each entity's `backstage.io/managed-by-location`, as `seikika:<origin>` |
+| `maxAge` | `30` | Seconds a caller's catalog is reused while the portal's snapshot is unchanged, so also how long a permission the caller lost can still show |
+| `kinds` | API, Component, Domain, Group, Resource, System, User | The kinds to serve, or `"*"` for every kind, Seikika's own included |
+
+## What it answers
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /entities` | Backstage's filter grammar, `fields`, `order`, `offset` and `limit` |
+| `GET /entities/by-query` | The same with cursors, `orderField` and `fullTextFilterTerm` |
+| `POST /entities/by-refs` | In order, `null` for a reference the caller cannot see |
+| `GET /entities/by-name/…`, `GET /entities/by-uid/…` | One entity |
+| `GET /entity-facets` | Counts per value |
+| `POST /refresh` | Asks the portal's connectors to read the entity again |
+| Every write, such as `POST /locations` | `501`: write to the Backstage catalogs or other sources the portal reads |
+
+Each entity carries `seikika.com/id`, the portal's snapshot, and the source of each field as `seikika.com/source.<field>` annotations. If Backstage requires a field the portal lacks, the surface fills in `unknown` and lists the field in `seikika.com/defaulted`.
+
+`scripts/backstage-acceptance.sh` serves this example over three stand-in Backstage deployments and reads it back through the surface. With `BACKSTAGE_NODE_PATH` set to a Backstage install's `node_modules`, it also reads the catalog with `@backstage/catalog-client` and checks every entity with Backstage's own validators.

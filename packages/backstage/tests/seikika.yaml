@@ -1,0 +1,42 @@
+# The package over three Backstage deployments: Acme and the two companies it acquired. The
+# fixtures are what seikika-connector-backstage read from catalogs a real
+# @backstage/plugin-catalog-backend 4.0.6 served (examples/backstage-federation/backstage/), and
+# one hand-written user, initech/ghost, whose email is empty, and its membership of initech/tps.
+# Acme is declared first, so its claims win where two deployments describe one thing.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: backstage-package
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ..
+    with:
+      aliases:
+        # Globex catalogued Acme's design system under another name.
+        component:globex/shared-ui: component:acme/design-system
+        # Initech catalogued Acme's identity API as a stub of its own.
+        api:initech/acme-identity: api:acme/identity
+connectors:
+  - name: acme
+    package: builtin:backstage
+    runtime: in-image
+    config: {deployment: acme, url: https://backstage.acme.example}
+    records: &records
+      - backstage-api
+      - backstage-component
+      - backstage-domain
+      - backstage-group
+      - backstage-resource
+      - backstage-system
+      - backstage-user
+  - name: globex
+    package: builtin:backstage
+    runtime: in-image
+    config: {deployment: globex, url: https://backstage.globex.example}
+    records: *records
+  - name: initech
+    package: builtin:backstage
+    runtime: in-image
+    config: {deployment: initech, url: https://backstage.initech.example}
+    records: *records
+tests: [catalog.test.yaml]

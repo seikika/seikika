@@ -20,6 +20,7 @@ pub mod report;
 pub mod routes;
 pub mod scope;
 pub mod state;
+pub mod surfaces;
 pub mod ui;
 pub mod view;
 
@@ -76,6 +77,7 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
+        surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.
     actions::HubLine::install(&s);
@@ -102,5 +104,6 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
         );
     }
     connectors::spawn_in_image(&state);
+    surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
     axum::serve(listener, routes::router(state)).await
 }
