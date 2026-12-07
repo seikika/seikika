@@ -107,7 +107,53 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/v1/publications", post(publish))
         .route("/v1/publications/{portal}", get(read))
         .route("/v1/audit", get(audit))
+        .layer(axum::middleware::from_fn(tag))
         .with_state(app)
+}
+
+tokio::task_local! {
+    /// The id of the request being answered, for its log line.
+    static REQUEST: String;
+}
+
+/// The response header and log field that identify one request.
+const REQUEST_ID: &str = "x-request-id";
+
+/// The caller's request id, if it is a short plain token, or a new one: unique within this
+/// process and, by its start time, across instances.
+fn request_id(headers: &HeaderMap) -> String {
+    static START: std::sync::LazyLock<u64> = std::sync::LazyLock::new(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64)
+    });
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    headers
+        .get(REQUEST_ID)
+        .and_then(|v| v.to_str().ok())
+        .filter(|v| {
+            (1..=64).contains(&v.len())
+                && v.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+        })
+        .map_or_else(
+            || {
+                let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                format!("{:016x}-{n:x}", *START)
+            },
+            str::to_owned,
+        )
+}
+
+/// Give each request an id: in its log line and in the `x-request-id` of its answer, so a
+/// failed CI step can be matched to the proxy's log.
+async fn tag(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let id = request_id(request.headers());
+    let mut response = REQUEST.scope(id.clone(), next.run(request)).await;
+    if let Ok(v) = HeaderValue::from_str(&id) {
+        response.headers_mut().insert(REQUEST_ID, v);
+    }
+    response
 }
 
 /// An answer: a status, a JSON body and a line in the log.
@@ -143,6 +189,7 @@ fn log(route: &str, started: Instant, status: StatusCode, who: Option<&str>, mes
             .map(|d| d.as_secs())
             .unwrap_or_default(),
         "route": route,
+        "request": REQUEST.try_with(Clone::clone).ok(),
         "status": status.as_u16(),
         "publisher": who,
         "ms": started.elapsed().as_millis() as u64,
@@ -511,4 +558,29 @@ async fn stopped() {
     }
     #[cfg(not(unix))]
     let _ = ctrl_c.await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_keeps_a_plain_id_and_gets_a_new_one_otherwise() {
+        let with = |v: &str| {
+            let mut h = HeaderMap::new();
+            h.insert(REQUEST_ID, HeaderValue::from_str(v).unwrap());
+            request_id(&h)
+        };
+        assert_eq!(with("ci-1234.5_a"), "ci-1234.5_a");
+        for bad in ["a b", "a\"b", &"x".repeat(65), ""] {
+            let id = with(bad);
+            assert_ne!(id, bad);
+            assert!(
+                id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-'),
+                "{id}"
+            );
+        }
+        let (a, b) = (request_id(&HeaderMap::new()), request_id(&HeaderMap::new()));
+        assert_ne!(a, b);
+    }
 }

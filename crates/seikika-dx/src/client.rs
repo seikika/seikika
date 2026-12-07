@@ -140,11 +140,24 @@ impl Client {
     /// The proxy's JSON answer, as an error unless it succeeded.
     async fn json(&self, response: reqwest::Response) -> Result<Value, Error> {
         let status = response.status();
+        // The proxy's id for this request, to find its log line.
+        let request = response
+            .headers()
+            .get("x-request-id")
+            .and_then(|v| v.to_str().ok())
+            .filter(|id| {
+                id.len() <= 64
+                    && id
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+            })
+            .map(|id| format!(" (request {id})"))
+            .unwrap_or_default();
         let body: Value = response
             .json()
             .await
             .unwrap_or_else(|_| serde_json::json!({"message": format!("answered {status}")}));
-        let message = body["message"].as_str().unwrap_or_default().to_owned();
+        let message = format!("{}{request}", body["message"].as_str().unwrap_or_default());
         match status.as_u16() {
             200..=299 => Ok(body),
             // A report that is not one, or a request that is not: a usage error.
@@ -295,6 +308,16 @@ mod tests {
         let (url, seen) = proxy(vec![(503, "retry-after: 3600\r\n"); 2]);
         assert!(client(&url).publish(b"{}".to_vec()).await.is_err());
         assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_refusal_names_the_proxy_request_to_find_in_its_log() {
+        let (url, _) = proxy(vec![(403, "x-request-id: 18c2f-7\r\n")]);
+        let e = client(&url).publish(b"{}".to_vec()).await.unwrap_err();
+        assert!(e.to_string().contains("(request 18c2f-7)"), "{e}");
+        let (url, _) = proxy(vec![(403, "x-request-id: a<script>\r\n")]);
+        let e = client(&url).publish(b"{}".to_vec()).await.unwrap_err();
+        assert!(!e.to_string().contains("request"), "{e}");
     }
 
     #[tokio::test]

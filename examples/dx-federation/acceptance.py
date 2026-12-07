@@ -1316,6 +1316,14 @@ keep: 90
     @case("the proxy migrates, is ready, and a team publishes through it with no credential")
     def _():
         assert proxy.get("/readyz")[0] == 200, proxy.log.read_text()
+        # The policy checks without the database, as CI would before a deploy.
+        check = [DXBIN, "serve", "--check", "--policy"]
+        done = subprocess.run([*check, proxy.policy], env=clean_env(), capture_output=True)
+        assert done.returncode == 0 and b"2 publisher(s)" in done.stderr, done
+        typo = work / "typo-policy.yaml"
+        typo.write_text(proxy.policy.read_text().replace(ACME, "github:github.example/1"))
+        done = subprocess.run([*check, typo], env=clean_env(), capture_output=True)
+        assert done.returncode == 2 and b"no issuer in the policy vouches" in done.stderr, done
         job = github.job(actions("acme/payments", 7000050, 50))
         report = built(job)
         code, _, err = through(job, "publish", report)
@@ -1522,7 +1530,9 @@ limits: {{requestsPerMinute: 2}}
         log = proxy.log.read_text()
         lines = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
         assert any(r.get("status") == 403 for r in lines), log[-600:]
-        assert all("ms" in r for r in lines if r.get("route") in ("publish", "read", "audit"))
+        served = [r for r in lines if r.get("route") in ("publish", "read", "audit")]
+        assert all("ms" in r and r.get("request") for r in served), served[:2]
+        assert len({r["request"] for r in served}) == len(served), "request ids repeat"
         for token_ in github.issued:
             assert token_ not in log and token_.split(".")[2] not in log, "a token was logged"
         assert "rw-pw" not in log and "dx_rw" not in log, "the credential was logged"

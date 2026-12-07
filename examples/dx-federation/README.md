@@ -209,6 +209,7 @@ limits: {requestsPerMinute: 600}            # per caller, the default
 ```sh
 DX_DATACLOUD_URL='postgres://…?sslmode=verify-full&sslrootcert=system' \
   seikika-dx serve --policy policy.yaml          # listens on $PORT, or 8080
+seikika-dx serve --check --policy policy.yaml    # in CI: the policy alone, no database
 ```
 
 In a team's workflow, set the organization variable `DX_PROXY_URL` and drop the secret;

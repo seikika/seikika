@@ -12,9 +12,12 @@ for pair in amd64:x86_64 arm64:aarch64; do
   target=${pair##*:}-unknown-linux-gnu
   mkdir -p "$image/bin/$arch"
   for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner seikika-connector-workspace \
-    seikika-connector-assessments seikika-connector-federation seikika-connector-scim seikika-meta-signals seikika-connector-tokei; do
+    seikika-connector-assessments seikika-connector-federation seikika-connector-scim seikika-meta-signals seikika-connector-tokei \
+    seikika-dx; do
     case "$binary:$tag" in
       seikika-connector-tokei:v0.[0-5].* | seikika-meta-signals:v0.[0-5].*) continue ;;
+      # The DX proxy is released after 0.7.0.
+      seikika-dx:v0.[0-6].* | seikika-dx:v0.7.0) continue ;;
       # Releases up to 0.6.0 read assessments and child portals with seikika-connector-workspace.
       seikika-connector-assessments:v0.[0-5].* | seikika-connector-federation:v0.[0-5].*) continue ;;
       seikika-connector-assessments:v0.6.0 | seikika-connector-federation:v0.6.0) continue ;;

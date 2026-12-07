@@ -69,7 +69,11 @@ limits: {requestsPerMinute: 600}             # per caller identity; the default
 
 Nothing is allowed that the policy does not name. It refuses unknown keys, an audience of
 `seikika` (the audience `seikika report` asks for, so that a token stamped into a report's build
-cannot be replayed here), a publisher with no portals, a reader with portals, and a limit of 0. Identities are
+cannot be replayed here), a publisher with no portals, a reader with portals, a limit of 0, and
+an identity no issuer in the policy vouches for (`github:github.example/1` with only GitHub.com's
+issuer), which no token could ever match. `seikika-dx serve --check --policy FILE` runs these
+checks without the database and exits 0, or 2 with the reason: run it in the pull request that
+changes the policy. Identities are
 repository ids, not names: a deleted repository's name can be taken, its id cannot.
 
 ## 4. Threat model
@@ -89,7 +93,7 @@ The security audit ([research log](../research-log/2026-12-07-identity-and-feder
 | A token is replayed within its lifetime (about an hour on GitHub) | Rows are keyed by publisher, portal, run and attempt: the same report changes nothing, another is refused with 409, and an older run never replaces a newer one | "a replayed token can publish only its own run's report, once" |
 | A reader is not who it claims, or a publisher reads | Readers are a separate list; the client re-checks digest and publisher | "only readers read through the proxy" |
 | A large or slow request exhausts the proxy | The token is checked before the body is read; a declared length over 16 MiB is refused before reading, a streamed one at 16 MiB; tokens over 16 KiB are refused unparsed; a client has 15 s to send a request's headers and 120 s for the rest; at most 256 connections are served at once and more are closed as they arrive; the database pool is bounded | "too large a report is refused before it is stored, and only after the token" |
-| The credential or a token leaks through logs or errors | Logs are one JSON line per request with route, status, caller id and time; no header is logged. Database errors are scrubbed of user, password and host | "the proxy logs every request and never a token or the credential" |
+| The credential or a token leaks through logs or errors | Logs are one JSON line per request with route, request id, status, caller id and time; no header is logged. Database errors are scrubbed of user, password and host | "the proxy logs every request and never a token or the credential" |
 | A machine between the proxy and DX takes the credential | `sslmode=require` by default; `verify-full` checks DX's certificate against the system's roots or `sslrootcert` | "with sslmode=verify-full the fitting checks DX's certificate" |
 | A token is sent over plain HTTP or redirected elsewhere | The client refuses `http://` except to loopback and follows no redirect | "the proxy refuses requests without a valid token minted for it" |
 
@@ -105,8 +109,8 @@ clients that need a newer contract.
 
 | Where | How | Isolation |
 |---|---|---|
-| Cloud Run (or any container service) | The release's binary in a minimal image; `PORT` is honoured; the connection string from Secret Manager as an environment variable; `--connections` at most DX's limit divided by the maximum instances | The credential is only in the service; teams reach it over HTTPS |
-| Beside `seikika serve` in one container | Both binaries in one image, the proxy on another port. One runner then serves the organization's portal and the DX proxy, as the deployment charter asks (one image) | The proxy's environment holds the DX secret; `seikika serve` does not need it |
+| Cloud Run (or any container service) | The Seikika image, which carries `seikika-dx` in releases after 0.7.0, with `--entrypoint seikika-dx`, or the release's binary in a minimal image; `PORT` is honoured; the connection string from Secret Manager as an environment variable; `--connections` at most DX's limit divided by the maximum instances | The credential is only in the service; teams reach it over HTTPS |
+| Beside `seikika serve` in one container | Both binaries are in the Seikika image; run the proxy on another port. One runner then serves the organization's portal and the DX proxy, as the deployment charter asks (one image) | The proxy's environment holds the DX secret; `seikika serve` does not need it |
 | A step in a trusted CI job | `seikika-dx serve --listen 127.0.0.1:PORT` in a protected-branch job of the organization's repository, with the credential as that job's secret; other steps reach it on loopback | Only as strong as that job's isolation; useful to test a policy against real tokens before deploying it |
 
 | Flag | Default | What |
@@ -115,6 +119,10 @@ clients that need a newer contract.
 | `--connections` | 4 | Database connections; at most DX's limit divided by the maximum instances |
 | `--max-clients` | 256 | Client connections served at once; more are closed as they arrive. Set it to the platform's concurrency or above |
 | `--header-timeout` | 15 | Seconds a client has to send a request's headers |
+
+Every answer carries `x-request-id`, and its log line the same `request`; a caller's own
+`x-request-id` is kept if it is at most 64 letters, digits, `-`, `_` or `.`. A refused client
+prints it, as `(request 18c2f…-7)`, so a failed CI step leads to its line in the proxy's log.
 
 On SIGTERM it stops accepting, lets open requests finish for up to 8 s and exits 0; Cloud Run
 kills an instance 10 s after it sends SIGTERM. Health is `/healthz` for liveness and `/readyz` for readiness; readiness
@@ -129,9 +137,9 @@ service as above. Neither was tried.
 
 | What | Where | Result |
 |---|---|---|
-| Policy, report, contract and client-retry units | `cargo test -p seikika-dx` | 17 passed |
+| Policy, report, contract, request-id and client-retry units | `cargo test -p seikika-dx` | 19 passed |
 | Presented-token verification: audience, issuer, made-up key ids, an issuer outage, concurrent first requests | `cargo test -p seikika-identity` | 20 passed |
-| Proxy end to end: start, publish, refusals, policy, agreement, replay, readers, the organization's portal through the proxy, body limits, rate limit, an issuer that is down, logs, SIGTERM, TLS to the database | `mise run acceptance:dx` (CI: the `acceptance` job) | 40 passed, 0 failed |
+| Proxy end to end: policy check, start, publish, refusals, policy, agreement, replay, readers, the organization's portal through the proxy, body limits, rate limit, an issuer that is down, logs, SIGTERM, TLS to the database | `mise run acceptance:dx` (CI: the `acceptance` job) | 40 passed, 0 failed |
 
 The stand-ins are a Postgres 16 shaped like DX Data Cloud and a GitHub OIDC issuer on loopback
 ([research log](../research-log/2026-12-07-seikika-dx-proxy-oidc-authenticated-writes-to-dx-custom-tables.md)).

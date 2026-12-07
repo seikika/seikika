@@ -17,7 +17,7 @@
 //! limits: {requestsPerMinute: 600}   # per caller; the default
 //! ```
 
-use seikika_identity::{Claim, Issuer, PortalId};
+use seikika_identity::{Claim, Forge, Issuer, PortalId};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -86,22 +86,8 @@ impl Policy {
         }
         for (what, grants) in [("publisher", &p.publishers), ("reader", &p.readers)] {
             for g in grants {
-                g.id.parse::<PortalId>()
-                    .map_err(|e| format!("{what} {:?}: {e}", g.id))?;
-                if what == "publisher" && g.portals.is_empty() {
-                    return Err(format!(
-                        "publisher {} names no portals: list them, or `*` for any",
-                        g.id
-                    ));
-                }
-                if what == "reader" && !g.portals.is_empty() {
-                    return Err(format!("reader {}: portals are for publishers", g.id));
-                }
-                for portal in &g.portals {
-                    if portal != "*" && !crate::report::portal_name(portal) {
-                        return Err(format!("{what} {}: {portal:?} is not a portal name", g.id));
-                    }
-                }
+                vouched(what, g, &p.issuers)?;
+                portals(what, g)?;
             }
         }
         Ok(p)
@@ -158,6 +144,50 @@ impl Policy {
             }
         }
         Err(why.join("; "))
+    }
+}
+
+/// A grant's identity, which must be one that an issuer in the policy vouches for: otherwise
+/// no token could ever match it.
+fn vouched(what: &str, g: &Grant, issuers: &[Issuer]) -> Result<(), String> {
+    let id =
+        g.id.parse::<PortalId>()
+            .map_err(|e| format!("{what} {:?}: {e}", g.id))?;
+    let provider = |f: Forge| match f {
+        Forge::Github => "github",
+        Forge::Gitlab => "gitlab",
+    };
+    if issuers
+        .iter()
+        .any(|i| id.provider == provider(i.provider) && id.authority == i.authority)
+    {
+        return Ok(());
+    }
+    Err(format!(
+        "{what} {}: no issuer in the policy vouches for {}:{} identities, so no token could \
+         ever match it",
+        g.id, id.provider, id.authority
+    ))
+}
+
+/// A publisher names the portals it may publish; a reader names none.
+fn portals(what: &str, g: &Grant) -> Result<(), String> {
+    if what == "publisher" && g.portals.is_empty() {
+        return Err(format!(
+            "publisher {} names no portals: list them, or `*` for any",
+            g.id
+        ));
+    }
+    if what == "reader" && !g.portals.is_empty() {
+        return Err(format!("reader {}: portals are for publishers", g.id));
+    }
+    match g
+        .portals
+        .iter()
+        .find(|p| *p != "*" && !crate::report::portal_name(p))
+    {
+        Some(portal) => Err(format!("{what} {}: {portal:?} is not a portal name", g.id)),
+        None => Ok(()),
     }
 }
 
@@ -266,15 +296,44 @@ readers:
 
     #[test]
     fn a_policy_must_name_what_it_allows() {
-        for bad in [
-            "audience: a\nissuers: []\n",
-            "audience: a\nissuers: []\npublishers: [{id: 'github:github.com/1'}]\n",
-            "audience: a\nissuers: []\npublishers: [{id: nope, portals: [x]}]\n",
-            "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1', portals: [x]}]\n",
-            "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1'}]\nextra: 1\n",
-            "audience: a\nissuers: []\nreaders: [{id: 'github:github.com/1'}]\nlimits: {requestsPerMinute: 0}\n",
+        let head = "audience: a\nissuers: [{provider: github, issuer: 'https://i.example', \
+                    authority: github.com}]\n";
+        for (bad, why) in [
+            ("", "no publishers and no readers"),
+            (
+                "publishers: [{id: 'github:github.com/1'}]\n",
+                "names no portals",
+            ),
+            (
+                "publishers: [{id: nope, portals: [x]}]\n",
+                "publisher \"nope\"",
+            ),
+            (
+                "readers: [{id: 'github:github.com/1', portals: [x]}]\n",
+                "portals are for publishers",
+            ),
+            (
+                "readers: [{id: 'github:github.com/1'}]\nextra: 1\n",
+                "unknown field",
+            ),
+            (
+                "readers: [{id: 'github:github.com/1'}]\nlimits: {requestsPerMinute: 0}\n",
+                "at least 1",
+            ),
+            (
+                "readers: [{id: 'gitlab:gitlab.example/1'}]\n",
+                "no issuer in the policy vouches for gitlab:gitlab.example",
+            ),
+            (
+                "publishers: [{id: 'github:github.example/1', portals: [x]}]\n",
+                "no issuer in the policy vouches for github:github.example",
+            ),
         ] {
-            assert!(Policy::parse(bad).is_err(), "{bad}");
+            let e = Policy::parse(&format!("{head}{bad}")).unwrap_err();
+            assert!(e.contains(why), "{bad}: {e}");
         }
+        assert!(
+            Policy::parse(&format!("{head}readers: [{{id: 'github:github.com/1'}}]\n")).is_ok()
+        );
     }
 }

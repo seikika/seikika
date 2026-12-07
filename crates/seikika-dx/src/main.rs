@@ -7,7 +7,7 @@
 //!     seikika-dx migrate | verify [--as reader]
 //! Through a proxy, with an OIDC ID token instead (`--url` or DX_PROXY_URL): the same
 //! publish, read and audit. The proxy itself, the only holder of the credential:
-//!     seikika-dx serve --policy POLICY.yaml [--listen ADDR] [--max-clients N] [--header-timeout S]
+//!     seikika-dx serve --policy POLICY.yaml [--listen ADDR] [--max-clients N] [--header-timeout S] [--check]
 //!
 //! Exit status: 0 on success (and when a newer run has already published), 1 when a publication
 //! is missing, refused or tampered with, or the contract refuses this client, 2 on a usage or
@@ -112,6 +112,9 @@ enum Command {
         /// Seconds a client may take to send a request's headers before it is cut off.
         #[arg(long, default_value_t = 15, value_parser = clap::value_parser!(u64).range(1..=300))]
         header_timeout: u64,
+        /// Check the policy and exit, without the database: for CI before a deploy.
+        #[arg(long)]
+        check: bool,
     },
 }
 
@@ -288,12 +291,25 @@ async fn serve(
     listen: Option<String>,
     connections: u32,
     serving: Serving,
+    check: bool,
 ) -> Result<(), Exit> {
     let text = std::fs::read_to_string(policy)
         .map_err(|e| Exit::Failed(format!("{}: {e}", policy.display())))?;
     let policy = Policy::parse(&text).map_err(|e| Exit::Failed(format!("the policy: {e}")))?;
     let verifier = Verifier::new(&policy.audience, policy.issuers.clone())
         .map_err(|e| Exit::Failed(format!("the policy: {e}")))?;
+    if check {
+        eprintln!(
+            "the policy admits {} publisher(s) and {} reader(s) with tokens for {} from {} \
+             issuer(s), {} requests a minute each",
+            policy.publishers.len(),
+            policy.readers.len(),
+            policy.audience,
+            policy.issuers.len(),
+            policy.limits.requests_per_minute
+        );
+        return Ok(());
+    }
     let store = store(contract, connections).await?;
     // The proxy is the one writer that migrates, before it serves anyone.
     store.migrate().await?;
@@ -353,12 +369,13 @@ async fn main_(cli: Cli) -> Result<(), Exit> {
             connections,
             max_clients,
             header_timeout,
+            check,
         } => {
             let serving = Serving {
                 connections: max_clients,
                 header_timeout: std::time::Duration::from_secs(header_timeout),
             };
-            serve(contract, &policy, listen, connections, serving).await
+            serve(contract, &policy, listen, connections, serving, check).await
         }
     }
 }
