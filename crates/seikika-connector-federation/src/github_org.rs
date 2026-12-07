@@ -540,11 +540,24 @@ fn repository_read(
     result.map_err(|_| "GitHub repository read task failed")
 }
 
+/// How long to wait before the one retry of a gateway error.
+const RETRY_AFTER: Duration = Duration::from_millis(500);
+
+/// Send `request`, retrying once after [`RETRY_AFTER`] when GitHub answers 502, 503 or 504. GitHub
+/// returns these now and then, and one failed a whole report (#489). Every request here is a GET,
+/// so a retry repeats no side effect.
 async fn send(request: RequestBuilder, what: &str) -> Result<Response, String> {
-    request
-        .send()
-        .await
-        .map_err(|error| format!("{what}: {}", request_failure(&error)))
+    let fail = |error: reqwest::Error| format!("{what}: {}", request_failure(&error));
+    let retry = request.try_clone();
+    let response = request.send().await.map_err(fail)?;
+    let gateway = matches!(response.status().as_u16(), 502..=504);
+    match retry {
+        Some(retry) if gateway => {
+            tokio::time::sleep(RETRY_AFTER).await;
+            retry.send().await.map_err(fail)
+        }
+        _ => Ok(response),
+    }
 }
 
 fn success(response: Response, what: &str) -> Result<Response, String> {
@@ -692,6 +705,57 @@ mod tests {
             requests,
             task,
         )
+    }
+
+    /// A server that answers each connection with the next status in `statuses`.
+    async fn statuses(statuses: &'static [&'static str]) -> (String, Arc<Mutex<usize>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/orgs/acme/repos", listener.local_addr().unwrap());
+        let served = Arc::new(Mutex::new(0));
+        let count = Arc::clone(&served);
+        tokio::spawn(async move {
+            for status in statuses {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut request = Vec::new();
+                while !request.ends_with(b"\r\n\r\n") {
+                    request.push(socket.read_u8().await.unwrap());
+                }
+                *count.lock().unwrap() += 1;
+                let reply = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: 2\r\nConnection: close\r\n\r\n[]"
+                );
+                socket.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        (url, served)
+    }
+
+    #[tokio::test]
+    async fn a_gateway_error_is_retried_once() {
+        let client = Client::new();
+        let (url, served) = statuses(&["502 Bad Gateway", "200 OK"]).await;
+        let response = send(client.get(&url), "organization inventory")
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(*served.lock().unwrap(), 2);
+
+        // A second gateway error fails the read; other errors are not retried.
+        let (url, served) = statuses(&["503 Unavailable", "504 Timeout", "200 OK"]).await;
+        let response = send(client.get(&url), "organization inventory")
+            .await
+            .unwrap();
+        let error = read_json::<Value>(response, "organization inventory")
+            .await
+            .unwrap_err();
+        assert_eq!(error, "organization inventory: HTTP 504");
+        assert_eq!(*served.lock().unwrap(), 2);
+        let (url, served) = statuses(&["500 Internal", "200 OK"]).await;
+        let response = send(client.get(&url), "organization inventory")
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 500);
+        assert_eq!(*served.lock().unwrap(), 1);
     }
 
     fn repository(name: &str, visibility: &str, branch: &str) -> Value {
