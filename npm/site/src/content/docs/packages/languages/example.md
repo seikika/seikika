@@ -10,7 +10,7 @@ A platform engineer is about to upgrade the TypeScript compiler. Before planning
 
 ## Replay the fixture
 
-Use a CLI built from `main`. Run from the root of that checkout. The first command checks the fixture assertions. The second builds a report from the same records, which are the tokei connector’s output for a small sample monorepo.
+Use the v0.7.0 CLI from the root of the [v0.7.0 checkout](https://github.com/seikika/seikika/tree/v0.7.0). The first command checks the fixture assertions. The second builds a report from the same records, which are the tokei connector’s output for a small sample monorepo.
 
 ```sh
 seikika test packages/languages/tests
@@ -27,4 +27,4 @@ Open the generated report in a browser and find `language:typescript` in the cat
 
 Only one service needs the upgrade. Open the web service’s code unit to see TypeScript’s 57.1% share of its code before you plan the work with its owner.
 
-[Package overview](/packages/languages/) · [Parameter reference](/packages/languages/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/languages/tests)
+[Package overview](/packages/languages/) · [Parameter reference](/packages/languages/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/languages/tests)

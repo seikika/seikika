@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. They describe the 0.2 source track. [Connector overview](/connectors/argocd/) · [Worked example](/connectors/argocd/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/argocd/) · [Worked example](/connectors/argocd/example/)
 
 ## Settings
 

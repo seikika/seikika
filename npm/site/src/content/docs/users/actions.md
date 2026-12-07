@@ -9,7 +9,7 @@ A self-service action lets you request a change defined by a portal, such as pro
 
 ## Try action tests without changing a real repository
 
-From a [Seikika source checkout](/start/install/#build-from-source), use Bash and a CLI on `PATH`. Copy the example out of the checkout so the test has a disposable Git repository.
+From the [v0.7.0 source checkout](https://github.com/seikika/seikika/tree/v0.7.0), use Bash and put the [v0.7.0 CLI](/start/install/) on `PATH`. Copy the example out of the checkout so the test has a disposable Git repository.
 
 ```bash
 practice_dir=$(mktemp -d)

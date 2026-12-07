@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Release 12 failed. The authorization still supplied an owner and a revision. From the source checkout, inspect its deterministic score, then ask the lifecycle planner which judgments are due.
+Release 12 failed. The authorization still supplied an owner and a revision. From the root of the [v0.7.0 checkout](https://github.com/seikika/seikika/tree/v0.7.0), use the matching CLI to inspect its deterministic score, then ask the lifecycle planner which judgments are due.
 
 ```sh
 seikika report packages/release-retrospective/tests --fixtures

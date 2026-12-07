@@ -5,21 +5,21 @@ description: Look up registration, scans, targeted reads, actions, completion, a
 
 A stdio connector is a child process that reads commands from standard input and writes replies to standard output. Use this reference when implementing a connector without an SDK or interpreting a failed host check. [Build your first stdio connector](/authors/connector-quickstart/)
 
-To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source, which are newer than the release pinned below, and its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
+To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source, and its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
 
 To see how this protocol compares with Airbyte, Singer, Port Ocean, Backstage, Crossplane, Terraform, MCP and LSP, and to tell us where it falls short, read [Connector protocols compared](/compare/protocols/).
 
 ## Compatibility
 
-The v1 conversation below works with the released v0.2.1 CLI. The Python, Node, and Go SDKs used here come from source revision `b7c955d`. Pin both the CLI release and the SDK revision when distributing a connector. The SDK's implementation version, the CLI version, and the wire major are independent. [CLI release](https://github.com/seikika/seikika/releases/tag/v0.2.1) · [SDK source and test suite](https://github.com/seikika/seikika/tree/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors)
+The conversation below uses the v0.7.0 host and SDKs. Pin both the CLI release and the SDK revision when distributing a connector. The SDK's implementation version, the CLI version, and the wire major are independent. [CLI release](https://github.com/seikika/seikika/releases/tag/v0.7.0) · [SDK source and test suite](https://github.com/seikika/seikika/tree/v0.7.0/extensions/connectors)
 
 | Input at launch | What the connector does |
 | --- | --- |
 | `SEIKIKA_CONNECTOR_CONFIG` | Read the JSON object with the connector's resolved configuration. Keep credentials out of diagnostics. |
-| `SEIKIKA_CONNECTOR_PROTOCOL` | Accept `v1` or an absent variable (v0.2.1). Reject any other value before registering. |
+| `SEIKIKA_CONNECTOR_PROTOCOL` | Accept `v1` or an absent variable. Reject any other value before registering. |
 | stdin and stdout | Read and write one UTF-8 JSON object per line, terminated with LF. Flush each reply. Send human-readable diagnostics to stderr. |
 
-The SDKs limit frames to 8 MiB before LF. The pinned source host also enforces this limit and restarts supervised connectors that exceed a command deadline plus its grace period. For production sizing and recovery, qualify the actual host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/operations.md)
+The SDKs limit frames to 8 MiB before LF. The v0.7.0 host also enforces this limit and restarts supervised connectors that exceed a command deadline plus its grace period. For production sizing and recovery, qualify the actual host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/operations.md)
 
 ## Registration and a full scan
 
@@ -55,11 +55,11 @@ Send one `snapshot_complete` for each kind you finished scanning. This allows th
 | Upstream times out or returns a service error | Complete with status `failed` and an error object, for example `{"code":"upstream","message":"Inventory returned HTTP 503"}`. |
 | The host cancels work or its deadline passes | Bound upstream I/O. A connector that interrupts a command can complete it as `cancelled`. The serial SDKs check deadlines between callbacks and process pending input after the current callback returns. |
 
-For every field, status, supported scope, and deadline rule, use the schema and specification for your host. Implementing a remote HTTP connector also requires authentication and command polling. [v0.2.1 message schema](https://github.com/seikika/seikika/blob/v0.2.1/crates/seikika-model/schema/connector-messages.schema.json) · [Pinned v1 wire specification and refresh transcript](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/v1.md) · [Remote transport](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/docs/design/connector-control.md)
+For every field, status, supported scope, and deadline rule, use the schema and specification for your host. Implementing a remote HTTP connector also requires authentication and command polling. [v0.7.0 message schema](https://github.com/seikika/seikika/blob/v0.7.0/crates/seikika-model/schema/connector-messages.schema.json) · [v1 wire specification and refresh transcript](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md) · [Remote transport](https://github.com/seikika/seikika/blob/v0.7.0/docs/design/connector-control.md)
 
 ## Actions
 
-Actions on the connector protocol are in the source on `main` after v0.6.0 and are not in a release yet. In v0.6.0 and earlier, actions use a separate executor protocol, which `main` removes. A connector that reads a system can also change it, so one process holds the credentials, the concurrency limit and the rate-limit budget. [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)
+Starting in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0), actions use the connector protocol. When upgrading from v0.6.x, replace separate executor declarations with connector-backed actions. A connector that reads a system can also change it, so one process holds the credentials, the concurrency limit and the rate-limit budget. [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)
 
 List each action in `register`. `preview: true` says the connector can describe a change before making it; `cancel: true` says it can stop a run. The portal's action names the connector with `executor: {type: connector, connector: example}`.
 
@@ -92,4 +92,4 @@ Once a person or agent confirms that preview, the host sends the run with the co
 | A preview or run names an action you do not list | Complete `failed` with code `invalid`. |
 | The session ends during a run | Nothing to send. The host fails the run with its effect unknown, unless the action is marked `idempotent`. |
 
-`identity` names who asked, never a credential. To act as that user, keep their token in your connector's own store. The host checks a run by refreshing what the action's `expect.refresh` names, so advertise those refresh scopes. To watch a connector that reads and acts, open the Acting card in the [connector workbench](/connector-sandbox/). [Action wire reference](https://github.com/seikika/seikika/blob/main/extensions/connectors/v1.md#actions) · [Golden conversation](https://github.com/seikika/seikika/blob/main/examples/reference-portal/protocol/install-approved-app.ndjson)
+`identity` names who asked, never a credential. To act as that user, keep their token in your connector's own store. The host checks a run by refreshing what the action's `expect.refresh` names, so advertise those refresh scopes. To watch a connector that reads and acts, open the Acting card in the [connector workbench](/connector-sandbox/). [Action wire reference](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md#actions) · [Golden conversation](https://github.com/seikika/seikika/blob/v0.7.0/examples/reference-portal/protocol/install-approved-app.ndjson)

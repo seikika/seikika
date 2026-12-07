@@ -32,7 +32,7 @@ Fact-check https://seikika.com/compare/protocols/crossplane/ against the primary
 ## Versions compared
 
 - `crossplane/crossplane-runtime` at [`1a3c847`](https://github.com/crossplane/crossplane-runtime/blob/1a3c8477bfc11b70407ca81988d92a8930d83ae9/pkg/reconciler/managed/reconciler.go) (main, after v2.6.0-rc.0) and `crossplane/crossplane` at [`ced9af6`](https://github.com/crossplane/crossplane/blob/ced9af6c684dc659f8b20468feb4f30595ddf279/README.md). Kubernetes API versions and the Go module version do the versioning; there is no protocol version.
-- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). Actions are not yet in a release; the latest is v0.5.0.
+- Seikika connector protocol v1 on `main` at [`0907582`](https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md). The comparison uses that source revision. Connector actions shipped in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0).
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 

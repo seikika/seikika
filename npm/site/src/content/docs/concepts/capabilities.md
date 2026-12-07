@@ -7,7 +7,7 @@ sidebar:
 
 Choose the way to run Seikika based on what your readers need. A single repository can run checks in CI. A served portal adds a live catalog. A parent portal can offer actions from child repositories, and a static host can serve a saved report.
 
-These capabilities are available in the [0.2 source build](/start/install/#build-from-source). For downloadable builds, check [Releases and upgrades](/start/versions/).
+Use [Seikika v0.7.0](/start/install/) for these workflows. Check the connector and package requirements in each guide.
 
 | You need to | Use | Start here |
 |---|---|---|
@@ -16,7 +16,7 @@ These capabilities are available in the [0.2 source build](/start/install/#build
 | Ask a connector for updated facts about one entity | A targeted refresh and a read on the new snapshot | [Refresh an entity](/users/refresh/) |
 | Collect facts from a data source | Records from GitHub, GitLab, local tools, or an identity provider | [Connector directory](/connectors/) |
 | Offer repository actions from one place | A parent portal that discovers, approves, and runs child actions | [Federate repository actions](/operators/federate-actions/) |
-| Define a change and check that it worked | An action with inputs, an executor, and tests | [Define a self-service action](/operators/actions/) |
+| Define a change and check that it worked | An action definition with inputs, an execution method, and tests | [Define a self-service action](/operators/actions/) |
 | Share a snapshot that works offline or on a static host | One HTML file, or a snapshot published through Astro | [Generate and host a static report](/operators/publish/) |
 | Browse scores from several repositories together | A parent report that composes published child snapshots and labels their sources | [Explore the organization snapshot](/demo/organization/) |
 | Measure improvement against an existing standard | A campaign with a goal over one or more scorecards | [Track progress and change a standard](/operators/standards/) |

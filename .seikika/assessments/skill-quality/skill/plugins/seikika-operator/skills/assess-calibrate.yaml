@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/assess-calibrate
 rubric: skill-quality
-subjectHash: 7967a48355b5
+subjectHash: a09bd42eabe7
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
 at: 2026-12-07
@@ -30,21 +30,18 @@ verdicts:
         judgement.
   - criterion: steps-reach-outcome
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The L1 example in
-      plugins/seikika-operator/skills/assess-calibrate/SKILL.md passes
-      skill-quality to --brief --checks. Running that command against .seikika
-      on 326e16bd returned that skill-quality has no criterion with checks.
+      Seikika 0.7.0 printed the verdict brief and scored the existing runs.
+      The revised L1 command worked against
+      experiments/checklist-triage/portal. Its brief included the criterion
+      checks, a checksHash and the path for the answerer's run.
     quotes:
     - path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md
-      line: 64
+      line: 68
       text: >-
-        seikika assess calibrate .seikika --rubric skill-quality --brief
-        --checks
-    suggestion: >-
-      Use a configured L1 check rubric in the example and exercise it in a
-      fixture with a check runner and both verdict classes.
+        seikika assess calibrate experiments/checklist-triage/portal --rubric
+        skill-quality --brief --checks
   - criterion: forbids-the-shortcut
     revision: 1
     verdict: pass
@@ -81,5 +78,5 @@ verdicts:
         only as a reviewed rubric change with its reason.
 summary: >-
   The skill routes calibration work and requires blind, independent runs.
-  Its L1 example names a rubric with no checks and fails as written.
+  The L1 example reads checks from a fixture that defines them.
 contributors: [claude-code, Codex v0.7.0 release assessor]

@@ -9,20 +9,17 @@ Install the Seikika CLI to create, validate, test, and serve a portal. Install t
 
 ## Run a portal
 
-Check [GitHub Releases](https://github.com/seikika/seikika/releases) for a release with
-`seikika-cli` binaries. These docs use the command names and manifest format introduced in
-v0.2.0. The 0.1 releases use Toolbox names and a different manifest header. The [v0.2.1 release](https://github.com/seikika/seikika/releases/tag/v0.2.1) supplies prebuilt CLI archives. Use the source build for the quickstart
-if your release predates `seikika init`.
+Use [Seikika v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0) for the quickstart.
+The release supplies the CLI and connector binaries for Linux (glibc) and macOS on
+x86-64 and Arm64, and Windows on x86-64.
 
 Install mise 2026.11.14 or later. Use a repository config to share the CLI and connector
 versions with your team. Use the global install when you want the CLI available across
 projects. [Mise installation](https://mise.jdx.dev/installing-mise.html)
 
-The release targets Linux (glibc) and macOS on x86-64 and Arm64, and Windows on x86-64.
-
 ### Install for a repo portal
 
-Work from the root of the repository you want to score. If it already has a mise config,
+Work from the root of the repository you want to score. For the quickstart, create a directory named `seikika-practice` and download the config there. If it already has a mise config,
 merge the entries from the starter into its `[tool_alias]` and `[tools]` tables. If it has
 no mise config, download the example as `mise.toml`. [Starter mise config](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/mise.example.toml)
 
@@ -39,18 +36,19 @@ mise install
 mise exec -- seikika --version
 mise which seikika-connector-workspace
 mise which seikika-connector-runner
+mise which seikika-connector-assessments
 ```
 
-The version should match the CLI pin in the config, and `mise which` should print the paths
-to the workspace and runner connectors. Commit the config to share the pins. Once your portal manifest
+Expect `seikika 0.7.0` and the paths to the three connectors. Commit the config to share
+the pins. Once your portal manifest
 is in `.seikika/`, check that the CLI can find its connector.
 
 ```sh
 mise exec -- seikika doctor .seikika
 ```
 
-Look for `ok` next to the `workspace` connector. On v0.6.0, `doctor` also lists the `seikika`
-connector, which uses the runner to describe the portal's configuration. `mise exec --` makes the project's tools
+Look for `ok` next to `workspace`, `seikika` (Runner), and `seikika-assessments`.
+`mise exec --` makes the project's tools
 available for one command. To use plain `seikika` commands, activate mise in your shell.
 [Mise shell setup](https://mise.jdx.dev/shell-setup.html)
 
@@ -59,7 +57,7 @@ available for one command. To use plain `seikika` commands, activate mise in you
 Use a terminal outside a project with its own Seikika pin to verify your global install.
 
 ```sh
-mise use --global 'github:seikika/seikika[matching=seikika-cli-]@0.2.1'
+mise use --global 'github:seikika/seikika[matching=seikika-cli-]@0.7.0'
 mise exec -- seikika --version
 ```
 
@@ -70,16 +68,16 @@ The release also supplies shell and PowerShell installers, archives, and checksu
 Choose a connector and check its prerequisites and record kinds in the [connector directory](/connectors/).
 
 If the manifest contains `package: builtin:NAME`, install the `seikika-connector-NAME`
-executable. The starter mise config above includes the workspace and runner connectors.
-If you are adding `builtin:runner` to a different config, use these entries. Use the
-same version as the CLI.
+executable. The starter mise config includes Workspace, Runner and Assessments.
+For another connector, add entries like these to the same tables. Use the same version
+as the CLI.
 
 ```toml
 [tool_alias]
-seikika-connector-runner = "github:seikika/seikika"
+seikika-connector-github = "github:seikika/seikika"
 
 [tools]
-seikika-connector-runner = { version = "0.2.1", matching = "seikika-connector-runner-" }
+seikika-connector-github = { version = "0.7.0", matching = "seikika-connector-github-" }
 ```
 
 Review the updated config, run `mise trust` and `mise install`, then run

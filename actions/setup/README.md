@@ -5,7 +5,7 @@ Check out the consumer repository separately. Pass exactly one input.
 
 | Input | Meaning |
 |---|---|
-| `seikika-version` | Published CLI version, such as `0.2.1`. Downloads the three release archives and checks their SHA-256 digests. |
+| `seikika-version` | Published CLI version, such as `0.7.0`. Downloads the CLI and starter connector archives and checks their SHA-256 digests. |
 | `seikika-dir` | Directory holding an existing executable named `seikika` and its connectors. Relative to the job's checkout. |
 
 The `bin-dir` output is the absolute binary directory. The action runs on Linux GitHub Actions runners.

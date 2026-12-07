@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/gitlab/) · [Worked example](/connectors/gitlab/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/gitlab/) · [Worked example](/connectors/gitlab/example/)
 
 ## Settings
 
@@ -21,7 +21,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 
 ## Connect a group
 
-You need the Seikika CLI and `seikika-connector-gitlab` from the same 0.2 source revision. Use a GitLab token with the `read_api` scope and access to the group and its projects. [Install a connector](/start/install/#build-from-source) · [GitLab token scopes](https://docs.gitlab.com/user/profile/personal_access_tokens/#personal-access-token-scopes)
+You need the Seikika CLI and `seikika-connector-gitlab` from the same release. Use a GitLab token with the `read_api` scope and access to the group and its projects. [Install a connector](/start/install/#build-from-source) · [GitLab token scopes](https://docs.gitlab.com/user/profile/personal_access_tokens/#personal-access-token-scopes)
 
 Add this entry to the `connectors` list in your portal's `seikika.yaml`. Replace `acme` with the full group path, such as `acme/platform`. Make `GITLAB_TOKEN` available in the environment where you run Seikika.
 

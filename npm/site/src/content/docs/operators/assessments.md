@@ -31,7 +31,7 @@ criteria:
 
 ## Get a brief
 
-For a worked example, use the [0.2 source CLI](/start/install/#build-from-source). From the Seikika source checkout, run this against its own portal. Use the required tools from [Build Seikika](/maintainers/#check-the-repository-standards).
+For a worked example, use the CLI and connectors [built from the same Seikika checkout](/start/install/#build-from-source). Run this from that checkout against its own portal. Use the required tools from [Build Seikika](/maintainers/#check-the-repository-standards).
 
 ```bash
 seikika assess brief scorecard:seikika/meta-rule --portal .seikika --skip runner,github-actions

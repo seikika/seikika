@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/workspace/) · [Worked example](/connectors/workspace/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/workspace/) · [Worked example](/connectors/workspace/example/)
 
 ## Settings
 
@@ -47,7 +47,7 @@ Child portals and organization inventory moved to the [Federation connector](/co
 
 ## Read matching files
 
-You need the Seikika CLI and `seikika-connector-workspace` from the same 0.2 source revision. Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#build-from-source) · [Repo portal quickstart](/start/quickstart/)
+You need the Seikika CLI and `seikika-connector-workspace` from the same release. Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#build-from-source) · [Repo portal quickstart](/start/quickstart/)
 
 Add this entry to the `connectors` list in `seikika.yaml`. The `**` pattern includes nested directories. Set `crates: false` to read files without running Cargo metadata.
 

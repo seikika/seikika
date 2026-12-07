@@ -298,6 +298,16 @@ It compares GitHub’s SHA-256 digest for every asset before publishing. A confl
 asset stops the run for investigation. After publication the workflow builds the image
 and exercises the released installers using the original source revision.
 
+If GitHub reports a secondary rate limit, keep the draft. Wait for the interval GitHub
+specifies, or at least one minute if it supplies none, then rerun the failed recovery
+job. It verifies the existing assets and resumes with the missing ones.
+[GitHub rate-limit guidance](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#handle-rate-limit-errors-appropriately)
+
+If the release and image are public but the installer smoke fails, reproduce the
+failure with `python3 scripts/check-mise.py release vX.Y.Z`, replacing `vX.Y.Z`
+with the public tag. After repairing the starter or smoke test, run the **mise**
+workflow with that same `release-tag` to verify the public artifacts again.
+
 ## Verify public container access
 
 The image workflow pushes and attests the release tag. GHCR initially makes a new image
@@ -315,7 +325,7 @@ versions. Making the package public exposes its published versions and is perman
    `linux/amd64` and `linux/arm64`.
 
    ```bash
-   DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.2.1
+   DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.7.0
    ```
 
 When the organization keeps the package private, give approved teams and Actions repositories
@@ -398,19 +408,18 @@ the exact dependencies are in the registry, confirm the first upload against the
 recorded checksum before publishing with an authorized owner account:
 
 ```bash
-crate=seikika-connector-tokei
-version=0.6.0
+: "${crate:?Set crate to the pending crate from the original publish run}"
+: "${version:?Set version to the version in the reviewed release}"
 cargo publish --dry-run --registry crates-io --locked --allow-dirty --no-verify --package "$crate" &&
 grep -F "  $crate-$version.crate" crate-release-checksums.sha256 |
   (cd target/package && sha256sum --check -) &&
 cargo publish --registry crates-io --locked --allow-dirty --no-verify --package "$crate"
 ```
 
-For 0.6.0, wait for the initial trusted-publisher run to publish the existing
-dependencies of `seikika-connect-core`. Publish that crate first and then
-resume the original run so it can publish `seikika-connect` and the other
-deferred existing crates. Once `seikika-connect` is visible in the index,
-publish `seikika-meta-signals` and `seikika-connector-tokei` in either order.
+Use the publisher's pending and deferred crate lists to choose the order. Wait for
+each dependency to appear in the registry before uploading its consumer. If a pending
+first upload depends on a deferred crate, resume publication after uploading the
+first crate that unblocks it, then repeat for the remaining pending crates.
 
 Then dispatch with the same original `resume_run` and `publish=true`. Published
 versions must match the rebuilt archive checksums. A mismatch stops recovery.
@@ -510,14 +519,14 @@ connector, split from the workspace connector by
 `seikika-connector-assessments` in the starter config and in `APPS` in `scripts/check-mise.py`.
 After cargo-dist announces a stable release, it calls the
 [mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the CLI and
-both connectors on Linux using the starter config, checks connector discovery and the
+the starter connectors on Linux using the starter config, checks connector discovery and the
 report baseline, and resolves the release assets for all five targets with `mise lock`.
 The weekly workflow run repeats the install for the version pinned in the starter.
 
 To repeat the check locally for a published tag, run the following from the repository root.
 
 ```sh
-mise exec -- python3 scripts/check-mise.py release v0.2.1
+mise exec -- python3 scripts/check-mise.py release v0.7.0
 ```
 
 `scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
@@ -526,33 +535,15 @@ mise exec -- python3 scripts/check-mise.py release v0.2.1
 `.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
 `actions/report/install.sh`).
 
-In CI, set `seikika-version: "0.2.1"` on `seikika/seikika/actions/report` so the action
+In CI, set `seikika-version: "0.7.0"` on `seikika/seikika/actions/report` so the action
 downloads checksum-verified binaries instead of compiling.
 
-## Public vs private (required for external consumers)
+## Access to release artifacts
 
-`uses: seikika/seikika/...` and unauthenticated release downloads only work when this
-repository is **public**. A consumer's default `GITHUB_TOKEN` cannot resolve a private action
-repo (`repository not found`) and cannot download private release assets.
-
-**Human step (preferred for RTBuddy and other external customers):** GitHub →
-`seikika/seikika` → **Settings → General → Danger Zone → Change repository visibility → Public**.
-
-**Workaround if it must stay private:** each consumer repository needs a PAT (or fine-scoped
-GitHub App token) with `contents: read` on `seikika/seikika`, stored as a secret
-(e.g. `SEIKIKA_READ_TOKEN`), then:
-
-```yaml
-- uses: actions/checkout@v4
-- uses: seikika/seikika/actions/report@v0.2.1
-  with:
-    seikika-version: "0.2.1"
-  env:
-    GH_TOKEN: ${{ secrets.SEIKIKA_READ_TOKEN }}   # install.sh / gh release download
-```
-
-Also grant that token (or add the consumer as a collaborator) so GitHub can resolve the `uses:`
-line — otherwise the workflow fails before any step runs.
+The Seikika repository and release assets are public. Consumers can reference the
+published Actions and download release archives without a Seikika account. For a
+private distribution repository, configure GitHub Actions sharing for the action
+repository and grant the downloader permission to read the release assets.
 
 ## After the first tag
 

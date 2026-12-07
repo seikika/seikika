@@ -14,7 +14,7 @@ Add the package to your portal manifest. Every parameter is optional. Without `u
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/languages@main
+  - package: github:seikika/seikika/packages/languages@v0.7.0
     with:
       exclude: [vendor, services/*/fixtures]
       units:
@@ -23,7 +23,7 @@ include:
         - {group: repository, globs: [.]}
 ```
 
-The package is on `main` and needs the `seikika-connector-tokei` binary from the same revision. It ships in the first Seikika release after 0.5.0. Pin a tag that contains `packages/languages` once one exists. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
+Install `seikika-connector-tokei` from the same v0.7.0 release as the CLI. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
 
 ## Connect languages to your kinds
 
@@ -43,4 +43,4 @@ kindExtensions:
         usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"
 ```
 
-Seikika’s own portal relates languages to its crates, connectors, npm manifests, standard packages and plugins this way. [Seikika for Seikika’s extensions](https://github.com/seikika/seikika/blob/main/.seikika/standards/languages.yaml) · [Package source](https://github.com/seikika/seikika/tree/main/packages/languages)
+Seikika’s own portal relates languages to its crates, connectors, npm manifests, standard packages and plugins this way. [Seikika for Seikika’s extensions](https://github.com/seikika/seikika/blob/main/.seikika/standards/languages.yaml) · [Package source](https://github.com/seikika/seikika/tree/v0.7.0/packages/languages)

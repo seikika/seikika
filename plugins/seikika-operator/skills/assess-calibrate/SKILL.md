@@ -60,6 +60,10 @@ escalated, default ≤ 0.4), abstention (`cant-tell` share, default ≤ 0.3) and
 never count as verdicts, and editing checks doesn't change the rubric hash. Record `assessor.effort`
 and `assessor.usage` on every run so levels can be compared on cost.
 
-```
-seikika assess calibrate .seikika --rubric skill-quality --brief --checks
+From the Seikika checkout, try the experimental fixture. It defines checks for
+`skill-quality`. For your own portal, substitute its path and a rubric that has both
+calibration cases and criterion checks.
+
+```sh
+seikika assess calibrate experiments/checklist-triage/portal --rubric skill-quality --brief --checks
 ```

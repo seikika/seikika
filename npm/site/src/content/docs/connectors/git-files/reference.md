@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/git-files/) · [Worked example](/connectors/git-files/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/git-files/) · [Worked example](/connectors/git-files/example/)
 
 ## Settings
 
@@ -24,7 +24,7 @@ The two modes produce different IDs. A descriptor record uses `git:<org>/<repo>/
 
 ## Read a local catalog file
 
-You need the Seikika CLI and `seikika-connector-git-files` from the same 0.2 source revision. From the directory that contains your portal's `seikika.yaml`, create a sample catalog file inside a disposable checkout. Use the minimum manifest if you are starting with an empty directory. [Install a connector](/start/install/#build-from-source) · [Minimum manifest](/operators/manifest/#minimum-manifest)
+You need the Seikika CLI and `seikika-connector-git-files` from the same release. From the directory that contains your portal's `seikika.yaml`, create a sample catalog file inside a disposable checkout. Use the minimum manifest if you are starting with an empty directory. [Install a connector](/start/install/#build-from-source) · [Minimum manifest](/operators/manifest/#minimum-manifest)
 
 ```bash
 mkdir -p catalog/sample-service

@@ -9,7 +9,7 @@ Refresh an entity after you change its source, such as fixing a broken link in a
 
 ## Try a refresh in a practice repository
 
-You need the [0.2 source CLI and workspace connector](/start/install/#build-from-source) and the practice repository from [Quickstart](/start/quickstart/). Finish the quickstart so `portal.md` exists and the link in `README.md` works.
+You need the [v0.7.0 CLI and starter connectors](/start/install/#install-for-a-repo-portal) and the practice repository from [Quickstart](/start/quickstart/). Finish the quickstart so `portal.md` exists and the link in `README.md` works.
 
 In your first terminal, start a local portal from `seikika-practice`. This reads the checkout through the workspace connector.
 

@@ -6,7 +6,7 @@ operators and their coding agents. Use the [project charter](https://seikika.com
 The plugin contains:
 - [Agent Skills](https://github.com/agentskills/agentskills) for authoring, testing, planning and
   operating a portal, including one skill per `seikika` command (D94)
-- a local stdio MCP server (`seikika mcp --dev`), started through `bin/seikika-mcp`
+- a prototype MCP launcher. To connect with a released CLI, point `seikika mcp --url PORTAL_URL` at a running portal. [Connect an agent](https://seikika.com/reference/mcp/)
 
 **Status:** pre-release skeleton. The plugin is MIT-licensed, like the project (D88). Each `seikika`
 command has a skill under `skills/<slug>/` that names the invocation (D94).

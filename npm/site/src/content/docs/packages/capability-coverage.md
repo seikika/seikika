@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Build the CLI from the source revision containing this package. Use the capability-coverage package to see which files your team's tools evaluated. One team can use Qlty with Ruff while another runs Ruff directly. Both can satisfy a Python lint requirement.
+Use the v0.7.0 CLI. Use the capability-coverage package to see which files your team's tools evaluated. One team can use Qlty with Ruff while another runs Ruff directly. Both can satisfy a Python lint requirement.
 
 ## Measure a team
 

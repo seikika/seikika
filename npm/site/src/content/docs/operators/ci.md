@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI and workspace connector](/start/install/), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
+Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [v0.7.0 CLI and starter connectors](/start/install/#install-for-a-repo-portal), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
 
 ## Record your starting point
 
@@ -22,11 +22,8 @@ Review the staged baseline and commit it with the manifest. It records the start
 
 ## Add the GitHub Actions workflow
 
-Save this file as `.github/workflows/seikika.yml`. Replace both `ACTION_SHA` placeholders with
-the same full commit SHA that includes the actions. You can use the commit for a
-[Seikika release](https://github.com/seikika/seikika/releases) once it includes them.
-Choose a published CLI version that supports your manifest and use that version when updating
-the baseline locally.
+Save this file as `.github/workflows/seikika.yml`. The example pins both actions to the v0.7.0 release commit.
+Use the same CLI version to update the baseline locally.
 
 ```yaml
 name: Seikika standards
@@ -43,10 +40,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@ACTION_SHA
+      - uses: seikika/seikika/actions/setup@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
         with:
-          seikika-version: "0.2.1"
-      - uses: seikika/seikika/actions/ratchet@ACTION_SHA
+          seikika-version: "0.7.0"
+      - uses: seikika/seikika/actions/ratchet@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
 ```
 
 Change `main` if your default branch has another name. Use the job summary to find the scorecard

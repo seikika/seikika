@@ -9,7 +9,7 @@ Define an action in the repository that owns the change. The action says what a 
 
 ## Define the change and its inputs
 
-Use the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository) to try the example with a source-built 0.2 CLI. Its manifest includes the files under `.seikika/actions/`. The example adds a code of conduct with an address provided by the requester.
+Use the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository) to try the example with the v0.7.0 CLI. Its manifest includes the files under `.seikika/actions/`. The example adds a code of conduct with an address provided by the requester.
 
 This excerpt shows the action's fields. The practice file also configures its federation runner and test file.
 

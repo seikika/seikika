@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/runner/) · [Worked example](/connectors/runner/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/runner/) · [Worked example](/connectors/runner/example/)
 
 ## Settings
 
@@ -43,7 +43,7 @@ Technology references · [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/
 
 ## Read the output of a command
 
-You need the Seikika CLI and `seikika-connector-runner` from the same 0.2 source revision. Use Bash and a disposable checkout that contains a portal manifest at its root. [Install a connector](/start/install/#build-from-source)
+You need the Seikika CLI and `seikika-connector-runner` from the same release. Use Bash and a disposable checkout that contains a portal manifest at its root. [Install a connector](/start/install/#build-from-source)
 
 From the checkout root, create a file with one connector record as newline-delimited JSON (NDJSON). Here it stands in for a tool that writes records to standard output.
 

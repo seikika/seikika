@@ -5,12 +5,15 @@ sidebar:
   order: 6
 ---
 
-These docs describe the current Seikika source. Check what your build can do with `seikika --version` and the command's `--help`. Use [GitHub Releases](https://github.com/seikika/seikika/releases) for downloadable artifacts and the [changelog](https://github.com/seikika/seikika/blob/main/CHANGELOG.md) for changes in source.
+Install [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0) for the current
+quickstart. Check your installation with `seikika --version` and the command's `--help`.
+Some guides identify a separate package version or source revision for their fixtures.
 
 | Version or status | What to use |
 |---|---|
 | 0.1 releases | The release tag's README and `toolbox` assets. These releases predate the Seikika command and manifest rename. |
-| 0.2 documentation | A current [source build](/start/install/#build-from-source) or a matching published release. Check the release assets before relying on installer or container examples. |
+| v0.7.0 | Install the CLI and matching Workspace, Runner, and Assessments connectors for a repo portal. If upgrading from v0.6.x, move assessment and child-portal settings out of Workspace. Use connector actions in place of the executor protocol. [Install Seikika](/start/install/) · [Workspace migration](/connectors/workspace/reference/) · [Connector actions](/reference/connector-protocol/#actions) |
+| Source checkout | Use the [source build](/start/install/#build-from-source) for features a guide marks as requiring a newer revision. |
 | Planned | Design documents describe work such as live remote planning and a generated portal client. Check [what Seikika supports](/concepts/capabilities/) for available workflows and proposed features. |
 
 ## Change a release pin with mise
