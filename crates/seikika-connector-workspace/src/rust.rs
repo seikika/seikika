@@ -33,6 +33,9 @@ struct Metrics {
     /// Tests compiled out by an always-false `#[cfg(any())]` or `#[cfg(not(all()))]`, on the test
     /// or a module around it: neither run nor reported as ignored.
     disabled_tests: Vec<String>,
+    /// Tests marked `#[ignore]`, with the reason given as `#[ignore = "…"]`, if any: `cargo test`
+    /// skips them unless something runs them with `--ignored`.
+    ignored_tests: Vec<(String, Option<String>)>,
     unwraps: usize,
     parse_errors: Vec<String>,
 }
@@ -57,6 +60,63 @@ pub(super) fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
     attrs
         .iter()
         .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"))
+}
+
+/// `None` for a test without `#[ignore]`; `Some(reason)` for one with it, where `reason` is the
+/// text of `#[ignore = "…"]` (`None` for a bare or blank `#[ignore]`).
+fn ignore_reason(attrs: &[syn::Attribute]) -> Option<Option<String>> {
+    let attr = attrs.iter().find(|a| a.path().is_ident("ignore"))?;
+    Some(match &attr.meta {
+        syn::Meta::NameValue(syn::MetaNameValue {
+            value:
+                syn::Expr::Lit(syn::ExprLit {
+                    lit: syn::Lit::Str(s),
+                    ..
+                }),
+            ..
+        }) => Some(s.value()).filter(|r| !r.trim().is_empty()),
+        _ => None,
+    })
+}
+
+/// The file an `#[ignore]` reason names as what runs the test: the first word of `reason` that is
+/// a relative path to a file under `root` which runs `crate_name`'s ignored tests (it names the
+/// crate and passes `--ignored` or `--include-ignored`). `None` when the reason names no such
+/// file, so an ignore whose reason is only prose, or cites a file that never runs ignored tests,
+/// stays unexplained.
+fn run_by(root: &Path, crate_name: &str, reason: &str) -> Option<String> {
+    reason
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c: char| !(c.is_alphanumeric() || "_./-".contains(c))))
+        .filter(|w| w.contains('/') && !w.starts_with('/') && !w.split('/').any(|p| p == ".."))
+        .find(|w| {
+            std::fs::read_to_string(root.join(w)).is_ok_and(|text| {
+                text.contains(crate_name)
+                    && (text.contains("--ignored") || text.contains("--include-ignored"))
+            })
+        })
+        .map(str::to_owned)
+}
+
+/// Ignored tests split by whether something is known to run them: `<test> (<at>) runs in <file>`
+/// when [`run_by`] finds a file in the reason, otherwise `<test> (<at>): <reason>` (or just
+/// `<test> (<at>)` when there is no reason).
+fn ignored_tests<'a>(
+    tests: impl Iterator<Item = &'a (String, Option<String>)>,
+    root: &Path,
+    crate_name: &str,
+) -> (Vec<String>, Vec<String>) {
+    let (mut explained, mut unexplained) = (Vec::new(), Vec::new());
+    for (test, reason) in tests {
+        match reason {
+            Some(reason) => match run_by(root, crate_name, reason) {
+                Some(file) => explained.push(format!("{test} runs in {file}")),
+                None => unexplained.push(format!("{test}: {reason}")),
+            },
+            None => unexplained.push(test.clone()),
+        }
+    }
+    (explained, unexplained)
 }
 
 /// An always-false `cfg`: the item is compiled out.
@@ -147,6 +207,11 @@ impl Walker<'_> {
                 self.m
                     .disabled_tests
                     .push(format!("{q} ({}:{line})", self.file));
+            } else if let Some(reason) = ignore_reason(attrs) {
+                let q = self.qualified(&name);
+                self.m
+                    .ignored_tests
+                    .push((format!("{q} ({}:{line})", self.file), reason));
             }
             let mut a = Asserts::new(self.helpers);
             a.visit_block(block);
@@ -427,8 +492,9 @@ fn source_hash(dir: &Path) -> String {
         .collect()
 }
 
-/// Metrics for the crate in `dir`; `entry` is its lib or bin root (for crate-level docs).
-pub fn analyse(dir: &Path, entry: Option<&Path>) -> Value {
+/// Metrics for the crate `name` in `dir`; `entry` is its lib or bin root (for crate-level docs),
+/// and `root` the workspace root that paths in `#[ignore = "…"]` reasons are relative to.
+pub fn analyse(dir: &Path, entry: Option<&Path>, root: &Path, name: &str) -> Value {
     let mut m = Metrics::default();
     let mut crate_doc = false;
     for path in rust_files(&dir.join("src")) {
@@ -479,6 +545,8 @@ pub fn analyse(dir: &Path, entry: Option<&Path>) -> Value {
     m.parse_errors.extend(it.parse_errors);
     m.functions
         .sort_by(|a, b| b.lines.cmp(&a.lines).then(a.name.cmp(&b.name)));
+    let (explained, unexplained) =
+        ignored_tests(m.ignored_tests.iter().chain(&it.ignored_tests), root, name);
     json!({
         "crateDoc": crate_doc,
         "files": m.files,
@@ -494,6 +562,8 @@ pub fn analyse(dir: &Path, entry: Option<&Path>) -> Value {
         "unitTests": m.unit_tests,
         "testsWithoutAsserts": m.tests_without_asserts.iter().chain(&it.tests_without_asserts).collect::<Vec<_>>(),
         "disabledTests": m.disabled_tests.iter().chain(&it.disabled_tests).collect::<Vec<_>>(),
+        "explainedIgnores": explained,
+        "unexplainedIgnores": unexplained,
         "integrationTests": integration_tests,
         "unwraps": m.unwraps,
         "parseErrors": m.parse_errors,
@@ -516,7 +586,7 @@ mod tests {
             "/// \npub struct Empty;\n#[doc(hidden)]\npub struct Hidden;\n/// Real docs.\npub struct Documented;\n",
         )
         .unwrap();
-        let facts = analyse(dir.path(), Some(&path));
+        let facts = analyse(dir.path(), Some(&path), dir.path(), "example");
         assert_eq!(facts["pubItems"], 3);
         assert_eq!(facts["pubDocumented"], 1);
     }
@@ -532,7 +602,7 @@ mod tests {
             "/// Documented.\n#[inline]\npub fn example() -> i32 {\n    42\n}\n",
         )
         .unwrap();
-        let facts = analyse(dir.path(), Some(&path));
+        let facts = analyse(dir.path(), Some(&path), dir.path(), "example");
         assert_eq!(facts["functions"][0]["at"], "src/lib.rs:3");
         assert_eq!(facts["functions"][0]["lines"], 3);
     }
@@ -584,7 +654,7 @@ mod gone { #[test] fn also_off() { assert_eq!(super::add(0, 0), 1); } }
 "#,
         )
         .unwrap();
-        let m = analyse(&dir, Some(&dir.join("src/lib.rs")));
+        let m = analyse(&dir, Some(&dir.join("src/lib.rs")), &dir, "example");
         let names = |k: &str| -> Vec<String> {
             m[k].as_array()
                 .unwrap()
@@ -603,5 +673,50 @@ mod gone { #[test] fn also_off() { assert_eq!(super::add(0, 0), 1); } }
         );
         assert_eq!(names("disabledTests"), ["tests::off", "gone::also_off"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_ignored_test_is_explained_only_by_a_file_that_runs_the_crates_ignored_tests() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("crate/tests")).unwrap();
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::write(
+            root.join("scripts/acceptance.sh"),
+            "cargo test -p example --test db -- --ignored\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("scripts/plain.sh"), "cargo test -p example\n").unwrap();
+        std::fs::write(
+            root.join("crate/tests/db.rs"),
+            r#"
+#[test] #[ignore = "scripts/acceptance.sh runs this against a database"] fn explained() { assert!(1 + 1 == 2); }
+#[test] #[ignore = "needs a database"] fn prose() { assert!(1 + 1 == 2); }
+#[test] #[ignore = "scripts/plain.sh runs this"] fn never_run() { assert!(1 + 1 == 2); }
+#[test] #[ignore = "../outside.sh runs this"] fn outside() { assert!(1 + 1 == 2); }
+#[test] #[ignore] fn bare() { assert!(1 + 1 == 2); }
+#[test] fn runs() { assert!(1 + 1 == 2); }
+#[cfg(any())] #[test] #[ignore] fn off() { assert!(1 + 1 == 2); }
+"#,
+        )
+        .unwrap();
+        let m = analyse(&root.join("crate"), None, root, "example");
+        assert_eq!(
+            m["explainedIgnores"],
+            json!(["explained (tests/db.rs:2) runs in scripts/acceptance.sh"])
+        );
+        assert_eq!(
+            m["unexplainedIgnores"],
+            json!([
+                "prose (tests/db.rs:3): needs a database",
+                "never_run (tests/db.rs:4): scripts/plain.sh runs this",
+                "outside (tests/db.rs:5): ../outside.sh runs this",
+                "bare (tests/db.rs:6)",
+            ])
+        );
+        // A file that runs ignored tests, but another crate's, explains nothing here.
+        let other = analyse(&root.join("crate"), None, root, "other-crate");
+        assert_eq!(other["explainedIgnores"], json!([]));
+        assert_eq!(other["unexplainedIgnores"].as_array().unwrap().len(), 5);
     }
 }

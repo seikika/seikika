@@ -402,7 +402,7 @@ async fn publication_head_and_permissions_advance_atomically() {
 }
 
 #[tokio::test]
-#[ignore = "M2 runs this against disposable PostgreSQL"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
 async fn reconciliation_skips_terminal_and_other_portal_records() {
     let db = PgStore::connect(&database_url()).await.unwrap();
     for (id, portal, state) in [
