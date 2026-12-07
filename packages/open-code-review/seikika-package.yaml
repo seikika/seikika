@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: open-code-review
-version: 0.6.0
+version: 0.7.0
 description: >-
   Measure how Open Code Review reviews a repository: every language tokei
   counts is reviewable, tests included, against a checklist for that

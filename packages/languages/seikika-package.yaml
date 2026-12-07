@@ -2,7 +2,7 @@
 # builtin:tokei connector (crates/seikika-connector-tokei).
 apiVersion: seikika.com/package/v0
 name: languages
-version: 0.6.0
+version: 0.7.0
 description: >-
   Language entities with real line counts from tokei, and optional code
   units that break the counts down by directory, for any repository
