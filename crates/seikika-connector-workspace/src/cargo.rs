@@ -100,7 +100,7 @@ impl Workspace {
                 .filter(normal)
                 .filter(|d| !d["name"].as_str().is_some_and(|n| members.contains(n)))
                 .count();
-            let metrics = rust::analyse(&dir, entry.as_deref());
+            let metrics = rust::analyse(&dir, entry.as_deref(), &ws_root, &name);
             let mut rec = json!({
                 "name": name,
                 "path": rel,

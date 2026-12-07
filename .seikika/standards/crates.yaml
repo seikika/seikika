@@ -81,6 +81,32 @@ kinds:
           Tests compiled out by an always-false #[cfg(any())] or
           #[cfg(not(all()))] on the test or its module: cargo neither runs nor
           reports them.
+      explainedIgnores:
+        type: list
+        items: string
+        description: >-
+          Tests marked #[ignore = "…"] whose reason names a repository file that
+          runs them, as `<test> (<at>) runs in <file>`: the first path in the
+          reason to a file that names the crate and passes --ignored or
+          --include-ignored, such as an acceptance script.
+      unexplainedIgnores:
+        type: list
+        items: string
+        description: >-
+          Tests marked #[ignore] that nothing is known to run, as `<test> (<at>):
+          <reason>`, or `<test> (<at>)` for a bare #[ignore]: the reason names no
+          file that runs the crate's ignored tests.
+      ignoresNothingRuns:
+        type: integer
+        description: >-
+          Ignored tests nothing is known to run: the unexplainedIgnores, plus any
+          the runner counted beyond the ignores the source scan found (a doctest
+          or macro-generated test).
+        computed: >-
+          entity.unexplainedIgnores.size() + (has(entity.tests) &&
+          int(entity.tests.ignored) > entity.explainedIgnores.size() +
+          entity.unexplainedIgnores.size() ? int(entity.tests.ignored) -
+          entity.explainedIgnores.size() - entity.unexplainedIgnores.size() : 0)
       testsPerKloc:
         type: integer
         description: Tests (unit and integration) per 1,000 code lines, rounded down.
@@ -191,6 +217,8 @@ kinds:
          'unitTests': record.unitTests, 'integrationTests': record.integrationTests,
          'testsWithoutAsserts': record.testsWithoutAsserts,
          'disabledTests': has(record.disabledTests) ? record.disabledTests : [],
+         'explainedIgnores': has(record.explainedIgnores) ? record.explainedIgnores : [],
+         'unexplainedIgnores': has(record.unexplainedIgnores) ? record.unexplainedIgnores : [],
          'unwraps': record.unwraps, 'hash': has(record.hash) ? record.hash : null}
       relations: {dependsOn: "record.dependsOn.map(d, 'crate:' + d)"}
     - from: runner/test
@@ -298,7 +326,7 @@ scorecards:
       dataFrom: runner
       check: >-
         entity.tests.status == 'pass' && entity.tests.passed > 0 &&
-        entity.tests.failed == 0 && entity.tests.ignored == 0 &&
+        entity.tests.failed == 0 && entity.ignoresNothingRuns == 0 &&
         entity.disabledTests.size() == 0
       evidence: >-
         (has(entity.tests) ? [entity.tests.status + ': ' +
@@ -306,18 +334,29 @@ scorecards:
         + ' failed, ' + string(entity.tests.ignored) + ' ignored'] +
         (has(entity.tests.output) ? [entity.tests.output] : []) : ['no test run
         yet (refresh the crate)']) + entity.disabledTests.map(t, t + ' is
-        compiled out')
+        compiled out') + entity.unexplainedIgnores.map(t, 'ignored, and no file
+        named in its reason runs it: ' + t) + (entity.ignoresNothingRuns >
+        entity.unexplainedIgnores.size() ? [string(entity.ignoresNothingRuns -
+        entity.unexplainedIgnores.size()) + ' ignored test(s) that no #[ignore]
+        in src/ or tests/ accounts for'] : []) + entity.explainedIgnores
       fix: >-
         Run `cargo test -p <crate>` and fix the failures in the evidence. If no
-        tests passed, verify Cargo discovers the intended targets. Remove
-        `#[ignore]` from ignored tests, and the always-false `#[cfg(...)]` from
-        listed tests, and make them pass: a test that doesn't run checks
-        nothing. Tests that need OpenFGA run with SEIKIKA_REQUIRE_OPENFGA set,
-        so install it (SEIKIKA_OPENFGA_BIN) rather than letting them skip.
+        tests passed, verify Cargo discovers the intended targets. Remove the
+        always-false `#[cfg(...)]` from listed tests and make them pass. Remove
+        `#[ignore]` from ignored tests too, unless a test needs what the runner
+        can't provide (a database); then give it `#[ignore = "scripts/<script>
+        runs this …"]`, naming a file that runs the crate's ignored tests with
+        `--ignored`, as `seikika-store`'s Postgres tests name
+        scripts/m2-acceptance.sh. Tests that need OpenFGA run with
+        SEIKIKA_REQUIRE_OPENFGA set, so install it (SEIKIKA_OPENFGA_BIN) rather
+        than letting them skip.
       rationale: >-
-        An empty run checks nothing even if Cargo exits successfully. Ignored or
-        compiled-out tests leave gaps; an authorization test that quietly skips
-        without OpenFGA would let authorization changes through untested.
+        An empty run checks nothing even if Cargo exits successfully.
+        Compiled-out tests leave gaps, and so does an ignored test nothing runs;
+        an authorization test that quietly skips without OpenFGA would let
+        authorization changes through untested. An ignored test whose reason
+        names the script that runs it with `--ignored` is run, just not here,
+        and the evidence says where.
     - name: clippy-clean
       level: bronze
       dataFrom: runner

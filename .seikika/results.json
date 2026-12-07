@@ -3753,11 +3753,6 @@
           "e22bcd43"
         ]
       },
-      "rule:seikika/maintainer-crate/tests-pass": {
-        "pins-both-outcomes": [
-          "6776ae8b"
-        ]
-      },
       "rule:seikika/maintainer-docs/cites-sources": {
         "pins-both-outcomes": [
           "f301a065"
@@ -11291,6 +11286,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Crate.explainedIgnores": {
+        "level": "gold"
+      },
       "field:seikika/Crate.externalDeps": {
         "failing": {
           "described": 1
@@ -11305,6 +11303,9 @@
         "level": "bronze"
       },
       "field:seikika/Crate.hash": {
+        "level": "gold"
+      },
+      "field:seikika/Crate.ignoresNothingRuns": {
         "level": "gold"
       },
       "field:seikika/Crate.integrationTests": {
@@ -11415,6 +11416,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Crate.unexplainedIgnores": {
+        "level": "gold"
       },
       "field:seikika/Crate.unitTests": {
         "failing": {
@@ -13925,10 +13929,7 @@
         "level": "none"
       },
       "rule:seikika/maintainer-crate/tests-pass": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/tests-scale-with-code": {
         "level": "gold"

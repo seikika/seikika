@@ -253,7 +253,7 @@ mod tests {
     /// Writes `reserved/released.json` from the shipped file. Run at release with
     /// `SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model write_released -- --ignored`.
     #[test]
-    #[ignore = "release step: rewrites reserved/released.json"]
+    #[ignore = "scripts/version-packages.sh runs this at release: rewrites reserved/released.json"]
     fn write_released() {
         let release = std::env::var("SEIKIKA_RELEASE").expect("SEIKIKA_RELEASE names the release");
         let doc =
