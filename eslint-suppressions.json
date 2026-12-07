@@ -1,0 +1,534 @@
+{
+  "npm/report-ui/scripts/federation-parity.mjs": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/scripts/probe-failure.mjs": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/scripts/smoke.mjs": {
+    "no-empty": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/AssessmentView.vue": {
+    "vue/attributes-order": {
+      "count": 5
+    }
+  },
+  "npm/report-ui/src/FederationExplorer.vue": {
+    "vue/attributes-order": {
+      "count": 4
+    }
+  },
+  "npm/report-ui/src/MetaCatalogDetails.vue": {
+    "vue/attributes-order": {
+      "count": 4
+    }
+  },
+  "npm/report-ui/src/ReportActions.vue": {
+    "vue/no-template-shadow": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/ReportApp.vue": {
+    "vue/attributes-order": {
+      "count": 7
+    },
+    "vue/no-dupe-keys": {
+      "count": 1
+    },
+    "vue/return-in-computed-property": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/ReportView.vue": {
+    "vue/attributes-order": {
+      "count": 12
+    },
+    "vue/return-in-computed-property": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/components/ProgressRing.vue": {
+    "vue/require-default-prop": {
+      "count": 3
+    }
+  },
+  "npm/report-ui/src/components/RefLinks.vue": {
+    "no-irregular-whitespace": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/components/ValueLine.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/EntityBody.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/no-deprecated-slot-attribute": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/ContextBlock.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/FactsBlock.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/FieldsBlock.vue": {
+    "vue/attributes-order": {
+      "count": 2
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/OwnBlock.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/RelationsBlock.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/entity-page/blocks/StandingsBlock.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/extensions/CatalogField.vue": {
+    "vue/return-in-computed-property": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/extensions/CatalogLayout.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/no-deprecated-slot-attribute": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/lib/bars.ts": {
+    "no-var": {
+      "count": 23
+    }
+  },
+  "npm/report-ui/src/lib/basis.ts": {
+    "no-var": {
+      "count": 2
+    }
+  },
+  "npm/report-ui/src/lib/campaigns.ts": {
+    "no-var": {
+      "count": 44
+    }
+  },
+  "npm/report-ui/src/lib/compare.ts": {
+    "no-var": {
+      "count": 27
+    }
+  },
+  "npm/report-ui/src/lib/federation.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 3
+    }
+  },
+  "npm/report-ui/src/lib/kinds.ts": {
+    "no-var": {
+      "count": 7
+    }
+  },
+  "npm/report-ui/src/lib/levels.ts": {
+    "no-var": {
+      "count": 12
+    }
+  },
+  "npm/report-ui/src/lib/rings.ts": {
+    "no-var": {
+      "count": 28
+    }
+  },
+  "npm/report-ui/src/lib/routes.ts": {
+    "no-var": {
+      "count": 13
+    }
+  },
+  "npm/report-ui/src/lib/rules.ts": {
+    "no-var": {
+      "count": 14
+    }
+  },
+  "npm/report-ui/src/lib/status.ts": {
+    "no-var": {
+      "count": 6
+    }
+  },
+  "npm/report-ui/src/lib/summary.ts": {
+    "no-var": {
+      "count": 54
+    }
+  },
+  "npm/report-ui/src/lib/text.ts": {
+    "no-var": {
+      "count": 10
+    }
+  },
+  "npm/report-ui/src/lib/tracks.ts": {
+    "no-var": {
+      "count": 27
+    }
+  },
+  "npm/report-ui/src/lib/words.ts": {
+    "no-var": {
+      "count": 11
+    }
+  },
+  "npm/report-ui/src/report-paths.mjs": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/AssessmentSubject.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/CatalogScopeNote.vue": {
+    "vue/html-end-tags": {
+      "count": 1
+    },
+    "vue/no-parsing-error": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/EntityScores.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/EntityView.vue": {
+    "vue/attributes-order": {
+      "count": 3
+    }
+  },
+  "npm/report-ui/src/views/ReportCard.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/ScorecardBody.vue": {
+    "vue/attributes-order": {
+      "count": 2
+    }
+  },
+  "npm/report-ui/src/views/ScorecardEntityGroup.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/ScorecardEntityRow.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/src/views/ScorecardSidebar.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/CascadeSelectDemo.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/DataGridFixture.vue": {
+    "vue/attributes-order": {
+      "count": 4
+    }
+  },
+  "npm/report-ui/stories/guide/Example.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    },
+    "vue/require-default-prop": {
+      "count": 2
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Accessibility.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Actions.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Badges.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Color.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Feedback.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Fields.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Iconography.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Introduction.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Layout.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Logo.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Motion.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Navigation.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Overlays.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Personas.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Shape.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Typography.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/report-ui/stories/guide/pages/Voice.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/CodeEditor.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/connectors/FaultLab.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/connectors/Tour.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    },
+    "vue/attributes-order": {
+      "count": 3
+    },
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/connectors/Workbench.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "vue/attributes-order": {
+      "count": 3
+    },
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/federation/ChangeStepper.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "npm/site/src/components/federation/EvolutionSimulator.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    },
+    "vue/attributes-order": {
+      "count": 7
+    }
+  },
+  "npm/site/src/components/federation/FederationPlayground.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/site/src/components/federation/PeerNetwork.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "vue/attributes-order": {
+      "count": 2
+    }
+  },
+  "npm/site/src/components/federation/ScenarioView.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/site/src/lib/connectors/driver.mjs": {
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    }
+  },
+  "npm/site/src/lib/evolution-data.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "npm/site/src/lib/federation.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 2
+    }
+  },
+  "npm/ui-kit/src/Badge.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/BrandMark.vue": {
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/Button.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    },
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/Callout.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    },
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/CascadeSelect.vue": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/CascadeSelectLevel.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/DataGrid.vue": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "vue/no-dupe-keys": {
+      "count": 2
+    }
+  },
+  "npm/ui-kit/src/DataValue.vue": {
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/Distribution.vue": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/PageHeader.vue": {
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/SideSheet.vue": {
+    "vue/require-default-prop": {
+      "count": 1
+    }
+  },
+  "npm/ui-kit/src/StatTile.vue": {
+    "vue/require-default-prop": {
+      "count": 2
+    }
+  },
+  "npm/ui-kit/src/Tooltip.vue": {
+    "vue/multi-word-component-names": {
+      "count": 1
+    }
+  },
+  "npm/ui/src/api.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "npm/ui/src/components/PortalApp.vue": {
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "npm/ui/src/components/PortalLiveView.vue": {
+    "vue/attributes-order": {
+      "count": 4
+    }
+  },
+  "npm/ui/src/components/PortalTeams.vue": {
+    "vue/attributes-order": {
+      "count": 4
+    }
+  }
+}

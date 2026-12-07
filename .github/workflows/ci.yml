@@ -768,7 +768,7 @@ jobs:
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
-      # The native lint coverage step above already enforces CSS and npm manifest findings.
+      # The native lint coverage step above already enforces CSS, npm manifest and ESLint findings.
       - run: mise run check:ui
       - name: >-
           Test the report UI's request state, review map, filters, paths and
