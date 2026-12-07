@@ -264,6 +264,27 @@ Its fixture tests ran in 0.114–0.128 s and the pattern-count fixture tests in 
 The compatibility gate still requires testing each supported release and platform. See the
 [measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
 
+### 6.3.1 What the meta-scoring rules ask of a new package
+
+Seikika for Seikika scores a package's definitions as soon as `.seikika` includes it, and the
+ratchet fails each regression. PR #408 met the rules below one report at a time (friction #427).
+Meet them before the first report. `.seikika/STANDARD.md` lists every `meta-*` rule with its fix,
+and `seikika report .seikika -o failures` shows which ones the package fails now.
+
+| Rule | What it asks |
+|---|---|
+| `meta-rule` `tested`, `pins-both-outcomes` | Each rule has a test expectation that it passes for one fixture entity (`== 'pass'`) and one that it fails for another (`== 'fail'`, or its evidence compared) |
+| `meta-scorecard` `every-rule-tested`, `fixtures-reach-every-level` | Fixture entities reach every level of each scorecard, and every rule is in a test |
+| `meta-scorecard` `concise-title` | A scorecard title of 32 characters or fewer; detail goes in `description:` |
+| `meta-kind` `in-fixtures`, `tested` | Each kind has fixture records and one test expectation that reads a fixture entity |
+| `meta-rubric` `in-use`, `guided` | Each rubric is used by one assessment, and each criterion's `guidance:` says what counts as fail |
+| `maintainer-task-runner` `ci-calls-tasks` | A CI step for the package calls a mise task, not a command written out in the workflow |
+
+Write evidence that doesn't grow with the codebase (friction #425). The ratchet counts evidence
+entries, so a rule that lists one entry per failing file turns every new file into a regression,
+although nothing got worse. List one entry per kind of file and outcome, such as
+`*.yaml (such as actions/report/action.yml)` ([D01M966B03WA8JCCJAVN84VF4HD](../decisions/D01M966B03WA8JCCJAVN84VF4HD.md), point 8).
+
 ### 6.4 CEL next to scorecard examples
 
 `seikika validate` rejects undeclared CEL functions (they otherwise fail at evaluation as

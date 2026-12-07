@@ -38,4 +38,9 @@ seikika validate examples/reference-portal
 seikika test examples/reference-portal
 ```
 
+For a new standards package in a portal that scores its own definitions (the `meta-*`
+scorecards), meet those rules before the first report: each rule tested for both outcomes,
+fixtures at every level, short scorecard titles, and evidence that lists kinds of file rather than
+every file. [The checklist](https://github.com/seikika/seikika/blob/main/docs/design/package-author-sdlc.md#631-what-the-meta-scoring-rules-ask-of-a-new-package)
+
 Never put secrets in code; reference them as `${secret:<name>}`. Never weaken a test to make it pass.
