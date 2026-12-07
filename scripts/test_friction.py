@@ -260,7 +260,8 @@ class Labels(unittest.TestCase):
         self.assertEqual(friction.ensure_labels(gh, dry_run=True)[0], "create friction")
         self.assertEqual(set(gh.labels), {"bug"})
         created = friction.ensure_labels(gh)
-        self.assertEqual(len(created), 1 + len(friction.LAYERS) + len(friction.AREAS))
+        self.assertEqual(len(created), len(friction.KINDS) + len(friction.LAYERS) + len(friction.AREAS))
+        self.assertIn("create health", created)
         self.assertEqual(friction.ensure_labels(gh), [])
         gh.labels["area:ci"]["color"] = "ffffff"
         self.assertEqual(friction.ensure_labels(gh), ["update area:ci"])
@@ -282,6 +283,54 @@ class Audit(unittest.TestCase):
         self.assertEqual(len(problems), 3)
         friction.audit(gh, fix=True)
         self.assertEqual(names(gh.issues[mislabelled]), ["area:ci", "friction", "layer:operator"])
+
+
+class Health(unittest.TestCase):
+    """`--kind health`: the same lookup rules, under the `health` label and a `Finding-Key:` line."""
+
+    HEALTH = friction.KINDS["health"]
+
+    def test_a_finding_opens_a_health_issue_keyed_by_finding_key(self):
+        gh = FakeGitHub()
+        self.assertEqual(friction.report(gh, "code/token-compare", "maintainer", "T", "Seen.", kind=self.HEALTH),
+                         ("opened", 1))
+        self.assertEqual(names(gh.issues[1]), ["area:code", "health", "layer:maintainer"])
+        self.assertTrue(gh.issues[1]["body"].startswith("Finding-Key: code/token-compare\nLayer: maintainer\n"))
+        self.assertEqual(friction.report(gh, "code/token-compare", "maintainer", "T", "Again.", kind=self.HEALTH),
+                         ("commented on", 1))
+
+    def test_the_kinds_are_separate_namespaces(self):
+        gh = FakeGitHub()
+        gh.add(body(), labels=["friction", "area:tools", "layer:maintainer"])
+        gh.add(friction.body_for(KEY, "maintainer", "x"), labels=["health"])  # a friction key under the wrong label
+        self.assertEqual(friction.find(gh, KEY, self.HEALTH), [])
+        self.assertEqual([i["number"] for i in friction.find(gh, KEY)], [1])
+        self.assertEqual(friction.report(gh, KEY, "maintainer", "T", "x", kind=self.HEALTH), ("opened", 3))
+
+    def test_audit_reads_only_the_kinds_issues(self):
+        gh = FakeGitHub()
+        gh.add("no key", labels=["friction"])
+        gh.add(friction.body_for("tests/fuzz-noop", "maintainer", "x", self.HEALTH), labels=["health"])
+        self.assertEqual(friction.audit(gh, kind=self.HEALTH),
+                         ["#2: labels should add ['area:tests', 'layer:maintainer'] and remove []"])
+        friction.audit(gh, fix=True, kind=self.HEALTH)
+        self.assertEqual(names(gh.issues[2]), ["area:tests", "health", "layer:maintainer"])
+        self.assertEqual(names(gh.issues[1]), ["friction"])
+
+    def test_the_command_line_takes_the_kind_before_or_after_the_command(self):
+        gh = FakeGitHub()
+        with tempfile.TemporaryDirectory() as tmp:
+            text = Path(tmp, "body.md")
+            text.write_text("Found.\n", encoding="utf-8")
+            argv = ["--kind", "health", "report", "--key", "security/npm-advisories", "--layer", "maintainer",
+                    "--title", "T", "--body-file", str(text)]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(friction.main(argv, gh=gh), 0)
+            self.assertEqual(out.getvalue(), "opened #1\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(friction.main(["--kind", "health", "find", "security/npm-advisories"], gh=gh), 0)
+                self.assertEqual(friction.main(["find", "security/npm-advisories"], gh=gh), 1)
+                self.assertEqual(friction.main(["find", "security/npm-advisories", "--kind", "health"], gh=gh), 0)
 
 
 class Agreement(unittest.TestCase):

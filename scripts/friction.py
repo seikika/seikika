@@ -5,6 +5,7 @@
     python3 scripts/friction.py report --key KEY --layer LAYER --title TITLE --body-file FILE [--dry-run]
     python3 scripts/friction.py labels [--dry-run]             # mise run friction:labels
     python3 scripts/friction.py audit [--fix]                  # mise run friction:audit
+    python3 scripts/friction.py report --kind health ...       # a repository-health finding
 
 The standard is docs/design/friction-reports.md (D01M96BRJD6A4VTSAFRW5QRPRPT). `report` looks
 the key up among every issue labelled `friction`, open or closed. It then comments on the issue
@@ -12,6 +13,10 @@ that already has the key (reopening one closed as completed first), or opens a n
 `friction`, `area:AREA` and `layer:LAYER`. If two sessions open the same key at once, the later
 issue is closed as a duplicate of the earlier one. Every call goes through `gh api`, with the
 caller's login, against --repo (default seikika/seikika).
+
+`--kind health` does the same for a repository-health finding (D01M974GY521ZQJ5WYY5BY2P3E1): a
+defect or gap a review found that no check catches yet. Its issues are labelled `health` and
+keyed by a `Finding-Key:` line; the areas, layers, sightings and races are the friction ones.
 
 Exit status: 0 on success; 1 when `find` finds no issue or `audit` finds a problem; 2 on a usage
 error or a failed GitHub call.
@@ -26,12 +31,29 @@ import subprocess
 import sys
 import urllib.parse
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = "seikika/seikika"
-LABEL = "friction"
-LABEL_COLOR = "d93f0b"
-LABEL_DESCRIPTION = "Developer-experience friction: something in the loop cost time (docs/design/friction-reports.md)"
 DUPLICATE = "duplicate"
+
+
+class Kind(NamedTuple):
+    """One family of keyed issues: the label that marks it and the body line that holds the key."""
+
+    label: str
+    color: str
+    description: str
+    field: str
+
+
+# Each kind is its own namespace: a key is looked up only among the issues with its kind's label.
+KINDS = {
+    "friction": Kind("friction", "d93f0b", "Developer-experience friction: something in the loop cost time "
+                     "(docs/design/friction-reports.md)", "Friction-Key"),
+    "health": Kind("health", "b60205", "Repository-health finding: a defect or gap a review found that no "
+                   "check catches yet (docs/design/friction-reports.md)", "Finding-Key"),
+}
+FRICTION = KINDS["friction"]
 
 # The four SDLC layers (docs/sdlc.md, D63, D87): whose loop the friction is in.
 LAYERS = {
@@ -51,6 +73,9 @@ AREAS = {
     "build": "cargo, pnpm and generated files",
     "environment": "Cloud sessions, sandboxes and network access",
     "docs": "AGENTS.md, design docs and skills",
+    "code": "Seikika's own source: a bug or a risky pattern in a crate, package or script",
+    "security": "Supply chain, advisories, secrets and authentication",
+    "tests": "Test suites, fuzzing and coverage",
 }
 LAYER_COLOR = "1d76db"
 AREA_COLOR = "c5def5"
@@ -97,17 +122,17 @@ def check_key(key: str) -> str:
     return hit["area"]
 
 
-def labels_for(key: str, layer: str) -> list[str]:
-    return [LABEL, f"area:{check_key(key)}", f"layer:{layer}"]
+def labels_for(key: str, layer: str, kind: Kind = FRICTION) -> list[str]:
+    return [kind.label, f"area:{check_key(key)}", f"layer:{layer}"]
 
 
-def friction_issues(gh) -> list[dict]:
-    """Every issue labelled `friction`, open and closed, oldest first. The list endpoint, not
+def friction_issues(gh, kind: Kind = FRICTION) -> list[dict]:
+    """Every issue with the kind's label, open and closed, oldest first. The list endpoint, not
     search, so an issue opened a moment ago is already there. Oldest first, so an issue opened
     during the read lands on the last page instead of pushing one onto the next."""
     issues, page = {}, 1
     while True:
-        batch = gh.api("GET", f"repos/{{repo}}/issues?labels={LABEL}&state=all&sort=created"
+        batch = gh.api("GET", f"repos/{{repo}}/issues?labels={kind.label}&state=all&sort=created"
                               f"&direction=asc&per_page=100&page={page}")
         issues |= {issue["number"]: issue for issue in batch if "pull_request" not in issue}
         if len(batch) < 100:
@@ -119,9 +144,9 @@ def closed_duplicate(issue: dict) -> bool:
     return issue["state"] == "closed" and DUPLICATE in {label["name"] for label in issue.get("labels", [])}
 
 
-def find(gh, key: str) -> list[dict]:
+def find(gh, key: str, kind: Kind = FRICTION) -> list[dict]:
     """The issues with this key, oldest first."""
-    return [issue for issue in friction_issues(gh) if field(issue.get("body"), "Friction-Key") == key]
+    return [issue for issue in friction_issues(gh, kind) if field(issue.get("body"), kind.field) == key]
 
 
 SIGHTING = ("Seen again.", "Recurred after the fix.")
@@ -143,8 +168,8 @@ def similar(gh, key: str) -> list[dict]:
     return gh.api("GET", f"search/issues?q={query}&per_page=10").get("items", [])
 
 
-def body_for(key: str, layer: str, text: str) -> str:
-    return f"Friction-Key: {key}\nLayer: {layer}\n\n{text.strip()}\n"
+def body_for(key: str, layer: str, text: str, kind: Kind = FRICTION) -> str:
+    return f"{kind.field}: {key}\nLayer: {layer}\n\n{text.strip()}\n"
 
 
 def comments(gh, number: int) -> list[dict]:
@@ -190,18 +215,19 @@ def target_of(gh, matches: list[dict]) -> dict | None:
             or (live[-1] if live else None))
 
 
-def report(gh, key: str, layer: str, title: str, text: str, dry_run: bool = False) -> tuple[str, int | None]:
+def report(gh, key: str, layer: str, title: str, text: str, dry_run: bool = False,
+           kind: Kind = FRICTION) -> tuple[str, int | None]:
     """File one sighting. Returns what was done and the issue it was done to."""
     if layer not in LAYERS:
         raise ValueError(f"layer {layer!r} is not one of {', '.join(LAYERS)}")
-    labels = labels_for(key, layer)
-    target = target_of(gh, find(gh, key))
+    labels = labels_for(key, layer, kind)
+    target = target_of(gh, find(gh, key, kind))
     if target is None:
         if dry_run:
             return "would open", None
         number = gh.api("POST", "repos/{repo}/issues",
-                        {"title": title, "body": body_for(key, layer, text), "labels": labels})["number"]
-        others = [issue for issue in find(gh, key) if issue["number"] != number]
+                        {"title": title, "body": body_for(key, layer, text, kind), "labels": labels})["number"]
+        others = [issue for issue in find(gh, key, kind) if issue["number"] != number]
         # The earliest issue for a key wins; one opened after this one is the other session's to close.
         if not others or others[0]["number"] > number:
             return "opened", number
@@ -223,7 +249,7 @@ def report(gh, key: str, layer: str, title: str, text: str, dry_run: bool = Fals
 
 
 def wanted_labels() -> dict[str, tuple[str, str]]:
-    wanted = {LABEL: (LABEL_COLOR, LABEL_DESCRIPTION)}
+    wanted = {kind.label: (kind.color, kind.description) for kind in KINDS.values()}
     wanted |= {f"layer:{name}": (LAYER_COLOR, text) for name, text in LAYERS.items()}
     wanted |= {f"area:{name}": (AREA_COLOR, text) for name, text in AREAS.items()}
     return wanted
@@ -254,18 +280,18 @@ def ensure_labels(gh, dry_run: bool = False) -> list[str]:
     return done
 
 
-def audit(gh, fix: bool = False) -> list[str]:
-    """What breaks the standard among the friction issues; with fix, the labels are set from the
+def audit(gh, fix: bool = False, kind: Kind = FRICTION) -> list[str]:
+    """What breaks the standard among the kind's issues; with fix, the labels are set from the
     body. A missing or bad key, a missing layer, or two open issues for one key is left to a person."""
     problems, open_by_key = [], {}
-    for issue in friction_issues(gh):
+    for issue in friction_issues(gh, kind):
         where = f"#{issue['number']}"
         names = {label["name"] for label in issue.get("labels", [])}
         if closed_duplicate(issue):
             continue
-        key, layer = field(issue.get("body"), "Friction-Key"), field(issue.get("body"), "Layer")
+        key, layer = field(issue.get("body"), kind.field), field(issue.get("body"), "Layer")
         try:
-            want = set(labels_for(key or "", layer or ""))
+            want = set(labels_for(key or "", layer or "", kind))
         except ValueError as error:
             problems.append(f"{where}: {error}")
             continue
@@ -294,26 +320,32 @@ def audit(gh, fix: bool = False) -> list[str]:
 def main(argv=None, gh=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", default=REPO, help=f"OWNER/NAME (default {REPO})")
+    kinds = dict(choices=sorted(KINDS), help="friction (default) or health: a finding no check catches yet")
+    parser.add_argument("--kind", default="friction", **kinds)
+    # Also after the command, as `mise run friction:report -- --kind health …` passes it.
+    after = argparse.ArgumentParser(add_help=False)
+    after.add_argument("--kind", default=argparse.SUPPRESS, **kinds)
     commands = parser.add_subparsers(dest="command", required=True)
-    found = commands.add_parser("find", help="list the issues with this key")
+    found = commands.add_parser("find", parents=[after], help="list the issues with this key")
     found.add_argument("key")
     found.add_argument("--similar", action="store_true", help="also search titles and bodies for the slug's words")
-    filed = commands.add_parser("report", help="comment on the key's issue, or open one")
+    filed = commands.add_parser("report", parents=[after], help="comment on the key's issue, or open one")
     filed.add_argument("--key", required=True, help="AREA/slug, e.g. tools/ci-tools-reinstalls")
     filed.add_argument("--layer", required=True, choices=sorted(LAYERS))
     filed.add_argument("--title", required=True, help="a sentence naming the component and the symptom")
     filed.add_argument("--body-file", required=True, type=Path, help="what happened, evidence, workaround, improvement")
     filed.add_argument("--dry-run", action="store_true")
-    labels = commands.add_parser("labels", help="create or update the standard's labels")
+    labels = commands.add_parser("labels", parents=[after], help="create or update the standard's labels")
     labels.add_argument("--dry-run", action="store_true")
-    audited = commands.add_parser("audit", help="check every friction issue against the standard")
+    audited = commands.add_parser("audit", parents=[after], help="check every friction issue against the standard")
     audited.add_argument("--fix", action="store_true", help="set area and layer labels from each body")
     args = parser.parse_args(argv)
     gh = gh or GitHub(args.repo)
+    kind = KINDS[args.kind]
     try:
         if args.command == "find":
             check_key(args.key)
-            matches = find(gh, args.key)
+            matches = find(gh, args.key, kind)
             for issue in matches:
                 print(f"#{issue['number']}\t{issue['state']}\t{sightings(gh, issue)} sighting(s)\t{issue['title']}")
             if args.similar:
@@ -322,18 +354,18 @@ def main(argv=None, gh=None) -> int:
             return 0 if matches else 1
         if args.command == "report":
             action, number = report(gh, args.key, args.layer, args.title,
-                                    args.body_file.read_text(encoding="utf-8"), args.dry_run)
+                                    args.body_file.read_text(encoding="utf-8"), args.dry_run, kind)
             print(f"{action} #{number}" if number else action)
             return 0
         if args.command == "labels":
             for line in ensure_labels(gh, args.dry_run):
                 print(line)
             return 0
-        problems = audit(gh, args.fix)
+        problems = audit(gh, args.fix, kind)
         for line in problems:
             print(line, file=sys.stderr)
         if not problems:
-            print("every friction issue has a key, a layer and their labels; no key is open twice")
+            print(f"every {kind.label} issue has a key, a layer and their labels; no key is open twice")
         return 1 if problems else 0
     except (ValueError, GitHubError, OSError) as error:
         print(f"friction: {error}", file=sys.stderr)
