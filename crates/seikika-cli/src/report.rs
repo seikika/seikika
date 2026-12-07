@@ -128,6 +128,7 @@ impl EvaluationError {
 fn resync_one(
     c: &seikika_model::manifest::Connector,
     reuse: Option<&(PathBuf, String)>,
+    root: &std::path::Path,
     cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let started = std::time::Instant::now();
@@ -148,7 +149,10 @@ fn resync_one(
         timing(&format!("connector {}", c.name), started, " (cached)");
         return Ok(batch);
     }
-    let result = resync(&c.name, &program, &config, &c.records, cwd);
+    let result = resync(&c.name, &program, &config, &c.records, cwd).map_err(|e| {
+        crate::install::missing_connector(root, c, &program)
+            .map_or(e, |why| format!("cannot start {why}"))
+    });
     if let (Some((dir, _)), Some(key), Ok(batch)) = (reuse, &key, &result) {
         cache::store(dir, key, batch);
     }
@@ -192,7 +196,7 @@ fn inputs(
                 let reuse = reuse.as_ref();
                 let running = &running;
                 let handle = scope.spawn(move || {
-                    let result = resync_one(c, reuse, cwd);
+                    let result = resync_one(c, reuse, root, cwd);
                     lock(running).remove(&c.name);
                     result
                 });

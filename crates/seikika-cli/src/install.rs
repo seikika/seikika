@@ -371,6 +371,27 @@ fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
     usize::from(problem)
 }
 
+/// Why an in-image connector cannot start, when its program is missing: the program, how to get
+/// it, and how to leave the connector out (#435). `None` when the program is there.
+pub(crate) fn missing_connector(
+    root: &Path,
+    c: &seikika_model::manifest::Connector,
+    program: &str,
+) -> Option<String> {
+    if Path::new(program).is_file() || which(program) {
+        return None;
+    }
+    let hint = if artifacts::parse(&c.package).is_some() {
+        "run seikika install".to_owned()
+    } else {
+        build_hint(root, &c.package)
+    };
+    Some(format!(
+        "{program} ({}) not found; {hint}, or leave the connector out with --skip {}",
+        c.package, c.name
+    ))
+}
+
 /// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
 /// from the portal upward), otherwise a release that ships it or `SEIKIKA_CONNECTORS_DIR`.
 fn build_hint(root: &Path, package: &str) -> String {
@@ -566,6 +587,29 @@ pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_missing_connector_says_how_to_get_it_or_skip_it() {
+        let c: seikika_model::manifest::Connector = serde_json::from_value(serde_json::json!({
+            "name": "seikika", "package": "builtin:runner", "runtime": "in-image", "records": []
+        }))
+        .unwrap();
+        let checkout = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let why = super::missing_connector(checkout, &c, "seikika-connector-no-such").unwrap();
+        assert!(
+            why.contains("`cargo build -p seikika-connector-runner`"),
+            "{why}"
+        );
+        assert!(why.ends_with("--skip seikika"), "{why}");
+        let elsewhere = std::env::temp_dir();
+        let why = super::missing_connector(&elsewhere, &c, "seikika-connector-no-such").unwrap();
+        assert!(why.contains("install a Seikika release"), "{why}");
+        let present = std::env::current_exe().unwrap();
+        assert_eq!(
+            super::missing_connector(checkout, &c, present.to_str().unwrap()),
+            None
+        );
+    }
+
     #[test]
     fn version_line_skips_a_banner() {
         let scorecard = "  __  ____\n / / / ___|\n./scorecard: OpenSSF Scorecard\n\nGitVersion:    v5.7.0\nGitCommit: d7552fb";
