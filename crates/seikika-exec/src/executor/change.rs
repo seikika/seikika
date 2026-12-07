@@ -666,8 +666,7 @@ mod tests {
         );
         if let Some((kind, body)) = hook.split_once(':') {
             let path = root.join(format!("origin.git/hooks/{kind}-receive"));
-            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-            sh(&root, &format!("chmod +x {}", path.display()));
+            crate::test_support::write_executable(&path, &format!("#!/bin/sh\n{body}\n"));
         }
         (root.clone(), root.join("work"))
     }

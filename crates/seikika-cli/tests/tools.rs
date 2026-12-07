@@ -28,6 +28,32 @@ fn write(root: &Path, rel: &str, body: &str) {
     std::fs::write(p, body).unwrap();
 }
 
+/// Writes an executable script through a child `sh`, so its write descriptor never opens in the
+/// test process. A fork from another test thread that lands while this process holds the script
+/// open for writing keeps that descriptor until the child execs, and running the script then
+/// fails with `Text file busy` (ETXTBSY, #494).
+fn write_executable(path: &Path, body: &str) {
+    use std::io::Write;
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut child = Command::new("sh")
+        .args(["-c", r#"cat > "$1" && chmod 755 "$1""#, "sh"])
+        .arg(path)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(body.as_bytes())
+        .unwrap();
+    assert!(
+        child.wait().unwrap().success(),
+        "cannot write {}",
+        path.display()
+    );
+}
+
 const PORTAL: &str = r#"
 apiVersion: seikika.com/v1alpha1
 portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
@@ -146,12 +172,7 @@ fn config_and_install_take_the_one_pin() {
 fn report_warns_about_tools_off_their_pins() {
     let root = repo("report-pins");
     let bin = root.join("bin");
-    write(&root, "bin/ruff", "#!/bin/sh\necho ruff 0.16.9\n");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(bin.join("ruff"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    write_executable(&bin.join("ruff"), "#!/bin/sh\necho ruff 0.16.9\n");
     let portal = root.join(".seikika");
     let run = |extra: &[&str]| {
         let mut args = vec!["report", portal.to_str().unwrap(), "--skip", "lint"];

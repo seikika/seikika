@@ -14,3 +14,5 @@ mod http;
 pub mod line;
 pub mod prepare;
 pub mod run;
+#[cfg(test)]
+mod test_support;
