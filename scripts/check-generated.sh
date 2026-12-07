@@ -139,7 +139,11 @@ fi
 
 # The ratchet baseline (D66, D95): never hand-merged, only rewritten by the report.
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
-if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
+if [ ! -d node_modules ]; then
+  # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
+  stale+=("ratchet")
+  echo "FAIL    ratchet: the npm workspace has no node_modules: run pnpm install --frozen-lockfile, then rerun"
+elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
   echo "ok      .seikika/results.json"
 elif grep -q "out of date" "$tmp/ratchet"; then
   if ! $write; then
