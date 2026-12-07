@@ -125,7 +125,7 @@ run = "python3 scripts/check-mise.py maintainer"
 tags = ["seikika:maintainer:build"]
 
 [tasks."check:web"]
-description = "Run every npm workspace check: UI types, browser waits, CSS and manifests"
+description = "Run every npm workspace check: UI types, browser waits, CSS, manifests and ESLint"
 run = "pnpm check"
 tags = ["seikika:maintainer:design-review"]
 
@@ -158,8 +158,13 @@ run = "pnpm check:browser-waits"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:files"]
-description = "Lint standalone CSS and the maintained npm manifests"
+description = "Lint standalone CSS, the maintained npm manifests and the npm workspace's TypeScript, Vue and JavaScript"
 run = "pnpm lint:files"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."lint:js"]
+description = "Run ESLint alone on the npm workspace's TypeScript, Vue and JavaScript, with its bulk suppressions"
+run = "pnpm lint:js"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."storybook:build"]

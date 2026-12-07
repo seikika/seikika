@@ -19,10 +19,18 @@
     "storybook:probe": "pnpm --filter @seikika/astro-report probe",
     "docs:build": "pnpm --filter seikika-site build",
     "verify:package": "node npm/report-ui/scripts/verify-package.mjs",
-    "lint:files": "node scripts/lint-language-files.mjs"
+    "lint:files": "node scripts/lint-language-files.mjs",
+    "lint:js": "eslint"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.15.0",
     "npm-package-json-lint": "11.3.0",
-    "stylelint": "18.1.0"
+    "stylelint": "18.1.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vue-eslint-parser": "10.5.1"
   }
 }

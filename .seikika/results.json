@@ -9799,6 +9799,9 @@
       "task:mise:friction:report": {
         "level": "gold"
       },
+      "task:mise:lint:js": {
+        "level": "gold"
+      },
       "task:mise:lint:rust": {
         "level": "gold"
       },
@@ -10010,6 +10013,9 @@
         "level": "gold"
       },
       "task:npm:lint:files": {
+        "level": "gold"
+      },
+      "task:npm:lint:js": {
         "level": "gold"
       },
       "task:npm:storybook": {
