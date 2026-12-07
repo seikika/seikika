@@ -1986,7 +1986,7 @@
       },
       "task:mise:check:take-it-out": {
         "portable": [
-          "eb3b4988"
+          "8b58df56"
         ]
       },
       "task:mise:rehearse:cloudflare-stage": {
@@ -7470,6 +7470,9 @@
         "level": "silver"
       },
       "doc:docs/design/plugin-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/portal-identity.md": {
         "level": "silver"
       },
       "doc:docs/design/pr-assessments.md": {

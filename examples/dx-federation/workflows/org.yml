@@ -3,7 +3,11 @@
 # tables, builds the organization's portal and deploys it to GitHub Pages. When DX cannot be read
 # at all, the build fails and the last deployed portal stays up.
 #
-# Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika.
+# Each team's publication is used only if GitHub signed it for the repository its source pins
+# (../org/seikika.yaml). The audit job checks the rows DX scorecards query against the signed
+# reports, and fails visibly without holding back the portal.
+#
+# Replace ACTION_SHA (four places) with one full commit SHA of seikika/seikika.
 # DX_DATACLOUD_READ_URL is the connection string of a DX DB user with read scope.
 name: seikika
 on:
@@ -15,6 +19,7 @@ concurrency: {group: seikika-pages, cancel-in-progress: false}
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: {persist-credentials: false}
@@ -53,9 +58,29 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: The DX fitting
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: seikika/seikika
+          ref: ACTION_SHA
+          path: .seikika-dx
+          sparse-checkout: examples/dx-federation/seikika_dx.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Every current publication is signed and its rows match it
+        env:
+          DX_DATACLOUD_URL: ${{ secrets.DX_DATACLOUD_READ_URL }}
+        run: >-
+          python3 .seikika-dx/examples/dx-federation/seikika_dx.py audit
+          --workflow .github/workflows/seikika.yml --max-age 7d
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions: {pages: write, id-token: write}
     environment:
       name: github-pages

@@ -500,8 +500,9 @@ jobs:
           PATs, revocation)
         run: PGDIR=$RUNNER_TEMP/pg3 mise run acceptance:m3
       - name: >-
-          DX acceptance (the dx-federation example's fitting, team and org
-          portals, workflow gate and DX SQL against a Postgres stand-in)
+          DX acceptance (the dx-federation example against stand-ins for DX and
+          GitHub OIDC: signed publications, forgeries, ordering, schema evolution,
+          DX SQL and the org gate)
         run: mise run acceptance:dx
       - name: Playwright for the A11 browser check
         run: |

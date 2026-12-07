@@ -639,7 +639,7 @@ run = "scripts/backstage-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:dx"]
-description = "DX acceptance: the dx-federation example's fitting, portals, workflow gate and SQL against a Postgres stand-in for DX (needs Postgres 16 and jq)"
+description = "DX acceptance: the dx-federation example against stand-ins for DX (Postgres 16) and GitHub OIDC: identity, ordering, contract evolution, SQL and the org gate (needs jq, openssl)"
 depends = ["build:rust"]
 run = "python3 examples/dx-federation/acceptance.py"
 tags = ["seikika:maintainer:verify"]

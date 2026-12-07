@@ -162,8 +162,9 @@ Common keys: `title`, `audience` (§6), `refresh` and `maxStaleness` (`30s`, `10
 A command source lets a store Seikika does not know carry publications with no change to Seikika.
 In [`examples/dx-federation`](../../examples/dx-federation/README.md), team repositories publish
 from GitHub Actions to DX custom tables (Postgres tables in DX's `custom` schema), and the
-organization's portal reads them back through a fitting, `seikika_dx.py read`, which checks each
-publication's SHA-256 and age before printing it. Both portals are deployed to GitHub Pages.
+organization's portal reads them back through a fitting, `seikika_dx.py read`. It prints a
+publication only if GitHub signed it for the repository the source pins
+([portal identity](./portal-identity.md)). Both portals are deployed to GitHub Pages.
 
 Every read is bounded. A publication over 16 MiB is refused before it is read in full; HTTP gives
 up after 15s and follows no redirects; a command or git call gets 60s, a cleared environment
@@ -416,7 +417,7 @@ reader tokens, and process groups for commands.
 | Finding | Effect | Next step |
 |---|---|---|
 | Every hop adds its refresh interval | Propagation through three layers is the sum of three intervals | Short intervals are cheap because of 304s; a push notification from child to parent is possible but would be the first runtime call up |
-| Command and git sources trust the bytes | A command can print anything | Pin a `digest` for staged artifacts; sign publications if a team needs provenance |
+| Command and git sources trust the bytes | A command can print anything | Pin a `digest` for staged artifacts; sign publications if a team needs provenance ([portal identity](./portal-identity.md) proposes GitHub OIDC tokens bound to the publication, built in `examples/dx-federation`) |
 | The first read of a new snapshot checks each entity | One OpenFGA check per entity shown, shared by concurrent readers: 0.3–0.6 s for about 600 services on the test machine | Warm the cache for frequent readers on publication, or check only the entities a page shows |
 | Summaries are opt-in | A parent of parents still reads the full nested tree | Make `?children=summary` the default in a v2 report contract |
 | A failing authorizer is asked again one reader at a time | When checks fail, the readers waiting on them take turns asking again, so the last of N readers waits about N failures. Failures of the local OpenFGA are usually immediate | Hand the failure to the waiting reads for one round |

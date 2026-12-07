@@ -2,6 +2,11 @@
 # (../workflows/org.yml) reads each team's newest publication back out of DX custom tables and
 # publishes the result to GitHub Pages. Seikika runs each command in this directory with a cleared
 # environment plus the variables named in `env`; DX_DATACLOUD_URL is a DX DB user with read scope.
+#
+# Each source names the repository that publishes the team's portal, and pins its numeric id
+# (`gh api repos/acme/payments --jq .id`): names can be reused after a repository is deleted or
+# renamed, ids cannot. `read` returns the newest publication only if GitHub signed it for that
+# repository, from the main branch, by .github/workflows/seikika.yml, within the last 7 days.
 apiVersion: seikika.com/v1alpha1
 portal:
   name: org
@@ -18,6 +23,12 @@ federation:
         - read
         - --portal
         - payments
+        - --repository
+        - acme/payments
+        - --repository-id
+        - "812345601"
+        - --workflow
+        - .github/workflows/seikika.yml
         - --max-age
         - 7d
       env: [DX_DATACLOUD_URL]
@@ -30,6 +41,12 @@ federation:
         - read
         - --portal
         - platform
+        - --repository
+        - acme/platform
+        - --repository-id
+        - "812345602"
+        - --workflow
+        - .github/workflows/seikika.yml
         - --max-age
         - 7d
       env: [DX_DATACLOUD_URL]

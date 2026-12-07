@@ -2,10 +2,15 @@
 # repository, deploys the report to the repository's GitHub Pages site and stores the same
 # report.json in DX custom tables, where the organization's portal and DX itself read it.
 #
-# Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika, and `payments`
-# with the team's portal name. DX_DATACLOUD_WRITE_URL is the connection string of a DX DB user with
-# read_write scope (DX: Admin, DB Access, DB Users), stored as an organization secret that only the
-# publishing repositories can read.
+# The publish step asks GitHub for an OIDC token (hence `id-token: write`) whose audience commits
+# to the portal and the report's SHA-256. The rows are keyed by this repository's id, so this
+# workflow cannot overwrite another team's publication, and the token is stored with the report
+# so that readers can check GitHub's signature.
+#
+# Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika. The portal name
+# is the report's own (`portal.name` in .seikika/seikika.yaml). DX_DATACLOUD_WRITE_URL is the
+# connection string of a DX DB user with read_write scope (DX: Admin, DB Access, DB Users), stored
+# as an organization secret that only the publishing repositories can read.
 name: seikika
 on:
   push: {branches: [main]}
@@ -15,6 +20,10 @@ concurrency: {group: seikika-pages, cancel-in-progress: false}
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # the publish step's OIDC token; nothing else in the job uses it
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: {persist-credentials: false}
@@ -33,19 +42,20 @@ jobs:
         id: portal
         uses: seikika/seikika/actions/build-portal@ACTION_SHA
         with: {format: web}
-      - name: Store the report in DX custom tables
+      - name: Store the report in DX custom tables, signed by GitHub
         env:
           DX_DATACLOUD_URL: ${{ secrets.DX_DATACLOUD_WRITE_URL }}
           REPORT: ${{ steps.portal.outputs.report-json }}
         run: >-
           python3 .seikika-dx/examples/dx-federation/seikika_dx.py publish
-          "$REPORT" --portal payments --keep 90
+          "$REPORT" --workflow .github/workflows/seikika.yml --keep 90
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions: {pages: write, id-token: write}
     environment:
       name: github-pages
