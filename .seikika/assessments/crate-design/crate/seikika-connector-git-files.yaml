@@ -1,43 +1,101 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 5192841aa12e
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [cursor-assessor-19]
-at: 2026-11-30
+subjectHash: 50266f141247
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: claude-code, config: assess-entity}
+at: 2026-12-07
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs describes a single source
-      for repository files, their catalog documents and file existence. The
-      local directory and GitHub contents modes both emit those records.
+      The crate docs at crates/seikika-connector-git-files/src/main.rs:1-10
+      state one job: read files from repositories, from a local checkout or
+      the GitHub contents API, and emit them as `catalog-info` records, split
+      Backstage documents with `splitKinds`, or `file` presence records. That
+      is the `git-files` source connector of docs/v1-spec.md:99 and the v1
+      connector list at docs/v1-spec.md:359-360. Every function in the file
+      serves that job.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 1
+      text: >-
+        //! The `git-files` connector (in-image, stdio): one `catalog-info`
+        record per repository file.
+    - path: docs/v1-spec.md
+      line: 360
+      text: >-
+        (catalog-info.yaml), `scim` (users, groups, memberships; the revocation
+        fast path).
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs implements Source and
-      calls run_stdio from seikika-connect. Its capabilities and record IDs
-      form the public executable contract, including IDs for split
-      multi-document files.
+      The crate is a binary with no public items (facts: targets `bin`,
+      pubItems 0, dependents none). No workspace crate imports it; the only
+      reference outside the crate is a path string in a test fixture of
+      crates/seikika-maintainer-facts/src/connectors.rs. Its contract is the
+      connector protocol through `seikika_connect::sdk`, the
+      `SEIKIKA_CONNECTOR_CONFIG` keys and the external id formats, all
+      documented in the crate docs (main.rs:2-10).
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 10
+      text: >-
+        //! The external id of a split document is
+        `git:<org>/<repo>/<path>#<kind>:<name>`.
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      Local filesystem and GitHub response handling are private to
-      crates/seikika-connector-git-files/src/main.rs. A consumer sees protocol
-      records and does not depend on its HTTP or YAML libraries.
+      It wraps none of the charter's defaults (cel-rust, OpenFGA, Postgres,
+      React). Its third-party dependencies in
+      crates/seikika-connector-git-files/Cargo.toml (reqwest, serde_json,
+      serde_norway, tokio) are private to a binary with no public API, and it
+      reaches Seikika only through the Seikika-owned `Source` trait and
+      `run_stdio` (main.rs:12), so no other crate sees their types.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 12
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: tests-match-risk
+    since: 2026-11-30
+    revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs refresh_one emits all
-      documents of the requested kind before checking the requested ID. I sent
-      a component refresh for alpha in a two-component splitKinds catalog and
-      received records for alpha and beta. scripts/m4-acceptance.sh tests the
-      unsplit local mode and misses that incorrect extra record.
+      The scoped-refresh bug the last assessment cited is fixed and tested:
+      `refresh_one` (main.rs:235-272) now emits only the requested split
+      document, and three unit tests cover a split document, a missing
+      sibling, a `file` id and an unsplit id (`cargo test -p
+      seikika-connector-git-files`: 6 passed). Two risky paths still have no
+      test. The GitHub contents-API mode (`get`, `repos` pagination, 404 and
+      HTTP error handling, token auth, main.rs:110-170) is covered only by
+      `decode_base64`; scripts/m4-acceptance.sh:71 and
+      scripts/security-smoke.py run git-files with `root` only. And refresh
+      ids are not checked to stay inside `root`: `read` joins the id's repo
+      and path (main.rs:164), so the id `git:acme/../<file>` emitted the
+      parsed content of a file outside the checkout in a throwaway unit test,
+      and `git:acme/../../etc/hostname` emitted a `file` record. Ids reach the
+      connector from stored records or from an action's `refresh.ids`
+      expression (crates/seikika-exec/src/run.rs:399-421), which can include
+      run inputs.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 164
+      text: return Ok(std::fs::read_to_string(root.join(repo).join(path)).ok());
+    - path: scripts/m4-acceptance.sh
+      line: 71
+      text: >-
+        export
+        SEIKIKA_CONNECTOR_CONFIG_OVERRIDES="{\"github\":{\"apiUrl\":\"http://127.0.0.1:$GH\"},\"git-files\":{\"root\":\"$WORK/catalog\"}}"
     suggestion: >-
-      Add a splitKinds test with two components in one file, request just one
-      external ID and assert only that record is emitted. Filter before
-      Out::record and add the missing-ID case.
+      Reject refresh ids whose repo or path has a `..`, absolute or empty
+      segment, in both modes, and add a test that such an id is `not_found`.
+      Add tests of the contents-API mode against a local mock: a two-page
+      repository list, a 404 file, a 401 or 403 error and the bearer token.
+summary: >-
+  A single-purpose connector binary with a small, documented protocol
+  contract and no exposed third-party types. The scoped-refresh bug is
+  fixed and tested, but the GitHub contents-API mode has no direct tests
+  and refresh ids can name files outside the local `root`.
