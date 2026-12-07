@@ -880,9 +880,21 @@ impl Checker {
 
         for (ki, k) in m.kinds.iter().enumerate() {
             let mut provided: BTreeSet<String> = BTreeSet::from(["native".to_string()]);
-            for (ri, r) in k.map.iter().enumerate() {
+            for (i, r) in k.map.iter().enumerate() {
+                let (ri, repeat) = m.map_rule_at(ki, i);
                 let (conn, rec) = r.from_parts();
-                if !declared(conn, rec) {
+                if conn == crate::entries::ANY {
+                    // Expansion leaves a wildcard rule only when no entry declares its records.
+                    self.push(
+                        "xref.map-from",
+                        format!("/kinds/{ki}/map/{ri}/from"),
+                        format!(
+                            "kind {}: map from {} matches no connector: declare at least one \
+                             connector entry whose records list {rec}",
+                            k.name, r.from
+                        ),
+                    );
+                } else if !declared(conn, rec) {
                     self.push(
                         "xref.map-from",
                         format!("/kinds/{ki}/map/{ri}/from"),
@@ -894,7 +906,23 @@ impl Checker {
                         ),
                     );
                 }
+                if conn != crate::entries::ANY
+                    && r.source.as_deref() == Some(crate::entries::ANY_SOURCE)
+                {
+                    self.push(
+                        "xref.map-source",
+                        format!("/kinds/{ki}/map/{ri}/source"),
+                        format!(
+                            "kind {}: map from {} has source connector:*, which only a rule over \
+                             every entry (from: '*/{rec}') can have; name one source or leave it out",
+                            k.name, r.from
+                        ),
+                    );
+                }
                 provided.insert(r.source_label());
+                if repeat {
+                    continue; // the same rule as written, already checked
+                }
                 for rel in r.relations.keys() {
                     if !k.relations.contains_key(rel) {
                         self.push(
@@ -1824,7 +1852,11 @@ impl Checker {
     fn cel(&mut self, m: &Manifest) {
         let mut exprs: Vec<(String, &str, Site)> = Vec::new();
         for (ki, k) in m.kinds.iter().enumerate() {
-            for (ri, r) in k.map.iter().enumerate() {
+            for (i, r) in k.map.iter().enumerate() {
+                let (ri, repeat) = m.map_rule_at(ki, i);
+                if repeat {
+                    continue; // one wildcard rule, expanded: its expressions are checked once
+                }
                 exprs.push((format!("/kinds/{ki}/map/{ri}/id"), &r.id, Site::Map));
                 exprs.push((format!("/kinds/{ki}/map/{ri}/set"), &r.set, Site::Map));
                 for (rel, e) in &r.relations {

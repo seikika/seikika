@@ -60,7 +60,9 @@ impl Site {
     pub fn variables(self) -> Option<&'static [&'static str]> {
         match self {
             // `observedAt` is the record envelope's `observed_at`, or null.
-            Site::Map => Some(&["record", "observedAt"]),
+            // `policy` lets a package keep tables an operator edits, such as aliases between
+            // deployments, out of its rules (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
+            Site::Map => Some(&["record", "observedAt", "policy"]),
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.

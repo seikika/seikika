@@ -2,13 +2,27 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 
 
-def git(*args, data=None):
-    return subprocess.check_output(["git", *args], input=data, text=True).strip()
+def git(*args, data=None, env=None):
+    return subprocess.check_output(["git", *args], input=data, text=True,
+                                   env=None if env is None else {**os.environ, **env}).strip()
+
+
+# A candidate is named by its tree and parent alone: the same staged index gives the same commit
+# whenever and by whomever it is made, so `candidate` can be rerun to check what was reviewed.
+CANDIDATE = {"GIT_AUTHOR_NAME": "Open Code Review candidate", "GIT_AUTHOR_EMAIL": "candidate@localhost",
+             "GIT_AUTHOR_DATE": "2000-01-01T00:00:00Z", "GIT_COMMITTER_NAME": "Open Code Review candidate",
+             "GIT_COMMITTER_EMAIL": "candidate@localhost", "GIT_COMMITTER_DATE": "2000-01-01T00:00:00Z"}
+
+
+def commit_tree(tree_id, message, *parents):
+    args = [arg for parent in parents for arg in ("-p", parent)]
+    return git("commit-tree", "--no-gpg-sign", tree_id, *args, "-m", message, env=CANDIDATE)
 
 
 def empty_tree():
@@ -89,8 +103,8 @@ def main():
     result = git("write-tree")
     if args.command == "candidate":
         # A synthetic empty parent makes the initial diff usable by OCR's --commit mode.
-        parent = base or git("commit-tree", empty_tree(), "-m", "Empty review base")
-        print(git("commit-tree", result, "-p", parent, "-m", "Staged Open Code Review candidate"))
+        parent = base or commit_tree(empty_tree(), "Empty review base")
+        print(commit_tree(result, "Staged Open Code Review candidate", parent))
         return
     reviewed = git("rev-parse", "--verify", "--end-of-options", args.candidate + "^{commit}")
     if tree(reviewed) != result or tree(first_parent(reviewed)) != tree(base):

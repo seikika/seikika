@@ -1,0 +1,8 @@
+why: >-
+  source connector:* means each entry's own label, so only a rule over
+  every entry can have it. Name the one source, or leave it out.
+patch: {/kinds/0/map/0/source: connector:*}
+expect:
+  - xref.map-source /kinds/0/map/0/source
+  - xref.source-provided /kinds/0/identityFrom
+  - xref.source-provided /kinds/0/sources/default

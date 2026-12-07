@@ -273,7 +273,10 @@ const CHILD_SET: &str = "{'name': has(record.name) ? record.name : record.key, '
     'report': has(record.report) ? record.report : null, \
     'reportError': has(record.reportError) ? record.reportError : null}";
 
-/// Whether a kind or kind extension in `doc` maps `connector`'s `portal` records itself.
+/// Whether a kind or kind extension in `doc` maps `connector`'s `portal` records itself, by name.
+/// A rule over every entry (`*/portal`, D01M96RQE7Z3Y49AQTJZNDGBAZ7) does not count: it can't say
+/// which entries only add signals, and taking it for every entry would leave the discovering ones,
+/// `federation.children` among them, with no rule that creates a Portal.
 fn maps_portal_records(doc: &Value, connector: &str) -> bool {
     let from = format!("{connector}/portal");
     ["kinds", "kindExtensions"]
@@ -387,6 +390,24 @@ mod tests {
             .map(|m| m["from"].clone())
             .collect();
         assert_eq!(froms, [json!("inventory/portal")]);
+    }
+
+    #[test]
+    fn a_rule_over_every_entry_leaves_discovery_in_place() {
+        let mut doc = json!({"portal": {"name": "org", "owner": "group:p"},
+            "kinds": [{"name": "Portal", "map": []}],
+            "connectors": [{"name": "eu", "records": ["portal"]},
+                           {"name": "us", "records": ["portal"]}],
+            "kindExtensions": [{"kind": "Portal", "namespace": "meta",
+                                "map": [{"from": "*/portal"}]}]});
+        expand(Path::new("/org"), &mut doc);
+        let froms: Vec<_> = doc["kinds"][0]["map"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["from"].clone())
+            .collect();
+        assert_eq!(froms, [json!("eu/portal"), json!("us/portal")]);
     }
 
     #[test]

@@ -8,7 +8,8 @@
 //! In `per: crate` jobs, `{crate}` in the command is replaced by each workspace member's name and
 //! the job emits one record of kind `<name>` with external id `<name>:<crate>`. `ndjson` jobs print
 //! connector `record` messages themselves (e.g. `seikika describe`); they are passed through, and
-//! the job declares their `kinds`. `sarif` jobs run any tool that prints SARIF 2.1.0 (or writes it
+//! the job declares their `kinds`. A line with no `type`, or a `record` without `kind` or
+//! `externalId`, fails the job rather than being dropped. `sarif` jobs run any tool that prints SARIF 2.1.0 (or writes it
 //! to `output`), the standard slot (docs/design/seikika-and-tools.md); `zizmor`, `actionlint` and
 //! `semgrep` are fittings for those tools' own JSON. Every lint record carries `command`, the
 //! command that reproduces its findings with the tool alone. These jobs run that linter and
@@ -91,6 +92,39 @@ fn tail(s: &str, max: usize) -> String {
 }
 
 /// Sum of `test result:` lines from `cargo test`.
+/// The records an `ndjson` job printed, as `(kind, externalId, data)`. Other connector messages
+/// (any other `type`) pass over. A line that cannot be a connector message fails the job, so a
+/// job printing the wrong shape is not read as a job with nothing to report: a line with no
+/// `type`, or a `record` without `kind` or `externalId`.
+fn ndjson_records(stdout: &str) -> Result<Vec<(String, String, Value)>, String> {
+    let mut records = Vec::new();
+    let mut unusable = Vec::new();
+    for line in stdout.lines().filter(|l| !l.trim().is_empty()) {
+        let m: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        match m["type"].as_str() {
+            Some("record") => match (m["kind"].as_str(), m["externalId"].as_str()) {
+                (Some(kind), Some(id)) => {
+                    records.push((kind.to_owned(), id.to_owned(), m["data"].clone()))
+                }
+                _ => unusable.push(line),
+            },
+            Some(_) => {}
+            None => unusable.push(line),
+        }
+    }
+    match unusable.first() {
+        None => Ok(records),
+        Some(first) => {
+            let example: String = first.chars().take(200).collect();
+            Err(format!(
+                "{} line(s) are not connector records, such as {example}; print \
+                 {{\"type\":\"record\",\"kind\":…,\"externalId\":…,\"data\":…}}",
+                unusable.len()
+            ))
+        }
+    }
+}
+
 fn parse_cargo_test(run: &Run) -> Value {
     let re = Regex::new(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored").unwrap();
     let (mut passed, mut failed, mut ignored, mut suites) = (0u64, 0u64, 0u64, 0u64);
@@ -584,15 +618,10 @@ impl Runner {
                 tail(&run.stderr, 500).trim()
             ));
         }
-        for line in run.stdout.lines().filter(|l| !l.trim().is_empty()) {
-            let m: Value =
-                serde_json::from_str(line).map_err(|e| format!("job {}: {e}", job.name))?;
-            if m["type"] == "record" {
-                let (Some(kind), Some(id)) = (m["kind"].as_str(), m["externalId"].as_str()) else {
-                    continue;
-                };
-                out.record(kind, id, m["data"].clone());
-            }
+        for (kind, id, data) in
+            ndjson_records(&run.stdout).map_err(|e| format!("job {}: {e}", job.name))?
+        {
+            out.record(&kind, &id, data);
         }
         Ok(())
     }
@@ -870,6 +899,28 @@ mod tests {
             stderr: String::new(),
             millis: 5,
         }
+    }
+
+    #[test]
+    fn ndjson_passes_records_and_other_messages_and_fails_unusable_lines() {
+        let out = ndjson_records(concat!(
+            r#"{"type":"record","kind":"k","externalId":"k:1","data":{"a":1}}"#,
+            "\n\n",
+            r#"{"type":"snapshot_complete","kind":"k"}"#,
+            "\n"
+        ))
+        .unwrap();
+        assert_eq!(out, vec![("k".into(), "k:1".into(), json!({"a": 1}))]);
+        // The shape that once passed every rule on empty data: no `type`, `id` for `externalId`.
+        let err = ndjson_records(r#"{"kind":"k","id":"k:1","data":{}}"#).unwrap_err();
+        assert!(
+            err.starts_with("1 line(s) are not connector records"),
+            "{err}"
+        );
+        assert!(err.contains(r#""id":"k:1""#), "{err}");
+        let err = ndjson_records(r#"{"type":"record","kind":"k","data":{}}"#).unwrap_err();
+        assert!(err.contains("not connector records"), "{err}");
+        assert!(ndjson_records("not json").is_err());
     }
 
     #[test]

@@ -6,13 +6,16 @@ description: >-
 
 # seikika assess check
 
-1. Run the command on the portal. Skip the same connectors the portal's CI skips.
+1. Run the command on the portal. A plain listing runs only the connectors that create the judged
+   entities and supply their versions, and names the ones it leaves out, so a slow runner costs
+   nothing unless a rubric reads it. A `--queue` or `--campaign` run reads scorecard results and
+   runs every connector: there, skip the slow ones the portal's CI skips.
 2. Read fresh, stale and missing. Fresh means the subject version and any recorded rubric hash match. Stale means at least one version changed. Missing means no file.
 3. Brief stale entities for the review you are performing. Routine CI reports staleness. Use
    `--require-fresh` for the release preflight or an explicitly high-risk change.
 
 ```
-seikika assess check .seikika --skip runner,github-actions
+seikika assess check .seikika
 ```
 
 Do not delete an assessment to turn stale into missing. Invalid files always fail, including assessments missing a verdict for a rubric criterion.

@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "depth": 1,
+      "fanout": 3,
+      "servicesPerLeaf": 50,
+      "portals": 4,
+      "leafBytes": 191529,
+      "nestedBytes": 422346,
+      "warehouseBytes": 129261,
+      "nestedMultiplier": 2.21,
+      "warehouseMultiplier": 0.67,
+      "changeNestedBytes": 294580,
+      "changeWarehouseBytes": 27225,
+      "changeHops": 1
+    },
+    {
+      "depth": 2,
+      "fanout": 3,
+      "servicesPerLeaf": 50,
+      "portals": 13,
+      "leafBytes": 581985,
+      "nestedBytes": 2021463,
+      "warehouseBytes": 326241,
+      "nestedMultiplier": 3.47,
+      "warehouseMultiplier": 0.56,
+      "changeNestedBytes": 1037293,
+      "changeWarehouseBytes": 32012,
+      "changeHops": 2
+    },
+    {
+      "depth": 3,
+      "fanout": 3,
+      "servicesPerLeaf": 50,
+      "portals": 40,
+      "leafBytes": 1768149,
+      "nestedBytes": 8413308,
+      "warehouseBytes": 932184,
+      "nestedMultiplier": 4.76,
+      "warehouseMultiplier": 0.53,
+      "changeNestedBytes": 3328964,
+      "changeWarehouseBytes": 35923,
+      "changeHops": 3
+    }
+  ],
+  "grants": {
+    "divisionCanLaunderAdminView": false,
+    "companyReadsDivision": true,
+    "companyReadsChildAdminView": false,
+    "rewindRefused": true,
+    "sameVersionOtherContentRefused": true,
+    "grantByNonOwnerRefused": true,
+    "jsonSchemaRefRoundTrips": true,
+    "adminViewExtraBytes": 17928,
+    "adminViewBytes": 65015
+  }
+}

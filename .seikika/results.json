@@ -235,17 +235,7 @@
       }
     },
     "maintainer-ci-speed": {
-      "workflow:.github/workflows/codeql.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
-        "cancels-superseded-runs": [
-          "12d08aa6"
-        ]
-      },
-      "workflow:.github/workflows/release.yml": {
         "cancels-superseded-runs": [
           "12d08aa6"
         ]
@@ -5098,10 +5088,7 @@
         ]
       },
       "workflow:.github/workflows/codeql.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -5176,10 +5163,7 @@
         ]
       },
       "workflow:.github/workflows/release.yml": {
-        "failing": {
-          "cancels-superseded-runs": 1
-        },
-        "level": "none",
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -7245,6 +7229,9 @@
       "doc:docs/design/backstage-comparison.md": {
         "level": "silver"
       },
+      "doc:docs/design/backstage-compatibility.md": {
+        "level": "silver"
+      },
       "doc:docs/design/benchmark-authoring.md": {
         "level": "silver"
       },
@@ -7648,6 +7635,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-compare/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/backstage-compat/README.md": {
         "level": "silver"
       },
       "doc:experiments/benchmark-authoring/README.md": {
@@ -8110,6 +8100,9 @@
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-compat/README.md": {
         "level": "gold"
       },
       "example:experiments/benchmark-authoring/README.md": {
@@ -9611,6 +9604,9 @@
       "task:mise:check:browser-waits": {
         "level": "gold"
       },
+      "task:mise:check:ci-changes": {
+        "level": "gold"
+      },
       "task:mise:check:cli-docs": {
         "level": "gold"
       },
@@ -9675,6 +9671,9 @@
         "level": "gold"
       },
       "task:mise:check:parity": {
+        "level": "gold"
+      },
+      "task:mise:check:pinned-release": {
         "level": "gold"
       },
       "task:mise:check:pins": {
@@ -9870,6 +9869,9 @@
         "level": "gold"
       },
       "task:mise:test:check-scripts": {
+        "level": "gold"
+      },
+      "task:mise:test:ci-changes": {
         "level": "gold"
       },
       "task:mise:test:clean-target": {

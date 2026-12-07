@@ -5,7 +5,9 @@
 #   scripts/check-generated.sh          check; exit 1 and list the stale files
 #   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
 #
-# Needs target/debug/seikika and its connectors (cargo build), python3, and yamark 0.6.1. The
+# Builds target/debug/seikika and its connectors first (cargo build, a no-op when they are
+# current), so a binary left from another branch or a merge cannot rewrite the generated files.
+# Needs the embedded UI (pnpm build), python3, and yamark 0.6.1. The
 # ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika` lists them):
 # without them its connector rules come out unknown or differ from CI.
 set -euo pipefail
@@ -23,8 +25,8 @@ esac
 
 seikika=target/debug/seikika
 export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-[ -x "$seikika" ] || {
-  echo "build first: cargo build" >&2
+cargo build --locked --quiet || {
+  echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
   exit 2
 }
 skip=(--skip "runner,github-actions")

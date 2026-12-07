@@ -13,6 +13,36 @@ concurrency:
   group: "${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    # Pull requests run a gated job only when one of its inputs changed (scripts/ci-changes.py logs
+    # which file selected it). The jobs that score or test the whole repository always run, and so
+    # does every job on main, where the publishers need a full result for each commit.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      crates-archives: ${{ steps.select.outputs.crates-archives }}
+      otel-testbed: ${{ steps.select.outputs.otel-testbed }}
+      go-sdk: ${{ steps.select.outputs.go-sdk }}
+      github-connector: ${{ steps.select.outputs.github-connector }}
+      acceptance: ${{ steps.select.outputs.acceptance }}
+      gitlab-acceptance: ${{ steps.select.outputs.gitlab-acceptance }}
+      report-action: ${{ steps.select.outputs.report-action }}
+      scale-gate: ${{ steps.select.outputs.scale-gate }}
+      reference-portal: ${{ steps.select.outputs.reference-portal }}
+      ui: ${{ steps.select.outputs.ui }}
+      embedded-ui-portability: ${{ steps.select.outputs.embedded-ui-portability }}
+      typescript-builder: ${{ steps.select.outputs.typescript-builder }}
+      pinned-release: ${{ steps.select.outputs.pinned-release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # A pull request checks out its merge commit, whose first parent is the base it merges into.
+        with: {persist-credentials: false, fetch-depth: 2}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      # Off pull requests the outputs stay empty, and each gated job runs unless one says `false`.
+      - name: The gated jobs this change can affect
+        id: select
+        if: ${{ github.event_name == 'pull_request' }}
+        run: mise run check:ci-changes HEAD^1 >> "$GITHUB_OUTPUT"
   rust:
     # Builds the workspace and runs the checks that need cargo itself (OpenFGA and Landlock tests,
     # the wasm sandbox) or the connector binaries. `rust-rehearsals` and `rust-self-portal` run the
@@ -42,6 +72,8 @@ jobs:
         run: mise run test:coverage-records
       - name: clean-target.py removes only replaced build outputs
         run: mise run test:clean-target
+      - name: ci-changes.py selects the jobs a pull request's files can affect
+        run: mise run test:ci-changes
       - name: >-
           Every pinned tool version (CI downloads, dist, pnpm, Python
           requirements) agrees with mise.toml
@@ -318,6 +350,8 @@ jobs:
       - run: mise run lint:rust
       - run: mise run test:rust
   crates-archives:
+    needs: changes
+    if: ${{ needs.changes.outputs.crates-archives != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env: {CARGO_PROFILE_DEV_DEBUG: "0", CARGO_INCREMENTAL: "0"}
@@ -340,6 +374,8 @@ jobs:
           cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
           mise run check:crates
   otel-testbed:
+    needs: changes
+    if: ${{ needs.changes.outputs.otel-testbed != 'false' }}
     # Local Collector + score.sh (design §13 / experiments/otel-testbed). No SaaS backends.
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -358,6 +394,8 @@ jobs:
           mise run test:otel
           OTEL_TESTBED_PROTOCOL=http/protobuf mise run test:otel
   go-sdk:
+    needs: changes
+    if: ${{ needs.changes.outputs.go-sdk != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -376,6 +414,8 @@ jobs:
           fi
           mise run check:go-sdk
   github-connector:
+    needs: changes
+    if: ${{ needs.changes.outputs.github-connector != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -395,6 +435,8 @@ jobs:
       - name: GitHub connector integration with Emulate
         run: mise run test:github-connector
   acceptance:
+    needs: changes
+    if: ${{ needs.changes.outputs.acceptance != 'false' }}
     # The acceptance scripts (M2–M5: Postgres, OpenFGA, connectors, a browser, actions) in their own job, so a
     # failure here doesn't hide the checks in the `rust` jobs.
     runs-on: ubuntu-latest
@@ -457,6 +499,8 @@ jobs:
           browser)
         run: mise run acceptance:service-catalog
   gitlab-acceptance:
+    needs: changes
+    if: ${{ needs.changes.outputs.gitlab-acceptance != 'false' }}
     # Federated actions on a real GitLab: GitLab CE and a GitLab Runner in Docker on the runner
     # (scripts/gitlab/harness.sh, docs/design/forges.md §6). Its own job, because GitLab's first
     # boot is slow and needs memory the other acceptance scripts don't.
@@ -503,6 +547,8 @@ jobs:
           docker logs --tail 200 seikika-gitlab; docker logs --tail 200
           seikika-gitlab-runner
   report-action:
+    needs: changes
+    if: ${{ needs.changes.outputs.report-action != 'false' }}
     # The report action as a pilot repo runs it: builds seikika from the action's own source (cached),
     # then exercises the bundled and composable actions with a starter portal.
     runs-on: ubuntu-latest
@@ -659,6 +705,8 @@ jobs:
           jq -e '.catalog | tostring | contains("repository:acme/pilot")' "$WEB_JSON"
           sha256sum --check "$RUNNER_TEMP/pilot-baseline.sha256"
   scale-gate:
+    needs: changes
+    if: ${{ needs.changes.outputs.scale-gate != 'false' }}
     # Instruction counts of one full recompute (serial path and rayon workers) against the committed
     # baseline, under Callgrind: repeatable, unlike wall-clock time on a shared runner. The 10 s
     # budget on 4 vCPU (v1-spec §10.4) is timed weekly by scale-slo.yml.
@@ -679,6 +727,8 @@ jobs:
       - name: Scale gate (scripts/scale-gate.py)
         run: mise run check:scale -- --ci
   reference-portal:
+    needs: changes
+    if: ${{ needs.changes.outputs.reference-portal != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: {run: {working-directory: examples/reference-portal}}
@@ -697,6 +747,8 @@ jobs:
       - run: mise run check:reference:outputs
       - run: mise run check:reference:authz
   ui:
+    needs: changes
+    if: ${{ needs.changes.outputs.ui != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env: {ASTRO_TELEMETRY_DISABLED: "1"}
@@ -762,6 +814,8 @@ jobs:
           name: assessment-ui
           path: ${{ runner.temp }}/assessment-ui
   embedded-ui-portability:
+    needs: changes
+    if: ${{ needs.changes.outputs.embedded-ui-portability != 'false' }}
     # cargo-dist's release builds run build-embedded-ui, and with it mise tasks, on Windows and on
     # Intel and ARM macOS too (dist-workspace.toml targets); this runs the action there first.
     name: embedded UI (${{ matrix.runner }})
@@ -775,6 +829,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
   typescript-builder:
+    needs: changes
+    if: ${{ needs.changes.outputs.typescript-builder != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: {run: {working-directory: experiments/typescript-builder}}
@@ -787,9 +843,32 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: mise run check:typescript-builder
 
+  pinned-release:
+    needs: changes
+    if: ${{ needs.changes.outputs.pinned-release != 'false' }}
+    # The release retrospective audit runs a released Seikika, not this checkout's build. Validate
+    # its portal and package with that release whenever either changes, so the package can't
+    # outgrow the binary that runs it (a red audit on main is otherwise the first sign).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: The release the audit pins
+        id: pin
+        run: |
+          version=$(sed -n 's/.*seikika-version: *\([0-9][0-9.]*\).*/\1/p' .github/workflows/release-retrospectives.yml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {seikika-version: "${{ steps.pin.outputs.version }}"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: The audit's portal and its package's tests, with that release
+        run: mise run check:pinned-release
   merge-readiness:
     if: ${{ always() }}
     needs:
+      - changes
       - rust
       - rust-rehearsals
       - rust-self-portal
@@ -805,9 +884,14 @@ jobs:
       - ui
       - embedded-ui-portability
       - typescript-builder
+      - pinned-release
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require all test jobs to pass
+      # A gated job is skipped when `changes` found none of its inputs changed; any other
+      # result, or a `changes` job that did not succeed, blocks the merge.
+      - name: Require all test jobs to pass or be skipped as unaffected
         env: {RESULTS: "${{ toJSON(needs) }}"}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+        run: >-
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or
+          .result == "skipped")' <<< "$RESULTS"

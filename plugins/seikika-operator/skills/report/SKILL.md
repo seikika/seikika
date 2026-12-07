@@ -16,6 +16,17 @@ seikika report .seikika --skip runner,github-actions --baseline .seikika/results
 scripts/regen-site-report.sh
 ```
 
+**A health review is not the gate.** The gate skips `runner` and `github-actions` because their
+results change with time and CI runs the tests itself. A review of a repository's health shouldn't
+copy those flags. Keep `github-actions`: it reads the default branch's run history with
+`GITHUB_TOKEN`, so a workflow stuck red on `main` (`main-not-stuck-red`), flaky jobs and slow
+feedback are scored. Keep `runner` too, unless you ran the tests and lints yourself. The verdict
+names each skipped connector with the rule outcomes it leaves unknown (`not checked: --skip …`).
+
+```
+GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token)}" seikika report .seikika -o md
+```
+
 In a pipeline, add `--verdict verdict.json`: it lists each regression as `{scorecard, entity, message, detail, causes}`, so the job can annotate or comment without parsing the text.
 
 With --baseline (or --against) and neither `-o` nor `--out`, the output is the verdict alone, on stdout. New findings are listed once each, marked `+`, under the entity they are on, after the rules that report them (`no-high-findings, zizmor-clean: + high template-injection at line 40: …`). Findings already in the baseline are only counted ("and 9 finding(s) already in the baseline"). Fix the `+` items. Add `-o md` to see every scorecard as well.
