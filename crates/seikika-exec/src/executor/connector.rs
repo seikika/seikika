@@ -588,7 +588,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("seikika-once-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let script = dir.join("connector.sh");
-        std::fs::write(
+        write_executable(
             &script,
             r#"#!/bin/sh
 echo '{"type":"register","connector":"deployer","version":"1","instance":"d-1","capabilities":{"actions":{"deploy":{"preview":true}}}}'
@@ -607,10 +607,7 @@ while read -r line; do
   esac
 done
 "#,
-        )
-        .unwrap();
-        std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
+        );
         let env = vec![
             ("PATH".to_owned(), std::env::var("PATH").unwrap_or_default()),
             ("SEIKIKA_CONNECTOR_CONFIG".to_owned(), "cfg".to_owned()),
@@ -634,5 +631,31 @@ done
         assert_eq!(out.status, "succeeded", "{:?}", out.error);
         assert_eq!(out.outputs["command_id"], "cmd_run5");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Writes an executable script through a child `sh`, so its write descriptor never opens
+    /// in this process. Other tests here spawn processes from other threads: a fork that
+    /// lands while this process holds the script open for writing keeps that descriptor
+    /// until the child execs, and running the script then fails with `Text file busy`.
+    #[cfg(unix)]
+    fn write_executable(path: &std::path::Path, body: &str) {
+        use std::io::Write;
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", r#"cat > "$1" && chmod 755 "$1""#, "sh"])
+            .arg(path)
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(body.as_bytes())
+            .unwrap();
+        assert!(
+            child.wait().unwrap().success(),
+            "cannot write {}",
+            path.display()
+        );
     }
 }
