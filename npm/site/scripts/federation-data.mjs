@@ -14,24 +14,20 @@
 //
 // Run from anywhere: `node npm/site/scripts/federation-data.mjs`. Fails if a scenario's own
 // assertions fail, because the catalog advertises them as passing.
-import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { cacheEnabled, dataCache, inputsKey } from './data-cache.mjs';
+import { buildWasm } from './wasm-build.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(site, '../..');
 const orgs = join(repo, 'examples/enterprise-federation/orgs');
 
 let wasm = process.env.SEIKIKA_ORG_WASM;
-if (!wasm) {
-  execFileSync('cargo', ['build', '--locked', '-p', 'seikika-org-wasm', '--target', 'wasm32-unknown-unknown', '--profile', 'wasm'],
-    { cwd: repo, stdio: 'inherit' });
-  wasm = join(repo, 'target/wasm32-unknown-unknown/wasm/seikika_org_wasm.wasm');
-}
+if (!wasm) wasm = buildWasm(repo, 'seikika-org-wasm', 'SEIKIKA_ORG_WASM');
 mkdirSync(join(site, 'public/federation'), { recursive: true });
 copyFileSync(wasm, join(site, 'public/federation/seikika-org.wasm'));
 

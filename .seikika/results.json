@@ -8611,13 +8611,13 @@
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 78
+          "lines-covered": 81
         },
         "level": "bronze"
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1145
+          "lines-covered": 1146
         },
         "level": "bronze"
       },
