@@ -219,8 +219,9 @@ campaigns:
       maintainer-py-coverage, and JavaScript npm packages on
       maintainer-js-coverage (PackageJson, the same model). Silver means every
       counted line in that package ran. Shell stays out until CI runs a
-      coverage tool for it.
-    start: 2026-12-02
+      coverage tool for it. It restarted on 2026-12-07, when five core crates
+      joined seikika-secrets on the Rust card.
+    start: 2026-12-07
     end: 2027-03-31
     targetPercent: 100
     includes:

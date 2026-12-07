@@ -155,6 +155,27 @@ async fn create(
     }
 }
 
+/// SCIM PATCH (RFC 7644 §3.5.2) is not implemented. Its body is a list of operations, not a
+/// resource, so storing it as one would push a group with no name or members and leave a removed
+/// member in place. A 501 tells the IdP to send the full resource with PUT instead.
+async fn patch(State(app): State<Arc<App>>, h: HeaderMap) -> Response {
+    if !authorized(&app, &h) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    (
+        StatusCode::NOT_IMPLEMENTED,
+        Json(json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"],
+            "status": "501",
+            "detail": "PATCH is not supported: replace the resource with PUT"
+        })),
+    )
+        .into_response()
+}
+
+/// Delete a user or group. The delete reaches Seikika before the resource is forgotten here: if
+/// the push fails the IdP gets an error and its retry finds the resource and pushes again, instead
+/// of a 404 that would leave the deprovision undone.
 async fn remove(
     State(app): State<Arc<App>>,
     h: HeaderMap,
@@ -163,36 +184,39 @@ async fn remove(
     if !authorized(&app, &h) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    let msg = match resource.as_str() {
-        "Users" => {
-            let Ok(mut users) = app.users.lock() else {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-            };
-            users.remove(&id).map(|u| json!({"type": "delete", "kind": "user", "externalId": user_record(&u)["externalId"]}))
-        }
-        "Groups" => {
-            let Ok(mut groups) = app.groups.lock() else {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-            };
-            let Some(group) = groups.get(&id) else {
-                return StatusCode::NOT_FOUND.into_response();
-            };
-            let record = match group_record(&app, group) {
-                Ok(record) => record,
-                Err(status) => return status.into_response(),
-            };
-            groups.remove(&id);
-            Some(json!({"type": "delete", "kind": "group", "externalId": record["externalId"]}))
-        }
-        _ => None,
+    let store = match resource.as_str() {
+        "Users" => &app.users,
+        "Groups" => &app.groups,
+        _ => return StatusCode::NOT_FOUND.into_response(),
     };
-    match msg {
-        Some(m) => match send(&app, vec![m]).await {
-            Ok(()) => StatusCode::NO_CONTENT.into_response(),
-            Err(r) => r,
-        },
-        None => StatusCode::NOT_FOUND.into_response(),
+    let current = match store.lock() {
+        Ok(map) => map.get(&id).cloned(),
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    let Some(current) = current else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let msg = if resource == "Users" {
+        json!({"type": "delete", "kind": "user", "externalId": user_record(&current)["externalId"]})
+    } else {
+        match group_record(&app, &current) {
+            Ok(record) => {
+                json!({"type": "delete", "kind": "group", "externalId": record["externalId"]})
+            }
+            Err(status) => return status.into_response(),
+        }
+    };
+    if let Err(r) = send(&app, vec![msg]).await {
+        return r;
     }
+    let Ok(mut map) = store.lock() else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    // Keep a resource the IdP wrote again while the delete was in flight.
+    if map.get(&id) == Some(&current) {
+        map.remove(&id);
+    }
+    StatusCode::NO_CONTENT.into_response()
 }
 
 async fn fetch(
@@ -271,7 +295,7 @@ async fn main() {
         .route("/scim/v2/{resource}", axum::routing::post(create))
         .route(
             "/scim/v2/{resource}/{id}",
-            get(fetch).put(upsert).patch(upsert).delete(remove),
+            get(fetch).put(upsert).patch(patch).delete(remove),
         )
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(&listen)
@@ -393,6 +417,180 @@ mod tests {
         )
         .await;
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    /// A Seikika that refuses the first `/v1/ingest` push and accepts the rest, recording each.
+    async fn flaky_seikika() -> (String, Arc<Mutex<Vec<Value>>>) {
+        let pushes = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let seen = pushes.clone();
+        let router = Router::new().route(
+            "/v1/ingest",
+            axum::routing::post(move |Json(body): Json<Value>| {
+                let seen = seen.clone();
+                async move {
+                    let mut seen = seen.lock().unwrap();
+                    seen.push(body);
+                    if seen.len() == 1 {
+                        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({})))
+                    } else {
+                        (StatusCode::OK, Json(json!({"accepted": 1})))
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        (url, pushes)
+    }
+
+    #[tokio::test]
+    async fn a_delete_whose_push_fails_is_kept_so_the_retry_pushes_it() {
+        for (resource, id, resp, kind, external) in [
+            (
+                "Users",
+                "u1",
+                json!({"userName": "ada"}),
+                "user",
+                "idp:user/ada",
+            ),
+            (
+                "Groups",
+                "g1",
+                json!({"displayName": "Core"}),
+                "group",
+                "idp:group/core",
+            ),
+        ] {
+            let (url, pushes) = flaky_seikika().await;
+            let mut a = app(None);
+            a.seikika = url;
+            let app = Arc::new(a);
+            let store = if resource == "Users" {
+                &app.users
+            } else {
+                &app.groups
+            };
+            store.lock().unwrap().insert(id.into(), resp);
+            let path = || Path((resource.to_owned(), id.to_owned()));
+
+            let first = remove(State(app.clone()), HeaderMap::new(), path()).await;
+            assert_eq!(first.status(), StatusCode::BAD_GATEWAY, "{resource}");
+            assert!(store.lock().unwrap().contains_key(id), "{resource} kept");
+
+            let retry = remove(State(app.clone()), HeaderMap::new(), path()).await;
+            assert_eq!(retry.status(), StatusCode::NO_CONTENT, "{resource}");
+            assert!(
+                !store.lock().unwrap().contains_key(id),
+                "{resource} forgotten"
+            );
+
+            let pushes = pushes.lock().unwrap();
+            assert_eq!(pushes.len(), 2, "{resource}");
+            for p in pushes.iter() {
+                assert_eq!(
+                    p,
+                    &json!([{"type": "delete", "kind": kind, "externalId": external}])
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn deleting_an_unknown_resource_is_not_found_and_pushes_nothing() {
+        let app = Arc::new(app(None));
+        for resource in ["Users", "Groups", "Widgets"] {
+            let r = remove(
+                State(app.clone()),
+                HeaderMap::new(),
+                Path((resource.into(), "missing".into())),
+            )
+            .await;
+            assert_eq!(r.status(), StatusCode::NOT_FOUND, "{resource}");
+        }
+    }
+
+    #[tokio::test]
+    async fn patch_is_refused_without_touching_state_or_pushing() {
+        let (url, pushes) = flaky_seikika().await;
+        let mut a = app(Some("t"));
+        a.seikika = url;
+        let app = Arc::new(a);
+        let group = json!({"displayName": "Core", "members": [{"value": "u1"}]});
+        app.groups
+            .lock()
+            .unwrap()
+            .insert("g1".into(), group.clone());
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", "Bearer x".parse().unwrap());
+        let denied = patch(State(app.clone()), headers.clone()).await;
+        assert_eq!(denied.status(), StatusCode::UNAUTHORIZED);
+        headers.insert("authorization", "Bearer t".parse().unwrap());
+        let refused = patch(State(app.clone()), headers).await;
+        assert_eq!(refused.status(), StatusCode::NOT_IMPLEMENTED);
+        assert_eq!(app.groups.lock().unwrap().get("g1"), Some(&group));
+        assert!(pushes.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn unauthorized_writes_and_deletes_change_nothing() {
+        let app = Arc::new(app(Some("t")));
+        let group = json!({"displayName": "Core", "members": [{"value": "u1"}]});
+        app.groups
+            .lock()
+            .unwrap()
+            .insert("g1".into(), group.clone());
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", "Bearer x".parse().unwrap());
+        let put = upsert(
+            State(app.clone()),
+            headers.clone(),
+            Path(("Groups".into(), "g1".into())),
+            Json(json!({"displayName": "Core", "members": []})),
+        )
+        .await;
+        assert_eq!(put.status(), StatusCode::UNAUTHORIZED);
+        let delete = remove(
+            State(app.clone()),
+            headers,
+            Path(("Groups".into(), "g1".into())),
+        )
+        .await;
+        assert_eq!(delete.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(app.groups.lock().unwrap().get("g1"), Some(&group));
+    }
+
+    #[tokio::test]
+    async fn a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
+        let (url, pushes) = flaky_seikika().await;
+        let mut a = app(None);
+        a.seikika = url;
+        let app = Arc::new(a);
+        {
+            let mut users = app.users.lock().unwrap();
+            users.insert("u1".into(), json!({"userName": "ada"}));
+            users.insert("u2".into(), json!({"userName": "bob"}));
+        }
+        app.groups.lock().unwrap().insert(
+            "g1".into(),
+            json!({"displayName": "Core", "members": [{"value": "u1"}, {"value": "u2"}]}),
+        );
+        let put = || {
+            upsert(
+                State(app.clone()),
+                HeaderMap::new(),
+                Path(("Groups".into(), "g1".into())),
+                Json(json!({"displayName": "Core", "members": [{"value": "u1"}]})),
+            )
+        };
+        assert_eq!(put().await.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(put().await.status(), StatusCode::OK);
+        let pushes = pushes.lock().unwrap();
+        assert_eq!(pushes.len(), 2);
+        for p in pushes.iter() {
+            assert_eq!(p[0]["externalId"], "idp:group/core");
+            assert_eq!(p[0]["data"]["members"], json!(["ada"]));
+        }
     }
 
     #[test]

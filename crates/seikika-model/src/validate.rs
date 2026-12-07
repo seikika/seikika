@@ -23,6 +23,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     let (manifest, mut errors) = validate_source(&src);
     if let Some(m) = &manifest {
         let mut warnings = deprecated_reads(m, &src.manifest_file);
+        warnings.extend(null_comparisons(m, &src.manifest_file));
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
@@ -91,6 +92,71 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         for (f, d) in &k.fields {
             if let Some(cel) = &d.computed {
                 check(cel, format!("/kinds/{ki}/fields/{f}"));
+            }
+        }
+    }
+    out
+}
+
+/// What a rule check that errors on an absent field does to the entity's score.
+const UNKNOWN_CHECK: &str =
+    "the rule scores unknown rather than fail, and its level can still be granted";
+
+/// Scorecard rules, `appliesTo` filters and computed fields that compare an `entity` field with
+/// `null` without testing it with `has()` (`cel.null-compare`, issue #434). Reading an absent
+/// field is an error, so on an entity without the field the comparison is unknown, not `false`:
+/// a rule like `entity.system != null` scores unknown there, not fail, so its level can still be
+/// granted; an `appliesTo` still applies and a computed field is left unset. `file` labels the
+/// diagnostics.
+pub fn null_comparisons(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    let mut check = |cel: &str, path: String, so: &str| {
+        for field in seikika_expr::analysis::unguarded_null_comparisons(cel) {
+            out.push(Diagnostic {
+                code: "cel.null-compare",
+                file: file.to_owned(),
+                path: path.clone(),
+                message: format!(
+                    "compares entity.{field} with null: on an entity without the field this is \
+                     unknown, not false, so {so}. Use has(entity.{field}) (or \
+                     !has(entity.{field}))"
+                ),
+            });
+        }
+    };
+    for (si, sc) in m.scorecards.iter().enumerate() {
+        if let Some(cel) = &sc.applies_to {
+            check(
+                cel,
+                format!("/scorecards/{si}/appliesTo"),
+                "the scorecard still scores the entity",
+            );
+        }
+        for (ri, r) in sc.rules.iter().enumerate() {
+            let exprs = [
+                ("check", Some(&r.check)),
+                ("evidence", r.evidence.as_ref()),
+                ("measure", r.measure.as_ref()),
+                ("value", r.value.as_ref()),
+            ];
+            for (key, cel) in exprs {
+                let Some(cel) = cel else { continue };
+                let so = match key {
+                    "check" => UNKNOWN_CHECK.to_owned(),
+                    _ => format!("the rule's {key} is unknown"),
+                };
+                check(cel, format!("/scorecards/{si}/rules/{ri}/{key}"), &so);
+            }
+        }
+    }
+    for (ki, k) in m.kinds.iter().enumerate() {
+        for (f, d) in &k.fields {
+            if let Some(cel) = &d.computed {
+                check(
+                    cel,
+                    format!("/kinds/{ki}/fields/{f}/computed"),
+                    "the field is left unset",
+                );
             }
         }
     }

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { checkPublicGuides } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -63,7 +63,7 @@ try {
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.match(await response.text(), /Owner: group:payments/);
 
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  browser = await launchChromium();
   const page = await browser.newPage();
   page.setDefaultTimeout(10_000);
   const errors = [];

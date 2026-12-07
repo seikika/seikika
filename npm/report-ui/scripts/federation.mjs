@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
 const binary = process.env.SEIKIKA_BIN;
@@ -152,7 +152,7 @@ try {
     assert.deepEqual(served[key], snapshot[key], key);
   }
 
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  browser = await launchChromium();
   for (const [url, isLive] of [[offline + "/", false], [live + "/report/?as=fixture", true]]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];

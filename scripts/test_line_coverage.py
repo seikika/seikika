@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Parser tests for the Rust and Python line-coverage fittings."""
 
+import json
 import unittest
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from line_coverage import coverage_records, python_source, rust_source
+from line_coverage import coverage_records, python_source, rust_sources
 
 
 ROOT = "/repo"
@@ -37,7 +38,7 @@ class LineCoverageTest(unittest.TestCase):
             lcov,
             tool="llvm-cov",
             root=ROOT,
-            keep=rust_source,
+            keep=rust_sources("crates/seikika-secrets"),
             package={
                 "name": "seikika-secrets",
                 "path": "crates/seikika-secrets",
@@ -53,6 +54,42 @@ class LineCoverageTest(unittest.TestCase):
             ],
             "uncoveredLineCount": 3,
         }])
+
+    def test_a_crate_keeps_only_its_own_sources(self):
+        keep = rust_sources("crates/seikika-model")
+        self.assertTrue(keep("crates/seikika-model/src/manifest.rs"))
+        # Its integration tests, a crate whose name extends it, and the crates
+        # its tests load are counted elsewhere or not at all.
+        self.assertFalse(keep("crates/seikika-model/tests/reference.rs"))
+        self.assertFalse(keep("crates/seikika-model-extra/src/lib.rs"))
+        self.assertFalse(keep("crates/seikika-expr/src/lib.rs"))
+        self.assertFalse(keep("crates/seikika-model/src/schema.json"))
+
+    def test_rust_job_objects_are_the_test_binaries_cargo_built(self):
+        from rust_coverage import CRATES, test_executables
+
+        messages = "\n".join([
+            json.dumps({"reason": "compiler-artifact", "profile": {"test": False},
+                        "executable": None}),
+            json.dumps({"reason": "compiler-artifact", "profile": {"test": True},
+                        "executable": "/t/deps/seikika_model-1"}),
+            json.dumps({"reason": "compiler-artifact", "profile": {"test": True},
+                        "executable": "/t/deps/reference-2"}),
+            json.dumps({"reason": "compiler-artifact", "profile": {"test": True},
+                        "executable": "/t/deps/reference-2"}),
+            json.dumps({"reason": "build-finished", "success": True}),
+            "   Compiling seikika-model v0.1.0",
+        ])
+        self.assertEqual(
+            test_executables(messages),
+            ["/t/deps/seikika_model-1", "/t/deps/reference-2"],
+        )
+        # Every measured crate is a workspace member, and secrets keeps the
+        # remote backends out of its binary.
+        for name in CRATES:
+            self.assertTrue(Path(__file__).resolve().parents[1].joinpath(
+                "crates", name, "Cargo.toml").is_file(), name)
+        self.assertIn("--no-default-features", CRATES["seikika-secrets"])
 
     def test_coverage_py_lcov_becomes_one_record_for_the_package(self):
         lcov = "\n".join([

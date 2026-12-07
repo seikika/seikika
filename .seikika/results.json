@@ -52,11 +52,18 @@
       "start": "2026-11-29"
     },
     "raise-line-coverage": {
-      "inScope": 4,
-      "measure": 189,
-      "recorded": "2026-12-02",
-      "short": 3,
-      "start": "2026-12-02"
+      "inScope": 9,
+      "measure": 2700,
+      "recorded": "2026-12-07",
+      "restartedFrom": {
+        "inScope": 4,
+        "measure": 189,
+        "recorded": "2026-12-02",
+        "short": 3,
+        "start": "2026-12-02"
+      },
+      "short": 7,
+      "start": "2026-12-07"
     },
     "reduce-module-coupling": {
       "inScope": 23,
@@ -8634,6 +8641,36 @@
       }
     },
     "maintainer-rust-coverage": {
+      "crate:seikika-connect-core": {
+        "failing": {
+          "lines-covered": 250
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-derive": {
+        "failing": {
+          "lines-covered": 960
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-expr": {
+        "failing": {
+          "lines-covered": 81
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-model": {
+        "failing": {
+          "lines-covered": 1141
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-org": {
+        "failing": {
+          "lines-covered": 252
+        },
+        "level": "bronze"
+      },
       "crate:seikika-secrets": {
         "level": "silver"
       }

@@ -47,10 +47,12 @@ scorecards:
     owner: group:maintainers
     track: maintainer
     description: >-
-      Line coverage for a Rust crate, summed by llvm-cov over the sources
-      loaded by that crate's job. The job for seikika-secrets is the library
-      tests in scripts/rust_coverage.py. Remote backends are not in that job.
-      A crate with no coverage record is outside this card.
+      Line coverage for a Rust crate, summed by llvm-cov over the crate's own
+      src/ lines as its own tests run them. scripts/rust_coverage.py lists the
+      measured crates (CRATES) and the cargo test arguments for each. A crate
+      is listed when its tests need no Postgres, OpenFGA, network or tool on
+      PATH. Remote secret backends are not in the seikika-secrets job. A crate
+      with no coverage record is outside this card.
     rationale: >-
       A test count does not say which lines ran. llvm-cov, which the
       llvm-tools component already installs with the toolchain, reports that
@@ -94,10 +96,9 @@ scorecards:
       dataFrom: rust-coverage
       evidence: entity.uncoveredLines
       fix: >-
-        Add a failing test for a path in the evidence, under
-        crates/seikika-secrets, run it, then make that test pass. The suite is
-        cargo test -p seikika-secrets --lib --no-default-features, as
-        scripts/rust_coverage.py runs it.
+        Add a failing test for a path in the evidence, under that crate, run it,
+        then make that test pass. python3 scripts/rust_coverage.py CRATE reruns
+        the crate's job with the cargo test arguments in its CRATES entry.
       rationale: >-
         Silver is every counted line in the crate, not a lower target. On
         2026-12-02 decode("T===") returned Ok. After the fix the crate still had

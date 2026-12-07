@@ -92,7 +92,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Level | Check | Proves | Command |
 |---|---|---|---|
 | Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE` |
-| Line coverage | One record per package: the `seikika-secrets` crate, the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
+| Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
@@ -184,6 +184,27 @@ From the repository root, run `mise trust` and `mise install` after installing m
 The repository's [mise config](../../mise.toml) uses the Rust version and components from
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
+
+**Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
+first installs every missing tool in `mise.toml`, and fails when the network refuses
+`mise-versions.jdx.dev`, as a Claude Code cloud session's does. Install the tools another way
+(`scripts/ci-tools.sh <bin-dir> TOOL…`, pip, npm), put them on `PATH`, and tell mise not to install
+anything, as CI's `mise-tasks` action does with `MISE_OFFLINE=1`,
+`MISE_TASK_RUN_AUTO_INSTALL=false` and `MISE_TRUSTED_CONFIG_PATHS`. To set it once for the machine,
+write `~/.config/mise/config.toml`:
+
+```toml
+[settings]
+offline = true
+not_found_auto_install = false
+trusted_config_paths = ["/path/to/seikika"]
+
+[settings.task]
+run_auto_install = false
+```
+
+With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-code-review` ran in
+0–5 s in a cloud session; with mise's defaults, `check:yaml` failed after 19 s (friction #429).
 
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with

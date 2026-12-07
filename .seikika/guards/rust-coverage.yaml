@@ -1,0 +1,13 @@
+# Guards for the Rust line-coverage scope. See reserved-kinds.yaml for the format.
+records:
+  - id: rust-coverage-crates-listed
+    name: rust-coverage.crates-listed
+    decision: D01M96Z5JVK381Y9S8H89TM7NRJ
+    decisionDoc: docs/decisions/D01M96Z5JVK381Y9S8H89TM7NRJ.md
+    statement: >-
+      Every measured crate is one entry in CRATES in scripts/rust_coverage.py
+      and a workspace member; a record counts only that crate's own src/
+      lines, and the seikika-secrets job keeps remote backends out.
+    basis: measured
+    check: scripts/test_line_coverage.py
+    scope: [scripts/rust_coverage.py, scripts/line_coverage.py]

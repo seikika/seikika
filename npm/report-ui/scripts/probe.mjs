@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
-import { chromium } from "playwright";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { reviewMapProblems } from "./review-map.mjs";
 import { failureDetail } from "./probe-failure.mjs";
@@ -682,7 +682,7 @@ async function check(page, story, view) {
   return { story: story.id, view: view.name, overflow, axe, errors, failures };
 }
 
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+const browser = await launchChromium();
 // Keep browser caches for the shared Storybook assets. Each case uses a fresh page.
 const contexts = await Promise.all(VIEWS.map(view =>
   browser.newContext({ viewport: view.viewport, colorScheme: view.colorScheme, reducedMotion: "reduce" }),

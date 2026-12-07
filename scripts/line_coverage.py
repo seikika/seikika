@@ -11,13 +11,14 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def rust_source(path: str) -> bool:
-    """Sources of the `seikika-secrets` library tests, without remote backends.
+def rust_sources(crate: str):
+    """Keep a crate's own Rust sources: `crate` is its path, `crates/<name>`.
 
-    The coverage job runs `cargo test -p seikika-secrets --lib
-    --no-default-features`, so AWS, GCP, Azure and Vault are not in the binary.
+    Its tests, build scripts and the other crates its tests load are not
+    counted on it. Generated code under `target/` is not either.
     """
-    return path.startswith("crates/seikika-secrets/src/") and path.endswith(".rs")
+    prefix = crate.rstrip("/") + "/src/"
+    return lambda path: path.startswith(prefix) and path.endswith(".rs")
 
 
 def python_source(path: str) -> bool:
