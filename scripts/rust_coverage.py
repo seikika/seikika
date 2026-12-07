@@ -127,6 +127,14 @@ def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) ->
     return records
 
 
+def coverage_target_dir(env: dict[str, str]) -> Path:
+    """Where the instrumented build goes: `coverage/` under the caller's CARGO_TARGET_DIR, so
+    worktrees that share a target directory share one instrumented build too (#499), or under
+    this checkout's target/."""
+    shared = env.get("CARGO_TARGET_DIR")
+    return Path(shared) / "coverage" if shared else ROOT / "target" / "coverage"
+
+
 def main(names: list[str]) -> int:
     unknown = [name for name in names if name not in CRATES]
     if unknown:
@@ -137,7 +145,7 @@ def main(names: list[str]) -> int:
     flags = env.get("RUSTFLAGS", "")
     if "-C instrument-coverage" not in flags:
         env["RUSTFLAGS"] = (flags + " -C instrument-coverage").strip()
-    env["CARGO_TARGET_DIR"] = str(ROOT / "target" / "coverage")
+    env["CARGO_TARGET_DIR"] = str(coverage_target_dir(env))
     with tempfile.TemporaryDirectory(prefix="seikika-rust-cov-") as tmp:
         for name in dict.fromkeys(names) or CRATES:
             records = measure(name, CRATES[name], env, Path(tmp))

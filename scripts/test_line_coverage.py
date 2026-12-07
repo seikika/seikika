@@ -91,6 +91,17 @@ class LineCoverageTest(unittest.TestCase):
                 "crates", name, "Cargo.toml").is_file(), name)
         self.assertIn("--no-default-features", CRATES["seikika-secrets"])
 
+    def test_the_instrumented_build_shares_a_callers_target_dir(self):
+        from rust_coverage import ROOT, coverage_target_dir
+
+        # A shared CARGO_TARGET_DIR keeps one instrumented build for every
+        # worktree (#499); without one it stays under this checkout.
+        self.assertEqual(coverage_target_dir({"CARGO_TARGET_DIR": "/shared/target"}),
+                         Path("/shared/target/coverage"))
+        self.assertEqual(coverage_target_dir({}), ROOT / "target" / "coverage")
+        self.assertEqual(coverage_target_dir({"CARGO_TARGET_DIR": ""}),
+                         ROOT / "target" / "coverage")
+
     def test_coverage_py_lcov_becomes_one_record_for_the_package(self):
         lcov = "\n".join([
             "SF:/repo/packages/infrastructure/collect.py",
