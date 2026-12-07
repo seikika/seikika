@@ -87,6 +87,8 @@ pub struct AppState {
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// The surfaces that are listening (crate::surfaces).
+    pub surfaces: crate::surfaces::Surfaces,
 }
 
 pub(crate) type LocalPublicationGuard = Arc<tokio::sync::OwnedRwLockReadGuard<()>>;

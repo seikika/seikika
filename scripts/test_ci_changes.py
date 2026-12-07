@@ -394,6 +394,23 @@ class ThisRepository(unittest.TestCase):
         )
         self.assertIsNotNone(repository.select_workflow(["mise.toml"], workflow))
 
+    def test_a_base_mise_toml_that_does_not_parse_runs_every_job(self):
+        workflow = ".github/workflows/image-rehearsal.yml"
+        mise = (ROOT / "mise.toml").read_text()
+        duplicate = '\n[tasks."example:twice"]\nrun = "true"\n'
+        repository = ci_changes.Repository(
+            base_files=lambda path: (
+                mise + duplicate * 2
+                if path == "mise.toml"
+                else (ROOT / path).read_text()
+            )
+        )
+        self.assertIsNotNone(repository.select_workflow(["mise.toml"], workflow))
+        jobs, reason = repository.mise_changes(["a", "b"], {})
+        self.assertEqual(
+            (jobs, reason), ({"a", "b"}, "mise.toml (the base does not parse)")
+        )
+
     def test_the_command_line_prints_github_output_lines(self):
         import contextlib
         import io

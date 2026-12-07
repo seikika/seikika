@@ -159,6 +159,18 @@ export const profiles: Record<string, Profile> = {
     boundary: 'A missing receipt leaves controls unknown. Enforcing the decision needs a protected CI job and baseline.',
     links: [['Open Policy Agent', 'https://www.openpolicyagent.org/docs']],
   },
+  backstage: {
+    group: 'Service operations', icon: 'list-format',
+    uses: [
+      ['Apply one standard to every Backstage deployment', 'A platform engineer includes the package once, declares one Backstage connector entry per deployment, and scores every Component, API or System on one scorecard, whichever deployment catalogued it.'],
+      ['Merge what two deployments catalogued twice', 'An operator reviews the aliases table to decide which entries from different deployments are the same thing. References follow the merge, so a component in one company is listed as a consumer of the API another company provides.'],
+      ['Find one person across deployments', 'An engineer reads a team’s members as email logins. A person catalogued in two deployments is one User, a member of each team, so the engineer knows whom to ask.'],
+    ],
+    inputs: 'The Backstage connector, with one entry per Backstage deployment, and an optional reviewed aliases table',
+    output: 'Domain, System, Component, API and Resource entities, and the reserved Group and User kinds, from every deployment',
+    boundary: 'Entities from two deployments merge only where an alias or a shared email says so. The package binds the reserved Group and User kinds, so a portal that binds them itself cannot include it.',
+    links: [['Backstage connector', '/connectors/backstage/'], ['Backstage system model', 'https://backstage.io/docs/features/software-catalog/system-model/']],
+  },
   'service-catalog': {
     group: 'Service operations', icon: 'database',
     uses: [
