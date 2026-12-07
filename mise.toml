@@ -646,7 +646,7 @@ description = "Unit-test the report UI's requests, review map, filters, paths, r
 run = """node --test npm/report-ui/scripts/portal-requests.test.mjs npm/report-ui/scripts/review-map.test.mjs \
 npm/report-ui/scripts/cascade-filter.test.mjs npm/report-ui/scripts/report-paths.test.mjs \
 npm/report-ui/scripts/model-routes.test.mjs npm/report-ui/scripts/probe-failure.test.mjs \
-npm/report-ui/scripts/peers.test.mjs"""
+npm/report-ui/scripts/peers.test.mjs npm/report-ui/scripts/select-captures.test.mjs"""
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]

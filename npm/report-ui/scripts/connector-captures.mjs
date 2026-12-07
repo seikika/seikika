@@ -1,4 +1,5 @@
 import { captureReports } from './capture-reports.mjs';
+import { selectCaptures } from './select-captures.mjs';
 
 const captures = [
   // Slug, fixture portal, entity, and the region a reader needs to inspect.
@@ -16,4 +17,5 @@ const captures = [
   ['federation', 'examples/github-org-federation', 'repository:seikika/no-codeowners', '.rc-row', 'Has codeowners'],
   ['assessments', 'packages/meta-scoring/tests', 'assessment:scorecard-quality/scorecard:meta-package-test/open-finding', 'section', 'Verdict'],
 ];
-await captureReports('connectors', captures);
+// Slugs as arguments capture only those: `node npm/report-ui/scripts/connector-captures.mjs github`.
+await captureReports('connectors', selectCaptures(captures, process.argv.slice(2)));

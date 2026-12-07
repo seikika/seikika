@@ -21,7 +21,7 @@ If a second decision is hard to name, record the missing job in the audit. Compa
 
 1. Add its two evidence-backed decisions, inputs, outputs, limits and upstream links to the [package profiles](../../npm/site/src/data/package-profiles.ts). Place the setup guide, parameter reference and example in the [public directory](../../npm/site/src/content/docs/packages/).
 2. With the CLI built from the documented checkout, run `seikika validate packages/NAME/tests` and `seikika test packages/NAME/tests`, replacing `NAME` with the package directory. Run the report command printed on the example and inspect the named entity.
-3. Register the example entity and report region in [package captures](../../npm/report-ui/scripts/package-captures.mjs). From the repository root run `node npm/report-ui/scripts/package-captures.mjs` with Playwright Chromium installed. Check each changed image against its description.
+3. Register the example entity and report region in [package captures](../../npm/report-ui/scripts/package-captures.mjs). From the repository root run `node npm/report-ui/scripts/package-captures.mjs` with Playwright Chromium installed. Name the new slug (`node npm/report-ui/scripts/package-captures.mjs SLUG`) to capture only it and leave the other screenshots as they are. Check each changed image against its description.
 4. Run `pnpm docs:build` and `pnpm --filter @seikika/astro-report smoke`. The [browser check](../../npm/site/scripts/check-package-guides.mjs) compares the published reference and navigation with the shipped manifests. Review interpretation, distinct uses and wording in the PR. Automated counts alone cannot establish those qualities.
 
 ## Sources
