@@ -334,6 +334,12 @@ arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-w
 run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
 tags = ["seikika:package-author:test"]
 
+[tasks."test:connector-registrations"]
+description = "Check that every in-image connector instance in a portal advertises only its declared record kinds"
+usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
+run = "seikika connector test --all --portal {{usage.portal | quote}}"
+tags = ["seikika:package-author:test"]
+
 [tasks."check:connector-sandbox"]
 description = "Check the connector sandbox cards natively and replay the browser simulation (needs the wasm32 target)"
 depends = ["build:rust"]

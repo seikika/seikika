@@ -502,11 +502,17 @@ impl Remote {
 #[derive(Subcommand)]
 enum ConnectorCommand {
     /// Run the conformance kit against a connector binary in in-image (stdio) mode. Its config
-    /// comes from the portal manifest (with --config overriding it as JSON).
+    /// comes from the portal manifest (with --config overriding it as JSON). With --all, check
+    /// every in-image connector instance's registration instead.
     Test {
         /// The connector's name in the manifest.
-        #[arg(long)]
-        name: String,
+        #[arg(long, required_unless_present = "all")]
+        name: Option<String>,
+        /// Start every in-image connector instance in the portal with its own config, and check
+        /// only its `register` message: that its capabilities name just that instance's `records`
+        /// kinds. Each instance's program is found as `serve` finds it. Runs no resync.
+        #[arg(long, conflicts_with_all = ["name", "config", "program"])]
+        all: bool,
         /// Portal directory or manifest.
         #[arg(long, default_value = ".")]
         portal: PathBuf,
@@ -514,7 +520,7 @@ enum ConnectorCommand {
         #[arg(long)]
         config: Option<String>,
         /// The connector program and its arguments.
-        #[arg(required = true, last = true)]
+        #[arg(required_unless_present = "all", last = true)]
         program: Vec<String>,
     },
     /// Run one resync of a portal's connector and print its records (NDJSON): what a tool
@@ -858,11 +864,20 @@ fn main() -> ExitCode {
 fn connector_command(command: ConnectorCommand) -> ExitCode {
     match command {
         ConnectorCommand::Test {
+            all: true, portal, ..
+        } => connector_test_all(&portal),
+        ConnectorCommand::Test {
             name,
             portal,
             config,
             program,
-        } => connector_test(&name, &portal, config.as_deref(), &program),
+            ..
+        } => connector_test(
+            name.as_deref().unwrap_or_default(),
+            &portal,
+            config.as_deref(),
+            &program,
+        ),
         ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
         ConnectorCommand::Drive {
             kinds,
@@ -1272,13 +1287,7 @@ fn connector_test(
     let Some(c) = manifest.connectors.iter().find(|c| c.name == name) else {
         return fail(format!("no connector {name} in the manifest"));
     };
-    // `${env:…}` and `${secret:…}` resolve as `serve` resolves them; when they can't (a kit run
-    // against a mock, say), the connector gets the references as written.
-    let written = c.config.clone().unwrap_or(serde_json::json!({}));
-    let mut cfg = seikika_api::connectors::resolve_config(name, &written);
-    if cfg.as_object().is_some_and(|m| m.is_empty()) {
-        cfg = written;
-    }
+    let mut cfg = kit_config(c);
     if let Some(extra) = config {
         match serde_json::from_str::<serde_json::Value>(extra) {
             Ok(serde_json::Value::Object(m)) => cfg.as_object_mut().unwrap().extend(m),
@@ -1307,6 +1316,72 @@ fn connector_test(
         );
     }
     println!("{name}: {} passed, {failed} failed", results.len() - failed);
+    if failed == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
+/// A connector's config for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
+/// them; when they can't (a kit run against a mock, say), the connector gets the references as
+/// written.
+fn kit_config(c: &seikika_model::manifest::Connector) -> serde_json::Value {
+    let written = c.config.clone().unwrap_or(serde_json::json!({}));
+    let cfg = seikika_api::connectors::resolve_config(&c.name, &written);
+    if cfg.as_object().is_some_and(|m| m.is_empty()) {
+        written
+    } else {
+        cfg
+    }
+}
+
+/// `seikika connector test --all`: every in-image instance's registration against its own
+/// `records:`, so a package's second instance of a connector is checked too (#424).
+fn connector_test_all(portal: &std::path::Path) -> ExitCode {
+    let manifest = match seikika_model::load::load(portal)
+        .map_err(|e| e.to_string())
+        .and_then(|src| portal::manifest_from(&src))
+    {
+        Ok(m) => m,
+        Err(e) => return fail(e),
+    };
+    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let (mut instances, mut failed) = (0, 0);
+    for c in manifest
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image")
+    {
+        instances += 1;
+        let program = seikika_api::connectors::binary_for(&c.package);
+        let envs = vec![(
+            "SEIKIKA_CONNECTOR_CONFIG".to_owned(),
+            kit_config(c).to_string(),
+        )];
+        let results = rt.block_on(seikika_connect::conformance::register(
+            &program,
+            &[],
+            &envs,
+            &c.records,
+        ));
+        let bad: Vec<_> = results.iter().filter(|r| !r.passed).collect();
+        if bad.is_empty() {
+            println!("PASS  {} ({})", c.name, c.package);
+        } else {
+            failed += 1;
+            for r in bad {
+                println!(
+                    "FAIL  {} ({}): {}  ({})",
+                    c.name, c.package, r.name, r.detail
+                );
+            }
+        }
+    }
+    println!(
+        "{} of {instances} in-image connector instances registered as declared",
+        instances - failed
+    );
     if failed == 0 {
         ExitCode::SUCCESS
     } else {

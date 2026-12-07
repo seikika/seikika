@@ -49,6 +49,8 @@ connectors:
     config:
       org: ${param:githubOrg}
       token: ${env:GITHUB_TOKEN}
+      # Run history only: the repository inventory kinds belong to another instance.
+      inventory: false
       actions:
         repos: ["${param:githubRepo}"]
         branch: ${param:branch}
