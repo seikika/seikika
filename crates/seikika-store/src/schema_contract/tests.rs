@@ -195,7 +195,8 @@ fn guard_sql_quotes_and_checks_every_known_migration() {
     assert!(sql.starts_with("SELECT pg_advisory_xact_lock_shared"));
     assert!(sql.contains(&c.migrations[0].sha256));
     assert!(sql.contains("max(min_writer)"));
-    assert_eq!(sql.matches("::integer;").count(), 4);
+    // The ledger's existence, then one query for every migration: the guard's cost stays flat.
+    assert_eq!(sql.matches("::integer;").count(), 2);
     assert!(sql.contains("to_regclass('custom.demo_migrations')"));
 }
 
@@ -215,4 +216,69 @@ fn the_store_declares_its_own_migrations_as_a_contract() {
         .map(|(name, _)| format!("migrations/{name}.sql"))
         .collect();
     assert_eq!(files, applied);
+}
+
+#[test]
+fn refuses_reserved_words_that_would_need_quoting() {
+    let text = V1
+        .replace("schema: custom", "schema: user")
+        .replace("ledger: demo_migrations", "ledger: order");
+    let problems = Contract::load(&text, files).unwrap_err();
+    assert_eq!(
+        codes(&problems),
+        ["contract.identifier", "contract.identifier"],
+        "{problems:?}"
+    );
+    assert!(identifier("custom") && identifier("user_v1") && !identifier("select"));
+}
+
+#[test]
+fn refuses_a_migration_that_controls_the_transaction() {
+    let read = |path: &str| match path {
+        "m/1.sql" => {
+            Ok(b"BEGIN;\nCREATE TABLE custom.demo_row (id bigint, name text);\nCOMMIT;\n".to_vec())
+        }
+        other => files(other),
+    };
+    let problems = Contract::load(V1, read).unwrap_err();
+    assert_eq!(codes(&problems), ["migration.transaction"], "{problems:?}");
+    assert!(problems[0].message.contains("BEGIN"), "{problems:?}");
+    let concurrent = |path: &str| match path {
+        "m/1.sql" => Ok(b"CREATE TABLE custom.demo_row (id bigint, name text);\n\
+            CREATE INDEX CONCURRENTLY demo_row_id ON custom.demo_row (id);"
+            .to_vec()),
+        other => files(other),
+    };
+    let problems = Contract::load(V1, concurrent).unwrap_err();
+    assert_eq!(codes(&problems), ["migration.transaction"], "{problems:?}");
+}
+
+#[cfg(feature = "postgres")]
+#[test]
+fn the_guard_is_one_query_after_the_lock_and_the_ledger_check() {
+    let c = load(&with_second("", 1, 1));
+    let sql = pg::guard(&c, Role::Writer);
+    assert_eq!(sql.matches(";\n").count(), 3, "{sql}");
+    for m in &c.migrations {
+        assert!(
+            sql.contains(&format!("({}, '{}')", m.id, m.sha256)),
+            "{sql}"
+        );
+    }
+    assert!(sql.contains("needs a newer writer than level 2"), "{sql}");
+}
+
+#[test]
+fn refuses_carriage_returns_and_byte_order_marks() {
+    for bytes in [
+        b"CREATE TABLE custom.demo_row (id bigint, name text);\r\n".to_vec(),
+        b"\xef\xbb\xbfCREATE TABLE custom.demo_row (id bigint, name text);".to_vec(),
+    ] {
+        let read = |path: &str| match path {
+            "m/1.sql" => Ok(bytes.clone()),
+            other => files(other),
+        };
+        let problems = Contract::load(V1, read).unwrap_err();
+        assert_eq!(codes(&problems), ["migration.bytes"], "{problems:?}");
+    }
 }

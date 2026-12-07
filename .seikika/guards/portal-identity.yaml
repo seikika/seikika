@@ -60,3 +60,27 @@ records:
     scope:
     - crates/seikika-store/migrations
     - crates/seikika-store/schema-contract.yaml
+  - id: schema-contract-migration-safety
+    name: refuses_a_migration_that_controls_the_transaction
+    decision: D01M98ZXP15QKYMVQ88JPTFXWHV
+    decisionDoc: docs/decisions/D01M98ZXP15QKYMVQ88JPTFXWHV.md
+    statement: >-
+      seikika contract check refuses a migration with transaction control, a
+      statement Postgres refuses in a transaction, a carriage return or a byte
+      order mark, and a reserved word as a name.
+    basis: measured
+    check: crates/seikika-store/src/schema_contract/tests.rs
+    scope:
+    - crates/seikika-store/src/schema_contract.rs
+    - crates/seikika-store/src/schema_contract/sql.rs
+  - id: schema-contract-postgres
+    name: a_migration_that_commits_is_caught_and_writes_no_ledger_row
+    decision: D01M98ZXP15QKYMVQ88JPTFXWHV
+    decisionDoc: docs/decisions/D01M98ZXP15QKYMVQ88JPTFXWHV.md
+    statement: >-
+      Against Postgres, migrate stops before the ledger row of a migration
+      that ended its transaction, verify ignores the role's search_path, and
+      the guard is one query whatever the number of migrations.
+    basis: measured
+    check: crates/seikika-store/tests/schema_contract_pg.rs
+    scope: [crates/seikika-store/src/schema_contract/pg.rs]

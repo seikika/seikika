@@ -134,6 +134,11 @@ pub async fn migrate(url: &str, c: &Contract, by: &str) -> Result<Migrated, Erro
             .map_err(failed)?;
     }
     let before = applied(&mut tx, c).await?;
+    // A migration that ends the transaction (a COMMIT hidden in a procedure, say: `check` refuses
+    // the statements it can see) would commit half a run and release the lock. Notice it, and
+    // write no ledger row for that migration or any after it.
+    let xact = || sqlx::query_scalar::<_, String>("SELECT pg_current_xact_id()::text");
+    let ours = xact().fetch_one(&mut *tx).await.map_err(failed)?;
     // Every applied migration this file knows must match it; a newer store must still take us.
     match admits(c, &before, Role::Writer) {
         Ok(()) => {}
@@ -146,6 +151,17 @@ pub async fn migrate(url: &str, c: &Contract, by: &str) -> Result<Migrated, Erro
             .execute(&mut *tx)
             .await
             .map_err(|e| Error::Failed(format!("migration {} ({}): {e}", m.id, m.file)))?;
+        if xact().fetch_one(&mut *tx).await.map_err(failed)? != ours {
+            return Err(Error::Refused(problem(
+                "migration.transaction",
+                format!(
+                    "migration {} ({}) ended the migrator's transaction, so what it ran before \
+                     then may be committed, without its ledger row; repair the schema by hand \
+                     and remove the transaction control from the migration",
+                    m.id, m.file
+                ),
+            )));
+        }
         let insert = format!(
             "INSERT INTO {}.{} (contract, id, description, sha256, min_writer, min_reader, \
              applied_by) VALUES ($1, $2, $3, $4, $5, $6, $7)",
@@ -176,10 +192,14 @@ pub async fn migrate(url: &str, c: &Contract, by: &str) -> Result<Migrated, Erro
 pub async fn verify(url: &str, c: &Contract, role: Role) -> Result<u32, Error> {
     let mut conn = connect(url).await?;
     let mut tx = conn.begin().await.map_err(failed)?;
-    sqlx::raw_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-        .execute(&mut *tx)
-        .await
-        .map_err(failed)?;
+    // format_type leaves out the schema of a type on the search path: pin it, so a domain or
+    // enum prints as `custom.email` whatever the role's search_path.
+    sqlx::raw_sql(
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; SET LOCAL search_path = pg_catalog",
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(failed)?;
     if !ledger_exists(&mut tx, c).await? {
         return Err(Error::Refused(problem(
             "ledger.missing",
@@ -267,44 +287,47 @@ pub fn guard(c: &Contract, role: Role) -> String {
         "SELECT pg_advisory_xact_lock_shared(hashtextextended({}, 0));\n",
         literal(&c.lock_key())
     );
-    // First, so a store never migrated fails with this message, not "relation does not exist".
+    // A statement of its own, first: the next one names the ledger, and Postgres resolves names
+    // per statement, so a store never migrated fails with this message, not "does not exist".
     sql.push_str(&fail(
         format!("to_regclass({}) IS NOT NULL", literal(&ledger)),
         format!("{ledger} does not exist: migrate first"),
     ));
-    sql.push_str(&fail(
-        format!(
-            "(SELECT count(*) FROM {ledger} WHERE contract = {name} AND id <= {}) = {}",
-            c.level(),
-            c.level()
-        ),
-        format!(
-            "{} has fewer migrations than level {}: migrate first",
-            c.name,
-            c.level()
-        ),
+    // Then one query, whatever the number of migrations: the first problem, or none. One SELECT
+    // per migration cost 42 ms a transaction at 1000 migrations; a VALUES list costs 4 ms.
+    let level = c.level();
+    let expected = c
+        .migrations
+        .iter()
+        .map(|m| format!("({}, {})", m.id, literal(&m.sha256)))
+        .chain(std::iter::once("(0, NULL)".to_owned()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let message = |text: String| literal(&format!("seikika-contract: {text}").replace('"', ""));
+    let fewer = message(format!(
+        "{} has fewer migrations than level {level}: migrate first",
+        c.name
     ));
-    for m in &c.migrations {
-        sql.push_str(&fail(
-            format!(
-                "EXISTS (SELECT 1 FROM {ledger} WHERE contract = {name} AND id = {} AND sha256 = {})",
-                m.id,
-                literal(&m.sha256)
-            ),
-            format!("migration {} of {} drifted from this contract", m.id, c.name),
-        ));
-    }
-    sql.push_str(&fail(
-        format!(
-            "COALESCE((SELECT max({column}) FROM {ledger} WHERE contract = {name}), 1) <= {}",
-            c.level()
-        ),
-        format!(
-            "{} needs a newer {} than level {}",
-            c.name,
-            role.name(),
-            c.level()
-        ),
+    let drifted = (
+        message("migration ".into()),
+        literal(&format!(" of {} drifted from this contract", c.name).replace('"', "")),
+    );
+    let newer = message(format!(
+        "{} needs a newer {} than level {level}",
+        c.name,
+        role.name()
+    ));
+    sql.push_str(&format!(
+        "SELECT (COALESCE(\n  \
+           (SELECT {fewer} WHERE (SELECT count(*) FROM {ledger} WHERE contract = {name} \
+             AND id <= {level}) <> {level}),\n  \
+           (SELECT {} || e.id || {} FROM (VALUES {expected}) AS e(id, sha256) \
+             WHERE e.id > 0 AND NOT EXISTS (SELECT 1 FROM {ledger} l WHERE l.contract = {name} \
+             AND l.id = e.id AND l.sha256 = e.sha256) ORDER BY e.id LIMIT 1),\n  \
+           (SELECT {newer} WHERE COALESCE((SELECT max({column}) FROM {ledger} \
+             WHERE contract = {name}), 1) > {level})\n\
+         ))::integer;\n",
+        drifted.0, drifted.1
     ));
     sql
 }

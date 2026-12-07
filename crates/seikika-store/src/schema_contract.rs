@@ -17,6 +17,7 @@ use std::fmt;
 
 #[cfg(feature = "postgres")]
 pub mod pg;
+mod sql;
 
 /// One migration, with the SQL it runs and that SQL's SHA-256.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,10 +154,12 @@ struct RawRelation {
     columns: Vec<String>,
 }
 
-/// A name Postgres takes unquoted, so the contract never needs quoting rules.
+/// A name Postgres takes unquoted, so the contract never needs quoting rules: lowercase, at most
+/// 63 bytes, and not a reserved keyword such as `user` or `order`.
 pub fn identifier(s: &str) -> bool {
     let mut chars = s.chars();
     s.len() <= 63
+        && !sql::reserved(s)
         && chars
             .next()
             .is_some_and(|c| c.is_ascii_lowercase() || c == '_')
@@ -385,6 +388,20 @@ fn load_migrations(
             Ok(sql) if sql.trim().is_empty() => out.push(problem(
                 "migration.file",
                 format!("{at}: {} is empty", m.file),
+            )),
+            // The checksum is of the bytes as they are; a checkout that turned LF into CRLF
+            // would otherwise read as drift against every live store, far from its cause.
+            Ok(sql) if sql.contains('\r') || sql.starts_with('\u{feff}') => out.push(problem(
+                "migration.bytes",
+                format!(
+                    "{at}: {} has a carriage return or a byte order mark; save it with LF line \
+                     endings and no BOM (`*.sql text eol=lf` in .gitattributes)",
+                    m.file
+                ),
+            )),
+            Ok(sql) if let Some(why) = sql::outside_transaction(&sql) => out.push(problem(
+                "migration.transaction",
+                format!("{at}: {}: {why}", m.file),
             )),
             Ok(sql) => migrations.push(Migration {
                 id: m.id,
