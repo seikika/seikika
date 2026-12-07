@@ -75,7 +75,7 @@ this repository.
 
 | Package | Level | Notes |
 |---|---|---|
-| `npm/ui/package.json` | gold | Describes the embedded frontend, declares Node support, and uses the frozen workspace lockfile in CI |
+| `npm/ui/package.json` | gold | Describes the embedded frontend, declares Node 24 or later, and uses the frozen workspace lockfile in CI |
 | `experiments/typescript-builder/package.json` | gold | Describes the prototype, declares Node 22 or later, and uses `npm ci` |
 
 Fixtures: `package-json:packages/demo/focused/package.json` at gold,
@@ -83,6 +83,11 @@ Fixtures: `package-json:packages/demo/focused/package.json` at gold,
 `package-json:packages/demo/unsafe/package.json` at none (no name, public with no version, a star
 range, a git URL, `npm install`, a secret). Every rule passes on one fixture and fails on another
 (D71).
+
+The scorecard only asks that `engines.node` is set. `mise run check:pins` (`scripts/check-pins.py`)
+also fails when a tracked `package.json` admits a Node major below `mise.toml`'s `node`, the
+version CI runs. Its `NODE_FLOOR_EXEMPT` names the directories that support older Node on
+purpose, with the reason: the experiments and the connector SDK, verified on Node 22.18.
 
 ## 6. Monorepo semantics — do not reuse this scorecard blindly
 

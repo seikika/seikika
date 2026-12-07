@@ -15,4 +15,4 @@ reference sources from the same hub, and point readers to the release or running
 matches the interface they are using.
 
 See the [reference documentation audit](../audits/reference-docs-2026-11-26.md) for the comparison
-and [the writing guide](../../site/src/content/docs/maintainers/writing.md) for the publishing rules.
+and [the writing guide](../../npm/site/src/content/docs/maintainers/writing.md) for the publishing rules.

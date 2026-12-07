@@ -23,7 +23,7 @@ tool fittings (L4).**
    ship for Jira-like systems.
 3. **Hypotheses C1–C3** live in the experiment README and are not edited after the run starts,
    except for the status line.
-4. **Catalog:** [portal/benchmarks/connector-ab.yaml](../../portal/benchmarks/connector-ab.yaml).
+4. **Catalog:** [portal/benchmarks/connector-ab.yaml](../../.seikika/benchmarks/connector-ab.yaml).
 
 **Status:** ✅
 

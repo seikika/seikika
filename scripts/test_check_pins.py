@@ -5,6 +5,7 @@ import importlib.util
 import io
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,14 @@ SITES = [
     "examples/reference-portal/tools/requirements.txt", ".github/actions/mise-tasks/action.yml",
     ".github/actions/install-dist/action.yml", ".github/workflows/release.yml",
 ]
+# Every tracked package.json, for the engines.node floor; the copy is a git repository so the
+# check lists them the way it does in a checkout.
+MANIFESTS = subprocess.run(["git", "ls-files", "-z", "--", "package.json", "*/package.json"], cwd=HERE.parent,
+                           capture_output=True, text=True, check=True).stdout.split("\0")[:-1]
+
+
+def git(root, *args):
+    subprocess.run(["git", "-c", "init.defaultBranch=main", *args], cwd=root, capture_output=True, check=True)
 
 
 class CheckPins(unittest.TestCase):
@@ -26,13 +35,15 @@ class CheckPins(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for site in SITES:
+        for site in SITES + MANIFESTS:
             (self.root / site).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(HERE.parent / site, self.root / site)
+        git(self.root, "init", "-q")
         original, check_pins.ROOT = check_pins.ROOT, self.root
         self.addCleanup(setattr, check_pins, "ROOT", original)
 
     def run_check(self, *argv):
+        git(self.root, "add", "-A")
         err = io.StringIO()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
             code = check_pins.main(list(argv))
@@ -85,6 +96,44 @@ class CheckPins(unittest.TestCase):
         (self.root / "scripts/requirements-yamark.txt").unlink()
         err = self.run_check()[1]
         self.assertIn("scripts/requirements-yamark.txt: cannot read", err)
+
+    def test_an_engines_floor_below_the_node_pin_is_named(self):
+        self.edit("npm/ui/package.json", '"node": ">=24"', '"node": ">=22"')
+        code, err = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("npm/ui/package.json: engines.node '>=22' admits Node below 24, mise.toml pins node 24", err)
+
+    def test_a_new_manifest_is_checked_and_an_open_range_has_no_floor(self):
+        (self.root / "tools/new").mkdir(parents=True)
+        (self.root / "tools/new/package.json").write_text('{"engines": {"node": "<26"}}')
+        self.assertIn("tools/new/package.json: engines.node '<26' admits Node below 24", self.run_check()[1])
+
+    def test_exempt_untracked_and_engineless_manifests_are_skipped(self):
+        self.edit("extensions/connectors/node/package.json", '"node": ">=22"', '"node": ">=18"')
+        (self.root / "untracked").mkdir()
+        (self.root / "untracked/package.json").write_text('{"engines": {"node": ">=18"}}')
+        (self.root / ".gitignore").write_text("untracked/\n")
+        (self.root / "bare").mkdir()
+        (self.root / "bare/package.json").write_text('{"name": "bare"}')
+        self.assertEqual(self.run_check(), (0, ""))
+
+    def test_an_unreadable_manifest_or_node_pin_is_a_failure(self):
+        (self.root / "npm/ui/package.json").write_text("{")
+        self.assertIn("npm/ui/package.json: cannot parse", self.run_check()[1])
+        self.edit("mise.toml", 'node = "24"\n', "")
+        self.assertIn("mise.toml: [tools] has no node major", self.run_check()[1])
+
+    def test_a_checkout_git_cannot_list_is_a_failure(self):
+        shutil.rmtree(self.root / ".git")
+        with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check_pins.main([]), 1)
+        self.assertIn("package.json: `git ls-files` failed", err.getvalue())
+
+    def test_the_floor_is_the_lowest_alternative(self):
+        self.assertEqual(check_pins.node_floor("^24.1 || 26"), 24)
+        self.assertEqual(check_pins.node_floor(">=20 || >=24"), 20)
+        self.assertEqual(check_pins.node_floor("24.x"), 24)
+        self.assertIsNone(check_pins.node_floor("*"))
 
     def test_the_portal_pins_are_compared_by_short_name(self):
         stub = self.root / "seikika"

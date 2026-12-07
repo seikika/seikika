@@ -14,11 +14,10 @@ updates:
       fuzz-cargo-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-  - package-ecosystem: cargo
-    directory: /experiments/build-cost
-    # Keep the recorded benchmark inputs pinned. Security PRs use a separate limit.
-    open-pull-requests-limit: 0
-    schedule: {interval: weekly}
+  # No entry for /experiments/build-cost: a finished measurement whose lockfile records the
+  # benchmarked inputs. Nothing builds or ships it, and its advisories cannot be fixed in the
+  # lockfile (dbsp 0.384.0 pulls actix-web 4, which needs cookie ^0.16; #486). Alerts on it come
+  # from the dependency graph, not from this file.
   - package-ecosystem: cargo
     directory: /experiments/derived-state-scale
     schedule: {interval: weekly}

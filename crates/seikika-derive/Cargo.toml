@@ -19,6 +19,7 @@ seikika-store.workspace = true
 
 [dev-dependencies]
 mimalloc.workspace = true
+proptest.workspace = true
 serde_json.workspace = true
 
 [lints]

@@ -1476,6 +1476,23 @@ assert:
       failed, 1 ignored' && 'tests::off (src/lib.rs:40) is compiled out' in
       score('maintainer-crate', 'crate:seikika-derive').evidence['tests-pass']
   - name: >-
+      an ignored test passes tests-pass only when its reason names a script
+      that runs it; one without a reason, a reason naming no such script, or
+      an ignore the source scan cannot account for fails
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').rules['tests-pass'] ==
+      'pass' && entity('crate:seikika-expr').tests.ignored == 1 &&
+      entity('crate:seikika-expr').ignoresNothingRuns == 0 &&
+      entity('crate:seikika-connector-git-files').ignoresNothingRuns == 2 &&
+      'ignored, and no file named in its reason runs it: tests::slow
+      (src/lib.rs:52): slow' in score('maintainer-crate',
+      'crate:seikika-derive').evidence['tests-pass'] &&
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').evidence['tests-pass'] == ['pass: 0
+      passed, 0 failed, 2 ignored', 'ignored, and no file named in its reason
+      runs it: bare (src/main.rs:210)', '1 ignored test(s) that no #[ignore]
+      in src/ or tests/ accounts for']
+  - name: >-
       a stage's claims are checked against facts: an unknown status, a command
       that runs nothing and a check no workflow runs, and a layer stage with
       no doc counts as missing
@@ -2357,6 +2374,20 @@ assert:
       'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
       == 'fail' && score('maintainer-decision-coverage',
       'doc:docs/design/dashboards.md').level == 'skipped'
+  - name: a decision whose relative links resolve passes; a moved target fails
+    expect: >-
+      score('maintainer-decision-links',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['links-resolve']
+      == 'pass' && score('maintainer-decision-links',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'bronze'
+      && score('maintainer-decision-links',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['links-resolve']
+      == 'fail' && score('maintainer-decision-links',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').evidence['links-resolve']
+      == ['../../portal/README.md'] && score('maintainer-decision-links',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      score('maintainer-decision-links', 'doc:docs/v1-spec.md').level ==
+      'skipped'
   # Languages: the package's kinds over tokei's records, and our extensions that connect them to
   # this portal's code kinds (standards/languages.yaml).
   - name: tokei's counts become a Language with its share of our code

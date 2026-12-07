@@ -175,7 +175,9 @@ The full loop, check pyramid and measured timings are in
   workaround you had to invent. Write what happened, the evidence and the smallest improvement to a
   file, then run `python3 scripts/friction.py report --key AREA/slug --layer LAYER --title "…" --body-file FILE`.
   It adds your evidence to the issue that already has the key instead of opening a duplicate
-  ([friction-reports.md](./docs/design/friction-reports.md)).
+  ([friction-reports.md](./docs/design/friction-reports.md)). A review's finding that no check
+  catches goes in a `health` issue the same way: add `--kind health` to `report`
+  (D01M974GY521ZQJ5WYY5BY2P3E1, §6).
 - **Stale assessments:** leave them stale in a feature change unless it falsifies a verdict (a cited
   file removed or renamed, or the described behavior changed). PR CI reports staleness without
   failing, and release preflight re-assesses stale entities in one batch
@@ -185,7 +187,8 @@ The full loop, check pyramid and measured timings are in
   except `.github/workflows/release.yml` (cargo-dist / D98); whitespace-only CI edits still fail
   until reformatted.
 - **When you change a decision:** mint an id with `python3 scripts/decision-id.py` and add
-  `docs/decisions/<id>.md`. Do not edit a decision file that is already there. Update the owning
+  `docs/decisions/<id>.md`. Do not edit a decision file that is already there, except to correct a
+  broken relative link (D01M97554M5GE1XD815V74FAA40). Update the owning
   design doc, and update `plan.md` §4.7/§8/§10 if affected.
 - **Sources:**
   - Prefer primary sources. Many vendor docs sites are blocked in cloud sessions; read their GitHub

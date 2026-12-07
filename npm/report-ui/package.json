@@ -4,7 +4,7 @@
   "description": "Astro integration for publishing Seikika catalog and scorecard snapshots.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=24" },
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/report-ui" },
   "publishConfig": { "access": "public" },
   "files": ["catalog-plugin.mjs", "integration.mjs", "integration.d.mts", "src"],
