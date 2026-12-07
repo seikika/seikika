@@ -2920,6 +2920,7 @@ name = "seikika-api"
 version = "0.6.0"
 dependencies = [
  "async-trait",
+ "aws-lc-rs",
  "axum",
  "jsonwebtoken",
  "landlock",

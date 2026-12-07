@@ -3,6 +3,7 @@
 
 use crate::access::{Caller, Visibility};
 use crate::state::{AppState, Published, parse_min_snapshot};
+use aws_lc_rs::constant_time::verify_slices_are_equal;
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -13,6 +14,7 @@ use seikika_expr::{Expr, ExprValue, with_vars};
 use seikika_store::NativeValue;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -845,22 +847,45 @@ async fn put_native(
 
 /// The connector a request comes from: a configured bearer token, or (dev mode) a header.
 pub fn connector_of(s: &AppState, headers: &HeaderMap) -> Option<String> {
+    connector_from(&s.config, headers)
+}
+
+/// [`connector_of`] for one server configuration.
+fn connector_from(config: &crate::state::Config, headers: &HeaderMap) -> Option<String> {
     let bearer = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "));
     if let Some(tok) = bearer
-        && let Some((name, _)) = s.config.connector_tokens.iter().find(|(_, t)| t == tok)
+        && let Some(name) = connector_for_token(&config.connector_tokens, tok)
     {
-        return Some(name.clone());
+        return Some(name.to_owned());
     }
-    if s.config.auth_mode == "dev" {
+    if config.auth_mode == "dev" {
         return headers
             .get("x-seikika-connector")
             .and_then(|v| v.to_str().ok())
             .map(str::to_owned);
     }
     None
+}
+
+/// The connector whose configured token is `presented`, the first one when several match.
+///
+/// Each comparison is constant-time over SHA-256 digests, so it takes the same time whatever
+/// the presented token's length or how much of it matches; and every configured token is
+/// compared, with no early return, so the time does not depend on where a match sits in the list.
+fn connector_for_token<'a>(tokens: &'a [(String, String)], presented: &str) -> Option<&'a str> {
+    let presented = Sha256::digest(presented.as_bytes());
+    let mut found = None;
+    for (name, token) in tokens {
+        let stored = Sha256::digest(token.as_bytes());
+        let equal = verify_slices_are_equal(&stored, &presented).is_ok();
+        if equal && found.is_none() {
+            found = Some(name.as_str());
+        }
+    }
+    found
 }
 
 async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
@@ -1182,5 +1207,109 @@ mod coherent_read_tests {
             .unwrap();
         assert_eq!(&body[..], b"2.new", "the answer built on 1.old was served");
         assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+}
+
+#[cfg(test)]
+mod connector_token_tests {
+    use super::*;
+    use crate::state::Config;
+
+    fn tokens() -> Vec<(String, String)> {
+        vec![
+            ("github".into(), "tok-github-1".into()),
+            ("scim".into(), "tok-scim-22".into()),
+        ]
+    }
+
+    fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        for (name, value) in pairs {
+            h.insert(*name, HeaderValue::from_str(value).unwrap());
+        }
+        h
+    }
+
+    #[test]
+    fn a_configured_token_names_its_connector() {
+        assert_eq!(
+            connector_for_token(&tokens(), "tok-github-1"),
+            Some("github")
+        );
+        assert_eq!(connector_for_token(&tokens(), "tok-scim-22"), Some("scim"));
+    }
+
+    #[test]
+    fn a_wrong_or_wrong_length_token_names_no_connector() {
+        for presented in [
+            "tok-github-2",
+            "tok-github-1x",
+            "tok-github-",
+            "",
+            "tok-scim-22 ",
+            "TOK-GITHUB-1",
+        ] {
+            assert_eq!(
+                connector_for_token(&tokens(), presented),
+                None,
+                "{presented:?}"
+            );
+        }
+        assert_eq!(connector_for_token(&[], "tok-github-1"), None);
+    }
+
+    #[test]
+    fn the_first_of_two_entries_with_one_token_wins() {
+        let mut t = tokens();
+        t.push(("other".into(), "tok-github-1".into()));
+        assert_eq!(connector_for_token(&t, "tok-github-1"), Some("github"));
+    }
+
+    #[test]
+    fn a_bearer_token_identifies_a_connector_in_any_mode() {
+        let mut config = Config {
+            auth_mode: "oidc".into(),
+            connector_tokens: tokens(),
+            ..Config::default()
+        };
+        let bearer = headers(&[("authorization", "Bearer tok-scim-22")]);
+        assert_eq!(connector_from(&config, &bearer).as_deref(), Some("scim"));
+        let wrong = headers(&[("authorization", "Bearer tok-scim-2")]);
+        assert_eq!(connector_from(&config, &wrong), None);
+        let not_bearer = headers(&[("authorization", "tok-scim-22")]);
+        assert_eq!(connector_from(&config, &not_bearer), None);
+        config.auth_mode = "dev".into();
+        assert_eq!(connector_from(&config, &bearer).as_deref(), Some("scim"));
+    }
+
+    #[test]
+    fn only_dev_mode_trusts_the_connector_header() {
+        let mut config = Config {
+            connector_tokens: tokens(),
+            ..Config::default()
+        };
+        assert_eq!(config.auth_mode, "dev");
+        let named = headers(&[("x-seikika-connector", "things")]);
+        assert_eq!(connector_from(&config, &named).as_deref(), Some("things"));
+        // A token that matches nothing falls back to the header in dev mode, as before.
+        let both = headers(&[
+            ("authorization", "Bearer nope"),
+            ("x-seikika-connector", "things"),
+        ]);
+        assert_eq!(connector_from(&config, &both).as_deref(), Some("things"));
+        // A matching token wins over the header.
+        let token_and_header = headers(&[
+            ("authorization", "Bearer tok-github-1"),
+            ("x-seikika-connector", "things"),
+        ]);
+        assert_eq!(
+            connector_from(&config, &token_and_header).as_deref(),
+            Some("github")
+        );
+        assert_eq!(connector_from(&config, &HeaderMap::new()), None);
+
+        config.auth_mode = "oidc".into();
+        assert_eq!(connector_from(&config, &named), None);
+        assert_eq!(connector_from(&config, &both), None);
     }
 }
