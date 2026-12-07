@@ -68,20 +68,29 @@ pub fn claim(m: &Manifest, root: &Path) -> Result<Option<Value>, String> {
     Ok(p.claim(&m.portal.name, &process_env)?.map(|c| c.to_json()))
 }
 
-/// A source's pin, and the provider here that can verify evidence for it: a command provider of
-/// the pin's scheme in this manifest, if any.
+/// A source's pin, and the provider here that can verify evidence for it: the command provider
+/// the pin names as its `verifier`, or else one of the pin's scheme in this manifest, if any.
 pub fn pin(
     cfg: &PublisherPin,
     m: &Manifest,
     root: &Path,
 ) -> Result<(Pin, Option<CommandProvider>), String> {
     let id: PortalId = cfg.id.parse()?;
+    let name = cfg.verifier_name();
     let verifier = commands(m)
-        .find(|(n, _)| **n == id.provider)
+        .find(|(n, _)| *n == name)
         .map(|(n, c)| command(n, c, root));
+    if verifier.is_none()
+        && let Some(v) = &cfg.verifier
+    {
+        return Err(format!(
+            "this source's verifier {v} is not a provider in federation.identityProviders"
+        ));
+    }
     Ok((
         Pin {
             id,
+            via: cfg.via.clone(),
             attributes: cfg.attributes.clone(),
             evidence_required: cfg.evidence.as_deref() == Some("required"),
         },

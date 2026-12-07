@@ -24,6 +24,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     if let Some(m) = &manifest {
         let mut warnings = deprecated_reads(m, &src.manifest_file);
         warnings.extend(null_comparisons(m, &src.manifest_file));
+        warnings.extend(optional_evidence(m, &src.manifest_file));
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
@@ -96,6 +97,37 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// Publisher pins with a verifier that still accept a publication without evidence
+/// (`evidence: optional`, the default): whoever can write the source strips the evidence and the
+/// publication passes (`identity.evidence-optional`). `file` labels the diagnostics.
+pub fn optional_evidence(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let Some(federation) = &m.federation else {
+        return Vec::new();
+    };
+    federation
+        .report_sources
+        .iter()
+        .filter_map(|(key, source)| {
+            let pin = source.publisher.as_ref()?;
+            let verifier = pin.verifier_name();
+            (pin.evidence.as_deref() != Some("required")
+                && federation.identity_providers.contains_key(verifier))
+            .then(|| Diagnostic {
+                code: "identity.evidence-optional",
+                file: file.to_owned(),
+                path: format!(
+                    "/federation/reportSources/{}/publisher",
+                    key.replace('/', "~1")
+                ),
+                message: format!(
+                    "{verifier} verifies evidence for this source, but evidence is optional, so a \
+                     publication with its evidence removed is still accepted: set evidence: required"
+                ),
+            })
+        })
+        .collect()
 }
 
 /// What a rule check that errors on an absent field does to the entity's score.
@@ -303,21 +335,46 @@ impl Checker {
             return;
         };
         self.identity_env(federation);
+        self.publisher_pins(federation);
+    }
+
+    /// Each publisher pin's `verifier` is a declared provider, and a pin that requires evidence
+    /// has one that can verify it.
+    fn publisher_pins(&mut self, federation: &crate::manifest::Federation) {
+        let commands = &federation.identity_providers;
         for (key, source) in &federation.report_sources {
             let Some(pin) = &source.publisher else {
                 continue;
             };
+            let at = |field: &str| {
+                format!(
+                    "/federation/reportSources/{}/publisher/{field}",
+                    key.replace('/', "~1")
+                )
+            };
             let provider = pin.id.split(':').next().unwrap_or_default();
-            if pin.evidence.as_deref() == Some("required") && !commands.contains_key(provider) {
+            if let Some(verifier) = pin
+                .verifier
+                .as_deref()
+                .filter(|v| !commands.contains_key(*v))
+            {
+                self.push(
+                    "xref.identity",
+                    at("verifier"),
+                    format!(
+                        "verifier {verifier} is not a provider in federation.identityProviders"
+                    ),
+                );
+            } else if pin.evidence.as_deref() == Some("required")
+                && !commands.contains_key(pin.verifier_name())
+            {
                 self.push(
                     "identity.evidence",
-                    format!(
-                        "/federation/reportSources/{}/publisher/evidence",
-                        key.replace('/', "~1")
-                    ),
+                    at("evidence"),
                     format!(
                         "no provider here verifies evidence for {provider} identities: built-in \
-                         providers carry none, so declare one in federation.identityProviders"
+                         providers carry none, so declare one in federation.identityProviders \
+                         and name it as this pin's verifier"
                     ),
                 );
             }

@@ -415,13 +415,30 @@ pub struct IdentityProvider {
 pub struct PublisherPin {
     /// The identity, `provider:authority/subject`.
     pub id: String,
+    /// How the claim may have been established (its `via`), such as `github-oidc`; default: any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<String>,
     /// Attributes the publisher's claim must carry with these values, such as `ref`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, String>,
-    /// `required`: refuse a publication without evidence the provider verifies. Default
+    /// `required`: refuse a publication without evidence the verifier checks. Default
     /// `optional`: verify evidence when there is some.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<String>,
+    /// The provider in `federation.identityProviders` that verifies evidence for this pin;
+    /// default: the one named like the identity's scheme, if there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verifier: Option<String>,
+}
+
+impl PublisherPin {
+    /// The name of the command provider that verifies evidence for this pin: its `verifier`,
+    /// or else the identity's scheme.
+    pub fn verifier_name(&self) -> &str {
+        self.verifier
+            .as_deref()
+            .unwrap_or_else(|| self.id.split(':').next().unwrap_or_default())
+    }
 }
 
 /// A configured connector and the records it supplies.

@@ -1,0 +1,12 @@
+why: >-
+  A verifier is declared for the pin, but evidence is optional (the
+  default), so a publication with its evidence removed is still accepted.
+  Valid, with a warning to require it.
+patch:
+  /federation/identityProviders: {attest: {command: [attest-verify]}}
+  /federation/reportSources:
+    team:
+      title: Team
+      path: team.json
+      publisher: {id: github:github.com/812345601, verifier: attest}
+warn: [identity.evidence-optional /federation/reportSources/team/publisher]

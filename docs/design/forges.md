@@ -274,7 +274,9 @@ Then `seikika run` needs each person's own token (`--identity-token-file`, or
 `SEIKIKA_IDENTITY_TOKEN`), asks the forge who owns it, and acts as that user; a `--as` naming
 someone else, a token the forge refuses, or no token at all is refused (exit 2). A `read_user`
 token is enough on GitLab. The token goes to the forge's API only, never to an action's process or
-a record. A child run by its parent is exempt, since the parent's signed grant names the
+a record. The checkout's manifest names that API, so `seikika run` sends the token only over HTTPS
+(or to loopback) and only to the forge's own host or its `api.` subdomain, such as
+`api.github.com`; a `forges[].api` elsewhere is refused before any request. A child run by its parent is exempt, since the parent's signed grant names the
 requester. Acceptance step [9] covers it.
 
 A served portal follows the same rule. A loopback `seikika serve` signs people in by header

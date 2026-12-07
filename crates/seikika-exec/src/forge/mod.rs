@@ -59,6 +59,54 @@ pub fn open_review(f: &Resolved, head: &str, base: &str, title: &str, body: &str
     driver(f.kind).open_review(f, head, base, title, body)
 }
 
+/// Who owns an approver's identity `token` on the forge `f` (`seikika run
+/// --identity-token-file`), as its username.
+pub fn identify(f: &seikika_model::manifest::Forge, token: &str) -> Result<String, String> {
+    let (kind, api) = identity_api(f)?;
+    whoami(kind, &api, token)
+}
+
+/// The API an identity token may go to: the forge's `api`, or its default, over HTTPS (HTTP only
+/// to loopback), on the forge's own host or its `api.` subdomain (`api.github.com`). The
+/// manifest is the checkout's, and a checkout of a repository the approver does not control
+/// could otherwise name a server of its own and collect the token.
+pub(crate) fn identity_api(f: &seikika_model::manifest::Forge) -> Result<(Kind, String), String> {
+    let kind =
+        seikika_model::forge::kind_of(f).ok_or_else(|| format!("forge {}: no type", f.url))?;
+    let api = f
+        .api
+        .clone()
+        .unwrap_or_else(|| seikika_model::forge::default_api(kind, &f.url));
+    let parse = |u: &str| {
+        reqwest::Url::parse(u)
+            .ok()
+            .filter(|u| u.host_str().is_some())
+            .ok_or_else(|| format!("forge {}: {u} is not a URL", f.url))
+    };
+    let (forge, to) = (parse(&f.url)?, parse(&api)?);
+    let loopback = to.host_str().is_some_and(|h| {
+        let h = h.trim_start_matches('[').trim_end_matches(']');
+        h == "localhost"
+            || h.parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    });
+    if to.scheme() != "https" && !(to.scheme() == "http" && loopback) {
+        return Err(format!(
+            "forge {}: an identity token goes only over HTTPS (or to loopback), and its API is {api}",
+            f.url
+        ));
+    }
+    let (host, at) = (forge.host_str().unwrap_or(""), to.host_str().unwrap_or(""));
+    if at != host && at.strip_prefix("api.") != Some(host) {
+        return Err(format!(
+            "forge {}: its API {api} is not on the forge's host, so your identity token is not sent there; \
+             check this checkout's forges[].api",
+            f.url
+        ));
+    }
+    Ok((kind, api))
+}
+
 /// Who owns `token` on a forge, as its username: GitLab's `GET /user` `username` (an active
 /// account only), GitHub's `login`. The token goes to `api` and nowhere else.
 pub fn whoami(kind: Kind, api: &str, token: &str) -> Result<String, String> {

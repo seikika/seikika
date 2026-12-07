@@ -117,6 +117,15 @@ mod redact_tests {
             super::redact("user \"other\" said hunter22", url),
             "user \"***\" said ***"
         );
+        // sqlx and libpq end the user information at the last `@`, so a password may hold one
+        // unencoded: it is redacted whole, not from its first `@`.
+        assert_eq!(
+            super::redact(
+                "user \"dx\" with p@ss@w0rd failed",
+                "postgres://dx:p@ss@w0rd@db.example/x"
+            ),
+            "user \"***\" with *** failed"
+        );
         // A short user name is replaced only where it stands alone.
         assert_eq!(
             super::redact("role \"dx\" has no index", "postgres://dx:pw@db/x"),

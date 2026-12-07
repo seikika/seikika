@@ -1,7 +1,8 @@
 # Portal Identity: A Portal Is the Repository That Defines It
 
 *Status: built ([D01M98P6QRFA027AG7C9RZTGEXR](../decisions/D01M98P6QRFA027AG7C9RZTGEXR.md),
-[D01M98P6QSRGD4PP6727QGPHFPX](../decisions/D01M98P6QSRGD4PP6727QGPHFPX.md)) in
+[D01M98P6QSRGD4PP6727QGPHFPX](../decisions/D01M98P6QSRGD4PP6727QGPHFPX.md),
+[D01M9967ZPJWQQEPY3VJF7V0X95](../decisions/D01M9967ZPJWQQEPY3VJF7V0X95.md)) in
 `crates/seikika-identity`, with `portal.identity`, `reportSources.<key>.publisher` and
 `federation.identityProviders` in the manifest. This document is about the box: how a parent
 knows which portal published what it reads. It adds no tool.*
@@ -13,7 +14,7 @@ knows which portal published what it reads. It adds no tool.*
 | What is a portal's identity? | `provider:authority/subject`. For a portal built by a forge's CI, the repository's numeric id on the forge's host, such as `github:github.com/812345601`. Names are labels: a forge reuses a name after a rename or deletion, never an id |
 | Who establishes it? | A provider, where the report is built. `github` and `gitlab` are built in, one adapter per forge. `declared` names a portal no forge builds. A command provider brings any other scheme |
 | What does a report carry? | `publication.publisher`: the identity, how it was established (`via`), and attributes such as `repository`, `ref`, `workflow` and `run`. No token |
-| What does a parent pin? | Per source: the identity, and optionally attributes (`ref: refs/heads/main`) and whether evidence is required |
+| What does a parent pin? | Per source: the identity, and optionally how it was established (`via: [github-oidc]`), attributes (`ref: refs/heads/main`), whether evidence is required, and which provider verifies it (`verifier`) |
 | What does it stop? | One portal being read as another, by a copied workflow or a wrong name. A branch or a fork publishing where only `main` may. A report built outside CI under a borrowed name, when the forge's token is in reach |
 | What does it not stop? | Anyone who can write a publication forging its claim. That is safety, not security, unless a provider verifies evidence (§5) |
 
@@ -105,12 +106,25 @@ federation:
       url: https://acme.github.io/payments/
       publisher:
         id: github:github.com/812345601
+        via: [github-oidc]                # optional: refuse a claim read from CI variables
         attributes: {ref: refs/heads/main, workflow: .github/workflows/seikika.yml}
+        verifier: attest                  # optional: a provider below checks the evidence
+        evidence: required
+  identityProviders:
+    attest: {command: [./attest-verify]}  # say, a wrapper of gh attestation verify
 ```
 
 `gh api repos/OWNER/NAME --jq .id` prints a repository's id, and `seikika identity` prints the
-claim a report built here would carry. Validation refuses an unknown provider, an option the
-provider does not take, and `evidence: required` with no provider here that can verify it.
+claim a report built here would carry. `via` lists the ways a claim may have been established:
+`github-oidc` and `gitlab-oidc` when the forge's token was verified, `github-environment` and
+`gitlab-environment` when the claim was read from CI variables, `declared`, or a command
+provider's own. A claim made another way is refused like an attribute that differs. Without
+`verifier`, the verifier is the command provider named like the identity's scheme, if there is
+one. Validation refuses an unknown provider, an option the provider does not take, a `verifier`
+that is not declared, and `evidence: required` with no provider here that can verify it. It warns
+(`identity.evidence-optional`) when a pin has a verifier but evidence stays optional
+([D01M9967ZPJWQQEPY3VJF7V0X95](../decisions/D01M9967ZPJWQQEPY3VJF7V0X95.md)). A parent reads
+only the attributes that are strings and skips the rest, so a newer publisher can add others.
 
 ## 5. Evidence and signing
 
@@ -129,8 +143,9 @@ wrap existing tools:
 | GitHub artifact attestation of `report.json` | `gh attestation verify --repo … --signer-workflow …` | Nothing beside the report: GitHub keeps the attestation by digest | Private repositories need GitHub Enterprise Cloud; verification calls GitHub's API |
 | Sigstore keyless signature | `cosign verify-blob --bundle … --certificate-identity … --certificate-oidc-issuer …` | A bundle (certificate, signature, log entry). Not a credential | The public log publishes the repository's name |
 
-A source that needs security rather than safety sets `publisher.evidence: required` and declares
-such a provider.
+A source that needs security rather than safety sets `publisher.evidence: required`, declares
+such a provider, and names it as the pin's `verifier` when the identity's scheme is built in (a
+`github:` identity backed by a GitHub attestation, say).
 
 ## 6. In the DX example
 
@@ -146,18 +161,17 @@ security against the teams.
 
 - **Safety, not security.** A claim without evidence is as good as whoever can write the
   publication. Where the DX credential is shared, the checks protect honest teams from each other's
-  mistakes, not from someone who skips the fitting; the [DX proxy](./dx-proxy.md) removes that. Pinned attributes are the publisher's word
-  too, and `via` cannot be pinned: a `github-environment` claim passes the same pin as a
-  `github-oidc` one.
+  mistakes, not from someone who skips the fitting; the [DX proxy](./dx-proxy.md) removes that.
+  Pinned attributes are the publisher's word too, and so is `via`: pinning `via: [github-oidc]`
+  refuses an honest build that fell back to CI variables, not a forger who writes `github-oidc`.
 - **Optional evidence stops no attacker.** With `evidence: optional` a publication without
-  evidence is accepted, so removing it passes. Use `required` wherever a verifier exists.
-- **Evidence needs its own scheme.** A pin's verifier is the command provider with the pin's
-  provider name, and `federation.identityProviders` cannot use `github`, `gitlab` or `declared`.
-  A pin on `github:…` therefore cannot require evidence yet; the §5 wrappers would claim under a
-  scheme of their own. A pin that names its verifier separately would close this.
+  evidence is accepted, so removing it passes. `seikika validate` warns
+  (`identity.evidence-optional`) wherever a pin has a verifier and evidence is optional; use
+  `required` there.
 - **A verifier runs a program on a child's bytes.** It gets `PATH`, `HOME` and the variables it
   lists, never the server's own (`identity.env`, like a command source). A served parent runs it
-  before taking the sources' lock, except when it restores remembered publications at startup.
+  before taking the sources' lock, on a refresh and when it restores remembered publications at
+  startup.
 - **Forge outage.** A claim that can reach a token needs the forge's token endpoint and keys. It
   fails rather than falls back, so a report is never quietly published without its identity.
 - **GitLab.com.** The adapter was run against GitLab CE 19.6.2 (research log 2026-12-07), over

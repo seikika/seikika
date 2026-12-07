@@ -1,4 +1,4 @@
-# Guards for portal identity and schema contracts. See reserved-kinds.yaml for the format.
+# Guards for portal identity, approval grants and schema contracts. See reserved-kinds.yaml for the format.
 records:
   - id: identity-pinned-sources
     name: a_pinned_source_accepts_only_its_publisher_and_shows_who_it_was
@@ -118,3 +118,27 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/schema_contract.rs
     scope: [crates/seikika-cli/src/contract.rs]
+  - id: identity-pin-via-and-verifier
+    name: a_pin_names_its_verifier_apart_from_the_identitys_scheme
+    decision: D01M9967ZPJWQQEPY3VJF7V0X95
+    decisionDoc: docs/decisions/D01M9967ZPJWQQEPY3VJF7V0X95.md
+    statement: >-
+      A pin's verifier, a command provider it names, decides evidence for a
+      github: identity, and a claim made another way than the pin's via is
+      refused.
+    basis: measured
+    check: crates/seikika-api/src/report/publications/tests.rs
+    scope:
+    - crates/seikika-api/src/identity.rs
+    - crates/seikika-identity/src/lib.rs
+    - crates/seikika-model/src/validate.rs
+  - id: grant-names-its-child
+    name: a_grant_for_one_child_is_refused_by_its_sibling
+    decision: D01M99680QC7N3B29V16ZYKJJY8
+    decisionDoc: docs/decisions/D01M99680QC7N3B29V16ZYKJJY8.md
+    statement: >-
+      A child refuses an approval grant that names another child portal,
+      before it spends the grant.
+    basis: measured
+    check: crates/seikika-cli/tests/federation_threats.rs
+    scope: [crates/seikika-exec/src/grant.rs, crates/seikika-cli/src/run.rs]
