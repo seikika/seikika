@@ -1,5 +1,6 @@
 ---
 date: 2026-12-07
+pr: 527
 ---
 
 # How protocol designers build and verify a standard
