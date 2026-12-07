@@ -9,11 +9,18 @@ use seikika_model::manifest::{IdentityProvider, PublisherPin};
 use serde_json::Value;
 use std::path::Path;
 
+/// A command provider. `seikika validate` refuses the server's own credentials in its `env`, and
+/// they are not passed even when a manifest that was not validated names them.
 fn command(name: &str, cfg: &IdentityProvider, root: &Path) -> CommandProvider {
     CommandProvider {
         name: name.to_owned(),
         command: cfg.command.clone(),
-        env: cfg.env.clone(),
+        env: cfg
+            .env
+            .iter()
+            .filter(|var| !seikika_model::sources::servers_own(var))
+            .cloned()
+            .collect(),
         dir: root.to_owned(),
     }
 }
@@ -80,4 +87,24 @@ pub fn pin(
         },
         verifier,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_command_provider_is_never_handed_the_servers_own_credentials() {
+        let cfg = super::IdentityProvider {
+            command: vec!["acme-id".into()],
+            env: [
+                "ACME_KEY",
+                "DATABASE_URL",
+                "SEIKIKA_APPROVAL_KEY",
+                "PGPASSWORD",
+            ]
+            .map(String::from)
+            .into(),
+        };
+        let p = super::command("acme", &cfg, std::path::Path::new("."));
+        assert_eq!(p.env, ["ACME_KEY"]);
+    }
 }

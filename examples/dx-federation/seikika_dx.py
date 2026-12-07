@@ -105,6 +105,8 @@ def libpq_env():
             "PGPASSWORD": urllib.parse.unquote(parts.password or ""),
             "PGDATABASE": urllib.parse.unquote(parts.path.lstrip("/")) or "postgres",
             # DX serves its database over TLS; a local stand-in can say sslmode=disable.
+            # require encrypts but takes any certificate: say sslmode=verify-full and
+            # sslrootcert=system (libpq 16) for one the system trusts, for this host.
             "PGSSLMODE": query.get("sslmode", "require"),
             "PGCONNECT_TIMEOUT": query.get("connect_timeout", "15"),
             "PGAPPNAME": "seikika-dx",
@@ -112,6 +114,8 @@ def libpq_env():
             " -c idle_in_transaction_session_timeout=300000",
         }
     )
+    if query.get("sslrootcert"):
+        env["PGSSLROOTCERT"] = query["sslrootcert"]
     return env
 
 
@@ -157,6 +161,10 @@ def migrate():
     query = dict(urllib.parse.parse_qsl(parts.query))
     if "sslmode" not in query:
         query["sslmode"] = "require"
+    # libpq's word for the system's trusted roots; sqlx reads a file there, and trusts the
+    # system's roots when none is named.
+    if query.get("sslrootcert") == "system":
+        del query["sslrootcert"]
     env[ENV_URL] = urllib.parse.urlunsplit(
         parts._replace(query=urllib.parse.urlencode(query))
     )

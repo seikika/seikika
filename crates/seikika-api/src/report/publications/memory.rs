@@ -12,7 +12,7 @@
 //! damaged file, not a forged one, so anyone who can write there can plant a publication for a
 //! source without a pinned `digest`. Keep it owned by the server's user.
 
-use super::{Accepted, MAX_BYTES, Source, parse};
+use super::{Accepted, Checked, MAX_BYTES, Source};
 use seikika_model::manifest::ReportSource;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -120,19 +120,15 @@ pub(super) fn restore(source: &Source, file: &Path) -> Result<Option<(Accepted, 
     if meta["source"] != fingerprint(&source.config) {
         return Err("the source is configured differently now".into());
     }
-    let (digest, report) = parse(bytes)?;
+    // A pin added or changed since, or a planted file, is checked as a fresh read would be.
+    let Checked {
+        digest,
+        report,
+        publisher,
+    } = source.check(bytes)?;
     if meta["digest"] != digest.as_str() {
         return Err("its bytes do not match their digest".into());
     }
-    if let Some(pin) = &source.config.digest
-        && !pin
-            .strip_prefix("sha256:")
-            .is_some_and(|hex| hex.eq_ignore_ascii_case(&digest))
-    {
-        return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
-    }
-    // A pin added or changed since, or a planted file, is checked as a fresh read would be.
-    let publisher = source.publisher(&report, bytes)?;
     let text = |field: &str| meta[field].as_str().map(str::to_owned);
     let accepted = Accepted {
         report,

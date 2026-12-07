@@ -24,7 +24,11 @@ pub(crate) fn host(url: &str) -> Option<&str> {
 fn loopback(url: &str) -> bool {
     url.strip_prefix("http://")
         .and_then(|_| host(url))
-        .map(|h| h.rsplit_once(':').map_or(h, |(h, _)| h))
+        // A port follows the last colon, unless that colon is inside an IPv6 literal.
+        .map(|h| match h.rsplit_once(':') {
+            Some((name, port)) if !port.contains(']') => name,
+            _ => h,
+        })
         .is_some_and(|h| matches!(h, "127.0.0.1" | "localhost" | "[::1]"))
 }
 
@@ -43,8 +47,8 @@ fn chain(e: &dyn std::error::Error) -> String {
     out
 }
 
-/// GET a URL with an optional bearer token; JSON, at most 1 MiB. Runs on its own thread, so it
-/// works from inside or outside an async runtime.
+/// GET a URL with an optional bearer token; JSON, at most 1 MiB, read no further than that. Runs
+/// on its own thread, so it works from inside or outside an async runtime.
 pub(crate) fn get_json(url: &str, bearer: Option<&str>) -> Result<Value, String> {
     if !url.starts_with("https://") && !loopback(url) {
         return Err(format!("{url} is not HTTPS"));
@@ -69,16 +73,23 @@ pub(crate) fn get_json(url: &str, bearer: Option<&str>) -> Result<Value, String>
                 if let Some(token) = &bearer {
                     req = req.bearer_auth(token);
                 }
-                let resp = req
+                let mut resp = req
                     .send()
                     .await
                     .map_err(|e| format!("{url}: {}", chain(&e)))?;
                 if !resp.status().is_success() {
                     return Err(format!("{url} answered {}", resp.status()));
                 }
-                let bytes = resp.bytes().await.map_err(|e| format!("{url}: {e}"))?;
-                if bytes.len() > LIMIT {
-                    return Err(format!("{url} answered more than {LIMIT} bytes"));
+                let too_much = || format!("{url} answered more than {LIMIT} bytes");
+                if resp.content_length().is_some_and(|n| n > LIMIT as u64) {
+                    return Err(too_much());
+                }
+                let mut bytes = Vec::new();
+                while let Some(chunk) = resp.chunk().await.map_err(|e| format!("{url}: {e}"))? {
+                    bytes.extend_from_slice(&chunk);
+                    if bytes.len() > LIMIT {
+                        return Err(too_much());
+                    }
                 }
                 serde_json::from_slice(&bytes).map_err(|e| format!("{url}: {e}"))
             })

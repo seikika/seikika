@@ -5,7 +5,8 @@
 # The portal declares `identity: {provider: github}`, so `seikika report` asks GitHub for an OIDC
 # token (hence `id-token: write`), verifies it, stamps the report with this repository's identity
 # (publication.publisher) and drops the token. The publish step keys the rows by that identity, so
-# this workflow cannot overwrite another team's publication, and stores no credential. It first
+# this workflow cannot overwrite another team's publication by mistake, and stores no credential.
+# Anyone with the write credential can still write any row (README, Limits). It first
 # migrates the tables to the fitting's schema contract (../schema-contract.yaml).
 #
 # Replace ACTION_SHA (three places) with one full commit SHA of seikika/seikika, and set

@@ -614,3 +614,63 @@ fn a_publisher_block_with_members_this_version_does_not_know_still_reads() {
         "github:github.com/1"
     );
 }
+
+/// A provider that leaves a process holding its output open is not waited on past its own exit.
+#[cfg(unix)]
+#[test]
+fn a_command_provider_is_not_waited_on_for_what_it_left_running() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("acme-id");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\ncat >/dev/null\nsleep 30 &\necho \"acme signature\"\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let provider = CommandProvider {
+        name: "acme".into(),
+        command: vec![script.display().to_string()],
+        env: vec![],
+        dir: dir.path().to_owned(),
+    };
+    let claim = Claim::from_json(&claimed("acme:builds.acme.example/payments")).unwrap();
+    let start = std::time::Instant::now();
+    assert_eq!(
+        provider.verify(&claim, b"report").unwrap(),
+        Evidence::Verified("acme signature".into())
+    );
+    assert!(start.elapsed() < std::time::Duration::from_secs(10));
+}
+
+/// An issuer's answer is read no further than the limit, rather than until it ends.
+#[test]
+fn an_answer_without_end_is_cut_off_at_the_limit() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                loop {
+                    let mut h = String::new();
+                    if reader.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" {
+                        break;
+                    }
+                }
+                let mut s = stream;
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\n\r\n"
+                );
+                let chunk = vec![b' '; 64 * 1024];
+                while s.write_all(&chunk).is_ok() {}
+            });
+        }
+    });
+    let err = jwt::jwks(&url).unwrap_err();
+    assert!(err.contains("more than"), "{err}");
+    // An IPv6 loopback issuer without a port is this machine's, not refused as plain HTTP.
+    let err = jwt::get_json("http://[::1]/", None).unwrap_err();
+    assert!(!err.contains("not HTTPS"), "{err}");
+}

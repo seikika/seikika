@@ -45,6 +45,14 @@ struct Accepted {
     publisher: Option<Value>,
 }
 
+/// A publication parsed and checked against its source's pins ([`Source::check`]).
+#[derive(Debug)]
+struct Checked {
+    digest: String,
+    report: Value,
+    publisher: Option<Value>,
+}
+
 #[derive(Debug, Clone)]
 struct Source {
     key: String,
@@ -272,6 +280,24 @@ impl ReportPublications {
             reads.spawn(async move {
                 let _permit = permit.acquire_owned().await;
                 let (fetched, expires) = fetch::fetch(&source, &root, &dir).await;
+                // Checked here, before the sources' lock is taken: an identity provider's verify
+                // runs a program for up to a minute, and every read of the portal waits on the lock.
+                let fetched = match fetched {
+                    Ok(fetch::Fetched::Body(bytes, etag, commit)) => {
+                        tokio::task::spawn_blocking(move || {
+                            let checked = source.check(&bytes)?;
+                            Ok(fetch::Fetched::Checked(
+                                Box::new(checked),
+                                bytes,
+                                etag,
+                                commit,
+                            ))
+                        })
+                        .await
+                        .unwrap_or_else(|e| Err(e.to_string()))
+                    }
+                    other => other,
+                };
                 (index, fetched, expires)
             });
         }
@@ -411,10 +437,29 @@ impl Source {
         })))
     }
 
+    /// Parse a publication and check it against this source's pins: its digest and its
+    /// publisher. It only reads the source, so a server runs it before taking the sources' lock.
+    fn check(&self, bytes: &[u8]) -> Result<Checked, String> {
+        let (digest, report) = parse(bytes)?;
+        if let Some(pin) = &self.config.digest
+            && !pin
+                .strip_prefix("sha256:")
+                .is_some_and(|hex| hex.eq_ignore_ascii_case(&digest))
+        {
+            return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
+        }
+        let publisher = self.publisher(&report, bytes)?;
+        Ok(Checked {
+            digest,
+            report,
+            publisher,
+        })
+    }
+
     /// Take a read in place of the last publication, unless it is unchanged or goes back in
     /// time. Returns the bytes of a newly accepted publication.
     fn accept(&mut self, fetched: fetch::Fetched, now: u64) -> Result<Option<Vec<u8>>, String> {
-        let (bytes, etag, commit) = match fetched {
+        let (checked, bytes, etag, commit) = match fetched {
             fetch::Fetched::NotModified => {
                 let accepted = self
                     .accepted
@@ -423,17 +468,16 @@ impl Source {
                 accepted.confirmed_at = now;
                 return Ok(None);
             }
-            fetch::Fetched::Body(bytes, etag, commit) => (bytes, etag, commit),
+            fetch::Fetched::Body(bytes, etag, commit) => (self.check(&bytes)?, bytes, etag, commit),
+            fetch::Fetched::Checked(checked, bytes, etag, commit) => {
+                (*checked, bytes, etag, commit)
+            }
         };
-        let (digest, report) = parse(&bytes)?;
-        if let Some(pin) = &self.config.digest
-            && !pin
-                .strip_prefix("sha256:")
-                .is_some_and(|hex| hex.eq_ignore_ascii_case(&digest))
-        {
-            return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
-        }
-        let publisher = self.publisher(&report, &bytes)?;
+        let Checked {
+            digest,
+            report,
+            publisher,
+        } = checked;
         let publication = &report["publication"];
         let epoch = publication["epoch"].as_str().map(str::to_owned);
         let version = publication["inputVersion"].as_u64();
