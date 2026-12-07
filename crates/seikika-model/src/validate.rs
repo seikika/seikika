@@ -862,6 +862,11 @@ impl Checker {
             "/actions",
             m.actions.iter().map(|a| a.name.as_str()),
         );
+        self.duplicates(
+            "surface",
+            "/surfaces",
+            m.surfaces.iter().map(|s| s.name.as_str()),
+        );
 
         for (ci, c) in m.connectors.iter().enumerate() {
             for rec in c.refresh.keys().chain(c.freshness.keys()) {

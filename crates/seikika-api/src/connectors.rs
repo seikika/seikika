@@ -277,6 +277,12 @@ pub fn init_secrets() -> Result<(), String> {
 /// `SEIKIKA_CONNECTORS_DIR`, next to the running binary, or on PATH; `github:owner/repo[/app]@version`
 /// → the release installed in the cache by `seikika install`. Other packages are paths.
 pub fn binary_for(package: &str) -> String {
+    program_for(package, "seikika-connector-")
+}
+
+/// [`binary_for`] for a program family: `builtin:<name>` is `<prefix><name>`, such as
+/// `seikika-surface-backstage` for a surface (crate::surfaces).
+pub fn program_for(package: &str, prefix: &str) -> String {
     if let Some(spec) = crate::artifacts::parse(package) {
         // A released executable, unpacked into the cache by `seikika install` (D90).
         return spec.installed().display().to_string();
@@ -284,7 +290,7 @@ pub fn binary_for(package: &str) -> String {
     let Some(name) = package.strip_prefix("builtin:") else {
         return package.to_owned();
     };
-    let file = format!("seikika-connector-{name}{}", std::env::consts::EXE_SUFFIX);
+    let file = format!("{prefix}{name}{}", std::env::consts::EXE_SUFFIX);
     // SEIKIKA_CONNECTORS_DIR, then next to seikika, then PATH: release installers put each
     // connector app in the same bin directory, but a separately installed one may live elsewhere.
     let path = std::env::var_os("PATH")

@@ -5,13 +5,18 @@
 # live with `seikika report` and checks that:
 #   - the live scores equal those of the committed fixtures;
 #   - the catalog is exactly the expected entities, so the aliased duplicates merged;
+#   - `seikika serve` answers Backstage's Catalog API over the merged catalog through the
+#     backstage surface, as the caller, and refuses writes;
 #   - with one deployment down, the report fails naming it, and `--skip` reports the others;
 #   - no token appears in any output or state.
 # The three deployments are always the test suite's stand-in Backstage
 # (crates/seikika-connector-backstage/examples/mock-backstage.rs), serving what a real
 # @backstage/plugin-catalog-backend 4.0.6 served (examples/backstage-federation/backstage/). With
-# BACKSTAGE_URL and BACKSTAGE_TOKEN it also runs the conformance kit against that Backstage.
-# Needs bash 4, cargo and jq. Exits 0 when every check holds; otherwise prints FAIL and the reason
+# BACKSTAGE_URL and BACKSTAGE_TOKEN it also runs the conformance kit against that Backstage. With
+# BACKSTAGE_NODE_PATH (the node_modules of an install with @backstage/catalog-client and
+# @backstage/catalog-model) it also reads the served catalog with Backstage's own client and holds
+# every entity to Backstage's validators (experiments/backstage-compat/compat-api/check.cjs).
+# Needs bash 4, cargo, curl, jq and python3. Exits 0 when every check holds; otherwise prints FAIL and the reason
 # and exits non-zero.
 # Usage: scripts/backstage-acceptance.sh   (KEEP=1 keeps $WORK; SEIKIKA_BIN_DIR picks a build,
 # which is otherwise built here)
@@ -19,7 +24,7 @@ set -euo pipefail
 trap 'echo "FAIL: line $LINENO exited $?" >&2' ERR
 cd "$(dirname "$0")/.."
 if [ -z "${SEIKIKA_BIN_DIR:-}" ]; then
-  cargo build -q -p seikika-cli -p seikika-connector-backstage
+  cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-backstage -p seikika-surface-backstage
 fi
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 PORTAL=examples/backstage-federation
@@ -111,6 +116,48 @@ user:peter@initech.example"
 if ! diff <(echo "$expected") <(ids "$WORK/live-web" | grep -E '^(api|component|domain|group|resource|system|user):'); then
   fail "the live catalog is not the expected entities"
 fi
+
+echo "== serve the portal and read it back through Backstage's Catalog API"
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+url=http://127.0.0.1:$port
+"$BIN/seikika" serve "$PORTAL" --listen "127.0.0.1:$port" >"$WORK/serve.log" 2>&1 &
+PIDS+=($!)
+up=
+for _ in $(seq 150); do
+  if curl -sf -o /dev/null -H 'x-seikika-user: ada' "$url/x/backstage/api/catalog/entities?limit=1"; then
+    up=1
+    break
+  fi
+  sleep 0.2
+done
+[ -n "$up" ] || fail "seikika serve or its backstage surface did not start: $(tail -5 "$WORK/serve.log")"
+catalog=$url/x/backstage/api/catalog
+# The surface answers once its first read is done; the connectors may still be reading.
+for _ in $(seq 100); do
+  n=$(curl -sf -H 'x-seikika-user: ada' "$catalog/entities?fields=kind" | jq length || true)
+  [ "$n" = 19 ] && break
+  sleep 0.2
+done
+served=$(curl -sf -H 'x-seikika-user: ada' "$catalog/entities?fields=kind,metadata.name,metadata.namespace" |
+  jq -r '.[] | "\(.kind | ascii_downcase):\(.metadata.namespace)/\(.metadata.name)"' | sort)
+# The live catalog's entities as Backstage refs: people are in the default namespace.
+want=$(echo "$expected" | sed -E 's#^user:([^@]*)@(.*)$#user:default/\1-\2#' | sort)
+diff <(echo "$want") <(echo "$served") >"$WORK/served.diff" || fail "the served catalog is not the live one: $(cat "$WORK/served.diff")"
+curl -sf -H 'x-seikika-user: ada' "$catalog/entities/by-name/api/acme/identity" |
+  jq -e '[.relations[] | select(.type == "apiConsumedBy") | .targetRef] == ["component:initech/tps-reports"]' >/dev/null ||
+  fail "api:acme/identity is not consumed by Initech's tps-reports through the surface"
+status=$(curl -s -o /dev/null -w '%{http_code}' "$catalog/entities")
+[ "$status" = 401 ] || fail "a caller who did not sign in read the catalog (HTTP $status)"
+status=$(curl -s -o /dev/null -w '%{http_code}' -H 'x-seikika-user: ada' -H 'content-type: application/json' \
+  -d '{"type":"url","target":"https://example.com/catalog-info.yaml"}' "$catalog/locations")
+[ "$status" = 501 ] || fail "a write to the served catalog was not refused (HTTP $status)"
+if [ -n "${BACKSTAGE_NODE_PATH:-}" ]; then
+  NODE_PATH=$BACKSTAGE_NODE_PATH node -r ./experiments/backstage-compat/compat-api/sign-in.cjs \
+    experiments/backstage-compat/compat-api/check.cjs "$url/x/backstage" "$WORK/claims.json" >"$WORK/claims.out" 2>&1 ||
+    fail "Backstage's client or validators disagree: $(grep FAIL "$WORK/claims.out" | head -3)"
+  echo "$(grep -c '^PASS' "$WORK/claims.out") claims hold with @backstage/catalog-client"
+fi
+echo "served $(echo "$served" | wc -l) entities at /x/backstage/api/catalog"
 
 echo "== Globex is down: the report names it, and --skip reports the other two"
 kill "${PID[globex]}"

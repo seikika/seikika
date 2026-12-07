@@ -2,8 +2,10 @@
 
 *Status: §4 is built: the `backstage` connector, the `backstage` package and map rules over every
 entry of a connector (D01M96RQE7Z3Y49AQTJZNDGBAZ7), checked in CI by
-`scripts/backstage-acceptance.sh` (§4.5). §5–§7 remain proposals with working proofs of concept
-(D01M96M10XSZJYC4C76G674BR14 takes the direction; §9 lists what is still to decide). This is the top-down end of the focus
+`scripts/backstage-acceptance.sh` (§4.5). §7 is built as the `backstage` surface
+(D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./surfaces.md)), checked by the same script. §5 and §6
+remain proposals with working proofs of concept (D01M96M10XSZJYC4C76G674BR14 takes the direction;
+§9 lists what is still to decide). This is the top-down end of the focus
 (D01M80Y0XEK069GD08VCCNF0WB8): the central portal over deployments it does not own. It is about
 the box (how federation carries and remembers data, and the compatibility surface it offers) and
 about tools: the Backstage catalog connector, the publication connector and the two adapters are
@@ -35,8 +37,10 @@ months Backstage's data and wire contracts barely moved, while its TypeScript ex
    `seikika-publication` as first-party connectors. Retire `federation.reportSources` into the
    publication connector and `catalogAliases` into map rules, once map rules can read `policy` and
    one rule can map several connector entries (§4.4).
-2. **Serve the Catalog REST API as a read-only route over the snapshot** (§7), in Rust, beside
-   `/v1`. Version it by Backstage's OpenAPI spec, not by Backstage releases.
+2. **Serve the Catalog REST API read-only, outside core** (§7). Built as the `backstage` surface: a
+   supervised program behind `/x/backstage/` that reads `/v1` as each caller
+   (D01M96X8TGAM7WXTFXRARRX1PCQ). Version it by Backstage's OpenAPI spec, not by Backstage
+   releases.
 3. **Ship both adapters as packages, not core** (§6): the provider host that runs Backstage entity
    providers as a connector, and the Backstage backend module that runs Seikika connectors as
    providers.
@@ -349,9 +353,14 @@ catalog fails proves nothing:
 | `getEntityFacets`, `refreshEntity` | pass |
 | `addLocation` is refused (501), not faked | pass |
 
-Built in Rust over the snapshot, this is a read route like `/v1/views/*`: the authorization and
-snapshot pinning already exist. The shim builds its view through `/v1` calls, so it is O(entities)
-per caller and snapshot; that is fine for a proof and not for a route.
+**Built** as `seikika-surface-backstage`, not as a route in core (D01M96X8TGAM7WXTFXRARRX1PCQ):
+core keeps no Backstage vocabulary, and a Port surface can follow the same contract. The surface
+reads `/v1/entities?include=relations` a page at a time instead of one request per entity, keeps
+each caller's catalog while the snapshot is unchanged, serves Backstage's own kinds by default, and
+gives a second id that sanitizes to a taken ref a hash suffix. On 2026-12-07 the 11 claims of
+`check.cjs` (all but the control) held against it, served by `seikika serve` over the three
+stand-in deployments; `scripts/backstage-acceptance.sh` runs them when `BACKSTAGE_NODE_PATH` names
+a Backstage install. Design and protocol: [surfaces.md](./surfaces.md).
 
 ## 8. Threats to validity
 
@@ -365,9 +374,10 @@ per caller and snapshot; that is fine for a proof and not for a route.
   unlabelled break is missed, and one entry can be large or trivial.
 - **The warehouse is a prototype**, measured on storage and change bytes, not on read latency or
   concurrent writers.
-- **Names can collide.** The shim and the Backstage module turn Seikika ids into Backstage names
-  by replacing characters Backstage forbids, so two ids that differ only in those characters
-  become one ref. A built route needs a reversible encoding or a refusal.
+- **Names can collide.** The proof-of-concept shim and the Backstage module turn Seikika ids into
+  Backstage names by replacing characters Backstage forbids, so two ids that differ only in those
+  characters become one ref. The built surface gives the second a hash suffix (§7); the Backstage
+  module still collides.
 - **An independent review of the code** (Open Code Review, delegate mode) found that the provider
   host reported an empty, complete snapshot when no provider registered, that the outage claim
   could pass without the portal trying the stopped deployment, and that the warehouse leaked a
@@ -377,8 +387,8 @@ per caller and snapshot; that is fine for a proof and not for a route.
 
 1. Whether `reportSources` is retired into a publication connector, or kept as sugar that expands
    to one.
-2. Whether the Catalog API route is in core (one more read view) or a package with its own
-   binary.
+2. ~~Whether the Catalog API route is in core or a package with its own binary.~~ Decided: a
+   surface, outside core (D01M96X8TGAM7WXTFXRARRX1PCQ).
 3. Whether publications v2 is content-addressed by default, or only when a shared store is
    configured.
 4. Whether the provider host is distributed as an npm package that pins Backstage versions, and

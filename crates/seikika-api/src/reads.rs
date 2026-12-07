@@ -18,6 +18,33 @@ type S = State<Arc<AppState>>;
 
 /// Outgoing references of an entity: declared relations (inverse of inbound), `ref` fields and the
 /// applied owner.
+/// [`outgoing`] for many entities in one pass over the snapshot's edges, so a page of a list
+/// costs the edges once instead of once per entity.
+pub(crate) fn outgoing_many(
+    s: &AppState,
+    p: &Published,
+    ids: &std::collections::BTreeSet<&str>,
+) -> BTreeMap<String, Vec<(String, String)>> {
+    let mut out: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    for (tid, t) in &p.derived.entities {
+        for (rel, srcs) in &t.inbound {
+            for src in srcs {
+                if ids.contains(src.as_str()) {
+                    out.entry(src.clone())
+                        .or_default()
+                        .push((rel.clone(), tid.clone()));
+                }
+            }
+        }
+    }
+    for id in ids {
+        out.entry((*id).to_owned())
+            .or_default()
+            .extend(field_edges(s, p, id));
+    }
+    out
+}
+
 pub(crate) fn outgoing(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (tid, t) in &p.derived.entities {

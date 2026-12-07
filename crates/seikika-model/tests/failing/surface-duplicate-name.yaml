@@ -1,0 +1,9 @@
+why: >-
+  A surface's name is its path, /x/<name>/, so two surfaces with one name
+  would answer the same requests. Rename one.
+patch:
+  /surfaces:
+    - {name: backstage, package: builtin:backstage}
+    - {name: backstage, package: ./bin/other-catalog}
+expect:
+  - xref.duplicate /surfaces/1

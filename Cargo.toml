@@ -16,6 +16,7 @@ license = "MIT"
 tempfile = "3"
 rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
 seikika-connect = { path = "crates/seikika-connect", version = "=0.6.0" }
+seikika-surface = { path = "crates/seikika-surface", version = "=0.6.0" }
 seikika-connect-core = { path = "crates/seikika-connect-core", version = "=0.6.0" }
 seikika-model = { path = "crates/seikika-model", version = "=0.6.0" }
 seikika-expr = { path = "crates/seikika-expr", version = "=0.6.0" }
@@ -28,6 +29,7 @@ seikika-exec = { path = "crates/seikika-exec", version = "=0.6.0" }
 cel = "0.16"
 clap = { version = "4.6", features = ["derive", "env"] }
 jsonschema = { version = "0.64", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The browser engines (seikika-org-wasm, seikika-connect-wasm) implement its custom backend.
 getrandom = "0.4"
 rayon = "1"

@@ -439,7 +439,8 @@ pub fn serve(
         tracing::info!(
             "seikika: serving {} on http://{listen} ({mode} store, {auth:?} auth, authorization: {authorization}, manifest {manifest})",
             src.manifest_file,
-            listen = listen,
+            // The bound address, so `--listen 127.0.0.1:0` names the port it was given.
+            listen = listener.local_addr().map_or_else(|_| listen.to_owned(), |a| a.to_string()),
             mode = mode,
             auth = format!("{auth_mode:?}"),
             authorization = authz_label,

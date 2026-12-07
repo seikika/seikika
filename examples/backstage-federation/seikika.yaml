@@ -3,7 +3,8 @@
 # freshness and precedence; the order below is the precedence. The backstage package maps every
 # entry into Backstage's kinds, and its aliases are this portal's reviewed table of what two
 # deployments catalogued under different names. The group's standards then apply to every
-# deployment alike. Guide: npm/site/src/content/docs/connectors/backstage/.
+# deployment alike, and the backstage surface serves the merged catalog back through Backstage's
+# own Catalog API, at /x/backstage/api/catalog. Guide: npm/site/src/content/docs/connectors/backstage/.
 apiVersion: seikika.com/v1alpha1
 
 portal:
@@ -74,6 +75,13 @@ connectors:
     records: *records
     refresh: *refresh
     freshness: *freshness
+
+# Backstage's Catalog REST API over this portal, read as each caller (D01M96X8TGAM7WXTFXRARRX1PCQ):
+# a Backstage frontend or @backstage/catalog-client points at <portal>/x/backstage/api/catalog.
+surfaces:
+  - name: backstage
+    package: builtin:backstage
+    config: {origin: acme-group}
 
 scorecards:
   - name: group-catalog

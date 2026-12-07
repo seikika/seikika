@@ -36,4 +36,6 @@ from the repository root.
 | [seikika-org-wasm](seikika-org-wasm/README.md) | Compiles the organization scenario harness to WebAssembly for the federation playground. |
 | [seikika-secrets](seikika-secrets/README.md) | Resolves connector secret references when a portal runs. |
 | [seikika-store](seikika-store/README.md) | Stores raw connector records and values that Seikika manages. |
+| [seikika-surface](seikika-surface/README.md) | Writes a surface: another product's API, served by its own program behind `/x/<name>/` and answered from `/v1` as each caller. |
+| [seikika-surface-backstage](seikika-surface-backstage/README.md) | Answers Backstage's Catalog REST API from a portal, so Backstage frontends and clients read Seikika. |
 | [seikika-telemetry](seikika-telemetry/README.md) | Sets up telemetry and exposes metrics. |

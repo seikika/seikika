@@ -25,6 +25,16 @@ async fn build_state(
     edit: impl FnOnce(&mut Value),
     configure: impl FnOnce(&mut seikika_authz::OpenFga),
 ) -> Option<Arc<seikika_api::AppState>> {
+    build_state_with_model(root, edit, configure, |dsl| dsl).await
+}
+
+/// [`build_state`] with the reference portal's OpenFGA model rewritten by `model`.
+async fn build_state_with_model(
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+    model: impl FnOnce(String) -> String,
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -42,7 +52,7 @@ async fn build_state(
     edit(&mut src.document);
     let (m, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     let m = m.unwrap();
-    let dsl = std::fs::read_to_string(portal().join("authz/model.fga")).unwrap();
+    let dsl = model(std::fs::read_to_string(portal().join("authz/model.fga")).unwrap());
     let mut fga = seikika_authz::OpenFga::start(
         seikika_authz::Datastore::Memory,
         "seikika-acme",
@@ -79,10 +89,13 @@ async fn start_with_state(
     edit: impl FnOnce(&mut Value),
 ) -> Option<(String, Arc<seikika_api::AppState>)> {
     let state = build_state(root, edit, |_| {}).await?;
+    Some((listen(state.clone()).await, state))
+}
 
+async fn listen(state: Arc<seikika_api::AppState>) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state.clone(), listener));
+    tokio::spawn(seikika_api::serve(state, listener));
     let c = reqwest::Client::new();
     for _ in 0..100 {
         if c.get(format!("{url}/readyz"))
@@ -91,7 +104,7 @@ async fn start_with_state(
             .map(|r| r.status().is_success())
             .unwrap_or(false)
         {
-            return Some((url, state));
+            return url;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -464,6 +477,99 @@ async fn facets_actions_and_revocation() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     eprintln!("revocation enforced after {:?}", started.elapsed());
+}
+
+/// `include=relations` (D01M96X8TGAM7WXTFXRARRX1PCQ) names only entities the caller may view, so
+/// a relation never reveals what a direct read refuses. Here repositories are visible to their
+/// owners and portal admins only.
+#[tokio::test]
+async fn listed_relations_name_only_what_the_caller_may_view() {
+    let Some(state) = build_state_with_model(
+        None,
+        |_| {},
+        |_| {},
+        |dsl| {
+            let open = "define can_view: viewer from portal";
+            assert!(dsl.contains(open));
+            dsl.replace(
+                open,
+                "define can_view: member from owner or admin from portal",
+            )
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let list = |user: &'static str, kind: &'static str| {
+        let url = url.clone();
+        async move {
+            get(
+                &format!("{url}/v1/entities?kind={kind}&include=relations&limit=200"),
+                user,
+            )
+            .await
+        }
+    };
+    let (status, dave) = list("dave", "GitHubAppInstallation").await;
+    assert_eq!(status, 200, "{dave}");
+    let installed = |page: &Value| -> Vec<String> {
+        page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|i| {
+                i["outbound"]["installedOn"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .map(|t| t.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let everything = installed(&dave);
+    assert!(
+        everything.contains(&"repository:checkout-web".to_owned()),
+        "{dave}"
+    );
+    // erin owns nothing: every installation is listed, and no repository it names.
+    let (_, erin) = list("erin", "GitHubAppInstallation").await;
+    assert_eq!(
+        erin["items"].as_array().unwrap().len(),
+        dave["items"].as_array().unwrap().len()
+    );
+    assert!(installed(&erin).is_empty(), "{erin}");
+    // alice sees her team's repositories and no others.
+    let (_, alice) = list("alice", "GitHubAppInstallation").await;
+    let hers = installed(&alice);
+    assert!(
+        hers.contains(&"repository:payments-api".to_owned()),
+        "{alice}"
+    );
+    assert!(
+        !hers.contains(&"repository:checkout-web".to_owned()),
+        "{alice}"
+    );
+    assert!(hers.len() < everything.len());
+    // Inbound is filtered the same way: a repository's installations are visible to its owner.
+    let (_, repos) = list("alice", "Repository").await;
+    let payments = repos["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["id"] == "repository:payments-api")
+        .unwrap();
+    assert!(
+        payments["inbound"]["installedOn"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty()),
+        "{payments}"
+    );
+    assert!(payments["outbound"].is_object());
+
+    let (status, bad) = get(&format!("{url}/v1/entities?include=everything"), "dave").await;
+    assert_eq!((status, bad["code"].as_str()), (400, Some("bad-include")));
 }
 
 #[tokio::test]

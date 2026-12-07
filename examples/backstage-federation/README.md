@@ -9,7 +9,7 @@ group's standards, whichever deployment catalogued it.
 
 | File | Holds |
 | --- | --- |
-| [`seikika.yaml`](seikika.yaml) | The three entries in precedence order (Acme first), the reviewed aliases and the `group-catalog` scorecard |
+| [`seikika.yaml`](seikika.yaml) | The three entries in precedence order (Acme first), the reviewed aliases, the `group-catalog` scorecard and the `backstage` surface |
 | [`backstage/`](backstage/) | What a real `@backstage/plugin-catalog-backend` 4.0.6 served for each company's catalog |
 | [`fixtures/`](fixtures/) | What the connector read from those catalogs, for `--fixtures` |
 
@@ -31,6 +31,11 @@ What it shows:
   reach silver, three stop at bronze, among them Initech's deprecated `tps-reports`.
 - **Outages stay local.** With Globex down, `seikika report` fails naming it, and
   `--skip globex` reports the other two.
+- **Backstage reads it back.** `seikika serve` answers Backstage's Catalog REST API over the
+  merged catalog at `/x/backstage/api/catalog`, through the
+  [backstage surface](../../crates/seikika-surface-backstage/README.md), as each signed-in
+  caller. `SEIKIKA_CONNECTORS=off seikika serve examples/backstage-federation --fixtures` serves
+  it without any Backstage.
 
 To read your own deployments, set `url`, the token secret and `uiUrl` for each entry. A token
 needs only to read the catalog, such as a static `backend.auth.externalAccess` token restricted

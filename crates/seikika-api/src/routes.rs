@@ -83,15 +83,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route("/mcp", post(crate::mcp::handle))
         .route("/e/{id}", get(entity_page))
+        .merge(crate::surfaces::routes())
         .fallback(crate::ui::asset)
-        .route("/v1/actions", get(crate::actions::list))
-        .route("/v1/actions/{name}/previews", post(crate::actions::preview))
-        .route("/v1/actions/{name}/runs", post(crate::actions::create_run))
-        .route("/v1/runs", get(crate::actions::list_runs))
-        .route("/v1/runs/{id}", get(crate::actions::get_run))
-        .route("/v1/runs/{id}/approvals", post(crate::actions::approve))
-        .route("/v1/runs/{id}/cancel", post(crate::actions::cancel))
-        .route("/v1/runs/{id}/verify", post(crate::actions::verify))
+        .merge(crate::actions::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
@@ -324,6 +318,9 @@ struct ListQuery {
     limit: Option<usize>,
     q: Option<String>,
     min_snapshot: Option<String>,
+    /// `relations`: each item also has `inbound` and `outbound` (relation → ids), as
+    /// `GET /v1/entities/{id}` does, limited to entities the caller may see.
+    include: Option<String>,
 }
 
 /// Candidates for a list in id order from the cursor, of the kind and matching `q`. Visibility is
@@ -451,7 +448,11 @@ impl ListFilter<'_> {
 
 async fn list_entities(State(s): S, headers: HeaderMap, Query(q): Query<ListQuery>) -> Response {
     if crate::public_catalog::guest(&s, &headers) {
-        if q.filter.is_some() || q.fields.is_some() || q.min_snapshot.is_some() {
+        if q.filter.is_some()
+            || q.fields.is_some()
+            || q.min_snapshot.is_some()
+            || q.include.is_some()
+        {
             return problem(
                 StatusCode::BAD_REQUEST,
                 "public-catalog-query",
@@ -466,13 +467,25 @@ async fn list_entities(State(s): S, headers: HeaderMap, Query(q): Query<ListQuer
             q.limit,
         );
     }
-    list_authenticated_entities(s, headers, q).await
+    let relations = match q.include.as_deref() {
+        None => false,
+        Some("relations") => true,
+        Some(other) => {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                "bad-include",
+                format!("include={other}: the one value is relations"),
+            );
+        }
+    };
+    list_authenticated_entities(s, headers, q, relations).await
 }
 
 async fn list_authenticated_entities(
     s: Arc<AppState>,
     headers: HeaderMap,
     q: ListQuery,
+    relations: bool,
 ) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
@@ -543,10 +556,80 @@ async fn list_authenticated_entities(
             );
         }
     }
+    page(&s, &p, &caller, items, next, relations).await
+}
+
+/// A list page, with each item's relations when asked for.
+async fn page(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    mut items: Vec<Value>,
+    next: Option<String>,
+    relations: bool,
+) -> Response {
+    if relations && let Err(r) = with_relations(s, p, caller, &mut items).await {
+        return r;
+    }
     with_snapshot(
-        &p,
+        p,
         json!({"snapshot": p.snapshot_id, "items": items, "next_cursor": next}),
     )
+}
+
+/// Add `inbound` and `outbound` to each listed entity, keeping only ids the caller may see, so
+/// a relation never reveals an entity a direct read would refuse.
+async fn with_relations(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    items: &mut [Value],
+) -> Result<(), Response> {
+    let ids: std::collections::BTreeSet<&str> = items
+        .iter()
+        .filter_map(|item| item["id"].as_str())
+        .filter(|id| p.derived.entities.contains_key(*id))
+        .collect();
+    let mut outbound = crate::reads::outgoing_many(s, p, &ids);
+    let mut inbound: BTreeMap<String, BTreeMap<String, Vec<String>>> = ids
+        .iter()
+        .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
+        .collect();
+    let targets: std::collections::BTreeSet<String> = outbound
+        .values()
+        .flatten()
+        .map(|(_, t)| t.clone())
+        .chain(inbound.values().flat_map(|m| m.values().flatten().cloned()))
+        .collect();
+    let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
+    let mut visible = std::collections::BTreeSet::new();
+    for chunk in targets.chunks(500) {
+        for (id, v) in chunk.iter().zip(s.visibility(caller, chunk).await?) {
+            if v.view {
+                visible.insert((*id).to_owned());
+            }
+        }
+    }
+    drop(ids);
+    for item in items.iter_mut() {
+        let Some(id) = item["id"].as_str().map(str::to_owned) else {
+            continue;
+        };
+        let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (rel, target) in outbound.remove(&id).unwrap_or_default() {
+            if visible.contains(&target) {
+                out.entry(rel).or_default().push(target);
+            }
+        }
+        let mut into = inbound.remove(&id).unwrap_or_default();
+        for sources in into.values_mut() {
+            sources.retain(|source| visible.contains(source));
+        }
+        into.retain(|_, sources| !sources.is_empty());
+        item["inbound"] = json!(into);
+        item["outbound"] = json!(out);
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]
