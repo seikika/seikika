@@ -176,8 +176,12 @@ pub async fn register(
     let first = conn
         .read(tokio::time::Instant::now() + Duration::from_millis(TIMEOUT_MS))
         .await;
+    let exited = match first {
+        None => conn.exited().await,
+        Some(_) => None,
+    };
     kit.on_register(first);
-    kit.into_results()
+    explain_exit(kit.into_results(), exited)
 }
 
 /// Starts a connector, issues one `resync`, and returns the response messages.
@@ -233,18 +237,21 @@ mod tests {
     #[tokio::test]
     async fn a_connector_that_exits_before_registering_says_so() {
         let args = ["-c".to_owned(), "echo bad config >&2; exit 2".to_owned()];
-        let results = super::run("sh", &args, &[], &["item".to_owned()]).await;
-        let first = results
-            .iter()
-            .find(|r| r.name == "registers first")
-            .unwrap();
-        assert!(!first.passed);
-        assert!(
-            first
-                .detail
-                .starts_with("exited (exit status: 2) before registering"),
-            "{}",
-            first.detail
-        );
+        let records = ["item".to_owned()];
+        for results in [
+            super::run("sh", &args, &[], &records).await,
+            super::register("sh", &args, &[], &records).await,
+        ] {
+            let first = results
+                .iter()
+                .find(|r| r.name == "registers first")
+                .unwrap();
+            assert!(!first.passed);
+            let said = &first.detail;
+            assert!(
+                said.starts_with("exited (exit status: 2) before registering"),
+                "{said}"
+            );
+        }
     }
 }
