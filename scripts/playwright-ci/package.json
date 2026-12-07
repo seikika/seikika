@@ -3,7 +3,7 @@
   "private": true,
   "description": "Pinned Playwright install for M4 A11 CI (OpenSSF npm ci).",
   "engines": {
-    "node": "22"
+    "node": ">=24"
   },
   "scripts": {
     "check": "node -e \"require('playwright')\""
