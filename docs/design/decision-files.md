@@ -19,7 +19,7 @@ The log used to be one table, `docs/decisions.md`. The next id was "one more tha
 | What happens to D1–D98? | Each file has `legacy: Dnn`. Citations of those numbers stay valid and were not rewritten |
 | What happens to open questions? | They stay one list, [questions.md](../questions.md). They are not the collision |
 
-`cited-decisions-exist` reads `id` and `legacy` from each file. A citation is a legacy `D` plus one to four digits, or `D` plus 26 Crockford characters. The directory itself is not scored: the entries are the log, and a later wording rule does not reach back into them.
+`cited-decisions-exist` reads `id` and `legacy` from each file. A citation is a legacy `D` plus one to four digits, or `D` plus 26 Crockford characters. The directory is not scored for wording: the entries are the log, and a later wording rule does not reach back into them. Its relative links are checked, by `maintainer-decision-links`: correcting a broken one is the only edit a decision file takes (D01M97554M5GE1XD815V74FAA40).
 
 ## 2. Which id
 

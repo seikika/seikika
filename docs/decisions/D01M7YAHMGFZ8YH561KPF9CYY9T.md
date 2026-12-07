@@ -17,4 +17,4 @@ Seikika for Seikika's own results are unchanged by all five.
 
 **Status:** ✅
 
-**Where:** [design/repo-value.md](../design/repo-value.md) R2, [research-log.md](../research-log.md) (*Out-of-box R2*)
+**Where:** [design/repo-value.md](../design/repo-value.md) R2, [research-log.md](../research-log/2026-11-21-out-of-box-r2.md) (*Out-of-box R2*)

@@ -58,5 +58,5 @@ D01M82X2K0DYWTCA23MQJ4CKR0Z. The standard and the catalog stay as they are.
 **Status:** ✅
 
 **Where:** [docs/design/dx-benchmarks.md](../design/dx-benchmarks.md) §4.1,
-[portal/standards/benchmarks.yaml](../../portal/standards/benchmarks.yaml),
-[portal/benchmarks/](../../portal/benchmarks)
+[portal/standards/benchmarks.yaml](../../.seikika/standards/benchmarks.yaml),
+[portal/benchmarks/](../../.seikika/benchmarks)

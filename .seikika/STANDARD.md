@@ -439,6 +439,22 @@ Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith
 | `status-banner` | silver | measured | `entity.area != 'design' \|\| entity.hasStatus` | A design doc mixes decided, built and deferred material. Without the banner a reader or agent can implement something that was deferred, and where the banner and the body disagree the banner wins. | Start the design doc under `docs/design/` with a `*Status:*` line saying what is decided and what is built. |
 | `cites-sources` | silver | measured | `entity.area != 'design' \|\| entity.hasSources` | Design docs make claims about other tools, standards and vendors. A Sources section lets a reader check them against primary sources instead of taking them on trust. [AGENTS.md working rules](https://github.com/seikika/seikika/blob/main/AGENTS.md#working-rules-maintainer-sdlc) | End the design doc with a `## Sources` section (AGENTS.md working rules). |
 
+## Decision links resolve
+
+Each decision record's relative links resolve. The only edit a decision file takes after it is merged is a link correction (D01M97554M5GE1XD815V74FAA40).
+
+**Why:** Decisions are the source of truth, and a file move breaks the links in them without failing any build. maintainer-docs skips decision records so wording rules added later don't reach back into them; a dead link is not wording, so this card checks links alone.
+
+See [Decision: decision links may be corrected](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M97554M5GE1XD815V74FAA40.md).
+
+Scorecard `maintainer-decision-links` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+\\.md$')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `links-resolve` | bronze | measured | `entity.brokenLinks.size() == 0` | A reader who follows a dead link from a decision loses the context the decision relies on, and nothing else reports it. | Point each relative link in the evidence at the same content's current path (git log --follow finds where it moved), or make it plain text if the content is gone. Change nothing else in the decision file. |
+
 ## Examples and experiments
 
 Each example and experiment write-up agents copy: links that resolve, the check it names, and no credentials (D78, docs/design/example-standards.md).

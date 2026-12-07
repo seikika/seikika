@@ -33,4 +33,4 @@ in Seikika for Seikika, and is archived once it has served its value.**
 **Status:** ✅
 
 **Where:** [docs/design/dx-benchmarks.md](../design/dx-benchmarks.md),
-[portal/benchmarks/](../../portal/benchmarks), [portal/standards/benchmarks.yaml](../../portal/standards/benchmarks.yaml)
+[portal/benchmarks/](../../.seikika/benchmarks), [portal/standards/benchmarks.yaml](../../.seikika/standards/benchmarks.yaml)

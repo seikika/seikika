@@ -6873,6 +6873,7 @@
       }
     },
     "maintainer-decision-guard": {},
+    "maintainer-decision-links": {},
     "maintainer-dependency": {
       "dependency:cargo:async-trait": {
         "level": "gold"
@@ -13945,6 +13946,9 @@
       "rule:seikika/maintainer-decision-guard/resolves": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-decision-links/links-resolve": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-dependency/from-a-registry": {
         "level": "gold"
       },
@@ -15071,6 +15075,9 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-decision-guard": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-decision-links": {
         "level": "gold"
       },
       "scorecard:seikika/maintainer-dependency": {
