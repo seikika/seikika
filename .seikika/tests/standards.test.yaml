@@ -1953,7 +1953,8 @@ assert:
       score('maintainer-task-runner-tasks',
       'task:mise:lint').rules['portable'] == 'fail' &&
       score('maintainer-task-runner-tasks',
-      'task:mise:lint').evidence['portable'] == ['variable'] &&
+      'task:mise:lint').evidence['portable'] == ["variable: set it in the
+      task's env, or read it in a script"] &&
       score('maintainer-task-runner-tasks',
       'task:mise:serve').rules['portable'] == 'pass' &&
       score('maintainer-task-runner-tasks',
