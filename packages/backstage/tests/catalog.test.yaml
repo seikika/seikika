@@ -1,0 +1,39 @@
+name: three-deployments
+assert:
+  - name: Each deployment's components are entities of their own
+    expect: >-
+      entity('component:acme/payments').owner == 'group:acme/payments' &&
+      entity('component:globex/payments').owner == 'group:globex/payments' &&
+      entity('component:initech/tps-reports').lifecycle == 'deprecated'
+  - name: An alias merges two deployments' entries, and the first declared wins
+    expect: >-
+      entity('component:acme/design-system').owner == 'group:acme/platform' &&
+      entity('component:acme/design-system').backstageRef ==
+      'acme:component:default/design-system'
+  - name: A reference through an alias reaches the merged API
+    expect: >-
+      'component:initech/tps-reports' in entity('api:acme/identity').consumers
+      && 'component:acme/identity-service' in
+      entity('api:acme/identity').providers
+  - name: References resolve within their deployment
+    expect: >-
+      entity('component:globex/ledger').system == 'system:globex/billing' &&
+      entity('system:acme/commerce').owner == 'group:acme/payments'
+  - name: One person in two deployments is one user, a member of both teams
+    expect: >-
+      entity('user:jun@acme.example').name == 'Jun Park' && 'jun@acme.example'
+      in entity('group:acme/payments').members && 'jun@acme.example' in
+      entity('group:globex/payments').members
+  - name: Groups keep where they came from
+    expect: >-
+      entity('group:initech/tps').externalIds ==
+      ['backstage:initech:group:default/tps']
+  - name: Every entity links back to the Backstage it came from
+    expect: >-
+      entity('component:globex/ledger').backstageLink ==
+      'https://backstage.globex.example/catalog/default/component/ledger'
+  - name: A user with an empty email is keyed by slug and has no email
+    expect: >-
+      entity('user:initech/ghost').name == 'Ghost' &&
+      !has(entity('user:initech/ghost').email) && 'initech/ghost' in
+      entity('group:initech/tps').members

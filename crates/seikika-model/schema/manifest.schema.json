@@ -67,6 +67,13 @@
         "$ref": "#/$defs/connector"
       }
     },
+    "surfaces": {
+      "type": "array",
+      "description": "Other products' APIs this portal answers, each served by its own program behind /x/<name>/ (D01M96X8TGAM7WXTFXRARRX1PCQ).",
+      "items": {
+        "$ref": "#/$defs/surface"
+      }
+    },
     "kinds": {
       "type": "array",
       "items": {
@@ -2030,6 +2037,26 @@
           }
         }
       ]
+    },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "package"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name",
+          "description": "The path segment the surface is served under: /x/<name>/."
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "description": "builtin:<name> (seikika-surface-<name>, shipped with seikika), github:owner/repo[/app]@version (a released executable, D90), or a path inside the image."
+        },
+        "config": {
+          "type": "object",
+          "description": "Passed to the program as SEIKIKA_SURFACE_CONFIG, after ${env:...} and ${secret:...} are resolved."
+        }
+      }
     },
     "uiBundle": {
       "type": "object",

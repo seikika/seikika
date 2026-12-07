@@ -16,6 +16,10 @@ pub struct Manifest {
     pub policies: Map<String, Value>,
     #[serde(default)]
     pub connectors: Vec<Connector>,
+    /// Other products' APIs this portal answers, each served by its own program behind
+    /// `/x/<name>/` (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub surfaces: Vec<Surface>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     #[serde(default)]
@@ -380,6 +384,21 @@ pub struct Connector {
     pub refresh: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub freshness: BTreeMap<String, String>,
+}
+
+/// Another product's API, answered by a program `seikika serve` runs and puts behind
+/// `/x/<name>/` (D01M96X8TGAM7WXTFXRARRX1PCQ). The program reads `/v1` as each caller.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Surface {
+    /// The path segment the surface is served under: `/x/<name>/`.
+    pub name: String,
+    /// `builtin:<name>` (`seikika-surface-<name>`, shipped with Seikika), a released executable
+    /// (`github:owner/repo[/app]@version`), or a path inside the image.
+    pub package: String,
+    /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<Value>,
 }
 
 /// An entity kind, its fields, relations, and source mappings.
