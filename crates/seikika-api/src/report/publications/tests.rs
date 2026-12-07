@@ -608,6 +608,66 @@ fn a_pinned_source_accepts_only_its_publisher_and_shows_who_it_was() {
     );
 }
 
+/// An identity provider's verify runs before the sources' lock is taken, so a slow one holds up
+/// its own source, not every read of the portal.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_identity_provider_does_not_hold_up_the_portals_reads() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("acme-id");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\ncat >/dev/null\nsleep 2\necho acme signature\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let report = json!({
+        "portal": "child", "catalog": {}, "scorecards": {}, "scores": {},
+        "publication": {"publisher": {"id": "acme:builds.acme.example/child", "via": "acme"}},
+    });
+    std::fs::write(
+        dir.path().join("child.json"),
+        serde_json::to_vec(&report).unwrap(),
+    )
+    .unwrap();
+    let mut s = source("path: child.json");
+    s.pin = Some(Ok((
+        Pin {
+            id: "acme:builds.acme.example/child".parse().unwrap(),
+            attributes: Default::default(),
+            evidence_required: true,
+        },
+        Some(CommandProvider {
+            name: "acme".into(),
+            command: vec![script.display().to_string()],
+            env: vec![],
+            dir: dir.path().to_owned(),
+        }),
+    )));
+    let publications = std::sync::Arc::new(ReportPublications {
+        root: Some(dir.path().to_owned()),
+        sources: RwLock::new(vec![s]),
+        ..Default::default()
+    });
+    let refreshing = {
+        let (p, state) = (publications.clone(), dir.path().to_owned());
+        tokio::spawn(async move { p.refresh(true, &state).await })
+    };
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(
+        publications.sources.try_read().is_ok(),
+        "reads of the portal wait on the identity provider"
+    );
+    assert_eq!(refreshing.await.unwrap(), 1);
+    let sources = publications.sources.read().unwrap();
+    let accepted = sources[0].accepted.as_ref().expect("accepted");
+    assert_eq!(
+        accepted.publisher.as_ref().unwrap()["verified"],
+        "acme signature"
+    );
+}
+
 #[test]
 fn an_unpinned_source_reads_a_publisher_without_checking_it() {
     let mut s = source("url: https://child");
