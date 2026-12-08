@@ -196,7 +196,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     ...parent, catalog: map(), scorecards: map(), scores: map(), campaigns: map(), tracks: map(),
     entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
     sources: map(), entitySources: map(), entityObservations: map(), entityRedirects: map(), comparisonSources: map(),
-    repoRollupsByCard: map(), itemSources: map(),
+    repoRollupsByCard: map(), itemSources: map(), sourceKinds: map(),
     actions: [], kindGroups: [], assessmentIds: [], metaDetails: map(),
   };
   const sources = out.sources!;
@@ -221,6 +221,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   const aliasRules = new Map<string, AliasScope[]>();
   type Node = { doc: CatalogReport; key: string; path: string[]; withheld?: Set<string> };
   function* add({ doc, key, path, withheld }: Node): Generator<Node> {
+    out.sourceKinds![key] = doc.kinds ?? {};
+    sources[key].snapshot = doc.snapshot;
+    sources[key].portal = doc.portalName ?? doc.portal;
     const mapped = new Map<string, string>();
     function id(original: string) {
       if (!path.length) return original;

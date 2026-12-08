@@ -4,7 +4,9 @@
 //! included files in sorted path order), and two different scalars at the same path are an error.
 //! `include` itself never reaches the canonical manifest (D53).
 
+use crate::manifest::FieldOrigin;
 use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -70,6 +72,72 @@ pub struct Origin {
 }
 
 impl Source {
+    /// Attribute field definitions before extensions are folded into their base kind.
+    pub(crate) fn field_origins(&self) -> BTreeMap<(String, String), FieldOrigin> {
+        let mut versions: BTreeMap<String, BTreeSet<Option<String>>> = BTreeMap::new();
+        for dir in &self.packages {
+            let meta: Value = std::fs::read_to_string(dir.join("seikika-package.yaml"))
+                .ok()
+                .and_then(|text| serde_norway::from_str(&text).ok())
+                .unwrap_or_default();
+            if let Some(name) = meta["name"].as_str() {
+                versions
+                    .entry(name.to_owned())
+                    .or_default()
+                    .insert(meta["version"].as_str().map(str::to_owned));
+            }
+        }
+        let mut fields = BTreeMap::new();
+        for (list, kind_key) in [("kinds", "name"), ("kindExtensions", "kind")] {
+            for (i, item) in self.document[list]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                let (Some(kind), Some(declarations)) =
+                    (item[kind_key].as_str(), item["fields"].as_object())
+                else {
+                    continue;
+                };
+                for name in declarations.keys() {
+                    let pointer = name.replace('~', "~0").replace('/', "~1");
+                    let (location, _) = self.locate(&format!("/{list}/{i}/fields/{pointer}"));
+                    let (file, package, version) = location
+                        .split_once(':')
+                        .and_then(|(name, file)| {
+                            versions.get(name).map(|found| (name, file, found))
+                        })
+                        .map_or_else(
+                            || (location.clone(), None, None),
+                            |(name, file, found)| {
+                                let version = (found.len() == 1)
+                                    .then(|| found.first().cloned().flatten())
+                                    .flatten();
+                                (file.to_owned(), Some(name.to_owned()), version)
+                            },
+                        );
+                    if Path::new(&file).is_absolute() {
+                        continue;
+                    }
+                    let field = item["namespace"]
+                        .as_str()
+                        .filter(|_| list == "kindExtensions")
+                        .map_or_else(|| name.clone(), |ns| format!("{ns}.{name}"));
+                    fields.insert(
+                        (kind.to_owned(), field),
+                        FieldOrigin {
+                            file,
+                            package,
+                            version,
+                        },
+                    );
+                }
+            }
+        }
+        fields
+    }
+
     /// The file and file-local pointer for a pointer into the merged document: the included file
     /// the value came from, else the root manifest.
     pub fn locate(&self, pointer: &str) -> (String, String) {
@@ -522,6 +590,57 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn field_origins_follow_package_and_portal_declarations() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-field-origins-{}", std::process::id()));
+        let package = root.join("metrics");
+        let absolute_include = root.join("local.json");
+        std::fs::create_dir_all(package.join("fragments")).unwrap();
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "include": [{"package": "metrics"}, absolute_include],
+                "kinds": [
+                    {"name": "Crate", "fields": {"name": {"type": "string"}}},
+                    {"name": "Unconfigured"}
+                ],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            &absolute_include,
+            r#"{"kinds":[{"name":"Local","fields":{"name":{"type":"string"}}}]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            package.join("seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: metrics\nversion: 1.4.0\n",
+        )
+        .unwrap();
+        std::fs::write(
+            package.join("fragments/code.yaml"),
+            "kindExtensions:\n  - kind: Crate\n    namespace: code\n    fields:\n      lines: {type: integer}\n",
+        ).unwrap();
+
+        let source = load(&root).unwrap();
+        let fields = source.field_origins();
+        assert_eq!(
+            json!(fields[&("Crate".into(), "name".into())]),
+            json!({"file": "seikika.json"})
+        );
+        assert_eq!(
+            json!(fields[&("Crate".into(), "code.lines".into())]),
+            json!({
+                "file": "fragments/code.yaml", "package": "metrics", "version": "1.4.0"
+            })
+        );
+        assert_eq!(source.document["kinds"][2]["name"], "Local");
+        assert!(!fields.contains_key(&("Local".into(), "name".into())));
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn raw_portal_files_cannot_claim_package_guidance_provenance() {

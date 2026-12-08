@@ -651,6 +651,10 @@
             ]
           }
         },
+        "definedBy": {
+          "type": "string",
+          "description": "The visible portal whose declaration supplies this card's definition and display."
+        },
         "facts": {
           "type": "array",
           "items": {

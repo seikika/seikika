@@ -80,6 +80,11 @@ description = "Mutate report standings and grid summaries using Node tests"
 run = "pnpm exec stryker run stryker.config.mjs"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:mutation:js:baseline"]
+description = "Run the unmodified report standing and grid summary tests"
+run = "node --test npm/report-ui/scripts/standing.test.mjs npm/ui-kit/grid-aggregate.test.mjs"
+tags = ["seikika:maintainer:test"]
+
 [tasks."lint:rust"]
 description = "Run clippy on all targets with warnings as errors"
 run = "cargo clippy --all-targets --locked -- -D warnings"

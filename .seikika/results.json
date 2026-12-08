@@ -5061,6 +5061,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "bronze",
         "unknown": [
@@ -5102,6 +5112,16 @@
         ]
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "bronze",
         "unknown": [
           "fail-rate-under-10",
@@ -5239,6 +5259,9 @@
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "gold"
       },
@@ -5252,6 +5275,9 @@
         "level": "gold"
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "gold"
       },
       "workflow:.github/workflows/npm-registry-smoke.yml": {
@@ -5328,6 +5354,12 @@
           "fast-feedback"
         ]
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "bronze",
         "unknown": [
@@ -5353,6 +5385,12 @@
         ]
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -7709,6 +7747,9 @@
       "doc:docs/design/module-coupling.md": {
         "level": "silver"
       },
+      "doc:docs/design/mutation-testing.md": {
+        "level": "silver"
+      },
       "doc:docs/design/notifications.md": {
         "level": "silver"
       },
@@ -8549,6 +8590,9 @@
       "example:experiments/federation-load/README.md": {
         "level": "gold"
       },
+      "example:experiments/federation-load/evidence/2026-12-08/README.md": {
+        "level": "gold"
+      },
       "example:experiments/file-size-authoring/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -8691,6 +8735,9 @@
         "level": "gold"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "gold"
+      },
+      "package-json:experiments/federation-load/browser-tools/package.json": {
         "level": "gold"
       },
       "package-json:experiments/typescript-builder/package.json": {
@@ -8994,7 +9041,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 945
+          "lines-covered": 924
         },
         "level": "bronze"
       },
@@ -10434,6 +10481,15 @@
       "task:mise:test:local-code-review": {
         "level": "gold"
       },
+      "task:mise:test:mutation:js": {
+        "level": "gold"
+      },
+      "task:mise:test:mutation:js:baseline": {
+        "level": "gold"
+      },
+      "task:mise:test:mutation:rust": {
+        "level": "gold"
+      },
       "task:mise:test:open-code-review": {
         "level": "gold"
       },
@@ -10548,6 +10604,18 @@
         "level": "silver"
       },
       "testing-contract:module-coupling": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-grid-summary": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-manifest-entries": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-plan-diff": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-report-standing": {
         "level": "silver"
       },
       "testing-contract:product-security-action-admission": {
@@ -10970,6 +11038,18 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-grid-summary": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-manifest-entries": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-plan-diff": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-report-standing": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:product-security-action-admission": {
