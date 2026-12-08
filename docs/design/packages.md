@@ -1,6 +1,6 @@
 # Seikika Packages: Sharing Standards, Publishing Our Own, and Running Them Across a Fleet
 
-*Status: decided, 2026-11-20 (D89, resolving Q15). Package includes, parameters and git pinning are built; the first package is `packages/github-actions/`. Originally research and proposal. Answers the flagged open question Q15 (federation's
+*Status: decided, 2026-11-20 (D89, resolving Q15). Package includes, parameters and git pinning are built; the first package is `packages/github-actions/`. Amended 2026-12-08 by [D01M9A9DSE75H37K5HM2RZZVMW4](../decisions/D01M9A9DSE75H37K5HM2RZZVMW4.md): `oci://` packages from any OCI registry and `SEIKIKA_PACKAGE_MIRROR` are built (§4.5). Originally research and proposal. Answers the flagged open question Q15 (federation's
 package registry) with a recommendation that is **not yet decided**. Covers four questions raised
 while building Seikika for Seikika (S4S):*
 1. *How should we catalogue the open-source packages we publish?*
@@ -250,7 +250,31 @@ From federation §3, Q15 and charter goals G1–G3:
 - Moving tags (`@v1`) are convenient but mutable. `mandatory` includes therefore require exact
   versions in the lockfile.
 
-### 4.5 Evidence: npm and OCI registries next to git (2026-12-07, not decided)
+### 4.5 OCI registries next to git (built, D01M9A9DSE75H37K5HM2RZZVMW4)
+
+**Built (2026-12-08).** A package is also `oci://HOST/REPO:TAG` or `@sha256:…`. `seikika install`
+pulls it with the credentials Docker and Podman stored, including credential helpers and Docker
+identity tokens. It caches the package at `packages/@oci/HOST/REPO/TAG`, and `seikika.lock` pins the
+same content hash as for git. The package is a `application/vnd.seikika.package.layer.v0.tar+gzip`
+layer, or the only layer of an ordinary image. `SEIKIKA_PACKAGE_MIRROR=oci://HOST[/PREFIX]` serves
+pinned `github:` packages from `HOST/PREFIX/owner/repo/subdir:VERSION`. The code is
+`crates/seikika-cli/src/oci.rs`, tested by `crates/seikika-cli/tests/oci.rs`.
+[examples/package-registries](../../examples/package-registries/README.md) publishes and installs
+`packages/file-size` by every route against local registries, and CI runs it. The public guide,
+with a section per hosted registry, is `npm/site/src/content/docs/authors/registries.md`.
+
+| Experiment gap (below) | Now |
+|---|---|
+| G2 spec grammar and cache | `parse_oci` and `OciSpec::checkout` in `seikika_model::package` |
+| G3 lock entries are strings | Kept: the cache is keyed by tag or digest, so loading stays offline |
+| G4 fetchers and safe unpacking | `oci-client`, `tar` and `flate2`. Only regular files and directories are unpacked |
+| G5 credentials | `docker_credential`: `auths`, `credHelpers`, `credsStore`, Podman `auth.json`; Bearer, Basic and identity-token exchange |
+| G6 archive writer | Not built: a reproducible `tar` line plus `oras push`, or `oras push DIR/` |
+| G7 referrers and signatures | Open: no signature verification. `oras cp -r` copies referrers |
+| G8 mirror naming | Built as above. The version loses its leading `v`. Semver build metadata (`+`) isn't a valid tag and is refused |
+| G1, G9 to G12 | Unchanged |
+
+#### Evidence: npm and OCI registries next to git (2026-12-07)
 
 [experiments/package-registries](../../experiments/package-registries/README.md) published
 `meta-scoring` to a private Verdaccio (npm) and a private CNCF Distribution (OCI) on localhost, next

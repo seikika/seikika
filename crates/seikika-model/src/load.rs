@@ -423,6 +423,9 @@ fn include_package(
         spec: spec.to_owned(),
         message,
     };
+    if let Some(Err(e)) = crate::package::parse_oci(spec) {
+        return Err(err(e));
+    }
     let dir = crate::package::locate(root, spec);
     let lock: Value = std::fs::read_to_string(root.join("seikika.lock"))
         .ok()

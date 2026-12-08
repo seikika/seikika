@@ -1,5 +1,10 @@
 # Package registries: npm and OCI next to git
 
+**Superseded in part (2026-12-08).** `oci://` packages and `SEIKIKA_PACKAGE_MIRROR` are now built
+([D01M9A9DSE75H37K5HM2RZZVMW4](../../docs/decisions/D01M9A9DSE75H37K5HM2RZZVMW4.md)). This record
+describes the binary before that change: its `today-unsupported` check no longer holds for `oci://`.
+The maintained, CI-run check is [examples/package-registries](../../examples/package-registries/README.md).
+
 **Question.** What would it take for Seikika *standards packages* (the data in `packages/`, such as
 `meta-scoring`) to be distributed through an npm registry or an OCI ("Docker") registry, in addition
 to a directory and a `github:` spec, and what are the pros, cons and gaps? It's about the packages,

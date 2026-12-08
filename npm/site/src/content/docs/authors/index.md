@@ -52,7 +52,7 @@ include:
 
 This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package test .seikika](https://github.com/seikika/seikika/blob/c14c9fbb60405f9fea12d86de3d0b32b717755d9/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
 
-The include pins the source to a commit. If you use a release tag, Seikika resolves a version such as `@1.2.0` to `v1.2.0`. That tag must contain the package directory. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout.
+The include pins the source to a commit. If you use a release tag, Seikika resolves a version such as `@1.2.0` to `v1.2.0`. That tag must contain the package directory. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout. For consumers who can't read your repository, publish the package to a container registry instead. [Distribute packages through a container registry](/authors/registries/)
 
 From the consuming portal directory, run:
 

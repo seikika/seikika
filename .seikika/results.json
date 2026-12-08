@@ -6936,6 +6936,12 @@
       "dependency:cargo:clap": {
         "level": "gold"
       },
+      "dependency:cargo:docker_credential": {
+        "level": "gold"
+      },
+      "dependency:cargo:flate2": {
+        "level": "gold"
+      },
       "dependency:cargo:futures-util": {
         "level": "gold"
       },
@@ -6964,6 +6970,9 @@
         "level": "gold"
       },
       "dependency:cargo:mimalloc": {
+        "level": "gold"
+      },
+      "dependency:cargo:oci-client": {
         "level": "gold"
       },
       "dependency:cargo:opentelemetry": {
@@ -7019,6 +7028,9 @@
           "one-version": 2
         },
         "level": "bronze"
+      },
+      "dependency:cargo:tar": {
+        "level": "gold"
       },
       "dependency:cargo:tempfile": {
         "level": "gold"
@@ -7670,6 +7682,9 @@
       "doc:examples/openfga-portal/README.md": {
         "level": "silver"
       },
+      "doc:examples/package-registries/README.md": {
+        "level": "silver"
+      },
       "doc:examples/reference-portal/README.md": {
         "level": "silver"
       },
@@ -8066,6 +8081,9 @@
         "level": "gold"
       },
       "example:examples/openfga-portal/README.md": {
+        "level": "gold"
+      },
+      "example:examples/package-registries/README.md": {
         "level": "gold"
       },
       "example:examples/reference-portal/README.md": {
@@ -8685,7 +8703,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1141
+          "lines-covered": 1133
         },
         "level": "bronze"
       },
@@ -8729,6 +8747,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/authors/registries.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/secrets.md": {
@@ -10050,6 +10071,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:test:package-registries": {
+        "level": "gold"
       },
       "task:mise:test:pnpm-expo": {
         "level": "gold"

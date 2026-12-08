@@ -476,6 +476,12 @@ jobs:
           read of three stand-in Backstage deployments through the backstage
           package and seikika report; no network)
         run: mise run acceptance:backstage
+      - name: >-
+          Standards packages through OCI registries (every publish and install
+          path in examples/package-registries, Docker buildx included; no network)
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/registry-tools" oras registry crane
+          PATH="$RUNNER_TEMP/registry-tools:$PATH" mise run test:package-registries
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga

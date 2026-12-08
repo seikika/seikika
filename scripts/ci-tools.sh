@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr)
+#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr oras registry crane)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 #
@@ -70,6 +70,27 @@ for tool in "$@"; do
       sha=42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831
       current && continue
       fetch mise/bin/mise 2
+      ;;
+    oras | registry | crane)
+      # The OCI package examples (examples/package-registries): ORAS to publish, CNCF Distribution
+      # as the private registry, crane to build a plain image. Each digest is the one in the
+      # release's own checksums file.
+      case "$tool" in
+        oras)
+          url=https://github.com/oras-project/oras/releases/download/v1.3.0/oras_1.3.0_linux_amd64.tar.gz
+          sha=6cdc692f929100feb08aa8de584d02f7bcc30ec7d88bc2adc2054d782db57c64
+          ;;
+        registry)
+          url=https://github.com/distribution/distribution/releases/download/v3.0.0/registry_3.0.0_linux_amd64.tar.gz
+          sha=61c9a2c0d5981a78482025b6b69728521fbc78506d68b223d4a2eb825de5ca3d
+          ;;
+        crane)
+          url=https://github.com/google/go-containerregistry/releases/download/v0.20.6/go-containerregistry_Linux_x86_64.tar.gz
+          sha=c1d593d01551f2c9a3df5ca0a0be4385a839bd9b86d4a76e18d7b17d16559127
+          ;;
+      esac
+      current && continue
+      fetch "$tool"
       ;;
     opa)
       url=https://github.com/open-policy-agent/opa/releases/download/v1.4.2/opa_linux_amd64_static

@@ -17,6 +17,7 @@ mod judged;
 mod lifecycle;
 mod meta;
 mod model;
+mod oci;
 mod portal;
 mod rebellion;
 mod report;
@@ -321,21 +322,25 @@ enum Command {
         #[command(subcommand)]
         what: AssessWhat,
     },
-    /// Download the portal's released executable connectors (`github:owner/repo[/app]@version`)
-    /// for this platform, verify them against seikika.lock (pinning them the first time), and
-    /// unpack them into the cache.
+    /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
+    /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
+    /// connectors for this platform, verify them against seikika.lock (pinning them the first
+    /// time), and unpack them into the cache.
     Install {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// Fail instead of pinning connectors that seikika.lock doesn't list yet (for CI).
+        /// Fail instead of pinning packages or connectors that seikika.lock doesn't list yet (for
+        /// CI).
         #[arg(long)]
         frozen: bool,
     },
     /// Copy a package into the portal (`<portal>/packages/<name>`, without its tests) so the portal
-    /// needs no network: from a directory, or a `github:` package `seikika install` cached.
+    /// needs no network: from a directory, or a `github:` or `oci://` package `seikika install`
+    /// cached.
     Vendor {
-        /// A package directory, or `github:owner/repo[/subdir]@version`.
+        /// A package directory, `github:owner/repo[/subdir]@version` or
+        /// `oci://registry/repository:tag`.
         spec: String,
         /// The portal to vendor it into (a directory containing seikika.yaml).
         #[arg(long, default_value = ".")]

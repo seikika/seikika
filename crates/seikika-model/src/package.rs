@@ -1,10 +1,11 @@
 //! Seikika packages (D89): standards as data, included by a portal with typed parameters.
 //!
 //! An `include` entry may be `{package: <spec>, with: {param: value}}`. The spec is a directory
-//! relative to the portal (`../packages/sdlc`) or `github:owner/repo[/subdir]@ref`, which
-//! `seikika install` clones into the cache (tag `v<semver>`, branch name, or commit SHA) and pins
-//! in `seikika.lock` by content hash. Loading never touches the network: it reads the cached copy
-//! and checks the pin.
+//! relative to the portal (`../packages/sdlc`), `github:owner/repo[/subdir]@ref`, which
+//! `seikika install` clones into the cache (tag `v<semver>`, branch name, or commit SHA), or
+//! `oci://registry/repository:tag` (or `@sha256:…`), which it pulls from an OCI registry with the
+//! machine's Docker credentials. Either way it pins the package in `seikika.lock` by content hash.
+//! Loading never touches the network: it reads the cached copy and checks the pin.
 //!
 //! A package directory holds `seikika-package.yaml`:
 //! `{apiVersion: seikika.com/package/v0, name, version, description?, parameters?: {name: {type,
@@ -91,8 +92,125 @@ impl GitSpec {
     }
 }
 
+/// A package in an OCI registry: `oci://REGISTRY/REPOSITORY:TAG` or `…@sha256:HEX`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OciSpec {
+    /// Host, with a port if it has one (`europe-docker.pkg.dev`, `localhost:5000`).
+    pub registry: String,
+    /// The repository path inside the registry (`acme/standards/ci`).
+    pub repository: String,
+    pub reference: OciRef,
+}
+
+/// What an [`OciSpec`] names in its repository.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OciRef {
+    /// A tag such as `1.2.0`. Tags can move; `seikika.lock` pins the content.
+    Tag(String),
+    /// A manifest digest such as `sha256:…`, which can't.
+    Digest(String),
+}
+
+/// Parse `oci://REGISTRY/REPOSITORY:TAG` or `oci://REGISTRY/REPOSITORY@sha256:HEX`. `None` when
+/// `spec` isn't an `oci://` spec; an error when it is one but malformed. Every part becomes a
+/// cache directory name, so only the characters the OCI distribution spec allows are accepted.
+pub fn parse_oci(spec: &str) -> Option<Result<OciSpec, String>> {
+    let rest = spec.strip_prefix("oci://")?;
+    Some(oci_parts(rest).map_err(|why| {
+        format!(
+            "{spec}: {why} (expected oci://REGISTRY/REPOSITORY:TAG or oci://REGISTRY/REPOSITORY@sha256:DIGEST)"
+        )
+    }))
+}
+
+/// `REGISTRY/REPOSITORY:TAG` or `…@DIGEST`, validated; the error says which part is wrong.
+fn oci_parts(rest: &str) -> Result<OciSpec, &'static str> {
+    let (registry, path) = rest.split_once('/').ok_or("no repository")?;
+    if !oci_host(registry) {
+        return Err("the registry is not a host[:port]");
+    }
+    let (repository, reference) = match path.split_once('@') {
+        Some((repo, digest)) => (repo, OciRef::Digest(oci_digest(digest)?)),
+        None => {
+            let (repo, tag) = path
+                .rsplit_once(':')
+                .ok_or("no tag or digest: pin a version")?;
+            (repo, OciRef::Tag(oci_tag(tag)?))
+        }
+    };
+    if repository.is_empty() || !repository.split('/').all(oci_component) {
+        return Err("the repository must be lowercase path components of [a-z0-9._-]");
+    }
+    Ok(OciSpec {
+        registry: registry.to_owned(),
+        repository: repository.to_owned(),
+        reference,
+    })
+}
+
+fn oci_host(registry: &str) -> bool {
+    registry.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '[')
+        && registry
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b))
+}
+
+fn oci_digest(digest: &str) -> Result<String, &'static str> {
+    let hex = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_hexdigit());
+    match digest.split_once(':') {
+        Some(("sha256", h)) if hex(h, 64) => Ok(digest.to_ascii_lowercase()),
+        Some(("sha512", h)) if hex(h, 128) => Ok(digest.to_ascii_lowercase()),
+        _ => Err("the digest is not sha256:<64 hex> or sha512:<128 hex>"),
+    }
+}
+
+fn oci_tag(tag: &str) -> Result<String, &'static str> {
+    let ok = tag.len() <= 128
+        && tag.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+        && tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b));
+    if ok {
+        Ok(tag.to_owned())
+    } else {
+        Err("the tag has characters OCI doesn't allow")
+    }
+}
+
+fn oci_component(c: &str) -> bool {
+    c.starts_with(|ch: char| ch.is_ascii_lowercase() || ch.is_ascii_digit())
+        && c.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
+}
+
+impl OciSpec {
+    /// The cached package: `<cache>/packages/@oci/REGISTRY/REPOSITORY/TAG` (or `sha256-HEX`).
+    /// GitHub owners can't contain `@`, so these never meet a `github:` checkout. A registry's
+    /// `:port` and a digest's `:` become `_` and `-`, which every file system accepts.
+    pub fn checkout(&self) -> PathBuf {
+        let registry: String = self
+            .registry
+            .chars()
+            .map(|c| if matches!(c, ':' | '[' | ']') { '_' } else { c })
+            .collect();
+        let leaf = match &self.reference {
+            OciRef::Tag(t) => t.clone(),
+            OciRef::Digest(d) => d.replace(':', "-"),
+        };
+        let mut dir = cache_dir().join("packages").join("@oci").join(registry);
+        for part in self.repository.split('/') {
+            dir.push(part);
+        }
+        dir.join(leaf)
+    }
+}
+
 /// The package directory for `spec`, relative to the portal `root`.
 pub fn locate(root: &Path, spec: &str) -> PathBuf {
+    if let Some(oci) = parse_oci(spec) {
+        // A malformed spec is reported where it's loaded or installed; it has no cache entry.
+        return oci.map_or_else(|_| root.join(spec), |o| o.checkout());
+    }
     match parse_git(spec) {
         Some(g) => {
             let dir = g.checkout();
@@ -274,7 +392,7 @@ pub fn fragments(
 ) -> Result<Vec<(String, Value)>, String> {
     let text = std::fs::read_to_string(dir.join("seikika-package.yaml")).map_err(|e| {
         format!(
-            "{}: {e} (run `seikika install` for git packages)",
+            "{}: {e} (run `seikika install` for github: and oci:// packages)",
             dir.join("seikika-package.yaml").display()
         )
     })?;
@@ -563,6 +681,49 @@ mod tests {
         );
         assert_eq!(parse_git("github:acme/standards@1").unwrap().subdir, None);
         assert_eq!(parse_git("../packages/x"), None);
+    }
+
+    #[test]
+    fn oci_specs_and_their_cache_paths() {
+        let o = parse_oci("oci://europe-docker.pkg.dev/acme/standards/ci:1.2.0")
+            .unwrap()
+            .unwrap();
+        assert_eq!(o.registry, "europe-docker.pkg.dev");
+        assert_eq!(o.repository, "acme/standards/ci");
+        assert_eq!(o.reference, OciRef::Tag("1.2.0".into()));
+        assert!(
+            o.checkout()
+                .ends_with("packages/@oci/europe-docker.pkg.dev/acme/standards/ci/1.2.0")
+        );
+        let d = "sha256:".to_owned() + &"a".repeat(64);
+        let o = parse_oci(&format!("oci://localhost:5000/ci@{d}"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(o.reference, OciRef::Digest(d));
+        assert!(o.checkout().ends_with(format!(
+            "packages/@oci/localhost_5000/ci/sha256-{}",
+            "a".repeat(64)
+        )));
+        assert_eq!(parse_oci("github:acme/x@1"), None);
+        assert_eq!(locate(Path::new("p"), "../x"), Path::new("p/../x"));
+    }
+
+    #[test]
+    fn oci_specs_that_would_leave_the_cache_or_float_are_refused() {
+        for bad in [
+            "oci://registry.example/ci",            // no tag: pin a version
+            "oci://registry.example",               // no repository
+            "oci://registry.example/../../etc:1",   // traversal
+            "oci://registry.example/acme/./ci:1",   // a dot component
+            "oci://registry.example/Acme/ci:1",     // uppercase
+            "oci://registry.example/ci:../1",       // a tag with a slash is a path
+            "oci://registry.example/ci:.hidden",    // a tag starting with a dot
+            "oci://../ci:1",                        // a registry that is a path
+            "oci://registry.example/ci@sha256:abc", // a short digest
+            "oci://registry.example/ci@md5:0123",   // an unknown algorithm
+        ] {
+            assert!(parse_oci(bad).unwrap().is_err(), "{bad} should be refused");
+        }
     }
 
     #[test]

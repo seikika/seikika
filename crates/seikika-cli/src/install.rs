@@ -1,5 +1,5 @@
-//! `seikika install` and `seikika doctor` (D90): released executable connectors and the upstream
-//! tools a portal needs, without building anything.
+//! `seikika install` and `seikika doctor` (D90): packages from git or an OCI registry, released
+//! executable connectors and the upstream tools a portal needs, without building anything.
 //!
 //! `install` downloads every `github:owner/repo[/app]@version` connector for this platform, checks
 //! the archive's SHA-256 against `seikika.lock` (recording it from the release's published
@@ -174,16 +174,23 @@ fn clone_package(url: &str, checkout: &Path, version: &str) -> Result<(), String
     }
 }
 
-/// Clone each git package into the cache at its ref and check or record its content hash.
+/// Fetch each package into the cache and check or record its content hash: a `github:` package
+/// by cloning it (or, with SEIKIKA_PACKAGE_MIRROR, pulling it from that registry), an `oci://`
+/// package by pulling it.
 fn install_packages(
     root: &Path,
     manifest_file: &str,
     lock: &mut Value,
     frozen: bool,
+    rt: &tokio::runtime::Runtime,
 ) -> Result<bool, String> {
+    use seikika_model::package::{locate, parse_git, parse_oci};
     let text = std::fs::read_to_string(root.join(manifest_file)).map_err(|e| e.to_string())?;
     let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
     let base = std::env::var("SEIKIKA_GIT_URL").unwrap_or_else(|_| "https://github.com".into());
+    let mirror = std::env::var("SEIKIKA_PACKAGE_MIRROR")
+        .ok()
+        .filter(|m| !m.is_empty());
     let mut changed = false;
     for spec in doc["include"]
         .as_array()
@@ -191,21 +198,46 @@ fn install_packages(
         .flatten()
         .filter_map(|i| i["package"].as_str())
     {
-        let Some(g) = seikika_model::package::parse_git(spec) else {
+        let dir = locate(root, spec);
+        let mut pulled = String::new();
+        if let Some(oci) = parse_oci(spec) {
+            let oci = oci?;
+            if !dir.is_dir() {
+                let p = rt.block_on(crate::oci::pull(&oci, &dir))?;
+                pulled = format!(" ({})", p.digest);
+            }
+        } else if let Some(g) = parse_git(spec) {
+            if let Some(m) = &mirror {
+                // The mirror is untrusted: it may only serve what seikika.lock already pins.
+                if lock["packages"][spec].as_str().is_none() {
+                    return Err(format!(
+                        "{spec}: not pinned in {LOCK}; SEIKIKA_PACKAGE_MIRROR serves only pinned packages, so pin it from git first (unset the variable and run seikika install)"
+                    ));
+                }
+                if !dir.is_dir() {
+                    let o = crate::oci::mirror_spec(m, &g).map_err(|e| format!("{spec}: {e}"))?;
+                    let p = rt
+                        .block_on(crate::oci::pull(&o, &dir))
+                        .map_err(|e| format!("{spec} from SEIKIKA_PACKAGE_MIRROR: {e}"))?;
+                    pulled = format!(" (mirror {})", p.digest);
+                }
+            } else {
+                let checkout = g.checkout();
+                if !checkout.is_dir() {
+                    let url = format!("{}/{}/{}.git", base.trim_end_matches('/'), g.owner, g.repo);
+                    if let Some(parent) = checkout.parent() {
+                        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                    }
+                    if let Err(e) = clone_package(&url, &checkout, &g.version) {
+                        let _ = std::fs::remove_dir_all(&checkout);
+                        return Err(format!("{spec}: {e}"));
+                    }
+                }
+            }
+        } else {
             continue; // a directory in this repository: nothing to fetch
-        };
-        let checkout = g.checkout();
-        if !checkout.is_dir() {
-            let url = format!("{}/{}/{}.git", base.trim_end_matches('/'), g.owner, g.repo);
-            if let Some(parent) = checkout.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            if let Err(e) = clone_package(&url, &checkout, &g.version) {
-                let _ = std::fs::remove_dir_all(&checkout);
-                return Err(format!("{spec}: {e}"));
-            }
         }
-        let got = seikika_model::package::content_hash(&seikika_model::package::locate(root, spec));
+        let got = seikika_model::package::content_hash(&dir);
         match lock["packages"][spec].as_str() {
             Some(p) if p != got => {
                 return Err(format!(
@@ -219,7 +251,7 @@ fn install_packages(
                 changed = true;
             }
         }
-        println!("package {spec} → {}", checkout.display());
+        println!("package {spec} → {}{pulled}", dir.display());
     }
     Ok(changed)
 }
@@ -232,7 +264,8 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         Err(e) => return fail(e),
     };
     let mut lock = read_lock(&root);
-    let mut changed = match install_packages(&root, &manifest_file, &mut lock, frozen) {
+    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let mut changed = match install_packages(&root, &manifest_file, &mut lock, frozen, &rt) {
         Ok(c) => c,
         Err(e) => return fail(e),
     };
@@ -241,7 +274,6 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         Err(e) => return fail(e),
     };
     let target = artifacts::target();
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let client = reqwest::Client::new();
     let connectors = m.connectors.iter().map(|c| {
         (
@@ -542,7 +574,7 @@ pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
         let meta: Value = std::fs::read_to_string(dir.join("seikika-package.yaml"))
             .map_err(|e| {
                 format!(
-                    "{}: {e} (for a github: package, run `seikika install` first)",
+                    "{}: {e} (for a github: or oci:// package, run `seikika install` first)",
                     dir.join("seikika-package.yaml").display()
                 )
             })
