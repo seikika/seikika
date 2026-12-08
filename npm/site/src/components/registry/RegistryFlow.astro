@@ -1,0 +1,84 @@
+---
+import './diagram.css';
+---
+<figure class="reg-figure">
+<svg class="wide" viewBox="0 0 962 290" role="img" aria-labelledby="rf-t rf-d">
+  <title id="rf-t">How a standards package reaches a portal</title>
+  <desc id="rf-d">An author publishes a package directory as a Git tag, to a container registry, or to a mirror registry. seikika install fetches it with the Docker or Podman login already on the machine, checks its content hash against seikika.lock, and stores it in a local cache. The portal then loads the package from the cache without contacting the registry.</desc>
+  <defs>
+    <marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="rf-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip acc" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <!-- 1. package -->
+  <rect class="box" x="8" y="104" width="172" height="86" rx="8"/>
+  <text class="t" x="22" y="132">Package</text>
+  <text class="m" x="22" y="152">seikika-package.yaml</text>
+  <text class="m" x="22" y="168">fragments/  tests/</text>
+  <text class="lbl" x="8" y="214">Author</text>
+  <!-- publish arrows -->
+  <path class="wire" d="M180 147 C 222 147 222 66 258 66" marker-end="url(#rf-a)"/>
+  <path class="wire acc" d="M180 147 L 258 147" marker-end="url(#rf-aa)"/>
+  <path class="wire" d="M180 147 C 222 147 222 228 258 228" marker-end="url(#rf-a)"/>
+  <text class="lbl" x="196" y="52">git tag</text>
+  <text class="lbl acc" x="194" y="138">oras push</text>
+  <text class="lbl" x="194" y="262">oras push</text>
+  <g transform="translate(22 0)">
+  <!-- 2. sources -->
+  <rect class="box" x="240" y="36" width="200" height="60" rx="8"/>
+  <text class="t" x="254" y="60">Git repository</text>
+  <text class="m" x="254" y="80">github:org/repo/dir@0.7.0</text>
+  <rect class="box new" x="240" y="117" width="200" height="60" rx="8"/>
+  <text class="t" x="254" y="141">Container registry</text>
+  <text class="m" x="254" y="161">oci://host/repo:0.7.0</text>
+  <rect class="box new" x="240" y="198" width="200" height="60" rx="8"/>
+  <text class="t" x="254" y="222">Mirror registry</text>
+  <text class="m" x="254" y="242">SEIKIKA_PACKAGE_MIRROR</text>
+  <!-- fetch arrows -->
+  <path class="wire" d="M440 66 C 480 66 480 147 512 147" marker-end="url(#rf-a)"/>
+  <path class="wire acc" d="M440 147 L 512 147" marker-end="url(#rf-aa)"/>
+  <path class="wire" d="M440 228 C 480 228 480 147 512 147" marker-end="url(#rf-a)"/>
+  <!-- 3. install -->
+  <rect class="box" x="516" y="104" width="170" height="86" rx="8"/>
+  <text class="t" x="530" y="132">seikika install</text>
+  <text class="s" x="530" y="152">uses the Docker or</text>
+  <text class="s" x="530" y="168">Podman login you have</text>
+  <text class="lbl" x="516" y="214">Operator or CI</text>
+  <!-- verify -->
+  <path class="wire" d="M686 147 L 742 147" marker-end="url(#rf-a)"/>
+  <text class="lbl" x="692" y="139">verify</text>
+  <!-- 4. lock -->
+  <rect class="box gate" x="746" y="66" width="186" height="66" rx="8"/>
+  <text class="t" x="760" y="92">seikika.lock</text>
+  <text class="m" x="760" y="112">sha256 of every file</text>
+  <rect class="box" x="746" y="150" width="186" height="66" rx="8"/>
+  <text class="t" x="760" y="176">Local cache</text>
+  <text class="s" x="760" y="196">portal loads it offline</text>
+  <text class="lbl" x="746" y="240">Same check for every source</text>
+  </g>
+</svg>
+<svg class="tall" viewBox="0 0 360 540" role="img" aria-labelledby="rf-t rf-d">
+  <defs><marker id="rf-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="box" x="8" y="8" width="344" height="64" rx="8"/>
+  <text class="t" x="22" y="34">Package</text><text class="m" x="22" y="56">seikika-package.yaml  fragments/  tests/</text>
+  <path class="wire" d="M180 72 L 180 110" marker-end="url(#rf-v)"/>
+  <text class="lbl" x="190" y="96">git tag or oras push</text>
+  <rect class="box" x="8" y="114" width="344" height="50" rx="8"/>
+  <text class="t" x="22" y="136">Git repository</text><text class="m" x="22" y="154">github:org/repo/dir@0.7.0</text>
+  <rect class="box new" x="8" y="172" width="344" height="50" rx="8"/>
+  <text class="t" x="22" y="194">Container registry</text><text class="m" x="22" y="212">oci://host/repo:0.7.0</text>
+  <rect class="box new" x="8" y="230" width="344" height="50" rx="8"/>
+  <text class="t" x="22" y="252">Mirror registry</text><text class="m" x="22" y="270">SEIKIKA_PACKAGE_MIRROR</text>
+  <path class="wire" d="M180 280 L 180 318" marker-end="url(#rf-v)"/>
+  <text class="lbl" x="190" y="304">fetch</text>
+  <rect class="box" x="8" y="322" width="344" height="64" rx="8"/>
+  <text class="t" x="22" y="348">seikika install</text><text class="s" x="22" y="370">uses the Docker or Podman login you have</text>
+  <path class="wire" d="M180 386 L 180 424" marker-end="url(#rf-v)"/>
+  <text class="lbl" x="190" y="410">verify</text>
+  <rect class="box gate" x="8" y="428" width="168" height="64" rx="8"/>
+  <text class="t" x="22" y="454">seikika.lock</text><text class="m" x="22" y="476">sha256 of every file</text>
+  <rect class="box" x="184" y="428" width="168" height="64" rx="8"/>
+  <text class="t" x="198" y="454">Local cache</text><text class="s" x="198" y="476">loaded offline</text>
+  <text class="lbl" x="8" y="520">Same check for every source</text>
+</svg>
+<figcaption>Each source ends in the same check: the files must match the hash committed in <code>seikika.lock</code>. The blue paths are new: a container registry and a mirror of Git releases.</figcaption>
+</figure>

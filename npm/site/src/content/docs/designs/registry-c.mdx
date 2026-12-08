@@ -1,0 +1,127 @@
+---
+title: "Design C: Distribute packages through a container registry"
+draft: true
+description: "Design C, decision first: a route chooser, then one recipe card per route with the author's and the operator's commands side by side."
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import RouteChooser from '../../../components/registry/RouteChooser.astro';
+
+Your teams already pull images from a private registry. Publish your standards package there and every machine that can pull an image can install it, with no new tokens. Answer two questions to pick a route.
+
+<RouteChooser />
+
+## Recipes
+
+Each recipe shows what the author runs and what the operator writes. Every route pins the package's content hash in `seikika.lock`.
+
+<div class="recipe">
+<h3 id="registry-artifact">Registry artifact <span class="badge">recommended</span></h3>
+<div class="pair">
+<div>
+<p class="who">Author</p>
+
+```bash
+type=application/vnd.seikika.package.v0
+oras push "$REF" \
+  --artifact-type "$type" file-size/
+```
+</div>
+<div>
+<p class="who">Operator</p>
+
+```yaml
+include:
+  - package: oci://HOST/REPO:0.7.0
+```
+</div>
+</div>
+</div>
+
+<div class="recipe">
+<h3 id="image">One-layer image</h3>
+<div class="pair">
+<div>
+<p class="who">Author</p>
+
+```bash
+docker buildx build --push \
+  -t "$REF" file-size/
+```
+</div>
+<div>
+<p class="who">Operator</p>
+
+```yaml
+include:
+  - package: oci://HOST/REPO:0.7.0
+```
+</div>
+</div>
+</div>
+
+<div class="recipe">
+<h3 id="mirror">Mirror of Git releases</h3>
+<div class="pair">
+<div>
+<p class="who">Author</p>
+
+```bash
+REF=$MIRROR/acme/std/file-size:0.7.0
+oras push "$REF" \
+  --artifact-type "$type" file-size/
+```
+</div>
+<div>
+<p class="who">CI</p>
+
+```bash
+export SEIKIKA_PACKAGE_MIRROR=\
+oci://mirror.example.com
+seikika install --frozen .seikika
+```
+</div>
+</div>
+</div>
+
+## Log in to your registry
+
+Seikika uses the login your container tools stored. Pick your registry.
+
+<Tabs syncKey="registry">
+<TabItem label="Artifact Registry">
+```bash
+gcloud auth configure-docker europe-docker.pkg.dev
+```
+</TabItem>
+<TabItem label="ECR">
+```bash
+aws ecr get-login-password | docker login --username AWS \
+  --password-stdin "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
+```
+</TabItem>
+<TabItem label="ACR">
+```bash
+az acr login --name contoso
+```
+</TabItem>
+<TabItem label="GHCR">
+```bash
+echo "$CR_PAT" | docker login ghcr.io -u USERNAME --password-stdin
+```
+</TabItem>
+<TabItem label="GitLab">
+```bash
+docker login registry.gitlab.com
+```
+</TabItem>
+</Tabs>
+
+<style>{`
+.recipe { margin-top: 1.25rem; padding: 1rem 1.15rem; border: 1px solid var(--sl-color-gray-5); border-inline-start: .25rem solid var(--sl-color-text-accent); border-radius: .4rem; }
+.recipe h3 { margin-top: 0; }
+.recipe .badge { font-size: .75rem; padding: .1rem .45rem; border-radius: 1rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); vertical-align: middle; }
+.recipe .pair { display: grid; grid-template-columns: 1fr; gap: .25rem; }
+.recipe .pair > div > * { margin-top: .4rem; }
+.recipe .pair > div > .who:first-child { margin-top: 0; }
+.recipe .who { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+`}</style>
