@@ -36,6 +36,24 @@ const journey = (order, folded = []) => async (page) => {
   assert.deepEqual(ids.filter(id => order.includes(id)), order, `journey sections in order: ${ids.join(", ")}`);
   assert.deepEqual(sections.filter(s => s.folded).map(s => s.id), folded, "collapsed sections fold");
 };
+/**
+ * The standings answer first and say the next step once (D01M9BNT4X901KKGF2ET68K0TXJ): a verdict
+ * sentence, rows that start folded and open to a ladder marking the level, no next step in the
+ * standings, and the fix list numbered with checks to run first.
+ */
+async function standingsSayItOnce(page) {
+  const good = page.locator('[data-section="good"]');
+  assert.match(await good.locator(".rc-verdict").innerText(), /can't be confirmed yet: \d+ checks? didn't run/, "the verdict says why a level is unconfirmed");
+  assert.equal(await good.locator("details.rc-row[open]").count(), 0, "every scorecard row starts folded");
+  assert.equal(await good.locator(".callout, .rc-next").count(), 0, "the standings leave the next step to next-steps");
+  const row = good.locator("details.rc-row").first();
+  await row.locator(":scope > summary").click();
+  await row.locator('.ladder-rung[data-here]').first().waitFor();
+  const steps = page.locator('[data-section="better"] .next-step');
+  assert.ok(await steps.count() >= 1, "the fix list has a step");
+  assert.equal(await steps.first().getAttribute("data-state"), "unrun", "checks to run come first");
+  await row.locator(":scope > summary").click();
+}
 const namespaces = (page) => page.locator(".namespace-card").evaluateAll(nodes => nodes.map(n => n.dataset.namespace));
 const portals = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(n => n.dataset.portal));
 const federationPages = JSON.parse(readFileSync(new URL("../fixtures/federation-pages.json", import.meta.url), "utf8"));
@@ -47,6 +65,7 @@ const contracts = {
     await table.waitFor();
     const link = table.locator("tbody a").first();
     assert.match(await link.getAttribute("href") ?? "", /^https:\/\/github\.com\/seikika\/seikika\/blob\/main\/crates\/seikika-cli\/.+#L\d+$/);
+    await standingsSayItOnce(page);
   },
   "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
   "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),

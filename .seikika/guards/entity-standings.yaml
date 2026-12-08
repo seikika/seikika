@@ -1,0 +1,28 @@
+# Guards for the entity page's standings and next-steps blocks. See reserved-kinds.yaml for the format.
+records:
+  - id: standings-verdict-first
+    name: the standings open with a verdict and fold their rows
+    decision: D01M9BNT4X901KKGF2ET68K0TXJ
+    decisionDoc: docs/decisions/D01M9BNT4X901KKGF2ET68K0TXJ.md
+    statement: >-
+      The standings block opens with a verdict sentence that says why a level
+      is unconfirmed, every scorecard row starts folded and opens to a ladder
+      marking the level, and the standings carry no next step: the next-steps
+      block lists it once, checks to run first.
+    basis: measured
+    check: npm/report-ui/scripts/probe.mjs
+    scope:
+    - npm/report-ui/src/views/ReportCard.vue
+    - npm/report-ui/src/views/LevelLadder.vue
+    - npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
+  - id: standings-four-outcomes
+    name: a check passes, fails, didn't run or awaits review
+    decision: D01M9BNT4X901KKGF2ET68K0TXJ
+    decisionDoc: docs/decisions/D01M9BNT4X901KKGF2ET68K0TXJ.md
+    statement: >-
+      A check that didn't run, or a judged rule no agent has reviewed, is
+      neither a pass nor a fail, and a level resting on one is unconfirmed.
+      The verdict names held levels, then each unconfirmed level and why.
+    basis: measured
+    check: npm/report-ui/scripts/standing.test.mjs
+    scope: [npm/report-ui/src/lib/standing.ts]

@@ -15,10 +15,12 @@ import { basisOf } from "../lib/basis";
 import { levelName } from "../lib/campaigns";
 import { evidenceItems, noReviewYet, outcomeText } from "../lib/entity-scores";
 import { ruleTitle } from "../lib/rules";
+import { fixFor as fixText } from "../lib/standing";
 import { firstSentence, plural } from "../lib/words";
 import type { RuleDef, Score, ScorecardDef } from "../types";
 
-const props = defineProps<{ sc: ScorecardDef; score: Score; scName?: string | null; unjudged?: boolean; id?: string }>();
+/** `noPasses`: leave the passing rules out, where a ladder beside the results already lists them. */
+const props = defineProps<{ sc: ScorecardDef; score: Score; scName?: string | null; unjudged?: boolean; id?: string; noPasses?: boolean }>();
 
 type Rule = Partial<RuleDef>;
 interface Shown { name: string; outcome: string; rule: Rule; shown: string; cls: string; items: unknown[]; sameAs: string | null }
@@ -27,11 +29,10 @@ interface Pass { name: string; basis: "measured" | "judged"; judged: boolean; ti
 
 // WhyBlock reads a null link title as absent, as `whyEl` did.
 const why = (rule: Rule) => rule as { rationale?: string; links?: readonly { url?: string; title?: string }[] };
-const fixFor = (text: string) => {
-  const kind = String(props.id || "").split(":")[0];
-  return props.id && kind ? String(text).split(kind + ":<name>").join(props.id) : text;
-};
+const fixFor = (text: string) => fixText(text, props.id);
 const text = (i: unknown) => typeof i === "string" ? i : JSON.stringify(i);
+/** A judged rule with no review yet is drawn as unknown, not as a failure. */
+const ruleClass = (e: Shown) => e.shown === "awaiting review" ? "unassessed" : e.outcome;
 const rank = (o: string) => o === "fail" ? 0 : o === "unknown" ? 1 : o === "waived" ? 2 : o === "skipped" ? 3 : 4;
 
 const view = computed(() => {
@@ -74,7 +75,7 @@ const view = computed(() => {
     const shown = outcomeText(o, noReviewYet(rule, items));
     const entry: Shown = {
       name: n, outcome: o, rule, shown, items,
-      cls: "outcome " + (shown === "not assessed yet" || o === "unknown" ? "unknown" : o),
+      cls: "outcome " + (shown === "awaiting review" || o === "unknown" ? "unknown" : o),
       sameAs: sameAs(items, scName ? "“" + ruleTitle(scName, n) + "”" : n),
     };
     if (rule.level && order.indexOf(rule.level) > nextIdx) {
@@ -98,14 +99,14 @@ const view = computed(() => {
         <div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
           <h4 class="rn"><RuleLink v-if="scName" :card="scName" :rule="e.name" shown /><template v-else>{{ e.name }}</template></h4>
           <code v-if="scName" class="rid">{{ e.name }}</code>
-          <span class="outcome unknown" style="margin:0">not assessed yet</span>
+          <span class="outcome unknown" style="margin:0">awaiting review</span>
           <BasisBadge basis="judged" />
           <span v-if="e.rule.level" class="sub">{{ "not counted toward " + e.rule.level + " yet" }}</span>
         </div>
         <div class="fix">No agent has assessed this entity, so this rule has not been reviewed. It is not a pass.</div>
         <WhyBlock :def="why(e.rule)" />
       </div>
-      <div v-else :class="'rule ' + e.outcome">
+      <div v-else :class="'rule ' + ruleClass(e)">
         <div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
           <h4 class="rn"><RuleLink v-if="scName" :card="scName" :rule="e.name" shown /><template v-else>{{ e.name }}</template></h4>
           <code v-if="scName" class="rid">{{ e.name }}</code>
@@ -121,7 +122,7 @@ const view = computed(() => {
     </template>
     <template v-if="view.later.length">
       <div class="later-h">{{ "Further up: " + plural(view.later.length, "more rule") + " needed for " + view.further.join(" and ") + ". Open one for its fix and evidence." }}</div>
-      <details v-for="e in view.later" :key="e.name" :class="'rule rule-c ' + e.outcome">
+      <details v-for="e in view.later" :key="e.name" :class="'rule rule-c ' + ruleClass(e)">
         <summary>
           <span class="rn">{{ scName ? ruleTitle(scName, e.name) : e.name }}</span>
           <span :class="e.cls" style="margin:0">{{ e.shown }}</span>
@@ -136,7 +137,7 @@ const view = computed(() => {
         <EvidenceList :items="e.items" :same-as="e.sameAs" />
       </details>
     </template>
-    <template v-if="view.npass">
+    <template v-if="view.npass && !noPasses">
       <div v-if="view.withheld" class="later-h">Rules that ran. These are not a medal.</div>
       <div v-else class="sub" style="margin-top:10px">{{ plural(view.npass, "check passes", "checks pass") + (scName ? " · Open a check for evidence." : "") }}</div>
       <div v-for="p in view.passes" :key="p.level" class="passes">

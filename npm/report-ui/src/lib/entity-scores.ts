@@ -26,8 +26,8 @@ export function noReviewYet(rule: { basis?: string } | null | undefined, items: 
 
 /** The words for an outcome: a check that did not run, or a judged rule with no assessment, is not a failure. */
 export function outcomeText(o: string, absent: boolean): string {
-  if (o === "unknown" || (o === "fail" && absent)) return o === "unknown" ? "not run in this build" : "not assessed yet";
-  return o;
+  if (o === "unknown" || (o === "fail" && absent)) return o === "unknown" ? "didn't run" : "awaiting review";
+  return o === "fail" ? "fails" : o;
 }
 
 const METALS = ["none", "bronze", "silver", "gold"];
