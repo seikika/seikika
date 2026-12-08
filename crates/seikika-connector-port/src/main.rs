@@ -1,4 +1,8 @@
 //! Port catalog ingestion and delegated self-service actions over Seikika's stdio protocol.
+//!
+//! `SEIKIKA_CONNECTOR_CONFIG` carries the installation name and Port machine credentials.
+//! It can also select blueprints, enable workflow discovery, and bind actions to an upstream
+//! identifier. Installations with action bindings need a persistent run journal.
 
 mod catalog;
 mod client;

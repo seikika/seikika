@@ -401,27 +401,26 @@ async fn proxy(
             None => unavailable(name),
         };
     }
-    let caller = match exchange::surface_bearer(req.headers()) {
-        Some(token) => {
-            let Some(exchange) = exchange else {
-                return exchange::invalid();
-            };
-            let Some(id) = exchange.identity(token) else {
-                return exchange::invalid();
-            };
-            s.caller_for_identity(id).await
-        }
-        None => s.caller(req.headers()).await,
-    };
-    let caller = match caller {
+    let caller = match surface_caller(&s, exchange.as_deref(), req.headers()).await {
         Ok(c) => c,
         Err(r) => return r,
     };
+    forward_request(&s, name, &prefix, caller, req).await
+}
+
+/// Forward the request with a delegated read credential for the authenticated caller.
+async fn forward_request(
+    s: &AppState,
+    name: &str,
+    prefix: &str,
+    caller: crate::access::Caller,
+    req: Request,
+) -> Response {
     let Some(live) = s.surfaces.get(name) else {
         return unavailable(name);
     };
     // A mount spelled with escapes (`/x/ec%68o/…`) names the surface but not this prefix.
-    let Some(url) = target(req.uri(), live.addr, &prefix) else {
+    let Some(url) = target(req.uri(), live.addr, prefix) else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
@@ -459,7 +458,7 @@ async fn proxy(
         delegation.token(),
         &live.key,
         &caller.user,
-        &prefix,
+        prefix,
     );
     match client()
         .request(method, url)
@@ -471,6 +470,21 @@ async fn proxy(
         Ok(answer) => relay(answer, delegation),
         Err(e) => unreachable_surface(name, &e),
     }
+}
+
+/// Authenticate a surface token against its mount or use the portal's normal authentication.
+async fn surface_caller(
+    s: &AppState,
+    exchange: Option<&exchange::Exchange>,
+    headers: &HeaderMap,
+) -> Result<crate::access::Caller, Response> {
+    let Some(token) = exchange::surface_bearer(headers) else {
+        return s.caller(headers).await;
+    };
+    let id = exchange
+        .and_then(|exchange| exchange.identity(token))
+        .ok_or_else(exchange::invalid)?;
+    s.caller_for_identity(id).await
 }
 
 /// 503 with `Retry-After`, while a surface is starting or restarting.

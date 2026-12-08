@@ -653,11 +653,7 @@ tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:port"]
 description = "Port acceptance: catalog fixtures, defensive checks, two Port stand-ins, federated actions, and score publishing"
-run = [
-  "target/debug/seikika test packages/port/tests",
-  "target/debug/seikika test examples/port-federation",
-  "cargo test --locked -p seikika-connector-port -p seikika-surface-port -- --include-ignored",
-]
+run = "bash scripts/port-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:dx"]

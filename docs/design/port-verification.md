@@ -1,5 +1,7 @@
 # Port compatibility requirements and verification
 
+*Status: Automated verification runs with synthetic Port data. Live Port verification awaits a disposable account.*
+
 Use this checklist to review the Seikika box that carries the Port connector, Port surface, and assessment package. It covers the maintainer and operator work needed to establish compatibility. [Capability diagrams](https://seikika.com/connectors/port/capabilities/) · [Operator example](../../examples/port-federation/README.md)
 
 | Requirement | Acceptance criteria and evidence |
@@ -26,3 +28,8 @@ Use this checklist to review the Seikika box that carries the Port connector, Po
 | Assessment publication | Require the intended destination blueprint schema, drop raw evidence from published rows, and refuse to apply fixture reports or reports with skipped connectors. |
 
 The automated security evidence comes from local stand-ins, code review, and CI. It exercises declared trust boundaries with synthetic identities and data. Production depends on the site's Seikika access policy, Port machine permissions, a protected persistent journal, and secret management. Verify those settings on the disposable account before extending access. The remaining SaaS verification includes upstream approval policy, a live action result, and how the published assessment entities appear in Port. [Deployment and Oracle procedure](../../examples/port-federation/README.md#capture-a-live-oracle)
+
+## Sources
+
+- The contract and fixture design cite the Port OpenAPI and the relevant Ocean and Terraform source revisions. [Design sources](port-compatibility.md#sources)
+- The research log records the test environment and the observed run and publication behavior. [Reproducible checks](../research-log/2026-12-08-port-catalog-delegation-and-independent-assessments.md)

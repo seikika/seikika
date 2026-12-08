@@ -48,6 +48,7 @@ struct Claims {
 }
 
 impl Exchange {
+    /// Resolve the enrolled machine secret and derive a signing key for this mount.
     pub fn from_config(
         portal: &str,
         mount: &str,
@@ -89,6 +90,7 @@ impl Exchange {
         })
     }
 
+    /// Exchange valid machine credentials for a short-lived bearer token.
     pub async fn issue(&self, req: Request) -> Response {
         if !req
             .headers()
@@ -145,6 +147,7 @@ impl Exchange {
             .into_response()
     }
 
+    /// Resolve a valid, unexpired token to the enrolled portal identity.
     pub fn identity(&self, token: &str) -> Option<Identity> {
         let mut validation = Validation::new(Algorithm::HS256);
         validation.set_audience(&[&self.audience]);

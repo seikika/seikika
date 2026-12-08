@@ -1,5 +1,7 @@
 # Compatibility with Port catalog and action APIs
 
+*Status: Built with fixture and stand-in verification. Live Port verification awaits a disposable account.*
+
 Seikika federates Port installations through one connector entry per installation. It can project the resulting catalog through the Port and Backstage surfaces, and independently evaluate the catalog, its model, its self-service actions, and its native scorecards. Decision D01M9BJCEK6DV4DZ4KMDJEB8CHT. This design covers the operators and users of the box. The connector, Port surface, and assessment package are tools in the box. [Two-installation example](../../examples/port-federation/README.md)
 
 ## Catalog ingestion and identity
@@ -28,7 +30,7 @@ The Port surface reads Seikika's versioned API as each caller. Its scope is the 
 
 Seikika's scorecards evaluate Port definitions and ownership evidence in a report. An optional publisher upserts the resulting levels and rule outcomes as ordinary entities in Port. Port operators can display these results in their own portal. Publication requires an operator-provisioned blueprint and separately scoped write credentials.
 
-## Verification sources
+## Sources
 
 The [requirements and security verification checklist](port-verification.md) maps each capability to its local and CI evidence.
 

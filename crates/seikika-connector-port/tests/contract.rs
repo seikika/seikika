@@ -495,7 +495,7 @@ async fn workflow_triggers_and_runs_use_the_workflow_contract() {
 }
 
 #[tokio::test]
-#[ignore = "requires the built CLI, assessments connector and both surface binaries; run mise run acceptance:port"]
+#[ignore = "scripts/port-acceptance.sh runs this with the built CLI, assessments connector and both surface binaries"]
 async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let portal = root.join("examples/port-federation");
@@ -508,9 +508,7 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
     .unwrap();
-    let cfg = || {
-        let mut command =
-            Command::new(bin.join(format!("seikika{}", std::env::consts::EXE_SUFFIX)));
+    let configure = |mut command: Command| {
         command
             .current_dir(&root)
             .env_remove("DATABASE_URL")
@@ -531,6 +529,11 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
             .env("SEIKIKA_SECRET_GLOBEX_PORT_SECRET", GLOBEX_SECRET);
         command
     };
+    let cfg = || {
+        configure(Command::new(
+            bin.join(format!("seikika{}", std::env::consts::EXE_SUFFIX)),
+        ))
+    };
     let oracle = Command::new("python3").arg(portal.join("oracle.py"))
         .args(["--binary",BIN,"--blueprint","service","--existing-run","r-123"])
         .arg("--record").arg(temp.path().join("oracle.ndjson"))
@@ -548,12 +551,11 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
         .args(["report", "--fixtures", "-o", "json"])
         .arg(&portal);
     assert_eq!(live["scores"], cli_json(&mut fixtures).await["scores"]);
-    let mut conformance = cfg();
-    let status = conformance
-        .args(["connector", "test", "--name", "acme", "--portal"])
+    let status = configure(Command::new("bash"))
+        .arg(root.join("scripts/port-acceptance.sh"))
+        .arg("conformance")
+        .arg(&bin)
         .arg(&portal)
-        .arg("--")
-        .arg(BIN)
         .status()
         .await
         .unwrap();
@@ -614,31 +616,14 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
             .get(format!("{address}{route}"))
             .header("x-seikika-user", "ada")
     };
-    tokio::time::timeout(Duration::from_secs(30), async {
-        loop {
-            let got = read("/x/port/v1/blueprints").send().await.unwrap();
-            if got.status() == 200
-                && got.json::<Value>().await.unwrap()["blueprints"]
-                    .as_array()
-                    .is_some_and(|items| items.len() == 3)
-            {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-    })
-    .await
-    .unwrap();
-    let backstage: Value = read("/x/backstage/api/catalog/entities?filter=kind=component")
-        .send()
-        .await
-        .unwrap()
-        .error_for_status()
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(backstage.as_array().unwrap().len(), 3);
+    wait_for_catalog_count(read("/x/port/v1/blueprints"), Some("blueprints"), 3).await;
+    // Blueprint records may become visible before all the entity records are published.
+    wait_for_catalog_count(
+        read("/x/backstage/api/catalog/entities?filter=kind=component"),
+        None,
+        3,
+    )
+    .await;
 
     let run = |action: &str, tenant: &str| {
         let mut c = cfg();
@@ -681,11 +666,22 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
         .await
         .unwrap();
         let run_id = accepted["id"].as_str().expect("accepted run ID");
-        let output = cli_json(cfg().args([
-            "run", "--url", &address, "--as", "user:ada", "-o", "json", "--verify", run_id,
-            "--wait",
-        ]))
-        .await;
+        let output = tokio::time::timeout(Duration::from_secs(15), async {
+            loop {
+                let result = cli_value(cfg().args([
+                    "run", "--url", &address, "--as", "user:ada", "-o", "json", "--verify", run_id,
+                    "--wait",
+                ]))
+                .await;
+                if !snapshot_settling(&result) {
+                    break result.unwrap_or_else(|issue| panic!("{issue}"));
+                }
+                // Publication of the tracked run can briefly fence verification too.
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("timed out verifying the accepted Port run");
         assert_eq!(output["state"], "succeeded", "{output}");
         assert_eq!(output["outputs"]["portRunId"], "r-123");
         assert_eq!(
@@ -713,6 +709,32 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
     #[cfg(not(unix))]
     server.kill().await.unwrap();
     log.abort();
+}
+
+async fn wait_for_catalog_count(
+    request: reqwest::RequestBuilder,
+    field: Option<&str>,
+    count: usize,
+) {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let response = request.try_clone().unwrap().send().await.unwrap();
+            match response.status().as_u16() {
+                200 => {
+                    let body = response.json::<Value>().await.unwrap();
+                    let rows = field.map_or(&body, |name| &body[name]);
+                    if rows.as_array().expect("catalog result array").len() == count {
+                        return;
+                    }
+                }
+                409 | 503 => {} // Snapshot publication or surface startup is still in progress.
+                status => panic!("catalog surface returned HTTP {status}"),
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("catalog surface did not publish {count} expected rows"));
 }
 
 fn snapshot_settling(result: &Result<Value, String>) -> bool {

@@ -309,6 +309,94 @@
           "7cd0c9bb"
         ]
       },
+      "crate:seikika-connector-port": {
+        "fully-documented": [
+          "08b87132",
+          "090a1d52",
+          "0bef5d6d",
+          "17606567",
+          "1c8f9ae6",
+          "1cf7ec1e",
+          "275ce5b2",
+          "2c0c2f7b",
+          "3b999703",
+          "3de347cc",
+          "4bc03cad",
+          "5867228c",
+          "5d87234f",
+          "60b4aa9d",
+          "683327c9",
+          "7220ba31",
+          "72ef538b",
+          "75aabce6",
+          "798a3a37",
+          "7efd21db",
+          "8ba59b68",
+          "98698866",
+          "a1218bcf",
+          "a19d9cb1",
+          "a382c8b3",
+          "bd7b1fd3",
+          "bf53e719",
+          "bf55e6b7",
+          "c35e9697",
+          "c40738b4",
+          "ca25e65d",
+          "cc480b43",
+          "dc80726c",
+          "df3cfd8e",
+          "dff95d97",
+          "ed1ebfbb",
+          "edbce0d9",
+          "f9711d44"
+        ],
+        "public-api-documented": [
+          "08b87132",
+          "090a1d52",
+          "0bef5d6d",
+          "17606567",
+          "1c8f9ae6",
+          "1cf7ec1e",
+          "275ce5b2",
+          "2c0c2f7b",
+          "3b999703",
+          "3de347cc",
+          "4bc03cad",
+          "5867228c",
+          "5d87234f",
+          "60b4aa9d",
+          "683327c9",
+          "7220ba31",
+          "72ef538b",
+          "75aabce6",
+          "798a3a37",
+          "7efd21db",
+          "8ba59b68",
+          "98698866",
+          "a1218bcf",
+          "a19d9cb1",
+          "a382c8b3",
+          "bd7b1fd3",
+          "bf53e719",
+          "bf55e6b7",
+          "c35e9697",
+          "c40738b4",
+          "ca25e65d",
+          "cc480b43",
+          "dc80726c",
+          "df3cfd8e",
+          "dff95d97",
+          "ed1ebfbb",
+          "edbce0d9",
+          "f9711d44"
+        ],
+        "short-functions": [
+          "ad9f6119"
+        ],
+        "simple-functions": [
+          "1c5d3d1d"
+        ]
+      },
       "crate:seikika-connector-singer": {
         "fully-documented": [
           "7580974b",
@@ -357,6 +445,44 @@
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      },
+      "crate:seikika-surface-port": {
+        "fully-documented": [
+          "0b19bef5",
+          "2b9f6c15",
+          "30fbecfe",
+          "32c71971",
+          "40ff0822",
+          "5605b041",
+          "892d4c0b",
+          "91511a97",
+          "9a42af09",
+          "aa1d44d6",
+          "b2ec7f50",
+          "bcf05526",
+          "fce5627c"
+        ],
+        "public-api-documented": [
+          "0b19bef5",
+          "2b9f6c15",
+          "30fbecfe",
+          "32c71971",
+          "40ff0822",
+          "5605b041",
+          "892d4c0b",
+          "91511a97",
+          "9a42af09",
+          "aa1d44d6",
+          "b2ec7f50",
+          "bcf05526",
+          "fce5627c"
+        ],
+        "short-functions": [
+          "887f7da7"
+        ],
+        "simple-functions": [
+          "72f5e70d"
         ]
       }
     },
@@ -2001,6 +2127,11 @@
       "task:mise:acceptance:m5": {
         "portable": [
           "c6a4f02e"
+        ]
+      },
+      "task:mise:acceptance:port": {
+        "portable": [
+          "0bacdc7c"
         ]
       },
       "task:mise:acceptance:service-catalog": {
@@ -5310,6 +5441,9 @@
       "connector:crates/seikika-connector-grafana": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-port": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-runner": {
         "level": "gold"
       },
@@ -5448,6 +5582,19 @@
       },
       "crate:seikika-connector-grafana": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-port": {
+        "failing": {
+          "fully-documented": 38,
+          "public-api-documented": 38,
+          "short-functions": 1,
+          "simple-functions": 1
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -5600,6 +5747,19 @@
       },
       "crate:seikika-surface-backstage": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-surface-port": {
+        "failing": {
+          "fully-documented": 13,
+          "public-api-documented": 13,
+          "short-functions": 1,
+          "simple-functions": 1
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -7576,6 +7736,12 @@
       "doc:docs/design/plugin-standards.md": {
         "level": "silver"
       },
+      "doc:docs/design/port-compatibility.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/port-verification.md": {
+        "level": "silver"
+      },
       "doc:docs/design/portal-identity.md": {
         "level": "silver"
       },
@@ -7787,6 +7953,9 @@
         "level": "silver"
       },
       "doc:examples/package-registries/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/port-federation/README.md": {
         "level": "silver"
       },
       "doc:examples/reference-portal/README.md": {
@@ -8214,6 +8383,9 @@
       "example:examples/package-registries/README.md": {
         "level": "gold"
       },
+      "example:examples/port-federation/README.md": {
+        "level": "gold"
+      },
       "example:examples/reference-portal/README.md": {
         "level": "gold"
       },
@@ -8596,6 +8768,9 @@
         "level": "gold"
       },
       "package:packages/pnpm-expo": {
+        "level": "gold"
+      },
+      "package:packages/port": {
         "level": "gold"
       },
       "package:packages/release-retrospective": {
@@ -9054,6 +9229,18 @@
       "site-page:npm/site/src/content/docs/connectors/index.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/port/capabilities.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/port/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/port/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/port/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/runner/example.md": {
         "level": "gold"
       },
@@ -9286,6 +9473,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/pnpm-expo/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/port.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/port/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/port/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/release-retrospective.md": {
@@ -9879,6 +10075,12 @@
         "level": "bronze"
       },
       "task:mise:acceptance:m5": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:port": {
         "failing": {
           "portable": 1
         },
