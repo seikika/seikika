@@ -204,15 +204,25 @@ th:is(:hover, :focus-within) .sk-colmenu-trigger, .sk-colmenu-trigger[data-state
 .sk-colmenu [data-part="item"][data-checked]::after { content: "✓"; margin-inline-start: auto; color: var(--color-accent); }
 .sk-colmenu-label { padding: .25rem .6rem; color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: .04em; }
 .sk-colmenu [data-part="separator"] { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--color-line); }
-.sk-filter { margin-block-end: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); font-size: var(--font-size-sm); }
+/* The filter: one condition per row. Where there is room, every row lines its join, column, comparison,
+   value and remove button up in the same five columns, one control height, so conditions read as a
+   table; a narrow panel wraps each row and lets its controls share the width. */
+.sk-filter { container: sk-filter / inline-size; margin-block-end: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); font-size: var(--font-size-sm); }
 .sk-filter-match { margin: 0 0 var(--space-2); color: var(--color-muted); }
+.sk-filter-match label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .sk-filter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .sk-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.sk-filter-join { min-inline-size: 3.25rem; color: var(--color-muted); }
-.sk-filter :is(select, input) { font: inherit; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); padding: .2rem .4rem; min-block-size: 1.75rem; }
-.sk-filter input[data-value] { inline-size: 12rem; }
-.sk-filter button { font: inherit; color: var(--color-accent); background: transparent; border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: .15rem .5rem; cursor: pointer; }
-.sk-filter-remove { color: var(--color-muted) !important; }
+.sk-filter-row > :is(select, input) { flex: 1 1 8rem; min-inline-size: 0; }
+.sk-filter-join { flex: 0 0 3.25rem; color: var(--color-muted); }
+.sk-filter :is(select, input, button) { box-sizing: border-box; block-size: 2rem; font: inherit; line-height: 1.2; }
+.sk-filter :is(select, input) { color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); padding: 0 .5rem; }
+.sk-filter button { display: inline-flex; align-items: center; justify-content: center; color: var(--color-accent); background: transparent; border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: 0 .65rem; cursor: pointer; }
+.sk-filter-remove { flex: 0 0 2rem; padding: 0 !important; color: var(--color-muted) !important; }
+@container sk-filter (min-width: 40rem) {
+  .sk-filter-row { display: grid; grid-template-columns: 3.25rem minmax(9rem, 16rem) minmax(8rem, 11rem) minmax(9rem, 18rem) 2rem; justify-content: start; }
+  .sk-filter-row > :is(select, input) { inline-size: 100%; }
+  .sk-filter-remove { grid-column: 5; inline-size: 2rem; }
+}
 .sk-filter-actions { display: flex; gap: var(--space-2); margin: var(--space-2) 0 0; }
 
 /* ---------- App shell ---------- */

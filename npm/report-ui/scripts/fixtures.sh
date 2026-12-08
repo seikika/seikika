@@ -8,6 +8,8 @@
 #   openfga-unmeasured.json  the same with the comparison records left out (--skip portal)
 #   starter.json             examples/repo-portal-starter over this repository
 #   starter-empty.json       the starter with no connector run: a portal before its first data
+#   starter-meta.json        the starter with a third scorecard and the meta-scoring package, as an
+#                            operator first adopts it (scripts/fixtures/starter-meta.yaml)
 #
 # Installs the tools `seikika doctor` lists for portal/ and examples/openfga-portal at their pins:
 # actionlint, scorecard and staticcheck as SHA-256-pinned release binaries (scripts/ci-tools.sh),
@@ -42,7 +44,32 @@ examples/openfga-portal/fetch.sh >/dev/null
 "$seikika_bin" report examples/repo-portal-starter -o web --out "$tmp/starter" >/dev/null
 "$seikika_bin" report examples/repo-portal-starter --skip workspace -o web --out "$tmp/starter-empty" >/dev/null
 
-for name in s4s openfga openfga-unmeasured starter starter-empty; do
+# The starter plus the meta-scoring package, copied under target/ so the package path resolves.
+meta_portal="$PWD/target/fixture-portals/starter-meta"
+rm -rf "$meta_portal" && mkdir -p "$meta_portal"
+cp -R examples/repo-portal-starter/. "$meta_portal"
+cp npm/report-ui/scripts/fixtures/starter-meta.yaml "$meta_portal/starter-meta.yaml"
+# The design docs only, so the fixture stays small: a team's catalog, not this repository's.
+sed -i.bak 's#docs: \["\*.md", docs/\*\*/\*.md\]#docs: ["*.md", docs/design/*.md]#' "$meta_portal/seikika.yaml" && rm "$meta_portal/seikika.yaml.bak"
+grep -q 'docs: \["\*.md", docs/design/\*.md\]' "$meta_portal/seikika.yaml" || {
+  echo "fixtures.sh: the starter's docs glob changed; update the starter-meta rewrite" >&2
+  exit 1
+}
+# The package's cards on the track docs/design/meta-standards.md §4.3 gives an adopter.
+cat > "$meta_portal/portal-quality.yaml" <<'YAML'
+tracks:
+  - name: portal-quality
+    title: Portal quality
+    owner: group:maintainers
+    description: Standards people can trust, read and afford to keep.
+    links:
+    - title: Meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+YAML
+printf '\ninclude:\n  - starter-meta.yaml\n  - portal-quality.yaml\n  - package: ../../../packages/meta-scoring\n    with: {track: portal-quality}\n' >> "$meta_portal/seikika.yaml"
+"$seikika_bin" report "$meta_portal" -o web --out "$tmp/starter-meta" >/dev/null
+
+for name in s4s openfga openfga-unmeasured starter starter-empty starter-meta; do
   python3 -c 'import json,sys; json.dump(json.load(open(sys.argv[1])), open(sys.argv[2], "w"), sort_keys=True, separators=(",", ":"))' \
     "$tmp/$name/report.json" "$out/$name.json"
   echo "$out/$name.json"

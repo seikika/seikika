@@ -18,6 +18,7 @@ mod judged;
 mod lifecycle;
 mod meta;
 mod model;
+mod package_evidence;
 mod portal;
 mod rebellion;
 mod report;

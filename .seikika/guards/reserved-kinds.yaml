@@ -131,3 +131,27 @@ records:
     basis: measured
     check: crates/seikika-model/src/reserved/authz.rs
     scope: [crates/seikika-model/src/reserved/authz.rs]
+  - id: package-meta-kinds-are-meta
+    name: role_meta_kinds_make_meta_standards
+    decision: D01M99MSSYG6AVHB0KMES4WRTK9
+    decisionDoc: docs/decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md
+    statement: >-
+      A kind that declares role meta makes its scorecards meta-standards, in
+      the report and in the meta signals.
+    basis: measured
+    check: crates/seikika-derive/src/model_kinds.rs
+    scope:
+    - crates/seikika-derive/src/model_kinds.rs
+    - crates/seikika-api/src/report.rs
+    - crates/seikika-cli/src/meta.rs
+    - crates/seikika-meta-signals/src/portal.rs
+  - id: meta-scoring-cards-are-meta
+    name: every_meta_scoring_card_is_a_meta_standard
+    decision: D01M99MSSYG6AVHB0KMES4WRTK9
+    decisionDoc: docs/decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md
+    statement: >-
+      Every scorecard the meta-scoring package ships is a meta-standard, so
+      none is listed with an operator's own standards.
+    basis: measured
+    check: crates/seikika-derive/tests/meta_scoring_roles.rs
+    scope: [packages/meta-scoring/fragments]

@@ -1,0 +1,24 @@
+# Guards for package evidence (D01M99N8QYMHMHDV1N7H97AV9EZ). See reserved-kinds.yaml for the format.
+records:
+  - id: package-tests-credit-unchanged-definitions
+    name: an_included_package_is_credited_with_its_own_tests
+    decision: D01M99N8QYMHMHDV1N7H97AV9EZ
+    decisionDoc: docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md
+    statement: >-
+      A portal that includes a package is credited with the package's own test
+      portal for the definitions it leaves unchanged.
+    basis: measured
+    check: crates/seikika-cli/tests/package_evidence.rs
+    scope:
+    - crates/seikika-cli/src/package_evidence.rs
+    - crates/seikika-cli/src/meta.rs
+  - id: changed-definitions-lose-credit
+    name: a_parameter_that_changes_a_rule_loses_the_credit
+    decision: D01M99N8QYMHMHDV1N7H97AV9EZ
+    decisionDoc: docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md
+    statement: >-
+      A parameter that changes a packaged rule's check makes that rule
+      untested in the including portal until the operator tests it.
+    basis: measured
+    check: crates/seikika-cli/tests/package_evidence.rs
+    scope: [crates/seikika-cli/src/package_evidence.rs]

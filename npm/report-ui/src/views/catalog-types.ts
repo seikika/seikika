@@ -31,6 +31,8 @@ export interface KindRow {
   summary: string;
   fields: Record<string, unknown>;
   cells: CatalogCell[];
+  /** The entity's weakest level across the scorecards that rate it; unset when none has scored it. */
+  lowest?: string;
   /** Larger is further behind. */
   rank: number;
   /** In a federated report: every source the entity came from, as readers see it. */

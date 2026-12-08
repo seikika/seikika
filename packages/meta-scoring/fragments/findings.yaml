@@ -5,6 +5,8 @@
 kinds:
   - name: Finding
     title: Finding
+    # Findings are about the standards, so meta-finding is a meta-standard (D01M99MSSYG6AVHB0KMES4WRTK9).
+    role: meta
     description: >-
       One fail or unsure verdict of the latest assessment of a subject against
       a rubric. Its id survives rewording, renaming and re-assessing; only a

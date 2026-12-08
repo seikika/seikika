@@ -479,6 +479,16 @@ pub struct Surface {
     pub config: Option<Value>,
 }
 
+/// Whether a kind holds the work or records about the portal's standards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KindRole {
+    /// The work a portal rates, such as services, crates or pages (the default).
+    Standard,
+    /// Records about the portal's standards, such as waivers or findings.
+    Meta,
+}
+
 /// An entity kind, its fields, relations, and source mappings.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -487,6 +497,11 @@ pub struct Kind {
     /// Declared by the core in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W); a portal can't set it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reserved: bool,
+    /// `meta` when the kind holds records about the portal's standards rather than the work, such
+    /// as waivers or findings, so scorecards on it are meta-standards. Reserved kinds are
+    /// meta whatever this says (D01M99MSSYG6AVHB0KMES4WRTK9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<KindRole>,
     /// Who owns the kind's meaning: its base fields and identity. Others extend it by namespace.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,

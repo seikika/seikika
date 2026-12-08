@@ -73,3 +73,22 @@ test("a report's own marks decide the role, and names decide only without them",
   assert.equal(modelPart("Rule", kinds), "rule");
   assert.equal(modelPart(undefined, kinds), null);
 });
+
+test("a kind that holds records about the standards is meta without being part of the model", async () => {
+  const { kindRole, modelPart } = await import("./src/standard-role.ts");
+  // meta-scoring declares Waiver and Finding with `role: meta` (D01M99MSSYG6AVHB0KMES4WRTK9).
+  const kinds = { Waiver: { model: null, role: "meta" }, Finding: { model: null, role: "meta" }, Component: { model: null } };
+  assert.equal(kindRole("Waiver", kinds), "meta");
+  assert.equal(kindRole("Finding", kinds), "meta");
+  assert.equal(modelPart("Waiver", kinds), null);
+  assert.equal(kindRole("Component", kinds), "standard");
+  // The report marks the scorecards on them too.
+  assert.equal(scorecardRole({ kind: "Waiver", role: "meta" }), "meta");
+});
+
+test("the kinds the core declares in every portal are listed with the model", async () => {
+  const { kindRole } = await import("./src/standard-role.ts");
+  const kinds = { Action: { model: null, reserved: true }, User: { model: null, reserved: true }, Group: { model: null, reserved: true }, Service: { model: null } };
+  for (const kind of ["Action", "User", "Group"]) assert.equal(kindRole(kind, kinds), "meta");
+  assert.equal(kindRole("Service", kinds), "standard");
+});

@@ -24,17 +24,25 @@ import {
   type Row,
   type Updater,
 } from "@tanstack/vue-table";
+import { PopoverContent, PopoverPositioner, PopoverRoot, PopoverTitle, PopoverTrigger } from "@ark-ui/vue/popover";
 import DataValue from "./DataValue.vue";
 import GridColumnMenu, { type ColumnCommand } from "./GridColumnMenu.vue";
 import GridFilterBuilder from "./GridFilterBuilder.vue";
 import LevelBadge from "./LevelBadge.vue";
+import Tooltip from "./Tooltip.vue";
 import { filterNeedsValue, filterRows, gridSort, type DataGridColumn, type DataGridFilter, type DataGridMatch, type DataGridSort } from "./data-grid";
+import { summarize, summaryDetail, summaryText, type GridSummary } from "./grid-aggregate";
+
+/** A row as the table engine sees it: the host's own type is restored at the edges (`rowKey`, slots). */
+type GridRecord = Record<string, unknown>;
 
 /**
  * Virtualized table for a catalog: grouped rows, column bands, a filter
  * builder, and a saved layout. Each column header has a menu to sort, filter,
- * group, move, pin and hide it. Cells stay real table elements. Rows outside
- * the scrollport are not mounted.
+ * group, move, pin and hide it; the Columns panel on the right does the same for
+ * every column at once. A group row summarises each column over its rows: an
+ * average and sum, a distribution of few values, or a count of distinct ones.
+ * Cells stay real table elements. Rows outside the scrollport are not mounted.
  */
 interface Props {
   /** Leaf columns, including those that start hidden. */
@@ -106,7 +114,7 @@ const features = tableFeatures({
 });
 
 const seriesAggregation = {
-  aggregate: (context: AggregationContext<typeof features, Record<string, any>>) => sumSeries(context.rows.map(row => context.getValue(row))),
+  aggregate: (context: AggregationContext<typeof features, GridRecord>) => sumSeries(context.rows.map(row => context.getValue(row))),
   merge: (context: { subRowResults: ReadonlyArray<unknown> }) => sumSeries(context.subRowResults),
 };
 
@@ -207,7 +215,7 @@ const orderedColumns = computed(() => order.value.flatMap(id => {
   return column ? [column] : [];
 }));
 
-function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, Record<string, any>> {
+function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, GridRecord> {
   const sort = gridSort(column);
   return {
     id: column.id,
@@ -250,9 +258,9 @@ const columnDefs = computed(() => {
 
 const table = useTable({
   features,
-  get data() { return filteredRows.value as ReadonlyArray<Record<string, any>>; },
+  get data() { return filteredRows.value as ReadonlyArray<GridRecord>; },
   get columns() { return columnDefs.value; },
-  getRowId: (row: Record<string, any>) => props.rowKey(row as T),
+  getRowId: (row: GridRecord) => props.rowKey(row as T),
   groupedColumnMode: false,
   enableColumnResizing: true,
   columnResizeMode: "onChange",
@@ -319,11 +327,15 @@ function meta(columnId: string) {
 function shown(columnId: string, row: T) {
   return meta(columnId)?.value(row);
 }
-function groupText(row: Row<typeof features, Record<string, any>>) {
+/** The records under a group row. `getLeafRows` also returns the nested group rows. */
+function leavesOf(row: Row<typeof features, GridRecord>) {
+  return row.getLeafRows().filter(leafRow => !leafRow.getIsGrouped());
+}
+function groupText(row: Row<typeof features, GridRecord>) {
   const id = row.groupingColumnId;
   if (!id) return "";
   const column = meta(id);
-  const leaves = row.getLeafRows().map(leafRow => leafRow.original as T);
+  const leaves = leavesOf(row).map(leafRow => leafRow.original as T);
   if (column?.groupLabel) return column.groupLabel(row.groupingValue, leaves);
   if (column && leaves.length) {
     const value = column.value(leaves[0]);
@@ -335,7 +347,7 @@ function display(value: unknown) {
   if (value == null || value === "") return "—";
   return String(value);
 }
-function groupColumn(row: Row<typeof features, Record<string, any>>) {
+function groupColumn(row: Row<typeof features, GridRecord>) {
   const id = row.groupingColumnId;
   return id ? meta(id) : undefined;
 }
@@ -433,25 +445,46 @@ function columnCommand(id: string, command: ColumnCommand) {
 function headerOf(id: string) {
   return columnById.value.get(id)?.header ?? id;
 }
+
+/** One segment of a group row's distribution bar. */
+interface Segment { value: string; count: number; color: string }
+/** What a group row shows in one column: the summary, its words, and its bar. */
+interface Aggregate { summary: GridSummary; main: string; sub?: string; detail: string; segments: Segment[] }
+const LEVEL_TONES = new Set(["none", "bronze", "silver", "gold"]);
+const STATUS_TONES: Record<string, string> = { pass: "var(--pass)", fail: "var(--fail)", unknown: "var(--unknown)", warn: "var(--unknown)" };
+function toneColor(tone: string | undefined, index: number) {
+  if (tone && LEVEL_TONES.has(tone)) return `var(--${tone})`;
+  if (tone && STATUS_TONES[tone]) return STATUS_TONES[tone];
+  if (tone) return "var(--faint)";
+  return `var(--color-category-${(index % 8) + 1})`;
+}
+// Group rows are rebuilt when the model changes, so a summary is kept per row object and column.
+const aggregates = new WeakMap<object, Map<string, Aggregate | null>>();
+function aggregateOf(row: Row<typeof features, GridRecord>, columnId: string): Aggregate | null {
+  let byColumn = aggregates.get(row);
+  if (!byColumn) aggregates.set(row, byColumn = new Map());
+  if (byColumn.has(columnId)) return byColumn.get(columnId)!;
+  const column = meta(columnId);
+  const summary = column ? summarize(column, leavesOf(row).map(leafRow => leafRow.original as T)) : undefined;
+  let result: Aggregate | null = null;
+  if (summary) {
+    const text = summaryText(summary);
+    const segments: Segment[] = [];
+    if (summary.kind === "distribution") {
+      summary.buckets.forEach((bucket, index) => segments.push({ value: bucket.value, count: bucket.count, color: toneColor(bucket.tone, index) }));
+      if (summary.empty) segments.push({ value: "empty", count: summary.empty, color: "var(--line)" });
+    }
+    result = { summary, main: text.main, sub: text.sub, detail: summaryDetail(summary, column!.header), segments };
+  }
+  byColumn.set(columnId, result);
+  return result;
+}
+const columnsOpen = ref(false);
 </script>
 
 <template>
   <div class="data-grid">
     <div class="grid-toolbar">
-      <details class="columns">
-        <summary>Columns</summary>
-        <ul>
-          <li v-for="column in orderedColumns" :key="column.id">
-            <label><input type="checkbox" :checked="columnVisible(column.id)" @change="toggleColumn(column.id, ($event.target as HTMLInputElement).checked)" /> {{ column.header }}</label>
-            <button type="button" :aria-label="'Move ' + column.header + ' earlier'" :disabled="order[0] === column.id" @click="moveColumn(column.id, -1)">←</button>
-            <button type="button" :aria-label="'Move ' + column.header + ' later'" :disabled="order.at(-1) === column.id" @click="moveColumn(column.id, 1)">→</button>
-            <button type="button" :aria-pressed="pinning.includes(column.id)" :aria-label="(pinning.includes(column.id) ? 'Unpin ' : 'Pin ') + column.header" @click="togglePin(column.id)">{{ pinning.includes(column.id) ? "Pinned" : "Pin" }}</button>
-            <button v-if="column.groupable !== false && column.aggregate !== 'sum-series'" type="button" :aria-pressed="grouping.includes(column.id)" @click="table.getColumn(column.id)?.toggleGrouping()">
-              {{ grouping.includes(column.id) ? "Grouped" : "Group" }}
-            </button>
-          </li>
-        </ul>
-      </details>
       <button type="button" class="grid-filter-toggle" :aria-expanded="filtersOpen" :aria-controls="filtersOpen ? filterId : undefined" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
         Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
       </button>
@@ -460,6 +493,31 @@ function headerOf(id: string) {
       </p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: {{ visibleRows.length.toLocaleString() }} of {{ rows.length.toLocaleString() }} rows<template v-if="filteredRows.length < rows.length"> · {{ filteredRows.length.toLocaleString() }} match the filter</template></p>
+      <PopoverRoot v-model:open="columnsOpen" :positioning="{ placement: 'bottom-end', gutter: 6 }" lazy-mount>
+        <PopoverTrigger class="grid-columns-toggle" :data-active="pinning.length || grouping.length || orderedColumns.some(column => !columnVisible(column.id)) ? '' : undefined">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 3h11M2.5 8h11M2.5 13h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><circle cx="5.5" cy="3" r="1.7" /><circle cx="10.5" cy="8" r="1.7" /><circle cx="6.5" cy="13" r="1.7" /></svg>
+          Columns
+        </PopoverTrigger>
+        <PopoverPositioner class="grid-columns-positioner">
+          <PopoverContent class="grid-columns-panel">
+            <PopoverTitle class="grid-columns-title">Columns</PopoverTitle>
+            <p class="grid-columns-hint">Show, order, pin to the start, or group rows by a column.</p>
+            <ul>
+              <li v-for="column in orderedColumns" :key="column.id" :data-hidden="columnVisible(column.id) ? undefined : ''">
+                <label><input type="checkbox" :checked="columnVisible(column.id)" @change="toggleColumn(column.id, ($event.target as HTMLInputElement).checked)" /> <span>{{ column.header }}</span></label>
+                <span class="grid-columns-actions">
+                  <button type="button" :aria-label="'Move ' + column.header + ' earlier'" :disabled="order[0] === column.id" @click="moveColumn(column.id, -1)"><span aria-hidden="true">↑</span></button>
+                  <button type="button" :aria-label="'Move ' + column.header + ' later'" :disabled="order.at(-1) === column.id" @click="moveColumn(column.id, 1)"><span aria-hidden="true">↓</span></button>
+                  <button type="button" :aria-pressed="pinning.includes(column.id)" :aria-label="(pinning.includes(column.id) ? 'Unpin ' : 'Pin ') + column.header" @click="togglePin(column.id)">{{ pinning.includes(column.id) ? "Pinned" : "Pin" }}</button>
+                  <button v-if="column.groupable !== false && column.aggregate !== 'sum-series'" type="button" :aria-pressed="grouping.includes(column.id)" :aria-label="(grouping.includes(column.id) ? 'Stop grouping by ' : 'Group by ') + column.header" @click="table.getColumn(column.id)?.toggleGrouping()">
+                    {{ grouping.includes(column.id) ? "Grouped" : "Group" }}
+                  </button>
+                </span>
+              </li>
+            </ul>
+          </PopoverContent>
+        </PopoverPositioner>
+      </PopoverRoot>
     </div>
     <GridFilterBuilder v-if="filtersOpen" :id="filterId" ref="builder" :columns="filterableColumns" :rows="rows" :filters="filterState" :match="matchState" @update:filters="setFilters" @update:match="setMatch" />
     <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }">
@@ -485,19 +543,30 @@ function headerOf(id: string) {
         </thead>
         <tbody>
           <tr v-if="padStart" class="pad" aria-hidden="true"><td :colspan="leafColumns.length" :style="{ height: padStart + 'px' }"></td></tr>
-          <tr v-for="{ item, row } in renderedRows" :key="row.id" :ref="node => node && virtualizer.measureElement(node as Element)" :data-index="item.index">
+          <tr v-for="{ item, row } in renderedRows" :key="row.id" :ref="node => node && virtualizer.measureElement(node as Element)" :data-index="item.index"
+            :data-group="row.getIsGrouped() ? (row.getIsExpanded() ? 'open' : 'closed') : undefined">
             <td v-for="cell in row.getVisibleCells()" :key="cell.id" :class="{ pin: cell.column.getIsPinned() }" :style="pinStyle(cell.column)">
               <div v-if="row.getIsGrouped() && cell.column.id === row.getVisibleCells()[0]?.column.id" class="group-label" :style="{ paddingInlineStart: Math.min(row.depth, 12) * .85 + 'rem' }">
                 <span v-if="row.depth" class="grid-level">Level {{ row.depth + 1 }}. </span>
-                <button type="button" :aria-expanded="row.getIsExpanded()" :aria-label="groupText(row)" @click="row.toggleExpanded()">
-                  <span aria-hidden="true">{{ row.getIsExpanded() ? "▾" : "▸" }}</span>
+                <button type="button" class="group-toggle" :aria-expanded="row.getIsExpanded()" @click="row.toggleExpanded()">
+                  <span class="group-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                   <LevelBadge v-if="groupColumn(row)?.presentation === 'level' && isLevel(row.groupingValue)" :level="row.groupingValue" />
-                  <span v-else-if="groupColumn(row)?.presentation === 'status'" class="seikika-status" :data-status="statusOf(groupColumn(row), row.getLeafRows()[0]?.original as T)">{{ groupText(row) }}</span>
-                  <template v-else> {{ groupText(row) }}</template>
+                  <span v-else-if="groupColumn(row)?.presentation === 'status'" class="seikika-status" :data-status="statusOf(groupColumn(row), leavesOf(row)[0]?.original as T)">{{ groupText(row) }}</span>
+                  <span v-else class="group-name">{{ groupText(row) }}</span>
+                  {{ " " }}<span class="group-count">{{ leavesOf(row).length.toLocaleString() }}<span class="sk-sr"> {{ leafNoun(leavesOf(row).length) }}</span></span>
                 </button>
-                <span class="group-count"> · {{ row.getLeafRows().length.toLocaleString() }}</span>
               </div>
               <template v-else-if="cell.getIsGrouped()">{{ groupText(row) }}</template>
+              <Tooltip v-else-if="row.getIsGrouped() && !cell.getIsAggregated() && !cell.getIsPlaceholder() && aggregateOf(row, cell.column.id)" :text="aggregateOf(row, cell.column.id)!.detail" placement="bottom">
+                <span class="grid-agg" tabindex="0" :data-kind="aggregateOf(row, cell.column.id)!.summary.kind">
+                  <span v-if="aggregateOf(row, cell.column.id)!.segments.length" class="grid-agg-bar" aria-hidden="true">
+                    <i v-for="(segment, index) in aggregateOf(row, cell.column.id)!.segments" :key="index" :style="{ flexGrow: segment.count, background: segment.color }"></i>
+                  </span>
+                  <span class="grid-agg-main" aria-hidden="true">{{ aggregateOf(row, cell.column.id)!.main }}</span>
+                  <small v-if="aggregateOf(row, cell.column.id)!.sub" aria-hidden="true">{{ aggregateOf(row, cell.column.id)!.sub }}</small>
+                  <span class="sk-sr">{{ aggregateOf(row, cell.column.id)!.detail }}</span>
+                </span>
+              </Tooltip>
               <template v-else-if="cell.getIsAggregated() || !row.getIsGrouped()">
                 <span v-if="meta(cell.column.id)?.aggregate === 'sum-series'" class="grid-series" :role="seriesOf(cell.getValue()) ? 'img' : undefined" :aria-label="seriesOf(cell.getValue()) ? (meta(cell.column.id)?.seriesLabel || 'Counts') + ': ' + seriesOf(cell.getValue())!.join(', ') : 'No observations in this period'">
                   <template v-if="seriesOf(cell.getValue())"><i v-for="(n, index) in seriesOf(cell.getValue())" :key="index" :style="{ height: Math.min(n, 8) / 8 * 100 + '%' }"></i></template>
@@ -529,17 +598,41 @@ function headerOf(id: string) {
 
 <style scoped>
 .data-grid { min-width: 0; }
-.grid-toolbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; margin-block-end: .5rem; }
-.grid-count, .columns, .grid-toolbar p { color: var(--muted); font-size: .9em; margin: 0; }
-.columns summary, .columns button, .head-cell button, tbody button {
+.grid-toolbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-block-end: .5rem; }
+.grid-count, .grid-toolbar p { color: var(--muted); font-size: .9em; margin: 0; }
+.grid-columns-panel button, .head-cell button, tbody button {
   font: inherit; color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: .35rem;
   min-block-size: 1.5rem; min-inline-size: 1.5rem; padding: .2rem .45rem; cursor: pointer;
 }
-.columns summary { display: inline-block; }
-.columns ul { list-style: none; margin: .45rem 0 0; padding: 0; display: grid; gap: .35rem; }
-.columns li { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-.columns label { display: inline-flex; gap: .35rem; align-items: center; min-block-size: 1.5rem; }
-.grid-scroll { overflow: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); }
+/* Column settings: a panel over the table, opened from the right end of the toolbar. */
+.grid-columns-toggle {
+  margin-inline-start: auto; display: inline-flex; align-items: center; gap: .4rem;
+  font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line-strong); border-radius: .35rem;
+  padding: .2rem .6rem; min-block-size: 2rem; cursor: pointer; font-weight: var(--font-weight-semibold, 650);
+}
+.grid-columns-toggle svg { fill: var(--card); stroke: currentColor; flex: none; }
+.grid-columns-toggle svg circle { stroke-width: 1.4; }
+.grid-columns-toggle[data-active] { color: var(--accent); border-color: var(--accent); }
+.grid-columns-toggle[data-state="open"] { background: var(--tint); }
+.grid-columns-positioner { z-index: var(--z-popover, 30); }
+.grid-columns-panel {
+  inline-size: min(24rem, calc(100vw - 2rem)); max-block-size: min(70vh, 34rem); overflow: auto;
+  padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-md, .5rem);
+  background: var(--card); color: var(--fg); box-shadow: var(--shadow-2, 0 8px 24px rgb(0 0 0 / .16)); font-size: var(--font-size-sm, .9em); outline: none;
+}
+.grid-columns-panel[data-state="open"] { animation: sk-fade-in var(--motion-duration-base, .15s) var(--motion-easing-standard, ease); }
+.grid-columns-title { margin: 0; font-size: 1em; font-weight: var(--font-weight-semibold, 650); }
+.grid-columns-hint { margin: .15rem 0 .6rem; color: var(--muted); }
+.grid-columns-panel ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.grid-columns-panel li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; padding: .25rem 0; border-top: 1px solid var(--line); }
+.grid-columns-panel li[data-hidden] label span { color: var(--muted); }
+.grid-columns-panel label { display: inline-flex; gap: .45rem; align-items: center; min-block-size: 1.75rem; min-inline-size: 0; flex: 1; cursor: pointer; }
+.grid-columns-panel label span { overflow-wrap: anywhere; }
+.grid-columns-actions { display: inline-flex; gap: .25rem; flex: none; }
+.grid-columns-panel button[aria-pressed="true"] { background: var(--accent-bg, var(--tint)); border-color: var(--accent); }
+.grid-columns-panel button:disabled { color: var(--faint); cursor: default; }
+/* Positioned, so visually hidden text in a cell stays inside the scrollport instead of widening the page. */
+.grid-scroll { position: relative; overflow: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); }
 table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 caption { caption-side: top; text-align: start; font-weight: 650; padding: .55rem .7rem; }
 th, td { border-bottom: 1px solid var(--line); padding: .4rem .55rem; text-align: start; vertical-align: middle; background: var(--card); }
@@ -559,8 +652,35 @@ thead th { font-size: var(--font-size-sm, .87em); font-weight: var(--font-weight
 tbody button { border-color: transparent; background: transparent; padding-inline: .2rem; font-weight: var(--font-weight-semibold, 650); }
 tbody button:hover { background: var(--accent-bg, var(--tint)); }
 tbody tr:hover > :is(td, th) { background: var(--tint); }
-.columns summary { color: var(--fg); border-color: var(--line-strong); font-weight: var(--font-weight-semibold, 650); }
-.group-label button { text-align: start; }
+/* Group rows: tinted, with a large disclosure whose chevron turns when the group opens. */
+tr[data-group] > td { background: var(--tint); border-bottom-color: var(--line-strong); }
+tr[data-group="open"] > td { box-shadow: inset 0 -1px 0 var(--line-strong); }
+.group-label { display: flex; align-items: center; }
+tbody .group-toggle {
+  display: inline-flex; align-items: center; gap: .5rem; min-block-size: 2rem; padding: .2rem .5rem .2rem .25rem;
+  text-align: start; color: var(--fg); border: 1px solid transparent; border-radius: .4rem;
+}
+tbody .group-toggle:hover { background: var(--card); border-color: var(--line-strong); }
+.group-chevron {
+  flex: none; display: inline-grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border-radius: .3rem;
+  color: var(--accent); background: var(--card); border: 1px solid var(--line-strong);
+  transition: transform var(--motion-duration-fast, .12s) var(--motion-easing-standard, ease);
+}
+[aria-expanded="true"] > .group-chevron { transform: rotate(90deg); }
+/* Break a group's name between words only, so the column widens to its longest word instead. */
+td .group-label, td .group-label * { overflow-wrap: break-word; }
+.group-count {
+  flex: none; padding: 0 .45rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+  color: var(--muted); font-size: .85em; font-weight: var(--font-weight-semibold, 650); font-variant-numeric: tabular-nums;
+}
+/* A group row's summary of one column: a bar for few values, words for numbers and many values. */
+.grid-agg { display: grid; gap: .15rem; min-inline-size: 0; max-inline-size: 100%; border-radius: .25rem; cursor: default; color: var(--fg); font-size: .9em; }
+.grid-agg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid-agg-bar { display: flex; inline-size: min(100%, 7rem); block-size: .45rem; border-radius: 999px; overflow: hidden; gap: 1px; background: var(--line); }
+.grid-agg-bar i { flex-basis: 0; min-inline-size: 3px; }
+.grid-agg-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: var(--font-weight-semibold, 650); }
+.grid-agg[data-kind="empty"] .grid-agg-main { color: var(--faint); font-weight: 400; }
+.grid-agg small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .grid-level { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 small { display: block; color: var(--muted); font-weight: 400; }
 .grid-series { display: inline-flex; inline-size: 4rem; block-size: 1.25rem; gap: 2px; align-items: flex-end; }
@@ -572,6 +692,5 @@ small { display: block; color: var(--muted); font-weight: 400; }
 .grid-chip { font: inherit; color: var(--fg); background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: .05rem .55rem; cursor: pointer; }
 .grid-chip:hover { border-color: var(--line-strong); }
 .sort-mark { color: var(--accent); flex: none; }
-.group-count { color: var(--muted); font-weight: 400; }
 tbody th, td { overflow-wrap: anywhere; }
 </style>

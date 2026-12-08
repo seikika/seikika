@@ -3,9 +3,13 @@
  * The other members of an entity's kind beside its page, weakest first, so a reader can step from
  * one to the next without going back to the kind. Open by default; folded, it is a column of level
  * dots. The choice is remembered. A long kind gets a filter, and the list stops at `LIMIT` with a
- * link to the kind. A public catalog shows no levels.
+ * link to the kind. A public catalog shows no levels. Scorecards and rules list only the side of the
+ * one open, standards or meta-standards, with a link to the other side's index: three standards are
+ * not lost among seventeen meta-standards.
  */
 import { computed, ref } from "vue";
+import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
+import { hasBothRoles } from "../lib/roles";
 import { hrefTo } from "../lib/nav";
 import { kindListPath, catalogEntityPath } from "../lib/routes";
 import { kindNoun } from "../lib/kinds";
@@ -36,7 +40,30 @@ function nameOf(id: string) {
   return typeof named === "string" ? named : shortId(id);
 }
 const levels = computed(() => !props.data.publicCatalog);
-const members = computed(() => (props.data.catalog?.[props.kind] ?? []).map(id => {
+// A scorecard or rule takes its scorecard's side; with both sides in the portal, the list keeps its own.
+const side = computed(() => {
+  if (!hasBothRoles(props.data) || !["scorecard", "rule"].includes(modelPart(props.kind, props.data.kinds) ?? "")) return null;
+  return roleForEntity(props.data, props.id) ?? "standard";
+});
+const ids = computed(() => {
+  const all = props.data.catalog?.[props.kind] ?? [];
+  const want = side.value;
+  return want ? all.filter(id => (roleForEntity(props.data, id) ?? "standard") === want) : all;
+});
+const other = computed(() => {
+  const want = side.value;
+  if (!want) return null;
+  const n = (props.data.catalog?.[props.kind] ?? []).length - ids.value.length;
+  if (!n) return null;
+  const meta = want !== "meta";
+  const noun = modelPart(props.kind, props.data.kinds) === "rule" ? (meta ? "meta-standard rules" : "standard rules") : (meta ? "meta-scorecards" : "scorecards");
+  return { label: fmt(n) + " " + noun, href: hrefTo(meta ? "scorecards?role=meta" : "scorecards") };
+});
+const heading = computed(() => {
+  const base = plural.value.charAt(0).toUpperCase() + plural.value.slice(1);
+  return side.value === "meta" ? "Meta-" + base.toLowerCase() : base;
+});
+const members = computed(() => ids.value.map(id => {
   const level = levels.value ? props.summary.worst[id] : undefined;
   const state = props.summary.worstState.get(id);
   return { id, label: nameOf(id), level, state, href: hrefTo(catalogEntityPath(props.data, id)) };
@@ -58,7 +85,7 @@ const levelWords = (m: { level?: string; state?: string }) => m.level ? (m.state
 <template>
   <aside class="kind-roster" :class="{ folded }" :aria-label="'Other ' + plural">
     <div class="kr-head">
-      <a v-if="!folded" class="kr-title" :href="hrefTo(kindListPath(kind, role, data.kinds))">{{ plural.charAt(0).toUpperCase() + plural.slice(1) }} <small>{{ fmt(members.length) }}</small></a>
+      <a v-if="!folded" class="kr-title" :href="hrefTo(side && modelPart(kind, data.kinds) === 'scorecard' ? (side === 'meta' ? 'scorecards?role=meta' : 'scorecards') : kindListPath(kind, role, data.kinds))">{{ heading }} <small>{{ fmt(members.length) }}</small></a>
       <button type="button" class="kr-toggle" :aria-expanded="!folded" :title="folded ? 'Show the list of ' + plural : 'Fold the list to level dots'" @click="toggle">
         <span aria-hidden="true">{{ folded ? "»" : "«" }}</span><span class="sr">{{ folded ? "Show " + plural : "Fold " + plural }}</span>
       </button>
@@ -76,5 +103,6 @@ const levelWords = (m: { level?: string; state?: string }) => m.level ? (m.state
       <a v-if="shown.more && !folded" class="kr-more" :href="hrefTo(kindListPath(kind, role, data.kinds))">{{ fmt(shown.more) }} more</a>
     </nav>
     <p v-if="!folded && levels" class="kr-note">Weakest first.</p>
+    <p v-if="!folded && other" class="kr-note kr-other"><a :href="other.href">{{ other.label }} →</a></p>
   </aside>
 </template>

@@ -3,7 +3,7 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
-import { hrefTo, go, replaceRoute } from "../lib/nav";
+import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { hasBothRoles, listSide, sideOf } from "../lib/roles";
@@ -17,6 +17,7 @@ import { enc } from "../lib/href";
 import { kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
+import { levelPath } from "../lib/level-filter";
 import type { Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
@@ -28,11 +29,20 @@ const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route;
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
 const selected = computed(() => props.route.kind && catalog.value[props.route.kind] ? props.route.kind : null);
+// A kind the report declares but holds no entity of, such as a reserved kind not used yet.
+const unused = computed(() => !selected.value && props.route.kind && D.value.kinds?.[props.route.kind] ? props.route.kind : null);
 // With meta-standards, the catalog has two sides: the work's kinds, and the portal's own model (`?role=meta`).
 // A kind's page sits on its kind's side, so every entity has one home.
 const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
-  ? (selected.value ? sideOf(kindRole(selected.value, D.value.kinds)) : listSide(props.route)) : undefined);
+  ? (selected.value || unused.value ? sideOf(kindRole((selected.value || unused.value)!, D.value.kinds)) : listSide(props.route)) : undefined);
 const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
+// Each segment and count of the kind's bar opens the list at that level, keeping the rest of the address.
+function levelHref(level: string) {
+  const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  params.delete("level");
+  const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level);
+  return path.includes("level=") ? hrefTo(path) : undefined;
+}
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
 
 const q = ref("");
@@ -44,8 +54,8 @@ watch([collectionKey, () => props.route.query?.q], ([, query]) => {
 
 function search(value: string) {
   q.value = value;
-  // Keep the rest of the address (the layout, a CEL filter) and change only the search.
-  const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  // Keep the rest of the address as it is now (the layout, a CEL filter, a level) and change only the search.
+  const params = liveQuery();
   if (q.value) params.set("q", q.value);
   else params.delete("q");
   replaceRoute("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""));
@@ -77,6 +87,12 @@ const kind = computed(() => {
 
 <template>
   <section v-if="!kindTotal"><div class="empty">Catalog is empty in this report.</div></section>
+  <section v-else-if="unused" id="kind-list" data-focus="">
+    <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a></nav>
+    <div class="head"><div><h2 tabindex="-1">{{ kindTitle(data, unused) }}</h2><code v-if="kindTitle(data, unused) !== unused" class="kid">{{ unused }}</code></div><span class="sub">0 entities</span></div>
+    <p v-if="kindDescription(data, unused)" class="lede"><RichText :text="kindDescription(data, unused)" /></p>
+    <p class="empty">No {{ kindTitle(data, unused) }} entity is in this report yet. The kind is declared, so the list fills once a source sends one.</p>
+  </section>
   <CatalogKinds v-else-if="!selected" :key="side ?? 'all'" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
   <div v-else :key="collectionKey">
     <section class="kchips-wrap">
@@ -100,10 +116,10 @@ const kind = computed(() => {
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
-      <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" /><PartsLegend :parts="kind.levels" /></div>
+      <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" :href-for="levelHref" /><PartsLegend :parts="kind.levels" :href-for="levelHref" /></div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
-      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" @search="search" />
+      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
     </section>
   </div>
 </template>

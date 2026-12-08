@@ -98,7 +98,8 @@ validation rules (monotonic tightening), not as a language.
 seikika-package.yaml        # identity, compatibility, parameters, exports, dependencies
 fragments/*.yaml            # kinds, fields, scorecards, rubrics, connector configs (manifest schema)
 fixtures/*.ndjson           # records that exercise every exported rule both ways
-tests/*.test.yaml           # the package's own expectations (meta-rule `tested` holds inside the package)
+tests/*.test.yaml           # the package's own expectations (meta-rule `tested` holds inside the package
+                            # and, for unchanged definitions, in every portal that includes it)
 skills/<name>/SKILL.md      # how an agent raises these standards (Agent Skills format)
 rubrics are fragments; assessments are never shipped (they judge a consumer's entities)
 README.md  CHANGELOG.md  LICENSE

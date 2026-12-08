@@ -1088,6 +1088,10 @@
           "type": "boolean",
           "description": "false closes the kind to kindExtensions (default open)."
         },
+        "role": {
+          "enum": ["standard", "meta"],
+          "description": "meta when the kind holds records about the portal's standards, such as waivers or findings, rather than the work: scorecards on it are meta-standards and readers list it in the meta-catalog. Reserved kinds are meta whatever this says. Default standard."
+        },
         "reserved": {
           "const": true,
           "description": "Set by the core on the kinds it declares in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W). A portal can't declare a reserved kind."

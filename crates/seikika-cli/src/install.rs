@@ -562,7 +562,7 @@ fn which(bin: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Copy a directory tree, leaving out `skip` names (`.git`, `tests`) at any depth.
+/// Copy a directory tree, leaving out `skip` names (such as `.git`) at any depth.
 fn copy_tree(from: &Path, to: &Path, skip: &[&str]) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     for e in std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
@@ -611,9 +611,10 @@ fn portable_source(spec: &str, dir: &Path, portal: &Path) -> String {
 }
 
 /// `seikika vendor`: copy a package (a directory, or a `github:` spec already in the cache from
-/// `seikika install`) into `<portal>/packages/<name>`, without its tests, so the portal needs no
-/// network. Writes `VENDORED.json` (where it came from, its version and content hash) and prints
-/// the `include` entry to use.
+/// `seikika install`) into `<portal>/packages/<name>`, with its test portal, so the portal needs no
+/// network and its definitions keep the evidence the package ships
+/// (D01M99N8QYMHMHDV1N7H97AV9EZ). Writes `VENDORED.json` (where it came from, its version and
+/// content hash) and prints the `include` entry to use.
 pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
     let run = || -> Result<String, String> {
         let here = std::env::current_dir().map_err(|e| e.to_string())?;
@@ -638,7 +639,7 @@ pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
         if to.exists() {
             std::fs::remove_dir_all(&to).map_err(|e| format!("{}: {e}", to.display()))?;
         }
-        copy_tree(&dir, &to, &[".git", "tests"])?;
+        copy_tree(&dir, &to, &[".git"])?;
         let record = serde_json::json!({
             "source": portable_source(spec, &dir, &root),
             "version": meta["version"],

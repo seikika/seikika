@@ -12,16 +12,17 @@ import RoleNote from "../components/RoleNote.vue";
 import { splitUnassessed } from "../lib/bars";
 import { enc } from "../lib/href";
 import { kindDescription, kindGroupsOf, kindTitle } from "../lib/kinds";
-import { campaignNamesSorted, noFacts, type Row, type Summary } from "../lib/summary";
+import { hasBothRoles, sideReport } from "../lib/roles";
+import { campaignNamesSorted, noFacts, share, summarize, type Row, type Summary } from "../lib/summary";
 import { furthestTrack, trackTitle, tracksSorted } from "../lib/tracks";
 import { fmt, plural } from "../lib/words";
-import type { ReportData } from "../types";
+import type { CatalogReport } from "../types";
 import CampaignCard from "./CampaignCard.vue";
 import OverviewClearLine from "./OverviewClearLine.vue";
 import ScorecardTable from "./ScorecardTable.vue";
 import TrackStrip from "./TrackStrip.vue";
 
-const props = defineProps<{ data: ReportData; summary: Summary }>();
+const props = defineProps<{ data: CatalogReport; summary: Summary }>();
 
 const decisions = computed(() => {
   const summary = props.data.rebellionSummary;
@@ -41,6 +42,28 @@ const decisions = computed(() => {
 });
 
 const campaignNames = computed(() => campaignNamesSorted(props.data));
+
+// The meta-standards' own progress, counted like the work's at the top of the overview: their
+// entities at the top level of every meta-standard that rates them, and their checks passing.
+const metaProgress = computed(() => {
+  if (!hasBothRoles(props.data)) return null;
+  const S = summarize(sideReport(props.data, "meta"));
+  const scored = Object.keys(S.worst).length;
+  const c = S.checks;
+  const checks = c.pass + c.vacuous + c.fail + c.unknown;
+  if (!scored) return null;
+  return { scored, top: S.atTop.length, checks, pct: share(c.pass, checks) };
+});
+
+// What's in the box lists the work's kinds; the model's kinds are counted in one link to the meta-catalog.
+const box = computed(() => {
+  const D = props.data;
+  if (!hasBothRoles(D)) return { data: D, metaKinds: 0, metaEntities: 0 };
+  const work = sideReport(D, "standard");
+  const meta = sideReport(D, "meta").catalog;
+  return { data: work, metaKinds: Object.keys(meta).length, metaEntities: Object.values(meta).reduce((n, ids) => n + ids.length, 0) };
+});
+const boxCount = computed(() => Object.values(box.value.data.catalog || {}).reduce((n, ids) => n + ids.length, 0));
 
 const tracks = computed(() => {
   const D = props.data;
@@ -137,16 +160,18 @@ async function toggleAttention() {
     <section v-if="rows.metaRows.length" class="meta-standards">
       <div class="head"><h2 id="meta-att"><RoleMark role="meta" />{{ " Meta-standards" }}</h2><a :href="hrefTo('meta')">Meta-standard health →</a></div>
       <p class="lede">These rate the standards themselves: whether each rule, scorecard and field is tested, explained and decided. Portal operators act on them. A low level here means a standard may score work wrongly, not that the work failed.</p>
+      <p v-if="metaProgress" class="meta-progress"><strong>{{ fmt(metaProgress.top) }}</strong>{{ " of " + plural(metaProgress.scored, "rated part", "rated parts") + " of the portal's model " + (metaProgress.top === 1 ? "is" : "are") + " at the top level of every meta-standard that rates " + (metaProgress.top === 1 ? "it" : "them") }}<template v-if="metaProgress.checks">{{ " · " + metaProgress.pct + "% of " + fmt(metaProgress.checks) + " meta checks pass" }}</template>.</p>
       <ScorecardTable v-if="rows.metaAttention.length" :data="data" :rows="rows.metaAttention.slice(0, 3)" />
       <p v-else class="empty good">No meta-standard has a rule, scorecard or field at the none level.</p>
       <p v-if="rows.metaAttention.length > 3" class="more"><a :href="hrefTo('scorecards?role=meta')">{{ "See the other " + fmt(rows.metaAttention.length - 3) + " meta-standards that need attention →" }}</a></p>
     </section>
-    <section v-if="summary.entityCount">
+    <section v-if="boxCount || box.metaKinds">
       <div class="head"><h2>What's in the box</h2><a :href="hrefTo('catalog')">Browse the catalog →</a></div>
-      <div v-for="(g, i) in kindGroupsOf(data)" :key="i" class="boxrow">
+      <div v-for="(g, i) in kindGroupsOf(box.data)" :key="i" class="boxrow">
         <div class="bg">{{ g.title }}<small>{{ plural(g.count, "entity", "entities") }}</small></div>
-        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo('catalog/' + enc(k))" :title="kindDescription(data, k) ? kindDescription(data, k).replace(/`/g, '') : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((data.catalog || {})[k].length) }}</b></a></div>
+        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo('catalog/' + enc(k))" :title="kindDescription(data, k) ? kindDescription(data, k).replace(/`/g, '') : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((box.data.catalog || {})[k].length) }}</b></a></div>
       </div>
+      <p v-if="box.metaKinds" class="more"><a :href="hrefTo('catalog?role=meta')">{{ "The portal's own model, " + plural(box.metaEntities, "entity", "entities") + " in " + plural(box.metaKinds, "kind") + ", is in the meta-catalog →" }}</a></p>
     </section>
   </div>
 </template>

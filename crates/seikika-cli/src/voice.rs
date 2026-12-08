@@ -169,6 +169,7 @@ mod tests {
             manifest,
             derived: Default::default(),
             fixture_records: Default::default(),
+            packages: Vec::new(),
         }
     }
 

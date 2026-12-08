@@ -2,7 +2,8 @@ import type { CatalogReport, ReportData } from "../types";
 import { catalogKindsSorted } from "./summary";
 import { fmt, plural } from "./words";
 import { kindTitle } from "./kind-title";
-import { modelPart } from "@seikika/ui/standard-role";
+import { kindRole, modelPart } from "@seikika/ui/standard-role";
+import { hasBothRoles } from "./roles";
 export { kindTitle } from "./kind-title";
 
 // Kinds in their declared groups, then any kind no group names.
@@ -70,4 +71,19 @@ export function scorecardSplit(D: ReportData & Partial<Pick<CatalogReport, "meta
     examples ? fmt(examples) + " from described portals" : null,
   ].filter(Boolean);
   return parts.length > 1 ? " (" + parts.join(", ") + ")" : "";
+}
+
+/**
+ * The meta-catalog's kinds with no entity yet: kinds the core declares in every portal, such as
+ * actions, users and groups, and kinds that hold records about the standards. Listed with a zero
+ * count, so an operator discovers what the platform offers before using it. Empty for a report with
+ * no meta-standards, whose catalog has one side.
+ */
+export function unusedMetaKinds(D: ReportData): string[] {
+  if (!hasBothRoles(D)) return [];
+  const catalog = D.catalog || {};
+  return Object.entries(D.kinds || {})
+    .filter(([k, def]) => !(catalog[k] || []).length && (def?.reserved || def?.role === "meta" || def?.model) && kindRole(k, D.kinds) === "meta")
+    .map(([k]) => k)
+    .sort((a, b) => kindTitle(D, a).localeCompare(kindTitle(D, b)));
 }

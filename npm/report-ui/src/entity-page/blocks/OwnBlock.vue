@@ -33,7 +33,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 <template>
   <div class="own-block" :data-own="ctx.kind">
     <div v-if="view?.mode === 'scorecard' || view?.mode === 'compare'" class="own-embed">
-      <ScorecardBody :data="ctx.data" :summary="ctx.summary" :route="{ mode: 'scorecard', name: view.name }" :active="view.name!" />
+      <ScorecardBody :data="ctx.data" :summary="ctx.summary" :route="{ mode: 'scorecard', name: view.name }" :active="view.name!" described />
       <p v-if="view.mode === 'compare'"><a :href="hrefTo('compare/' + encodeURIComponent(view.name!))">Open the comparison →</a></p>
     </div>
     <div v-else-if="view?.mode === 'rule'" class="own-embed"><RuleView :data="ctx.data" :summary="ctx.summary" :route="view" /></div>
