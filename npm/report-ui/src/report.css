@@ -326,7 +326,7 @@ a.factor[aria-current=true]{box-shadow:0 0 0 1px var(--accent)}
 .lvchip:hover{background:var(--tint)}.lvchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lvchip>svg{flex:none}.lvchip-level{font-weight:650;text-transform:capitalize;color:var(--lv-ink,var(--muted));white-space:nowrap}
 .lvchip-top{color:var(--pass)}.lvchip-card{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}.lvchip[data-state=provisional] .lvchip-level::after{content:" (provisional)";font-weight:500;text-transform:none;color:var(--muted)}
+.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}.lvchip[data-state=provisional] .lvchip-level::after{content:" (unconfirmed)";font-weight:500;text-transform:none;color:var(--muted)}
 .lvchip[data-state=unrun]{border-style:dotted}.lvchip[data-state=unrun] .lvchip-level{text-transform:none}
 .lvchips-total{margin:6px 0 0;font-size:12px}
 .elevel{display:flex;align-items:center;gap:12px;flex:0 1 auto;min-width:0;max-width:100%}
@@ -584,10 +584,10 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .fact-row .thr[data-met="false"]{color:var(--fail)}
   /* In a narrow column (a side column or a phone), the chart drops under the label and value. */
   @container (max-width:380px){.fact-row.compared{grid-template-columns:minmax(0,1fr) auto}.fact-row .fd{grid-column:1/-1;width:100%}}
-  /* The report card: a row per scorecard, grouped by who checks it, opening to its rules (ReportCard.vue). */
-  .rc-sum{margin:0 0 8px}
+  /* The report card: the verdict, then a row per scorecard, grouped by who checks it, opening to its ladder and rules (ReportCard.vue). */
+  .rc-verdict{margin:0 0 14px;font-size:17px;line-height:1.5;font-weight:500;max-width:72ch}
   .report-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);container-type:inline-size}
-  .report-card .rc-cols,.report-card .rc-row>summary{display:grid;grid-template-columns:minmax(0,1.6fr) 120px minmax(0,1fr) minmax(92px,.8fr) minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 12px}
+  .report-card .rc-cols,.report-card .rc-row>summary{display:grid;grid-template-columns:minmax(0,1.6fr) 150px minmax(0,1.2fr) minmax(84px,.5fr);gap:4px 14px;align-items:center;padding:8px 12px}
   .report-card .rc-cols{font-size:11.5px;font-weight:600;color:var(--muted);padding-block:6px 4px}
   .report-card h4.rc-group{margin:0;padding:4px 12px;background:var(--tint);border-top:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--muted);text-transform:none;letter-spacing:0}
   .report-card h4.rc-group[data-group="judged"]{color:var(--judged)}
@@ -600,28 +600,49 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .report-card .rc-name b{font-weight:600;overflow-wrap:anywhere}
   .report-card .rc-name small{grid-column:2;font-size:12px}
   .report-card .rc-name small.judged-n{color:var(--judged)}
-  .report-card .rc-spread,.report-card .rc-checks{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .report-card .rc-spread svg{display:block}
-  .report-card .rc-spread rect{opacity:.5}
-  .report-card .rc-spread rect.mine{opacity:1;stroke:var(--fg);stroke-width:1}
+  .report-card .rc-level{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}
+  .report-card .rc-unconfirmed{color:var(--unknown);font-weight:600}
+  .report-card .rc-checks{display:flex;flex-direction:column;gap:2px;min-width:0}
   .report-card small{color:var(--muted);font-size:12px}
   .report-card .rc-checks small{white-space:nowrap}
-  .report-card .ticks{display:inline-flex;flex-wrap:wrap;gap:2px}
-  .report-card .ticks i{width:6px;height:10px;border-radius:1.5px;background:var(--fail)}
-  .report-card .ticks i.ok{background:var(--pass);opacity:.75}
-  .report-card .ticks i.unk{background:var(--warn);opacity:.6}
-  .report-card .rc-next{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
   .report-card .rc-body{padding:4px 12px 12px}
-  /* A narrow column (the map template's main column) has no room for five: name and level, then the rest. */
+  /* A narrow column (the map template's main column) has no room for four: name and level, then the marks. */
   @container (max-width:600px){
     .report-card .rc-cols{display:none}
-    .report-card .rc-row>summary{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"name name level" "spread checks next"}
-    .report-card .rc-name{grid-area:name}.report-card .rc-level{grid-area:level}.report-card .rc-spread{grid-area:spread}
-    .report-card .rc-checks{grid-area:checks}.report-card .rc-next{grid-area:next;max-width:16ch}
+    .report-card .rc-row>summary{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name level" "marks checks"}
+    .report-card .rc-name{grid-area:name}.report-card .rc-level{grid-area:level}.report-card .rc-marks{grid-area:marks}.report-card .rc-checks{grid-area:checks}
   }
   .report-card .rc-link{margin:8px 0 0}
   .report-card .rc-compare{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 12px}
+  .rc-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:13px}
+  .rc-legend .rc-skipped{margin:0 0 0 auto}
   .rc-skipped{margin:8px 0 0}
+  .o-pass{color:var(--pass)}.o-fail{color:var(--fail)}.o-unrun{color:var(--unknown)}.o-review{color:var(--judged)}
+  .rc-basis{margin-top:8px;font-size:13px}.rc-basis>summary{cursor:pointer;color:var(--muted);min-height:24px}
+  /* Checks grouped by level: a mark per check in the summary row, and the ladder in the open row (LevelLadder.vue). */
+  .ladder-marks{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+  .ladder-marks-rung{display:inline-flex;gap:2px;padding-bottom:3px;border-bottom:2px solid var(--lv-fill)}
+  .ladder-marks i{width:7px;height:12px;border-radius:1.5px;background:color-mix(in srgb,var(--pass) 55%,var(--card))}
+  .ladder-marks i.fail{background:var(--fail)}
+  .ladder-marks i.unrun{background:transparent;border:1.5px dashed var(--unknown);box-sizing:border-box}
+  .ladder-marks i.review{background:transparent;border:1.5px solid var(--judged);box-sizing:border-box}
+  .ladder{list-style:none;margin:6px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .ladder-rung{display:flex;flex-direction:column;gap:6px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+  .ladder-rung[data-here=held]{border-color:var(--lv-fill);background:color-mix(in srgb,var(--lv-fill) 12%,var(--card))}
+  .ladder-rung[data-here=unconfirmed]{border-style:dashed;border-color:var(--unknown)}
+  .ladder-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--lv-ink)}
+  .ladder-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--lv-fill)}
+  .ladder-here{margin-left:auto;font-size:11px;letter-spacing:0;text-transform:none;color:var(--fg);background:var(--tint);border-radius:999px;padding:1px 8px}
+  .ladder-checks{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  .ladder-check{display:flex;align-items:center;gap:6px;min-height:24px;font-size:13px;line-height:1.3}
+  .ladder-check a{color:var(--fg)}
+  .ladder-mark{flex:none;display:inline-block;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;line-height:18px;text-align:center;color:#fff;background:var(--pass)}
+  .fail>.ladder-mark,.fail .ladder-mark{background:var(--fail)}
+  .unrun>.ladder-mark,.unrun .ladder-mark{background:var(--unknown)}
+  .review>.ladder-mark{background:var(--judged)}
+  .ladder-judged{color:var(--judged)}
+  .ladder-words{margin:auto 0 0;font-size:12px;font-weight:600}
+  .ladder-words.pass{color:var(--pass)}.ladder-words.fail{color:var(--fail)}.ladder-words.unrun{color:var(--unknown)}.ladder-words.review{color:var(--judged)}
   /* The kind's members beside an entity page, weakest first; folded to a column of level dots (KindRoster.vue). */
   .entity-shell.has-roster{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--space-4);align-items:start}
   .entity-shell.has-roster:has(.kind-roster.folded){grid-template-columns:36px minmax(0,1fr)}
@@ -644,7 +665,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kind-roster .kr-more{display:block;padding:4px 6px;color:var(--muted)}
   .kind-roster .kr-note{margin:6px 6px 0;color:var(--muted);font-size:11.5px}
   @media (max-width:900px){.entity-shell.has-roster,.entity-shell.has-roster:has(.kind-roster.folded){display:block}.kind-roster{display:none}}
-  @media (forced-colors:active){.report-card .ticks i{forced-color-adjust:none;border:1px solid CanvasText}}
+  @media (forced-colors:active){.ladder-marks i,.ladder-mark{forced-color-adjust:none;border:1px solid CanvasText}}
   .collection-filter select{min-height:32px;padding:0 8px;border:1px solid var(--line-strong, var(--line));border-radius:8px;background:var(--card);color:var(--fg);font:inherit;font-size:14px}
   .sk-collection h3{margin:18px 0 4px}
 }
@@ -720,9 +741,18 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .finding-warning .finding-severity{color:var(--warn)}
   .entity-agreement{margin-top:12px}
   .entity-agreement p{margin:0 0 4px;max-width:72ch}
-  .next-steps{margin:0;padding-left:20px;display:grid;gap:10px}
-  .next-steps p{margin:0}
-  .next-steps ul{margin:4px 0 0;padding-left:18px;color:var(--fg)}
+  /* What to do next: a numbered step per scorecard, each naming the level it unlocks (NextStepsBlock.vue). */
+  .next-steps{margin:0;padding-left:28px;display:grid;gap:12px}
+  .next-step{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .next-step::marker{font-weight:700}
+  .next-step[data-state=blocked]{border-color:color-mix(in srgb,var(--fail) 45%,var(--line))}
+  .next-step-head{margin:0 0 4px;font-size:15px;font-weight:650;text-transform:none;letter-spacing:0;color:var(--fg)}
+  .next-step-lead{margin:0 0 8px;color:var(--muted);font-size:14px}
+  .next-step-rules{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .next-step-rules>li{display:grid;gap:2px}
+  .next-step-rule{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-weight:600}
+  .next-step-fix{font-size:14px;line-height:1.5;padding-left:24px}
+  .next-step-evidence{padding-left:24px;font-size:13px}.next-step-evidence>summary{cursor:pointer;color:var(--muted);min-height:24px}
   .block-error{margin:0;padding:8px 12px;border:1px dashed var(--fail);border-radius:8px;color:var(--muted)}
 }
 @scope (.seikika-report) {

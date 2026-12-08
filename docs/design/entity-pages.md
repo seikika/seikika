@@ -41,7 +41,10 @@ between zero and three lines. The rest comes from the packages whose owners defi
 The `guide` template reads as a report card among the entity's peers
 (D01M90WK6MM7DHQVM0M2JER7VBE): About beside Facts, each fact drawn against the rest of its kind
 with its better direction and thresholds; a report card of scorecards grouped by who checks them;
-and the kind's members, weakest first, beside the page.
+and the kind's members, weakest first, beside the page. The report card answers first
+(D01M9BNT4X901KKGF2ET68K0TXJ): a one-sentence verdict, then folded rows that open to a ladder of the
+scorecard's levels. The next step is said once, as the numbered fix list of `next-steps`, and a
+check passes, fails, didn't run or awaits review.
 
 The prototype showed all four tiers on one engine. Tier 1's single `template:` line switches between the three
 earlier designs (A guide, B improve, C map). Tier 3 is a page in the operator's own theme, with two new visual

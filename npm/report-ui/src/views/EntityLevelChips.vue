@@ -3,7 +3,8 @@
  * Every scorecard's level for one entity, as a row of small chips under its name: a medal, the level
  * word and the scorecard, each linking to that scorecard. No level is blended or singled out, so the
  * entity stays the heading; a chip at its scorecard's top level carries a check, and the rule that
- * holds the next level is in its title and its screen-reader text. The checks' totals follow, quietly.
+ * holds the next level is in its title and its screen-reader text. The checks' totals follow, quietly,
+ * unless `noTotals`: on a block-based page each standings row counts its own checks.
  */
 import { computed } from "vue";
 import MedalIcon from "../components/MedalIcon.vue";
@@ -16,7 +17,7 @@ import type { Summary } from "../lib/summary";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
 
-const props = defineProps<{ data: ReportData; summary: Summary; id: string }>();
+const props = defineProps<{ data: ReportData; summary: Summary; id: string; noTotals?: boolean }>();
 const m = computed(() => entityScores(props.data, props.summary, props.id));
 
 interface Chip { name: string; title: string; href: string; level: string; word: string; state: "held" | "provisional" | "unrun"; top: boolean; note: string }
@@ -24,12 +25,12 @@ const chips = computed<Chip[]>(() => m.value.lines.map(line => {
   const card = props.data.scorecards[line.name];
   const levels = card?.levels || [];
   const base = { name: line.name, title: title(props.data, line.name), href: hrefTo("scorecard/" + enc(line.name)) };
-  if (line.unrun) return { ...base, level: "not scored", word: "not run", state: "unrun", top: false, note: line.words + (line.failSentence ? " " + line.failSentence : "") };
+  if (line.unrun) return { ...base, level: "not scored", word: "unconfirmed", state: "unrun", top: false, note: line.words + (line.failSentence ? " " + line.failSentence : "") };
   const top = line.level === levels[levels.length - 1];
   const hold = line.hold.replace(/^\.\s*/, "");
   return {
     ...base, level: line.level, word: line.rung, state: line.hollow ? "provisional" : "held", top,
-    note: [top ? "Top level of this scorecard." : hold ? hold + "." : "", line.hollow ? "Provisional: no agent has assessed it yet." : ""].filter(Boolean).join(" "),
+    note: [top ? "Top level of this scorecard." : hold ? hold + "." : "", line.hollow ? "Unconfirmed: no agent has reviewed it yet." : ""].filter(Boolean).join(" "),
   };
 }));
 const totals = computed(() => {
@@ -57,6 +58,6 @@ const kind = computed(() => m.value.kind);
         </a>
       </li>
     </ul>
-    <p v-if="m.total.all" class="lvchips-total sub">{{ totals }}</p>
+    <p v-if="m.total.all && !noTotals" class="lvchips-total sub">{{ totals }}</p>
   </div>
 </template>
