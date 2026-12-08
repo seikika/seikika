@@ -50,7 +50,7 @@ const date = computed(() => props.field && typeof props.value === "string" && /^
   <a v-else-if="reference" :href="reference">{{ value }}</a>
   <a v-else-if="web" :href="web">{{ value }}</a>
   <template v-else-if="columns.length">
-    <table class="sk-records"><thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
+    <table class="sk-records" :class="{ 'sk-field-records': field }"><thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
       <tbody><tr v-for="(row, index) in items" :key="index"><td v-for="key in columns" :key="key"><DataValue :value="(row as Row)[key]" :entity-href="entityHref" /></td></tr></tbody>
     </table>
     <button v-if="items.length < (value as unknown[]).length" type="button" class="sk-show-all" @click="expanded = true">and {{ ((value as unknown[]).length - items.length).toLocaleString() }} more</button>
@@ -78,4 +78,6 @@ const date = computed(() => props.field && typeof props.value === "string" && /^
 .sk-field-tag { display:inline-block; padding:0 5px; border-radius:var(--radius-sm); background:var(--color-tint); }
 .sk-field-number { font-weight:var(--font-weight-bold); font-variant-numeric:tabular-nums; }
 .sk-field-number small { font-weight:var(--font-weight-regular); }
+.sk-field-records { overflow-wrap:normal; }
+.sk-field-records th { white-space:nowrap; }
 </style>

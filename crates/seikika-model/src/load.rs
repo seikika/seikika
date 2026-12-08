@@ -592,6 +592,57 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn field_origins_follow_package_and_portal_declarations() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-field-origins-{}", std::process::id()));
+        let package = root.join("metrics");
+        let absolute_include = root.join("local.json");
+        std::fs::create_dir_all(package.join("fragments")).unwrap();
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "include": [{"package": "metrics"}, absolute_include],
+                "kinds": [
+                    {"name": "Crate", "fields": {"name": {"type": "string"}}},
+                    {"name": "Unconfigured"}
+                ],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            &absolute_include,
+            r#"{"kinds":[{"name":"Local","fields":{"name":{"type":"string"}}}]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            package.join("seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: metrics\nversion: 1.4.0\n",
+        )
+        .unwrap();
+        std::fs::write(
+            package.join("fragments/code.yaml"),
+            "kindExtensions:\n  - kind: Crate\n    namespace: code\n    fields:\n      lines: {type: integer}\n",
+        ).unwrap();
+
+        let source = load(&root).unwrap();
+        let fields = source.field_origins();
+        assert_eq!(
+            json!(fields[&("Crate".into(), "name".into())]),
+            json!({"file": "seikika.json"})
+        );
+        assert_eq!(
+            json!(fields[&("Crate".into(), "code.lines".into())]),
+            json!({
+                "file": "fragments/code.yaml", "package": "metrics", "version": "1.4.0"
+            })
+        );
+        assert_eq!(source.document["kinds"][2]["name"], "Local");
+        assert!(!fields.contains_key(&("Local".into(), "name".into())));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn raw_portal_files_cannot_claim_package_guidance_provenance() {
         let root =
             std::env::temp_dir().join(format!("seikika-guidance-source-{}", std::process::id()));

@@ -23,7 +23,14 @@ export interface ProvenanceTrace {
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import { safeWebHref } from "./entity";
 
-const props = defineProps<{ label: string; trace: ProvenanceTrace }>();
+/** Opens the provenance graph for a displayed value. */
+interface Props {
+  /** Field or metric name used in the icon's accessible name and the dialog heading. */
+  label: string;
+  /** The recorded value sources, definition, and result the graph displays. */
+  trace: ProvenanceTrace;
+}
+const props = defineProps<Props>();
 const id = useId();
 const panel = ref<HTMLDialogElement>();
 const graph = ref<HTMLElement>();

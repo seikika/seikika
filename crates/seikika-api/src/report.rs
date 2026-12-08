@@ -10,6 +10,7 @@ use axum::{
 };
 use seikika_derive::{Derived, judged, model_kinds};
 use seikika_model::Manifest;
+use seikika_model::manifest::{Field, Kind};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sha2::Digest;
@@ -547,31 +548,69 @@ fn local_decisions(
         })
 }
 
+fn field_def(m: &Manifest, kind: &Kind, name: &str, f: &Field) -> Value {
+    let mut field = json!({"type": f.ty});
+    if let Some(items) = &f.items {
+        field["items"] = json!(items);
+    }
+    if let Some(values) = &f.values {
+        field["values"] = json!(values);
+    }
+    if let Some(description) = f
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+    {
+        field["description"] = json!(description);
+    }
+    if facet_needs(f.facet.as_deref()).is_some() {
+        return field;
+    }
+    if let Some(owner) = f.owner.as_ref().or(kind.owner.as_ref()) {
+        field["owner"] = json!(owner);
+    }
+    if let Some(origin) = m.field_origins.get(&(kind.name.clone(), name.to_owned())) {
+        field["definitionSource"] = json!(origin);
+    }
+    let inputs = calculation_inputs(kind, name, f.computed.as_deref());
+    if !inputs.is_empty() {
+        field["computedInputs"] = json!(inputs);
+    }
+    field
+}
+
+/// The expression itself can read deployment policy or restricted fields.
+fn calculation_inputs(kind: &Kind, name: &str, expression: Option<&str>) -> BTreeSet<String> {
+    let Some(reads) = expression.and_then(|expr| seikika_expr::analysis::analyse(expr).ok()) else {
+        return BTreeSet::new();
+    };
+    reads
+        .fields
+        .into_iter()
+        .chain(
+            reads
+                .entity_paths
+                .into_iter()
+                .map(|(ns, field)| format!("{ns}.{field}")),
+        )
+        .filter(|input| {
+            input != name
+                && kind
+                    .fields
+                    .get(input)
+                    .is_some_and(|f| facet_needs(f.facet.as_deref()).is_none())
+        })
+        .collect()
+}
+
 /// Each kind's title, description and display hints, with the type of every field readers can show.
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
     let model = model_kinds::model_kinds(m);
     m.kinds.iter().map(|kind| {
-        let fields: Map<String, Value> = kind.fields.iter().map(|(name, f)| {
-            let mut field = json!({"type": f.ty});
-            if let Some(items) = &f.items { field["items"] = json!(items); }
-            if let Some(values) = &f.values { field["values"] = json!(values); }
-            if let Some(d) = f.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) { field["description"] = json!(d); }
-            if facet_needs(f.facet.as_deref()).is_none() {
-                if let Some(owner) = f.owner.as_ref().or(kind.owner.as_ref()) { field["owner"] = json!(owner); }
-                if let Some(origin) = m.field_origins.get(&(kind.name.clone(), name.clone())) {
-                    field["definitionSource"] = json!(origin);
-                }
-                // The expression itself can read deployment policy or restricted fields.
-                if let Some(expr) = f.computed.as_deref() && let Ok(reads) = seikika_expr::analysis::analyse(expr) {
-                    let inputs: BTreeSet<_> = reads.fields.into_iter()
-                        .chain(reads.entity_paths.into_iter().map(|(ns, field)| format!("{ns}.{field}")))
-                        .filter(|input| input != name && kind.fields.get(input).is_some_and(|f| facet_needs(f.facet.as_deref()).is_none()))
-                        .collect();
-                    if !inputs.is_empty() { field["computedInputs"] = json!(inputs); }
-                }
-            }
-            (name.clone(), field)
-        }).collect();
+        let fields: Map<String, Value> = kind.fields.iter()
+            .map(|(name, f)| (name.clone(), field_def(m, kind, name, f)))
+            .collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
         // A kind whose display names no facts features the fields its scorecards read (tier 0).
         let inferred = seikika_model::page::inferred_facts(m, kind);
