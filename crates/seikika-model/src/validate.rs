@@ -404,6 +404,69 @@ impl Checker {
         }
     }
 
+    fn federated_standards(&mut self, m: &Manifest, federation: &crate::manifest::Federation) {
+        let mut cards = BTreeSet::new();
+        let mut authorities = BTreeSet::new();
+        let mut adopters = BTreeSet::new();
+        for (key, standard) in &federation.standards {
+            let path = format!("/federation/standards/{key}");
+            for kind in &standard.kinds {
+                if !m.kinds.iter().any(|item| &item.name == kind) {
+                    self.push(
+                        "xref.kind",
+                        format!("{path}/kinds"),
+                        format!("unknown kind {kind}"),
+                    );
+                }
+            }
+            for card in &standard.scorecards {
+                if !m.scorecards.iter().any(|item| &item.name == card) {
+                    self.push(
+                        "xref.scorecard",
+                        format!("{path}/scorecards"),
+                        format!("unknown scorecard {card}"),
+                    );
+                } else if !cards.insert(card) {
+                    self.push(
+                        "duplicate",
+                        format!("{path}/scorecards"),
+                        format!("{card} already belongs to a shared standard"),
+                    );
+                }
+            }
+            authorities.extend(standard.authority.iter());
+            adopters.extend(standard.adopters.iter());
+            for source in standard.authority.iter().chain(&standard.adopters) {
+                if !federation.report_sources.contains_key(source) {
+                    self.push(
+                        "xref.source",
+                        path.clone(),
+                        format!("unknown report source {source}"),
+                    );
+                }
+            }
+            if standard
+                .authority
+                .as_ref()
+                .and_then(|source| federation.report_sources.get(source))
+                .is_some_and(|source| source.max_staleness.is_none())
+            {
+                self.push(
+                    "source.freshness",
+                    format!("{path}/authority"),
+                    "the authority report source requires maxStaleness".to_owned(),
+                );
+            }
+        }
+        for source in authorities.intersection(&adopters) {
+            self.push(
+                "source.role",
+                "/federation/standards".into(),
+                format!("{source} is both an authority and an adopter"),
+            );
+        }
+    }
+
     /// A provider's verify reads publications a child wrote; like a command source, it is never
     /// handed the server's own credentials (threat model F3).
     fn identity_env(&mut self, federation: &crate::manifest::Federation) {
@@ -434,6 +497,7 @@ impl Checker {
                 self.push(code, path, message);
             }
         }
+        self.federated_standards(m, federation);
         let mut from = BTreeSet::new();
         let mut to = BTreeSet::new();
         for (index, alias) in federation.catalog_aliases.iter().enumerate() {

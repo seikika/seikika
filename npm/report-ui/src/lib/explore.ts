@@ -1,4 +1,4 @@
-import type { CatalogReport } from "../types";
+import type { CatalogReport, ReportData } from "../types";
 import { entitySourceKeys } from "./federation";
 import { inferFieldType, type FieldType } from "./cascade-filter";
 
@@ -13,7 +13,7 @@ export function lineage(data: CatalogReport, source: string) {
 }
 
 /** An entity's display name: its title, display name or name, else its id. */
-export const entityLabel = (data: CatalogReport, id: string) => {
+export const entityLabel = (data: ReportData, id: string) => {
   const fields = data.entityOverview?.[id];
   return String(fields?.title || fields?.displayName || fields?.name || data.entitySources?.[id]?.original || id);
 };

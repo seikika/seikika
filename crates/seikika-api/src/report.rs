@@ -19,6 +19,7 @@ use std::sync::Arc;
 mod etag;
 mod publications;
 mod source_tree;
+mod standards;
 use source_tree::child_report;
 pub mod rebellion;
 mod rebellion_metrics;
@@ -446,6 +447,7 @@ fn compose_snapshot(
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
     });
+    standards::publish(m, &children, &mut report);
     let (local, summary) = compose.decided.unwrap_or_else(|| {
         let as_of = rebellion::now();
         let local = local_decisions(m, d, audience, publications, as_of);

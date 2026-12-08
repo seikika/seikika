@@ -1,0 +1,15 @@
+why: >-
+  A shared package contract must name kinds and scorecards that the portal
+  evaluates.
+patch:
+  /federation/standards:
+    delivery:
+      title: Delivery
+      version: "1"
+      kinds: [Missing]
+      scorecards: [misspelled-card]
+      adopters: [missing-source]
+expect:
+  - xref.kind /federation/standards/delivery/kinds
+  - xref.scorecard /federation/standards/delivery/scorecards
+  - xref.source /federation/standards/delivery

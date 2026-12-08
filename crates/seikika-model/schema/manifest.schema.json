@@ -547,6 +547,29 @@
             }
           }
         },
+        "standards": {
+          "type": "object",
+          "description": "Versioned shared standards and the report sources that publish or adopt them.",
+          "propertyNames": { "pattern": "^[a-z0-9][a-z0-9._-]{0,199}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "version", "scorecards"],
+            "allOf": [
+              { "if": { "required": ["authority"] }, "then": { "required": ["role"], "properties": { "role": { "const": "adopter" } } } },
+              { "if": { "required": ["adopters"] }, "then": { "properties": { "role": { "const": "issuer" } } } }
+            ],
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "role": { "enum": ["issuer", "adopter"], "default": "issuer" },
+              "kinds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/kindName" } },
+              "scorecards": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+              "authority": { "type": "string", "minLength": 1, "description": "The reportSources key that supplies the federal comparison." },
+              "adopters": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "ReportSources keys for team publications." }
+            }
+          }
+        },
         "reportSources": {
           "type": "object",
           "description": "Read-only child publications, keyed by namespace, read from a staged file (path), a file at a git ref (git and path), a served portal (url) or a command (docs/design/federated-storage.md).",

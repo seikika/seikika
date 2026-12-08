@@ -560,6 +560,10 @@ jobs:
           group approvers through the gitlab connector, portal identity from ID
           tokens)
         run: mise run acceptance:gitlab
+      - name: Install Chromium for the adoption report checkpoints
+        run: >-
+          pnpm --filter @seikika/astro-report exec playwright install --with-deps
+          chromium
       - name: Run example-owned GitLab acceptance scenarios
         run: |
           shopt -s nullglob

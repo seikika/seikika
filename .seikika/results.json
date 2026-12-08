@@ -7771,6 +7771,9 @@
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/gitlab-federal-adoption/README.md": {
+        "level": "silver"
+      },
       "doc:examples/gitlab-fleet-ci/README.md": {
         "level": "silver"
       },
@@ -8188,6 +8191,12 @@
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/gitlab-federal-adoption/README.md": {
+        "level": "gold"
+      },
+      "example:examples/gitlab-federal-adoption/standards/README.md": {
         "level": "gold"
       },
       "example:examples/gitlab-fleet-ci/README.md": {
@@ -8825,7 +8834,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1062
+          "lines-covered": 1061
         },
         "level": "bronze"
       },
