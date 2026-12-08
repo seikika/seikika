@@ -245,3 +245,114 @@ fn preflight_explains_its_single_subject_on_excess_paths_and_help() {
     let help = String::from_utf8(help.stdout).unwrap();
     assert!(help.contains("Run once per file"), "{help}");
 }
+
+/// Two runners whose jobs cannot run: `broken` only adds facts to a kind without paths, `owner`
+/// can put a subject at a path. Each comes with its kind, so a portal can hold either or both.
+const BROKEN: (&str, &str) = (
+    r#"
+  - name: broken
+    package: builtin:runner
+    runtime: in-image
+    config: {name: broken, jobs: [{name: thing, command: [/nonexistent/broken-tool], parse: ndjson, kinds: [thing]}]}
+    records: [thing]"#,
+    r#"
+  - name: Thing
+    identityFrom: [connector:broken]
+    fields: {title: {type: string}}
+    sources: {default: [connector:broken]}
+    map: [{from: broken/thing, id: "'thing:' + record.name", set: "{'title': record.name}"}]"#,
+);
+const OWNER: (&str, &str) = (
+    r#"
+  - name: owner
+    package: builtin:runner
+    runtime: in-image
+    config: {name: owner, jobs: [{name: script, command: [/nonexistent/owner-tool], parse: ndjson, kinds: [script]}]}
+    records: [script]"#,
+    r#"
+  - name: Script
+    identityFrom: [connector:owner]
+    fields: {path: {type: string}}
+    sources: {default: [connector:owner]}
+    map: [{from: owner/script, id: "'script:' + record.path", set: "{'path': record.path}"}]"#,
+);
+/// `owner` names paths but `namer` decides which of its subjects exist.
+const NAMED: (&str, &str) = (
+    r#"
+  - name: owner
+    package: builtin:runner
+    runtime: in-image
+    config: {name: owner, jobs: [{name: script, command: ["true"], parse: ndjson, kinds: [script]}]}
+    records: [script]
+  - name: namer
+    package: builtin:runner
+    runtime: in-image
+    config: {name: namer, jobs: [{name: name, command: [/nonexistent/namer-tool], parse: ndjson, kinds: [name]}]}
+    records: [name]"#,
+    r#"
+  - name: Script
+    identityFrom: [connector:namer]
+    fields: {path: {type: string}, title: {type: string}}
+    sources: {default: [connector:namer, connector:owner], fields: {path: [connector:owner]}}
+    map:
+      - {from: owner/script, id: "'script:' + record.path", set: "{'path': record.path}"}
+      - {from: namer/name, id: "'script:' + record.path", set: "{'title': record.title}"}"#,
+);
+
+fn collect_portal(parts: &[(&str, &str)]) -> String {
+    let (connectors, kinds): (Vec<&str>, Vec<&str>) = parts.iter().copied().unzip();
+    format!(
+        "apiVersion: seikika.com/v1alpha1\nportal: {{name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}}\nconnectors:{}\nkinds:{}\n",
+        connectors.concat(),
+        kinds.concat()
+    )
+}
+
+/// Preflight collects only the connectors that can change a path's answer (collect.rs): a broken
+/// connector elsewhere neither delays nor breaks the lookup, and one that owns paths still runs.
+#[test]
+fn preflight_runs_only_the_connectors_that_can_change_the_answer() {
+    let root =
+        std::env::temp_dir().join(format!("seikika-preflight-collect-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let portal = root.join(".seikika/seikika.yaml");
+    fs::create_dir_all(portal.parent().unwrap()).unwrap();
+    fs::write(root.join("notes.txt"), "a file\n").unwrap();
+    let preflight = |parts: &[(&str, &str)]| -> (bool, String, String) {
+        fs::write(&portal, collect_portal(parts)).unwrap();
+        let run = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .current_dir(&root)
+            .args(["skills", "preflight", "notes.txt", "--portal", ".seikika"])
+            .output()
+            .unwrap();
+        (
+            run.status.success(),
+            String::from_utf8_lossy(&run.stdout).into_owned(),
+            String::from_utf8_lossy(&run.stderr).into_owned(),
+        )
+    };
+
+    // `broken`'s Thing has no path, so it does not run and the lookup answers.
+    let (ok, stdout, stderr) = preflight(&[BROKEN]);
+    assert!(ok, "{stderr}");
+    assert!(!stderr.contains("broken"), "{stderr}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(plan["existing"], true);
+    let collected = plan["collectedConnectors"].as_array().unwrap();
+    assert!(
+        !collected.contains(&serde_json::json!("broken")),
+        "{collected:?}"
+    );
+
+    // `owner` can name the file, so it runs, and its failure is reported, not hidden.
+    let (ok, _, stderr) = preflight(&[BROKEN, OWNER]);
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("connector owner"), "{stderr}");
+    assert!(!stderr.contains("connector broken"), "{stderr}");
+
+    // A subject exists only once its identity source reports it, so `namer` runs with `owner`.
+    let (ok, _, stderr) = preflight(&[BROKEN, NAMED]);
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("connector namer"), "{stderr}");
+    let _ = fs::remove_dir_all(&root);
+}

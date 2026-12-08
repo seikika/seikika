@@ -68,8 +68,9 @@ fn describes(job: &Value, root: &Path, selected: &Path) -> bool {
         .any(|p| manifest(&root.join(p)).as_deref() == Some(selected))
 }
 
-fn catalog_sources(
-    lookup: &Lookup<'_>,
+/// The `(connector, record)` pairs that describe the selected portal's own definitions.
+pub(super) fn catalog_sources(
+    m: &seikika_model::Manifest,
     portal: &Path,
     skip: &[String],
 ) -> BTreeSet<(String, String)> {
@@ -77,7 +78,7 @@ fn catalog_sources(
         return BTreeSet::new();
     };
     let mut sources = BTreeSet::new();
-    for c in &lookup.m.connectors {
+    for c in &m.connectors {
         if c.package != "builtin:runner" || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
@@ -102,6 +103,14 @@ fn catalog_sources(
     sources
 }
 
+/// Whether `path` can hold portal definitions (YAML or JSON).
+pub(super) fn definition_path(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some("yaml" | "yml" | "json")
+    )
+}
+
 pub(super) fn resolve(
     lookup: &Lookup<'_>,
     rows: &mut Rows,
@@ -109,10 +118,7 @@ pub(super) fn resolve(
     portal: &Path,
     skip: &[String],
 ) -> Result<Option<Value>, String> {
-    if !matches!(
-        path.extension().and_then(|s| s.to_str()),
-        Some("yaml" | "yml" | "json")
-    ) {
+    if !definition_path(path) {
         return Ok(None);
     }
     let Some(document) =
@@ -120,7 +126,7 @@ pub(super) fn resolve(
     else {
         return Ok(None);
     };
-    let sources = catalog_sources(lookup, portal, skip);
+    let sources = catalog_sources(lookup.m, portal, skip);
     let proposed = matches!(document, seikika_model::load::DefinitionFile::Proposed);
     let declarations = match document {
         seikika_model::load::DefinitionFile::Saved(doc) => definitions(&doc, &lookup.m.portal.name),

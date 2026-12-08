@@ -171,17 +171,30 @@ fn inputs(
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
     }
-    let jobs: Vec<_> = m
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
-        .collect();
     for c in m.connectors.iter().filter(|c| c.runtime != "in-image") {
         eprintln!(
             "seikika report: skipping remote connector {} (it pushes to a server)",
             c.name
         );
     }
+    let mut store = seikika_store::MemStore::new();
+    collect_into(&mut store, skip, root, m, cwd)?;
+    Ok(store)
+}
+
+/// Run the in-image connectors not in `skip` (in parallel) and add their records to `store`.
+fn collect_into(
+    store: &mut seikika_store::MemStore,
+    skip: &[String],
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    cwd: Option<&std::path::Path>,
+) -> Result<(), EvaluationError> {
+    let jobs: Vec<_> = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
+        .collect();
     let reuse = CACHE
         .load(std::sync::atomic::Ordering::Relaxed)
         .then(|| Some((cache::dir()?, cache::checkout(cwd.unwrap_or(root))?)))
@@ -220,7 +233,6 @@ fn inputs(
         drop(done);
         results
     });
-    let mut store = seikika_store::MemStore::new();
     for (name, result) in results {
         let batch = result.map_err(|message| EvaluationError {
             stage: "connector",
@@ -229,7 +241,7 @@ fn inputs(
         })?;
         store.ingest(name, &batch);
     }
-    Ok(store)
+    Ok(())
 }
 
 /// When a connector is still running after this long, say which and how to leave it out.
@@ -1080,6 +1092,51 @@ pub(crate) fn live_inputs_skipping(
     let skip = skip(&manifest);
     let store = inputs(fixtures, &skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
+}
+
+/// [`live`] for one question in two rounds, so connectors that cannot change the answer never
+/// run: `first` names the connectors to run, then `then` names more from what those found. Each
+/// connector runs at most once, and those in `skip` not at all. Returns the connectors that ran.
+pub(crate) fn live_rounds(
+    path: &std::path::Path,
+    skip: &[String],
+    first: impl FnOnce(&seikika_model::Manifest) -> BTreeSet<String>,
+    then: impl FnOnce(&seikika_model::Manifest, &Derived) -> BTreeSet<String>,
+) -> Result<(seikika_model::Manifest, Derived, BTreeSet<String>), String> {
+    let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
+    let manifest = crate::portal::manifest_from(&src)?;
+    warn_off_pin_tools(&manifest);
+    let all: BTreeSet<String> = manifest
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
+        .map(|c| c.name.clone())
+        .collect();
+    let except = |keep: &BTreeSet<String>| -> Vec<String> {
+        manifest
+            .connectors
+            .iter()
+            .map(|c| c.name.clone())
+            .filter(|n| !keep.contains(n))
+            .collect()
+    };
+    let mut ran: BTreeSet<String> = first(&manifest).intersection(&all).cloned().collect();
+    let mut store = seikika_store::MemStore::new();
+    collect_into(&mut store, &except(&ran), &src.root, &manifest, None).map_err(|e| e.message)?;
+    // Round one only finds the subjects; its diagnostics would repeat in round two.
+    let found = FullRecompute.recompute(&manifest, &store.snapshot());
+    let more: BTreeSet<String> = then(&manifest, &found)
+        .intersection(&all)
+        .filter(|n| !ran.contains(*n))
+        .cloned()
+        .collect();
+    if !more.is_empty() {
+        collect_into(&mut store, &except(&more), &src.root, &manifest, None)
+            .map_err(|e| e.message)?;
+        ran.extend(more);
+    }
+    let derived = derive_live(&manifest, &store.snapshot());
+    Ok((manifest, derived, ran))
 }
 
 /// Tools found missing or off their pins, checked once per process before connectors first run.

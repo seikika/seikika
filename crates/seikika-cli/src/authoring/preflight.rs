@@ -1,5 +1,7 @@
-//! Resolve path-oriented obligations from the same expanded portal and snapshot as report.
+//! Resolve path-oriented obligations from the same expanded portal as report, scored from the
+//! connectors that can change them (collect.rs).
 mod ci;
+mod collect;
 mod consumer;
 mod standards;
 use super::shell_arg;
@@ -451,7 +453,19 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
     let gates = ci::gates(&options.portal)?;
     let skip_source = resolve_skip_policy(&gates, &mut options.skip);
     let existing = path.as_ref().is_none_or(|p| p.is_file());
-    let (m, d) = if existing {
+    let mut collected = None;
+    let (m, d) = if let (true, Some(rel)) = (existing, &path) {
+        // Collect only what can change this path's answer (collect.rs).
+        let (portal, skip) = (&options.portal, &options.skip);
+        let (m, d, ran) = report::live_rounds(
+            portal,
+            skip,
+            |m| collect::observers(m, rel, portal, skip),
+            |m, d| collect::feeding(m, &subject_kinds(m, d, rel, portal, skip)),
+        )?;
+        collected = Some(ran);
+        (m, d)
+    } else if existing {
         let (_, m, d) = report::live(&options.portal, false, &options.skip)?;
         (m, d)
     } else {
@@ -504,10 +518,34 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
     let consumer_checks = consumer::checks(m.policies.get("consumerChecks"), path.as_deref())?;
     let result = json!({"path":path,"entity":options.entity,"existing":existing,"portal":options.portal,"sourceRevision":rev,
         "format":"seikika-preflight/v1","manifestDigest":Sha256::digest(serde_json::to_vec(&m).map_err(|e|e.to_string())?).iter().map(|b|format!("{b:02x}")).collect::<String>(), "snapshot":if existing {Some(&d.snapshot)} else {None},"collections":rows.collections,"scorecards":rows.scorecards,"rubrics":rows.rubrics,"campaigns":rows.campaigns,
-        "consumerChecks":consumer_checks,"standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
-        "coverage":"Direct subjects in the selected local portal. CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
+        "consumerChecks":consumer_checks,"standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"collectedConnectors":collected,"commands":[format!("seikika report {portal}{skip}")],
+        "coverage":"Direct subjects in the selected local portal, from the connectors that can establish or score them (collectedConnectors). CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(ExitCode::SUCCESS)
+}
+
+/// The kinds of the subjects a lookup finds at `path` in `d`: round one's answer to which kinds
+/// round two must score.
+fn subject_kinds(
+    m: &Manifest,
+    d: &Derived,
+    path: &Path,
+    portal: &Path,
+    skip: &[String],
+) -> BTreeSet<String> {
+    let lookup = Lookup {
+        m,
+        d,
+        advisory: BTreeSet::new(),
+        portal: String::new(),
+        portal_path: portal,
+        skip: String::new(),
+    };
+    let mut rows = Rows::default();
+    // A lookup that fails here fails again, with its message, once round two is collected.
+    let _ = standards::resolve(&lookup, &mut rows, path, portal, skip);
+    let _ = lookup_path(&lookup, path, skip, &mut rows);
+    rows.seen.into_iter().map(|(kind, _)| kind).collect()
 }
 
 /// A boolean the subject is known to have, reading `ns.field` inside its namespace's object.
