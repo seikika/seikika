@@ -26,8 +26,12 @@ ran (`collectedConnectors`). A connector outside both rounds can neither delay n
 lookup, while a failure in one inside them still fails it. `--entity` and prospective paths keep
 their behaviour: the first still collects everything, and the second collects nothing.
 
-**Evidence.** The two collections are compared on 32 files changed by the last 14 merged pull
-requests, for speed and for identical answers. The method, table and limits are in
+**Evidence.** On 32 files changed by the last 14 merged pull requests, the answers were identical
+to a full collection's, and the median call fell from 113 s to 26 s: 60 minutes to 19 for the
+sample. Files whose subjects are scored by coverage connectors still take about two minutes,
+because those connectors can change their answer. For 13 of the 32 files the answer is empty. Five
+of those empty answers are correct, and five are source files governed by their enclosing crate
+or package, which preflight does not yet report. The method, table and limits are in
 [the research log](../research-log/2026-12-08-preflight-collects-what-can-change-its-answer.md).
 
 **Alternatives considered:**
