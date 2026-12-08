@@ -221,7 +221,10 @@ pub fn null_comparisons(m: &Manifest, file: &str) -> Vec<Diagnostic> {
 /// [`validate_manifest`] on a loaded source, with each diagnostic pointing at the file (and the
 /// pointer in it) its value came from, not the merged document.
 pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
-    let (m, mut errors) = validate_manifest(&src.document, &src.manifest_file);
+    let (mut m, mut errors) = validate_manifest(&src.document, &src.manifest_file);
+    if let Some(manifest) = m.as_mut() {
+        manifest.field_origins = src.field_origins();
+    }
     src.relocate(&mut errors);
     (m, errors)
 }

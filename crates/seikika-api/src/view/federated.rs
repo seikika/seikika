@@ -483,7 +483,7 @@ impl<'a> Federated<'a> {
         ns: &str,
         merged: &Map<String, (String, Value)>,
     ) -> Option<Value> {
-        let mut first: Option<(&Value, Value)> = None;
+        let mut first = None;
         let mut versions = Map::new();
         for s in &listed.sources {
             let Some(ext) = self.extension(listed, s, ns) else {
@@ -499,13 +499,13 @@ impl<'a> Federated<'a> {
             }
             if first.is_none() {
                 let name = package.map_or_else(|| json!(ns), |p| p["name"].clone());
-                first = Some((ext, name));
+                first = Some((s, ext, name));
             }
         }
-        let (ext, package) = first?;
+        let (defined_by, ext, package) = first?;
         Some(
             json!({"namespace": ns, "label": ext["display"]["label"].as_str().unwrap_or(ns),
-               "owner": ext["owner"], "package": package, "versions": versions,
+               "owner": ext["owner"], "package": package, "definedBy": defined_by, "versions": versions,
                "facts": card_facts(ext, ns, merged)}),
         )
     }

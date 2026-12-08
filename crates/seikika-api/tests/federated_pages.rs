@@ -327,6 +327,7 @@ fn each_source_shows_the_version_it_runs() {
     );
     let ci = &storefront["namespaces"][0];
     assert_eq!(ci["namespace"], "ci");
+    assert_eq!(ci["definedBy"], "storefront", "{ci:#}");
     assert_eq!(ci["versions"]["storefront"], "2.0.0", "{ci:#}");
     let preview = viewed(&scenario("version-skew"), "preview", &[]);
     for (id, view) in preview["views"].as_object().unwrap() {
