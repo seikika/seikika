@@ -23,7 +23,7 @@ include:
         - {group: repository, globs: [.]}
 ```
 
-The package and the `seikika-connector-tokei` binary are available since Seikika 0.6. [Install the connector](/start/install/#install-a-connector) from the same release as the CLI. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
+Install the `seikika-connector-tokei` binary from the same release as the CLI. [Install the connector](/start/install/#install-a-connector). [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
 
 ## Connect languages to your kinds
 
