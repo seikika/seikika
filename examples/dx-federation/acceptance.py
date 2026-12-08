@@ -109,21 +109,18 @@ class DX:
 
     def start(self):
         self.dir.mkdir()
-        pwfile = self.dir / "pw"
-        pwfile.write_text(PASSWORDS["dx_admin"] + "\n")
         if RUNAS:
             shutil.chown(self.dir, "postgres")
-            shutil.chown(pwfile, "postgres")
+        # No password file: the Unix socket in this run's own directory is trusted for setup,
+        # and every connection the tests make is TCP, which needs the password.
         subprocess.run(
             [
                 *RUNAS,
                 PGBIN / "initdb",
-                "-A",
-                "scram-sha-256",
+                "--auth-local=trust",
+                "--auth-host=scram-sha-256",
                 "-U",
                 "dx_admin",
-                "--pwfile",
-                pwfile,
                 "-D",
                 self.dir / "data",
             ],
@@ -143,6 +140,13 @@ class DX:
                 self.dir / "log",
                 "start",
             ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["psql", "--no-psqlrc", "-h", self.dir, "-p", str(self.port), "-U", "dx_admin",
+             "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q",
+             "-c", f"ALTER ROLE dx_admin PASSWORD '{PASSWORDS['dx_admin']}'"],
             check=True,
             stdout=subprocess.DEVNULL,
         )
@@ -379,6 +383,7 @@ class GitHub:
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(work / "tls" / "leaf.pem", work / "tls" / "leaf.key")
         self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
