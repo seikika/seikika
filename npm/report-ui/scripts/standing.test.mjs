@@ -65,6 +65,22 @@ test("the ladder groups checks by level, lowest first, and says each level's out
   assert.equal(rungWords(ladderOf(rust, D.scores.rust["crate:api"], false)[0]), "all 3 pass");
 });
 
+test("the ladder describes empty, failed and pending levels separately", () => {
+  const [empty, pending, failed] = ladderOf(
+    { levels: ["bronze", "silver", "gold"], rules: {
+      extra: { level: "silver", basis: "judged" },
+      docs: { level: "gold", basis: "measured" },
+      other: { level: "gold", basis: "measured" },
+      skipped: { level: "bronze", basis: "measured" },
+    } },
+    { rules: { skipped: "skipped", extra: "pass", docs: "fail", other: "fail" } },
+    true,
+  );
+  assert.deepEqual([rungWords(empty), rungTone(empty)], ["no checks", "pass"]);
+  assert.deepEqual([rungWords(pending), rungTone(pending)], ["1 awaiting review", "review"]);
+  assert.deepEqual([rungWords(failed), rungTone(failed)], ["2 fail", "fail"]);
+});
+
 test("a rule outside the ladder sits on a rung of its own, after the levels", () => {
   const sc = { ...rust, rules: { ...rust.rules, extra: { basis: "measured" } } };
   const ladder = ladderOf(sc, { level: "gold", rules: { extra: "fail" } }, false);
@@ -94,6 +110,24 @@ test("with more than three scorecards the verdict counts them instead of naming 
   const many = [s("a", "held", "bronze"), s("b", "held", "bronze"), s("c", "none", "none"), s("d", "unconfirmed", "silver", { reason: "unrun", unrun: 1 }), s("e", "skipped", "skipped")];
   assert.equal(standingSentence([s("a", "top", "gold"), s("b", "held", "bronze"), s("c", "held", "bronze"), s("d", "held", "gold")], n => n), "Gold on 2 and Bronze on 2 of 4 scorecards.");
   assert.equal(standingSentence(many, n => n), "Bronze on 2 of 4 scorecards. No level yet on 1 scorecard. 1 scorecard can't be confirmed yet.");
+});
+
+test("three scorecards name the missing and pending results, with a singular unrun check", () => {
+  const none = { name: "Ownership", state: "none", level: "none" };
+  const judged = { name: "Design", state: "unconfirmed", reason: "review", level: "gold", rung: "gold" };
+  const unrun = { name: "Rust", state: "unconfirmed", reason: "unrun", level: "silver", rung: "silver", unrun: 1 };
+  assert.equal(standingSentence([none, judged, unrun], name => name),
+    "No level yet on Ownership. Design shows Gold, unconfirmed until an agent reviews it. Rust can't be confirmed yet: 1 check didn't run in this build. If it passes, it's Silver there.");
+  assert.equal(standingSentence([{ ...unrun, level: "none" }], name => name),
+    "Rust can't be confirmed yet: 1 check didn't run in this build.");
+});
+
+test("no score and no rule outcomes produce an empty standing", () => {
+  const data = { scorecards: { rust }, scores: { rust: { "crate:cli": { level: "none" } } } };
+  const score = data.scores.rust["crate:cli"];
+  assert.equal(outcomeOf(rust, score, "docs", false), null);
+  assert.deepEqual(cardStanding(data, S, "crate:cli", "rust"),
+    { name: "rust", state: "none", level: "none", rung: "none", unrun: 0, pass: 0, checks: 0 });
 });
 
 test("a fix names the entity where the rule's text has a placeholder", () => {

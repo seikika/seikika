@@ -274,6 +274,10 @@ mod tests {
             .map(|r| &r[AT])
             .collect();
         assert_eq!(at, [&json!(0), &json!(0), &json!(1)]);
+        let rules = d["kinds"][0]["map"].as_array().unwrap();
+        assert!(rules[0].get(REPEAT).is_none());
+        assert_eq!(rules[1][REPEAT], true);
+        assert!(rules[2].get(REPEAT).is_none());
         // A kind without a wildcard rule is left exactly as written.
         let mut plain = json!({"kinds": [{"name": "K", "map": [{"from": "a/r"}]}]});
         let before = plain.clone();
