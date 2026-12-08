@@ -169,8 +169,9 @@ class Run:
         return self.sh("node", "-e", js, self.a.verdaccio_dir, self.password).stdout
 
     def start_servers(self) -> None:
-        htpasswd = self.work / "htpasswd"
-        htpasswd.write_text(f"{USER}:{self.bcrypt()}\n")
+        # The users file both servers read: a name and a bcrypt hash, never the password.
+        users_file = self.work / "htpasswd"
+        users_file.write_text(f"{USER}:{self.bcrypt()}\n")
         self.npm_port, self.oci_port, self.mirror_port = (
             self.free_port() for _ in range(3)
         )
@@ -178,7 +179,7 @@ class Run:
         vd.mkdir(exist_ok=True)
         (vd / "config.yaml").write_text(
             f"storage: {vd / 'storage'}\n"
-            f"auth:\n  htpasswd:\n    file: {htpasswd}\n    max_users: -1\n"
+            f"auth:\n  htpasswd:\n    file: {users_file}\n    max_users: -1\n"
             "uplinks: {}\n"  # no proxy to npmjs.org: a closed, private registry
             "packages:\n"
             f"  '{SCOPE}/*':\n    access: $authenticated\n    publish: $authenticated\n"
@@ -208,7 +209,7 @@ class Run:
                 f"  delete: {{enabled: true}}\nhttp:\n  addr: 127.0.0.1:{port}\n"
             )
             if auth:
-                conf += f"auth:\n  htpasswd: {{realm: poc, path: {htpasswd}}}\n"
+                conf += f"auth:\n  htpasswd: {{realm: poc, path: {users_file}}}\n"
             (d / "config.yml").write_text(conf)
             self.start([self.a.registry, "serve", d / "config.yml"], f"{name}.log")
         self.npm_url = f"http://127.0.0.1:{self.npm_port}/"
