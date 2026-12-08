@@ -171,6 +171,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Entities from two deployments merge only where an alias or a shared email says so. The package binds the reserved Group and User kinds, so a portal that binds them itself cannot include it.',
     links: [['Backstage connector', '/connectors/backstage/'], ['Backstage system model', 'https://backstage.io/docs/features/software-catalog/system-model/']],
   },
+  port: {
+    group: 'Service operations', icon: 'list-format',
+    uses: [
+      ['Audit native Port scorecards', 'A platform steward reads each rule’s description and assigns repairs from the independently evaluated Port scorecard implementation results.'],
+      ['Find ownership gaps across installations', 'A platform engineer compares team assignment on entities from each Port account and routes missing ownership to the appropriate catalog operator.'],
+    ],
+    inputs: 'Port catalog read credentials and one connector entry per installation',
+    output: 'Catalog entities and independent scores for Port entities, blueprints, actions, and scorecards',
+    boundary: 'The standards measure observed definitions and ownership. An operator chooses when to publish assessments back into Port.',
+    links: [['Port API reference', 'https://docs.port.io/api-reference/port-api'], ['Federation example', 'https://github.com/seikika/seikika/tree/main/examples/port-federation']],
+  },
   'service-catalog': {
     group: 'Service operations', icon: 'database',
     uses: [

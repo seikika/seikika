@@ -13,6 +13,8 @@
 //!
 //! [`Authenticator::delegate`]: seikika_authz::authn::Authenticator::delegate
 
+mod exchange;
+
 use crate::routes::problem;
 use crate::state::AppState;
 use axum::body::Body;
@@ -48,6 +50,7 @@ pub const PREFIX_HEADER: &str = "x-forwarded-prefix";
 #[derive(Default)]
 pub struct Surfaces {
     live: Mutex<BTreeMap<String, Live>>,
+    exchanges: Mutex<BTreeMap<String, Arc<exchange::Exchange>>>,
 }
 
 #[derive(Clone)]
@@ -96,6 +99,18 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
         return;
     }
     for surface in &s.manifest.surfaces {
+        if let Some(config) = &surface.token_exchange {
+            match exchange::Exchange::from_config(&s.manifest.portal.name, &surface.name, config) {
+                Ok(exchange) => {
+                    if let Ok(mut exchanges) = s.surfaces.exchanges.lock() {
+                        exchanges.insert(surface.name.clone(), Arc::new(exchange));
+                    }
+                }
+                Err(error) => {
+                    tracing::error!(surface = %surface.name, error, "surface token exchange unavailable");
+                }
+            }
+        }
         let program = crate::connectors::program_for(&surface.package, "seikika-surface-");
         let config = crate::connectors::resolve_config(
             &surface.name,
@@ -363,23 +378,49 @@ async fn proxy(
     let Some(name) = params.get("name") else {
         return problem(StatusCode::NOT_FOUND, "not-found", "no surface named");
     };
-    if !s.manifest.surfaces.iter().any(|x| &x.name == name) {
+    let Some(model) = s.manifest.surfaces.iter().find(|x| &x.name == name) else {
         return problem(
             StatusCode::NOT_FOUND,
             "unknown-surface",
             format!("this portal declares no surface {name}"),
         );
+    };
+    let prefix = format!("/x/{name}");
+    let exchange = s
+        .surfaces
+        .exchanges
+        .lock()
+        .ok()
+        .and_then(|exchanges| exchanges.get(name).cloned());
+    if let Some(config) = &model.token_exchange
+        && req.uri().path().strip_prefix(&prefix) == Some(config.path.as_str())
+        && req.method() == axum::http::Method::POST
+    {
+        return match exchange {
+            Some(exchange) => exchange.issue(req).await,
+            None => unavailable(name),
+        };
     }
-    let caller = match s.caller(req.headers()).await {
+    let caller = match surface_caller(&s, exchange.as_deref(), req.headers()).await {
         Ok(c) => c,
         Err(r) => return r,
     };
+    forward_request(&s, name, &prefix, caller, req).await
+}
+
+/// Forward the request with a delegated read credential for the authenticated caller.
+async fn forward_request(
+    s: &AppState,
+    name: &str,
+    prefix: &str,
+    caller: crate::access::Caller,
+    req: Request,
+) -> Response {
     let Some(live) = s.surfaces.get(name) else {
         return unavailable(name);
     };
-    let prefix = format!("/x/{name}");
     // A mount spelled with escapes (`/x/ec%68o/…`) names the surface but not this prefix.
-    let Some(url) = target(req.uri(), live.addr, &prefix) else {
+    let Some(url) = target(req.uri(), live.addr, prefix) else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
@@ -417,7 +458,7 @@ async fn proxy(
         delegation.token(),
         &live.key,
         &caller.user,
-        &prefix,
+        prefix,
     );
     match client()
         .request(method, url)
@@ -429,6 +470,21 @@ async fn proxy(
         Ok(answer) => relay(answer, delegation),
         Err(e) => unreachable_surface(name, &e),
     }
+}
+
+/// Authenticate a surface token against its mount or use the portal's normal authentication.
+async fn surface_caller(
+    s: &AppState,
+    exchange: Option<&exchange::Exchange>,
+    headers: &HeaderMap,
+) -> Result<crate::access::Caller, Response> {
+    let Some(token) = exchange::surface_bearer(headers) else {
+        return s.caller(headers).await;
+    };
+    let id = exchange
+        .and_then(|exchange| exchange.identity(token))
+        .ok_or_else(exchange::invalid)?;
+    s.caller_for_identity(id).await
 }
 
 /// 503 with `Retry-After`, while a surface is starting or restarting.

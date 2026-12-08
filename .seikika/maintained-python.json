@@ -25,6 +25,7 @@
     "maintainer-python:examples/infrastructure/integration/run.py",
     "maintainer-python:examples/infrastructure/stacks/global-backup/app.py",
     "maintainer-python:examples/package-registries/check.py",
+    "maintainer-python:examples/port-federation/oracle.py",
     "maintainer-python:examples/reference-portal/tools/mock_github.py",
     "maintainer-python:examples/reference-portal/tools/reference.py",
     "maintainer-python:examples/reference-portal/tools/scim_feed.py",

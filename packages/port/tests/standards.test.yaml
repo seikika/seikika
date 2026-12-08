@@ -1,0 +1,26 @@
+name: port-implementation
+assert:
+  - name: Service has an accountable team
+    expect: >-
+      score('port-entity-implementation',
+      'portentity:acme/service/billing').level == 'bronze'
+  - name: Service without a team fails the ownership rule
+    expect: >-
+      score('port-entity-implementation',
+      'portentity:acme/service/team~2Fledger').rules['assigned-team'] ==
+      'fail'
+  - name: Blueprint describes and requires minimum evidence
+    expect: >-
+      score('port-blueprint-implementation',
+      'portblueprint:acme/service').level == 'silver'
+  - name: Action describes its configured backend
+    expect: >-
+      score('port-action-implementation', 'portaction:acme/deploy').level ==
+      'silver'
+  - name: >-
+      A native rule missing its description fails independently of Port's own
+      levels
+    expect: >-
+      score('port-scorecard-implementation',
+      'portscorecard:acme/service/readiness').rules['rules-have-descriptions']
+      == 'fail'

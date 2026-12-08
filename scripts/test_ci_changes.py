@@ -366,6 +366,15 @@ class ThisRepository(unittest.TestCase):
     def test_a_package_an_acceptance_example_includes_runs_the_acceptance_job(self):
         self.assertIn("acceptance", self.select("packages/service-catalog/README.md"))
 
+    def test_port_package_surface_and_oracle_changes_run_acceptance(self):
+        for path in [
+            "packages/port/fragments/standards.yaml",
+            "crates/seikika-surface-port/tests/catalog.rs",
+            "examples/port-federation/oracle.py",
+        ]:
+            with self.subTest(path=path):
+                self.assertIn("acceptance", self.select(path))
+
     def test_the_image_rehearsal_reads_mise_toml_task_by_task(self):
         workflow = ".github/workflows/image-rehearsal.yml"
         text = (ROOT / workflow).read_text()

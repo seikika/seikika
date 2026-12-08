@@ -1,0 +1,14 @@
+apiVersion: seikika.com/package/v0
+name: port
+version: 0.8.0
+description: >-
+  Port catalog kinds and independently evaluated catalog implementation
+  scorecards.
+parameters:
+  owner:
+    type: string
+    default: group:platform
+    description: >-
+      The team responsible for triaging the findings and maintaining the
+      standard.
+fragments: [fragments/*.yaml]

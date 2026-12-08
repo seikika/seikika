@@ -4,8 +4,8 @@
 (`crates/seikika-api/src/surfaces.rs`), the SDK is `crates/seikika-surface`, and the first
 surface, `seikika-surface-backstage`, answers Backstage's Catalog REST API; CI checks both
 (`crates/seikika-surface/tests/proxy.rs`, `scripts/backstage-acceptance.sh`). This document is
-about the box (carrying, running and authenticating an extension) and names one tool, the
-Backstage surface, which runs on its own against any portal ([seikika-and-tools.md](./seikika-and-tools.md)).
+about the box (carrying, running and authenticating an extension) and describes the Backstage
+and Port surfaces, which run against a portal ([seikika-and-tools.md](./seikika-and-tools.md)).
 It serves the operator SDLC (declare a surface in the manifest) and the user SDLC (apps written
 for another product read a Seikika portal). It resolves §9.2 of
 [backstage-compatibility.md](./backstage-compatibility.md).*
@@ -25,7 +25,7 @@ translates; core never learns the product's vocabulary.
 | How does it extend core? | Out of process, over loopback HTTP, under the same supervision as an in-image connector |
 | What may a surface see? | What its caller may see: a per-request credential limited to reading `/v1` and asking for a refresh |
 | What is the contract between them? | `/v1`, the public versioned API, plus one generic addition: `GET /v1/entities?include=relations` |
-| Does it hold for Port? | Yes, with one generic addition when a Port surface is built: a short-lived token route (§6) |
+| Does it hold for Port? | Yes. A mount can enable the short-lived machine-token exchange in §6. |
 | Is it proven? | Backstage's own `@backstage/catalog-client` and entity validators read the three-company example through it: 11 of 11 claims (§5) |
 
 ## 2. Options
@@ -164,11 +164,15 @@ person merged from two deployments, facets, `refreshEntity` and a refused `addLo
 
 ## 6. Port
 
-Port's clients fit the same shape with one addition. port-ocean 0.66.0
-(`port_ocean/clients/port/authentication.py`) gets a token by posting `clientId` and
-`clientSecret` to `{api_url}/auth/access_token` and decodes it as a JWT to read its expiry. A Port
-surface would serve that route, so core would need to issue a short-lived signed token that a
-surface can return. That is generic too, and is decided when a Port surface is built.
+Port's machine clients send `clientId` and `clientSecret` to their access-token route. Ocean reads
+the `exp` claim from the returned JWT. A surface may configure `tokenExchange` on its mount, with
+a path, client ID, client secret reference, signing key reference, and Seikika user. Core handles
+the exchange before forwarding requests. The five-minute JWT is scoped to that portal and mount.
+Core validates it only in the surface proxy, then delegates reads through the same per-request
+credential as it does for a signed-in user. Core retains both secrets and never sends them to
+the surface process. Rotate a secret to invalidate existing tokens on the replicas that receive
+the new configuration. [Port configuration](../../crates/seikika-surface-port/README.md) ·
+[Port design](port-compatibility.md)
 
 ## 7. Limits
 

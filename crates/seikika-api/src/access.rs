@@ -91,6 +91,14 @@ impl AppState {
                 ));
             }
         };
+        self.caller_for_identity(id).await
+    }
+
+    /// Resolve an authenticated identity and enforce the portal's access configuration.
+    pub(crate) async fn caller_for_identity(
+        &self,
+        id: seikika_authz::authn::Identity,
+    ) -> Result<Caller, Response> {
         if !crate::scope::permits(&id.limits) {
             let scope = id.limits.scope.map_or("", |s| s.name());
             return Err(problem(

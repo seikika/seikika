@@ -2128,6 +2128,19 @@
         "config": {
           "type": "object",
           "description": "Passed to the program as SEIKIKA_SURFACE_CONFIG, after ${env:...} and ${secret:...} are resolved."
+        },
+        "tokenExchange": {
+          "description": "Opt-in machine authentication at this surface. Credentials are resolved and used by core.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "clientId", "clientSecret", "signingKey", "user"],
+          "properties": {
+            "path": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$", "maxLength": 200},
+            "clientId": {"type": "string", "minLength": 1, "maxLength": 200},
+            "clientSecret": {"type": "string", "pattern": "^\\$\\{secret:[a-zA-Z0-9_.-]+\\}$"},
+            "signingKey": {"type": "string", "pattern": "^\\$\\{secret:[a-zA-Z0-9_.-]+\\}$"},
+            "user": {"type": "string", "pattern": "^user:[^:\\s]+$", "maxLength": 300}
+          }
         }
       }
     },

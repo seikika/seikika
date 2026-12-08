@@ -1,0 +1,21 @@
+records:
+  - id: port-delegation-reserves-uncertain-submissions
+    name: an_ambiguous_submission_is_never_resent_even_after_restart
+    decision: D01M9BJCEK6DV4DZ4KMDJEB8CHT
+    decisionDoc: docs/decisions/D01M9BJCEK6DV4DZ4KMDJEB8CHT.md
+    statement: >-
+      A Port submission with an uncertain outcome stays reserved across
+      redelivery and restart.
+    basis: measured
+    check: crates/seikika-connector-port/tests/contract.rs
+    scope: [crates/seikika-connector-port/src/delegate.rs]
+  - id: port-exchange-is-scoped-to-one-mount
+    name: a_port_token_is_scoped_to_its_mount_and_uses_the_clients_catalog_permissions
+    decision: D01M9BJCEK6DV4DZ4KMDJEB8CHT
+    decisionDoc: docs/decisions/D01M9BJCEK6DV4DZ4KMDJEB8CHT.md
+    statement: >-
+      A surface access token works only at its mount and uses the configured
+      catalog user's permissions.
+    basis: measured
+    check: crates/seikika-surface-port/tests/catalog.rs
+    scope: [crates/seikika-api/src/surfaces/exchange.rs]

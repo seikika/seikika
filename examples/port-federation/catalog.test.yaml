@@ -1,0 +1,29 @@
+name: federated-port-catalog
+assert:
+  - name: Identically named Port entities remain distinct
+    expect: >-
+      entity('portentity:acme/service/billing').portInstallation == 'acme' &&
+      entity('portentity:globex/service/billing').portInstallation == 'globex'
+      && entity('portentity:acme/service/billing').portProperties.language ==
+      'Rust' &&
+      entity('portentity:globex/service/billing').portProperties.language ==
+      'Go'
+  - name: Original identifier and properties survive encoding
+    expect: >-
+      entity('portentity:acme/service/team~2Fledger').portIdentifier ==
+      'team/ledger' &&
+      entity('portentity:acme/service/team~2Fledger').portProperties.tier == 2
+  - name: Backstage components carry the Port entity's title
+    expect: entity('component:acme/service/billing').title == 'Billing'
+  - name: Port scorecard rules are independently evaluated
+    expect: >-
+      score('port-scorecard-implementation',
+      'portscorecard:acme/service/readiness').level == 'bronze' &&
+      score('port-scorecard-implementation',
+      'portscorecard:globex/service/readiness').level == 'silver'
+  - name: Blueprint contracts distinguish optional and required data
+    expect: >-
+      score('port-blueprint-implementation',
+      'portblueprint:acme/service').level == 'silver' &&
+      score('port-blueprint-implementation',
+      'portblueprint:globex/service').level == 'bronze'

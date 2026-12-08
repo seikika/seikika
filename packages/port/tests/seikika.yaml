@@ -1,0 +1,13 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: port-package
+  title: Port implementation fixtures
+  owner: group:platform
+  seikika: "0.8"
+include: [{package: ..}]
+connectors:
+  - name: acme
+    package: builtin:port
+    runtime: in-image
+    records: [port-blueprint, port-entity, port-action, port-scorecard]
+tests: [standards.test.yaml]
