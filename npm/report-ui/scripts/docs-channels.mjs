@@ -37,6 +37,8 @@ export async function checkDocsChannels(page, origin) {
   await page.waitForURL(url('next/start/'));
   assert((await article.innerText()).includes('Next · Unreleased documentation'));
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
+  assert.equal((await page.request.get(url('next/report/'))).status(), 404);
+  assert.equal((await page.request.get(url('report/'))).status(), 200);
   assert((await search(page, '/next/', 'Port catalog standards')).some(path => path === '/next/packages/port/'));
   await page.goto(url('next/connectors/port/reference/'));
   assert.equal(await page.locator('main a[href="/next/packages/port/"]').count(), 1);

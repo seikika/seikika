@@ -20,7 +20,7 @@ export default defineConfig({
   outDir: mountedNext ? './.generated/next' : './dist',
   cacheDir: `./node_modules/.astro-cache/${channel}`,
   integrations: [
-    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
+    ...(mountedNext ? [] : [seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
     starlight({
       title: 'Seikika',
       head: channel === 'next' ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : [],

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from 'node:test';
 import { introducedIn, miseConfig, platforms, releaseProvides, requirements, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
 import { releasedBinaries } from './docs-release-inventory.mjs';
+import { prepareNextOutput } from "./prepare-next-output.mjs";
 
 const port = ['seikika-connector-port', 'seikika-surface-port'];
 const released = { version: '0.9.0', binaries: [...starterTools], packages: [] };
@@ -36,4 +40,26 @@ test('a binary is published only when archives and checksums exist for the suppo
   assert.deepEqual(releasedBinaries(archives), ['seikika-connector-port']);
   assert.deepEqual(releasedBinaries(archives.slice(1)), []);
   assert.deepEqual(releasedBinaries(archives.slice(0, -1)), []);
+});
+
+test('Next processes HTML files and keeps links to Stable-only content', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'seikika-docs-test-'));
+  try {
+    const guide = join(dir, 'guide.html');
+    await mkdir(guide);
+    const content = '<html><head></head><body><a href="/guide.html/#details">Guide</a><a href="/report/">Report</a><a href="/guide.html/" data-docs-channel-switch>Stable</a></body></html>';
+    await writeFile(join(dir, 'index.html'), content);
+    await writeFile(join(guide, 'index.html'), '<html><head></head></html>');
+    const sitemap = join(dir, 'sitemap-0.xml');
+    await writeFile(sitemap, '<urlset/>');
+    await prepareNextOutput(dir);
+    const html = await readFile(join(dir, 'index.html'), 'utf8');
+    assert(html.includes('href="/next/guide.html/#details"'));
+    assert(html.includes('href="/report/"'));
+    assert(html.includes('href="/guide.html/" data-docs-channel-switch'));
+    assert(html.includes('<meta name="robots" content="noindex">'));
+    await assert.rejects(readFile(sitemap), { code: 'ENOENT' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

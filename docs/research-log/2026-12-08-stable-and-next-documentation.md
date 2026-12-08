@@ -11,4 +11,6 @@ The live GitHub release inventory showed the Backstage connector, surface, and p
 - `node npm/report-ui/scripts/docs-simulators.mjs` passed. `node --test --test-isolation=none npm/site/scripts/docs-release-inventory.test.mjs` checked incomplete archives, release ordering, missing checksums, and Port promotion across a single release.
 - A disposable Stable Astro build pointed at a synthetic complete Port release. With the same documentation sources, it generated the Port connector and package routes, a package include pin, and a sitemap containing Port. The synthetic inventory was used only in the scratch build.
 
+The hosted report includes generated routes with directory names ending in `.html`. The Next staging test covers those directories and verifies that links to Stable-only content keep their original URLs. The report itself is published once at its existing route.
+
 Pages regenerates its inventory from GitHub release metadata and tagged trees. The release workflow dispatches Pages after the released binaries pass the mise consumer checks. Local rehearsals exercised the documentation and fixture paths. The link from a future release run to a hosted Pages deployment is tested when the repository next publishes a release.
