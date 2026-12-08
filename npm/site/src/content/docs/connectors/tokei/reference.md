@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`, or pass them through the [languages package](/packages/languages/) parameters of the same names. The connector is on the `main` branch and ships in the first Seikika release after 0.5.0. Until then, build it from a checkout with `cargo build -p seikika-connector-tokei`. [Connector overview](/connectors/tokei/) · [Worked example](/connectors/tokei/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`, or pass them through the [languages package](/packages/languages/) parameters of the same names. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/tokei/) · [Worked example](/connectors/tokei/example/)
 
 ## Settings
 

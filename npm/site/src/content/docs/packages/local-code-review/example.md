@@ -10,11 +10,11 @@ A maintainer has received a commit and wants evidence that its final diff was re
 
 ## Replay the fixture
 
-Use a CLI built from the [fixture revision](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf). Run from the root of that checkout. The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.7.0 and run these commands from the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/local-code-review/tests
-seikika report packages/local-code-review/tests --fixtures -o html --out local-code-review-report.html
+seikika report packages/local-code-review/tests --fixtures -o html --out report.html
 ```
 
 ## Inspect the result
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `commit:missing` in the catalog.
 
 Inspect the trailer against the commit trees. If it is missing or stale, review the staged candidate before attaching a fresh attestation.
 
-[Package overview](/packages/local-code-review/) · [Parameter reference](/packages/local-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/local-code-review/tests)
+[Package overview](/packages/local-code-review/) · [Parameter reference](/packages/local-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/local-code-review/tests)

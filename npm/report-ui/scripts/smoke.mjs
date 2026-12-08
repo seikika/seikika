@@ -231,12 +231,13 @@ try {
   }
   await page.goto(docsOrigin + "demo/organization/");
   await page.getByRole("heading", { name: "Seikika organization scorecards", exact: true }).waitFor();
-  if (process.env.SEIKIKA_ORG_REPORT_DATA) {
-    const component = page.getByRole("link", { name: "Benchmark authoring scorecard", exact: true });
-    await component.click();
+  if (process.env.SEIKIKA_REPORT_DATA || process.env.SEIKIKA_ORG_REPORT_DATA) {
+    await page.getByRole("link", { name: "Benchmark authoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: /Benchmark authoring/ }).first().waitFor();
     await page.locator("#report-body").getByText("report-to-checkout", { exact: false }).first().waitFor();
     await page.goto(docsOrigin + "demo/organization/");
+  }
+  if (process.env.SEIKIKA_ORG_REPORT_DATA) {
     const snapshot = JSON.parse(await readFile(process.env.SEIKIKA_ORG_REPORT_DATA, "utf8"));
     await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: /Scorecards are well-formed/ }).waitFor();
@@ -288,6 +289,11 @@ try {
       await page.getByRole("link", { name: "Publication details for Seikika for Seikika" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent?.includes("Artifact SHA-256"));
     }
+  } else {
+    await page.getByText("The public organization snapshot is temporarily unavailable.", { exact: false }).waitFor();
+    assert.equal(await page.locator("#organization-report-data").count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).count(), 0);
+    await page.getByRole("link", { name: "Seikika repositories on GitHub", exact: true }).waitFor();
   }
   await page.goto(docsOrigin + "storybook/?path=/story/hosted-portal--entity");
   await page.frameLocator("#storybook-preview-iframe").getByRole("heading", { name: "Checkout", exact: true }).waitFor();

@@ -13,15 +13,17 @@ interface Service {
   source: string;
   notes: string;
   series?: number[];
+  incidents?: number;
+  level?: string;
 }
 
 const services: Service[] = [
-  { id: "service:checkout", name: "Checkout", kind: "Service", owner: "Payments", tier: "critical", source: "Payments", notes: "Card capture", series: [0, 0, 0, 0, 1, 0, 1] },
-  { id: "service:refunds", name: "Refunds", kind: "Service", owner: "Payments", tier: "standard", source: "Payments", notes: "Async refunds", series: [0, 0, 1, 0, 0, 0, 0] },
-  { id: "service:catalog", name: "Catalog", kind: "Service", owner: "Commerce", tier: "standard", source: "Commerce", notes: "Product read model" },
+  { id: "service:checkout", name: "Checkout", kind: "Service", owner: "Payments", tier: "critical", source: "Payments", notes: "Card capture", incidents: 4, level: "gold", series: [0, 0, 0, 0, 1, 0, 1] },
+  { id: "service:refunds", name: "Refunds", kind: "Service", owner: "Payments", tier: "standard", source: "Payments", notes: "Async refunds", incidents: 1, level: "silver", series: [0, 0, 1, 0, 0, 0, 0] },
+  { id: "service:catalog", name: "Catalog", kind: "Service", owner: "Commerce", tier: "standard", source: "Commerce", notes: "Product read model", incidents: 0, level: "bronze" },
   { id: "team:payments", name: "Payments", kind: "Team", owner: "Commerce", tier: "", source: "Commerce", notes: "Owns checkout" },
-  { id: "service:ledger", name: "Ledger", kind: "Service", owner: "", tier: "critical", source: "Finance", notes: "No owner on file" },
-  { id: "service:checkout-eu", name: "Checkout", kind: "Service", owner: "Payments", tier: "critical", source: "Europe", notes: "Same label, different service" },
+  { id: "service:ledger", name: "Ledger", kind: "Service", owner: "", tier: "critical", source: "Finance", notes: "No owner on file", level: "none" },
+  { id: "service:checkout-eu", name: "Checkout", kind: "Service", owner: "Payments", tier: "critical", source: "Europe", notes: "Same label, different service", incidents: 7, level: "gold" },
 ];
 
 function story(props: Record<string, unknown> = {}, width?: string) {

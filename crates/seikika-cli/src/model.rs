@@ -109,7 +109,7 @@ fn readers(m: &Manifest) -> Readers {
 }
 
 /// Per kind: fixture entity ids, and per field how many of them have a value.
-fn population(local: &Local) -> BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> {
+pub(crate) fn population(local: &Local) -> BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> {
     let mut out: BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> = BTreeMap::new();
     // Each kind's extension namespaces, whose values are objects of their own fields.
     let namespaces: BTreeSet<(&str, &str)> = local
@@ -149,6 +149,7 @@ fn field_record(
     f: &seikika_model::manifest::Field,
     ctx: &Ctx,
 ) -> Value {
+    let shipped = ctx.evidence.field(kind, name, f).map(|e| e.fixture);
     let read: Vec<&String> = ctx
         .readers
         .get(&(kind.to_owned(), name.to_owned()))
@@ -171,6 +172,11 @@ fn field_record(
         .get(kind)
         .map(|(ids, f)| (ids.len() as u64, f.get(name).copied().unwrap_or(0)))
         .unwrap_or((0, 0));
+    // A field a package ships counts as populated where the package's own fixtures populate it.
+    let (entities, with) = match shipped {
+        Some((e, w)) if w > with => (e, w),
+        _ => (entities, with),
+    };
     json!({
         "portal": portal, "kind": kind, "name": name, "type": f.ty, "described": model_description(name, &f.description),
         "computed": f.computed.is_some(), "sources": if f.computed.is_some() { vec![] } else { sources },
@@ -185,6 +191,7 @@ fn field_record(
 
 struct Ctx<'a> {
     m: &'a Manifest,
+    evidence: &'a crate::package_evidence::Evidence,
     readers: Readers,
     pop: BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)>,
 }
@@ -200,7 +207,10 @@ fn kind_record(
         .get(&k.name)
         .map(|p| p.0.clone())
         .unwrap_or_default();
-    let tested = ids.iter().any(|id| tested_entities.contains(id));
+    let shipped = ctx.evidence.kind(k);
+    let tested =
+        ids.iter().any(|id| tested_entities.contains(id)) || shipped.is_some_and(|e| e.tested);
+    let fixture_entities = ids.len().max(shipped.map_or(0, |e| e.fixture_entities));
     let scorecards: Vec<&String> = ctx
         .m
         .scorecards
@@ -223,7 +233,7 @@ fn kind_record(
         "portal": portal, "name": k.name, "described": model_description(&k.name, &k.description),
         "fields": k.fields.len(), "fieldsDescribed": k.fields.iter().filter(|(name, f)| model_description(name, &f.description)).count(),
         "identityFrom": k.identity_from, "scorecards": scorecards, "relationsOut": k.relations.keys().collect::<Vec<_>>(),
-        "relationsIn": related_in, "fixtureEntities": ids.len(), "tested": tested, "hash": hash(k),
+        "relationsIn": related_in, "fixtureEntities": fixture_entities, "tested": tested, "hash": hash(k),
         "owner": k.owner,
         // Fields people read and fill; computed ones are derived, so they don't clutter input.
         "ownFields": k.fields.values().filter(|f| f.computed.is_none()).count(),
@@ -609,11 +619,16 @@ fn kind_records(
 
 /// `kind`, `field`, `rubric`, `track`, `campaign`, `action` and `connector` records for a loaded
 /// portal.
-pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String, String, Value)> {
+pub fn records(
+    local: &Local,
+    tested_entities: &BTreeSet<String>,
+    evidence: &crate::package_evidence::Evidence,
+) -> Vec<(String, String, Value)> {
     let m = &local.manifest;
     let portal = m.portal.name.as_str();
     let ctx = Ctx {
         m,
+        evidence,
         readers: readers(m),
         pop: population(local),
     };

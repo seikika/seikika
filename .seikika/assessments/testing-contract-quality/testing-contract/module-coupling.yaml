@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: '974917915002'
+subjectHash: abaf2aaae6ab
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -35,7 +36,9 @@ verdicts:
       .github/workflows/ci.yml exercises the coupling CLI fixture and builds
       Storybook before running mise run storybook:probe. Main CI 47757331733
       passed both paths. npm/report-ui/scripts/probe.mjs checks the alternate
-      recovery route and absence of the default readiness route.
+      recovery route and absence of the default readiness route. In the 0.8.0
+      candidate's CI run 47996839143, ui passed both the Node CLI fixtures and
+      the Storybook probe.
     revision: 1
 summary: >-
   The coupling checker covers dependency edges, and the UI probe uses two

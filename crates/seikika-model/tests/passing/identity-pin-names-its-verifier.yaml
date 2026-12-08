@@ -1,0 +1,17 @@
+why: >-
+  A pin on a GitHub identity requires evidence from a command provider it
+  names as its verifier (a wrapper of gh attestation verify, say), and
+  accepts only a claim a GitHub OIDC token backed.
+patch:
+  /federation/identityProviders: {attest: {command: [attest-verify]}}
+  /federation/reportSources:
+    team:
+      title: Team
+      path: team.json
+      publisher:
+        id: github:github.com/812345601
+        via: [github-oidc]
+        attributes: {ref: refs/heads/main}
+        verifier: attest
+        evidence: required
+warn: []

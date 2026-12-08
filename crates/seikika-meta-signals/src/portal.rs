@@ -103,12 +103,13 @@ fn committed_levels(
     (levels, weakest)
 }
 
-/// The scorecards over the portal's own model, whose levels the rollup reads.
+/// The meta-standards, whose levels the rollup reads: scorecards over the portal's own model and
+/// over kinds that declare `role: meta` (D01M99MSSYG6AVHB0KMES4WRTK9).
 fn meta_cards(m: &Manifest) -> BTreeSet<&str> {
-    let model = seikika_derive::model_kinds::model_kinds(m);
+    let meta = seikika_derive::model_kinds::meta_kinds(m);
     m.scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&model, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
         .map(|s| s.name.as_str())
         .collect()
 }

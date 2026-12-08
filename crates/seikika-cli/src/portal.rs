@@ -11,6 +11,8 @@ pub struct Local {
     pub manifest: Manifest,
     pub derived: Derived,
     pub fixture_records: BTreeMap<String, BTreeMap<String, usize>>,
+    /// The directory of each package the portal includes (D01M99N8QYMHMHDV1N7H97AV9EZ).
+    pub packages: Vec<PathBuf>,
 }
 
 /// Validate the manifest at `path`, load its fixtures and recompute. Errors are printed as text.
@@ -45,6 +47,7 @@ pub fn load(path: &Path) -> Result<Local, String> {
         manifest,
         derived,
         fixture_records,
+        packages: src.packages,
     })
 }
 

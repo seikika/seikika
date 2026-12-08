@@ -1,16 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: e6a180764c74
+subjectHash: '707207322898'
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
   - cursor-agent
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -37,5 +38,6 @@ verdicts:
       regressions, skipped inputs, advisory inventory and lapsed waivers.
       crates/seikika-cli/src/report.rs leaves a missing connector as an error
       and caches only a successful response. CI 47773509681 passed the Rust
-      workspace tests on the diagnostic change.
+      workspace tests on the diagnostic change. In the 0.8.0 candidate's CI
+      run 47996839143, rust-workspace passed the fixture-based ratchet tests.
     revision: 1

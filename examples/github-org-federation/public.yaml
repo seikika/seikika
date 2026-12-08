@@ -15,6 +15,6 @@ portal:
   name: seikika-organization
   title: Seikika organization
   owner: group:maintainers
-  seikika: "0.2"
+  seikika: "0.7"
 
 tests: [standards.test.yaml]

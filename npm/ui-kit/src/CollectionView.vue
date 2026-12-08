@@ -36,6 +36,8 @@ const status = computed(() => props.shown === props.total
       <p class="sk-collection-status" role="status">{{ status }}</p>
       <ViewSwitch v-model="layout" :label="'Show ' + noun + ' as'" />
     </div>
+    <!-- What narrows the list in either view, such as an active filter the reader can remove. -->
+    <slot name="notice" />
     <slot v-if="shown === 0" name="empty"><p class="sk-collection-empty">No {{ noun }} match.</p></slot>
     <slot v-else-if="layout === 'cards'" name="cards" />
     <slot v-else name="grid" />

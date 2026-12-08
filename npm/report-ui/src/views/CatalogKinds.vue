@@ -24,6 +24,7 @@ import { enc } from "../lib/href";
 import { hrefTo } from "../lib/nav";
 import { catalogEntityPath, kindListPath, type Route } from "../lib/routes";
 import { idsOnSide } from "../lib/roles";
+import { levelPath } from "../lib/level-filter";
 import { LADDER } from "../lib/rules";
 import type { Summary } from "../lib/summary";
 import { firstSentence, fmt, plural, unscoredSentence } from "../lib/words";
@@ -94,6 +95,12 @@ function tile(k: string, group: Group, q = "") {
   for (const p of parts) if (p.level !== "unscored") byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
   const weakest = Object.keys(byLevel).sort((a, b) => LADDER.indexOf(a) - LADDER.indexOf(b))[0];
   const title = kindTitle(D.value, k);
+  const list = kindListPath(k, props.side, props.data.kinds);
+  // Each count, and each segment of the bar, opens the kind's list at that level.
+  const levelHref = (level: string) => {
+    const path = levelPath(list, level);
+    return path === list ? undefined : hrefTo(path);
+  };
   const kindHit = !q || matches(q, title, k, description, group.title);
   return {
     k, description, parts, scored, ids: ids.length, unscored, kindHit,
@@ -101,11 +108,12 @@ function tile(k: string, group: Group, q = "") {
     standards: rated.value[k] ?? [],
     title,
     group: group.title,
-    href: hrefTo(kindListPath(k, props.side, props.data.kinds)),
+    href: hrefTo(list),
+    levelHref,
     quiet: !scored && !props.compared[k],
     count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,
-    mix: Object.keys(byLevel).map(l => fmt(byLevel[l]) + " " + ownLevel(D.value, k, l)),
+    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l), href: levelHref(l) })),
     weakest: weakest ?? "",
     weakestSort: weakest ? LADDER.indexOf(weakest) : 99,
   };
@@ -133,7 +141,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
   { id: "group", header: "Group", value: t => t.group, aggregate: "count", size: 180 },
   { id: "entities", header: "Entities", value: t => t.ids, groupable: false, size: 100 },
   { id: "weakest", header: "Lowest level", value: t => t.weakest, presentation: "level", sortValue: t => t.weakestSort, size: 140 },
-  { id: "mix", header: "Each entity at its weakest level", value: t => t.scored ? t.mix.join(" · ") : "not scored", groupable: false, size: 260 },
+  { id: "mix", header: "Each entity at its weakest level", value: t => t.scored ? t.mix.map(m => m.text).join(" · ") : "not scored", groupable: false, size: 260 },
   { id: "unscored", header: "Not scored", value: t => t.scored ? t.unscored : t.ids, groupable: false, size: 110 },
 ];
 </script>
@@ -152,7 +160,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
         <div v-for="g in view.groups" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span class="sub">{{ groupSub(g) }}</span></div>
           <p v-if="g.description" class="sub kgd">{{ g.description }}</p>
-          <div class="kinds-masonry">
+          <div class="kinds-masonry" :data-few="g.tiles.length <= 4 ? '' : undefined">
             <article v-for="t in g.tiles" :key="t.k" :class="['kcard', { quiet: t.quiet, 'sk-meta-surface': meta }]">
               <h4 class="kcard-h"><a :href="t.href" :title="t.description ? t.description.replace(/`/g, '') : undefined">{{ t.title }}</a><span class="kcard-n">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + " of " : "" }}{{ fmt(t.ids) }}</span></h4>
               <small v-if="t.description" class="kcard-d"><RichText :text="firstSentence(t.description)" /></small>
@@ -162,8 +170,8 @@ const COLUMNS: DataGridColumn<Tile>[] = [
               </ul>
               <small v-if="t.why" class="kwhy"><RichText :text="t.why" /></small>
               <template v-if="t.scored">
-                <LevelBar v-if="t.parts.length" :parts="t.parts" cls="xs" />
-                <small v-if="t.mix.length" class="kmix" title="Each entity counted at its weakest level">{{ t.mix.join(" · ") }}</small>
+                <LevelBar v-if="t.parts.length" :parts="t.parts" cls="xs" :href-for="t.levelHref" />
+                <small v-if="t.mix.length" class="kmix" title="Each entity counted at its weakest level"><template v-for="(m, i) in t.mix" :key="i">{{ i ? " · " : "" }}<a v-if="m.href" :href="m.href">{{ m.text }}</a><template v-else>{{ m.text }}</template></template></small>
               </template>
               <small v-else class="kmix">{{ t.count }}</small>
               <ul v-if="t.standards.length" class="kcard-s" aria-label="Scorecards and the share of entities at their top level">

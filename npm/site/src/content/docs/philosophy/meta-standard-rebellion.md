@@ -40,22 +40,25 @@ With a local charter, use the existing rebellion workflow. For example, the foll
 }
 ```
 
-Use `operator` or `package-author` and the corresponding issuer's destination for those hearings. The charter accepts full Git object hashes and SHA-256 digests for both pins. The commands work from the repository root even if the portal manifest fails validation.
+For a hearing with an operator or a package author, set `stewardRole` to `operator` or `package-author` and set `hearingRoute` to that issuer's queue. The charter accepts full Git object hashes and SHA-256 digests for both pins. The commands work from the repository root even if the portal manifest fails validation.
 
 ```sh
+REV=0c81ee774467683ee815f9ceb49f9d9cd5ddda61
+REASON="Routine edits need an equivalent-evidence option."
 seikika rebellion file per-file-preflight \
-  --subject-revision 0c81ee774467683ee815f9ceb49f9d9cd5ddda61 \
-  --reason "Routine edits need an equivalent-evidence option." \
+  --subject-revision "$REV" \
+  --reason "$REASON" \
   --category disproportionate-burden
 ```
 
 Use the returned case ID in place of `CASE`. Prepare the shareable wording explicitly.
 
 ```sh
-seikika rebellion show CASE --handoff \
-  --public-summary "Compare per-file preflight with the same checks on a routine edit and an easy-to-miss obligation."
+SUMMARY="Compare per-file preflight with the same checks"
+SUMMARY="$SUMMARY on a routine edit and an easy-to-miss obligation."
+seikika rebellion show CASE --handoff --public-summary "$SUMMARY"
 ```
 
-The command prints a private destination and a draft. Check the identifiers and summary for disclosure before sending the draft through the authorized channel. The original reason, evidence, event IDs and account names stay in the journal. A handoff prepares a first hearing. A formal appeal uses `respond CASE appeal` after a disposition or missed deadline and requires an independent appeal owner for a ruling.
+The command prints a private destination and a draft. Check the identifiers and summary for disclosure before sending the draft through the authorized channel. The original reason, evidence, event IDs and account names stay in the journal. A handoff prepares a first hearing. After a disposition or a missed deadline, file a formal appeal with `seikika rebellion respond CASE appeal`, passing the latest event ID as `--previous` and a `--reason`. A ruling on the appeal requires an independent appeal owner.
 
 A hearing can uphold, narrow, correct, replace or retire a requirement. After a correction, the adopter reruns the counterexample and a valid control before verifying. Only a separately authorized executable assignment can hold a gate. [Rebellion workflow](/operators/standards/) · [Research and design comparison](https://github.com/seikika/seikika/blob/main/docs/design/meta-standard-rebellion.md)

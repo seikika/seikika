@@ -47,4 +47,4 @@ uplink.
 
 Claims about npmjs.org's unpublish policy and npm provenance are secondary.
 
-**Supports:** [design/packages.md](../design/packages.md) §4.5 and the open question Q23.
+**Supports:** [design/packages.md](../design/packages.md) §4.5 and the open question Q24.

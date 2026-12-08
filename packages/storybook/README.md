@@ -11,7 +11,7 @@ these checks need. Add the include to your portal manifest.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/storybook@25a208a3bc1a97f184588c512afcb12d636ce7be
+  - package: github:seikika/seikika/packages/storybook@v0.7.0
     with: {requireA11yAddon: true}
 ```
 

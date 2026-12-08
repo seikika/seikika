@@ -12,16 +12,21 @@ needs to know first which consumer settings would break.
 ## Replay the fixture
 
 The fixture is the output of `inspect-packages.py` for a small repository with
-five packages: one at gold that follows the charter, one at silver that runs a
-program its README doesn't name, one at bronze that tells consumers to copy its
-script, and two at none, one with no example and one that leaks its adapter. Use a CLI built from a revision that contains
-`packages/package-contract`, and run from the root of that checkout. The first
-command checks the fixture assertions. The second builds a report from the same
-records.
+five packages:
+
+- one at gold that follows the charter
+- one at silver that runs a program its README doesn't name
+- one at bronze that tells consumers to copy its script
+- two at none: one with no example, and one that leaks its adapter
+
+[Install Seikika](/start/install/) 0.7.0 and run these commands from the root of
+a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0).
+The first command checks the fixture assertions. The second builds a report
+from the same records.
 
 ```sh
 seikika test packages/package-contract/tests
-seikika report packages/package-contract/tests --fixtures -o html --out package-contract-report.html
+seikika report packages/package-contract/tests --fixtures -o html --out report.html
 ```
 
 The first command ends with `11 passed, 0 failed`.
@@ -31,7 +36,7 @@ The first command ends with `11 passed, 0 failed`.
 Open the report in a browser and find `package:pkg-fixture/leaky` in the catalog.
 It is at none on **Packages with a stable contract**. `parameters-described`
 fails with `mode: no checked type` and `command: no description`, and
-`examples-match-contract` names the README example that sets an undeclared
+`examples-match-contract` lists the README example that sets an undeclared
 `extra` and the guide example that omits the required `command`.
 
 ![The leaky package's rules on the contract scorecard, with the failing evidence for each.](/packages/screens/package-contract.png)
@@ -43,4 +48,4 @@ that script would change every consumer's include. Compare
 `package:pkg-fixture/good`, which runs its adapter from the package directory and
 reaches gold.
 
-[Package overview](/packages/package-contract/) · [Parameter reference](/packages/package-contract/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/package-contract/tests)
+[Package overview](/packages/package-contract/) · [Parameter reference](/packages/package-contract/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/package-contract/tests)

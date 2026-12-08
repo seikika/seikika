@@ -10,11 +10,11 @@ A maintainer wants to know which code Open Code Review reviews against a checkli
 
 ## Replay the fixture
 
-Use a CLI built from a Seikika checkout that contains this package. Run from the root of that checkout. The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.7.0 and run these commands from the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/open-code-review/tests
-seikika report packages/open-code-review/tests --fixtures -o html --out open-code-review-report.html
+seikika report packages/open-code-review/tests --fixtures -o html --out report.html
 ```
 
 The test run ends with `18 passed, 0 failed`.
@@ -36,6 +36,6 @@ Compare the other languages in the same fixture:
 | Python | fails reviewed | OCR reviews the generated `api_pb2.py` |
 | CUE | fails reviewed | OCR does not review `.cue` files |
 
-Then open `review-rule:go`. It stops at **effective**: it replaces OCR's checklist, never says what not to comment on, has no CODEOWNERS entry and was written by hand. Set `merge_system_rule: true` on the entry, compile the checklist from your Go standards and add a CODEOWNERS line.
+Then open `review-rule:go`. It stops at **effective** because it replaces OCR's checklist, never says what not to comment on, has no CODEOWNERS entry and was written by hand. Set `merge_system_rule: true` on the entry, compile the checklist from your Go standards and add a CODEOWNERS line.
 
-[Package overview](/packages/open-code-review/) · [Parameter reference](/packages/open-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/open-code-review/tests)
+[Package overview](/packages/open-code-review/) · [Parameter reference](/packages/open-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/open-code-review/tests)

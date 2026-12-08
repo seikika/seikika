@@ -8,6 +8,7 @@
 pub mod exec;
 #[cfg(feature = "postgres")]
 pub mod pg;
+pub mod schema_contract;
 
 #[cfg(feature = "exec")]
 pub use exec::ExecStore;

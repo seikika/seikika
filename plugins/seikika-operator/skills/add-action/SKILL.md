@@ -201,7 +201,9 @@ holds the signing key anyway. That suits one operator, a trial, or a CI job or b
 alone holds the state directory. When everyone has a token on the forge, mark that forge
 `identity: true` in `forges:` instead: then each person runs `seikika run --identity-token-file
 <their token file>` (no `--as`), Seikika asks the forge who owns the token, and `--as` alone is
-refused (a `read_user` token is enough on GitLab). For a team, serve the portal behind sign-in instead
+refused (a `read_user` token is enough on GitLab). List each approver's account id on that forge
+under `users` (`{erin: 42}`, the `id` its `GET /user` returns): a login can pass to another
+account after a rename, and then only the listed account may approve. For a team, serve the portal behind sign-in instead
 (`seikika serve <org>` with a proxy or OIDC, see the `serve` skill): there an approval needs an
 interactive sign-in, and `seikika run --url <server>` requests and checks runs.
 

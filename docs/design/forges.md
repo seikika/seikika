@@ -267,15 +267,27 @@ A checkout has no sign-in, so it takes `--as` on trust (T6), unless a forge says
 
 ```yaml
 forges:
-  - {url: "https://gitlab.acme.dev", type: gitlab, identity: true}
+  - url: https://gitlab.acme.dev
+    type: gitlab
+    identity: true
+    users: {dave: 41, erin: 42}   # login → account id, from the forge's GET /user
 ```
 
 Then `seikika run` needs each person's own token (`--identity-token-file`, or
 `SEIKIKA_IDENTITY_TOKEN`), asks the forge who owns it, and acts as that user; a `--as` naming
 someone else, a token the forge refuses, or no token at all is refused (exit 2). A `read_user`
 token is enough on GitLab. The token goes to the forge's API only, never to an action's process or
-a record. A child run by its parent is exempt, since the parent's signed grant names the
+a record. The checkout's manifest names that API, so `seikika run` sends the token only over HTTPS
+(or to loopback) and only to the forge's own host or its `api.` subdomain, such as
+`api.github.com`; a `forges[].api` elsewhere is refused before any request. A child run by its parent is exempt, since the parent's signed grant names the
 requester. Acceptance step [9] covers it.
+
+A login can pass to another account after a rename or deletion; the account id stays with the
+person. `users` lists each approver's id (D01M99EFBG434RA3HMJ1AD7FASG). When it is set, a token
+whose account id is not the one listed for its login is refused, and a login it does not list may
+request actions but not approve or reject them. Without it approvals go by login, and
+`seikika validate` warns (`identity.approvers-by-login`). Step [9] also refuses an unlisted
+approver and one listed with another account's id.
 
 A served portal follows the same rule. A loopback `seikika serve` signs people in by header
 (`dev`), which is only a claim, so on such a portal it serves reads but refuses to create, approve,
@@ -403,6 +415,13 @@ so the Seikika arm wrapped `seikika run` to ask GitLab who owned each person's t
 
 Round 1 found a tenth: a loopback `seikika serve` took the header's word on an `identity: true`
 portal (§4.6 now refuses run writes there).
+
+Step 10 is a portal's own identity ([portal-identity.md](./portal-identity.md)): a report built in
+a pipeline names its project from a verified ID token, and a parent pinned to that project's
+`main` refuses a fork's merge request run in the project's pipeline. Its first run found an
+eleventh: GitLab names the fork in such a token's `project_id`, the project in
+`job_project_id`, and the fork's ref in `ref_path`
+([research log](../research-log/2026-12-07-portal-identity-on-a-real-gitlab.md)).
 
 The benchmark [experiments/actions-gitlab](../../experiments/actions-gitlab/README.md) runs
 fresh agents against the same harness. Round 1 passed its pre-registered bar against GitLab CE

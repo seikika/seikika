@@ -1,17 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 7c5984597258
+subjectHash: d58fea23b564
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -44,3 +42,5 @@ verdicts:
       crates/seikika-exec/src/executor/change.rs checks that changed previews
       and refused or undone pushes cannot report a landed change. All six
       change-executor tests passed on the refreshed source.
+      crates/seikika-cli/tests/federation_threats.rs verifies that a source
+      cannot direct the server to forward its own credentials to a child.

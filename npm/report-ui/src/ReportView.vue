@@ -15,7 +15,7 @@ import { kindTitle } from "./lib/kinds";
 import { plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
-import type { Summary } from "./lib/summary";
+import { summarize, type Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
 import HomeInventory from "./views/HomeInventory.vue";
@@ -32,9 +32,9 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { VIEW_COMPONENTS } from "./views";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 import EntityFacts from "./views/EntityFacts.vue";
-import EntityLevel from "./views/EntityLevel.vue";
+import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
-import { hasBothRoles } from "./lib/roles";
+import { hasBothRoles, sideReport } from "./lib/roles";
 import { kindRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
@@ -43,6 +43,11 @@ import ScorecardSidebar from "./views/ScorecardSidebar.vue";
 import { basisCounts } from "./lib/basis";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; filterCatalog?: CatalogFilter }>();
+// The overview's verdict and numbers are about the work: with meta-standards in the portal, they
+// count only the standards' scorecards and the work's entities.
+const work = computed(() => hasBothRoles(props.data)
+  ? (() => { const side = sideReport(props.data, "standard"); return { data: side, summary: summarize(side) }; })()
+  : { data: props.data, summary: props.summary });
 const emit = defineEmits<{ ready: [] }>();
 
 const entity = computed(() => {
@@ -171,8 +176,8 @@ const scoredBy = computed(() => {
         <template v-if="!data.publicCatalog"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
+      <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" />
     </template>
-    <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" :compact="Boolean(pageSpec)" /></template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
       <template v-if="pageExtension">
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
@@ -245,7 +250,7 @@ const scoredBy = computed(() => {
   </div>
   <div v-else-if="overview" class="view report-overview">
     <HomeInventory :data="data" :summary="summary" :route="route" />
-    <OverviewLead :data="data" :summary="summary" />
+    <OverviewLead :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />
   </div>

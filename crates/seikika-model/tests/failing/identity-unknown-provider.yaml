@@ -1,0 +1,6 @@
+why: >-
+  portal.identity names a provider that is neither built in (github,
+  gitlab, declared) nor declared in federation.identityProviders, so no
+  report could carry a publisher.
+patch: {/portal/identity: {provider: bitbucket}}
+expect: [xref.identity /portal/identity/provider]

@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI and workspace connector](/start/install/), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
+Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI with the workspace and assessments connectors](/start/install/), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
 
 ## Record your starting point
 
@@ -22,11 +22,10 @@ Review the staged baseline and commit it with the manifest. It records the start
 
 ## Add the GitHub Actions workflow
 
-Save this file as `.github/workflows/seikika.yml`. Replace both `ACTION_SHA` placeholders with
-the same full commit SHA that includes the actions. You can use the commit for a
-[Seikika release](https://github.com/seikika/seikika/releases) once it includes them.
-Choose a published CLI version that supports your manifest and use that version when updating
-the baseline locally.
+Save this file as `.github/workflows/seikika.yml`. It pins both Seikika actions to the commit of the
+[v0.7.0 release](https://github.com/seikika/seikika/releases/tag/v0.7.0) and installs the 0.7.0 CLI.
+To upgrade, change the commit SHA and `seikika-version` together. Use the same CLI version when you
+update the baseline locally.
 
 ```yaml
 name: Seikika standards
@@ -43,10 +42,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@ACTION_SHA
+      - uses: seikika/seikika/actions/setup@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
         with:
-          seikika-version: "0.2.1"
-      - uses: seikika/seikika/actions/ratchet@ACTION_SHA
+          seikika-version: "0.7.0"
+      - uses: seikika/seikika/actions/ratchet@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
 ```
 
 Change `main` if your default branch has another name. Use the job summary to find the scorecard
@@ -79,7 +78,7 @@ If the portal uses a committed package lock, populate the runner cache with `sei
 
 ## Catch a service that disappears from a report
 
-If a scorecard promises to cover every enrolled service, keep a reviewed list of service IDs. A connector can return one healthy service when it should have returned two. A baseline alone can interpret the disappearance as a retirement.
+If a scorecard promises to cover every enrolled service, keep a reviewed list of service IDs. A connector can return one healthy service when it should have returned two. A comparison with the baseline alone treats the missing service as retired.
 
 Add `expectedInventory: services.json` to the scorecard in your manifest. Save the following as `.seikika/services.json`, using the exact entity IDs from your service registry.
 

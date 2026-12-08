@@ -3,7 +3,7 @@ portal:
   name: kubernetes
   title: Kubernetes
   owner: group:maintainers
-  seikika: "0.2"
+  seikika: "0.7"
 include:
   - {package: ../../../../packages/meta-scoring, with: {track: portal-quality}}
 

@@ -8,14 +8,14 @@ import ScopeTree from "@seikika/ui/components/ScopeTree.vue";
 import RailKinds, { type RailKind } from "./components/RailKinds.vue";
 import SideSheet from "@seikika/ui/components/SideSheet.vue";
 import type { ScopeNode } from "@seikika/ui/scope-tree";
-import { scorecardRole } from "@seikika/ui/standard-role";
+import { roleForEntity, scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
 import { canonicalDetailHash, kindListPath, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
-import { kindGroupsOf, kindTitle } from "./lib/kinds";
+import { kindGroupsOf, kindTitle, unusedMetaKinds } from "./lib/kinds";
 import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
 import { ruleTitles } from "./lib/rules";
@@ -26,7 +26,7 @@ import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
 import FederationExplorer from "./FederationExplorer.vue";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
-import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, trackRole } from "./lib/roles";
+import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, sideReport, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
 import { kindRole, modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
@@ -179,7 +179,13 @@ const active = computed(() => {
   if (current.mode === "assessments" || current.mode === "rubrics") return sided(current.mode, side);
   if (current.mode === "assessment") return sided("assessments", s.run(current.id ?? ""));
   if (current.mode === "rubric") return sided("rubrics", s.rubric(current.id ?? ""));
-  if (current.mode === "entity") return sided("catalog", s.kind(s.kinds[current.id ?? ""]));
+  if (current.mode === "entity") {
+    // A scorecard or rule is listed with its scorecard's side, so a standard's page lights the
+    // standards' Scorecards item rather than the meta-catalog.
+    const kind = s.kinds[current.id ?? ""];
+    if (bothRoles.value && ["scorecard", "rule"].includes(modelPart(kind, located.value.kinds) ?? "")) return sided("scorecards", sideOf(roleForEntity(located.value, current.id ?? "")));
+    return sided("catalog", s.kind(kind));
+  }
   if (current.mode === "catalog") return sided("catalog", current.kind ? s.kind(current.kind) : side);
   if (current.mode === "tracks") return sided("tracks", current.name ? s.track(current.name) : side);
   if (current.mode === "campaign") return sided("campaigns", s.campaign(current.name ?? ""));
@@ -193,6 +199,13 @@ const active = computed(() => {
 });
 const comparisons = computed(() => Object.keys(data.value.comparisons ?? {}).length);
 const levelCards = computed(() => summary.value.rows.filter(row => !row.compare).length);
+// The bar counts the work: with meta-standards in the portal, the standards' scorecards and the
+// work's entities, not the rules, fields and scorecards the meta-catalog holds.
+const barCounts = computed(() => {
+  if (!bothRoles.value) return { entities: summary.value.entityCount, scored: Object.keys(summary.value.worst).length, scorecards: levelCards.value };
+  const work = summarize(sideReport(located.value, "standard"));
+  return { entities: work.entityCount, scored: Object.keys(work.worst).length, scorecards: roleCounts(located.value).standard };
+});
 interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
 // The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
 // owners work in the standards, operators in the meta-standards, and anyone can act or compare.
@@ -263,7 +276,9 @@ const railKinds = computed(() => {
     const item = RAIL_PARTS[modelPart(k, full.kinds) as ModelPart];
     return Boolean(item) && tabs.value.some(tab => tab.id === sided(item!, want));
   };
-  const groupsOf = (want: "standard" | "meta") => kindGroupsOf(full).map(g => ({
+  // The meta side also lists the platform's kinds nothing uses yet, so an operator can find them.
+  const unused = unusedMetaKinds(full);
+  const groupsOf = (want: "standard" | "meta") => [...kindGroupsOf(full), ...(want === "meta" && unused.length ? [{ title: "Not used yet", kinds: unused }] : [])].map(g => ({
     title: g.title,
     kinds: g.kinds.filter(k => (!both || s.kind(k) === want) && !own(k, want)).map((k): RailKind => ({
       kind: k, label: kindTitle(full, k), count: both ? idsOnSide(full, k, want).length : (full.catalog[k] || []).length,
@@ -278,6 +293,27 @@ const railKind = computed(() => {
   if (current.mode === "entity") return sides.value.kinds[current.id ?? ""];
   return undefined;
 });
+// The meta-standards group is closed until the reader opens it: most operators run the meta-scoring
+// package as it ships and most readers never need it. It opens by itself on its own pages.
+const META_OPEN_KEY = "seikika.rail.meta.v1";
+function savedMetaOpen() {
+  try { return localStorage.getItem(META_OPEN_KEY) === "open"; } catch { return false; }
+}
+const metaChosen = ref(savedMetaOpen());
+const metaClosedInside = ref(false);
+const metaInside = computed(() => tabGroups.value.some(group => group.label === "Meta-standards" && group.tabs.some(tab => tab.id === active.value)));
+watch(metaInside, inside => { if (!inside) metaClosedInside.value = false; });
+const metaOpen = computed(() => metaInside.value ? !metaClosedInside.value : metaChosen.value);
+// The one tab Tab reaches: the current page's, unless it is folded away in the closed meta group.
+const rovingTab = computed(() => (metaInside.value && !metaOpen.value) || !active.value ? tabs.value[0]?.id : active.value);
+function toggleMeta() {
+  if (metaInside.value) {
+    metaClosedInside.value = !metaClosedInside.value;
+    return;
+  }
+  metaChosen.value = !metaChosen.value;
+  try { localStorage.setItem(META_OPEN_KEY, metaChosen.value ? "open" : "closed"); } catch { /* The choice lasts for this page. */ }
+}
 const portal = computed(() => data.value.portal || "Seikika report");
 const showSummary = computed(() => !data.value.publicCatalog && (!data.value.sources || active.value === "overview"));
 const reportSources = computed(() => Object.entries(data.value.sources ?? {}).filter(([, source]) => !source.repository));
@@ -402,15 +438,18 @@ function arrow(event: KeyboardEvent) {
   const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
   // Only the tabs rove; the kinds list and its filter below them keep their own keys.
   if (!keys.includes(event.key) || !(event.target instanceof HTMLElement) || event.target.getAttribute("role") !== "tab") return;
-  const buttons = [...(navigation.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+  // A collapsed group's tabs are out of the order until the reader opens it.
+  const buttons = [...(navigation.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])].filter(button => button.getClientRects().length);
   if (!buttons.length) return;
   event.preventDefault();
   const index = buttons.findIndex(button => button === document.activeElement);
   // One roving order across the grouped tablists: up and left go back, down and right go forward.
   const change = index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1);
   const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (change + buttons.length) % buttons.length;
+  const tab = tabs.value.find(item => "tab-" + item.id === buttons[to].id);
+  if (!tab) return;
   tabFocus = true;
-  go(tabs.value[to].path ?? tabs.value[to].id);
+  go(tab.path ?? tab.id);
 }
 function scrollTabs() {
   const nav = navigation.value;
@@ -527,7 +566,7 @@ onUnmounted(() => {
           <div class="report-brand-text">
             <h1 class="report-title">{{ portal }}</h1>
             <p v-if="showSummary && !pending" class="report-bar-meta">
-              {{ plural(summary.entityCount, "entity", "entities") }} · {{ plural(levelCards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
+              {{ plural(barCounts.entities, "entity", "entities") }} · {{ plural(barCounts.scorecards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
             </p>
           </div>
         </div>
@@ -541,20 +580,31 @@ onUnmounted(() => {
       </template>
       <template v-if="!pending" #nav>
         <div ref="navigation" class="modes" @keydown="arrow" @scroll="scrollTabs">
-          <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined">
-            <p v-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading"><svg v-if="group.label === 'Meta-standards'" class="rail-role" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect v-bind="ROLE_ICON.meta[0].attrs" /><path v-bind="ROLE_ICON.meta[1].attrs" /></svg>{{ group.label }}</p>
+          <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined"
+            :data-collapsed="group.label === 'Meta-standards' && !metaOpen ? '' : undefined">
+            <p v-if="group.label === 'Meta-standards' && tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">
+              <button type="button" class="rail-group-toggle" :aria-expanded="metaOpen" aria-controls="rail-meta-body" @click="toggleMeta">
+                <svg class="rail-role" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect v-bind="ROLE_ICON.meta[0].attrs" /><path v-bind="ROLE_ICON.meta[1].attrs" /></svg>
+                <span>{{ group.label }}</span>
+                <svg class="rail-group-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </p>
+            <p v-else-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">{{ group.label }}</p>
+            <div :id="group.label === 'Meta-standards' ? 'rail-meta-body' : undefined" class="rail-group-body">
             <template v-for="(segment, si) in segments(group.tabs)" :key="si">
               <div v-if="segment.tabs.length" role="tablist" aria-orientation="vertical" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
                 <button v-for="tab in segment.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
+                  :data-kinds="tab.kinds && railKinds[tab.kinds].length ? '' : undefined"
                   :aria-selected="active === tab.id" aria-controls="report-body"
-                  :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab)">
+                  :tabindex="tab.id === rovingTab ? 0 : -1" @click="selectTab($event, tab)">
                   <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
                 </button>
               </div>
               <RailKinds v-if="segment.kinds" :groups="railKinds[segment.kinds]" :current="railKind"
-                :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')"
-                :storage-key="'seikika.rail.kinds.v1:' + segment.kinds" :label="segment.kinds === 'meta' ? 'Meta-catalog kinds' : 'Catalog kinds'" />
+                :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')" :default-open="segment.kinds !== 'meta'"
+                :storage-key="'seikika.rail.kinds.v2:' + segment.kinds" :label="segment.kinds === 'meta' ? 'Meta-catalog kinds' : 'Catalog kinds'" />
             </template>
+            </div>
           </div>
         </div>
         <div v-if="federation.sources" class="report-scope">
@@ -568,8 +618,8 @@ onUnmounted(() => {
         <PageHeader v-if="embedded" :title="portal" heading="h2">
           <template #meta>
             <div v-if="showSummary && !pending" class="meta">
-              {{ plural(summary.entityCount, "entity", "entities") }} tracked ({{ fmt(Object.keys(summary.worst).length) }} scored) ·
-              {{ plural(levelCards, "scorecard") }}
+              {{ plural(barCounts.entities, "entity", "entities") }} tracked ({{ fmt(barCounts.scored) }} scored) ·
+              {{ plural(barCounts.scorecards, "scorecard") }}
               <template v-if="comparisons"> · {{ plural(comparisons, "comparison factor") }}</template>
               {{ data.snapshot ? " · data from snapshot #" + data.snapshot : " · no data collected yet" }}
             </div>
@@ -597,35 +647,35 @@ onUnmounted(() => {
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
           <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
-            <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">The standards that rate the work →</a></p>
+            <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">{{ "The " + plural(roleCounts(located).standard, "standard") + " that rate the work →" }}</a></p>
           </div>
           <div v-else-if="listRole && route.mode === 'scorecards'" class="report-role-intro" data-role="standard">
-            <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">The meta-standards that rate these standards →</a></p>
+            <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">{{ "The " + plural(roleCounts(located).meta, "meta-standard") + " that rate these standards →" }}</a></p>
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>
-          <ReportActions v-else-if="actionsMode" :data="data" :id="route.id" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
+          <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
-              <MetaCatalogDetails :data="data" :summary="summary" :id="id" show-scores>
+              <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>
                 <template v-if="$slots['entity-tools']" #entity-tools="context">
-                  <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+                  <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
                 </template>
               </MetaCatalogDetails>
             </template>
           </ReportActions>
           <div v-else-if="assessmentMode" class="view">
-            <AssessmentView :data="data" :mode="assessmentMode" :id="route.id" :filters="route.query" :role="route.query?.role" />
-            <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId">
+            <AssessmentView :id="route.id" :data="data" :mode="assessmentMode" :filters="route.query" :role="route.query?.role" />
+            <MetaCatalogDetails v-if="route.catalogId" :id="route.catalogId" :data="data" :summary="summary">
               <template v-if="$slots['entity-tools']" #entity-tools="context">
-                <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+                <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
               </template>
             </MetaCatalogDetails>
           </div>
           <template v-else>
             <ReportView :data="data" :summary="summary" :route="route" :filter-catalog="catalogFilter" @ready="ready">
               <template v-if="$slots['entity-tools']" #entity-tools="context">
-                <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />
+                <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
               </template>
             </ReportView>
             <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />

@@ -8,7 +8,7 @@ This is the snapshot Seikika publishes from its own repository. You can inspect 
 ## Inspect a page’s result
 
 1. [Open the public docs scorecard](/report/#scorecard/maintainer-site). Find the rules for local link targets and sidebar reachability.
-2. Choose a documentation page in the catalog. Compare its level with the individual rules it passed and any evidence a failing rule names.
-3. Decide what still needs a reader. A page can earn gold for its structure while a command on it produces the wrong result. The [writing guide](/maintainers/writing/#make-examples-verifiable) explains how to check that claim.
+2. Choose a documentation page in the catalog. Compare its level with the individual rules it passed and the evidence listed for any failing rule.
+3. Decide what still needs a person to check. A page can earn gold for its structure while a command on it produces the wrong result. The [writing guide](/maintainers/writing/#make-examples-verifiable) explains how to check that claim.
 
 [Browse the report](/report/) to inspect other scorecards. Use the [organization scorecards](/demo/organization/) to compare sources across repositories, or [Storybook](/storybook/) to explore example interface states. To share the same kind of snapshot for your own project, follow [Generate and host a static report](/operators/publish/).

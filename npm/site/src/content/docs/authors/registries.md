@@ -41,14 +41,14 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
 Push it with Seikika's media types. Replace the registry, repository and version with yours.
 
 ```bash
-oras push registry.example.com/standards/file-size:0.7.0 \
-  --artifact-type application/vnd.seikika.package.v0 \
+ref=registry.example.com/standards/file-size:0.7.0
+layer=application/vnd.seikika.package.layer.v0.tar+gzip
+oras push "$ref" --artifact-type application/vnd.seikika.package.v0 \
   --annotation org.opencontainers.image.version=0.7.0 \
-  --annotation org.opencontainers.image.source=https://git.example.com/platform/standards \
-  package.tgz:application/vnd.seikika.package.layer.v0.tar+gzip
+  "package.tgz:$layer"
 ```
 
-ORAS prints `Digest: sha256:…`. Consumers can pin that digest instead of the tag. Publish the directory exactly as it is at your Git tag, `tests/` included, so the registry copy and the Git copy have the same content hash.
+To link the release to its source, also pass `--annotation org.opencontainers.image.source=URL` with your repository's URL. ORAS prints `Digest: sha256:…`. Consumers can pin that digest instead of the tag. Publish the directory exactly as it is at your Git tag, `tests/` included, so the registry copy and the Git copy have the same content hash.
 
 The `tar` options are GNU tar's. On macOS, install GNU tar (`gtar`) or push the directory instead.
 

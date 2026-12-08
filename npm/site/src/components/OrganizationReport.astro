@@ -70,6 +70,7 @@ const serialized = data && JSON.stringify(data).replace(/</g, "\\u003c");
 ---
 {data && (
   <>
+    <slot />
     <div id="organization-report-root"></div>
     <script is:inline id="organization-report-data" type="application/json" set:html={serialized}></script>
   </>
@@ -120,7 +121,7 @@ const serialized = data && JSON.stringify(data).replace(/</g, "\\u003c");
     </div>
   </details>
 ) : (
-  <p>Generate the public organization snapshot to preview scores in a local docs build.</p>
+  <p>The public organization snapshot is temporarily unavailable. You can still visit the <a href="https://github.com/orgs/seikika/repositories">Seikika repositories on GitHub</a>.</p>
 )}
 
 <style>

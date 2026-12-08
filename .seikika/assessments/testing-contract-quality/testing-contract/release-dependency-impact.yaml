@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: e5699157e893
+subjectHash: f3ec6ff80307
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,11 +28,14 @@ verdicts:
     verdict: pass
     reason: >-
       .github/workflows/ci.yml invokes mise run test:release:planning and
-      test:release:workflows in rust-rehearsals. Main CI 47757331733 passed
-      the suite. Its tests check the release graph and both npm and portable
-      edits even though this 0.7.0 candidate has no npm bump.
+      test:release:workflows in rust-rehearsals. In the 0.8.0 candidate's CI
+      run 47996839143, the rust-rehearsals job passed both release tasks. The
+      plan includes the portable 0.8.0 lane, @seikika/ui 0.4.0 and
+      @seikika/astro-report 0.5.0. crates-archives also built and verified the
+      two new Rust crates.
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
+  - Codex v0.8.0 release assessor

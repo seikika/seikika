@@ -10,7 +10,7 @@ portal:
   name: repo
   title: Repository standards
   owner: group:maintainers
-  seikika: "0.1"
+  seikika: "0.7"
 
 connectors:
   - name: workspace

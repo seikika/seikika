@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: a8a0224e3bb0
+subjectHash: 314bd7b5d8d6
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -36,5 +37,8 @@ verdicts:
       and runs scripts/security-smoke.py against the built CLI. Main CI
       47757331733 passed the host tests. The smoke checks off-loopback
       refusal, REST and MCP authentication, and explicit opt-in to shared
-      access.
+      access. The new regression in crates/seikika-api/tests/api.rs exercises
+      connector reconciliation. On that revision, CI run 47990841316 also
+      passed the existing authentication tests in rust and the CLI
+      product-security smoke in rust-rehearsals.
     revision: 1

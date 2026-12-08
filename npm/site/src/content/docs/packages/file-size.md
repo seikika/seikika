@@ -10,11 +10,11 @@ Use `file-size` to set a line limit for files you want to keep small. For exampl
 
 ## Configure the limit
 
-You need Seikika 0.2 and the [Workspace connector](/connectors/workspace/). Add this entry to your portal manifest. Change `files` to the paths you want to measure and set `limit` to the largest acceptable line count. Patterns are relative to the checkout root. [Pin and install a package](/packages/#pin-and-install)
+You need [Seikika 0.7](/start/install/) or later and the [Workspace connector](/connectors/workspace/). Add this entry to your portal manifest. Change `files` to the paths you want to measure and set `limit` to the largest acceptable line count. Patterns are relative to the checkout root. [Pin and install a package](/packages/#pin-and-install)
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/file-size@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
+  - package: github:seikika/seikika/packages/file-size@v0.7.0
     with:
       files: ["src/**/*.ts"]
       exclude: ["**/*.test.ts"]
@@ -25,6 +25,6 @@ Use `exempt` to record a reason for a file that should still be measured but can
 
 ## Verify the check
 
-From the checkout root, run `seikika report .seikika --all` after installation. Look for the `file-size` scorecard and check the line count of one matching file. At the default scorecard name, `file-size-zero` tracks the files and lines over the limit. A saved baseline lets CI flag a new violation or a file that grows further over the limit.
+From the checkout root, run `seikika report .seikika --all` after installation. Look for the `file-size` scorecard and check the line count of one matching file. With the default `name`, the `file-size-zero` campaign tracks the files and lines over the limit. A saved baseline lets CI flag a new violation or a file that grows further over the limit.
 
-If the scorecard has no files, check the working directory and the `files` and `exclude` patterns. [Parameter reference](/packages/file-size/reference/) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/file-size/tests)
+If the scorecard has no files, check the working directory and the `files` and `exclude` patterns. [Parameter reference](/packages/file-size/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.7.0/packages/file-size/tests)

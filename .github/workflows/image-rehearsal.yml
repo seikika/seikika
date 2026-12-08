@@ -117,6 +117,7 @@ jobs:
             run=(docker run --rm --platform "linux/$arch" --network none)
             test "$("${run[@]}" "$image" --version)" = "seikika $version"
             "${run[@]}" --entrypoint openfga "$image" version
+            test "$("${run[@]}" --entrypoint seikika-dx "$image" --version)" = "seikika-dx $version"
             for connector in github git-files runner workspace; do
               "${run[@]}" -e 'SEIKIKA_CONNECTOR_CONFIG={"org":"rehearsal"}' --entrypoint "seikika-connector-$connector" "$image" |
                 jq -se --arg name "$connector" --arg version "$version" \

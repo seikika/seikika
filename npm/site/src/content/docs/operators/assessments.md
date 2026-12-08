@@ -31,7 +31,7 @@ criteria:
 
 ## Get a brief
 
-For a worked example, use the [0.2 source CLI](/start/install/#build-from-source). From the Seikika source checkout, run this against its own portal. Use the required tools from [Build Seikika](/maintainers/#check-the-repository-standards).
+This worked example uses Seikika's own portal, which needs the `maintainer` connector. No release ships that connector, so [build Seikika from source](/start/install/#build-from-source) and run the command from that checkout. Install the tools listed in [Build Seikika](/maintainers/#check-the-repository-standards).
 
 ```bash
 seikika assess brief scorecard:seikika/meta-rule --portal .seikika --skip runner,github-actions
@@ -45,9 +45,9 @@ Look for the scorecard's facts, rubric criteria, the `subjectHash`, and the path
 2. Use the template from the brief. Keep its `subjectHash`, record the assessor and date, and write the file to the suggested path in your portal. Use your own judgments if the checkout already has an assessment.
 3. From the portal repository, run `seikika assess check PATH_TO_PORTAL`, passing the directory that contains the manifest. Use the same fixture and connector settings you used for the brief.
 
-The check looks for each quoted text in the file it names. The line only helps a reader find the text. A current assessment fails the check if a quoted text isn't in its file. A rubric with `requireQuotes: true` also needs at least one quote under every verdict.
+The check searches for each quoted text in the file at its `path`. The `line` only helps a reader find the text. A current assessment fails the check if a quoted text isn't in its file. A rubric with `requireQuotes: true` also needs at least one quote under every verdict.
 
-For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME` to update the saved versions and record yourself as a contributor; edit the assessment instead when a verdict changes. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
+For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME`. It updates the saved versions and records you as a contributor. When a verdict changes, edit the assessment instead. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 
@@ -57,15 +57,16 @@ See the [assessment schema](https://github.com/seikika/seikika/blob/main/crates/
 
 In Seikika's own catalog, open **Assessments → Rubrics → Writing quality**. The coverage counts include the task guides selected by the portal’s writing scope. Open a page in the catalog to see its structural score and writing assessment together. Follow the assessment link for the criterion verdicts, reviewer, evidence and suggested changes.
 
-From the source checkout, with the matching CLI and connectors built (`cargo build`), run:
+The writing portal also uses the `maintainer` connector. From a source checkout with the CLI and connectors built (`cargo build`), run:
 
 ```sh
-seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/operators/standards.md
-seikika assess brief site-page:npm/site/src/content/docs/operators/standards.md --portal .seikika/writing --rubric writing-quality
+page=site-page:npm/site/src/content/docs/operators/standards.md
+seikika skills check .seikika/writing-skill.json "$page"
+seikika assess brief "$page" --portal .seikika/writing --rubric writing-quality
 seikika assess check .seikika/writing --rubric writing-quality
 ```
 
-The draft check reports the six structural rules. A zero exit code means those rules passed. Read `assessment.state` and `assessment.verdict` for the separate editorial result. A fresh review can still be unsure. If the page, guide, rubric or required evidence changes, use the new brief to review it again. Missing required inputs can prevent a brief. The focused portal and main catalog share the same assessment files.
+The draft check prints each structural rule of the site scorecard with its outcome. A zero exit code means those rules passed. Read `assessment.state` and `assessment.verdict` for the separate editorial result. A fresh review can still be unsure. If the page, guide, rubric or required evidence changes, use the new brief to review it again. Missing required inputs can prevent a brief. The focused portal and main catalog share the same assessment files.
 
 ## Edit a rubric without discarding its assessments
 
@@ -113,7 +114,7 @@ It exits with 1 if a finding closed because a verdict was changed to `pass` with
 
 ## Check whether an assessor can be trusted
 
-An assessment names its assessor: the harness `name`, its `model`, `version` and `config`. Seikika joins them into an assessor id, `name/model@version#config`, so a new model or harness version counts as a new assessor. To find out whether an assessor's verdicts on a rubric can be trusted, give the rubric calibration cases whose verdicts you already know:
+An assessment records its assessor: the harness `name`, its `model`, `version` and `config`. Seikika joins them into an assessor id, `name/model@version#config`, so a new model or harness version counts as a new assessor. To find out whether an assessor's verdicts on a rubric can be trusted, give the rubric calibration cases whose verdicts you already know:
 
 ```yaml
 rubrics:
@@ -158,11 +159,11 @@ seikika assess calibrate PATH_TO_PORTAL
 
 An assessor qualifies when its runs meet every bar. Only runs on the current `rubricHash` count, so when a rubric changes what a criterion asks, each assessor must answer the cases again. The command exits with 1 if the cases themselves are broken, for example when no case expects a fail.
 
-Qualification is advisory. `seikika assess check` names an assessment by an unqualified assessor without failing it, and the `meta-assessment` scorecard stops that assessment at bronze. The case files sit in the same repository the assessor reads, so calibration shows that an honest assessor can do the job; it can't stop one that opens the expected verdicts. To hold the cases back, keep them outside the checkout and point `cases` at their directory.
+Qualification is advisory. `seikika assess check` lists an assessment by an unqualified assessor without failing it, and the `meta-assessment` scorecard limits that assessment to bronze. The case files sit in the same repository the assessor reads. Calibration therefore shows that an honest assessor can do the job, but it can't stop an assessor that opens the expected verdicts. To hold the cases back, keep them outside the checkout and point `cases` at their directory.
 
 ## Adapt the writing recipe
 
-Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects; `requireRubricHash` makes an unversioned legacy review stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.
+Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects. Its `requireRubricHash` setting marks an unversioned legacy review as stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.
 
 ## Require a judgment at a lifecycle stage
 
@@ -181,7 +182,7 @@ criteria:
     evidenceFields: [exampleText, cliVersion]
 ```
 
-Declare each evidence field on the entity kind and populate it through the catalog. Include every input that could change the answer. For example, pinning a path alone misses edits to its contents. Use a content digest when the assessor reads a file. Omitting `evidenceFields` uses the rubric's subject field. A change to a criterion's evidence makes its judgment due again. So does a change to its question or guidance, unless the rubric's criteria carry revisions; then only a higher revision does. A change from advisory to required preserves a current judgment.
+Declare each evidence field on the entity kind and populate it through the catalog. Include every input that could change the answer. For example, pinning a path alone misses edits to its contents. Use a content digest when the assessor reads a file. Omitting `evidenceFields` uses the rubric's subject field. A change to a criterion's evidence makes its judgment due again. So does a change to its question or guidance, unless the rubric's criteria carry revisions. In that case, only a higher revision makes the judgment due. A change from advisory to required preserves a current judgment.
 
 ```sh
 seikika lifecycle plan --portal .seikika --at pre-edit

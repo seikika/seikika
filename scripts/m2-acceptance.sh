@@ -144,10 +144,12 @@ WANT=$(python3 -c 'import json; print(len(json.load(open("'"$PORTAL"'/authz/tupl
 }
 SNAPS=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT count(*) FROM seikika.snapshots")
 echo "  $SNAPS snapshots recorded (first: $SNAP1)"
-echo "5. concurrent writer and publisher contracts in an isolated database"
+echo "5. concurrent writer and publisher contracts, and schema contracts, in an isolated database"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres publication_contract
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
 echo "6. durable action admission and recovery across two replicas"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract
 PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"

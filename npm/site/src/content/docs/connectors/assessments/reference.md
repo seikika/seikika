@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-The core declares this connector in every portal as `seikika-assessments`, so most portals never configure it. The connector is on the `main` branch and ships in the first Seikika release after 0.6.0. Until then, build it from a checkout with `cargo build -p seikika-connector-assessments`. Releases up to 0.6.0 read assessments with the Workspace connector. Install it next to `seikika`, like the other connectors. [Connector overview](/connectors/assessments/) · [Worked example](/connectors/assessments/example/)
+Seikika declares this connector in every portal as `seikika-assessments`, so most portals never configure it. Install `seikika-connector-assessments` next to `seikika`. The release installers for 0.7.0 and later include it. Releases up to 0.6.0 read assessments with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/assessments/) · [Worked example](/connectors/assessments/example/)
 
 ## Settings
 

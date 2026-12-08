@@ -7,6 +7,11 @@ inputs:
     description: Published Seikika version to download and verify.
   seikika-dir:
     description: Directory containing prebuilt binaries. Use this or seikika-version.
+  extras:
+    description: >-
+      Other released Seikika apps to install with seikika-version, separated
+      by spaces, such as seikika-dx. Each must be in that release.
+    default: ""
 
 outputs:
   bin-dir:
@@ -23,5 +28,6 @@ runs:
         SEIKIKA_REPO: ${{ github.action_repository || 'seikika/seikika' }}
         SEIKIKA_VERSION: ${{ inputs.seikika-version }}
         SEIKIKA_BIN: ${{ inputs.seikika-dir }}
+        SEIKIKA_EXTRA: ${{ inputs.extras }}
         GH_TOKEN: ${{ env.GH_TOKEN || env.GITHUB_TOKEN || github.token }}
       run: bash "$GITHUB_ACTION_PATH/run.sh"

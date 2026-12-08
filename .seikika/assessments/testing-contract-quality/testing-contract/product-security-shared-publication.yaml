@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 2e31ea3ac9d1
+subjectHash: 25a2a1a4c929
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -34,9 +34,14 @@ verdicts:
       crates/seikika-connect-core/src/check.rs. The A10 fixture in
       scripts/m3-acceptance.sh retries only while the snapshot is preparing,
       then still requires 403 for Erin and 200 for Bob. M3 passed in CI
-      47780126773 after the retry change.
+      47780126773 after the retry change. In the 0.8.0 candidate's CI run
+      47996839143, the acceptance job passed the concurrent publication
+      scenarios. After crates/seikika-api/src/routes.rs began finishing
+      accepted ingest despite a lost response, the M2 PostgreSQL ingest and M3
+      replica checks both passed in the acceptance job of CI run 47990841316.
 contributors:
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
+  - Codex v0.8.0 release assessor

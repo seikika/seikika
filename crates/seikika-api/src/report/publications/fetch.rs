@@ -1,7 +1,7 @@
 //! Reading one source over its transport. Each read is bounded in size and time, and runs with
 //! only the credentials the source declares.
 
-use super::{MAX_BYTES, Source, read};
+use super::{Checked, MAX_BYTES, Source, read};
 use seikika_model::sources::Transport;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -33,6 +33,8 @@ const BASE_ENV: &[&str] = &[
 pub(super) enum Fetched {
     NotModified,
     Body(Vec<u8>, Option<String>, Option<String>),
+    /// A body already checked against its source's pins, outside the sources' lock.
+    Checked(Box<Checked>, Vec<u8>, Option<String>, Option<String>),
 }
 
 /// Read a source; a served child also names when the parent's read token expires.

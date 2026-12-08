@@ -3,6 +3,8 @@
 
 kinds:
   - name: Waiver
+    # Waivers are about the standards, so meta-waiver is a meta-standard (D01M99MSSYG6AVHB0KMES4WRTK9).
+    role: meta
     description: >-
       One accepted failure in one of the described portals: the rule and
       entity it covers, the decision behind it, and the exit that ends it.

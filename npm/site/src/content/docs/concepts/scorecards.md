@@ -37,8 +37,8 @@ The `maintainer-site` scorecard checks each page in the [repository report](/dem
 
 | Level | What the checks require |
 |---|---|
-| Bronze | A title, description, working local link targets, and no credential-shaped strings |
-| Silver | A visible page in the sidebar |
-| Gold | A title distinct from every other page |
+| Bronze | A title, description, working local link targets, no credential-shaped strings, and no install or version claim older than the previous release |
+| Silver | A visible page in the sidebar, and shell examples short enough to read without scrolling |
+| Gold | A title distinct from every other page, and none of the filler words the [style guide](/maintainers/writing/#write-plain-sentences) lists |
 
 The [documentation style guide](/maintainers/writing/) describes the checks authors do by hand, such as running examples and reviewing prose.

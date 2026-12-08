@@ -1,6 +1,8 @@
 //! Internal corpus of misconfigured manifests (tests/failing/*.yaml). Each case is the valid
 //! `_base.yaml` plus one deliberate fault, and pins every diagnostic `validate_manifest` gives for
 //! it, as `code path`. A case that no longer fails, or fails differently, is a change to review.
+//! `tests/passing/*.yaml` are valid variants of the same baseline, with `warn` in place of
+//! `expect`.
 //!
 //! A case file:
 //!
@@ -64,7 +66,11 @@ fn diagnostics(doc: &Value) -> BTreeSet<String> {
 }
 
 fn cases() -> Vec<(String, Value)> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir())
+    cases_in(&dir())
+}
+
+fn cases_in(dir: &std::path::Path) -> Vec<(String, Value)> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "yaml"))
@@ -86,6 +92,49 @@ fn cases() -> Vec<(String, Value)> {
 fn the_baseline_is_valid() {
     let errors = diagnostics(&read(&dir().join("_base.yaml")));
     assert!(errors.is_empty(), "{errors:#?}");
+}
+
+/// Valid variants (tests/passing/*.yaml): the same baseline with one deliberate change that must
+/// validate, and the warnings it pins (`warn`, as `code path`), which do not fail validation.
+#[test]
+fn every_valid_variant_validates_with_exactly_its_warnings() {
+    let base = read(&dir().join("_base.yaml"));
+    let passing = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/passing");
+    let mut failures = Vec::new();
+    for (name, case) in cases_in(&passing) {
+        assert!(
+            case["why"].as_str().is_some_and(|w| !w.is_empty()),
+            "{name}: say why in `why`"
+        );
+        let mut doc = base.clone();
+        apply(&mut doc, case["patch"].as_object().unwrap());
+        let (manifest, errors) = seikika_model::validate_manifest(&doc, "passing.yaml");
+        let want: BTreeSet<String> = case["warn"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{name}: no warn"))
+            .iter()
+            .map(|e| e.as_str().unwrap().to_owned())
+            .collect();
+        let got: BTreeSet<String> = manifest
+            .map(|m| {
+                let mut w = seikika_model::validate::optional_evidence(&m, "passing.yaml");
+                w.extend(seikika_model::validate::approvers_by_login(
+                    &m,
+                    "passing.yaml",
+                ));
+                w
+            })
+            .unwrap_or_default()
+            .iter()
+            .map(|d| format!("{} {}", d.code, d.path))
+            .collect();
+        if !errors.is_empty() || got != want {
+            failures.push(format!(
+                "{name}\n    errors   {errors:#?}\n    expected warnings {want:#?}\n    got      {got:#?}"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
 #[test]

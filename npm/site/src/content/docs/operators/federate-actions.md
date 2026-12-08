@@ -5,39 +5,40 @@ sidebar:
   order: 9
 ---
 
-Use **action federation** when teams own their actions in Git and you want to offer those actions from one portal. The **parent portal** lists each **child repository**, shows its actions, and records approvals. The child keeps its action definition and decides which parent's signatures to trust.
+Use **action federation** when teams own their actions in Git and you want to offer those actions from one portal. The **parent portal** lists each **child repository**, shows its actions, and records approvals. The child keeps its action definition and pins the keys of the parents whose approvals it accepts.
 
-This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and the Seikika CLI from the [0.2 source install](/start/install/#build-from-source). Run the commands from the root of that source checkout. The tutorial uses a local identity for each role.
+This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and [Seikika](/start/install/) with its [federation connector](/connectors/federation/). You also need a clone of the [Seikika repository](https://github.com/seikika/seikika) for the example files. Start in the root of that clone. The tutorial uses a local identity for each role.
 
 ## 1. Set up the parent and child
 
-Create a local Git origin and a checkout named `service`. Copy the example action into the checkout and push it to the local origin.
+Create a checkout named `service` and copy the example action into it. Then move to the practice directory, create a local Git origin, and push the checkout to it. The remaining commands run from the practice directory.
 
 ```bash
 practice_dir=$(mktemp -d)
-git init --bare -b main "$practice_dir/service.git"
 git init -b main "$practice_dir/service"
 cp -R examples/federated-actions/minimal-repo/. "$practice_dir/service/"
-git -C "$practice_dir/service" add .seikika
-git -C "$practice_dir/service" -c user.name='Seikika example' \
+cd "$practice_dir"
+git init --bare -b main service.git
+git -C service add .seikika
+git -C service -c user.name='Seikika example' \
   -c user.email='example@example.com' commit -m 'Add action example'
-git -C "$practice_dir/service" remote add origin "$practice_dir/service.git"
-git -C "$practice_dir/service" push origin main
+git -C service remote add origin "$practice_dir/service.git"
+git -C service push origin main
 ```
 
-Create the parent manifest. The child key `service` gives the action its target ID, `portal:service`.
+Create the parent manifest. The child key `service` gives the action its target ID, `portal:service`. The parent has one child, so the later commands can leave out `--entity portal:service`.
 
 ```bash
-mkdir "$practice_dir/org"
-cat > "$practice_dir/org/seikika.yaml" <<'MANIFEST'
+mkdir org
+cat > org/seikika.yaml <<'MANIFEST'
 apiVersion: seikika.com/v1alpha1
-portal: {name: org, owner: 'group:platform', seikika: "0.2"}
+portal: {name: org, owner: 'group:platform', seikika: "0.7"}
 federation:
   children:
     - {git: ../service.git, branch: main, key: service}
 MANIFEST
 
-seikika validate "$practice_dir/org"
+seikika validate org
 run_org() {
   SEIKIKA_STATE_DIR="$practice_dir/state" seikika run --portal "$practice_dir/org" "$@"
 }
@@ -52,13 +53,13 @@ The copied example contains a placeholder key. Replace it with the public key, t
 
 ```bash
 approval_key=$(run_org -o json | jq -er '.approval_key')
-action_file="$practice_dir/service/.seikika/actions/add-code-of-conduct.yaml"
+action_file=service/.seikika/actions/add-code-of-conduct.yaml
 sed "s/ed25519:0\{64\}/$approval_key/" "$action_file" > "$action_file.tmp"
 mv "$action_file.tmp" "$action_file"
-seikika validate "$practice_dir/service/.seikika"
-git -C "$practice_dir/service" -c user.name='Seikika example' \
+seikika validate service/.seikika
+git -C service -c user.name='Seikika example' \
   -c user.email='example@example.com' commit -am 'Trust the practice parent'
-git -C "$practice_dir/service" push origin main
+git -C service push origin main
 ```
 
 ## 3. Preview, approve, and verify
@@ -66,27 +67,26 @@ git -C "$practice_dir/service" push origin main
 Preview the action as Ann. Check that the preview adds `CODE_OF_CONDUCT.md` before taking the next step.
 
 ```bash
-run_org add-code-of-conduct --entity portal:service \
-  -i contact=conduct@example.com --as ann -o json > "$practice_dir/preview.json"
-jq '{effects, blockers, approval}' "$practice_dir/preview.json"
+run_org add-code-of-conduct -i contact=conduct@example.com --as ann -o json > preview.json
+jq '{effects, blockers, approval}' preview.json
 ```
 
-Use the confirm token from the preview with the same inputs. The request exits with status 3 and returns `awaiting_approval`. The file still has to land on the origin.
+Use the confirm token from the preview with the same inputs. The request exits with status 3 and returns `awaiting_approval`. The file has not reached the origin yet.
 
 ```bash
-confirm_token=$(jq -er '.confirm_token' "$practice_dir/preview.json")
-run_org add-code-of-conduct --entity portal:service -i contact=conduct@example.com \
-  --as ann --confirm "$confirm_token" -o json > "$practice_dir/request.json"
+confirm_token=$(jq -er '.confirm_token' preview.json)
+run_org add-code-of-conduct -i contact=conduct@example.com --as ann \
+  --confirm "$confirm_token" -o json > request.json
 ```
 
 Use the returned run ID to approve as Bob. Seikika refuses a requester who tries to approve their own run.
 
 ```bash
-run_id=$(jq -er 'select(.state == "awaiting_approval") | .id' "$practice_dir/request.json")
+run_id=$(jq -er 'select(.state == "awaiting_approval") | .id' request.json)
 run_org --approve "$run_id" --as bob --wait
 run_org --verify "$run_id" --as ann -o json \
   | jq '{state, approved_by: .approval.approved_by, verification}'
-git --git-dir="$practice_dir/service.git" show main:CODE_OF_CONDUCT.md
+git --git-dir=service.git show main:CODE_OF_CONDUCT.md
 ```
 
 Look for `succeeded`, Bob's approval, and the example contact address on the origin. You can delete the temporary directory after reviewing the run and its files.

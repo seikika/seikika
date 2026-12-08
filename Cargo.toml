@@ -5,7 +5,7 @@ members = ["crates/*"]
 exclude = ["experiments"]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.97"
 publish = ["crates-io"]
@@ -22,17 +22,18 @@ flate2 = "1.1"
 # Property tests (dev-only): generated portals for the derive pipeline (docs/design/verification.md).
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
-seikika-connect = { path = "crates/seikika-connect", version = "=0.7.0" }
-seikika-surface = { path = "crates/seikika-surface", version = "=0.7.0" }
-seikika-connect-core = { path = "crates/seikika-connect-core", version = "=0.7.0" }
-seikika-model = { path = "crates/seikika-model", version = "=0.7.0" }
-seikika-expr = { path = "crates/seikika-expr", version = "=0.7.0" }
-seikika-store = { path = "crates/seikika-store", version = "=0.7.0", default-features = false }
-seikika-derive = { path = "crates/seikika-derive", version = "=0.7.0" }
+seikika-connect = { path = "crates/seikika-connect", version = "=0.8.0" }
+seikika-surface = { path = "crates/seikika-surface", version = "=0.8.0" }
+seikika-connect-core = { path = "crates/seikika-connect-core", version = "=0.8.0" }
+seikika-model = { path = "crates/seikika-model", version = "=0.8.0" }
+seikika-expr = { path = "crates/seikika-expr", version = "=0.8.0" }
+seikika-store = { path = "crates/seikika-store", version = "=0.8.0", default-features = false }
+seikika-identity = { path = "crates/seikika-identity", version = "=0.8.0" }
+seikika-derive = { path = "crates/seikika-derive", version = "=0.8.0" }
 # Unpublished (`publish = false`): path-only, so `cargo package` strips seikika-cli's dev-dependency.
 seikika-org = { path = "crates/seikika-org" }
 seikika-org-wasm = { path = "crates/seikika-org-wasm" }
-seikika-exec = { path = "crates/seikika-exec", version = "=0.7.0" }
+seikika-exec = { path = "crates/seikika-exec", version = "=0.8.0" }
 cel = "0.16"
 clap = { version = "4.6", features = ["derive", "env"] }
 jsonschema = { version = "0.64", default-features = false }
@@ -47,13 +48,16 @@ serde_norway = "0.9"
 thiserror = "2"
 async-trait = "0.1"
 axum = "0.8"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "server-graceful", "service"] }
 tower = { version = "0.5", features = ["util"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
-seikika-authz = { path = "crates/seikika-authz", version = "=0.7.0" }
+seikika-authz = { path = "crates/seikika-authz", version = "=0.8.0" }
 sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.
 aws-lc-rs = "1.19"
+base64 = "0.23"
 walkdir = "2"
 # Markdown parsing for the connector SDK's `facts` (links, README words, hidden comments).
 pulldown-cmark = { version = "0.13", default-features = false }
@@ -62,9 +66,9 @@ syn = { version = "3", default-features = false, features = ["full", "parsing", 
 proc-macro2 = { version = "1", features = ["span-locations"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "tls-rustls-aws-lc-rs-native-roots"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "process", "io-util", "io-std", "net", "fs"] }
-seikika-api = { path = "crates/seikika-api", version = "=0.7.0" }
-seikika-secrets = { path = "crates/seikika-secrets", version = "=0.7.0" }
-seikika-telemetry = { path = "crates/seikika-telemetry", version = "=0.7.0" }
+seikika-api = { path = "crates/seikika-api", version = "=0.8.0" }
+seikika-secrets = { path = "crates/seikika-secrets", version = "=0.8.0" }
+seikika-telemetry = { path = "crates/seikika-telemetry", version = "=0.8.0" }
 # Operational telemetry (D6, plan §6.3): OTel contract + Prometheus /metrics.
 opentelemetry = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "logs"] }
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "logs", "rt-tokio"] }

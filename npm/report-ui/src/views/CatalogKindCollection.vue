@@ -3,23 +3,27 @@
  * One kind's entities as cards or as the data grid. Both show the kind's featured facts (its manifest
  * `display`) beside a level for each scorecard that rates it, furthest behind first. The grid keeps a
  * reader's columns, grouping, filter and sort per kind; cards follow the grid's visible fields and
- * filter, so one choice shapes both. In a federated report each entity also says which source it came
+ * filter, so one choice shapes both, and either view edits the filter. `?level=` keeps the entities at one
+ * lowest level, the level a kind's bar counts, as a condition on the Lowest level column. In a federated report each entity also says which source it came
  * from: a Source column to group and filter by, and a source picker kept in the address (`?source=`).
  */
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
+import GridFilterBuilder from "@seikika/ui/components/GridFilterBuilder.vue";
 import { filterNeedsValue, filterRows, type DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
 import { unrunIn } from "../lib/bars";
 import { entitySourceKeys, sourceLabel } from "../lib/federation";
-import { replaceRoute } from "../lib/nav";
+import { currentRoute, liveQuery, replaceRoute } from "../lib/nav";
 import { enc } from "../lib/href";
 import { basisCounts } from "../lib/basis";
 import { factText, factValue, fieldValue, kindDisplay, numericField, type ShownField } from "../lib/kind-display";
 import { kindNoun, kindTitle } from "../lib/kinds";
+import { fill, ownLevel } from "../lib/levels";
 import { useListLayout } from "../lib/list-layout";
 import { matches } from "../lib/list-filter";
+import { LOWEST, LOWEST_LEVELS, isLowestLevel, levelOf, queryWithLevel, withLevel } from "../lib/level-filter";
 import { hrefTo } from "../lib/nav";
 import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
@@ -29,7 +33,11 @@ import type { CatalogReport } from "../types";
 import CatalogKindCard from "./CatalogKindCard.vue";
 import type { CatalogCell, KindRow } from "./catalog-types";
 
-const props = defineProps<{ data: CatalogReport; kind: string; route: Route; q: string; catalogIds?: ReadonlySet<string> }>();
+const props = defineProps<{
+  data: CatalogReport; kind: string; route: Route; q: string; catalogIds?: ReadonlySet<string>;
+  /** Each entity's weakest level across the scorecards that rate it, as the kind's bar counts it. */
+  worst?: Readonly<Record<string, string>>;
+}>();
 const emit = defineEmits<{ search: [value: string] }>();
 
 const D = computed(() => props.data);
@@ -47,7 +55,7 @@ watch(() => [props.route.query?.source, sources.value] as const, ([picked]) => {
 }, { immediate: true });
 function pickSource(event: Event) {
   source.value = (event.target as HTMLSelectElement).value;
-  const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  const params = liveQuery();
   if (source.value) params.set("source", source.value);
   else params.delete("source");
   replaceRoute("catalog/" + enc(props.kind) + (params.size ? "?" + params : ""));
@@ -95,7 +103,8 @@ const rows = computed<KindRow[]>(() => all.value
     const cells = cellsOf(id);
     // A kind from one source says nothing by naming it on every row.
     const from = sources.value.length > 1 ? { source: attribution(id), sourceKey: D.value.entitySources?.[id]?.source ?? sourcesById.value.get(id)?.[0] ?? "" } : {};
-    return { id, name: named, href: hrefTo(catalogEntityPath(D.value, id)), summary: typeof summary === "string" ? summary : "", fields, cells, rank: rankOf(cells), ...from };
+    const lowest = cells.length ? props.worst?.[id] : undefined;
+    return { id, name: named, href: hrefTo(catalogEntityPath(D.value, id)), summary: typeof summary === "string" ? summary : "", fields, cells, lowest, rank: rankOf(cells), ...from };
   })
   .sort((a, b) => b.rank - a.rank));
 
@@ -109,6 +118,14 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     groupLabel: (key: unknown) => sourceLabel(D.value, String(key)) || D.value.portal,
   } satisfies DataGridColumn<KindRow>] : []),
   { id: "summary", header: display.value.summary === "description" ? "Description" : display.value.facts.find(f => f.field === display.value.summary)?.label ?? "Summary", group: "Entity", size: 320, visible: false, groupable: false, value: row => row.summary },
+  // The level the kind's bar counts: hidden, since each scorecard has its own column, but a level
+  // bar's links filter on it.
+  ...(cards.value.length ? [{
+    id: LOWEST, header: "Lowest level", group: "Scorecards", size: 140, presentation: "level", type: "level", levels: [...LOWEST_LEVELS],
+    visible: false,
+    value: (row: KindRow) => row.lowest ?? undefined,
+    sortValue: (row: KindRow) => row.lowest ? (LOWEST_LEVELS as readonly string[]).indexOf(row.lowest) : undefined,
+  } satisfies DataGridColumn<KindRow>] : []),
   ...cards.value.map((n, index): DataGridColumn<KindRow> => ({
     id: "sc:" + n, header: title(D.value, n), group: "Scorecards", size: 150, presentation: "level", type: "level", levels: levelOrder(n),
     visible: index < 4,
@@ -141,6 +158,48 @@ const view = useGridView(() => "seikika.grid.v1:kind:" + props.kind, () => ({
   sorting: [],
 }));
 const { grouping, columnOrder, columnVisibility, pinned, filters, match, sorting } = view;
+
+// `?level=` sets the condition on the lowest level; the filter, edited in either view, writes it back
+// without navigating. The saved view loads when the list mounts, so the address applies after it.
+// Later links read the address itself: the route this list was given still names the level the
+// reader may since have removed, so following the same link again would otherwise do nothing.
+// The address is the only home of the level: a saved view that kept one from an earlier link drops
+// it when the address names none, so the plain list is never quietly narrowed to one level.
+function applyLevel(level: string | undefined) {
+  if (isLowestLevel(level)) {
+    if (levelOf(filters.value) !== level) {
+      filters.value = withLevel(filters.value, level);
+      match.value = "all";
+    }
+  } else if (levelOf(filters.value)) filters.value = withLevel(filters.value, "");
+}
+function followed() {
+  const live = currentRoute().slice(1);
+  const at = live.indexOf("?");
+  if ((at < 0 ? live : live.slice(0, at)) !== "catalog/" + enc(props.kind)) return;
+  applyLevel(new URLSearchParams(at < 0 ? "" : live.slice(at + 1)).get("level") ?? undefined);
+}
+onMounted(() => {
+  applyLevel(props.route.query?.level);
+  addEventListener("hashchange", followed);
+  addEventListener("popstate", followed);
+});
+onBeforeUnmount(() => {
+  removeEventListener("hashchange", followed);
+  removeEventListener("popstate", followed);
+});
+watch(filters, value => {
+  const live = currentRoute().slice(1);
+  const at = live.indexOf("?");
+  const query = Object.fromEntries(new URLSearchParams(at < 0 ? "" : live.slice(at + 1)));
+  const level = levelOf(value);
+  if ((query.level || undefined) === level) return;
+  const search = queryWithLevel(Object.keys(query).length ? query : props.route.query, level);
+  replaceRoute("catalog/" + enc(props.kind) + (search ? "?" + search : ""));
+}, { deep: true });
+const lowestFilter = computed(() => levelOf(filters.value));
+const filterableColumns = computed(() => columns.value.filter(column => column.filterable !== false && column.aggregate !== "sum-series"));
+const filtersOpen = ref(false);
 
 const query = ref(props.q);
 watch(() => props.q, value => { query.value = value; });
@@ -175,18 +234,28 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
 
 <template>
   <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)" :shown="shown.length" :total="rows.length" :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
-    <template v-if="sources.length > 1" #filters>
-      <label class="kind-source"><span class="sr">Source</span><select :value="source" :aria-label="repositoriesOnly ? 'Source repository' : 'Catalog source'" @change="pickSource">
+    <template #filters>
+      <button v-if="layout === 'cards'" type="button" class="sk-button kind-filter-toggle" data-size="sm" :aria-expanded="filtersOpen" aria-controls="kind-card-filter" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
+        Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
+      </button>
+      <label v-if="sources.length > 1" class="kind-source"><span class="sr">Source</span><select :value="source" :aria-label="repositoriesOnly ? 'Source repository' : 'Catalog source'" @change="pickSource">
         <option value="">{{ repositoriesOnly ? "All repositories" : "All sources" }}</option>
         <option v-for="key in sources" :key="key" :value="key">{{ sourceLabel(data, key) }}</option>
       </select></label>
+    </template>
+    <template #notice>
+      <p v-if="lowestFilter" class="kind-level-chip"><span class="sub">Lowest level</span>
+        <button type="button" class="kind-chip" :aria-label="'Stop filtering to ' + (lowestFilter === 'unscored' ? 'unscored entities' : 'lowest level ' + lowestFilter)" @click="filters = withLevel(filters, '')">
+          <span :class="['dot', { unscored: lowestFilter === 'unscored' }]" :style="lowestFilter === 'unscored' ? undefined : { background: fill(lowestFilter) }" aria-hidden="true"></span>{{ lowestFilter === "unscored" ? "not scored" : ownLevel(data, kind, lowestFilter) }} <span aria-hidden="true">×</span></button>
+      </p>
     </template>
     <template #empty>
       <div class="empty">{{ query ? "No entities match “" + query + "”." : "No entities match the filter." }}</div>
       <button v-if="query" class="link" @click="query = ''">Clear search</button>
     </template>
     <template #cards>
-      <p v-if="activeFilters" class="sub kind-filter-note">{{ plural(activeFilters, "grid filter") + " " + (activeFilters === 1 ? "applies" : "apply") + " here: " + fmt(filtered.length) + " of " + fmt(searched.length) + " shown. " }}<button class="link" @click="filters = []">Clear filters</button></p>
+      <GridFilterBuilder v-if="filtersOpen" id="kind-card-filter" v-model:filters="filters" v-model:match="match" :columns="filterableColumns" :rows="searched" />
+      <p v-if="activeFilters" class="sub kind-filter-note">{{ plural(activeFilters, "filter") + " " + (activeFilters === 1 ? "applies" : "apply") + " in cards and the grid alike: " + fmt(filtered.length) + " of " + fmt(searched.length) + " shown. " }}<button class="link" @click="filters = []">Clear filters</button></p>
       <div class="cards kind-cards">
         <CatalogKindCard v-for="row in paged" :key="row.id" :data="data" :row="row" :facts="cardFields" />
       </div>

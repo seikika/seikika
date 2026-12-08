@@ -256,6 +256,13 @@ facts + scorecards) instead.
    in-image connector-over-tree package-test mode is deferred.
 4. Before calling the package publishable, every exported rule/scorecard must reach **meta bronze**
    when scored in a portal that includes the package (tested, explained, both outcomes).
+5. The including portal is credited with the package's test portal
+   ([D01M99N8QYMHMHDV1N7H97AV9EZ](../decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)). When it is
+   described, each included package's `tests/seikika.yaml` is loaded, its tests run, and their
+   pins and fixture outcomes count for every rule, scorecard, kind and field whose content matches
+   what that portal tested. Scorecards compare their scope (kind and `appliesTo`), levels and rule
+   hashes, since owner and track are parameters that don't change what a card rates. A parameter that changes a rule's check changes its hash, and that rule's credit
+   lapses until the operator tests it. `seikika vendor` copies `tests/` with the package for this.
 
 Use `seikika validate packages/<name>/tests` as the authoring gate. Loading the test portal
 validates the package it includes. On 2026-11-28, three warm local runs with the prebuilt
@@ -263,6 +270,28 @@ CLI from commit `0f28bbf3` validated the GitHub Actions package test portal in 0
 Its fixture tests ran in 0.114–0.128 s and the pattern-count fixture tests in 0.045–0.052 s.
 The compatibility gate still requires testing each supported release and platform. See the
 [measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
+
+### 6.3.1 What the meta-scoring rules ask of a new package
+
+Seikika for Seikika scores a package's definitions as soon as `.seikika` includes it, and the
+ratchet fails each regression. The evidence comes from the package's own test portal (§6.3 step 5),
+so pin outcomes in `packages/<name>/tests`, not in `.seikika/tests`. PR #408 met the rules below one report at a time (friction #427).
+Meet them before the first report. `.seikika/STANDARD.md` lists every `meta-*` rule with its fix,
+and `seikika report .seikika -o failures` shows which ones the package fails now.
+
+| Rule | What it asks |
+|---|---|
+| `meta-rule` `tested`, `pins-both-outcomes` | Each rule has a test expectation that it passes for one fixture entity (`== 'pass'`) and one that it fails for another (`== 'fail'`, or its evidence compared) |
+| `meta-scorecard` `every-rule-tested`, `fixtures-reach-every-level` | Fixture entities reach every level of each scorecard, and every rule is in a test |
+| `meta-scorecard` `concise-title` | A scorecard title of 32 characters or fewer; detail goes in `description:` |
+| `meta-kind` `in-fixtures`, `tested` | Each kind has fixture records and one test expectation that reads a fixture entity |
+| `meta-rubric` `in-use`, `guided` | Each rubric is used by one assessment, and each criterion's `guidance:` says what counts as fail |
+| `maintainer-task-runner` `ci-calls-tasks` | A CI step for the package calls a mise task, not a command written out in the workflow |
+
+Write evidence that doesn't grow with the codebase (friction #425). The ratchet counts evidence
+entries, so a rule that lists one entry per failing file turns every new file into a regression,
+although nothing got worse. List one entry per kind of file and outcome, such as
+`*.yaml (such as actions/report/action.yml)` ([D01M966B03WA8JCCJAVN84VF4HD](../decisions/D01M966B03WA8JCCJAVN84VF4HD.md), point 8).
 
 ### 6.4 CEL next to scorecard examples
 

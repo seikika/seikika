@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. They describe the 0.2 source track. [Connector overview](/connectors/singer/) · [Worked example](/connectors/singer/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/singer/) · [Worked example](/connectors/singer/example/)
 
 ## Settings
 
@@ -23,7 +23,7 @@ Start-up fails for a configured stream the catalog lacks, a stream with no key f
 
 ## Declare the connector
 
-Declare the kinds the streams map to. The adapter refreshes only by bookmark, never by ID, so declare no `external_ids` refresh, and use a first-party connector for an action whose verification reads one record by ID.
+Declare the kinds the streams map to. The adapter refreshes only by bookmark, never by ID, so declare no `external_ids` refresh. For an action whose verification reads one record by ID, use a first-party connector.
 
 ```yaml
 connectors:
@@ -60,6 +60,6 @@ The adapter registers `resync` for every mapped kind, and `refresh` by `since` w
 
 On cancel or a deadline the tap's process group gets SIGTERM, then SIGKILL after five seconds. A tap that closes its stdout but does not exit within 30 seconds fails the run, and its group is ended the same way. A run the adapter signalled keeps no cursor, even if the tap writes state and exits 0, as taps built on the Meltano Singer SDK do.
 
-If a resync completes `partial` with `invalid_message` errors, the tap sent records the adapter could not place: check the stream's key properties in the catalog or set `key`. If it fails because the tap exited non-zero, read the tap's stderr, which the adapter passes to its own stderr with config values removed. If a tap rewrites its config file during a run, the run fails.
+If a resync completes `partial` with `invalid_message` errors, the tap sent records the adapter could not place. Check the stream's key properties in the catalog, or set `key`. If it fails because the tap exited non-zero, read the tap's stderr, which the adapter passes to its own stderr with config values removed. If a tap rewrites its config file during a run, the run fails.
 
 [Adapter implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-singer/src) · [Example portal](https://github.com/seikika/seikika/tree/main/examples/singer) · [Adapter design](https://github.com/seikika/seikika/blob/main/docs/design/connector-adapters.md)

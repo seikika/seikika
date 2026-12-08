@@ -38,7 +38,7 @@ It is the box, distributing.
    packages are refused, so the mirror can only serve content git already vouched for.
 6. **Rejected: an `npm:` source.** npm adds a second name, lifecycle scripts and, on some private
    registries, reusable versions. Tier 0 (`npm install --ignore-scripts` and a path include) covers
-   a team whose only registry is npm (Q23).
+   a team whose only registry is npm (Q24).
 7. **Rejected: a `seikika package pack` or `publish` command.** `oras push` and a reproducible `tar`
    line do the job, and Seikika accepts the directory ORAS packs. A new command would also need its own
    skill (D94).

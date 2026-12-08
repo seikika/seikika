@@ -233,6 +233,7 @@ mod tests {
             token: None,
             projects: None,
             identity: false,
+            users: Default::default(),
             ci: None,
         }
     }

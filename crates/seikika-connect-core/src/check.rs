@@ -434,12 +434,16 @@ pub fn well_formed_external_id(id: &str) -> bool {
 }
 
 /// The messages of an ingest body: a JSON array, or one JSON object per line (NDJSON). Blank lines
-/// are skipped, invalid UTF-8 is replaced, and an error names the line it is on. The body comes
+/// are skipped, and an invalid JSON line reports its line number. The body comes
 /// from the network, so this is a fuzz target (`fuzz/fuzz_targets/ingest.rs`).
+///
+/// # Errors
+///
+/// Returns an error for invalid UTF-8 or JSON.
 pub fn parse_batch(body: &[u8]) -> Result<Vec<Value>, String> {
-    let text = String::from_utf8_lossy(body);
+    let text = std::str::from_utf8(body).map_err(|e| e.to_string())?;
     if text.trim_start().starts_with('[') {
-        return serde_json::from_str(&text).map_err(|e| e.to_string());
+        return serde_json::from_str(text).map_err(|e| e.to_string());
     }
     text.lines()
         .enumerate()
@@ -521,6 +525,16 @@ mod tests {
         let e = parse_batch(b"{\"type\":\"a\"}\n\n{oops").unwrap_err();
         assert!(e.starts_with("line 3: "), "{e}");
         assert!(parse_batch(b"[{\"type\":\"a\"}").is_err());
+    }
+
+    #[test]
+    fn a_batch_requires_utf8_without_replacing_bytes() {
+        for body in [
+            b"[{\"type\":\"record\",\"externalId\":\"row:\xff\"}]".as_slice(),
+            b"{\"type\":\"record\",\"externalId\":\"row:\xff\"}\n".as_slice(),
+        ] {
+            assert!(parse_batch(body).unwrap_err().contains("utf-8"));
+        }
     }
 
     #[test]

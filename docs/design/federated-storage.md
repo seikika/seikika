@@ -158,6 +158,18 @@ A parent declares each child in `federation.reportSources`, by exactly one trans
 | **command** | `command` (argv), `env` (variables passed through) | Standard output of the command, run in the manifest's directory | Epoch and input version, if the publication carries them; `digest` |
 
 Common keys: `title`, `audience` (§6), `refresh` and `maxStaleness` (`30s`, `10m`, `2h`, `7d`).
+`publisher` pins who must have published the source: an identity such as
+`github:github.com/812345601`, optional `attributes` such as `ref`, and `evidence: required` where
+a verifying provider is declared ([portal identity](./portal-identity.md)). A publication without
+that publisher is refused like a digest mismatch, and the last good one stays.
+
+A command source lets a store Seikika does not know carry publications with no change to Seikika.
+In [`examples/dx-federation`](../../examples/dx-federation/README.md), team repositories publish
+from GitHub Actions to DX custom tables (Postgres tables in DX's `custom` schema), and the
+organization's portal reads them back through a fitting, `seikika-dx read`, from the database
+or through a [proxy](./dx-proxy.md) that holds its credential. Each source pins
+the repository that must have published it ([portal identity](./portal-identity.md)), and the
+tables follow a [schema contract](./schema-contracts.md). Both portals are deployed to GitHub Pages.
 
 Every read is bounded. A publication over 16 MiB is refused before it is read in full; HTTP gives
 up after 15s and follows no redirects; a command or git call gets 60s, a cleared environment
@@ -306,6 +318,7 @@ report answers 304 with no body (median 1.1 ms measured). A single child's repor
 | New epoch (a memory restart, a recreated database, a new adapter file) | Accepted as a **reset**: `source.resets` counts them |
 | Git commit that doesn't descend from the accepted one | Refused as `rewound: commit … does not descend from …` |
 | Bytes that don't match `digest` | Refused, nothing accepted |
+| A publisher other than the pinned one, none, or other pinned attributes | Refused; the last accepted publication stays |
 | Invalid JSON, missing fields, over 16 MiB | Refused, last good kept |
 | Network error, timeout, 5xx, process failure | Last good kept, `source.error` set |
 | 401 or 403 | Publication withdrawn |
@@ -323,7 +336,7 @@ Each source's entry shows what the parent holds: transport, status, error, `acce
 | Concern | What happens |
 |---|---|
 | Child down | Parent keeps the last publication, marks the error, recovers on the next good read |
-| Parent restart | A served parent restores each source's accepted publication from `<state dir>/served/<portal>/publications/` (one metadata line, then the child's bytes; mode 0600, replaced by an atomic rename). It restores a file only if the digest matches, the source's identity (path, url, token variable, git, ref, command, env) is unchanged and any pinned digest still holds, so the rewind check survives the restart. Path sources are then read again; the rest on their first tick. A 401 or 403 deletes the file. Measured: a division killed with SIGKILL while payments was down served payments' last publication 0.8 s after restart |
+| Parent restart | A served parent restores each source's accepted publication from `<state dir>/served/<portal>/publications/` (one metadata line, then the child's bytes; mode 0600, replaced by an atomic rename). It restores a file only if the digest matches, the source's identity (path, url, token variable, git, ref, command, env) is unchanged and any pinned digest and publisher still hold, so the rewind check survives the restart. Path sources are then read again; the rest on their first tick. A 401 or 403 deletes the file. Measured: a division killed with SIGKILL while payments was down served payments' last publication 0.8 s after restart |
 | Many readers of a new snapshot | Each snapshot caches its authorization decisions; with Postgres, only reads fenced to that snapshot and permission generation use them. The first read to miss a decision asks OpenFGA; concurrent reads of the same snapshot wait for that answer rather than asking again. A read that fails or is cancelled hands its tuples on |
 | Child's store down | A Postgres-backed child waits at most 2 s for a connection, then answers 503 with `Retry-After: 2`; the parent keeps the last publication with `HTTP 503 snapshot-not-ready` |
 | Adapter crash | Restarted on the next call; reads retried, writes not (§4) |
@@ -410,7 +423,7 @@ reader tokens, and process groups for commands.
 | Finding | Effect | Next step |
 |---|---|---|
 | Every hop adds its refresh interval | Propagation through three layers is the sum of three intervals | Short intervals are cheap because of 304s; a push notification from child to parent is possible but would be the first runtime call up |
-| Command and git sources trust the bytes | A command can print anything | Pin a `digest` for staged artifacts; sign publications if a team needs provenance |
+| Command and git sources trust the bytes | A command can print anything | Pin a `digest` for staged artifacts, and a `publisher` for every source ([portal identity](./portal-identity.md)). A claim is safety, not security: require evidence from a verifying provider where a team needs provenance |
 | The first read of a new snapshot checks each entity | One OpenFGA check per entity shown, shared by concurrent readers: 0.3–0.6 s for about 600 services on the test machine | Warm the cache for frequent readers on publication, or check only the entities a page shows |
 | Summaries are opt-in | A parent of parents still reads the full nested tree | Make `?children=summary` the default in a v2 report contract |
 | A failing authorizer is asked again one reader at a time | When checks fail, the readers waiting on them take turns asking again, so the last of N readers waits about N failures. Failures of the local OpenFGA are usually immediate | Hand the failure to the waiting reads for one round |
@@ -428,6 +441,8 @@ reader tokens, and process groups for commands.
 - `crates/seikika-model/src/sources.rs`: source validation.
 - `examples/federated-storage/`: the six-portal company.
 - `scripts/federation-storage-acceptance.py`: the integration cases.
+- `examples/dx-federation/`: command sources over DX custom tables, published with GitHub
+  Actions and Pages; `examples/dx-federation/acceptance.py` runs it against a Postgres stand-in.
 - [federation.md](./federation.md), [federation-inventory.md](./federation-inventory.md),
   [federated-actions.md](./federated-actions.md), [authorization.md](../authorization.md).
 - RFC 9110 §8.8.3 and §13.1.2 (ETag, If-None-Match), §10.2.3 (Retry-After),

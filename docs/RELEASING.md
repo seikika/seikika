@@ -315,7 +315,7 @@ versions. Making the package public exposes its published versions and is perman
    `linux/amd64` and `linux/arm64`.
 
    ```bash
-   DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.2.1
+   DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.7.0
    ```
 
 When the organization keeps the package private, give approved teams and Actions repositories
@@ -333,7 +333,7 @@ downloads and verifies the public release binaries. The tagged Dockerfile assemb
 into a local image.
 
 ```bash
-tag=v0.2.1
+tag=v0.7.0
 work=$(mktemp -d)
 git clone --depth 1 --branch "$tag" https://github.com/seikika/seikika.git "$work/source"
 GITHUB_REPOSITORY=seikika/seikika bash "$work/source/scripts/stage-image-archives.sh" \
@@ -342,7 +342,7 @@ docker buildx build --load --tag "seikika:${tag#v}" "$work/source/image"
 docker run --rm --network none "seikika:${tag#v}" --version
 ```
 
-Use `seikika:0.2.1` as the local base image for your portal.
+Use `seikika:0.7.0` as the local base image for your portal.
 
 ## Rust crates on crates.io
 
@@ -517,7 +517,7 @@ The weekly workflow run repeats the install for the version pinned in the starte
 To repeat the check locally for a published tag, run the following from the repository root.
 
 ```sh
-mise exec -- python3 scripts/check-mise.py release v0.2.1
+mise exec -- python3 scripts/check-mise.py release v0.7.0
 ```
 
 `scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
@@ -526,7 +526,7 @@ mise exec -- python3 scripts/check-mise.py release v0.2.1
 `.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
 `actions/report/install.sh`).
 
-In CI, set `seikika-version: "0.2.1"` on `seikika/seikika/actions/report` so the action
+In CI, set `seikika-version: "0.7.0"` on `seikika/seikika/actions/report` so the action
 downloads checksum-verified binaries instead of compiling.
 
 ## Public vs private (required for external consumers)
@@ -544,9 +544,9 @@ GitHub App token) with `contents: read` on `seikika/seikika`, stored as a secret
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: seikika/seikika/actions/report@v0.2.1
+- uses: seikika/seikika/actions/report@v0.7.0
   with:
-    seikika-version: "0.2.1"
+    seikika-version: "0.7.0"
   env:
     GH_TOKEN: ${{ secrets.SEIKIKA_READ_TOKEN }}   # install.sh / gh release download
 ```

@@ -981,6 +981,26 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
         Ok(m) => m,
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
+    // Once accepted for processing, finish even if the connector loses the response.
+    match tokio::spawn(apply_ingest(s, connector, headers, messages)).await {
+        Ok(response) => response,
+        Err(error) => {
+            tracing::error!(%error, "connector ingest task failed");
+            problem(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "ingest",
+                "connector ingest failed",
+            )
+        }
+    }
+}
+
+async fn apply_ingest(
+    s: Arc<AppState>,
+    connector: String,
+    headers: HeaderMap,
+    messages: Vec<Value>,
+) -> Response {
     let n = messages.len();
     let registered = messages.iter().any(|m| m["type"] == "register");
     // A resent registration still gets its `welcome`: the first answer may be the one lost.
@@ -1000,8 +1020,7 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
         }),
         Err(r) => return *r,
     };
-    let number = reserved.as_ref().map(|r| (r.instance.as_str(), r.seq));
-    let result = crate::connectors::ingest_numbered(&s, &connector, messages, number).await;
+    let result = crate::connectors::ingest_numbered(&s, &connector, messages, None).await;
     // An invalid batch is consumed like an applied one; a storage failure is not, so a resend
     // with the same number applies (the guard releases it).
     let consumed = result

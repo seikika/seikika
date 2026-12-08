@@ -22,8 +22,12 @@ export const MODEL_KIND_NAMES: Readonly<Record<string, ModelPart>> = {
  */
 export const META_SUBJECT_KINDS = Object.keys(MODEL_KIND_NAMES) as readonly string[];
 
-/** A report's kind definitions, enough to read which part of the model each one holds. */
-export type ModelKinds = Readonly<Record<string, { model?: string | null } | undefined>>;
+/**
+ * A report's kind definitions, enough to read which part of the model each one holds. `role: "meta"`
+ * marks a kind that holds records about the standards, such as a package's waivers or findings,
+ * without being part of the model.
+ */
+export type ModelKinds = Readonly<Record<string, { model?: string | null; role?: string | null; reserved?: boolean } | undefined>>;
 
 /**
  * The part of the portal's own model a kind holds, or null for a kind of the work. A report marks
@@ -118,10 +122,13 @@ export const META_KINDS = META_SUBJECT_KINDS;
 
 /**
  * Whether a catalog kind is part of the portal's own model rather than the work. Pass the report's
- * `kinds` so its own marks decide; without them the kind's name does.
+ * `kinds` so its own marks decide; without them the kind's name does. The kinds the core declares in
+ * every portal (`reserved`), such as actions, users and groups, are the platform's own and are listed
+ * with the model, so an operator finds every tool of the platform in the meta-catalog.
  */
 export function kindRole(kind: string | undefined, kinds?: ModelKinds): StandardRole | null {
   if (!kind) return null;
+  if (kinds?.[kind]?.role === "meta" || kinds?.[kind]?.reserved) return "meta";
   return modelPart(kind, kinds) ? "meta" : "standard";
 }
 

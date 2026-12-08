@@ -20,7 +20,7 @@ const nodes: ScopeNode[] = [{ value: "__all__", label: "Whole federation", count
 
 <template>
   <GuidePage kicker="Components" title="Navigation" lede="The rail holds two things, in this order: the views of the report, grouped; and the scope, as a tree. On a large federation the tree is the map."
-    :sections="[['rail', 'Rail'], ['scope', 'Scope tree'], ['props', 'Props']]">
+    :sections="[['rail', 'Rail'], ['disclosure', 'Disclosures'], ['scope', 'Scope tree'], ['props', 'Props']]">
     <GuideSection id="rail" title="Rail" intro=".sk-rail-group, .sk-rail-heading, .sk-rail-item. The current item gets aria-current (or aria-selected in a tablist) and the vermilion checkpoint.">
       <Example surface="bg">
         <div style="width: 264px">
@@ -32,6 +32,14 @@ const nodes: ScopeNode[] = [{ value: "__all__", label: "Whole federation", count
             <a class="sk-rail-item" href="#rail">Meta-standards <span class="sk-badge" data-variant="count">10</span></a></div>
         </div>
       </Example>
+    </GuideSection>
+    <GuideSection id="disclosure" title="Disclosures in the rail">
+      <ul>
+        <li>An item with children is itself the disclosure: the Catalog row carries a chevron at its end, past its count, so every label keeps one left edge. No separate “2 kinds” row.</li>
+        <li>The work's catalog starts open; the meta-catalog and the Meta-standards group start closed. A section opens by itself while the reader is inside it and otherwise remembers their choice.</li>
+        <li>Show a count only where it is hard to take in at a glance: a list of ten kinds or fewer needs no total, and a longer one shows it in its filter (“Filter 24 kinds”).</li>
+        <li>The chevron is a real button with <code>aria-expanded</code> and a name (“Hide catalog kinds”); collapsed tabs drop out of the arrow-key order.</li>
+      </ul>
     </GuideSection>
     <GuideSection id="scope" title="Scope tree" intro="@seikika/ui/components/ScopeTree.vue on the Ark UI tree view. Counts are entities. The first two levels and the path to the selection start open. From 10 nodes a filter field appears and keeps each match's ancestors.">
       <div class="sg-grid" style="--sg-min: 300px">

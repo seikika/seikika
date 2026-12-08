@@ -1,0 +1,141 @@
+# This portal narrows the meta-scoring package's reviewScope to its own portal, so its review
+# cards and meta-voice are not the definitions the package tested, and they earn no credit from the
+# package's test portal (D01M99N8QYMHMHDV1N7H97AV9EZ). An operator who narrows a card tests it:
+# these pin the narrowed cards over this portal's fixtures, demo portals skipped.
+name: review-scope
+assert:
+  - name: >-
+      the rubric for rubrics ranks a clean assessment gold, a doubt silver,
+      none bronze, a finding none
+    expect: >-
+      score('review-rubric', 'rubric:seikika/judged-clean').level == 'gold' &&
+      score('review-rubric',
+      'rubric:seikika/judged-clean').rules['passes-review'] == 'pass' &&
+      score('review-rubric', 'rubric:seikika/judged-clean').rules['no-doubts']
+      == 'pass' && score('review-rubric', 'rubric:seikika/judged-doubt').level
+      == 'silver' && score('review-rubric',
+      'rubric:seikika/judged-doubt').rules['no-doubts'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/judged-doubt').evidence['no-doubts'] == ['right-grain']
+      && score('review-rubric', 'rubric:seikika/crate-design').level ==
+      'bronze' && score('review-rubric',
+      'rubric:seikika/crate-design').rules['assessed'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/crate-design').evidence['assessed'] == ['not assessed
+      against rubric-quality'] && score('review-rubric',
+      'rubric:seikika/judged-stale').level == 'bronze' &&
+      score('review-rubric',
+      'rubric:seikika/judged-stale').evidence['assessed'] == ['the rubric
+      changed since it was assessed'] && score('review-rubric',
+      'rubric:seikika/judged-flagged').level == 'none' &&
+      score('review-rubric',
+      'rubric:seikika/judged-flagged').rules['no-open-findings'] == 'fail' &&
+      score('review-rubric', 'rubric:seikika/judged-clean').rules['assessed']
+      == 'pass' && score('review-rubric',
+      'rubric:seikika/judged-flagged').evidence['no-open-findings'] ==
+      ['right-grain'] && score('review-rubric',
+      'rubric:seikika/crate-design').rules['passes-review'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/judged-flagged').rules['no-doubts'] == 'pass' &&
+      score('review-rubric', 'rubric:demo/costly').level == 'skipped' &&
+      score('review-rubric',
+      'rubric:seikika/judged-clean').rules['no-open-findings'] == 'pass'
+  - name: >-
+      the root review ranks a clean assessment gold, a doubt silver, a stale
+      or missing one bronze and a finding none
+    expect: >-
+      score('review-portal', 'portal:seikika').level == 'gold' &&
+      score('review-portal', 'portal:seikika').rules['passes-review'] ==
+      'pass' && score('review-portal', 'portal:seikika').rules['assessed'] ==
+      'pass' && score('review-portal', 'portal:seikika-doubt').level ==
+      'silver' && score('review-portal',
+      'portal:seikika-doubt').rules['passes-review'] == 'fail' &&
+      score('review-portal', 'portal:seikika-doubt').evidence['passes-review']
+      == ['worth-its-cost (unsure)'] && score('review-portal',
+      'portal:seikika-stale').level == 'bronze' && score('review-portal',
+      'portal:seikika-stale').evidence['assessed'] == ['the graph changed
+      shape since it was assessed'] && score('review-portal',
+      'portal:seikika-unassessed').rules['assessed'] == 'fail' &&
+      score('review-portal', 'portal:seikika-flagged').level == 'none' &&
+      score('review-portal',
+      'portal:seikika-flagged').rules['no-open-findings'] == 'fail' &&
+      score('review-portal', 'portal:seikika').rules['no-open-findings'] ==
+      'pass' && score('review-portal', 'portal:demo-costly').level ==
+      'skipped'
+  - name: >-
+      a portal whose charter is complete, whose cases are answered and whose
+      rules are rarely contested reaches gold on meta-voice
+    expect: >-
+      score('meta-voice', 'portal:seikika').level == 'gold' &&
+      score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: an empty journal stops meta-voice at silver and says why
+    expect: >-
+      score('meta-voice', 'portal:seikika-doubt').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-doubt').evidence['rules-heard'] ==
+      ['no case has been filed and answered; an empty journal does not show
+      that teams can object']
+  - name: a rule contested on a quarter of its entities stops at silver
+    expect: >-
+      score('meta-voice', 'portal:seikika-unassessed').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-unassessed').evidence['rules-heard']
+      == ['ready/tested: 5 of 20 entities waived or rejected (25%)']
+  - name: an overdue case stops at bronze, and a charter gap is none
+    expect: >-
+      score('meta-voice', 'portal:seikika-flagged').level == 'bronze' &&
+      score('meta-voice',
+      'portal:seikika-flagged').evidence['answered-on-time'] == ['c1 is not
+      acknowledged'] && score('meta-voice', 'portal:seikika-stale').level ==
+      'none' && score('meta-voice',
+      'portal:seikika-stale').evidence['charter-adopted'] == ['standards names
+      no appeal owner'] && score('meta-voice', 'portal:demo-costly').level ==
+      'skipped'
+  - name: scorecards are reviewed against scorecard-quality
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-ci-security').level == 'silver' &&
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-ci-security').evidence['passes-review'] ==
+      ['fixes-lead-to-pass cites nothing that resolves'] &&
+      score('review-scorecard',
+      'scorecard:seikika/meta-rule').rules['no-open-findings'] == 'fail' &&
+      score('review-scorecard',
+      'scorecard:seikika/meta-rule').evidence['passes-review'] ==
+      ['covers-the-concern'] && score('review-scorecard',
+      'scorecard:seikika/user-cli').rules['assessed'] == 'fail' &&
+      score('review-scorecard',
+      'scorecard:seikika/meta-rule').rules['assessed'] == 'pass' &&
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-ci-security').rules['no-doubts'] == 'pass'
+      && score('review-scorecard',
+      'scorecard:seikika/user-cli').rules['no-doubts'] == 'fail' &&
+      score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
+      'gold'
+  - name: >-
+      a fresh, clean, cited scorecard review is gold, and one with no
+      assessment and no finding is bronze
+    expect: >-
+      score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
+      'gold' && score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['passes-review'] == 'pass' &&
+      score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['no-doubts'] == 'pass' &&
+      score('review-scorecard', 'scorecard:seikika/user-cli').level ==
+      'bronze' && score('review-scorecard',
+      'scorecard:seikika/user-cli').rules['no-open-findings'] == 'pass'
+  - name: >-
+      a scorecard review of an older version is stale, and other portals' are
+      skipped
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').rules['assessed'] == 'fail' &&
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').evidence['assessed'] == ['the
+      scorecard changed since it was assessed'] && score('review-scorecard',
+      'scorecard:demo/sprawling').level == 'skipped'
+  - name: a stale scorecard assessment keeps its finding open
+    expect: >-
+      entity('scorecard:seikika/maintainer-docs').meta.reviewState == 'stale'
+      && score('review-scorecard', 'scorecard:seikika/maintainer-docs').level
+      == 'none' && score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').evidence['no-open-findings'] ==
+      ['covers-the-concern (from a stale review: re-assess to close it)']

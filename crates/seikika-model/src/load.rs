@@ -55,6 +55,9 @@ pub struct Source {
     pub document: Value,
     /// Where each included value landed: merged pointers that came from another file.
     pub origins: Vec<Origin>,
+    /// The directory of each included package, in include order, so readers can find the evidence
+    /// a package ships with it, such as its own test portal (D01M99N8QYMHMHDV1N7H97AV9EZ).
+    pub packages: Vec<PathBuf>,
 }
 
 /// One value merged from an included file: its pointer in the merged document, the file, and its
@@ -416,6 +419,7 @@ fn include_package(
     document: &mut Value,
     included: &mut Vec<String>,
     origins: &mut Vec<Origin>,
+    packages: &mut Vec<PathBuf>,
 ) -> Result<(), LoadError> {
     let spec = entry["package"].as_str().unwrap_or_default();
     let err = |message: String| LoadError::Package {
@@ -450,6 +454,7 @@ fn include_package(
         merge_file(document, doc, manifest_file, &label, origins)?;
         included.push(label);
     }
+    packages.push(dir);
     Ok(())
 }
 
@@ -459,6 +464,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
     let mut document = read_doc(&root, &manifest_file)?;
     let mut included = Vec::new();
     let mut origins = Vec::new();
+    let mut packages = Vec::new();
     if let Some(inc) = document.as_object_mut().and_then(|o| o.remove("include")) {
         let Value::Array(items) = inc else {
             return Err(LoadError::BadInclude {
@@ -483,6 +489,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
                         &mut document,
                         &mut included,
                         &mut origins,
+                        &mut packages,
                     )?
                 }
                 _ => {
@@ -507,6 +514,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
         included,
         document,
         origins,
+        packages,
     })
 }
 
@@ -568,6 +576,7 @@ mod tests {
             included: vec!["b".into()],
             document: a,
             origins,
+            packages: Vec::new(),
         };
         assert_eq!(
             src.locate("/kinds/1/fields"),

@@ -14,7 +14,7 @@ The operator reads `catalog-info.yaml` in the default, unsplit mode. The referen
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
 
 ```sh
 seikika report examples/reference-portal --fixtures -o html --out git-files-report.html

@@ -3,8 +3,8 @@ entity: rubric:seikika/maintainer-package-contract-review
 rubric: rubric-quality
 subjectHash: ca3628c7ffd5
 rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-6}
-at: 2026-12-06
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -100,15 +100,15 @@ verdicts:
     verdict: pass
     reason: >-
       The alwaysPass fact is empty: two assessments exist (task-runner and
-      package-contract), fewer than three. Both passed every criterion and
-      both summaries say they were written by the agent that made the change
-      and ask a second reader to re-check, so the rubric has not yet been
-      shown to fail a subject; that is worth watching once more packages are
-      reviewed.
+      package-contract), fewer than three. Both assessments were reread for
+      0.8.0 and still pass. The rubric has not yet been shown to fail a
+      subject; that is worth watching once more packages are reviewed.
     quotes:
     - path: .seikika/assessments/maintainer-package-contract-review/package/packages/package-contract.yaml
       line: 88
-      text: The package meets its own charter. Reviewed by the agent that wrote it,
+      text: >-
+        The 0.8.0 version bump preserves the package inputs, scorecard and
+        stated
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -147,6 +147,7 @@ verdicts:
       Include the guide pages inspect() already reads (the `guides` list) in
       digest(), keyed by their path relative to the root, so a guide change
       stales the package's review.
+contributors: [claude-code-rubric-assessor-6, Codex v0.8.0 release assessor]
 summary: >-
   The criteria track the charter's judged principles at the right grain,
   but survives-a-rewrite repeats ships-its-own-code, asks for a run

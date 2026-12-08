@@ -68,7 +68,10 @@ connectors:
   - name: portal
     package: builtin:workspace # this directory: the comparison records
     runtime: in-image
-    config: {root: .., data: [{kind: product, globs: [comparisons/*.yaml]}]}
+    config:
+      root: ..
+      crates: false
+      data: [{kind: product, globs: [comparisons/*.yaml]}]
     records: [product]
     refresh: {product: [external_ids]}
     freshness: {product: 5m}
@@ -77,6 +80,7 @@ connectors:
     runtime: in-image
     config:
       root: .
+      crates: false
       repo: true
       docs: ["*.md", docs/**/*.md]
       workflows: [.github/workflows/*.y*ml]

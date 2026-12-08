@@ -27,7 +27,7 @@ pub mod vocabulary;
 
 pub use diagnostics::{Diagnostic, Report};
 pub use load::{LoadError, Source};
-pub use manifest::Manifest;
+pub use manifest::{KindRole, Manifest};
 pub use validate::{validate_manifest, validate_portal, validate_source};
 
 /// A hint for a key that is the tail of a value: in `{reason: Replaced by x, which is better.}`

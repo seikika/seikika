@@ -16,6 +16,7 @@ fn source(yaml: &str) -> Source {
         resets: 0,
         token_expires: None,
         memory: None,
+        pin: None,
     }
 }
 
@@ -534,4 +535,275 @@ fn a_git_remote_cannot_write_the_parents_error_message() {
         fetch::failure_line(b"fatal: couldn't find remote ref main\n"),
         "fatal: couldn't find remote ref main"
     );
+}
+
+fn published_by(publisher: Option<Value>) -> Fetched {
+    let mut report = json!({
+        "portal": "child", "catalog": {}, "scorecards": {}, "scores": {},
+        "publication": {"epoch": "e1", "inputVersion": 1, "asOf": "2025-11-24T16:00:00Z"},
+    });
+    if let Some(p) = publisher {
+        report["publication"]["publisher"] = p;
+    }
+    Fetched::Body(serde_json::to_vec(&report).unwrap(), None, None)
+}
+
+fn pinned(ref_pin: Option<&str>) -> Source {
+    let mut s = source("url: https://child");
+    let mut attributes = std::collections::BTreeMap::new();
+    if let Some(r) = ref_pin {
+        attributes.insert("ref".to_owned(), r.to_owned());
+    }
+    s.pin = Some(Ok((
+        Pin {
+            id: "github:github.com/812345601".parse().unwrap(),
+            via: vec![],
+            attributes,
+            evidence_required: false,
+        },
+        None,
+    )));
+    s
+}
+
+fn claim(id: &str) -> Value {
+    json!({"id": id, "via": "github-oidc", "attributes": {"ref": "refs/heads/main"}})
+}
+
+#[test]
+fn a_pinned_source_accepts_only_its_publisher_and_shows_who_it_was() {
+    let mut s = pinned(Some("refs/heads/main"));
+    s.settle(
+        Ok(published_by(Some(claim("github:github.com/812345601")))),
+        T0,
+    );
+    assert!(s.error.is_none(), "{:?}", s.error);
+    let entry = s.entry_meta(T0);
+    assert_eq!(
+        entry["source"]["publisher"]["id"],
+        "github:github.com/812345601"
+    );
+    assert_eq!(entry["source"]["publisher"]["via"], "github-oidc");
+    // Another repository's publication, an unlabelled one and one from another branch are refused,
+    // and the accepted publication stays.
+    for (bad, why) in [
+        (Some(claim("github:github.com/912345601")), "not the pinned"),
+        (None, "names no publisher"),
+    ] {
+        s.settle(Ok(published_by(bad)), T0 + 60);
+        assert!(s.error.as_deref().unwrap().contains(why), "{:?}", s.error);
+        assert!(s.accepted.is_some());
+    }
+    let mut release = pinned(Some("refs/heads/release"));
+    release.settle(
+        Ok(published_by(Some(claim("github:github.com/812345601")))),
+        T0,
+    );
+    assert!(release.accepted.is_none());
+    assert!(
+        release
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("not the pinned refs/heads/release")
+    );
+}
+
+/// A staged source in `dir` pinned to an `acme:` publisher whose verifier takes two seconds.
+#[cfg(unix)]
+fn slowly_verified(dir: &Path) -> Source {
+    use std::os::unix::fs::PermissionsExt;
+    let script = dir.join("acme-id");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\ncat >/dev/null\nsleep 2\necho acme signature\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let report = json!({
+        "portal": "child", "catalog": {}, "scorecards": {}, "scores": {},
+        "publication": {"publisher": {"id": "acme:builds.acme.example/child", "via": "acme"}},
+    });
+    std::fs::write(dir.join("child.json"), serde_json::to_vec(&report).unwrap()).unwrap();
+    let mut s = source("path: child.json");
+    s.pin = Some(Ok((
+        Pin {
+            id: "acme:builds.acme.example/child".parse().unwrap(),
+            via: vec![],
+            attributes: Default::default(),
+            evidence_required: true,
+        },
+        Some(CommandProvider {
+            name: "acme".into(),
+            command: vec![script.display().to_string()],
+            env: vec![],
+            dir: dir.to_owned(),
+        }),
+    )));
+    s
+}
+
+/// An identity provider's verify runs before the sources' lock is taken, so a slow one holds up
+/// its own source, not every read of the portal.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_identity_provider_does_not_hold_up_the_portals_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = slowly_verified(dir.path());
+    let publications = std::sync::Arc::new(ReportPublications {
+        root: Some(dir.path().to_owned()),
+        sources: RwLock::new(vec![s]),
+        ..Default::default()
+    });
+    let refreshing = {
+        let (p, state) = (publications.clone(), dir.path().to_owned());
+        tokio::spawn(async move { p.refresh(true, &state).await })
+    };
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(
+        publications.sources.try_read().is_ok(),
+        "reads of the portal wait on the identity provider"
+    );
+    assert_eq!(refreshing.await.unwrap(), 1);
+    let sources = publications.sources.read().unwrap();
+    let accepted = sources[0].accepted.as_ref().expect("accepted");
+    assert_eq!(
+        accepted.publisher.as_ref().unwrap()["verified"],
+        "acme signature"
+    );
+}
+
+/// At startup a served portal checks what it remembered, and its staged files, against their
+/// pins while it already answers reads: before the sources' lock is taken, as a refresh does.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_identity_provider_does_not_hold_up_reads_while_remembering() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = slowly_verified(dir.path());
+    let served = |s: &Source| {
+        std::sync::Arc::new(ReportPublications {
+            root: Some(dir.path().to_owned()),
+            sources: RwLock::new(vec![s.clone()]),
+            ..Default::default()
+        })
+    };
+    // A first start accepts the staged publication and remembers it.
+    served(&s).remember(dir.path()).await;
+    assert!(
+        dir.path()
+            .join("publications")
+            .join(fetch::hex("child"))
+            .is_file()
+    );
+    // A restart restores it and reads the staged file again; each is verified.
+    let publications = served(&s);
+    let remembering = {
+        let (p, state) = (publications.clone(), dir.path().to_owned());
+        tokio::spawn(async move { p.remember(&state).await })
+    };
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(
+        publications.sources.try_read().is_ok(),
+        "reads of the portal wait on the identity provider while it remembers"
+    );
+    remembering.await.unwrap();
+    let sources = publications.sources.read().unwrap();
+    assert!(sources[0].error.is_none(), "{:?}", sources[0].error);
+    let accepted = sources[0].accepted.as_ref().expect("restored");
+    assert_eq!(
+        accepted.publisher.as_ref().unwrap()["verified"],
+        "acme signature"
+    );
+}
+
+/// A pin on a built-in scheme can require evidence from a verifier it names, and can require
+/// how the claim was made (`via`).
+#[cfg(unix)]
+#[test]
+fn a_pin_names_its_verifier_apart_from_the_identitys_scheme() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("attest");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\ncase \"$(cat)\" in *attested*) echo attestation for $SEIKIKA_PUBLISHER ;; *) exit 3 ;; esac\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let manifest = |publisher: Value| -> Manifest {
+        serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "org", "title": "Org", "owner": "group:platform", "seikika": "0.5"},
+            "federation": {
+                "identityProviders": {"attest": {"command": [script.display().to_string()]}},
+                "reportSources": {"child": {"title": "Child", "url": "https://child",
+                    "publisher": publisher}},
+            },
+        }))
+        .unwrap()
+    };
+    let pinned = |publisher: Value| {
+        let m = manifest(publisher);
+        let mut s = source("url: https://child");
+        let cfg = m.federation.as_ref().unwrap().report_sources["child"]
+            .publisher
+            .clone()
+            .unwrap();
+        s.pin = Some(crate::identity::pin(&cfg, &m, dir.path()));
+        s
+    };
+    let read = |attested: bool, via: &str| {
+        let mut report = json!({
+            "portal": "child", "catalog": {}, "scorecards": {}, "scores": {},
+            "publication": {"publisher": {"id": "github:github.com/812345601", "via": via}},
+        });
+        if attested {
+            report["attested"] = json!(true);
+        }
+        Fetched::Body(serde_json::to_vec(&report).unwrap(), None, None)
+    };
+    let mut s = pinned(
+        json!({"id": "github:github.com/812345601", "via": ["github-oidc"],
+        "verifier": "attest", "evidence": "required"}),
+    );
+    s.settle(Ok(read(true, "github-oidc")), T0);
+    assert!(s.error.is_none(), "{:?}", s.error);
+    let verified = &s.accepted.as_ref().unwrap().publisher.as_ref().unwrap()["verified"];
+    assert!(
+        verified.as_str().is_some_and(
+            |v| v.starts_with("attestation for {") && v.contains("github:github.com/812345601")
+        ),
+        "{verified}"
+    );
+    // Without its evidence, or made another way, a publication is refused.
+    s.settle(Ok(read(false, "github-oidc")), T0 + 60);
+    assert!(
+        s.error.as_deref().unwrap().contains("requires it"),
+        "{:?}",
+        s.error
+    );
+    s.settle(Ok(read(true, "github-environment")), T0 + 120);
+    assert_eq!(
+        s.error.as_deref(),
+        Some("published via github-environment, and this source accepts only github-oidc")
+    );
+    // A verifier that is not declared refuses every publication rather than none.
+    let mut missing = pinned(json!({"id": "github:github.com/812345601", "verifier": "sigstore"}));
+    missing.settle(Ok(read(true, "github-oidc")), T0);
+    assert!(missing.accepted.is_none());
+    assert!(
+        missing
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("verifier sigstore")
+    );
+}
+
+#[test]
+fn an_unpinned_source_reads_a_publisher_without_checking_it() {
+    let mut s = source("url: https://child");
+    s.settle(Ok(published_by(Some(claim("github:github.com/1")))), T0);
+    assert!(s.error.is_none());
+    assert!(s.entry_meta(T0)["source"].get("publisher").is_none());
 }
