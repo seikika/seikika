@@ -1,4 +1,6 @@
 ---
+availability:
+  requires: [backstage-federation]
 title: Backstage catalog
 description: Map the catalogs of several Backstage deployments into one portal's kinds, with reviewed merges and one user per person.
 sidebar:
@@ -10,14 +12,9 @@ Include the Backstage package to turn the records of the [Backstage connector](/
 
 ## Configure the deployments
 
-Add the package and one connector entry per deployment to your portal manifest. Declare the entries in precedence order: where two deployments describe the same entity, the first entry declared wins. Set `aliases` to your reviewed table of entities that two deployments catalogued under different IDs.
+Copy the package include from the [parameter reference](/packages/backstage/reference/). Set `with.aliases` to your reviewed table of entities that two deployments catalogued under different IDs. For example, map `component:globex/shared-ui` to `component:acme/design-system`. Declare one connector entry per deployment in precedence order. When two deployments describe the same entity, the first entry wins.
 
 ```yaml
-include:
-  - package: github:seikika/seikika/packages/backstage@v0.7.0
-    with:
-      aliases:
-        component:globex/shared-ui: component:acme/design-system
 connectors:
   - name: acme
     package: builtin:backstage
@@ -44,7 +41,7 @@ connectors:
     records: *records
 ```
 
-The package is available since Seikika 0.7. [Install](/start/install/#install-a-connector) `seikika-connector-backstage` from the same release. [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
+[Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
 
 ## What each entity holds
 

@@ -3,15 +3,17 @@ title: Contracts and schemas
 description: Look up schemas for portal configuration, assessments, connector messages, and tool settings.
 ---
 
-Use the schema from your installed release when validating data or configuring an editor. The schemas linked here follow the main branch. On GitHub, choose the matching release tag to see an earlier version. [Seikika releases](https://github.com/seikika/seikika/releases)
+import { sourceRevision } from '../../../lib/release';
+
+Use the schema from your installed release when validating data or configuring an editor. The links below follow this documentation channel. For another version, select its tag on GitHub. [Seikika releases](https://github.com/seikika/seikika/releases)
 
 ## JSON Schemas
 
 | Contract | Use it to check | Source |
 |---|---|---|
-| Portal manifest | Portal settings, kinds, connectors, rules, and actions in `seikika.yaml`. | [Manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) |
-| Connector messages | Registrations, commands, records, and completion messages exchanged over stdio or HTTP, including action previews and runs. Releases up to 0.6 used a separate executor message schema for actions. | [Connector message JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json) |
-| Assessment document | Verdicts and evidence submitted against a rubric. | [Assessment JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json) |
+| Portal manifest | Portal settings, kinds, connectors, rules, and actions in `seikika.yaml`. | <a href={`https://github.com/seikika/seikika/blob/${sourceRevision}/crates/seikika-model/schema/manifest.schema.json`}>Manifest JSON Schema</a> |
+| Connector messages | Registrations, commands, records, and completion messages exchanged over stdio or HTTP, including action previews and runs. Releases up to 0.6 used a separate executor message schema for actions. | <a href={`https://github.com/seikika/seikika/blob/${sourceRevision}/crates/seikika-model/schema/connector-messages.schema.json`}>Connector message JSON Schema</a> |
+| Assessment document | Verdicts and evidence submitted against a rubric. | <a href={`https://github.com/seikika/seikika/blob/${sourceRevision}/crates/seikika-model/schema/assessment.schema.json`}>Assessment JSON Schema</a> |
 
 Use the [portal manifest reference](/operators/manifest/) for an overview of fields. Run `seikika validate` to check the manifest and its cross-references. For a working exchange and language-specific entry points, see the [stdio protocol reference](/reference/connector-protocol/) and [SDK reference](/reference/sdks/).
 

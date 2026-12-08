@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/federation-data.mjs && node scripts/connector-sandbox-data.mjs && pnpm --filter @seikika/astro-report build-storybook && astro build && node scripts/copy-storybook.mjs",
+    "build": "node scripts/federation-data.mjs && node scripts/connector-sandbox-data.mjs && pnpm --filter @seikika/astro-report build-storybook && node scripts/build-docs-channels.mjs && node scripts/copy-storybook.mjs",
     "federation:data": "node scripts/federation-data.mjs",
     "connectors:data": "node scripts/connector-sandbox-data.mjs",
     "preview": "astro preview",

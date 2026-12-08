@@ -5,11 +5,15 @@ sidebar:
   order: 2
 ---
 
+import PublishedInstall from '../../../components/PublishedInstall.astro';
+
 Install the Seikika CLI to create, validate, test, and serve a portal. To score a repository in the [quickstart](/start/quickstart/), install the Workspace, Runner, and Assessments connectors as well.
 
 ## Run a portal
 
-These docs describe [Seikika 0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0), the current release. The release supplies prebuilt archives, shell and PowerShell installers, and checksum files for the CLI and each released first-party connector. Every portal needs `seikika-connector-assessments` beside the CLI, because Seikika declares the Assessments connector for every portal. To upgrade from an earlier release, see [Releases and upgrades](/start/versions/).
+<PublishedInstall />
+
+Every portal needs `seikika-connector-assessments` beside the CLI. See [Releases and upgrades](/start/versions/) for compatibility and rollback checks.
 
 Install mise 2026.11.14 or later. Use a repository config to share the CLI and connector
 versions with your team. Use the global install when you want the CLI available across
@@ -19,17 +23,9 @@ The release targets Linux (glibc) and macOS on x86-64 and Arm64, and Windows on 
 
 ### Install for a repo portal
 
-Work from the root of the repository you want to score. If it already has a mise config,
-merge the entries from the starter into its `[tool_alias]` and `[tools]` tables. If it has
-no mise config, download the example as `mise.toml`. [Starter mise config](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/mise.example.toml)
+Work from the root of the repository you want to score.
 
-```bash
-starter=https://raw.githubusercontent.com/seikika/seikika/main/examples/repo-portal-starter
-curl -fsSL "$starter/mise.example.toml" -o mise.toml
-```
-
-In PowerShell, run `curl.exe` with the full URL. Review the config before you trust it. Each alias points to
-the Seikika release repository, and each `matching` value selects that app's archive.
+<PublishedInstall variant="starter" />
 
 ```sh
 mise trust
@@ -79,13 +75,7 @@ executable. The starter mise config above includes the Workspace, Runner, and As
 To add another connector, such as `builtin:github`, add entries like these and use the
 same version as the CLI.
 
-```toml
-[tool_alias]
-seikika-connector-github = "github:seikika/seikika"
-
-[tools]
-seikika-connector-github = { version = "0.7.0", matching = "seikika-connector-github-" }
-```
+<PublishedInstall variant="connector" />
 
 Review the updated config, run `mise trust` and `mise install`, then run
 `mise exec -- seikika doctor .seikika`. Use the directory containing `seikika.yaml` if
@@ -96,7 +86,9 @@ Seikika also looks beside the CLI and in `SEIKIKA_CONNECTORS_DIR`.
 
 Install Git, Rust through rustup, a native linker, and the Node.js and pnpm versions pinned by the checkout. On Linux, install a C compiler and build tools, such as `build-essential` on Debian or Ubuntu. On macOS, install the Xcode Command Line Tools. On Windows, use a Rust-supported C++ toolchain and run the shell examples in a Unix-compatible environment such as WSL. [Git setup](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) · [Rust setup](https://www.rust-lang.org/tools/install) · [Pinned development tools](/start/run/#set-up-the-checkout)
 
-From a directory where you can create a checkout, run these commands in Bash. To build the 0.7.0 release instead of the latest source, add `--branch v0.7.0` to the clone command.
+From a directory where you can create a checkout, run these commands in Bash.
+
+<PublishedInstall variant="source" />
 
 ```bash
 git clone https://github.com/seikika/seikika.git seikika-source

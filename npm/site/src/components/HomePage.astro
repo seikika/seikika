@@ -1,6 +1,8 @@
 ---
 import CalibrationIllustration from './CalibrationIllustration.astro';
 import HomeLifecycles from './HomeLifecycles.astro';
+import DocsChannel from './DocsChannel.astro';
+import { channel } from '../lib/release';
 import '../styles/homepage.css';
 
 const github = 'https://github.com/seikika/seikika';
@@ -19,10 +21,12 @@ const proof = [
     </a>
     <nav aria-label="Main">
       <a href="/start/">Docs</a>
+      {channel === 'stable' && <a href="/next/start/" data-docs-channel-switch>Next docs</a>}
       <a href="/report/">Report</a>
       <a href={github}>GitHub <span aria-hidden="true">→</span></a>
     </nav>
   </header>
+  {channel === 'next' && <div class="home-wrap"><DocsChannel /></div>}
 
   <main data-pagefind-body>
     <section class="home-wrap home-hero" aria-labelledby="_top">

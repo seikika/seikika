@@ -28,7 +28,7 @@ I compared the published guide and reference entry points, how each reference ma
 | CLI commands | `seikika describe` and commands' own `--help`. | [CLI reference](../../npm/site/src/content/docs/start/cli.mdx). Keep its command deep links and link to the MCP lookup. |
 | Rust connector SDK | Crate source and published Rustdoc. | [SDK reference](../../npm/site/src/content/docs/reference/sdks.md) links to docs.rs for the installed version. |
 | Vue and Astro packages | Published READMEs, comments on shipped types, and Storybook. | SDK reference links to both npm packages, the existing [npm directory](../../npm/site/src/content/docs/authors/npm.mdx), and rendered examples. |
-| Portal configuration, protocols, and integration inputs | The four checked-in JSON Schemas, manifest guide, connector field references, and action README. | [Contracts and schemas](../../npm/site/src/content/docs/reference/contracts.md) links to those sources and gives release selection guidance. |
+| Portal configuration, protocols, and integration inputs | The four checked-in JSON Schemas, manifest guide, connector field references, and action README. | [Contracts and schemas](../../npm/site/src/content/docs/reference/contracts.mdx) links to those sources and gives release selection guidance. |
 
 ## Navigation and styling
 

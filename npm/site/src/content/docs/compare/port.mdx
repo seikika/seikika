@@ -14,6 +14,8 @@ claim_sources:
   - https://github.com/seikika/seikika/tree/main/examples/port-federation
 ---
 
+import AvailableDocs from '../../../components/AvailableDocs.astro';
+
 Port provides a hosted developer portal with a catalog, configurable blueprints, and scorecards. Seikika gives your team a portal manifest, a local standards report, and a service you can operate. Port Ocean is the open-source integration framework for the Port catalog.
 
 | Area | Port | Seikika |
@@ -22,7 +24,13 @@ Port provides a hosted developer portal with a catalog, configurable blueprints,
 | Standards | Scorecards managed through the UI, API, or Terraform | Scorecards configured in Git and compared to a committed baseline |
 | Integrations | Ocean and a library of integrations | First-party connectors and a connector protocol |
 
-Evaluate Port if your team wants a managed catalog and editor. Evaluate Seikika if you want to run the same local checks and CI gate from a repository. Ask which system should own each field if you run both. The Port connector can bring several Port catalogs into a single view and delegate configured actions to their source installations. The Port catalog surface lets compatible clients read from Seikika. You can also evaluate Port scorecard definitions in Seikika and publish the results back to Port. [Port catalog standards](/packages/port/)
+Evaluate Port if your team wants a managed catalog and editor. Evaluate Seikika if you want to run the same local checks and CI gate from a repository. Ask which system should own each field if you run both.
+
+<AvailableDocs requires={['port-federation']}>
+
+The Port connector can bring several Port catalogs into a single view and delegate configured actions to their source installations. The Port catalog surface lets compatible clients read from Seikika. You can also evaluate Port scorecard definitions in Seikika and publish the results back to Port. [Port catalog standards](/packages/port/)
+
+</AvailableDocs>
 
 Seikika's connector design drew on Ocean's separation of configuration, synchronization, and mapping. See [Port scorecards](https://docs.port.io/governance/standards-and-compliance/manage-scorecards/), [Ocean's integration guide](https://ocean.port.io/developing-an-integration/), and [Write a connector](/authors/connectors/).
 
