@@ -3,7 +3,7 @@
 # seikika and the connectors this action runs for the runner's platform from a GitHub release,
 # check each against its published SHA-256, and unpack them into $SEIKIKA_BIN.
 # Usage: SEIKIKA_REPO=owner/repo SEIKIKA_VERSION=0.2.1 SEIKIKA_BIN=dir install.sh
-# Private repos: prefer `gh` (GITHUB_TOKEN on Actions) or set GH_TOKEN for curl.
+# Public assets use their download URLs. Private repos fall back to `gh` or authenticated curl.
 set -euo pipefail
 : "${SEIKIKA_REPO:?}" "${SEIKIKA_VERSION:?}" "${SEIKIKA_BIN:?}"
 SEIKIKA_VERSION="${SEIKIKA_VERSION#v}"
@@ -27,16 +27,24 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$SEIKIKA_BIN"
 download() {
   local file="$1"
+  # Public downloads do not consume the workflow token's API quota. Fetch the small checksum
+  # first so a missing optional app never triggers a full archive download.
+  if command -v curl >/dev/null 2>&1 &&
+    curl -fsL --retry 3 -o "$work/$file.sha256" "$base/$file.sha256" &&
+    curl -fsL --retry 3 -o "$work/$file" "$base/$file"; then
+    return 0
+  fi
   if command -v gh >/dev/null 2>&1; then
     gh release download "$tag" --repo "$SEIKIKA_REPO" --dir "$work" --pattern "$file" --pattern "$file.sha256" --clobber
   else
-    local auth=()
     local tok="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
-    if [ -n "$tok" ]; then
-      auth=(-H "Authorization: Bearer ${tok}" -H "Accept: application/octet-stream")
+    if [ -z "$tok" ]; then
+      echo "seikika: could not download $base/$file or its checksum" >&2
+      return 1
     fi
-    curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file" "$base/$file"
-    curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256"
+    local auth=(-H "Authorization: Bearer ${tok}" -H "Accept: application/octet-stream")
+    curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256" &&
+      curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file" "$base/$file"
   fi
 }
 # SEIKIKA_EXTRA names more released apps to install, such as seikika-dx; each must be in the release.
