@@ -27,6 +27,6 @@ seikika doctor .seikika
 seikika report .seikika
 ```
 
-Commit `.seikika/seikika.lock` with the manifest. Use `seikika install --frozen .seikika` in continuous integration (CI) to use the locked package. For a local package, set `package` to a path relative to the portal directory. For CI setup and upgrades, see [Gate pull requests](/operators/ci/) and [Change a standard](/operators/standards/).
+Commit `.seikika/seikika.lock` with the manifest. Use `seikika install --frozen .seikika` in continuous integration (CI) to use the locked package. For a local package, set `package` to a path relative to the portal directory. If your CI can reach a container registry but not GitHub, see [Distribute packages through a container registry](/authors/registries/). For CI setup and upgrades, see [Gate pull requests](/operators/ci/) and [Change a standard](/operators/standards/).
 
 For your own package, follow [Publish a standard](/authors/). A first-party package gets a directory entry when its published guide is available.

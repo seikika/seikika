@@ -262,7 +262,8 @@ pinned `github:` packages from `HOST/PREFIX/owner/repo/subdir:VERSION`. The code
 `crates/seikika-cli/src/oci.rs`, tested by `crates/seikika-cli/tests/oci.rs`.
 [examples/package-registries](../../examples/package-registries/README.md) publishes and installs
 `packages/file-size` by every route against local registries, and CI runs it. The public guide,
-with a section per hosted registry, is `npm/site/src/content/docs/authors/registries.md`.
+with a section per hosted registry, is `npm/site/src/content/docs/authors/registries.mdx`. Its
+explanation page is `npm/site/src/content/docs/concepts/package-distribution.mdx`.
 
 | Experiment gap (below) | Now |
 |---|---|
