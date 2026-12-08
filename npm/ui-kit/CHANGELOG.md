@@ -1,5 +1,12 @@
 # @seikika/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- Data grid group rows open from a larger disclosure button with a turning chevron and a row-count pill, and summarise each column they do not group by: average and sum for numbers, a coloured distribution with counts for few values, and distinct and empty counts for free text, with every value and count on hover or focus (`@seikika/ui/grid-aggregate`). The **Columns** settings open as a panel over the table from the right end of the toolbar, and close on Escape or a click outside. The filter builder lays its rows out in one line on wide containers. `kindRole` counts reserved kinds and kinds that declare `role: meta` as meta, and `CollectionView` gains a `notice` slot for a line, such as the active filter, shown in either layout. Tooltips mount only while open.
+- A kind can declare `role: meta` when it holds records about the standards, so its scorecards count as meta-standards (D01M99MSSYG6AVHB0KMES4WRTK9). The meta-scoring package marks `Finding` and `Waiver` that way, and reports mark reserved kinds. The report keeps the two sides apart: a scorecard or rule page lists only cards of its own role and links to the other side, and the overview counts rated entities for the work alone, with a separate progress line under the meta-standards. Entity pages show one small chip per scorecard instead of a single lowest-level badge, and scorecard and rule pages describe themselves with their description, rationale and rules. In the rail, Meta-standards folds and starts closed, the Catalog item opens and closes its kinds, which start open, and a kind filter appears only for long lists. The meta-catalog lists unused reserved kinds at zero. Level bars and counts on the overview and catalog pages link to the list filtered to that level (`?level=`), the filter can be edited from the cards view, and its inputs sit in one row on wide screens.
+
 ## 0.3.0
 
 ### Minor Changes
