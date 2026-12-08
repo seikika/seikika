@@ -256,6 +256,13 @@ facts + scorecards) instead.
    in-image connector-over-tree package-test mode is deferred.
 4. Before calling the package publishable, every exported rule/scorecard must reach **meta bronze**
    when scored in a portal that includes the package (tested, explained, both outcomes).
+5. The including portal is credited with the package's test portal
+   ([D01M99N8QYMHMHDV1N7H97AV9EZ](../decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)). When it is
+   described, each included package's `tests/seikika.yaml` is loaded, its tests run, and their
+   pins and fixture outcomes count for every rule, scorecard, kind and field whose content matches
+   what that portal tested. Scorecards compare their scope (kind and `appliesTo`), levels and rule
+   hashes, since owner and track are parameters that don't change what a card rates. A parameter that changes a rule's check changes its hash, and that rule's credit
+   lapses until the operator tests it. `seikika vendor` copies `tests/` with the package for this.
 
 Use `seikika validate packages/<name>/tests` as the authoring gate. Loading the test portal
 validates the package it includes. On 2026-11-28, three warm local runs with the prebuilt
@@ -267,7 +274,8 @@ The compatibility gate still requires testing each supported release and platfor
 ### 6.3.1 What the meta-scoring rules ask of a new package
 
 Seikika for Seikika scores a package's definitions as soon as `.seikika` includes it, and the
-ratchet fails each regression. PR #408 met the rules below one report at a time (friction #427).
+ratchet fails each regression. The evidence comes from the package's own test portal (§6.3 step 5),
+so pin outcomes in `packages/<name>/tests`, not in `.seikika/tests`. PR #408 met the rules below one report at a time (friction #427).
 Meet them before the first report. `.seikika/STANDARD.md` lists every `meta-*` rule with its fix,
 and `seikika report .seikika -o failures` shows which ones the package fails now.
 

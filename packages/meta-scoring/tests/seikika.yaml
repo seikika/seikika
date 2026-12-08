@@ -1,4 +1,6 @@
 apiVersion: seikika.com/v1alpha1
 portal: {name: meta-package-test, owner: group:maintainers, seikika: "0.2"}
-include: [{package: ..}]
-tests: [tests/reviews.yaml]
+# The fixture portals named demo* stand for other operators' portals, which the review cards skip.
+include:
+  - {package: .., with: {reviewScope: "!entity.portal.startsWith('demo')"}}
+tests: [tests/reviews.yaml, tests/meta-standards.yaml]

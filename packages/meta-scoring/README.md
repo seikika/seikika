@@ -89,7 +89,19 @@ and subject still match.
 Seikika describes the portal it loads and reads `assessments/` beside its manifest. To describe
 other portals with it, list them in `portal.describes`; to read assessments kept elsewhere, use
 `portal.assessmentDirectories`. If your portal has a quality track, set `track` to its name. Without it, the package's own cards have no
-track and fail `meta-scorecard/in-track` at silver, as every other orphan scorecard does. Add a campaign with a concrete scope and target
+track and fail `meta-scorecard/in-track` at silver, as every other orphan scorecard does. A first
+adoption can declare the `portal-quality` track ("Standards people can trust, read and afford to
+keep", [meta-standards.md](../../docs/design/meta-standards.md) §4.3) and pass
+`with: {track: portal-quality}`.
+
+The package's cards, rules, kinds and fields are tested here, in [`tests/`](tests/seikika.yaml),
+and a portal that includes the package is credited with those tests for every definition it
+leaves unchanged ([D01M99N8QYMHMHDV1N7H97AV9EZ](../../docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)).
+So they reach their meta levels out of the box. A parameter that changes a rule's check, such as
+`titleChars`, makes that rule untested until you test it in your own portal. The rubrics stay at
+`meta-rubric` none until your portal assesses something with them: `in-use` asks for a real
+assessment, not the package's fixtures. Keep `tests/` when you copy the package; `seikika vendor`
+does. Add a campaign with a concrete scope and target
 for the gaps you intend to close. The [organization portal](../../examples/github-org-federation/meta.yaml)
 tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings
 and, in `sharpen-rubrics`, rubrics at gold on both `meta-rubric` and `review-rubric`.

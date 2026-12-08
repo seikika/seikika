@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 type Pinned = BTreeMap<(String, String), BTreeSet<String>>;
 
-fn test_mentions(
+pub(crate) fn test_mentions(
     assertions: Vec<seikika_expr::analysis::ScoreAssertion>,
 ) -> (Pinned, BTreeSet<String>) {
     let mut rules = Pinned::new();
@@ -40,7 +40,7 @@ type LevelCounts = BTreeMap<String, BTreeMap<String, u64>>;
 
 /// Per rule: outcome counts over the derived scores (`pass`, `fail`, `unknown`), and the levels
 /// entities reached per scorecard.
-fn fixture_outcomes(d: &seikika_derive::Derived) -> (RuleCounts, LevelCounts) {
+pub(crate) fn fixture_outcomes(d: &seikika_derive::Derived) -> (RuleCounts, LevelCounts) {
     let (mut rules, mut levels): (RuleCounts, LevelCounts) = Default::default();
     for (card, entities) in &d.scores {
         for s in entities.values() {
@@ -153,6 +153,55 @@ fn campaign_progress(out: &mut [(String, String, Value)], results: Option<&Value
     }
 }
 
+/// What a `rule` record reads besides the rule itself.
+struct RuleFacts<'a> {
+    portal: &'a str,
+    card_id: &'a str,
+    tested: &'a Pinned,
+    fixture: &'a RuleCounts,
+    /// Live outcomes and the entities the card scored, for a card that is not meta.
+    live: Option<(&'a RuleCounts, u64)>,
+    judged: &'a BTreeSet<(String, String)>,
+    evidence: &'a crate::package_evidence::Evidence,
+}
+
+/// The `rule` record: its manifest facts, CEL shape, tested outcomes (the portal's own tests and,
+/// for an unchanged package rule, the package's), fixture outcomes, and live outcomes.
+fn rule_record(
+    facts: &RuleFacts,
+    sc: &seikika_model::manifest::Scorecard,
+    r: &seikika_model::manifest::Rule,
+) -> (String, String, Value) {
+    let (portal, card_id) = (facts.portal, facts.card_id);
+    let key = (sc.name.clone(), r.name.clone());
+    let mut f = facts.fixture.get(&key).copied().unwrap_or_default();
+    let mut outcomes = facts.tested.get(&key).cloned().unwrap_or_default();
+    if let Some(e) = facts.evidence.rule(sc, r) {
+        f = crate::package_evidence::stronger(f, e.fixture);
+        outcomes.extend(e.outcomes.iter().cloned());
+    }
+    let mut data = json!({
+        "portal": portal, "scorecard": sc.name, "card": card_id, "name": r.name, "level": r.level,
+        "fixWords": words(r.fix.as_deref()), "hasEvidence": r.evidence.is_some(),
+        "definition": {"check": r.check, "evidence": r.evidence, "fix": r.fix},
+        "check": cel(&r.check),
+        "evidence": r.evidence.as_deref().map(cel),
+        "tested": facts.tested.contains_key(&key) || !outcomes.is_empty(),
+        "testedOutcomes": outcomes,
+        "fixture": {"pass": f[0], "fail": f[1], "unknown": f[2]},
+        "explained": crate::model::filled(&r.rationale),
+        "links": r.links.len(),
+        "basis": if facts.judged.contains(&key) { "judged" } else { "measured" },
+    });
+    if let Some((l, n)) = facts.live {
+        let c = l.get(&key).copied().unwrap_or_default();
+        data["live"] = json!({"entities": n, "fail": c[1], "unknown": c[2],
+                              "pass": n.saturating_sub(c[1] + c[2])});
+    }
+    data["hash"] = json!(crate::model::hash(r));
+    ("rule".into(), format!("rule:{card_id}/{}", r.name), data)
+}
+
 /// Records for one portal: `(kind, external id, data)`.
 fn describe_portal(
     path: &Path,
@@ -168,6 +217,8 @@ fn describe_portal(
     )?;
     let (tested_rules, tested_cards) = test_mentions(coverage.scores);
     let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
+    // What each included package's own test portal proves about the definitions it ships.
+    let evidence = crate::package_evidence::gather(&local);
     let meta = seikika_derive::model_kinds::meta_kinds(m);
     let meta_cards: BTreeSet<String> = m
         .scorecards
@@ -187,43 +238,34 @@ fn describe_portal(
             .as_ref()
             .filter(|_| !meta_cards.contains(&sc.name))
             .map(|l| l.get(&(sc.name.clone(), String::new())).map_or(0, |c| c[0]));
+        let shipped = evidence.card(sc);
+        let levels = fixture_levels.get(&sc.name).cloned().unwrap_or_default();
         let mut data = scorecard_record(
             &portal,
             sc,
-            tested_cards.contains(&sc.name),
+            tested_cards.contains(&sc.name) || shipped.is_some_and(|e| e.tested),
             meta_cards.contains(&sc.name),
-            fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
+            match shipped {
+                Some(e) => crate::package_evidence::stronger_levels(levels, &e.fixture_levels),
+                None => levels,
+            },
         );
         if let Some(n) = live_entities {
             data["liveEntities"] = json!(n);
         }
         out.push(("scorecard".into(), format!("scorecard:{card_id}"), data));
-        for r in &sc.rules {
-            let key = (sc.name.clone(), r.name.clone());
-            let f = fixture.get(&key).copied().unwrap_or_default();
-            let mut data = json!({
-                "portal": portal, "scorecard": sc.name, "card": card_id, "name": r.name, "level": r.level,
-                "fixWords": words(r.fix.as_deref()), "hasEvidence": r.evidence.is_some(),
-                "definition": {"check": r.check, "evidence": r.evidence, "fix": r.fix},
-                "check": cel(&r.check),
-                "evidence": r.evidence.as_deref().map(cel),
-                "tested": tested_rules.contains_key(&key),
-                "testedOutcomes": tested_rules.get(&key).cloned().unwrap_or_default(),
-                "fixture": {"pass": f[0], "fail": f[1], "unknown": f[2]},
-                "explained": crate::model::filled(&r.rationale),
-                "links": r.links.len(),
-                "basis": if judged.contains(&key) { "judged" } else { "measured" },
-            });
-            if let (Some(l), Some(n)) = (&live, live_entities) {
-                let c = l.get(&key).copied().unwrap_or_default();
-                data["live"] = json!({"entities": n, "fail": c[1], "unknown": c[2],
-                                      "pass": n.saturating_sub(c[1] + c[2])});
-            }
-            data["hash"] = json!(crate::model::hash(r));
-            out.push(("rule".into(), format!("rule:{card_id}/{}", r.name), data));
-        }
+        let facts = RuleFacts {
+            portal: &portal,
+            card_id: &card_id,
+            tested: &tested_rules,
+            fixture: &fixture,
+            live: live.as_ref().zip(live_entities),
+            judged: &judged,
+            evidence: &evidence,
+        };
+        out.extend(sc.rules.iter().map(|r| rule_record(&facts, sc, r)));
     }
-    out.extend(crate::model::records(&local, &coverage.entities));
+    out.extend(crate::model::records(&local, &coverage.entities, &evidence));
     finish(&local, &mut out, committed_results.as_ref());
     Ok(out)
 }
