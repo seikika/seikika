@@ -26,6 +26,13 @@ test("untyped columns holding only numbers are numeric", () => {
   assert.equal(summarize({ id: "n", header: "N", value: r => r.n }, rows).kind, "number");
 });
 
+test("a mixed untyped column retains its labels instead of coercing them to numbers", () => {
+  const column = { id: "label", header: "Label", value: value => value };
+  const s = summarize(column, [1, 2, "3"]);
+  assert.equal(s.kind, "distribution");
+  assert.deepEqual(s.buckets, ["1", "2", "3"].map(value => ({ value, count: 1 })));
+});
+
 test("numeric columns count zero and numeric strings, and omit non-finite values", () => {
   const column = { id: "n", header: "N", type: "number", value: value => value };
   const s = summarize(column, ["2.5", false, -7, Infinity, NaN, "bad", [], undefined]);
@@ -42,9 +49,24 @@ test("levels follow the level order and carry their tone", () => {
   assert.deepEqual(summaryText(s), { main: "bronze 2 · gold 1", sub: "1 empty" });
 });
 
+test("displayed levels match case-insensitively and unknown levels come last", () => {
+  const column = {
+    id: "level", header: "Level", type: "level", presentation: "level",
+    levels: ["bronze", "gold"], value: value => value,
+  };
+  const s = summarize(column, ["GOLD", "GOLD", "BRONZE", "UNSCORED", "UNSCORED", "UNSCORED"], 1);
+  assert.equal(s.kind, "distribution");
+  assert.deepEqual(s.buckets, [
+    { value: "BRONZE", count: 1, tone: "bronze" },
+    { value: "GOLD", count: 2, tone: "gold" },
+    { value: "UNSCORED", count: 3, tone: "unscored" },
+  ]);
+});
+
 test("booleans read yes then no, and statuses take their key as tone", () => {
-  const b = summarize({ id: "ok", header: "OK", type: "boolean", value: r => r.ok }, rows);
-  assert.deepEqual(b.buckets.map(x => [x.value, x.count]), [["yes", 2], ["no", 1]]);
+  const b = summarize({ id: "ok", header: "OK", type: "boolean", value: value => value },
+    [false, false, "unknown", "unknown", "unknown", true], 1);
+  assert.deepEqual(b.buckets.map(x => [x.value, x.count]), [["yes", 1], ["no", 2], ["unknown", 3]]);
   const st = summarize({ id: "s", header: "Status", presentation: "status", status: r => r.status, value: r => r.status.toUpperCase() }, rows);
   assert.deepEqual(st.buckets, [{ value: "PASS", count: 3, tone: "pass" }, { value: "FAIL", count: 1, tone: "fail" }]);
 });

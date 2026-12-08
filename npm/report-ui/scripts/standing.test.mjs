@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { cardStanding, fixFor, ladderOf, outcomeOf, rungTone, rungWords, standingSentence } = await import("../src/lib/standing.ts");
+const { OUTCOME_WORDS, cardStanding, fixFor, ladderOf, outcomeOf, rungTone, rungWords, standingSentence } = await import("../src/lib/standing.ts");
 const standingsOf = (D, S, id, cards) => cards.map(n => cardStanding(D, S, id, n));
 
 // A crate rated by a tool-checked scorecard whose bronze checks did not run, and an agent-judged one
@@ -41,6 +41,10 @@ const D = {
 };
 const S = { kindOf: { "crate:cli": "Crate", "crate:api": "Crate" } };
 const titles = name => D.scorecards[name].title;
+
+test("each outcome has a distinct label wherever the report shows one rule", () => {
+  assert.deepEqual(OUTCOME_WORDS, { pass: "passes", fail: "fails", unrun: "didn't run", review: "awaiting review" });
+});
 
 test("a check that didn't run, or a judged rule nobody reviewed, is neither a pass nor a fail", () => {
   const cli = D.scores.rust["crate:cli"];
@@ -103,6 +107,14 @@ test("the verdict names the level held, then what is not confirmed and why", () 
     "Bronze on Crates, reviewed by agents. Rust crates can't be confirmed yet: 2 checks didn't run in this build. If they pass, it's Silver there.");
   assert.equal(standingSentence(standingsOf(D, S, "crate:api", ["rust"]), titles), "Gold, the top level, on Rust crates.");
   assert.equal(standingSentence([], titles), "");
+});
+
+test("a level shared by top and held standings has no top-level label", () => {
+  const sameLevel = [
+    { name: "Ownership", state: "top", rung: "silver" },
+    { name: "Readiness", state: "held", rung: "silver" },
+  ];
+  assert.equal(standingSentence(sameLevel, name => name), "Silver on Ownership and Readiness.");
 });
 
 test("with more than three scorecards the verdict counts them instead of naming each", () => {

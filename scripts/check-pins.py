@@ -32,7 +32,7 @@ CI_TOOLS = {
     "openfga": "openfga",
     "zizmor": "zizmor",
     "actionlint": "aqua:rhysd/actionlint",
-    "cargo-mutants": "aqua:sourcefrog/cargo-mutants",
+    "cargo-mutants": "github:sourcefrog/cargo-mutants",
     "fga": "github:openfga/cli",
     "scorecard": "scorecard",
     "osv-scanner": "osv-scanner",

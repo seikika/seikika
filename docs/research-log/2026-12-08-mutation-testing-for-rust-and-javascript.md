@@ -1,5 +1,6 @@
 ---
 date: 2026-12-08
+pr: 579
 ---
 
 # Mutation testing for Rust and JavaScript
@@ -50,6 +51,17 @@ from the sandbox left only repository inputs and let the dry run pass.
 The original tests completed 560 mutations in 9m 26s with no timeouts or
 tool errors. Stryker's command runner had coverage analysis off, so its
 `NoCoverage` count cannot tell which survivors lacked execution.
+
+The first hosted run with stronger assertions killed 459 of 560 mutants
+(81.96%). It caught 257 of 276 mutations in report standing and 202 of 284
+in grid aggregation, with zero timeouts or tool errors. A concurrent local
+run timed out on seven grid mutations. The targeted retry resolved six as
+killed and one as surviving. [Hosted mutation run](https://github.com/seikika/seikika/actions/runs/48186838726)
+
+The first hosted Rust job exposed a missing output parent on a clean
+checkout. The mise smoke job also showed that its Aqua registry lacked
+cargo-mutants. The Rust task now creates its output parent, and mise uses
+the pinned GitHub release. CI still verifies the release archive's checksum.
 
 ## Sources
 
