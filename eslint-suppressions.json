@@ -35,9 +35,6 @@
     }
   },
   "npm/report-ui/src/ReportApp.vue": {
-    "vue/attributes-order": {
-      "count": 7
-    },
     "vue/no-dupe-keys": {
       "count": 1
     },

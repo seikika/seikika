@@ -9,6 +9,7 @@ import { kindDisplay } from "../lib/kind-display";
 import { blockLabels, labelEdges, type RelationLabels } from "../lib/relation-labels";
 import type { ReportEntity } from "../types";
 import { aboutOf } from "./about";
+import { definitionOf } from "./definition";
 import { hasOwn } from "./own/own";
 import type { BlockContext } from "./types";
 import AboutBlock from "./blocks/AboutBlock.vue";
@@ -48,7 +49,8 @@ const steps = (c: BlockContext) => Object.values(c.data.views?.[c.id]?.next ?? {
 export const builtinBlocks: Record<string, BlockDef> = {
   // A reserved kind's own content: its view's body, or what it holds (reserved-kinds.md §5).
   own: { component: OwnBlock, requires: c => !c.data.publicCatalog && hasOwn(c) },
-  about: { component: AboutBlock, requires: (c, p) => Boolean(aboutOf(c, p).text) },
+  // A scorecard or rule entity describes itself here, so the about block shows even where its kind has no text.
+  about: { component: AboutBlock, requires: (c, p) => Boolean(aboutOf(c, p).text) || Boolean(definitionOf(c)) },
   facts: { component: FactsBlock, requires: c => kindDisplay(c.data, c.kind).facts.length > 0 },
   standings: { component: StandingsBlock, requires: c => !c.data.publicCatalog && scored(c) },
   "next-steps": { component: NextStepsBlock, requires: c => !c.data.publicCatalog && steps(c) },

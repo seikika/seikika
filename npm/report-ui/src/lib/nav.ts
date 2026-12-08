@@ -94,6 +94,13 @@ export function currentRoute(): string {
   return "#" + (routeOfUrl(location) ?? "");
 }
 
+/** The query the address holds now. `replaceRoute` changes it without handing a page a new route. */
+export function liveQuery(): URLSearchParams {
+  const live = currentRoute().slice(1);
+  const at = live.indexOf("?");
+  return new URLSearchParams(at < 0 ? "" : live.slice(at + 1));
+}
+
 /** Open a route, adding a history entry. */
 export function go(route: string): void {
   route = route.replace(/^#/, "");

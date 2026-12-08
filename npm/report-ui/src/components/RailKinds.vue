@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * One side of the catalog's kinds, under its Catalog item in the rail: a disclosure that opens a list
- * of kinds by group, each with its entity count. A long list gets a filter. It opens by itself while
- * the reader is in that side's catalog, and otherwise remembers whether the reader left it open.
+ * One side of the catalog's kinds, under its Catalog item in the rail. The Catalog item itself is the
+ * disclosure: a chevron at the end of its row opens and closes the list of kinds by group, each with
+ * its entity count. The list says how many kinds there are only when it is long enough to filter.
+ * It opens by itself while the reader is in that side's catalog, and otherwise keeps the reader's
+ * choice, starting from `defaultOpen`.
  */
 import { computed, ref, watch } from "vue";
 import { fmt } from "../lib/words";
@@ -20,11 +22,18 @@ const props = defineProps<{
   storageKey: string;
   /** Accessible name of the list. */
   label: string;
+  /** Whether the list starts open before the reader chooses: the work's catalog does, the meta-catalog doesn't. */
+  defaultOpen?: boolean;
 }>();
 
+/** More kinds than this get a filter and a count; fewer are easy to scan and count by eye. */
+const LONG = 10;
 const total = computed(() => props.groups.reduce((n, g) => n + g.kinds.length, 0));
 function saved() {
-  try { return localStorage.getItem(props.storageKey) === "open"; } catch { return false; }
+  try {
+    const value = localStorage.getItem(props.storageKey);
+    return value === null ? Boolean(props.defaultOpen) : value === "open";
+  } catch { return Boolean(props.defaultOpen); }
 }
 // Inside the catalog the list is open unless the reader closed it there; elsewhere it keeps their choice.
 const chosen = ref(saved());
@@ -50,13 +59,14 @@ const id = computed(() => "rail-kinds-" + props.storageKey.replace(/[^a-z0-9]+/g
 </script>
 
 <template>
-  <div v-if="total" class="rail-kinds">
-    <button type="button" class="rail-kinds-toggle" :aria-expanded="open" :aria-controls="id" @click="toggle">
-      <span aria-hidden="true" class="rail-kinds-chev">{{ open ? "▾" : "▸" }}</span>{{ fmt(total) + (total === 1 ? " kind" : " kinds") }}
+  <div v-if="total" class="rail-kinds" :data-open="open ? '' : undefined">
+    <button type="button" class="rail-kinds-toggle" :aria-expanded="open" :aria-controls="id"
+      :aria-label="(open ? 'Hide ' : 'Show ') + label" :title="(open ? 'Hide ' : 'Show ') + label" @click="toggle">
+      <svg class="rail-kinds-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
-    <div v-show="open" :id="id">
-      <label v-if="total > 10" class="rail-kinds-filter"><span class="sr">Filter {{ label }}</span>
-        <input v-model="query" type="search" :placeholder="'Filter kinds'" autocomplete="off" /></label>
+    <div v-show="open" :id="id" class="rail-kinds-body">
+      <label v-if="total > LONG" class="rail-kinds-filter"><span class="sr">Filter {{ label }}</span>
+        <input v-model="query" type="search" :placeholder="'Filter ' + fmt(total) + ' kinds'" autocomplete="off" /></label>
       <nav :aria-label="label">
         <template v-for="g in shown" :key="g.title">
           <p v-if="shown.length > 1 || groups.length > 1" class="rail-kinds-group">{{ g.title }}</p>

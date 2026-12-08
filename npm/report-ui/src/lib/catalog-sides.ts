@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { kindRole } from "@seikika/ui/standard-role";
 import { idsOnSide, sideOf } from "./roles";
-import { kindGroupsOf } from "./kinds";
+import { kindGroupsOf, unusedMetaKinds } from "./kinds";
 import { scoredKinds } from "./summary";
 import type { CatalogReport } from "../types";
 
@@ -14,10 +14,15 @@ type Side = "standard" | "meta" | undefined;
 export function useCatalogSide(data: () => CatalogReport, side: () => Side) {
   const allGroups = computed(() => kindGroupsOf(data()));
   const onSide = (k: string) => !side() || sideOf(kindRole(k, data().kinds)) === side();
-  const groups = computed(() => allGroups.value.map(g => {
-    const kinds = g.kinds.filter(onSide);
-    return { ...g, kinds, count: kinds.reduce((n, k) => n + idsOnSide(data(), k, side()).length, 0) };
-  }).filter(g => g.kinds.length));
+  const groups = computed(() => {
+    const listed = allGroups.value.map(g => {
+      const kinds = g.kinds.filter(onSide);
+      return { ...g, kinds, count: kinds.reduce((n, k) => n + idsOnSide(data(), k, side()).length, 0) };
+    }).filter(g => g.kinds.length);
+    // The meta-catalog lists every kind of the platform, so an operator can find each tool before using it.
+    const unused = side() === "meta" ? unusedMetaKinds(data()) : [];
+    return unused.length ? [...listed, { name: "__unused", title: "Not used yet", kinds: unused, count: 0 }] : listed;
+  });
   const kindTotal = computed(() => allGroups.value.reduce((n, g) => n + g.kinds.length, 0));
   const sideKinds = computed(() => groups.value.reduce((n, g) => n + g.kinds.length, 0));
   const sideEntities = computed(() => groups.value.reduce((n, g) => n + (g.count || 0), 0));

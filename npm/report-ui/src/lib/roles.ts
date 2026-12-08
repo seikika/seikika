@@ -122,3 +122,20 @@ export function idsOnSide(D: CatalogReport, kind: string, side: StandardRole | u
   if (!side || !kindList(kind, D.kinds) || !hasBothRoles(D)) return ids;
   return ids.filter(id => (listedSide(D, id) ?? side) === side);
 }
+
+/**
+ * The report as one side sees it: that side's scorecards and scores, and only the catalog kinds, and
+ * the entities of them, that sit on that side. The overview counts the work from the standards' side,
+ * so meta entities, such as rules and fields, never swell "entities rated"; the meta-standards'
+ * progress is counted from theirs. A report with one side is returned whole.
+ */
+export function sideReport(D: CatalogReport, side: StandardRole): CatalogReport {
+  if (!hasBothRoles(D)) return D;
+  const scoped = roleScoped(D, side);
+  const catalog: Record<string, string[]> = {};
+  for (const kind of Object.keys(D.catalog || {})) {
+    if ((kindRole(kind, D.kinds) ?? "standard") !== side) continue;
+    catalog[kind] = idsOnSide(D, kind, side);
+  }
+  return { ...scoped, catalog };
+}

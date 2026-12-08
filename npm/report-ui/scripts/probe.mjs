@@ -283,8 +283,9 @@ const contracts = {
     await page.getByRole("option", { name: "is", exact: true }).click();
     await page.getByRole("option", { name: "Ada", exact: true }).click();
     await sheet.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
-    await sheet.getByRole("button", { name: "Assessment", exact: true }).press("Space");
-    await sheet.getByRole("button", { name: "Ada", exact: true }).waitFor();
+    // A group's disclosure names its value, then its size (DataGrid's group-count pill).
+    await sheet.getByRole("button", { name: /^Assessment \d/ }).press("Space");
+    await sheet.getByRole("button", { name: /^Ada \d/ }).waitFor();
     await sheet.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });

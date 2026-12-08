@@ -8791,7 +8791,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 946
+          "lines-covered": 945
         },
         "level": "bronze"
       },
@@ -8803,7 +8803,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1141
+          "lines-covered": 1068
         },
         "level": "bronze"
       },

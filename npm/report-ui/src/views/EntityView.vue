@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One entity across every scorecard that rates it: breadcrumb, heading with its level, then its results. */
+/** One entity across every scorecard that rates it: breadcrumb, heading with each scorecard's level, then its results. */
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
@@ -10,7 +10,7 @@ import type { Summary } from "../lib/summary";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
 import EntityCrumbs from "./EntityCrumbs.vue";
-import EntityLevel from "./EntityLevel.vue";
+import EntityLevelChips from "./EntityLevelChips.vue";
 import EntityScores from "./EntityScores.vue";
 
 const props = defineProps<{ data: ReportData; summary: Summary; route: Route }>();
@@ -31,8 +31,8 @@ const role = computed(() => ["scorecard", "rule"].includes(modelPart(kind.value,
         <div class="sub"><RoleMark v-if="role" :role="role" />{{ (role ? " " : "") + (kind ? kindTitle(data, kind) : "unknown kind") + " · " + plural(cards, "scorecard") }}</div>
         <p v-if="role === 'meta'">This is a meta-standard. Gold means it is well-formed, not that the work has passed.</p>
         <p v-else-if="role === 'standard'">This is a standard. Its own medal, below, is a meta-standard result about this standard.</p>
+        <EntityLevelChips :data="data" :summary="summary" :id="id" />
       </div>
-      <EntityLevel :data="data" :summary="summary" :id="id" />
     </div>
     <EntityScores :data="data" :summary="summary" :id="id" />
   </section>
