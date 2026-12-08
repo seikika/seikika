@@ -1,0 +1,13 @@
+# The platform team's portal: `.seikika/seikika.yaml` in the team's repository. Its workflow
+# (../workflows/team.yml) publishes the report to GitHub Pages and to DX custom tables. In GitHub
+# Actions, `seikika report` stamps the report with this repository's identity
+# (publication.publisher, github:github.com/<repository id>), from GitHub's OIDC token, which it
+# verifies and then drops; seikika-dx keys the team's rows by it.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: platform
+  title: Platform
+  owner: group:platform
+  seikika: "0.5"
+  identity: {provider: github}
+include: [../shared/standards.yaml]

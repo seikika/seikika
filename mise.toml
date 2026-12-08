@@ -379,6 +379,13 @@ usage = 'arg "<base>" help="The merge base to compare with, e.g. $(git merge-bas
 run = "seikika tools coverage --changed-since {{usage.base | quote}} --fail-on-new-type"
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:schema-contracts"]
+description = "Check every schema contract (*schema-contract.yaml) and that each is a compatible change from a base revision: applied migrations unchanged, breaking changes named by raised levels"
+depends = ["build:rust"]
+usage = 'arg "<base>" help="The merge base to compare with, e.g. $(git merge-base origin/main HEAD)"'
+run = "git ls-files -z '*schema-contract.yaml' | xargs -0 -I{} seikika contract check {} --against {{usage.base | quote}}"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."check:skills:docs"]
 description = "Check the compiled benchmark-authoring and writing skills match their recipes"
 depends = ["build:rust"]
@@ -636,6 +643,12 @@ tags = ["seikika:maintainer:verify"]
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:dx"]
+description = "DX acceptance: the dx-federation example against stand-ins for DX (Postgres 16) and GitHub OIDC: portal identity and pins, ordering, schema-contract evolution, SQL and the org gate (needs jq, openssl, git)"
+depends = ["build:rust"]
+run = "python3 examples/dx-federation/acceptance.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:singer"]

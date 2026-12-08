@@ -714,6 +714,7 @@ mod tests {
             token: Some("GHES_TOKEN".into()),
             projects: Some(vec!["platform/*".into()]),
             identity: false,
+            users: Default::default(),
             ci: None,
         };
         let e = cloned(
@@ -772,6 +773,7 @@ mod tests {
             token: None,
             projects: Some(vec!["acme/*".into()]),
             identity: false,
+            users: Default::default(),
             ci: None,
         };
         assert!(

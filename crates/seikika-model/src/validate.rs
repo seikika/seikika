@@ -24,6 +24,8 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     if let Some(m) = &manifest {
         let mut warnings = deprecated_reads(m, &src.manifest_file);
         warnings.extend(null_comparisons(m, &src.manifest_file));
+        warnings.extend(optional_evidence(m, &src.manifest_file));
+        warnings.extend(approvers_by_login(m, &src.manifest_file));
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
@@ -96,6 +98,59 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// A forge that says who people are (`identity: true`) but lists no approvers' account ids
+/// (`users`): approvals then go by login, which a forge can give to another account after a
+/// rename or deletion (`identity.approvers-by-login`). `file` labels the diagnostics.
+pub fn approvers_by_login(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    m.forges
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.identity && f.users.is_empty())
+        .map(|(i, f)| Diagnostic {
+            code: "identity.approvers-by-login",
+            file: file.to_owned(),
+            path: format!("/forges/{i}"),
+            message: format!(
+                "forge {} says who approvers are, but lists no account ids, so a login it gives \
+                 to someone else after a rename can approve: list them under users, \
+                 login: id from the forge's GET /user",
+                f.url
+            ),
+        })
+        .collect()
+}
+
+/// Publisher pins with a verifier that still accept a publication without evidence
+/// (`evidence: optional`, the default): whoever can write the source strips the evidence and the
+/// publication passes (`identity.evidence-optional`). `file` labels the diagnostics.
+pub fn optional_evidence(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let Some(federation) = &m.federation else {
+        return Vec::new();
+    };
+    federation
+        .report_sources
+        .iter()
+        .filter_map(|(key, source)| {
+            let pin = source.publisher.as_ref()?;
+            let verifier = pin.verifier_name();
+            (pin.evidence.as_deref() != Some("required")
+                && federation.identity_providers.contains_key(verifier))
+            .then(|| Diagnostic {
+                code: "identity.evidence-optional",
+                file: file.to_owned(),
+                path: format!(
+                    "/federation/reportSources/{}/publisher",
+                    key.replace('/', "~1")
+                ),
+                message: format!(
+                    "{verifier} verifies evidence for this source, but evidence is optional, so a \
+                     publication with its evidence removed is still accepted: set evidence: required"
+                ),
+            })
+        })
+        .collect()
 }
 
 /// What a rule check that errors on an absent field does to the entity's score.
@@ -201,6 +256,7 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
     v.cross_references(&manifest);
     v.federated_display(&manifest);
     v.report_federation(&manifest);
+    v.identity(&manifest);
     v.form_subset(&manifest);
     v.executors(&manifest);
     v.cel(&manifest);
@@ -247,6 +303,124 @@ impl Checker {
                 "/display/focus".to_owned(),
                 format!("display: the focus namespace {focus} is also hidden; remove it from namespaces.hide"),
             );
+        }
+    }
+
+    /// `portal.identity` names a provider this manifest can run, with options that provider takes,
+    /// and each publisher pin that requires evidence names one that can verify it.
+    fn identity(&mut self, m: &Manifest) {
+        const BUILT_IN: [&str; 3] = ["github", "gitlab", "declared"];
+        let commands = m
+            .federation
+            .as_ref()
+            .map(|f| f.identity_providers.clone())
+            .unwrap_or_default();
+        if let Some(identity) = &m.portal.identity {
+            let p = identity.provider.as_str();
+            if !BUILT_IN.contains(&p) && !commands.contains_key(p) {
+                self.push(
+                    "xref.identity",
+                    "/portal/identity/provider".into(),
+                    format!(
+                        "unknown identity provider {p}: use github, gitlab, declared, or declare \
+                         it in federation.identityProviders"
+                    ),
+                );
+            }
+            let options: [(&str, bool, &[&str]); 4] = [
+                ("id", identity.id.is_some(), &["declared"]),
+                (
+                    "audience",
+                    identity.audience.is_some(),
+                    &["github", "gitlab"],
+                ),
+                ("issuer", identity.issuer.is_some(), &["github", "gitlab"]),
+                ("token", identity.token.is_some(), &["gitlab"]),
+            ];
+            for (option, set, takes) in options {
+                if set && !takes.contains(&p) {
+                    self.push(
+                        "identity.option",
+                        format!("/portal/identity/{option}"),
+                        format!("the {p} identity provider takes no {option}"),
+                    );
+                }
+            }
+            if p == "declared" && identity.id.is_none() {
+                self.push(
+                    "identity.option",
+                    "/portal/identity/id".into(),
+                    "a declared identity needs id: declared:<authority>/<subject>".into(),
+                );
+            }
+        }
+        let Some(federation) = &m.federation else {
+            return;
+        };
+        self.identity_env(federation);
+        self.publisher_pins(federation);
+    }
+
+    /// Each publisher pin's `verifier` is a declared provider, and a pin that requires evidence
+    /// has one that can verify it.
+    fn publisher_pins(&mut self, federation: &crate::manifest::Federation) {
+        let commands = &federation.identity_providers;
+        for (key, source) in &federation.report_sources {
+            let Some(pin) = &source.publisher else {
+                continue;
+            };
+            let at = |field: &str| {
+                format!(
+                    "/federation/reportSources/{}/publisher/{field}",
+                    key.replace('/', "~1")
+                )
+            };
+            let provider = pin.id.split(':').next().unwrap_or_default();
+            if let Some(verifier) = pin
+                .verifier
+                .as_deref()
+                .filter(|v| !commands.contains_key(*v))
+            {
+                self.push(
+                    "xref.identity",
+                    at("verifier"),
+                    format!(
+                        "verifier {verifier} is not a provider in federation.identityProviders"
+                    ),
+                );
+            } else if pin.evidence.as_deref() == Some("required")
+                && !commands.contains_key(pin.verifier_name())
+            {
+                self.push(
+                    "identity.evidence",
+                    at("evidence"),
+                    format!(
+                        "no provider here verifies evidence for {provider} identities: built-in \
+                         providers carry none, so declare one in federation.identityProviders \
+                         and name it as this pin's verifier"
+                    ),
+                );
+            }
+        }
+    }
+
+    /// A provider's verify reads publications a child wrote; like a command source, it is never
+    /// handed the server's own credentials (threat model F3).
+    fn identity_env(&mut self, federation: &crate::manifest::Federation) {
+        for (name, provider) in &federation.identity_providers {
+            for (i, var) in provider.env.iter().enumerate() {
+                if crate::sources::servers_own(var) {
+                    self.push(
+                        "identity.env",
+                        format!("/federation/identityProviders/{name}/env/{i}"),
+                        format!(
+                            "{var} is one of the server's own credentials and settings; an \
+                             identity provider may not be handed it. Give the command a variable \
+                             of its own"
+                        ),
+                    );
+                }
+            }
         }
     }
 

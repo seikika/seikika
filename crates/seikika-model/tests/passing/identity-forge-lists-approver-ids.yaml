@@ -1,0 +1,7 @@
+why: >-
+  The forge says who approvers are and lists each approver's account id,
+  so a token for a login that passed to another account is refused.
+patch:
+  /forges:
+    - {url: https://github.com, identity: true, users: {ann: 1234, bob-2: 5678}}
+warn: []

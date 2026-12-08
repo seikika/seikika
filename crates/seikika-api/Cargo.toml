@@ -23,6 +23,7 @@ seikika-derive.workspace = true
 seikika-exec.workspace = true
 seikika-expr.workspace = true
 seikika-model.workspace = true
+seikika-identity.workspace = true
 seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-authz.workspace = true
 seikika-connect.workspace = true

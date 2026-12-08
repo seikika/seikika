@@ -205,6 +205,9 @@ pub struct Federation {
     /// Parent portals whose signed approvals this portal accepts on a dispatched run.
     #[serde(default)]
     pub accept_approvals_from: Vec<TrustedParent>,
+    /// Identity schemes in external programs, by the provider name their identities start with.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub identity_providers: BTreeMap<String, IdentityProvider>,
 }
 
 /// A reviewed local portal and the working directory for its connectors.
@@ -263,6 +266,9 @@ pub struct ReportSource {
     /// `group:<id>`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audience: Option<String>,
+    /// Who must have published the source (docs/design/portal-identity.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<PublisherPin>,
 }
 
 /// Parse a duration written as a whole number and one unit: `s`, `m`, `h` or `d`.
@@ -307,6 +313,12 @@ pub struct Forge {
     /// `--as` (`seikika run --identity-token-file`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub identity: bool,
+    /// Approvers' accounts on this forge, login → the forge's numeric account id. A login can
+    /// pass to another account after a rename or deletion; the id cannot. When the map is not
+    /// empty, an identity token must belong to the account listed for its login, and only a
+    /// listed login may approve.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub users: std::collections::BTreeMap<String, u64>,
     /// The `ci:` host that runs `runner: {type: ci}` children on this forge, or `none`; default:
     /// the forge's own CI.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -367,6 +379,72 @@ pub struct Portal {
     /// standards are scored here too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub describes: Vec<String>,
+    /// Who publishes this portal: the provider that claims its identity where its report is built
+    /// (docs/design/portal-identity.md). Reports carry the claim as `publication.publisher`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity: Option<PortalIdentity>,
+}
+
+/// `portal.identity`: the provider that claims this portal's identity, and its options.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PortalIdentity {
+    /// `github`, `gitlab`, `declared`, or a provider in `federation.identityProviders`.
+    pub provider: String,
+    /// With `declared`: the identity, `declared:<authority>/<subject>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// With `github` or `gitlab`: the token audience (default `seikika`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+    /// With `github` or `gitlab`: the token issuer, when not the forge's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issuer: Option<String>,
+    /// With `gitlab`: the variable holding the job's ID token (default `SEIKIKA_ID_TOKEN`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+}
+
+/// `federation.identityProviders.<name>`: an identity scheme in an external program.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IdentityProvider {
+    pub command: Vec<String>,
+    /// Environment variables passed to the command, which starts with a cleared environment.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub env: Vec<String>,
+}
+
+/// `reportSources.<key>.publisher`: who must have published the source.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PublisherPin {
+    /// The identity, `provider:authority/subject`.
+    pub id: String,
+    /// How the claim may have been established (its `via`), such as `github-oidc`; default: any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<String>,
+    /// Attributes the publisher's claim must carry with these values, such as `ref`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, String>,
+    /// `required`: refuse a publication without evidence the verifier checks. Default
+    /// `optional`: verify evidence when there is some.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<String>,
+    /// The provider in `federation.identityProviders` that verifies evidence for this pin;
+    /// default: the one named like the identity's scheme, if there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verifier: Option<String>,
+}
+
+impl PublisherPin {
+    /// The name of the command provider that verifies evidence for this pin: its `verifier`,
+    /// or else the identity's scheme.
+    pub fn verifier_name(&self) -> &str {
+        self.verifier
+            .as_deref()
+            .unwrap_or_else(|| self.id.split(':').next().unwrap_or_default())
+    }
 }
 
 /// A configured connector and the records it supplies.

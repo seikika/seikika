@@ -334,6 +334,14 @@
           "fb7573c0"
         ]
       },
+      "crate:seikika-identity": {
+        "fully-documented": [
+          "289a07d4",
+          "435cf3c5",
+          "a4976948",
+          "e080117f"
+        ]
+      },
       "crate:seikika-model": {
         "bounded-complexity": [
           "56dae37a"
@@ -1734,6 +1742,29 @@
           "6997dad5"
         ]
       },
+      "skill:plugins/seikika-operator/skills/contract-check": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/contract-guard": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/contract-migrate": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/contract-verify": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
       "skill:plugins/seikika-operator/skills/derive": {
         "has-evals": [
           "6997dad5"
@@ -1791,6 +1822,14 @@
       "skill:plugins/seikika-operator/skills/graph": {
         "has-evals": [
           "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/identity": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
         ]
       },
       "skill:plugins/seikika-operator/skills/init": {
@@ -1984,9 +2023,14 @@
           "23f1be1a"
         ]
       },
+      "task:mise:check:schema-contracts": {
+        "portable": [
+          "8b58df56"
+        ]
+      },
       "task:mise:check:take-it-out": {
         "portable": [
-          "eb3b4988"
+          "8b58df56"
         ]
       },
       "task:mise:rehearse:cloudflare-stage": {
@@ -4197,6 +4241,33 @@
           "9160eedd"
         ]
       },
+      "command:contract-guard": {
+        "args-described": [
+          "0fff3219",
+          "aaea5743"
+        ],
+        "exercised": [
+          "b8a28adb"
+        ]
+      },
+      "command:contract-migrate": {
+        "args-described": [
+          "aaea5743"
+        ],
+        "exercised": [
+          "57b49cc3"
+        ]
+      },
+      "command:contract-verify": {
+        "args-described": [
+          "0fff3219",
+          "5873ce96",
+          "aaea5743"
+        ],
+        "exercised": [
+          "1d76dd6b"
+        ]
+      },
       "command:plan": {
         "exercised": [
           "16d572a7"
@@ -5439,6 +5510,13 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-dx": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-exec": {
         "level": "gold",
         "unknown": [
@@ -5448,6 +5526,16 @@
       },
       "crate:seikika-expr": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-identity": {
+        "failing": {
+          "fully-documented": 4
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -6948,6 +7036,12 @@
       "dependency:cargo:globset": {
         "level": "gold"
       },
+      "dependency:cargo:hyper": {
+        "level": "gold"
+      },
+      "dependency:cargo:hyper-util": {
+        "level": "gold"
+      },
       "dependency:cargo:ignore": {
         "level": "gold"
       },
@@ -7349,6 +7443,9 @@
       "doc:docs/design/dx-benchmarks.md": {
         "level": "silver"
       },
+      "doc:docs/design/dx-proxy.md": {
+        "level": "silver"
+      },
       "doc:docs/design/enterprise-federation.md": {
         "level": "silver"
       },
@@ -7472,6 +7569,9 @@
       "doc:docs/design/plugin-standards.md": {
         "level": "silver"
       },
+      "doc:docs/design/portal-identity.md": {
+        "level": "silver"
+      },
       "doc:docs/design/pr-assessments.md": {
         "level": "silver"
       },
@@ -7509,6 +7609,9 @@
         "level": "silver"
       },
       "doc:docs/design/root-findings.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/schema-contracts.md": {
         "level": "silver"
       },
       "doc:docs/design/schema-standards.md": {
@@ -7644,6 +7747,9 @@
         "level": "silver"
       },
       "doc:examples/connector-scaffold/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/dx-federation/README.md": {
         "level": "silver"
       },
       "doc:examples/enterprise-federation/README.md": {
@@ -7853,6 +7959,18 @@
       "doc:plugins/seikika-operator/skills/connector-test/SKILL.md": {
         "level": "silver"
       },
+      "doc:plugins/seikika-operator/skills/contract-check/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/contract-guard/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/contract-migrate/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/contract-verify/SKILL.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/skills/derive/SKILL.md": {
         "level": "silver"
       },
@@ -7890,6 +8008,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/graph/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/identity/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/init/SKILL.md": {
@@ -8039,6 +8160,9 @@
         "level": "gold"
       },
       "example:examples/connector-scaffold/README.md": {
+        "level": "gold"
+      },
+      "example:examples/dx-federation/README.md": {
         "level": "gold"
       },
       "example:examples/enterprise-federation/README.md": {
@@ -9387,6 +9511,31 @@
         },
         "level": "silver"
       },
+      "skill:plugins/seikika-operator/skills/contract-check": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/contract-guard": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/contract-migrate": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/contract-verify": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
       "skill:plugins/seikika-operator/skills/derive": {
         "failing": {
           "has-evals": 1
@@ -9453,6 +9602,13 @@
       "skill:plugins/seikika-operator/skills/graph": {
         "failing": {
           "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/identity": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
         },
         "level": "silver"
       },
@@ -9655,6 +9811,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:dx": {
+        "level": "gold"
+      },
       "task:mise:acceptance:gitlab": {
         "failing": {
           "portable": 1
@@ -9837,6 +9996,12 @@
       },
       "task:mise:check:scale": {
         "level": "gold"
+      },
+      "task:mise:check:schema-contracts": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
       },
       "task:mise:check:security": {
         "level": "gold"
@@ -15516,6 +15681,30 @@
       "command:connector-test": {
         "level": "silver"
       },
+      "command:contract-check": {
+        "level": "silver"
+      },
+      "command:contract-guard": {
+        "failing": {
+          "args-described": 2,
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
+      "command:contract-migrate": {
+        "failing": {
+          "args-described": 1,
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
+      "command:contract-verify": {
+        "failing": {
+          "args-described": 3,
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
       "command:derive": {
         "level": "silver"
       },
@@ -15532,6 +15721,9 @@
         "level": "silver"
       },
       "command:doctor": {
+        "level": "silver"
+      },
+      "command:identity": {
         "level": "silver"
       },
       "command:init": {

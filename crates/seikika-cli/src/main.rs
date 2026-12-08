@@ -6,6 +6,7 @@ mod authoring;
 mod causes;
 mod client;
 mod connector_snapshot;
+mod contract;
 mod coverage;
 #[cfg(unix)]
 mod detach;
@@ -340,6 +341,22 @@ enum Command {
         /// The portal to vendor it into (a directory containing seikika.yaml).
         #[arg(long, default_value = ".")]
         portal: PathBuf,
+    },
+    /// Print the identity this portal's reports would carry if published from here: the claim its
+    /// `portal.identity` provider makes in this environment, as JSON. Exit 1 when the manifest
+    /// declares an identity but its provider's environment is absent (outside its CI, say), and
+    /// 2 when the claim fails, such as a forge token that does not verify.
+    Identity {
+        /// A portal directory (containing seikika.yaml) or a manifest file.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// Schema contracts for a database that several clients share: `check` a contract file (with
+    /// `--against REV`, that it is a compatible change), `migrate` a Postgres database, `verify` that
+    /// a client may use it, and `guard` SQL for a client's own transaction. Exit 1 refuses.
+    Contract {
+        #[command(subcommand)]
+        command: contract::Command,
     },
     /// The portal's tools: install them at their pinned versions with an installer you choose,
     /// or print an installer's input. Seikika doesn't download tools itself.
@@ -808,6 +825,39 @@ struct ServeArgs {
     stop: bool,
 }
 
+/// `seikika identity`: the publisher claim a report built here would carry.
+fn identity(path: &std::path::Path) -> ExitCode {
+    let (root, m) = match install::manifest(path) {
+        Ok(x) => x,
+        Err(e) => return fail(e),
+    };
+    let Some(declared) = &m.portal.identity else {
+        eprintln!("{} declares no portal.identity", m.portal.name);
+        return ExitCode::from(1);
+    };
+    match seikika_api::identity::claim(&m, &root) {
+        Ok(Some(claim)) => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&claim).unwrap_or_default()
+            );
+            ExitCode::SUCCESS
+        }
+        Ok(None) => {
+            eprintln!(
+                "the {} identity provider found no environment of its own here; reports built \
+                 here carry no publisher",
+                declared.provider
+            );
+            ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     quiet_on_closed_pipe();
     let command = Cli::parse().command;
@@ -838,6 +888,8 @@ fn main() -> ExitCode {
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
+        Command::Contract { command } => contract::run(command),
+        Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),
         Command::Push { path, url } => server::push(&path, &url),

@@ -1,0 +1,123 @@
+# The schema contract of the DX custom tables that seikika-dx writes and reads, built into it
+# (docs/design/schema-contracts.md). Every team's publish and every reader shares one database,
+# so this file is the agreement between them: an append-only list of migrations, each stating
+# the oldest client level that can still write (minWriter) and read (minReader) once it is
+# applied, and the columns clients rely on, as Postgres's format_type prints them. A client's
+# level is the id of the newest migration in the file it ships with.
+#
+#   seikika contract check schema-contract.yaml [--against BASE]    offline; CI runs it
+#   seikika contract migrate schema-contract.yaml --database-url-env DX_DATACLOUD_URL
+#   seikika contract verify schema-contract.yaml --as reader --database-url-env DX_DATACLOUD_URL
+#   seikika contract guard schema-contract.yaml --as writer          SQL seikika-dx runs first
+#
+# Tables are the writers' surface; queries read the seikika_v1_* views.
+contract: seikika-dx
+schema: custom
+ledger: seikika_dx_migrations
+migrations:
+  - id: 1
+    file: migrations/0001_v1.sql
+    description: v1 publications, scorecards, levels, rule outcomes and views
+    minWriter: 1
+    minReader: 1
+relations:
+  seikika_publication:
+    kind: table
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - attempt integer
+      - published_at timestamp with time zone
+      - sequence bigint
+      - via text
+      - repository text
+      - ref text
+      - workflow text
+      - event text
+      - run_number bigint
+      - commit_sha text
+      - report_sha256 text
+      - report bytea
+  seikika_scorecard:
+    kind: table
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - scorecard text
+      - title text
+      - levels text
+      - level_count integer
+  seikika_level:
+    kind: table
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - scorecard text
+      - entity text
+      - entity_kind text
+      - entity_key text
+      - level text
+      - level_rank integer
+  seikika_rule_outcome:
+    kind: table
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - scorecard text
+      - entity text
+      - rule text
+      - outcome text
+      - evidence text
+  seikika_v1_publications:
+    kind: view
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - attempt integer
+      - published_at timestamp with time zone
+      - via text
+      - repository text
+      - ref text
+      - workflow text
+      - event text
+      - run_number bigint
+      - commit_sha text
+      - report_sha256 text
+      - sequence bigint
+      - current boolean
+  seikika_v1_levels:
+    kind: view
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - published_at timestamp with time zone
+      - repository text
+      - current boolean
+      - scorecard text
+      - entity text
+      - entity_kind text
+      - entity_key text
+      - level text
+      - level_rank integer
+      - level_count integer
+  seikika_v1_rule_outcomes:
+    kind: view
+    columns:
+      - publisher text
+      - portal text
+      - generation bigint
+      - published_at timestamp with time zone
+      - repository text
+      - current boolean
+      - scorecard text
+      - entity text
+      - entity_key text
+      - rule text
+      - outcome text
+      - evidence text

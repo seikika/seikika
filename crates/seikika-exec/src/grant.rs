@@ -28,6 +28,11 @@ pub struct Grant {
     /// `<approver entry>=<user>`, as the parent recorded them.
     pub approvals: Vec<String>,
     pub expires: u64,
+    /// The child portal the grant is for (its `portal.name`, as its preview reported it), so a
+    /// sibling that pins the same parent key and offers the same action refuses it (threat model
+    /// T19). Absent from grants signed before it existed; a child that predates it ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child: Option<String>,
 }
 
 fn hex(b: &[u8]) -> String {
@@ -133,7 +138,32 @@ mod tests {
             requested_by: "user:ann".into(),
             approvals: vec!["user:bob=user:bob".into()],
             expires: 100,
+            child: Some("gamma".into()),
         }
+    }
+
+    /// A grant signed before `child` existed still opens, and a child that predates it reads a
+    /// grant that names one.
+    #[test]
+    fn a_grant_reads_with_and_without_the_child_it_names() {
+        let key = public_key(SEED).unwrap();
+        let old = Grant {
+            child: None,
+            ..grant()
+        };
+        let t = sign(&old, SEED).unwrap();
+        let body = String::from_utf8(unhex(t.split_once('.').unwrap().0).unwrap()).unwrap();
+        assert!(!body.contains("child"), "{body}");
+        assert_eq!(open(&t, &key, 50).unwrap(), old);
+        let named = sign(&grant(), SEED).unwrap();
+        let body = unhex(named.split_once('.').unwrap().0).unwrap();
+        let mut statement: Map<String, Value> = serde_json::from_slice(&body).unwrap();
+        assert_eq!(statement["child"], "gamma");
+        // A field this version does not know is ignored, as a child that predates `child`
+        // ignores it.
+        statement.insert("audience".into(), Value::from("later"));
+        let read: Grant = serde_json::from_value(Value::Object(statement)).unwrap();
+        assert_eq!(read, grant());
     }
 
     #[test]

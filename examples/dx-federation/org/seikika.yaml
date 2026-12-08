@@ -1,0 +1,52 @@
+# The organization's portal. It runs no server and keeps no store: a scheduled workflow
+# (../workflows/org.yml) reads each team's newest publication back out of DX custom tables and
+# publishes the result to GitHub Pages. Seikika runs each command in this directory with a cleared
+# environment plus the variables named in `env`; DX_DATACLOUD_URL is a DX DB user with read scope.
+#
+# Each source reads the publications of one publisher: the identity `seikika report` stamped on
+# the team's reports, github:github.com/<repository id> (`gh api repos/acme/payments --jq .id`).
+# Names can be reused after a repository is deleted or renamed; ids cannot. `read` refuses rows
+# whose report names another publisher, and Seikika refuses a publication unless its publisher is
+# the pinned one, built from the main branch by .github/workflows/seikika.yml.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: org
+  title: Acme engineering
+  owner: group:platform
+  seikika: "0.5"
+federation:
+  reportSources:
+    payments:
+      title: Payments
+      command:
+        - seikika-dx
+        - read
+        - --portal
+        - payments
+        - --publisher
+        - github:github.com/812345601
+      env: [DX_DATACLOUD_URL]
+      publisher:
+        id: github:github.com/812345601
+        attributes:
+          ref: refs/heads/main
+          workflow: .github/workflows/seikika.yml
+      maxStaleness: 7d
+      audience: public # a static report shows only public sources; see the README
+    platform:
+      title: Platform
+      command:
+        - seikika-dx
+        - read
+        - --portal
+        - platform
+        - --publisher
+        - github:github.com/812345602
+      env: [DX_DATACLOUD_URL]
+      publisher:
+        id: github:github.com/812345602
+        attributes:
+          ref: refs/heads/main
+          workflow: .github/workflows/seikika.yml
+      maxStaleness: 7d
+      audience: public

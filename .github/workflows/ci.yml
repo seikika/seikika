@@ -161,6 +161,10 @@ jobs:
         run: |
           base=$(git merge-base "$BASE_SHA" HEAD)
           mise run check:tool-coverage "$base" >> "$GITHUB_STEP_SUMMARY"
+      - name: Schema contracts stay compatible with the merge base
+        if: ${{ github.event_name == 'pull_request' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        run: mise run check:schema-contracts "$(git merge-base "$BASE_SHA" HEAD)"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
           mise run rehearse:benchmark-authoring
@@ -499,6 +503,11 @@ jobs:
           M3 acceptance (Postgres + OpenFGA over the tuple view, facets, A10,
           PATs, revocation)
         run: PGDIR=$RUNNER_TEMP/pg3 mise run acceptance:m3
+      - name: >-
+          DX acceptance (the dx-federation example against stand-ins for DX and
+          GitHub OIDC: portal identity and pins, ordering, schema-contract
+          evolution, DX SQL and the org gate)
+        run: mise run acceptance:dx
       - name: Playwright for the A11 browser check
         run: |
           set -euo pipefail
@@ -542,7 +551,8 @@ jobs:
       - name: >-
           GitLab acceptance (merge requests, a child's own pipeline with signed
           approvals, refusals, a hybrid org, the gitlab-pipeline executor, GitLab
-          group approvers through the gitlab connector)
+          group approvers through the gitlab connector, portal identity from ID
+          tokens)
         run: mise run acceptance:gitlab
       - name: Run example-owned GitLab acceptance scenarios
         run: |

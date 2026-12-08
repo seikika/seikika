@@ -7,6 +7,7 @@
 //! data is rather than presenting stale results as current.
 
 use super::remove_child_actions;
+use seikika_identity::{CommandProvider, Pin, Provider};
 use seikika_model::Manifest;
 use seikika_model::manifest::{ReportSource, parse_duration};
 use seikika_model::sources::{Audience, Transport};
@@ -40,6 +41,16 @@ struct Accepted {
     epoch: Option<String>,
     version: Option<u64>,
     as_of: Option<String>,
+    /// Who published it, once its pin matched: `{id, via, verified}`.
+    publisher: Option<Value>,
+}
+
+/// A publication parsed and checked against its source's pins ([`Source::check`]).
+#[derive(Debug)]
+struct Checked {
+    digest: String,
+    report: Value,
+    publisher: Option<Value>,
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +72,8 @@ struct Source {
     token_expires: Option<String>,
     /// Where a served portal keeps what this source accepted ([`ReportPublications::remember`]).
     memory: Option<PathBuf>,
+    /// The publisher this source pins, and the provider here that verifies its evidence.
+    pin: Option<Result<(Pin, Option<CommandProvider>), String>>,
 }
 
 /// Who is reading the parent's report, for each source's audience.
@@ -125,6 +138,10 @@ impl ReportPublications {
                     .as_deref()
                     .and_then(parse_duration)
                     .unwrap_or(DEFAULT_REFRESH),
+                pin: config
+                    .publisher
+                    .as_ref()
+                    .map(|p| crate::identity::pin(p, manifest, root)),
                 config: config.clone(),
                 accepted: None,
                 error: None,
@@ -153,18 +170,45 @@ impl ReportPublications {
     /// kept before a restart: the rewind check and the last good copy outlive the process. A
     /// staged file is read again against what was remembered. A served portal calls this once,
     /// before its first refresh.
+    ///
+    /// What was remembered, and a staged file, is checked against the source's pins before the
+    /// sources' lock is taken, as [`Self::refresh`] does: a verifier runs a program for up to a
+    /// minute, and the server already answers reads.
     pub async fn remember(&self, state_dir: &Path) {
         let dir = state_dir.join("publications");
         let now = now();
+        let root = self.root.clone();
+        let sources = self.sources.read().unwrap().clone();
+        let read = tokio::task::spawn_blocking(move || {
+            sources
+                .into_iter()
+                .map(|mut source| {
+                    let file = dir.join(fetch::hex(&source.key));
+                    source.memory = Some(file.clone());
+                    let restored = memory::restore(&source, &file);
+                    let staged = match (&root, source.transport) {
+                        (Some(root), Some(Transport::Path)) => {
+                            Some(precheck(&source, staged(root, &source)))
+                        }
+                        _ => None,
+                    };
+                    (source.key, file, restored, staged)
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
         let mut changes = Vec::new();
         {
             let mut sources = self.sources.write().unwrap();
-            for source in sources.iter_mut() {
-                let file = dir.join(fetch::hex(&source.key));
+            for (key, file, restored, staged) in read {
+                let Some(source) = sources.iter_mut().find(|s| s.key == key) else {
+                    continue;
+                };
                 source.memory = Some(file.clone());
                 source.accepted = None;
                 source.error = None;
-                match memory::restore(source, &file) {
+                match restored {
                     Ok(Some((accepted, resets))) => {
                         source.accepted = Some(accepted);
                         source.resets = resets;
@@ -178,8 +222,7 @@ impl ReportPublications {
                         });
                     }
                 }
-                if let (Some(root), Some(Transport::Path)) = (&self.root, source.transport) {
-                    let read = staged(root, source);
+                if let Some(read) = staged {
                     changes.extend(source.settle(read, now));
                 }
             }
@@ -263,6 +306,16 @@ impl ReportPublications {
             reads.spawn(async move {
                 let _permit = permit.acquire_owned().await;
                 let (fetched, expires) = fetch::fetch(&source, &root, &dir).await;
+                // Checked here, before the sources' lock is taken: an identity provider's verify
+                // runs a program for up to a minute, and every read of the portal waits on the lock.
+                let fetched = match fetched {
+                    Ok(body @ fetch::Fetched::Body(..)) => {
+                        tokio::task::spawn_blocking(move || precheck(&source, Ok(body)))
+                            .await
+                            .unwrap_or_else(|e| Err(e.to_string()))
+                    }
+                    other => other,
+                };
                 (index, fetched, expires)
             });
         }
@@ -381,10 +434,50 @@ impl Source {
         }
     }
 
+    /// Check a publication against the publisher this source pins (docs/design/portal-identity.md):
+    /// `{id, via, verified}` when it matches, `None` when the source pins none.
+    fn publisher(&self, report: &Value, bytes: &[u8]) -> Result<Option<Value>, String> {
+        let (pin, verifier) = match &self.pin {
+            None => return Ok(None),
+            Some(Err(e)) => return Err(e.clone()),
+            Some(Ok(p)) => p,
+        };
+        let checked = seikika_identity::check(
+            pin,
+            report["publication"].get("publisher"),
+            bytes,
+            verifier.as_ref().map(|v| v as &dyn Provider),
+        )?;
+        Ok(Some(json!({
+            "id": checked.claim.id.to_string(),
+            "via": checked.claim.via,
+            "verified": checked.verified,
+        })))
+    }
+
+    /// Parse a publication and check it against this source's pins: its digest and its
+    /// publisher. It only reads the source, so a server runs it before taking the sources' lock.
+    fn check(&self, bytes: &[u8]) -> Result<Checked, String> {
+        let (digest, report) = parse(bytes)?;
+        if let Some(pin) = &self.config.digest
+            && !pin
+                .strip_prefix("sha256:")
+                .is_some_and(|hex| hex.eq_ignore_ascii_case(&digest))
+        {
+            return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
+        }
+        let publisher = self.publisher(&report, bytes)?;
+        Ok(Checked {
+            digest,
+            report,
+            publisher,
+        })
+    }
+
     /// Take a read in place of the last publication, unless it is unchanged or goes back in
     /// time. Returns the bytes of a newly accepted publication.
     fn accept(&mut self, fetched: fetch::Fetched, now: u64) -> Result<Option<Vec<u8>>, String> {
-        let (bytes, etag, commit) = match fetched {
+        let (checked, bytes, etag, commit) = match fetched {
             fetch::Fetched::NotModified => {
                 let accepted = self
                     .accepted
@@ -393,16 +486,16 @@ impl Source {
                 accepted.confirmed_at = now;
                 return Ok(None);
             }
-            fetch::Fetched::Body(bytes, etag, commit) => (bytes, etag, commit),
+            fetch::Fetched::Body(bytes, etag, commit) => (self.check(&bytes)?, bytes, etag, commit),
+            fetch::Fetched::Checked(checked, bytes, etag, commit) => {
+                (*checked, bytes, etag, commit)
+            }
         };
-        let (digest, report) = parse(&bytes)?;
-        if let Some(pin) = &self.config.digest
-            && !pin
-                .strip_prefix("sha256:")
-                .is_some_and(|hex| hex.eq_ignore_ascii_case(&digest))
-        {
-            return Err(format!("digest sha256:{digest} is not the pinned {pin}"));
-        }
+        let Checked {
+            digest,
+            report,
+            publisher,
+        } = checked;
         let publication = &report["publication"];
         let epoch = publication["epoch"].as_str().map(str::to_owned);
         let version = publication["inputVersion"].as_u64();
@@ -433,6 +526,7 @@ impl Source {
             commit,
             epoch,
             version,
+            publisher,
         });
         Ok(Some(bytes))
     }
@@ -502,6 +596,7 @@ impl Source {
                     ("epoch", a.epoch.as_ref().map(|v| json!(v))),
                     ("inputVersion", a.version.map(|v| json!(v))),
                     ("snapshot", a.report.get("snapshot").cloned()),
+                    ("publisher", a.publisher.clone()),
                 ] {
                     if let Some(value) = value.filter(|v| !v.is_null()) {
                         source[field] = value;
@@ -527,6 +622,26 @@ fn staged(root: &Path, source: &Source) -> Result<fetch::Fetched, String> {
         .ok_or_else(|| "no path".to_owned())
         .and_then(|p| read(root, Path::new(p)).map_err(str::to_owned))
         .map(|bytes| fetch::Fetched::Body(bytes, None, None))
+}
+
+/// A read's body checked against the source's pins ([`Source::check`]), so that settling it
+/// under the sources' lock runs no verifier. It only reads the source.
+fn precheck(
+    source: &Source,
+    fetched: Result<fetch::Fetched, String>,
+) -> Result<fetch::Fetched, String> {
+    match fetched? {
+        fetch::Fetched::Body(bytes, etag, commit) => {
+            let checked = source.check(&bytes)?;
+            Ok(fetch::Fetched::Checked(
+                Box::new(checked),
+                bytes,
+                etag,
+                commit,
+            ))
+        }
+        other => Ok(other),
+    }
 }
 
 /// How long before a read token expires its source warns (seven days).

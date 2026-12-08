@@ -1,0 +1,6 @@
+why: >-
+  The forge says who approvers are, but lists no account ids, so approvals
+  go by login, which the forge can give to someone else after a rename or
+  deletion. Valid, with a warning to list the ids.
+patch: {/forges: [{url: https://github.com, identity: true}]}
+warn: [identity.approvers-by-login /forges/0]
