@@ -31,7 +31,7 @@ Seikika leaves out the parts that exist to agree on a value: leaders, replicated
 
 In Raft, a membership change needs a majority of the old members and a majority of the new. In Seikika, a change needs the owners of the manifests it edits, and nobody else. That makes the quorum concrete. Moving a team needs its old parent and its new parent. A standard's author can publish a new version, but each owner decides when their portal adopts it.
 
-The size of that group is a design fact worth watching. Today a portal names a source by its path, so a move also needs every portal that declared a term or an alias for the team by its old path. In the catalog's deep hierarchy, moving settlement under the company edits payments and the company; a declaration further up would add its owner too. Addressing a source by the portal's key instead of its path would bring every move back to its two parents.
+The size of that group is a design fact worth watching. Today a portal names a source by its path, so a move also needs every portal that declared a term or an alias for the team by its old path. In the catalog's deep hierarchy, moving settlement under the company edits payments and the company. A declaration further up would add its owner too. Addressing a source by the portal's key instead of its path would bring every move back to its two parents.
 
 ## The same shapes in the organization
 
@@ -40,8 +40,8 @@ These protocols were written for servers. Their shapes also describe how people 
 | In the protocol | In the organization |
 |---|---|
 | A joint state | A short, explicit period of dual reporting: the team answers to both parents, and both see its results |
-| The commit | The announcement: one change that every affected owner signs, not a trickle of edits |
-| Stop before an invalid state | Raise a conflict before the move, not after people discover it |
+| The commit | The announcement: one change that every affected owner signs at the same time |
+| Stop before an invalid state | Raise each conflict before the move starts |
 | Expand, migrate, contract | A deprecation window with an end date, run as a campaign |
 | A drop accepted where it happens | Consent: whoever's level falls agrees to it when they adopt, instead of a central team lowering everyone's level at once |
 | At most one extra version in use | A limit on how many changes are in flight at once |
@@ -52,20 +52,20 @@ The consent row matters most for standards. A standard that tightens is valid ev
 
 Most of Seikika's federation designs assume a top portal that composes everyone. Real adoption often starts in the middle: one division, or two teams that work together, before any executive buys in. A design that requires a root would leave those teams nothing to join.
 
-Peer federation removes the requirement. Each portal links to the peers it chooses and composes its own view. Finding a peer is one-sided, but federating takes links from both sides, so no team is pulled into a view it didn't agree to. When a CTO's office adopts later, its portal links to the divisions like any other peer. The hierarchy is one shape the peers can take, not a precondition. Peer federation is a proposal with a prototype. Two of its properties are tested over all sixteen organizations in the [federation catalog](/federation/), and three on one organization each.
+Peer federation removes the requirement. Each portal links to the peers it chooses and composes its own view. Finding a peer is one-sided, but federating takes links from both sides, so no team is pulled into a view it didn't agree to. When a CTO's office adopts later, its portal links to the divisions like any other peer. The hierarchy is one shape the peers can take, and peers can federate before it exists. Peer federation is a proposal with a prototype. Two of its properties are tested over all sixteen organizations in the [federation catalog](/federation/), and three on one organization each.
 
 ## Show it, then measure it
 
 Diego Ongaro's RaftScope animates a Raft cluster, so you can watch elections and log replication happen one message at a time. Seikika's evolution simulator applies the same idea to changes in an organization. It plays the usual way and the protocol side by side, one state at a time, and Seikika itself checks every state. [RaftScope](https://github.com/ongardie/raftscope) · [The Secret Lives of Data](https://thesecretlivesofdata.com/raft/)
 
-The visualization only illustrates a claim. The evidence is the measurement behind it. Across 206 possible moves in the sixteen catalog organizations, the usual way left the team without a root in every case, and the protocol finished 180 moves with every check holding and stopped the other 26 before an invalid state. Those organizations are fixtures written for testing, so the numbers describe the model, not how real teams behave. [Federation evolution design](https://github.com/seikika/seikika/blob/main/docs/design/federation-evolution.md)
+The visualization only illustrates a claim. The evidence is the measurement behind it. Across 206 possible moves in the sixteen catalog organizations, the usual way left the team without a root in every case, and the protocol finished 180 moves with every check holding and stopped the other 26 before an invalid state. Those organizations are fixtures written for testing. The numbers describe how the model behaves on them, and they do not yet measure how real teams change. [Federation evolution design](https://github.com/seikika/seikika/blob/main/docs/design/federation-evolution.md)
 
 ## What a standard's author can do now
 
-The planning command and two-version rollouts are not built yet. The shape works by hand:
+The planning command and two-version rollouts are not built yet. You can follow the same steps by hand:
 
-1. Before you publish, find out who the change costs. Run `seikika test` on the package's test portal. Then, in a checkout of an adopting portal, point its `include` at your local copy of the new version and run `seikika report <portal> --baseline <results-file>`. The ratchet prints a `✗ worse` line for each entity whose level falls and exits 1. Don't commit that change; it only measures the cost.
+1. Before you publish, find out who the change costs. Run `seikika test` on the package's test portal. Then, in a checkout of an adopting portal, point its `include` at your local copy of the new version and run `seikika report <portal> --baseline <results-file>`. The ratchet prints a `✗ worse` line for each entity whose level falls and exits 1. Don't commit that change. It only measures the cost.
 2. Make a breaking change additive first. Add the new field beside the old one, move the rules that read it, and remove the old field in a later version.
 3. Publish a new version instead of editing the old one in place, when the teams that include it have different owners.
-4. Let each owner adopt on their own schedule and accept their own drop, by recording it in their own baseline: `seikika report <portal> --baseline <results-file> --update --accept <scorecard>` writes the new results and lists the accepted regressions instead of failing. It also restarts any campaign over that scorecard, because the standard changed. Add `--keep-campaigns` to keep a campaign's recorded start.
+4. Let each owner adopt on their own schedule and accept their own drop by recording it in their own baseline. The command `seikika report <portal> --baseline <results-file> --update --accept <scorecard>` writes the new results and lists the accepted regressions instead of failing. It also restarts any campaign over that scorecard, because the standard changed. Add `--keep-campaigns` to keep a campaign's recorded start.
 5. Retire the old version when nobody includes it.

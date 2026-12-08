@@ -11,11 +11,11 @@ A developer experience (DX) benchmark tests how well Seikika helps someone finis
 
 | Benchmark | Seikika against | Repositories | Result |
 |---|---|---|---|
-| Out of the box | Hand triage of every finding | OpenFGA, Codex, gh-aw, PostHog | The first run failed on all four. After the fixes, 939 of 940 findings were true and 70% were worth fixing |
+| Default checks on four forks | Hand triage of every finding | OpenFGA, Codex, gh-aw, PostHog | The first run failed on all four. After the fixes, 939 of 940 findings were true and 70% were worth fixing |
 | Checklist or report | The same rules as a written checklist | OpenFGA, Codex | The checklist did as well or better. Seikika lost |
 | Standards lifecycle | Bespoke scripts | PostHog, Codex, OpenFGA | Equal correctness. Seikika cost 15% more tokens even after the fixes. Seikika lost |
-| Ratchet replay | Upstream's own merges | OpenFGA, Codex, gh-aw, PostHog | 141 commits: one real supply-chain regression caught, and one false alarm |
-| Several tools, one box | Hand-written CI glue | PostHog | Equal correctness and less glue, but 11% more tokens. Seikika lost on cost |
+| Ratchet replay | Upstream's own merges | OpenFGA, Codex, gh-aw, PostHog | Over 141 commits, the ratchet caught one real supply-chain regression and raised one false alarm |
+| Several tools in one portal | Hand-written CI glue | PostHog | Equal correctness and less glue, but 11% more tokens. Seikika lost on cost |
 | Security scorecards | An agent's home-built scorecard, against OpenSSF Scorecard | OpenFGA, Codex | The home builds found more. The standard won on reuse cost and consistency |
 | Connector authoring | Port Ocean and a Backstage entity provider | Ocean, Backstage | The first run lost on cost. The reruns changed only Seikika's arm and are within noise, so they are not a win |
 | Laptop deploy | Backstage from create-app | Backstage, OpenFGA | Inconclusive: no token counts, and the two arms did not start from equal conditions |
@@ -31,7 +31,7 @@ The results led to reusable packages, numeric thresholds for baselines, support 
 - The question, the alternative, the measures and the bar are written before the run.
 - Each phase starts a fresh agent, with the same model, budget, and tools in both groups, and no
   network.
-- Each runs on open-source repositories at pinned commits.
+- Each benchmark runs on open-source repositories at pinned commits.
 - Correctness is judged against an independent truth: a script, or a recorded judgement with its
   evidence.
 - Tokens, tool calls, time and lines of glue are measured.

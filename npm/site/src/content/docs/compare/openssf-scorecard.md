@@ -24,4 +24,4 @@ Seikika uses Scorecard's published checks and per-repository results as a model 
 
 ## Inspect one low or inconclusive score
 
-Compare the upstream reason with the evidence on the same check in Seikika. A low pinning score gives a maintainer something to investigate. An unknown check calls for another source before a team adopts a gate. [Worked example with both outcomes](/packages/openssf-scorecard/example/)
+Compare the upstream reason with the evidence on the same check in Seikika. A low pinning score gives a maintainer something to investigate. An unknown check calls for another source before a team adopts a gate. See the [worked example with both outcomes](/packages/openssf-scorecard/example/).

@@ -21,4 +21,4 @@ Use [Gate pull requests](/operators/ci/) to apply a baseline after the tool runs
 
 ## Trace one finding from tool to review
 
-Start with one reproducible lint finding. Compare its rule ID, file and line in native output and in the portal. If the team only needs a formatter to change the file, run the formatter directly. A shared baseline earns its place when the team needs to distinguish new findings from accepted debt. [Worked example with Ruff](/packages/sarif/example/)
+Start with one reproducible lint finding. Compare its rule ID, file and line in native output and in the portal. If the team only needs a formatter to change the file, run the formatter directly. A shared baseline helps when the team needs to tell new findings from accepted debt. See the [worked example with Ruff](/packages/sarif/example/).

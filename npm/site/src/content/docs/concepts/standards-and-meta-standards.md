@@ -20,9 +20,9 @@ The medal colors stay the level: none, bronze, silver, and gold. The mark adds n
 
 ## Where the marks show
 
-You see both marks on a list that contains both kinds. That list is the scorecard index, the overview, a track, and the catalog of scorecards and rules. A scorecard page and a rule page say which one you opened.
+You see both marks on any list that contains both kinds: the scorecard index, the overview, a track, and the catalog of scorecards and rules. A scorecard page and a rule page state which kind you opened.
 
-A page for ordinary work, such as one site page, does not wear the mark. The scorecards on that page are standards about the work.
+A page for ordinary work, such as one site page, does not show the mark. The scorecards on that page are standards about the work.
 
 On the portal, a search result for a scorecard or a rule shows the same word under the name. The team grid adds the word to the column header. Those grids draw text, so they use the word. The report rows also draw the icon.
 
@@ -30,7 +30,7 @@ On the portal, a search result for a scorecard or a rule shows the same word und
 
 `Public docs pages` can sit at bronze while `Rules are well-formed` sits at gold. With no marks, the gold reads as "the standards are healthy," and a page with no title looks optional. The bronze is the work: the page failed the rule `titled`. The gold is the form of that rule. The rule is tested and explained.
 
-The same mix happens on the rule. Open `titled` under `Public docs pages`. Its medal comes from the meta-standard `Rules are well-formed`. That medal can be gold while site pages still fail `titled`. The framed ladder and the sentence say the gold is not a pass for the pages. Fix the page's frontmatter. Leave the rule's fixtures alone unless the meta-standard itself is short of a level.
+The same mix happens on the rule. Open `titled` under `Public docs pages`. Its medal comes from the meta-standard `Rules are well-formed`. That medal can be gold while site pages still fail `titled`. The framed ladder and the sentence show that the gold is not a pass for the pages. Fix the page's frontmatter. Leave the rule's fixtures alone unless the meta-standard itself is short of a level.
 
 On the team grid, the weakest level is the lowest medal across every column. A rule at none on `Rules are well-formed` can make the row look like the product failed. The column header says meta-standard, so the none is the standard's form.
 
