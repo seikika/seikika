@@ -58,10 +58,29 @@ in grid aggregation, with zero timeouts or tool errors. A concurrent local
 run timed out on seven grid mutations. The targeted retry resolved six as
 killed and one as surviving. [Hosted mutation run](https://github.com/seikika/seikika/actions/runs/48186838726)
 
+The second pass used 136 targeted mutants to check new assertions for
+outcome labels, shared standings, mixed numeric inputs, and level and boolean
+ordering. It caught six additional report mutations and 38 additional grid
+mutations that had survived the first pass. The grid's assessment records a
+surviving change that bypasses the most-common-values limit in the detail view.
+
+The second hosted run killed 503 of 560 JavaScript mutants (89.82%) in 1m 28s.
+Report standing reached 263 of 276 (95.29%) and grid aggregation reached
+240 of 284 (84.51%). All seven previous timeout cases completed in this
+run. [Hosted mutation run](https://github.com/seikika/seikika/actions/runs/48187649956)
+
 The first hosted Rust job exposed a missing output parent on a clean
 checkout. The mise smoke job also showed that its Aqua registry lacked
 cargo-mutants. The Rust task now creates its output parent, and mise uses
 the pinned GitHub release. CI still verifies the release archive's checksum.
+
+### Rust results
+
+The local run caught all 40 mutants across the selected library and
+reference test targets, with no survivors, timeouts or build failures.
+`seikika-derive` caught 25 and `seikika-model` caught 15.
+The corrected hosted job also caught all 40 in its four-minute run.
+[Hosted mutation run](https://github.com/seikika/seikika/actions/runs/48187649956)
 
 ## Sources
 

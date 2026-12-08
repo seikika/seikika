@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:mutation-manifest-entries
+rubric: testing-contract-quality
+subjectHash: 19afbeb033d1
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-08
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The manifest cases exercise explicit source precedence, matching
+      connector order, unmatched rules, and independent kind extensions. They
+      also check which generated rows retain the authored diagnostic index.
+    quotes:
+    - path: crates/seikika-model/src/entries.rs
+      line: 237
+      text: >-
+        fn
+        any_source_becomes_the_matched_entries_and_keeps_explicit_ones_first() {
+  - criterion: meaningful-oracles
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests compare complete ordered lists of source labels and map
+      indexes. They require the repeat flag on the second expansion alone,
+      which catches mutations that mark the first expansion as a repeat.
+    quotes:
+    - path: crates/seikika-model/src/entries.rs
+      line: 279
+      text: assert_eq!(rules[1][REPEAT], true);
+  - criterion: reliable-execution
+    revision: 1
+    verdict: pass
+    reason: >-
+      Cargo discovers the focused unit cases in the library test target. Both
+      the ordinary tests and the unmodified mutation baseline passed with
+      local fixture inputs.
+    quotes:
+    - path: .github/workflows/mutation.yml
+      line: 46
+      text: 'run: mise run test:mutation:rust'
+summary: The manifest tests check which sources win and where diagnostics point.

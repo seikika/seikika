@@ -1,0 +1,49 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:mutation-grid-summary
+rubric: testing-contract-quality
+subjectHash: 36718a705b53
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-08
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests exercise finite numeric inputs, empty groups, category limits,
+      and precedence with mixed-case and unknown levels. The targeted rerun
+      caught 38 earlier survivors after the added grouping and ordering cases.
+    quotes:
+    - path: npm/ui-kit/grid-aggregate.test.mjs
+      line: 52
+      text: displayed levels match case-insensitively and unknown levels come last
+  - criterion: meaningful-oracles
+    revision: 1
+    verdict: fail
+    reason: >-
+      The wide text-group case checks the first most-common value. Stryker
+      showed that returning the entire ranked list still passes, so the detail
+      view's intended shortlist has no exact length or ordering oracle.
+    suggestion: >-
+      Assert the complete shortlist and its rendered detail for a wide text
+      group with ties.
+    quotes:
+    - path: npm/ui-kit/grid-aggregate.test.mjs
+      line: 74
+      text: >-
+        many distinct texts are counted, with the most common kept for the
+        detail
+  - criterion: reliable-execution
+    revision: 1
+    verdict: pass
+    reason: >-
+      The native tests and the full hosted mutation job completed with fixed
+      inputs under Node 24. The final targeted local rerun had zero timeouts
+      and tool errors.
+    quotes:
+    - path: .github/workflows/mutation.yml
+      line: 68
+      text: 'run: mise run test:mutation:js'
+summary: >-
+  Grouping and numeric behavior have direct checks. The detail shortlist
+  still needs an exact assertion.
