@@ -6,6 +6,7 @@ import io
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import runpy
 import sys
 import tempfile
 import unittest
@@ -119,6 +120,28 @@ class CollectorTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 indexed(path)
 
+    def test_input_file_must_contain_an_array(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "receipts.json"
+            path.write_text(json.dumps(self.receipt))
+            with self.assertRaisesRegex(ValueError, r"receipts\.json must contain an array"):
+                indexed(path)
+
+    def test_inventory_rejects_invalid_durability_and_policy_revision(self):
+        for changes, message in (
+            ({"durable": 1}, "requires a boolean durability commitment"),
+            ({"policyRevision": "main"}, "requires an immutable policyRevision"),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
+                list(records({"west": dict(self.stack, **changes)}, {}, self.now, 60))
+
+    def test_receipt_rejects_malformed_and_unsupported_controls(self):
+        for controls, message in (
+            ([], "requires a control map"),
+            ({"unknown": {"passed": True, "detail": "job 93"}}, "unsupported control unknown"),
+        ):
+            with self.subTest(controls=controls), self.assertRaisesRegex(ValueError, message):
+                self.record(controls=controls)
 
     def test_a_producer_of_your_own_runs_instead_of_the_inputs(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -168,10 +191,13 @@ class CollectorTest(unittest.TestCase):
             inventory.write_text(json.dumps([self.stack]))
             receipts.write_text(json.dumps([]))
             out = io.StringIO()
-            with mock.patch.object(sys, "argv", ["collect.py", str(inventory), str(receipts), "--max-age=60"]), \
-                    contextlib.redirect_stdout(out):
-                collect.main()
-            self.assertEqual(json.loads(out.getvalue())["externalId"], "stack:west")
+            argv = [str(collect.__file__), str(inventory), str(receipts), "--max-age=60"]
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out):
+                runpy.run_path(collect.__file__, run_name="__main__")
+            record = json.loads(out.getvalue())
+            self.assertEqual(record["externalId"], "stack:west")
+            self.assertEqual(record["data"]["detail"], "No observation for this stack")
+            self.assertNotIn("controls", record["data"])
 
 if __name__ == "__main__":
     unittest.main()
