@@ -4139,11 +4139,6 @@
           "d2da8e5e"
         ]
       },
-      "scorecard:seikika/maintainer-site": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
       "scorecard:seikika/maintainer-skill": {
         "fixtures-reach-every-level": [
           "d2da8e5e"
@@ -8772,6 +8767,9 @@
       }
     },
     "maintainer-review-rules": {
+      "review-rule:npm-site-src-content-docs-md-mdx": {
+        "level": "compiled"
+      },
       "review-rule:plugins-seikika-operator-bin-seikika-mcp": {
         "level": "compiled"
       },
@@ -13046,7 +13044,13 @@
       "field:seikika/SitePage.duplicateTitle": {
         "level": "gold"
       },
+      "field:seikika/SitePage.fillerWords": {
+        "level": "gold"
+      },
       "field:seikika/SitePage.inSidebar": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.longCommandLines": {
         "level": "gold"
       },
       "field:seikika/SitePage.missingFiles": {
@@ -13062,6 +13066,9 @@
         "level": "gold"
       },
       "field:seikika/SitePage.slug": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.staleReleases": {
         "level": "gold"
       },
       "field:seikika/SitePage.title": {
@@ -14529,6 +14536,9 @@
       "rule:seikika/maintainer-shell/shfmt-clean": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-site/current-release": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-site/described": {
         "level": "gold"
       },
@@ -14538,7 +14548,13 @@
       "rule:seikika/maintainer-site/no-hardcoded-secrets": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-site/plain-words": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-site/reachable": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-site/short-commands": {
         "level": "gold"
       },
       "rule:seikika/maintainer-site/titled": {
@@ -15439,10 +15455,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-site": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-skill": {
         "failing": {
