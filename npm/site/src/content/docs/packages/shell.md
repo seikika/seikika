@@ -12,14 +12,15 @@ Bats runs as a separate CI step and checks script behavior.
 
 ## Configure the package
 
-Use the source revision in the include below. Set `files` to the Git
-pathspecs of your maintained shell sources; without it, every `.sh` file is
-checked. Seikika runs the package's own adapter, which needs `python3` and
-`git` on PATH.
+You need [Seikika 0.7](/start/install/) or later with the
+[Runner connector](/connectors/runner/). Set `files` to the Git pathspecs of
+your maintained shell sources. Without it, the package checks every `.sh` file.
+Seikika runs the package's own adapter, which needs `python3` and `git` on
+PATH.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/shell@<revision>
+  - package: github:seikika/seikika/packages/shell@v0.7.0
     with:
       files: ["scripts/*.sh"]
 ```

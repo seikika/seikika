@@ -10,13 +10,13 @@ Use `github-actions` to check workflow syntax, permissions, and third-party acti
 
 ## Configure the workflow checks
 
-You need Seikika 0.2 and the Workspace, Runner, and GitHub connectors. Install the versions of zizmor and actionlint reported by `seikika doctor`. For run history, provide `GITHUB_TOKEN` with Actions read access to the repository. [Connector directory](/connectors/) · [Pin and install a package](/packages/#pin-and-install)
+You need [Seikika 0.7](/start/install/) or later and the Workspace, Runner, and GitHub connectors. Install the versions of zizmor and actionlint reported by `seikika doctor`. For run history, provide `GITHUB_TOKEN` with Actions read access to the repository. [Connector directory](/connectors/) · [Pin and install a package](/packages/#pin-and-install)
 
 Replace `acme` and `payments` with your GitHub organization and repository. Set `branch` if the branch differs from `main`. If you already have a connector named `workspace`, merge the workflow settings and record kinds into it.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/github-actions@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
+  - package: github:seikika/seikika/packages/github-actions@v0.7.0
     with: {githubOrg: acme, githubRepo: payments}
 connectors:
   - name: workspace
@@ -32,4 +32,4 @@ connectors:
 
 From the checkout root, run `seikika report .seikika --skip github-actions` to check workflows without fetching live run history. Look for `ci-security` and `action-deps` and open the score for a known workflow or action. Run `seikika report .seikika` with the GitHub credential to see run-based checks in `ci-reliability` and `ci-speed`.
 
-If workflow entities are missing, check the workspace globs. If a lint check is unknown, run `seikika doctor .seikika` and install the pinned tools. [Parameter reference](/packages/github-actions/reference/) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/github-actions/tests)
+If workflow entities are missing, check the workspace globs. If a lint check is unknown, run `seikika doctor .seikika` and install the pinned tools. [Parameter reference](/packages/github-actions/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.7.0/packages/github-actions/tests)

@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Include the Backstage package to turn the records of the [Backstage connector](/connectors/backstage/) into catalog entities: `Domain`, `System`, `Component`, `API` and `Resource`, plus the reserved `Group` and `User` kinds. Its rules read every entry of the connector, so you declare one entry per Backstage deployment and the package never names them. [Pin and install a package](/packages/#pin-and-install)
+Include the Backstage package to turn the records of the [Backstage connector](/connectors/backstage/) into catalog entities: `Domain`, `System`, `Component`, `API` and `Resource`, plus the reserved `Group` and `User` kinds. Its rules read every entry of the connector. Declare one connector entry per Backstage deployment, and the package reads them all without your listing their names. [Pin and install a package](/packages/#pin-and-install)
 
 ## Configure the deployments
 
@@ -14,7 +14,7 @@ Add the package and one connector entry per deployment to your portal manifest. 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/backstage@main
+  - package: github:seikika/seikika/packages/backstage@v0.7.0
     with:
       aliases:
         component:globex/shared-ui: component:acme/design-system
@@ -44,7 +44,7 @@ connectors:
     records: *records
 ```
 
-The package is on `main` and needs `seikika-connector-backstage` from the same revision. Pin a tag that contains `packages/backstage` once one exists. [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
+The package is available since Seikika 0.7. [Install](/start/install/#install-a-connector) `seikika-connector-backstage` from the same release. [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
 
 ## What each entity holds
 

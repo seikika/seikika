@@ -12,11 +12,12 @@ review evidence behind its scorecards.
 
 ## Add the package
 
-Use a current Seikika source build with the Workspace and Runner connectors. From a repository that
-has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+You need [Seikika 0.7](/start/install/) or later with the Workspace and Runner connectors, and the
+`seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
+`v0.7.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
-seikika vendor /path/to/seikika/packages/meta-scoring --portal .seikika
+seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika
 ```
 
 ```yaml
@@ -28,7 +29,7 @@ include:
 
 ## Find the checks before editing a standard
 
-From the Seikika checkout root, look up the YAML file that owns the change. This example uses `jq` to show just the assignments for one rule in the public site standard.
+From the Seikika checkout root, look up the YAML file that owns the change. This example uses `jq` to show only the assignments for one rule in the public site standard.
 
 ```sh
 seikika skills preflight .seikika/standards/site.yaml --portal .seikika |
@@ -40,7 +41,7 @@ seikika skills preflight .seikika/standards/site.yaml --portal .seikika |
 
 The rule is scored by `meta-rule`. Agents judge it as part of its parent scorecard, under the `scorecard-quality` rubric, and `review-scorecard` reports the result. Read the full matching row for the rules, owner, track and brief command. Use `standardSource.definitions` to find the entity IDs and the location of each definition in the source file.
 
-In your portal, pass the root manifest or a local fragment named by its file includes. For a proposed fragment covered by an include glob, preflight lists the possible checks as pending. Save the definitions and rerun to find their assignments. Fixtures, assessment files and unrelated YAML receive no assignments through this mechanism. It recognizes the meta package’s literal `seikika describe portal` runner job for the selected portal.
+In your portal, pass the root manifest or a local fragment named by its file includes. For a proposed fragment covered by an include glob, preflight lists the possible checks as pending. Save the definitions and rerun to find their assignments. Fixtures, assessment files and unrelated YAML receive no assignments this way. Preflight recognizes the meta-scoring package's runner job that runs `seikika describe portal` on the selected portal.
 
 ## Verify a standard
 
@@ -58,11 +59,11 @@ Start with one published rule and the decision a consumer uses it to make. Ask a
 
 Use the **scorecard-quality** rubric to review a scorecard and its rules in one assessment. It asks whether the scorecard measures one concern and covers it. For its rules, it asks whether each check measures its intent, how easily it can be gamed, whether the fix leads to a pass and why each rule sits at its level. The assessor names each rule that fails, so a rule edit makes one assessment due, not one per rule. A generated skill can make the procedure easier to find. The saved examples and their results support the judgment. [Assessment workflow](/operators/assessments/)
 
-For a package intended for reuse, ask separately what has been demonstrated outside its own fixtures. Good Standard, Bad Standard publishes evidence for definition, measurement, conformance, CI enforcement, first run, independent adoption, agent guidance and agent portability. Its public rubric even scores itself. It leaves adoption and portability unknown until there is independent evidence for each claim. Package authors can use these questions to plan a consumer trial and record the limits of their evidence. [Community rubric self-assessment](https://goodstandardbadstandard.com/standards/community-rubric/) · [Compatibility cases and grader](https://goodstandardbadstandard.com/compatibility/)
+For a package intended for reuse, ask separately what has been demonstrated outside its own fixtures. Good Standard, Bad Standard publishes evidence for definition, measurement, conformance, CI enforcement, first run, independent adoption, agent guidance and agent portability. Its public rubric also scores itself. It leaves adoption and portability unknown until there is independent evidence for each claim. Package authors can use these questions to plan a consumer trial and record the limits of their evidence. [Community rubric self-assessment](https://goodstandardbadstandard.com/standards/community-rubric/) · [Compatibility cases and grader](https://goodstandardbadstandard.com/compatibility/)
 
 ## Review the rubrics agents judge with
 
-A rubric decides every verdict made with it, so review it before its assessments. `meta-rubric` checks what a tool can see: a description, at least one assessment, guidance that names an outcome and a condition, and a passing and a failing example for each criterion. It also scans each question for something a rule could decide, such as a count, a pattern or a field the kind already has, and fails the criterion at silver (`judgement-only`). The **rubric-quality** rubric asks what it cannot see. Can an assessor answer each criterion from the sources the rubric names? Does each criterion ask one question, with guidance that says what counts as fail and examples near that line? Do the criteria cover the subject’s known risks without repeating a deterministic rule? When real assessments pass a criterion every time, is that because the subjects meet it? `review-rubric` reports those reviews the way `review-scorecard` does: an open finding is none, a current review is silver, and gold needs a clean, cited review with no doubts.
+Every verdict made with a rubric depends on it, so review a rubric before its assessments. `meta-rubric` checks what a tool can see: a description, at least one assessment, guidance that names an outcome and a condition, and a passing and a failing example for each criterion. It also scans each question for something a rule could decide, such as a count, a pattern or a field the kind already has, and fails the criterion at silver (`judgement-only`). The **rubric-quality** rubric asks what it cannot see. Can an assessor answer each criterion from the sources the rubric names? Does each criterion ask one question, with guidance that says what counts as fail and examples near that line? Do the criteria cover the subject’s known risks without repeating a deterministic rule? When real assessments pass a criterion every time, is that because the subjects meet it? `review-rubric` scores those reviews the same way as `review-scorecard`. An open finding scores none, and a current review scores silver. Gold needs a clean, cited review with no doubts.
 
 From the Seikika checkout root, brief a rubric review in Seikika for Seikika:
 
@@ -82,13 +83,13 @@ From the Seikika checkout root:
 seikika assess brief portal:seikika --portal .seikika --skip runner,github-actions
 ```
 
-The brief is a few kilobytes for the whole graph. It tells the assessor to open a rule, field or assessment only to cite a finding. The root's version is the graph's shape, so assessing it, or anything under it, never makes it due again. [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md)
+The brief is a few kilobytes for the whole graph. It instructs the assessor to open a rule, field or assessment only to cite a finding. The root's version depends only on the graph's shape, so assessing the root or anything under it does not make the root due again. [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md)
 
 The brief also lists inputs the assessor would otherwise count by hand:
 
 | Fact | What it holds |
 |---|---|
-| `gatedBy` | The meta rule that already decides each fact. Cite its level rather than judging the fact again |
+| `gatedBy` | The meta rule that already checks each fact. Cite its level rather than judging the fact again |
 | `rollUps` | For each rubric on a kind with a to-one parent, the share of (parent, criterion) pairs on which every assessed sibling got the same verdict. Only a rubric at or above the `rollUpAgreement` parameter (80) is a candidate to judge at its parent |
 | `owners` | Per family, how many scorecards, tracks and campaigns the portal owner owns |
 | `deferredToJudgement` | Rationale sentences that say a check is not gated or takes judgement |
@@ -97,18 +98,18 @@ The brief also lists inputs the assessor would otherwise count by hand:
 
 ## Check that waivers end
 
-A waiver needs an `expires:` day, and `seikika validate` refuses one without it. `until:` can pin files by SHA-256. Past its expiry, or once a pinned file changes, the waiver waives nothing: the rule fails again, the ratchet blocks, and the command prints a line such as `WARN waiver for quality/tested on thing:b (D…) no longer applies: pinned.txt changed`. `seikika describe portal` emits one `waiver` record per waiver, and **meta-waiver** scores it:
+A waiver needs an `expires:` day, and `seikika validate` rejects a waiver without one. `until:` can pin files by SHA-256. After its expiry, or once a pinned file changes, the waiver no longer applies. The rule fails again, the ratchet blocks the change, and the command prints a line such as `WARN waiver for quality/tested on thing:b (D…) no longer applies: pinned.txt changed`. `seikika describe portal` emits one `waiver` record per waiver, and **meta-waiver** scores it:
 
 | Rule | Level | Passes when |
 |---|---|---|
 | `not-lapsed` | bronze | The waiver is not past its expiry, and no pinned file changed |
-| `still-needed` | silver | The waived rule still fails in the committed results; unknown without `--results` |
+| `still-needed` | silver | The waived rule still fails in the committed results. Without `--results`, the rule is unknown |
 | `bounded` | silver | It ends at most `waiverMaxDays` (180) after its decision's `decided:` day |
 | `mitigated-is-checked` | gold | A `category: mitigated` waiver's `mitigations` all pass on the entity |
 
 ## Check that teams can contest a standard
 
-The **meta-voice** card reads the portal's rebellion charter (`rebellion-policy.json`) and case journal. It advises and is kept out of the ratchet, because overdue cases depend on the date.
+The **meta-voice** card reads the portal's rebellion charter (`rebellion-policy.json`) and case journal. The card is advisory and is left out of the ratchet, because whether a case is overdue depends on the date.
 
 | Rule | Level | Passes when |
 |---|---|---|
@@ -116,4 +117,4 @@ The **meta-voice** card reads the portal's rebellion charter (`rebellion-policy.
 | `answered-on-time` | silver | No open case is past its acknowledge or decide deadline |
 | `rules-heard` | gold | At least one case has been answered, and no rule is waived or rejected on more than `contestedRulePercent` (10) of its entities |
 
-An empty journal stops at silver: it can't tell a portal where nobody disagrees from one where nobody files. Check a charter with `seikika rebellion assignments --portal .seikika`. [Root findings](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md)
+An empty journal stops at silver, because it looks the same whether nobody disagrees or nobody files a case. Check a charter with `seikika rebellion assignments --portal .seikika`. [Root findings](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md)

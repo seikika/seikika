@@ -6,15 +6,15 @@ sidebar:
   order: 3
 ---
 
-Release 12 failed. The authorization still supplied an owner and a revision. From the source checkout, inspect its deterministic score, then ask the lifecycle planner which judgments are due.
+Release 12 failed. The authorization still supplied an owner and a revision. [Install Seikika](/start/install/) 0.7.0. From the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0), check the release's deterministic score, then run the lifecycle planner to list the judgments that are due.
 
 ```sh
 seikika report packages/release-retrospective/tests --fixtures
 seikika lifecycle plan --portal packages/release-retrospective/tests --at audit --fixtures
 ```
 
-The scorecard identifies an accountable release. The lifecycle audit names `release:demo/12` beside each unanswered criterion and exits with status 1. The release operator can now use the assessment brief to record the intervention, a decision for the next release and the outcome of any prior action.
+The scorecard shows that the release is accountable. The lifecycle audit lists `release:demo/12` beside each unanswered criterion, prints `Gate: blocked` and exits with status 1. The release operator can now use the assessment brief to record the intervention, a decision for the next release and the outcome of any prior action.
 
-![The lifecycle audit names release demo/12 and its three unanswered retrospective questions.](/packages/screens/release-retrospective.png)
+![The lifecycle audit lists release demo/12 and its three unanswered retrospective questions.](/packages/screens/release-retrospective.png)
 
 [Package overview](/packages/release-retrospective/) · [Parameter reference](/packages/release-retrospective/reference/)

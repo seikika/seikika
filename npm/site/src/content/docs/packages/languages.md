@@ -14,7 +14,7 @@ Add the package to your portal manifest. Every parameter is optional. Without `u
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/languages@main
+  - package: github:seikika/seikika/packages/languages@v0.7.0
     with:
       exclude: [vendor, services/*/fixtures]
       units:
@@ -23,11 +23,11 @@ include:
         - {group: repository, globs: [.]}
 ```
 
-The package is on `main` and needs the `seikika-connector-tokei` binary from the same revision. It ships in the first Seikika release after 0.5.0. Pin a tag that contains `packages/languages` once one exists. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
+The package and the `seikika-connector-tokei` binary are available since Seikika 0.6. [Install the connector](/start/install/#install-a-connector) from the same release as the CLI. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
 
 ## Connect languages to your kinds
 
-The package can’t know your kinds, so each `language` record carries its per-unit counts. Relate them to your own kinds with a kind extension under your namespace. Its map rules decorate existing Language entities and never create them:
+The package does not define your kinds, so each `language` record carries its per-unit counts. Relate languages to your own kinds with a kind extension under your namespace. Its map rules add relations to existing Language entities and never create new ones:
 
 ```yaml
 kindExtensions:

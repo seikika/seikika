@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Build the CLI from the source revision containing this package. Use the capability-coverage package to see which files your team's tools evaluated. One team can use Qlty with Ruff while another runs Ruff directly. Both can satisfy a Python lint requirement.
+Use the capability-coverage package to see which files your team's tools evaluated. One team can use Qlty with Ruff while another runs Ruff directly. Both can satisfy a Python lint requirement. You need [Seikika 0.7](/start/install/) or later, which includes the package and the `seikika tools coverage runs` command.
 
 ## Measure a team
 
@@ -28,7 +28,7 @@ Read the evaluated and required counts for each team. Open a missing file and ch
 
 ## Show the results in a portal
 
-Vendor the package in `packages/capability-coverage` and add this include to `.seikika/seikika.yaml`.
+Copy the package directory to `packages/capability-coverage` in your repository, and add this include to `.seikika/seikika.yaml`.
 
 ```yaml
 include:
@@ -37,4 +37,4 @@ include:
       evidenceCommand: [seikika, tools, coverage, runs, --evidence, ci/bundle.json, --format, ndjson]
 ```
 
-Run `seikika report .seikika -o web --out report` from the checkout root. Open `report/index.html` and select **Team capability coverage**. The evidence names the implementations and how many files each evaluated. An agent can read the same scorecard with `seikika report .seikika -o json`.
+Run `seikika report .seikika -o web --out report` from the checkout root. Open `report/index.html` and select **Team capability coverage**. The evidence lists the implementations and how many files each evaluated. An agent can read the same scorecard with `seikika report .seikika -o json`.

@@ -14,13 +14,13 @@ one an agent or a Windows contributor can run.
 
 The fixture is the output of `list-tasks.py` for a small repository that uses
 mise, just, Task and npm scripts, recorded with mise 2026.11.14, just 1.59.0 and
-Task 3.55.0. Use a CLI built from a revision that contains
-`packages/task-runner`, and run from the root of that checkout. The first command
-checks the fixture assertions. The second builds a report from the same records.
+Task 3.55.0. [Install Seikika](/start/install/) 0.7.0 and run these commands from
+the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0).
+The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/task-runner/tests
-seikika report packages/task-runner/tests --fixtures -o html --out task-runner-report.html
+seikika report packages/task-runner/tests --fixtures -o html --out report.html
 ```
 
 The first command ends with `19 passed, 0 failed`.
@@ -36,8 +36,8 @@ failure: its body reads a shell variable, so it needs `sh`.
 
 Add a `description` to the task and move the variable into a script the task
 calls, or add a `run_windows` variant. Then find `task-runner:mise:mise.toml`,
-whose `docs-name-tasks` evidence names `publish-docs`, a task the fixture's
+whose `docs-name-tasks` evidence lists `publish-docs`, a task the fixture's
 agent instructions call that doesn't exist, and `check:docs`, which they call
 with the `mise check:docs` shorthand instead of `mise run check:docs`.
 
-[Package overview](/packages/task-runner/) · [Parameter reference](/packages/task-runner/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/task-runner/tests)
+[Package overview](/packages/task-runner/) · [Parameter reference](/packages/task-runner/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/task-runner/tests)
