@@ -556,6 +556,20 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
             if let Some(items) = &f.items { field["items"] = json!(items); }
             if let Some(values) = &f.values { field["values"] = json!(values); }
             if let Some(d) = f.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) { field["description"] = json!(d); }
+            if facet_needs(f.facet.as_deref()).is_none() {
+                if let Some(owner) = f.owner.as_ref().or(kind.owner.as_ref()) { field["owner"] = json!(owner); }
+                if let Some(origin) = m.field_origins.get(&(kind.name.clone(), name.clone())) {
+                    field["definitionSource"] = json!(origin);
+                }
+                // The expression itself can read deployment policy or restricted fields.
+                if let Some(expr) = f.computed.as_deref() && let Ok(reads) = seikika_expr::analysis::analyse(expr) {
+                    let inputs: BTreeSet<_> = reads.fields.into_iter()
+                        .chain(reads.entity_paths.into_iter().map(|(ns, field)| format!("{ns}.{field}")))
+                        .filter(|input| input != name && kind.fields.get(input).is_some_and(|f| facet_needs(f.facet.as_deref()).is_none()))
+                        .collect();
+                    if !inputs.is_empty() { field["computedInputs"] = json!(inputs); }
+                }
+            }
             (name.clone(), field)
         }).collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
@@ -1615,6 +1629,33 @@ mod tests {
         assert_eq!(
             report["rubrics"]["rubric:review/design-quality"]["links"][0]["url"],
             "https://example.org/design"
+        );
+    }
+
+    #[test]
+    fn report_field_metadata_keeps_only_public_declared_calculation_inputs() {
+        let mut manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [{"name": "Metric", "owner": "group:operators", "identityFrom": [], "sources": {"default": []},
+                "fields": {"count": {"type": "integer", "facet": "public"}, "restricted": {"type": "integer", "facet": "owner"},
+                    "total": {"type": "integer", "facet": "public", "computed": "entity.count + entity.restricted + policy.internalOffset"}}}]
+        })).unwrap();
+        manifest.field_origins.insert(
+            ("Metric".into(), "total".into()),
+            seikika_model::manifest::FieldOrigin {
+                file: "fragments/metrics.yaml".into(),
+                package: Some("metrics".into()),
+                version: Some("1.0.0".into()),
+            },
+        );
+        let definitions = kind_defs(&manifest);
+        assert_eq!(
+            definitions["Metric"]["fields"]["total"],
+            json!({
+                "type": "integer", "owner": "group:operators", "computedInputs": ["count"],
+                "definitionSource": {"file": "fragments/metrics.yaml", "package": "metrics", "version": "1.0.0"}
+            })
         );
     }
 

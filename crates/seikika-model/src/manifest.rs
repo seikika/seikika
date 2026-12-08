@@ -69,6 +69,19 @@ pub struct Manifest {
     /// Conflicts found while folding `kind_extensions`; `validate` reports them.
     #[serde(skip)]
     pub extension_conflicts: Vec<crate::extend::Conflict>,
+    /// Locations from the loaded source, kept outside the canonical manifest.
+    #[serde(skip)]
+    pub field_origins: BTreeMap<(String, String), FieldOrigin>,
+}
+
+/// The declaration behind a report field, in portal- or package-relative terms.
+#[derive(Debug, Clone, Serialize)]
+pub struct FieldOrigin {
+    pub file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 impl Manifest {

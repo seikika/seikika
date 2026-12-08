@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { words } from "./entity";
+import { safeWebHref, words } from "./entity";
 /** Displays a catalog value, including redaction markers and entity references. */
 interface Props {
   /** Value to display. Nullish values and empty text show a dash, and objects should be JSON-serializable. */
@@ -11,8 +11,10 @@ interface Props {
   limit?: number;
   /** Show a list of records with the same few keys as a table. Leave it off inside a table cell. */
   tables?: boolean;
+  /** Opt into catalog field formatting for the outer value. */
+  field?: { type?: string; unit?: string };
 }
-const props = withDefaults(defineProps<Props>(), { limit: 12, tables: false });
+const props = withDefaults(defineProps<Props>(), { limit: 12, tables: false, field: undefined });
 type Row = Record<string, unknown>;
 const scalar = (v: unknown) => v == null || ["string", "number", "boolean"].includes(typeof v);
 const record = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v) && !(v as { redacted?: unknown }).redacted;
@@ -34,6 +36,10 @@ const redaction = computed(() => {
 const reference = computed(() => typeof props.value === "string" && /^[a-z][a-z0-9-]*:(?!\/\/)[^\s]+$/i.test(props.value)
   ? props.entityHref?.(props.value)
   : undefined);
+const web = computed(() => props.field && safeWebHref(props.value));
+const tags = computed(() => props.field && items.value.length > 0 && items.value.every(item => typeof item === "string" && item.length <= 40));
+const date = computed(() => props.field && typeof props.value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(props.value)
+  && Number.isFinite(Date.parse(props.value)) ? props.value : undefined);
 </script>
 
 <template>
@@ -42,6 +48,7 @@ const reference = computed(() => typeof props.value === "string" && /^[a-z][a-z0
   </span>
   <span v-else-if="value == null || value === ''" class="muted">—</span>
   <a v-else-if="reference" :href="reference">{{ value }}</a>
+  <a v-else-if="web" :href="web">{{ value }}</a>
   <template v-else-if="columns.length">
     <table class="sk-records"><thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
       <tbody><tr v-for="(row, index) in items" :key="index"><td v-for="key in columns" :key="key"><DataValue :value="(row as Row)[key]" :entity-href="entityHref" /></td></tr></tbody>
@@ -50,11 +57,25 @@ const reference = computed(() => typeof props.value === "string" && /^[a-z][a-z0
   </template>
   <template v-else-if="Array.isArray(value)">
     <span v-if="!value.length" class="muted">none</span>
-    <template v-for="(item, index) in items" :key="index"><template v-if="index">, </template><DataValue :value="item" :entity-href="entityHref" :limit="Infinity" /></template>
+    <span v-else-if="tags" class="sk-field-tags">
+      <span v-for="(item, index) in items" :key="index" class="sk-field-tag"><DataValue :value="item" :entity-href="entityHref" /></span>
+    </span>
+    <template v-else><template v-for="(item, index) in items" :key="index"><template v-if="index">, </template><DataValue :value="item" :entity-href="entityHref" :limit="Infinity" /></template></template>
     <template v-if="items.length < value.length">{{ " " }}<button type="button" class="sk-show-all" @click="expanded = true">and {{ (value.length - items.length).toLocaleString() }} more</button></template>
   </template>
   <span v-else-if="pairs.length" class="sk-pairs"><template v-for="([key, item], index) in pairs" :key="key"><template v-if="index"> · </template><span class="muted">{{ words(key) }}</span>{{ " " }}<DataValue :value="item" :entity-href="entityHref" :limit="limit" /></template></span>
   <span v-else-if="typeof value === 'object'" class="muted">none</span>
+  <span v-else-if="field && typeof value === 'number'" class="sk-field-number">{{ value.toLocaleString("en", { maximumSignificantDigits: 21 }) }}<small v-if="field.unit">{{ field.unit === "%" ? "%" : "\u00a0" + field.unit }}</small></span>
+  <span v-else-if="field && typeof value === 'boolean'" class="sk-field-tag">{{ value ? "Yes" : "No" }}</span>
   <span v-else-if="typeof value === 'boolean'">{{ value ? "yes" : "no" }}</span>
+  <time v-else-if="date" :datetime="date">{{ date }}</time>
+  <span v-else-if="field?.type === 'enum'" class="sk-field-tag">{{ value }}</span>
   <span v-else>{{ String(value) }}</span>
 </template>
+
+<style scoped>
+.sk-field-tags { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.sk-field-tag { display:inline-block; padding:0 5px; border-radius:var(--radius-sm); background:var(--color-tint); }
+.sk-field-number { font-weight:var(--font-weight-bold); font-variant-numeric:tabular-nums; }
+.sk-field-number small { font-weight:var(--font-weight-regular); }
+</style>
