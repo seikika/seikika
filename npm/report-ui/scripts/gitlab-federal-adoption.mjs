@@ -9,13 +9,21 @@ import { launchChromium } from "./chromium.mjs";
 const out = resolve(process.argv[2]);
 const { repository, title } = JSON.parse(await readFile(resolve(out, "subjects.json"), "utf8"));
 const readiness = "scorecard/repository-readiness";
-const server = createServer(async (request, response) => {
-  if (/^\/\d{2}-[a-z-]+\/[a-z-]+\/index\.html$/.test(request.url)) {
-    const html = await readFile(resolve(out, "." + request.url), "utf8").catch(() => null);
-    if (html) {
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
-      return;
-    }
+const checkpoints = [
+  "01-baseline/federal",
+  "02-adoption/federal", "02-adoption/team",
+  "03-rollout/federal", "03-rollout/team",
+  "04-catch-up/team", "04-catch-up/aged-source", "04-catch-up/definition-drift",
+  "05-regression/federal-before-push", "05-regression/team",
+];
+const pages = new Map(await Promise.all(checkpoints.map(async checkpoint => [
+  `/${checkpoint}/index.html`, await readFile(resolve(out, checkpoint, "index.html")),
+])));
+const server = createServer((request, response) => {
+  const html = pages.get(request.url);
+  if (html) {
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
+    return;
   }
   response.writeHead(404).end();
 });
