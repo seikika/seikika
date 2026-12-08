@@ -7,7 +7,8 @@ decided: 2026-12-08T02:00:00Z
 
 **A kind may set `role: meta` when its entities are records about the portal's standards rather
 than the work, such as waivers and findings. A scorecard on such a kind is a meta-standard, and
-readers list the kind in the meta-catalog. Reserved model kinds are meta whatever they say. The
+readers list the kind in the meta-catalog. Every reserved kind is meta whatever it says: the model
+kinds, and `Action`, `User` and `Group`, which hold who may act on the portal. The
 default is `standard`. The kind stays unreserved: the core does not depend on its meaning.**
 
 This extends [reserved kinds](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md), which keeps `Waiver` and other
@@ -25,7 +26,8 @@ useful defaults out of the core.
    the reserved-kinds decision rejects for useful defaults. A fork of the package can rename or drop
    them and keep the classification by keeping the field.
 4. **One meaning everywhere.** The report's scorecard `role`, its kind marks, the meta-signals
-   rollup and `seikika meta` all read the same set: the reserved model kinds plus the kinds that
-   declare `role: meta`.
+   rollup, `seikika meta` and the UI's `kindRole` all read the same set: every reserved kind plus
+   the kinds that declare `role: meta`. An operator lists `Action`, `User` and `Group` beside the
+   model in the meta-catalog, even at zero entities, rather than among the work.
 
-Guarded by `.seikika/guards/reserved-kinds.yaml` (`package-meta-kinds-are-meta`).
+Guarded by `.seikika/guards/reserved-kinds.yaml` (`package-meta-kinds-are-meta`, `meta-scoring-cards-are-meta`).

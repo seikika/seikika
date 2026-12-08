@@ -52,7 +52,7 @@ long" is an opinion.
 ship as packages. A kind joins the list only when core code depends on what it means.
 
 A kind that is not reserved but holds records about the standards, such as a package's `Waiver` or
-`Finding`, declares `role: meta`. Its scorecards are then meta-standards, like those over the model
+`Finding`, declares `role: meta`. Its scorecards are then meta-standards, like those over the reserved
 kinds, and reports list it in the meta-catalog ([D01M99MSSYG6AVHB0KMES4WRTK9](../decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md)).
 
 ### 2.2 Open to extension, closed to destruction

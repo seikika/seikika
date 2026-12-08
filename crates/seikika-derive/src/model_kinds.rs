@@ -93,18 +93,16 @@ pub fn model_families(m: &Manifest) -> BTreeMap<ModelPart, BTreeSet<&str>> {
     out
 }
 
-/// The kinds whose scorecards are meta-standards: the reserved model kinds, and the kinds that
+/// The kinds whose scorecards are meta-standards: every kind the core reserves (the model kinds,
+/// and `Action`, `User` and `Group`, which say who may act on the portal), and the kinds that
 /// declare `role: meta` because they hold records about the standards, such as a package's waivers
 /// or findings (D01M99MSSYG6AVHB0KMES4WRTK9).
 pub fn meta_kinds(m: &Manifest) -> BTreeSet<&str> {
-    let mut out: BTreeSet<&str> = model_kinds(m).into_keys().collect();
-    out.extend(
-        m.kinds
-            .iter()
-            .filter(|k| k.role == Some(KindRole::Meta))
-            .map(|k| k.name.as_str()),
-    );
-    out
+    m.kinds
+        .iter()
+        .filter(|k| k.reserved || k.role == Some(KindRole::Meta))
+        .map(|k| k.name.as_str())
+        .collect()
 }
 
 /// Whether a scorecard on `kind` is a meta-standard, given the portal's [`meta_kinds`].
@@ -157,6 +155,7 @@ apiVersion: seikika.com/v1alpha1
 portal: {name: p, owner: group:a, seikika: '>=0.1'}
 kinds:
   - {name: Scorecard, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: User, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
   - {name: Waiver, role: meta, identityFrom: [c], sources: {default: [c]}, fields: {}}
   - {name: Crate, role: standard, identityFrom: [c], sources: {default: [c]}, fields: {}}
   - {name: Page, identityFrom: [c], sources: {default: [c]}, fields: {}}
@@ -165,6 +164,9 @@ kinds:
         let meta = meta_kinds(&m);
         assert!(is_meta_kind(&meta, "Scorecard"));
         assert!(is_meta_kind(&meta, "Waiver"));
+        // Reserved kinds outside the model, such as `User`, hold the portal's access: meta too.
+        assert!(is_meta_kind(&meta, "User"));
+        assert_eq!(model_kinds(&m).get("User"), None);
         assert!(!is_meta_kind(&meta, "Crate"));
         assert!(!is_meta_kind(&meta, "Page"));
         // Declaring a role doesn't make a kind part of the model: it has no model part.

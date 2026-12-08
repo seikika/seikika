@@ -29,8 +29,10 @@ package.**
 4. **What stays the operator's.** `meta-rubric/in-use` asks for a real assessment in the portal;
    the package's fixture assessments don't count. `meta-scorecard/in-track` needs the operator's
    track (`with: {track: …}`), as [meta-standards.md](../design/meta-standards.md) §4.3 describes.
-   A computed field whose expression is a parameter (`Portal.meta.inReview`, from `reviewScope`)
-   keeps its credit only at the value the test portal used.
+   A computed field or `appliesTo` whose expression is a parameter (`reviewScope`) keeps its
+   credit only at the value the test portal used. The package's test portal therefore runs at
+   the defaults an adopter gets; narrowing a card with `appliesTo` is core behaviour, tested in
+   the core.
 5. **Cost.** One extra portal load and test run per included package each time a portal is
    described; the meta-scoring test portal loads and runs in well under a second.
 

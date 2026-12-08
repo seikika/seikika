@@ -159,7 +159,6 @@ assert:
       'rubric:seikika/crate-design').rules['passes-review'] == 'fail' &&
       score('review-rubric',
       'rubric:seikika/judged-flagged').rules['no-doubts'] == 'pass' &&
-      score('review-rubric', 'rubric:demo/costly').level == 'skipped' &&
       score('review-rubric',
       'rubric:seikika/judged-clean').rules['no-open-findings'] == 'pass'
   - name: >-
@@ -220,8 +219,7 @@ assert:
       score('review-portal',
       'portal:seikika-flagged').rules['no-open-findings'] == 'fail' &&
       score('review-portal', 'portal:seikika').rules['no-open-findings'] ==
-      'pass' && score('review-portal', 'portal:demo-costly').level ==
-      'skipped'
+      'pass'
   - name: >-
       a waiver that holds, is needed and is bounded reaches gold; a mitigated
       one whose controls pass does too
@@ -299,8 +297,7 @@ assert:
       acknowledged'] && score('meta-voice', 'portal:seikika-stale').level ==
       'none' && score('meta-voice',
       'portal:seikika-stale').evidence['charter-adopted'] == ['standards names
-      no appeal owner'] && score('meta-voice', 'portal:demo-costly').level ==
-      'skipped'
+      no appeal owner']
   # Scorecards for scorecards (fixtures: real records from `seikika describe scorecards` for a few of
   # our rules, plus a synthetic "sprawling" scorecard). They also score themselves.
   - name: >-
@@ -498,15 +495,13 @@ assert:
       'bronze' && score('review-scorecard',
       'scorecard:seikika/user-cli').rules['no-open-findings'] == 'pass'
   - name: >-
-      a scorecard review of an older version is stale, and other portals' are
-      skipped
+      a scorecard review of an older version is stale
     expect: >-
       score('review-scorecard',
       'scorecard:seikika/maintainer-docs').rules['assessed'] == 'fail' &&
       score('review-scorecard',
       'scorecard:seikika/maintainer-docs').evidence['assessed'] == ['the
-      scorecard changed since it was assessed'] && score('review-scorecard',
-      'scorecard:demo/sprawling').level == 'skipped'
+      scorecard changed since it was assessed']
   - name: a stale scorecard assessment keeps its finding open
     expect: >-
       entity('scorecard:seikika/maintainer-docs').meta.reviewState == 'stale'

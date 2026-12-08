@@ -498,7 +498,7 @@ pub struct Kind {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reserved: bool,
     /// `meta` when the kind holds records about the portal's standards rather than the work, such
-    /// as waivers or findings, so scorecards on it are meta-standards. Reserved model kinds are
+    /// as waivers or findings, so scorecards on it are meta-standards. Reserved kinds are
     /// meta whatever this says (D01M99MSSYG6AVHB0KMES4WRTK9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<KindRole>,
