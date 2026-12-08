@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-08T21:14:14.136288+00:00",
+  "commit": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce",
+  "dirty": true,
+  "binary": {
+    "version": "seikika 0.8.0",
+    "sha256": "42363784b8992b472967f56d834226917ad23d5d6d6a15ca2dab22d10c5a3bbd",
+    "build": "release",
+    "revision": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce"
+  },
+  "machine": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpus": 5,
+    "cpu_quota": "400000 100000",
+    "memory_limit": "17179869184",
+    "runner": "codex-cloud",
+    "postgres": "postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+    "openfga": "v1.22.1",
+    "oha": "oha 1.14.0",
+    "node": "v24.22.3",
+    "chrome": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "browser_packages": {
+      "lighthouse": "13.0.1",
+      "puppeteer-core": "24.43.1"
+    }
+  },
+  "workload": {
+    "profile": "smoke",
+    "tiers": [
+      256
+    ],
+    "fields": 64,
+    "extra_kinds": 8,
+    "visible_fields": 5,
+    "seed": 20261208,
+    "seconds": 4,
+    "browser_runs": 1,
+    "report_rate": 10,
+    "probe_rate": 20,
+    "query_rate": 15,
+    "connections": 8,
+    "publish_timeout": 90,
+    "topology": {
+      "primary": [],
+      "peer": [],
+      "division": [
+        "primary"
+      ],
+      "root": [
+        "division",
+        "peer"
+      ]
+    }
+  },
+  "budget": {
+    "report_p95_ms": 500,
+    "query_p95_ms": 300,
+    "probe_p95_ms": 100,
+    "grid_ready_ms": 2500,
+    "expand_ms": 500
+  },
+  "stages": [
+    {
+      "service_rows": 256,
+      "service_rows_by_leaf": {
+        "primary": 192,
+        "peer": 64
+      },
+      "populated_extra_values": 13105,
+      "status": "pass",
+      "publication": {
+        "snapshots": {
+          "primary": {
+            "input_version": 1,
+            "recompute_ms": 20,
+            "entities": 280
+          },
+          "peer": {
+            "input_version": 1,
+            "recompute_ms": 9,
+            "entities": 152
+          }
+        },
+        "leaf_report_bytes": {
+          "primary": 829447,
+          "peer": 317224
+        },
+        "report_bytes": 1227723,
+        "seed_to_root_seconds": 3.6304369740000766
+      },
+      "postgres_before": {
+        "primary": {
+          "bytes": 9075735,
+          "raw_records": 280,
+          "transactions": 60,
+          "blocks_read": 12,
+          "blocks_hit": 16789,
+          "tuples_returned": 7932
+        },
+        "peer": {
+          "bytes": 8797207,
+          "raw_records": 152,
+          "transactions": 53,
+          "blocks_read": 12,
+          "blocks_hit": 15791,
+          "tuples_returned": 7978
+        },
+        "division": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 45,
+          "blocks_read": 12,
+          "blocks_hit": 14092,
+          "tuples_returned": 7605
+        },
+        "root": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 31,
+          "blocks_read": 5,
+          "blocks_hit": 13159,
+          "tuples_returned": 7049
+        }
+      },
+      "seikika_rss_before_kib": {
+        "primary": 80572,
+        "peer": 71680,
+        "division": 72428,
+        "root": 89584
+      },
+      "http": {
+        "report": {
+          "requested_rps": 10,
+          "seconds": 4,
+          "statuses": {
+            "200": 40
+          },
+          "errors": {},
+          "p50_ms": 14.188213999999999,
+          "p95_ms": 53.091524,
+          "p99_ms": 126.91944799999999,
+          "requests_per_second": 9.994977363954975
+        },
+        "probe_idle": {
+          "requested_rps": 20,
+          "seconds": 4,
+          "statuses": {
+            "200": 80
+          },
+          "errors": {},
+          "p50_ms": 0.8478990000000001,
+          "p95_ms": 2.312709,
+          "p99_ms": 93.392871,
+          "requests_per_second": 19.99231877119724
+        },
+        "probe_busy": {
+          "requested_rps": 20,
+          "seconds": 4,
+          "statuses": {
+            "200": 80
+          },
+          "errors": {},
+          "p50_ms": 0.897604,
+          "p95_ms": 9.652161,
+          "p99_ms": 50.584855999999995,
+          "requests_per_second": 19.990570687693463
+        },
+        "query": {
+          "requested_rps": 15,
+          "seconds": 4,
+          "statuses": {
+            "200": 60
+          },
+          "errors": {},
+          "p50_ms": 8.925650000000001,
+          "p95_ms": 12.001240999999998,
+          "p99_ms": 34.808251,
+          "requests_per_second": 14.995079383444173
+        }
+      },
+      "browser": {
+        "samples": [
+          {
+            "chrome": "Chrome/156.0.8078.79",
+            "lighthouse": "13.0.1",
+            "score": 81,
+            "gridReadyMs": 728.6000000000931,
+            "expansionMs": [
+              66.69999999995343,
+              122.60000000009313,
+              64.4000000001397
+            ],
+            "lcpMs": 759.996,
+            "tbtMs": 245.525,
+            "documentTtfbMs": 0,
+            "reportFetchMs": 101.5,
+            "reportTransferBytes": 1228023
+          }
+        ],
+        "errors": []
+      },
+      "breaches": [],
+      "metrics": {
+        "report_p95_ms": 53.091524,
+        "probe_idle_p95_ms": 2.312709,
+        "probe_busy_p95_ms": 9.652161,
+        "query_p95_ms": 12.001240999999998,
+        "grid_ready_ms": 728.6000000000931,
+        "expand_ms": 122.60000000009313
+      },
+      "postgres_after": {
+        "primary": {
+          "bytes": 9157655,
+          "raw_records": 280,
+          "transactions": 1542,
+          "blocks_read": 14,
+          "blocks_hit": 34543,
+          "tuples_returned": 71000
+        },
+        "peer": {
+          "bytes": 8846359,
+          "raw_records": 152,
+          "transactions": 588,
+          "blocks_read": 14,
+          "blocks_hit": 29638,
+          "tuples_returned": 15957
+        },
+        "division": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 171,
+          "blocks_read": 14,
+          "blocks_hit": 15147,
+          "tuples_returned": 8198
+        },
+        "root": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 234,
+          "blocks_read": 14,
+          "blocks_hit": 15547,
+          "tuples_returned": 8424
+        }
+      },
+      "seikika_rss_after_kib": {
+        "primary": 67036,
+        "peer": 62700,
+        "division": 57108,
+        "root": 63676
+      }
+    }
+  ],
+  "regressions": [
+    "256 rows report_p95_ms: 21.7 \u2192 53.1 ms",
+    "256 rows grid_ready_ms: 512.7 \u2192 728.6 ms"
+  ]
+}

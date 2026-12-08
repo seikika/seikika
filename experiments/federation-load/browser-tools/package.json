@@ -1,0 +1,16 @@
+{
+  "name": "seikika-federation-browser-tools",
+  "private": true,
+  "license": "MIT",
+  "description": "Locked Lighthouse and Puppeteer tools for the federated catalog load test.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node --input-type=module -e \"await import('lighthouse'); await import('puppeteer-core');\""
+  },
+  "dependencies": {
+    "lighthouse": "13.0.1",
+    "puppeteer-core": "24.43.1"
+  }
+}
