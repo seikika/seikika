@@ -5,8 +5,6 @@ description: How kind extensions, namespaces and declared terms let many teams' 
 
 Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/). When teams move, a standard changes, or teams adopt Seikika before there is a root portal, [Changing a federation safely](/concepts/federation-evolution/) explains how to change the federation without passing through an invalid state. The [evolution simulator](/federation/evolution/) shows each step.
 
-These features are available since Seikika 0.6.
-
 ## Who owns what
 
 | Question | Manifest key | Where it is checked |

@@ -101,7 +101,7 @@ The [evolution simulator](/federation/evolution/) plays each change both ways, s
 |---|---|
 | The evolution simulator | On this site |
 | The change engine and peer model | A prototype library in `crates/seikika-org` (`evolve.rs`, `peers.rs`), in the v0.7.0 source and tested over the sixteen organizations. No command uses it yet. |
-| `namespace.breaking`, `namespace.skew` and `cel.field` checks | In `seikika validate --tree` since Seikika 0.6 |
+| `namespace.breaking`, `namespace.skew` and `cel.field` checks | In `seikika validate --tree` |
 | A command that plans a change across portals and lists the owners each step needs | Planned |
 | Addressing a source by its portal's key, so a move touches only the two parents | Planned |
 | `federation.peers` and rosters on publications | Planned |

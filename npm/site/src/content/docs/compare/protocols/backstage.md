@@ -43,7 +43,7 @@ Fact-check https://seikika.com/compare/protocols/backstage/ against the primary 
 ## Versions compared
 
 - `backstage/backstage` at [`19f610e`](https://github.com/backstage/backstage/blob/19f610e518402da63e8359d36a93de8ce7fb1174/plugins/catalog-node/src/api/provider.ts): root 1.58.0-next.1, `catalog-node` 3.0.1-next.0, `scaffolder-node` 1.0.2-next.1. There is no wire specification. These are npm package versions.
-- Seikika connector protocol v1 in [v0.7.0](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md), the first release with the `preview` and `run` action commands ([release notes](https://github.com/seikika/seikika/releases/tag/v0.7.0)). The [v0.6.0 spec](https://github.com/seikika/seikika/blob/v0.6.0/extensions/connectors/v1.md) has neither command. v0.6.0 added `open`, `connector_state`, `retry`, `progress` and `batch_sequence` ([changelog](https://github.com/seikika/seikika/blob/v0.6.0/CHANGELOG.md)). The ecosystem row counts the 14 `seikika-connector-*` crates in v0.7.0.
+- Seikika connector protocol v1 in [v0.7.0](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md), the first release with the `preview` and `run` action commands ([release notes](https://github.com/seikika/seikika/releases/tag/v0.7.0)). The ecosystem row counts the 14 `seikika-connector-*` crates in v0.7.0.
 
 Each row is one question a connector author would ask. "Not specified" means we found nothing in the pinned sources, not that no implementation does it.
 
