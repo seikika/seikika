@@ -34,7 +34,8 @@ let browser;
 try {
   browser = await launchChromium();
   for (const viewport of [{ width: 1365, height: 900 }, { width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport });
+    // The contrast check needs the final colors after the report's entry animation.
+    const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const open = (path, route = "overview") => page.goto(base + "/" + path + "/index.html#" + route);
@@ -85,7 +86,7 @@ try {
       overflow: document.documentElement.scrollWidth - innerWidth,
       violations: (await window.axe.run(".federal-standards", {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-      })).violations.map(({ id }) => id),
+      })).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
     }));
     assert.deepEqual(usability, { overflow: 0, violations: [] });
 
