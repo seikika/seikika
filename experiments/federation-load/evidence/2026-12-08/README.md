@@ -16,6 +16,23 @@ Machine, build, profile and workload provenance are inside the original
 | [Diagram](federation-bandwidth.png), [editable source](federation-bandwidth.md) | Where the bytes move and which limits were measured. |
 | [vendor-sources.json](vendor-sources.json), [checksums.json](checksums.json) | Attempted primary URLs, HTTP outcomes and hashes of retrieved documents and preserved evidence. |
 
+Verify the checked-in evidence from the repository root.
+
+```sh
+python3 - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+
+root = Path("experiments/federation-load/evidence/2026-12-08")
+checksums = json.loads((root / "checksums.json").read_text())
+for name, expected in checksums.items():
+    if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+        raise SystemExit(f"Checksum mismatch for {name}")
+print(f"Verified {len(checksums)} evidence files")
+PY
+```
+
 The full archive is named `seikika-federation-research-2026-12-08.tar.gz`. Its
 `runs/` directory contains the native oha, Lighthouse and pgbench records
 and cluster/portal logs. Its `vendor-sources/` directory contains the original
