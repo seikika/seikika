@@ -28,6 +28,7 @@ mod lint;
 mod scorecard;
 
 use regex::Regex;
+use seikika_connect::hub::{parse_rfc3339, rfc3339};
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -93,21 +94,42 @@ fn tail(s: &str, max: usize) -> String {
     cut.find('\n').map_or(cut, |i| &cut[i + 1..]).to_owned()
 }
 
-/// Sum of `test result:` lines from `cargo test`.
-/// The records an `ndjson` job printed, as `(kind, externalId, data)`. Other connector messages
-/// (any other `type`) pass over. A line that cannot be a connector message fails the job, so a
-/// job printing the wrong shape is not read as a job with nothing to report: a line with no
-/// `type`, or a `record` without `kind` or `externalId`.
-fn ndjson_records(stdout: &str) -> Result<Vec<(String, String, Value)>, String> {
+#[derive(Debug, PartialEq)]
+struct NdjsonRecord {
+    kind: String,
+    id: String,
+    data: Value,
+    observed_at: Option<u64>,
+}
+
+/// Read record messages while skipping other connector message types. Unusable lines fail the job.
+fn ndjson_records(stdout: &str) -> Result<Vec<NdjsonRecord>, String> {
     let mut records = Vec::new();
     let mut unusable = Vec::new();
     for line in stdout.lines().filter(|l| !l.trim().is_empty()) {
         let m: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
         match m["type"].as_str() {
             Some("record") => match (m["kind"].as_str(), m["externalId"].as_str()) {
-                (Some(kind), Some(id)) => {
-                    records.push((kind.to_owned(), id.to_owned(), m["data"].clone()))
-                }
+                (Some(kind), Some(id)) => records.push(NdjsonRecord {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                    data: m["data"].clone(),
+                    observed_at: m
+                        .get("observed_at")
+                        .map(|time| {
+                            time.as_str()
+                                .and_then(|timestamp| {
+                                    parse_rfc3339(timestamp)
+                                        .filter(|seconds| rfc3339(*seconds) == timestamp)
+                                })
+                                .ok_or_else(|| {
+                                    format!(
+                                        "record {id}: observed_at must be an RFC 3339 UTC timestamp"
+                                    )
+                                })
+                        })
+                        .transpose()?,
+                }),
                 _ => unusable.push(line),
             },
             Some(_) => {}
@@ -127,6 +149,7 @@ fn ndjson_records(stdout: &str) -> Result<Vec<(String, String, Value)>, String> 
     }
 }
 
+/// Sum the `test result:` lines from `cargo test`.
 fn parse_cargo_test(run: &Run) -> Value {
     let re = Regex::new(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored").unwrap();
     let (mut passed, mut failed, mut ignored, mut suites) = (0u64, 0u64, 0u64, 0u64);
@@ -228,6 +251,10 @@ impl<'o> Sink<'o> {
     }
 
     fn record(&mut self, kind: &str, id: &str, data: Value) {
+        self.record_at(kind, id, data, None);
+    }
+
+    fn record_at(&mut self, kind: &str, id: &str, data: Value, observed_at: Option<u64>) {
         if self.wanted_kind(kind)
             && self
                 .ids
@@ -235,7 +262,10 @@ impl<'o> Sink<'o> {
                 .is_none_or(|ids| ids.iter().any(|i| i == id))
         {
             self.emitted.insert(id.to_owned());
-            self.out.record(kind, id, data);
+            match observed_at {
+                Some(time) => self.out.record_observed(kind, id, data, time),
+                None => self.out.record(kind, id, data),
+            }
         }
     }
 
@@ -620,10 +650,8 @@ impl Runner {
                 tail(&run.stderr, 500).trim()
             ));
         }
-        for (kind, id, data) in
-            ndjson_records(&run.stdout).map_err(|e| format!("job {}: {e}", job.name))?
-        {
-            out.record(&kind, &id, data);
+        for record in ndjson_records(&run.stdout).map_err(|e| format!("job {}: {e}", job.name))? {
+            out.record_at(&record.kind, &record.id, record.data, record.observed_at);
         }
         Ok(())
     }
@@ -912,7 +940,15 @@ mod tests {
             "\n"
         ))
         .unwrap();
-        assert_eq!(out, vec![("k".into(), "k:1".into(), json!({"a": 1}))]);
+        assert_eq!(
+            out,
+            vec![NdjsonRecord {
+                kind: "k".into(),
+                id: "k:1".into(),
+                data: json!({"a": 1}),
+                observed_at: None,
+            }]
+        );
         // The shape that once passed every rule on empty data: no `type`, `id` for `externalId`.
         let err = ndjson_records(r#"{"kind":"k","id":"k:1","data":{}}"#).unwrap_err();
         assert!(
@@ -923,6 +959,19 @@ mod tests {
         let err = ndjson_records(r#"{"type":"record","kind":"k","data":{}}"#).unwrap_err();
         assert!(err.contains("not connector records"), "{err}");
         assert!(ndjson_records("not json").is_err());
+    }
+
+    #[test]
+    fn ndjson_preserves_an_observation_time_and_rejects_an_invalid_one() {
+        let record = r#"{"type":"record","kind":"k","externalId":"k:1","data":{},"observed_at":"1970-01-01T00:00:01Z"}"#;
+        assert_eq!(ndjson_records(record).unwrap()[0].observed_at, Some(1));
+        for invalid in [
+            "yesterday",
+            "1970-01-01T00:00:01+01:00",
+            "1970-02-31T00:00:01Z",
+        ] {
+            assert!(ndjson_records(&record.replace("1970-01-01T00:00:01Z", invalid)).is_err());
+        }
     }
 
     #[test]

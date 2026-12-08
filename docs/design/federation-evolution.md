@@ -170,6 +170,10 @@ it no longer reads: `term.alias` errors at payments, consumer and the company.
 
 ### 4.3 Standards
 
+For independently published reports, a shared package can now declare its current version and
+compare its resolved definitions with a team's version. The [GitLab adoption replay](../../examples/gitlab-federal-adoption/README.md)
+shows the version warning and the return of the peer comparison after the team upgrades.
+
 There is no global "now" across portals whose owners merge on their own schedules. So a change to
 a shared package is a rollout, whether anyone plans it or not:
 

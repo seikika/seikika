@@ -1,0 +1,14 @@
+why: >-
+  A comparison source needs a staleness limit before its scores count as
+  current.
+patch:
+  /federation/reportSources: {fleet: {title: Fleet, path: fleet.json}}
+  /federation/standards:
+    delivery:
+      title: Delivery
+      version: "1"
+      role: adopter
+      authority: fleet
+      kinds: [Service]
+      scorecards: [ci-baseline]
+expect: [source.freshness /federation/standards/delivery/authority]

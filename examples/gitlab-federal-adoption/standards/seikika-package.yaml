@@ -1,0 +1,7 @@
+apiVersion: seikika.com/package/v0
+name: federal-delivery
+version: 1.0.0
+description: >-
+  Minimum evidence that an active GitLab repository can be handed to
+  another maintainer.
+fragments: [fragments/*.yaml]

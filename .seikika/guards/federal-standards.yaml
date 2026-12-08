@@ -1,0 +1,25 @@
+records:
+  - id: federal-results-stay-authoritative
+    name: federal-results-stay-authoritative
+    decision: D01M9B0BAC7RW41SFP4631CCCC2
+    decisionDoc: docs/decisions/D01M9B0BAC7RW41SFP4631CCCC2.md
+    statement: >-
+      A team publication cannot replace the federal result for an explicitly
+      linked project.
+    basis: measured
+    check: examples/gitlab-federal-adoption/acceptance-gitlab.py
+    scope:
+    - npm/report-ui/src/lib/federation.ts
+    - crates/seikika-api/src/report/standards.rs
+  - id: federal-comparisons-require-matching-version
+    name: federal-comparisons-require-matching-version
+    decision: D01M9B0BAC7RW41SFP4631CCCC2
+    decisionDoc: docs/decisions/D01M9B0BAC7RW41SFP4631CCCC2.md
+    statement: >-
+      An adopter sees a peer comparison only with the current version and
+      resolved definitions.
+    basis: measured
+    check: npm/report-ui/scripts/gitlab-federal-adoption.mjs
+    scope:
+    - npm/report-ui/src/lib/shared-standards.ts
+    - npm/report-ui/src/views/FederalStandards.vue
