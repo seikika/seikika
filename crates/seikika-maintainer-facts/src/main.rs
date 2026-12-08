@@ -46,6 +46,7 @@ mod examples;
 mod mise;
 mod plugins;
 mod site;
+mod site_text;
 mod skills;
 mod specs;
 

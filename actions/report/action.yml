@@ -50,7 +50,7 @@ inputs:
     default: ""
   seikika-version:
     description: >-
-      A released Seikika version (e.g. 0.2.0) to download, checksum-verified,
+      A released Seikika version (e.g. 0.7.0) to download, checksum-verified,
       from the action's repository's GitHub releases (D90). When empty, the
       action builds seikika from its own source at the action's ref, and
       caches it.

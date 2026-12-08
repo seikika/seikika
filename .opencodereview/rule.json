@@ -12,6 +12,10 @@
     {
       "path": "plugins/seikika-operator/bin/seikika-mcp",
       "rule": ".opencodereview/rules/edit-seikika-shell.md"
+    },
+    {
+      "path": "npm/site/src/content/docs/**/*.{md,mdx}",
+      "rule": ".opencodereview/rules/write-seikika-docs.md"
     }
   ],
   "include": [
@@ -26,7 +30,8 @@
     "**/*.jq",
     "**/*.pp",
     "**/*.tpl",
-    "**/*.Dockerfile"
+    "**/*.Dockerfile",
+    "npm/site/src/content/docs/**/*.{md,mdx}"
   ],
   "exclude": [
     ".seikika/results.json",

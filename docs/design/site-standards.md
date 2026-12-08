@@ -15,14 +15,21 @@ repository, and a page is held to the same shape of standard as a skill or a plu
 **A docs page is a catalog entity. The site is not a second product.**
 
 The pages under `npm/site/src/content/docs` are what GitHub Pages serves. The scorecard checks the
-facts a reader hits: a title, a description, links that resolve, a place in the sidebar, and no
-secret-shaped string. It does not render the site, and it does not grade prose.
+facts a reader hits: a title, a description, links that resolve, a place in the sidebar, no
+secret-shaped string, the release it asks the reader to install, how wide its commands are, and the
+filler words the style guide bans. It does not render the site. Prose beyond the filler list is
+judged in review: Open Code Review reads every changed page against a checklist compiled from the
+same scorecard and the [style guide](../../npm/site/src/content/docs/maintainers/writing.md#write-plain-sentences)
+(D01M99YZSS9ZJTVZBBAVVTZEQ1J).
 
 | Question | What answers it | In this repo |
 |---|---|---|
 | Does the page have a title, a description, and links that resolve? | Frontmatter, and each markdown link | bronze |
+| Is there no secret-shaped string in the page? | AWS access-key and GitHub token shapes | bronze |
+| Does it pin, install and call latest a current Seikika release? | Release mentions compared with the root `Cargo.toml` version | bronze |
 | Can a reader reach it from the sidebar, and is it not a draft? | `astro.config` autogenerate or an explicit slug | silver |
-| Is there no secret-shaped string in the page? | AWS access-key and GitHub token shapes | gold |
+| Does every command fit a code block? | Shell code blocks: 100 characters a line, 160 a command | silver |
+| Is the title unique, and is the prose free of filler? | Other pages' titles; a deny list from the style guide | gold |
 
 Seikika's docs are served at the domain root. Use root-relative links such as
 `/concepts/scorecards/`. Starlight preserves links that start with `/`. A draft or a page
@@ -52,6 +59,9 @@ Globs: `npm/site/src/content/docs/**/*.md` and `**/*.mdx`. Id `site-page:<path>`
 | `inSidebar` | False when the page is a draft or hidden. True for the home page. Otherwise the slug is under an `autogenerate` directory, or the config quotes the slug |
 | `missingFiles` | A markdown link whose target is neither a content page, nor a file under `site/public`, nor an Astro page under `npm/site/src/pages`, nor a file next to the page. If the site has a base path, a root-relative link must include it |
 | `secretHits` | `AKIA…` and `ghp_…` shapes, `path:line kind` |
+| `staleReleases` | A Seikika release older than the one before the root `Cargo.toml` version: manifest `seikika:` and Action `seikika-version:` pins, mise pins and `github:seikika/seikika…@` refs, links into a release tag, “Seikika 0.2”, “the 0.2 source CLI”, and availability claims such as “the first release after 0.5.0” or “the latest is v0.5.0”. History in prose, such as “Releases up to 0.6.0 read…”, is not a pin and is not reported |
+| `longCommandLines` | In `sh`, `bash`, `shell`, `zsh`, `console` (prompt lines) and PowerShell blocks: a line wider than 100 characters that could break at a space, or one command, continuation lines joined, longer than 160. A line that is one long token, such as a URL, passes |
+| `fillerWords` | The style guide's banned filler in prose: “simply”, “obviously”, “basically”, “seamless”, “robust”, “powerful”, “leverage”, “out of the box”, “under the hood”, “in order to”, “needless to say”, “it's worth noting”, “very”, “really”. Code, link targets and quoted words are skipped |
 
 The live pages are the site a reader gets. The ladder (a gold page, a draft, a page with no title)
 lives only in `.seikika/fixtures/workspace.ndjson`, so a fixture is not published. Starlight's own
@@ -62,7 +72,7 @@ lives only in `.seikika/fixtures/workspace.ndjson`, so a fixture is not publishe
 ## 4. What is not gated
 
 - A visual review, a screenshot, or a browser pass. The build in CI is the check that the site compiles.
-- Prose quality, reading level, or whether a page cites a decision. Decision citations stay on the docs scorecard (D84).
+- Prose quality beyond the filler list, reading level, or whether a page cites a decision. Open Code Review judges prose against the compiled checklist (`.opencodereview/rules/write-seikika-docs.md`); decision citations stay on the docs scorecard (D84).
 - Link status of `https` URLs. Those change outside the repository.
 - The Pages environment existing in the GitHub repository settings. The workflow is the part this repo owns.
 

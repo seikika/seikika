@@ -17,7 +17,7 @@ From the Seikika checkout root, open `.agents/skills/write-seikika-docs/SKILL.md
 seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
 ```
 
-A passing draft has six rules marked `pass`. On a failure, use the named rule, evidence and suggested fix, then save and check again. If the command cannot find the entity, check the path and working directory. The check reads the working tree, so you can use it before staging a change. Finish the manual review below and record the commands you exercised in your pull request.
+A passing draft has nine rules marked `pass`. On a failure, use the named rule, evidence and suggested fix, then save and check again. If the command cannot find the entity, check the path and working directory. The check reads the working tree, so you can use it before staging a change. Finish the manual review below and record the commands you exercised in your pull request.
 
 After changing the scorecard or the guide sections selected in the recipe, regenerate the committed skill from the checkout root.
 
@@ -47,6 +47,22 @@ The command prints the installed file path. Review its diff alongside the source
 Use active voice and address the reader as “you.” Name the program or person that takes each action. Prefer familiar words, one idea per sentence, short paragraphs, and US English. Use sentence case for headings. Avoid idioms, filler such as “simply” and “obviously,” unsupported superlatives, and claims about how long a task takes.
 
 Use **portal** for a configured catalog, **repo portal** for the local reporting workflow, **manifest** for the portal's configuration, and **baseline** for saved results. Introduce **ratchet** as the comparison that catches regressions. Use “software development lifecycle” before “SDLC” where the acronym helps, and name the relevant lifecycle.
+
+## Write plain sentences
+
+Readers skim technical pages and paste sentences into translators and search. Write each sentence so that someone who reads only that sentence learns one complete fact.
+
+| Instead of | Write | Why |
+|---|---|---|
+| A verb that makes software a person: “the report *names* the rule,” “the check *asks* whether,” “`doctor` *says*” | The observable action: “the report *lists* the rule,” “the check *fails when*,” “`doctor` *prints*” | The reader needs to know where to look and what appears there. |
+| “X, not Y” or “not X but Y” when nobody suggested Y | The positive statement: “Seikika runs the tool you already use.” Keep a contrast only when a reader is likely to assume Y. | An invented contrast reads as rhetoric, and a reader has to work out which half is the claim. |
+| A bold run-in label in a paragraph: “**Availability.** The engine…” | A heading, a list item, or a sentence that names the topic: “The change engine is available in…” | Run-in labels do not appear in the page outline or the sidebar, and screen readers announce them as emphasis. |
+| Sentence fragments: “Facts only.” “Then the gate.” | A full sentence with a subject and a verb. | A fragment depends on the sentence before it, so it fails when read alone or translated. |
+| Chains joined by semicolons, colons and parentheses | One sentence per idea. Use a list for three or more parallel items. | Each extra clause postpones the point and makes the reader hold more in mind. |
+| Project shorthand: decision ids, “S4S”, “the box”, “jig”, an internal file name used as a noun | The term a newcomer would search for, with a link to the definition. | Public readers do not have the repository's history. |
+| Filler and hype: “simply,” “very,” “powerful,” “seamlessly,” “out of the box,” “in order to” | The fact the word stands in for, or nothing. | Filler adds length without information, and “simply” tells a reader who is stuck that the step should have been easy. |
+
+The `plain-words` rule in the [site scorecard](https://seikika.com/concepts/scorecards/#this-site) flags the filler words. The other patterns need a reviewer: the Open Code Review checklist for docs pages, compiled from this guide, asks for them on every pull request.
 
 ## Structure pages around a reader's question
 
@@ -84,11 +100,11 @@ Generate signatures, command flags, and schema fields from the code that impleme
 
 ## Make examples verifiable
 
-1. Name the version or source revision, tools, operating system or shell, working directory, and permissions when they affect the outcome.
-2. Use small, copyable, language-tagged code blocks. Separate commands from output. Name the terminals explicitly if a service needs to keep running. Label placeholders and supply safe example values.
+1. Name the version or source revision, tools, operating system or shell, working directory, and permissions when they affect the outcome. Pin the current Seikika release (the `version` in the root `Cargo.toml`). Where the reader only needs a working install, link to [Install Seikika](/start/install/) instead of repeating a version. The `current-release` rule fails a page that pins, installs or calls latest a release older than the one before the current release.
+2. Use small, copyable, language-tagged code blocks. Separate commands from output. Keep each command line within 100 characters and each command, with its continuation lines, within 160. Shorten a command before wrapping it: drop flags that repeat a default, put a long value in a variable, or split a pipeline into steps. Then break at a space with a trailing backslash, one flag per line. The `short-commands` rule checks both limits in `sh`, `bash`, `shell`, `zsh`, `console` and PowerShell blocks. Name the terminals explicitly if a service needs to keep running. Label placeholders and supply safe example values.
 3. Show what success looks like and what to do if the most likely step fails. Teach in fixtures or a disposable checkout. Explain data changes and add cleanup steps when needed.
 4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/tree/main/docs/research-log).
-5. Mark availability using the release, the source revision, or “planned.” Check the release assets and the current command before making availability claims. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits.
+5. Mark availability using the release, the source revision, or “planned.” Write “since 0.7” rather than “in the next release” or “not in a release yet”: such claims become false when the release ships. Check the release assets and the current command before making availability claims. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits.
 
 ## Write for accessibility
 

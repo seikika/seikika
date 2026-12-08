@@ -102,9 +102,10 @@ skill .seikika/writing-skill.json .agents/skills/write-seikika-docs/SKILL.md
 for domain in package schema shell; do
   skill ".seikika/edit-$domain/recipe.json" ".agents/skills/edit-seikika-$domain/SKILL.md"
 done
-# The checklists Open Code Review reads for shell and Rust files (.opencodereview/rule.json).
+# The checklists Open Code Review reads for shell, Rust and docs pages (.opencodereview/rule.json).
 skill .seikika/edit-shell/recipe.json .opencodereview/rules/edit-seikika-shell.md review-rule
 skill .seikika/edit-rust/recipe.json .opencodereview/rules/edit-seikika-rust.md review-rule
+skill .seikika/writing-skill.json .opencodereview/rules/write-seikika-docs.md review-rule
 
 # The site's CLI reference, fingerprinted against the binary's command tree (pages workflow).
 if (cd npm/site && SEIKIKA_BIN="$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then

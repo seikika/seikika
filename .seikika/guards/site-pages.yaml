@@ -1,0 +1,54 @@
+# Guards for the public docs pages' release, command and filler facts and their review checklist.
+# See reserved-kinds.yaml for the format.
+records:
+  - id: site-pages-current-release
+    name: pins_and_claims_older_than_the_previous_release_are_stale
+    decision: D01M99YZSS9ZJTVZBBAVVTZEQ1J
+    decisionDoc: docs/decisions/D01M99YZSS9ZJTVZBBAVVTZEQ1J.md
+    statement: >-
+      A docs page that pins, installs or calls latest a Seikika release older
+      than the one before the workspace version is reported, and other
+      products' versions and history in prose are not.
+    basis: measured
+    check: crates/seikika-maintainer-facts/src/site_text.rs
+    scope:
+      - crates/seikika-maintainer-facts/src/site_text.rs
+      - .seikika/standards/site.yaml
+  - id: site-pages-commands
+    name: a_long_command_wrapped_over_lines_is_still_too_long
+    decision: D01M99YZSS9ZJTVZBBAVVTZEQ1J
+    decisionDoc: docs/decisions/D01M99YZSS9ZJTVZBBAVVTZEQ1J.md
+    statement: >-
+      A shell line wider than 100 characters that could break, or one command
+      longer than 160 characters with its continuation lines joined, is
+      reported; a single long token such as a URL is not.
+    basis: measured
+    check: crates/seikika-maintainer-facts/src/site_text.rs
+    scope:
+      - crates/seikika-maintainer-facts/src/site_text.rs
+      - .seikika/standards/site.yaml
+  - id: site-pages-filler
+    name: filler_in_prose_is_reported_but_code_links_and_quotes_are_not
+    decision: D01M99YZSS9ZJTVZBBAVVTZEQ1J
+    decisionDoc: docs/decisions/D01M99YZSS9ZJTVZBBAVVTZEQ1J.md
+    statement: >-
+      The style guide's banned filler words are reported in prose, and not in
+      code, link targets, quotes or frontmatter.
+    basis: measured
+    check: crates/seikika-maintainer-facts/src/site_text.rs
+    scope:
+      - crates/seikika-maintainer-facts/src/site_text.rs
+      - npm/site/src/content/docs/maintainers/writing.md
+  - id: site-pages-review-rule
+    name: write-seikika-docs.md
+    decision: D01M99YZSS9ZJTVZBBAVVTZEQ1J
+    decisionDoc: docs/decisions/D01M99YZSS9ZJTVZBBAVVTZEQ1J.md
+    statement: >-
+      The checklist Open Code Review reads for docs pages is compiled from the
+      writing recipe, and CI fails when the committed copy differs.
+    basis: measured
+    check: scripts/check-generated.sh
+    scope:
+      - .opencodereview
+      - .seikika/writing-skill.json
+      - npm/site/src/content/docs/maintainers/writing.md
