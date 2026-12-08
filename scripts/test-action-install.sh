@@ -21,7 +21,9 @@ dest=$2
 cp "$FIXTURE_ARCHIVE" "$dest/"
 printf '%064d\n' 0 > "$dest/${FIXTURE_ARCHIVE##*/}.sha256"
 EOF
-chmod +x "$work/bin/gh"
+# Keep the negative control on its corrupt fixture even when a live public release exists.
+printf '#!/usr/bin/env bash\nexit 22\n' >"$work/bin/curl"
+chmod +x "$work/bin/gh" "$work/bin/curl"
 touch "$work/path" "$work/output"
 
 status=0
