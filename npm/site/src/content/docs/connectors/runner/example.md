@@ -14,7 +14,7 @@ The SARIF package configures Runner with a Ruff command, `parse: sarif` and a Py
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
 
 ```sh
 seikika report packages/sarif/tests --fixtures -o html --out runner-report.html

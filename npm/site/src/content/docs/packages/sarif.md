@@ -10,11 +10,11 @@ Use `sarif` to carry results from a tool that emits Static Analysis Results Inte
 
 ## Configure a tool
 
-Install the v0.4.0 CLI and [Runner connector](/connectors/runner/) from the [Seikika release](https://github.com/seikika/seikika/releases/tag/v0.4.0), and install Ruff 0.14.0. This example scans Python files. The final command argument expands to matching files. [Pin and install a package](/packages/#pin-and-install)
+[Install Seikika](/start/install/) 0.7.0 and the [Runner connector](/connectors/runner/) from the [v0.7.0 release](https://github.com/seikika/seikika/releases/tag/v0.7.0), and install Ruff 0.14.0. This example scans Python files. The final command argument expands to matching files. [Pin and install a package](/packages/#pin-and-install)
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/sarif@v0.4.0
+  - package: github:seikika/seikika/packages/sarif@v0.7.0
     with:
       name: py-lint
       kind: PythonFile
@@ -30,7 +30,7 @@ Give each tool a unique `name` and `kind` in the portal. Configure the command t
 
 Use `seikika report .seikika --all` from the checkout root and look for `py-lint`. Use `-o failures` to inspect failing file records with rule names and line numbers. Run the command recorded for one file to compare the result with Ruff's output.
 
-If the scorecard has no files, check the glob and run the command with a matching path. If the tool reports a version mismatch, run `seikika doctor .seikika` to see the expected version. [Parameter reference](/packages/sarif/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.4.0/packages/sarif/tests)
+If the scorecard has no files, check the glob and run the command with a matching path. If the tool reports a version mismatch, run `seikika doctor .seikika` to see the expected version. [Parameter reference](/packages/sarif/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.7.0/packages/sarif/tests)
 
 ## Verify coverage of enrolled files
 
@@ -42,4 +42,4 @@ To require a scorecard record for each enrolled file, set `expectedInventory: ro
 
 Complete inventory coverage means every enrolled file has a scorecard record. To verify that Ruff selected every enrolled file, compare the roster with `ruff check --show-files` using the same working directory, configuration and target paths as the lint run. Ruff can exclude even an explicitly passed file when its configuration enables `force-exclude`.
 
-The [v0.4.0 coverage rehearsal](https://github.com/seikika/seikika/blob/v0.4.0/packages/sarif/tests/coverage.py) demonstrates a clean run, a lint regression, and an omitted scorecard record that blocks a baseline update. See the [operator CI guide](/operators/ci/#catch-a-service-that-disappears-from-a-report) for the inventory verdict and how to repair it.
+The [coverage rehearsal script](https://github.com/seikika/seikika/blob/v0.7.0/packages/sarif/tests/coverage.py) demonstrates a clean run, a lint regression, and an omitted scorecard record that blocks a baseline update. See the [operator CI guide](/operators/ci/#catch-a-service-that-disappears-from-a-report) for the inventory verdict and how to repair it.

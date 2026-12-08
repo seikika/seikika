@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/workspace/) · [Worked example](/connectors/workspace/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/workspace/) · [Worked example](/connectors/workspace/example/)
 
 ## Settings
 
@@ -43,11 +43,17 @@ walked.
 
 ### Settings that moved
 
-Child portals and organization inventory moved to the [Federation connector](/connectors/federation/) (`portals`, `git`, `githubOrg`), and assessment files to the [Assessments connector](/connectors/assessments/) (`assessments`, `assessmentManifest`), after 0.6.0. The keys that score Seikika’s own repository (`skills`, `connectors`, `agentDocs`, `plugins`, `standardPackages`, `schemas`, `schemaSources`, `examples`, `pages`, `pageReview`, `siteDir`) moved to a connector that is not released. A Workspace connector configured with one of these keys stops at start and names the connector that reads it now.
+In 0.7.0, some keys moved out of the Workspace connector:
+
+- The child-portal and organization keys (`portals`, `git`, `githubOrg`) moved to the [Federation connector](/connectors/federation/).
+- The assessment keys (`assessments`, `assessmentManifest`) moved to the [Assessments connector](/connectors/assessments/).
+- The keys that score Seikika’s own repository (`skills`, `connectors`, `agentDocs`, `plugins`, `standardPackages`, `schemas`, `schemaSources`, `examples`, `pages`, `pageReview`, `siteDir`) moved to the maintainer connector. Seikika uses that connector only on its own repository and does not release it.
+
+A Workspace connector configured with one of these keys stops at start, and its error message gives the name of the connector that now reads the key.
 
 ## Read matching files
 
-You need the Seikika CLI and `seikika-connector-workspace` from the same 0.2 source revision. Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#build-from-source) · [Repo portal quickstart](/start/quickstart/)
+You need the Seikika CLI and `seikika-connector-workspace` at the same version. Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#install-a-connector) · [Repo portal quickstart](/start/quickstart/)
 
 Add this entry to the `connectors` list in `seikika.yaml`. The `**` pattern includes nested directories. Set `crates: false` to read files without running Cargo metadata.
 

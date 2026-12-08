@@ -84,6 +84,23 @@ kinds:
         description: >-
           Lines matching a credential shape (cloud and provider tokens, private
           keys, URLs with a real password).
+      staleReleases:
+        type: list
+        items: string
+        description: >-
+          Lines that pin, install or call latest a Seikika release more than one
+          minor release older than the workspace version.
+      longCommandLines:
+        type: list
+        items: string
+        description: >-
+          Command lines in shell code blocks wider than 100 characters that could
+          break at a space.
+      fillerWords:
+        type: list
+        items: string
+        description: >-
+          Filler and hype words the style guide bans, in the page's prose.
     sources: {default: [connector:maintainer]}
     map:
     - from: maintainer/site-page
@@ -94,6 +111,9 @@ kinds:
          'descriptionChars': record.descriptionChars, 'draft': record.draft,
          'sidebarHidden': record.sidebarHidden, 'inSidebar': record.inSidebar,
          'missingFiles': record.missingFiles, 'secretHits': record.secretHits,
+         'staleReleases': has(record.staleReleases) ? record.staleReleases : [],
+         'longCommandLines': has(record.longCommandLines) ? record.longCommandLines : [],
+         'fillerWords': has(record.fillerWords) ? record.fillerWords : [],
          'contentHash': has(record.contentHash) ? record.contentHash : null,
          'writingApplicable': has(record.writingApplicable) && record.writingApplicable,
          'writingHash': has(record.writingHash) ? record.writingHash : null,
@@ -125,14 +145,16 @@ scorecards:
     kind: SitePage
     description: >-
       Each public docs page: titled, described, linked, reachable from the
-      sidebar, free of credentials, and not sharing its title
+      sidebar, free of credentials, current with the release, with commands
+      that fit a code block, in plain words, and not sharing its title
       (docs/design/site-standards.md).
     rationale: >-
       The site is what outside readers see of Seikika, served from GitHub
       Pages, so an untitled page, a dead link or a leaked credential is a
-      public defect. Bronze is a page that stands on its own; silver puts it
-      where readers can find it; gold keeps pages distinguishable in search
-      and navigation.
+      public defect, and so is a page that installs an old release. Bronze is
+      a page that stands on its own and is current; silver puts it where
+      readers can find it and keeps its commands readable; gold keeps pages
+      distinguishable in search and navigation and free of filler.
     links:
     - title: Site standards
       url: https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md
@@ -206,6 +228,50 @@ scorecards:
         A credential on a page is public as soon as the site deploys, and stays
         in the repository history after the page is fixed, so it has to be
         revoked.
+    - name: current-release
+      level: bronze
+      check: entity.staleReleases.size() == 0
+      evidence: entity.staleReleases
+      fix: >-
+        Name the current release in pins, install commands and availability
+        claims (the version in the root `Cargo.toml`). Drop the version where
+        the reader doesn't need it: link to the install page instead of writing
+        "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a
+        release yet" once the release is out.
+      rationale: >-
+        A reader copies the version a page names. A page that pins an old
+        release installs software without the commands, connectors and fixes the
+        rest of the site describes, and a "not in a release yet" claim is false
+        from the next release on. The previous release is allowed so the release
+        that bumps the version does not fail every page at once.
+    - name: short-commands
+      level: silver
+      check: entity.longCommandLines.size() == 0
+      evidence: entity.longCommandLines
+      fix: >-
+        Shorten the command first: drop flags that repeat a default, put a long
+        value in a variable, or split a pipeline into steps. Then break what is
+        left at a space with a trailing backslash (a backtick in PowerShell),
+        one flag or argument per line.
+      rationale: >-
+        A code block wider than about 100 characters scrolls sideways on a
+        laptop and wraps on a phone, so the reader can't see the whole command
+        before running it, and copies a part of it more often.
+    - name: plain-words
+      level: gold
+      check: entity.fillerWords.size() == 0
+      evidence: entity.fillerWords
+      fix: >-
+        Delete the word or replace it with the fact it stands for: say how fast,
+        which failure, what it checks. "In order to" is "to".
+      rationale: >-
+        Filler such as "simply", "very" and "powerful" adds length without
+        information, and "simply" tells a reader who is stuck that the step
+        should have been easy. The style guide bans these words; this rule keeps
+        them out.
+      links:
+      - title: Writing for this site
+        url: https://seikika.com/maintainers/writing/
     - name: unique-title
       level: gold
       check: "!entity.duplicateTitle"

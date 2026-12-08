@@ -7,16 +7,23 @@ sidebar:
 relationship: protocol
 last_verified: 2026-12-05
 claim_sources:
-  - https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/extensions/connectors/v1.md
-  - https://github.com/seikika/seikika/blob/0907582c5f124daa2ad2843f35b4c90e246d88a0/crates/seikika-model/schema/connector-messages.schema.json
+  - https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md
+  - https://github.com/seikika/seikika/blob/v0.7.0/crates/seikika-model/schema/connector-messages.schema.json
 ---
 
 Seikika's connector protocol keeps a portal's catalog in step with a system and changes that system through previewed actions, in one session. This page compares it with eight protocols that solve part of that problem. Each has its own page with a row-by-row table, pinned sources, where it is stronger than Seikika, and a small evaluation you could run.
 
-The short version: what Seikika combines that the others do not is a language-neutral wire on which the host drives commands with priorities and deadlines, a completion marker per record kind, quarantine of one bad record, and actions whose run is bound to a confirmed preview. Where it is weaker is just as consistent:
+No other protocol here combines these four Seikika features:
+
+- a language-neutral wire on which the host sends commands with priorities and deadlines
+- a completion marker per record kind
+- quarantine of one bad record
+- actions whose run is bound to a confirmed preview
+
+Seikika is weaker in five areas:
 
 - **Durable state.** Airbyte, Port Ocean, Backstage and Crossplane persist cursors or runs. Seikika keeps commands and cursors in memory, so a portal restart fails in-flight work and forces a resync.
-- **Guarding deletions.** By default Port Ocean refuses a resync that would delete more than 90% of an integration's entities, and Backstage's incremental module can too. Seikika deletes whatever a completed scan omits.
+- **Guarding deletions.** By default Port Ocean refuses a resync that would delete more than 90% of an integration's entities, and it skips deletion after any error. Backstage's incremental module can apply a removal threshold too. Seikika holds deletes only when a resync would remove 90% or more of a kind that has more than one record, or when a quarantined record hid an id. Otherwise it deletes whatever a completed scan omits.
 - **Checking writes.** Terraform Core checks every apply against its plan for every provider. Seikika relies on a postcondition each action defines.
 - **Remote authorization.** MCP standardizes OAuth 2.1 for remote servers. Seikika's remote transport authenticates the connector and nothing more.
 - **Ecosystem.** Every alternative here has more connectors, SDKs or users.
@@ -35,7 +42,7 @@ Fact-check https://seikika.com/compare/protocols/ against each protocol's page a
 
 ## How to read the grid
 
-Cells are short; each protocol's page has the detail and the sources. "Not specified" means the pinned specification or source says nothing, not that no implementation does it. "Not applicable" means the protocol solves a different problem. Backstage, Port Ocean and Crossplane are frameworks rather than wire protocols; their pages compare the contract a connector author codes against.
+Cells are short. Each protocol's page has the detail and the sources. "Not specified" means the pinned specification or source says nothing, not that no implementation does it. "Not applicable" means the protocol solves a different problem. Backstage, Port Ocean and Crossplane are frameworks rather than wire protocols. Their pages compare the contract a connector author writes code against.
 
 ## Shape
 
@@ -59,7 +66,7 @@ How a portal learns what changed and what is gone.
 
 | Protocol | Deletions | Incremental | One object now | Deadlines |
 |---|---|---|---|---|
-| **Seikika** | Completed scan, or delete | Host-kept cursor, in memory | `refresh` by id | Per command |
+| **Seikika** | Completed scan with a 90% hold, or delete | Host-kept cursor, in memory | `refresh` by id | Per command |
 | [Airbyte](/compare/protocols/airbyte/) | Overwrite or CDC | Source state, confirmed by destination | No | Heartbeat timeout |
 | [Singer](/compare/protocols/singer/) | Not specified | Tap bookmarks in a state file | No | No |
 | [Port Ocean](/compare/protocols/port-ocean/) | After resync, with a threshold | Cursor persisted in Port | Webhooks only | Webhooks only |
@@ -105,7 +112,7 @@ What it takes to run and trust a connector.
 
 | Protocol | Version | Checked |
 |---|---|---|
-| Seikika | Connector protocol v1, `main` at `0907582` (unreleased) | 2026-12-05 |
+| Seikika | Connector protocol v1 in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0) | 2026-12-08 |
 | [Airbyte](/compare/protocols/airbyte/) | Protocol 0.19.0 (YAML 0.3.2) | 2026-12-05 |
 | [Singer](/compare/protocols/singer/) | Specification 0.3.0 | 2026-12-05 |
 | [Port Ocean](/compare/protocols/port-ocean/) | Framework 0.66.0 | 2026-12-05 |

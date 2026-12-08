@@ -14,11 +14,10 @@ The operator includes the [languages package](/packages/languages/) and names th
 
 ## Read the result
 
-From a Seikika source checkout on `main`, build the CLI, then replay the package’s fixture. The fixture is the connector’s own output for a small sample monorepo, so the replay needs no checkout of that sample. Open the generated HTML file in your browser. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, replay the package’s fixture. The fixture is the connector’s own output for a small sample monorepo, so the replay needs no checkout of that sample. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
 
 ```sh
-cargo build -p seikika-cli -p seikika-connector-tokei
-target/debug/seikika report packages/languages/tests --fixtures -o html --out languages-report.html
+seikika report packages/languages/tests --fixtures -o html --out languages-report.html
 ```
 
 Open **Catalog → Language → typescript**. Under **How does it relate to the rest?**, **Code units mostly in it** lists one service: `code-unit:service/services/web`. Follow it.

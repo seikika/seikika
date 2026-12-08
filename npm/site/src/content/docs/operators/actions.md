@@ -5,11 +5,11 @@ sidebar:
   order: 8
 ---
 
-Define an action in the repository that owns the change. The action says what a user can request, who must approve, and how Seikika can tell that it worked. Follow [Federate repository actions](/operators/federate-actions/) when people should request actions from a shared parent.
+Define an action in the repository that owns the change. The definition states what a user can request, who must approve, and how Seikika checks the result. Follow [Federate repository actions](/operators/federate-actions/) when people should request actions from a shared parent.
 
 ## Define the change and its inputs
 
-Use the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository) to try the example with a source-built 0.2 CLI. Its manifest includes the files under `.seikika/actions/`. The example adds a code of conduct with an address provided by the requester.
+Use the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository) to try the example with an [installed Seikika CLI](/start/install/). Its manifest includes the files under `.seikika/actions/`. The example adds a code of conduct with an address provided by the requester.
 
 This excerpt shows the action's fields. The practice file also configures its federation runner and test file.
 
@@ -44,7 +44,8 @@ Each approval entry needs an approval. A user entry names one person. A group en
 |---|---|
 | Propose a repository change for review | Use `executor.type: change` with `land: propose`, the default. Seikika pushes a review branch and checks whether the commit reaches the base. |
 | Land an approved change directly | Use `land: push` when the destination allows the push. The preview shows the proposed file edits. The run checks the commit and its changed files on the base. |
-| Run a command or dispatch a workflow | Use the executor that owns the effect. Where the executor supports it, set `expect.postcondition` to a check that demonstrates the effect. |
+| Have a connector carry out the change | Use `executor: {type: connector, connector: NAME}`. The connector lists the action in its registration's `capabilities.actions` and receives `preview` and `run` commands on its session. |
+| Run a command or dispatch a workflow | Use `command`, `github-workflow`, `gitlab-pipeline` or `webhook`. Set `expect.postcondition` to a check that demonstrates the effect. |
 
 Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. Put access credentials in the executor's environment through the configured secret mechanism. Use the least access needed for the target.
 
@@ -59,7 +60,7 @@ seikika validate .seikika
 seikika test .seikika
 ```
 
-Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a rejected push surfaces. The approved case checks the exact file on the scratch base. `seikika test` uses scratch repositories and leaves the real origin alone.
+Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. `seikika test` uses scratch repositories and leaves the real origin alone.
 
 When you add an action, include a case that checks the expected effect and cases for its most likely refusals. Start from the [example test file](https://github.com/seikika/seikika/blob/main/examples/federated-actions/minimal-repo/.seikika/tests/add-code-of-conduct.test.yaml). For a group approval case, set `members` in the test so the fixture can resolve who belongs to the group.
 

@@ -32,7 +32,7 @@ seikika score repository:checkout-web -o json
 seikika explain repository:checkout-web --rule ownership/branch-protected
 ```
 
-`owner` explains the effective owner and any evidence behind it. `score` returns the levels for one entity. `explain` can show the evidence and fix for one rule. If a rule is hidden, your client may receive a redaction marker. Handle that marker separately from a missing field or a failing rule.
+`owner` prints the effective owner and any evidence behind it. `score` prints the levels for one entity. `explain` prints the evidence and fix for one rule. If a rule is hidden, your client may receive a redaction marker. Handle that marker separately from a missing field or a failing rule.
 
 ## Build on the results
 

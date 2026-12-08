@@ -71,7 +71,7 @@ written to `seikika.runs` under a Postgres advisory-lock lease that fences the r
 reconcile loop re-checks dispatched and verifying runs every 10 seconds; an approval wait is run state
 re-checked when each approval arrives. A non-detached run that a restart or a dead
 owner cut off is failed with its effect unknown and is never replayed. Long, multi-step or retrying
-work belongs to a detached executor (CI, `http`, or an engine behind it), which receives an
+work belongs to a detached executor (a CI workflow, or an engine behind a `ci:` host), which receives an
 idempotency key and is polled with `status`.
 
 ## 3. Preview and confirm

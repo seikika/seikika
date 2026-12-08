@@ -45,7 +45,7 @@ In the second terminal, make sure `seikika` is on `PATH`. Query the catalog as A
 seikika owner repository:ledger --url http://127.0.0.1:8080 --as alice
 ```
 
-The result says the ownership claim is unverified. The repository's descriptor names `group:payments`, but its CODEOWNERS rule for the descriptor names `@acme/platform`. The portal shows the mismatch so the team can decide which file to fix.
+The result shows that the ownership claim is unverified. The repository's descriptor names `group:payments`, but its CODEOWNERS rule for the descriptor names `@acme/platform`. The portal shows the mismatch so the team can decide which file to fix.
 
 ## 3. Explain a score
 

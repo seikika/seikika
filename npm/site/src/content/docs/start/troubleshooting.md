@@ -25,7 +25,8 @@ Run these checks from the root of the checkout whose mise config you want to use
 
 | Symptom | Check | Recover |
 |---|---|---|
-| Installer URL returns 404, or `seikika` is missing after installing | Check the release's assets and your shell's `PATH`. The 0.1 release assets use `toolbox`. | Choose a release with Seikika assets or [build from source](/start/install/#build-from-source). |
+| Installer URL returns 404, or `seikika` is missing after installing | Check the release's assets and your shell's `PATH`. The 0.1 release assets use the name `toolbox`. | Choose a release with Seikika assets, such as 0.7.0, or [build from source](/start/install/#build-from-source). |
+| A report stops with `cannot start seikika-connector-assessments` | Run `seikika doctor .seikika` and look for `MISSING connector seikika-assessments`. | Since 0.7, every portal needs this connector. Add it to your mise config with the same version as the CLI, then run `mise install`. [Starter mise config](/start/install/#install-for-a-repo-portal) |
 | `doctor` reports a missing connector or tool | Run `seikika doctor .seikika` from the repository root. | Install the named connector or the pinned tool version and rerun `doctor`. |
 | `validate` reports a missing test file | Compare the manifest's `tests` entries with the files in the portal directory. | Copy the starter's `tests/` and `fixtures/` alongside the manifest. |
 | A package cannot load on a clean runner | Check that `seikika.lock` is committed and available in the portal directory. | Run `seikika install --frozen` with Git access before reporting. |

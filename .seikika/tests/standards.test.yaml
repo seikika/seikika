@@ -783,6 +783,34 @@ assert:
       'fail' && score('maintainer-site',
       'site-page:npm/site/src/content/docs/draft.md').evidence['reachable'] ==
       ['not in the sidebar']
+  - name: a page that pins a release older than the previous one fails bronze
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/stale.md').level == 'none' &&
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/stale.md').evidence['current-release']
+      == ['line 12: 0.2 in `seikika-version: "0.2`, current release 0.7'] &&
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['current-release']
+      == 'pass'
+  - name: a command too wide for a code block stops a page at bronze
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/wide.md').level == 'bronze' &&
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/wide.md').evidence['short-commands']
+      == ['line 30: 125 characters'] && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['short-commands']
+      == 'pass'
+  - name: filler words stop a page at silver
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/filler.md').level == 'silver' &&
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/filler.md').evidence['plain-words']
+      == ['line 8: "simply"'] && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['plain-words'] ==
+      'pass'
   - name: a page with no title, a broken link and a secret fails bronze
     expect: >-
       score('maintainer-site',

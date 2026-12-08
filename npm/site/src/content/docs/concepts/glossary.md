@@ -17,7 +17,7 @@ Reading a finding? Follow the **entity** to its **scorecard**, then compare the 
 | Connector | A program that reads a source and reports records to Seikika |
 | Entity | A catalog item with a kind, an ID, and fields |
 | Evidence | The facts or findings that explain a rule result |
-| Federation | A parent portal offering actions owned by child repositories |
+| Federation | Parent portals that compose the results of child portals and offer actions that child repositories own |
 | Fixture | Sample input used to test or explore a portal |
 | Kind | An entity type such as `Repository` or `Doc` |
 | Manifest | The `seikika.yaml` configuration and files it includes |

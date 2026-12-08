@@ -16,7 +16,7 @@ Maintainers release Seikika. Package authors publish standards against a known v
 
 ## What each role can do
 
-| Role | Available in current source | Planned |
+| Role | Available in Seikika 0.7 | Planned |
 |---|---|---|
 | Operator | Validate, test, plan against fixtures, serve a catalog, and configure actions | Live remote planning, managed preview environments, and a separate `seikika verify` command |
 | Package author | Test, share by Git ref, and install locked packages | An OCI registry mirror |

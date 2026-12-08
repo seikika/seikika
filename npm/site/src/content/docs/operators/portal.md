@@ -30,6 +30,6 @@ seikika plan "$portal_dir" --local --base "$base_dir/$portal_dir/seikika.yaml"
 git worktree remove "$base_dir"
 ```
 
-Read the entity, score, and access changes. The local plan compares both manifests against the candidate's fixtures. If a candidate drops a repository from silver to bronze, find the rule that changed while both versions read the same fixture. The reviewer can then accept the policy change or ask for a correction. Include examples of entities that gain or lose access when reviewing an authorization change. Plan against live data remains planned.
+Read the entity, score, and access changes. The local plan compares both manifests against the candidate's fixtures. If a candidate drops a repository from silver to bronze, find the rule that changed while both versions read the same fixture. The reviewer can then accept the policy change or ask for a correction. Include examples of entities that gain or lose access when reviewing an authorization change. Planning against live data is a planned capability.
 
 See the [manifest reference](/operators/manifest/) for configuration fields and the [deployment checks](/operators/deploy/#verify-the-rollout) for what to verify after rollout.

@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/github/) · [Worked example](/connectors/github/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/github/) · [Worked example](/connectors/github/example/)
 
 ## Settings
 
@@ -26,7 +26,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 
 ## Connect an organization
 
-You need the Seikika CLI and `seikika-connector-github` from the same 0.2 source revision, an organization name, and a credential with access to the repositories you want to read. [Install a connector](/start/install/#build-from-source)
+You need the Seikika CLI and `seikika-connector-github` at the same version, an organization name, and a credential with access to the repositories you want to read. [Install a connector](/start/install/#install-a-connector)
 
 The connector reads branch protection and direct administrators. For the collaborators endpoint, a user token needs an organization member with Write, Maintain, or Admin access to the repository. A fine-grained token needs repository Metadata read permission. Code owners also require repository Contents read permission. [GitHub collaborator permissions](https://docs.github.com/en/rest/collaborators/collaborators#list-repository-collaborators) · [GitHub contents permissions](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 

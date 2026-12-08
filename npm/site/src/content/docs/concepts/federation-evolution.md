@@ -3,22 +3,24 @@ title: Changing a federation safely
 description: How a reorganization, a new version of a standard, or adoption without a root portal can change a federation of portals without passing through an invalid state.
 ---
 
-A federation of portals changes in many manifests at once, and each manifest has its own owner. When a team moves, the old parent's owner and the new parent's owner each make an edit. When a shared standard changes, every portal that includes it changes on its owner's schedule. Seikika's approach is to treat each change as a short protocol: a few named steps, every state in between checked by Seikika's validation and vocabulary checks, and a stop before any step that would add an error. A full-stack test keeps those checks in agreement with `seikika validate --tree` on the catalog's organizations.
+A federation of portals changes in many manifests at once, and each manifest has its own owner. When a team moves, the old parent's owner and the new parent's owner each make an edit. When a shared standard changes, every portal that includes it changes on its owner's schedule. Seikika treats each change as a short protocol with a few named steps. Seikika's validation and vocabulary checks evaluate every state in between, and the plan stops before any step that would add an error. A full-stack test confirms that these checks agree with `seikika validate --tree` on the catalog's organizations.
 
 This page explains that model. It is for operators who run a portal in a federation and for authors of standards that other portals include. It assumes you know how portals compose, from [Federation across teams](/concepts/federation/).
 
-**Availability.** The change engine and the peer model are prototypes in the Seikika source (`crates/seikika-org`) on `main` since pull request #346, not in a tagged release. You can run them in the [evolution simulator](/federation/evolution/), which compiles them to WebAssembly. No CLI command plans a change across portals yet, and `federation.peers` is a proposal. The [last section](#what-you-can-use-today) lists what is built and what is planned.
+The change engine and the peer model are prototypes. They are a library, `crates/seikika-org`, in the v0.7.0 source, but no command uses them yet. You can run them in the [evolution simulator](/federation/evolution/), which compiles them to WebAssembly. `federation.peers` is a proposal. The [last section](#what-you-can-use-today) lists what is built and what is planned.
 
 ## A worked example: moving a team up two levels
 
 The example comes from the *deep hierarchy* organization in the [federation catalog](/federation/). Treasury's settlement team sits under payments, which sits under consumer, which sits under the company. The word *Ledger* means one thing across the company, and payments has declared that settlement's `Book` is a `Ledger`. Management decides that settlement now reports to the company directly.
 
-**The usual way.** Two owners act on their own:
+### The usual way: two owners act on their own
 
 1. Payments stops reading settlement. Settlement now reaches no root: the company can't see its results.
-2. The company starts reading settlement. Settlement is back, but payments' declaration about `Book` stayed with payments, which no longer reads settlement. The company stops reading `Book` as a `Ledger`, and payments' declaration now names a source it doesn't read, so payments, consumer and the company each report a `term.alias` error.
+2. The company starts reading settlement. Settlement is back, but payments' declaration about `Book` stayed with payments, which no longer reads settlement. The company no longer reads `Book` as a `Ledger`. Payments' declaration now refers to a source that payments doesn't read, so payments, consumer and the company each report a `term.alias` error.
 
-**As a protocol.** The same move takes two steps:
+### As a protocol: joint, then commit
+
+The same move takes two steps:
 
 1. **Joint.** The company reads settlement beside payments. Every existing path to settlement still resolves, so nothing that was valid breaks. If the company's view had a vocabulary conflict with settlement, the plan would stop here, before anything live changed.
 2. **Commit.** In one step, payments lets go. Every path to settlement is rewritten where its holder still reads settlement, and moved or dropped where it doesn't. Here, payments' declaration about `Book` moves to the company, so the company still reads `Book` as a `Ledger`.
@@ -31,13 +33,13 @@ A state is an organization at one moment: every portal's manifest, the standards
 
 | Property | Holds when |
 |---|---|
-| `valid` | No error the starting state didn't have. Every portal validates, and no parent's composed view has an error finding. |
+| `valid` | The state has no error that the starting state didn't have. Every portal validates, and no parent's composed view has an error finding. |
 | `rooted` | Every portal that reported to a root still reaches one. |
 | `governed` | Every portal keeps some version of every standard it was held to. |
 | `two-versions` | The change puts at most one more version of a standard in use than there was at the start. |
 | `accepted` | Every drop in a level was accepted by the owner of the portal where it happened. |
 
-A protocol is a plan whose every state keeps all five properties. If a step would break one, the plan stops before that step and names the error. Nothing live has changed at that point, so the owners can decide what to do.
+A protocol is a plan whose every state keeps all five properties. If a step would break one, the plan stops before that step and reports the error. Nothing live has changed at that point, so the owners can decide what to do.
 
 ## Reorganizations: joint, then commit
 
@@ -58,7 +60,7 @@ The moves that stopped are decisions only people can make. In each, the new pare
 
 No owner can update every portal that includes a standard at the same moment. A change to a shared standard is a rollout whether or not anyone plans it. So the protocol for a standard is the one software teams use to change an interface without breaking its users at once: publish the new version beside the old one (expand), let each portal adopt it (migrate), and retire the old version when nobody uses it (contract).
 
-Seikika's vocabulary checks already decide which rollouts are safe. When two versions of one standard are in use under a parent, a field whose type changed between them is an error (`namespace.breaking`), and a field that one version has and the other lacks is information (`namespace.skew`). The engine's tests cover three cases in the version-skew organization, and the simulator shows the first two:
+Seikika's vocabulary checks already determine which rollouts are safe. When two versions of one standard are in use under a parent, a field whose type changed between them is an error (`namespace.breaking`), and a field that one version has and the other lacks is information (`namespace.skew`). The engine's tests cover three cases in the version-skew organization, and the simulator shows the first two:
 
 | Change | Result |
 |---|---|
@@ -83,7 +85,7 @@ The examples above assume a top portal that composes everyone. Many teams adopt 
 - **A portal that goes quiet is suspected, then dropped.** A dropped portal keeps a tombstone, so an older roster can't bring it back.
 - **A root that arrives later is one more peer.** When a CTO's office adopts Seikika, its portal links both ways with the divisions, and nothing about the divisions changes.
 
-The peer prototype has five property tests, run with the roots removed. Two run over all sixteen organizations. Every portal learns exactly the portals joined to it by a chain of mutual links. A portal's own view validates as it did under its root, with one exception: a parent that only groups components can't be composed from below by one of them. The other three run on one organization each. A one-sided link discovers without federating, a departure sticks, and a network split divides the views along the cut until healing merges them again.
+The peer prototype has five property tests, run with the roots removed. Two run over all sixteen organizations. Every portal learns exactly the portals joined to it by a chain of mutual links. A portal's own view validates as it did under its root, with one exception: a parent that only groups components can't be composed from below by one of them. The other three each run on one organization. They check that a one-sided link lets a portal discover another without federating with it, that a portal that leaves stays gone, and that a network split divides the views along the cut until the network heals and the views merge again.
 
 ## Explore it in the simulator
 
@@ -98,9 +100,9 @@ The [evolution simulator](/federation/evolution/) plays each change both ways, s
 | Capability | Status |
 |---|---|
 | The evolution simulator | On this site |
-| The change engine and peer model | Prototypes in `crates/seikika-org` (`evolve.rs`, `peers.rs`), tested over the sixteen organizations |
-| `namespace.breaking`, `namespace.skew` and `cel.field` checks | Built, in `seikika validate --tree` |
-| A command that plans a change across portals and names the owners each step needs | Planned |
+| The change engine and peer model | A prototype library in `crates/seikika-org` (`evolve.rs`, `peers.rs`), in the v0.7.0 source and tested over the sixteen organizations. No command uses it yet. |
+| `namespace.breaking`, `namespace.skew` and `cel.field` checks | In `seikika validate --tree` since Seikika 0.6 |
+| A command that plans a change across portals and lists the owners each step needs | Planned |
 | Addressing a source by its portal's key, so a move touches only the two parents | Planned |
 | `federation.peers` and rosters on publications | Planned |
 | Two versions of a standard served together, with a regression accepted by the portal that adopts | Planned |

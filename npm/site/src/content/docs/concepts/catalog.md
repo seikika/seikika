@@ -10,7 +10,7 @@ A catalog is the collection of software, people, and other things a portal track
 The repo starter includes a README that links to a missing runbook. Follow one fact from the checkout to the decision a reviewer makes. [Starter fixture](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/fixtures/workspace.ndjson)
 
 <ol class="record-path">
-<li><strong>Read the checkout</strong>Workspace checks the README and emits a document record. Its list of broken links contains <code>docs/runbook.md</code>.</li>
+<li><strong>Read the checkout</strong>The workspace connector checks the README and emits a document record. Its list of broken links contains <code>docs/runbook.md</code>.</li>
 <li><strong>Map the record</strong>The manifest uses the file path to identify the entity as <code>doc:README.md</code>. Its <code>brokenLinks</code> field carries the missing path.</li>
 <li><strong>Explain the failure</strong>The <code>docs</code> scorecard requires an empty list. A reviewer can follow the reported path and restore the runbook or correct the link.</li>
 </ol>

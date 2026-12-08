@@ -11,7 +11,7 @@ portal:
   name: acme-group
   title: Acme group (three Backstage deployments)
   owner: group:acme/platform
-  seikika: "0.5"
+  seikika: "0.7"
 
 include:
   - package: ../../packages/backstage

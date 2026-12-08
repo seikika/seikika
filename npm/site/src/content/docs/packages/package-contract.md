@@ -15,7 +15,7 @@ works without changing their configuration.
 It supports two uses:
 
 - **Keep consumers' configuration stable while a package changes.** The
-  scorecard names each parameter default, `include:` example or copy step that
+  scorecard lists each parameter default, `include:` example or copy step that
   shows consumers a script the package ships. Move the script inside the
   package, and a rewrite in another language no longer touches any consumer.
 - **Check a package before publishing it.** Each package gets a score for
@@ -26,19 +26,19 @@ It supports two uses:
 
 The rules come from
 [What a good Seikika package looks like](https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md).
-The package is in the Seikika source tree and has no release yet. Pin a source
-revision that contains `packages/package-contract`.
+The package is available since Seikika 0.7.
 
 ## Configure the package
 
-You need Python 3 with PyYAML. Seikika runs the package's adapter from the
-package itself, so you don't copy any file. Replace `<revision>` with the
-commit you pin, and set `guides` to the directory that holds your
-`<package>.md` guide pages, if you publish any.
+You need [Seikika 0.7](/start/install/) or later with the
+[Runner connector](/connectors/runner/), and Python 3 with PyYAML. Seikika runs
+the package's adapter from the package itself, so you don't copy any file. If
+you publish guide pages, set `guides` to the directory that holds your
+`<package>.md` pages.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/package-contract@<revision>
+  - package: github:seikika/seikika/packages/package-contract@v0.7.0
     with:
       packages: [packages/*]
       guides: docs/packages
@@ -60,15 +60,18 @@ contract** scorecard. Each package is an entity named `package:<path>`.
 | Silver | Consumers never name a file the package ships, a test portal that includes it as `package: ..` |
 | Gold | Each program its jobs run is named in the README, each deprecation names its replacement |
 
-To fix `ships-its-own-code`, run the script from the fragment through the
-package directory token and replace the parameter that carried its path with
-ones that say what the consumer wants measured. Mark the old parameter
+To fix `ships-its-own-code`, reference the script in the fragment through the
+`${seikika:package}` directory token. Replace the parameter that carried its
+path with parameters that say what the consumer wants measured. Mark the old parameter
 `deprecated:` with its replacement instead of removing it.
 
-The **Package contracts reviewed** scorecard is advisory. It asks for a review
-against the `package-contract-review` rubric, which judges what files can't
-show: whether parameters name an intent, whether the adapter could be
-rewritten without consumers noticing, and whether the guide states its limits.
+The **Package contracts reviewed** scorecard is advisory. It requires a review
+against the `package-contract-review` rubric, which covers what the files
+cannot show:
+
+- whether parameters name an intent
+- whether the adapter could be rewritten without consumers noticing
+- whether the guide states its limits
 
 ## What it can't see
 

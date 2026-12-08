@@ -10,11 +10,11 @@ An engineer has a GitLab project called store and needs its place in a four-leve
 
 ## What the operator connects
 
-The operator maps a project by numeric ID and maps its namespace to a Group. A second mapping connects each subgroup to its parent. The nested-monorepo example contains four group records and one project. Its remote fixture declaration supports replay. For a live first-party binary use the in-image configuration in the reference. [Configuration reference](/connectors/gitlab/reference/)
+The operator maps a project by numeric ID and maps its namespace to a Group. A second mapping connects each subgroup to its parent. The nested-monorepo example contains four group records and one project. The example declares the connector with `runtime: remote` and replays its fixtures. To read GitLab live with the first-party binary, use the `in-image` declaration in the configuration reference. [Configuration reference](/connectors/gitlab/reference/)
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
 
 ```sh
 seikika report examples/nested-monorepo/.seikika --fixtures -o html --out gitlab-report.html

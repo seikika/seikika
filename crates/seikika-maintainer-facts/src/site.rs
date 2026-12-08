@@ -1,6 +1,7 @@
 //! Public documentation pages (`site-page` records): one per Starlight content file
 //! (docs/design/site-standards.md). Facts only. The manifest decides the levels.
 
+use crate::site_text;
 use regex::Regex;
 pub(crate) use seikika_connect::page_review::PageReview;
 use serde_json::{Value, json};
@@ -37,6 +38,9 @@ pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
         "inSidebar": in_sidebar(root, rel, &slug, draft, sidebar_hidden),
         "missingFiles": missing_links(root, rel, &text),
         "secretHits": secrets(rel, &text),
+        "staleReleases": site_text::stale_releases(&text, site_text::current_release(root)),
+        "longCommandLines": site_text::long_command_lines(&text),
+        "fillerWords": site_text::filler_words(&text),
     })
 }
 

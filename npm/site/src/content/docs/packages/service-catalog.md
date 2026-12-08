@@ -14,10 +14,10 @@ Add the package to your portal manifest. Set `root` to the checkout directory th
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/service-catalog@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
+  - package: github:seikika/seikika/packages/service-catalog@v0.7.0
     with: {root: .}
 ```
 
 Declare each environment under the same service slug. Use the actual Worker name, OpenTelemetry `service.name`, and dashboard UID for that environment. A Service page can show active version traffic splits, recent deployments, and a few metric values with the time of observation. Use the dashboard for time-series investigation. [Cloudflare connector](/connectors/cloudflare/) · [Grafana connector](/connectors/grafana/) · [Observability playbook](/operators/observability/)
 
-Run `seikika validate` on the adopting manifest and use the local integration kit to try the joins with Grafana in a container and emulated Cloudflare and GitHub. [Package reference](https://github.com/seikika/seikika/tree/main/packages/service-catalog) · [Local test kit](https://github.com/seikika/seikika/tree/main/examples/service-catalog)
+Run `seikika validate` on your manifest. To try the joins locally, use the test kit, which runs Grafana in a container and emulates Cloudflare and GitHub. [Package reference](https://github.com/seikika/seikika/tree/main/packages/service-catalog) · [Local test kit](https://github.com/seikika/seikika/tree/main/examples/service-catalog)

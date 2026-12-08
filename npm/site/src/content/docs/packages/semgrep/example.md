@@ -10,11 +10,11 @@ A platform team has a Semgrep rule for a restricted ORM call. A reviewer needs t
 
 ## Replay the fixture
 
-Use a CLI built from the [fixture revision](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf). Run from the root of that checkout. The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.7.0 and run these commands from the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/semgrep/tests
-seikika report packages/semgrep/tests --fixtures -o html --out semgrep-report.html
+seikika report packages/semgrep/tests --fixtures -o html --out report.html
 ```
 
 ## Inspect the result
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `no-orm:app/a.py` in the catalog
 
 Inspect the active call and request either a repair or a justified exception. Review the two existing annotations before accepting the remaining debt.
 
-[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/semgrep/tests)
+[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/semgrep/tests)

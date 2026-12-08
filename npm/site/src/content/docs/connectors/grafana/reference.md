@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/grafana/) · [Worked example](/connectors/grafana/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/grafana/) · [Worked example](/connectors/grafana/example/)
 
 ## Settings
 

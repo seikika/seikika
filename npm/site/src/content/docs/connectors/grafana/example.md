@@ -14,7 +14,7 @@ The operator selects a Prometheus data source, a dashboard and a small set of in
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
 
 ```sh
 seikika report examples/service-catalog --fixtures -o html --out grafana-report.html

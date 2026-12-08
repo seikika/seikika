@@ -15,13 +15,12 @@ It supports two uses:
 - **Keep tasks easy to find and run.** Each task gets a score for its
   description, portability to Windows, body length, name and use of
   deprecated or unstable runner features.
-- **Make the task file the one front door.** Each runner configuration gets a
+- **Run every check through a task.** Each runner configuration gets a
   score for validation, a pinned runner version, CI steps that call tasks
   instead of repeating commands, agent docs that name real tasks, and one task
   for each SDLC stage you list.
 
-The package is in the Seikika source tree and has no release yet. Pin a source
-revision that contains `packages/task-runner`.
+The package is available since Seikika 0.7.
 
 ## What it reads
 
@@ -39,14 +38,15 @@ pull request workflows in `.github/workflows` and local composite actions in
 
 ## Configure the package
 
-You need Python 3 with PyYAML, Git, and each runner your repository uses on
-`PATH`. Seikika runs the package's adapter from the package itself, so you
-don't copy any file. List each stage that must have a task under `stages`.
-Replace `<revision>` with the commit you pin.
+You need [Seikika 0.7](/start/install/) or later with the
+[Runner connector](/connectors/runner/). You also need Python 3 with PyYAML,
+Git, and each runner your repository uses on `PATH`. Seikika runs the package's
+adapter from the package itself, so you don't copy any file. List each stage
+that must have a task under `stages`.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/task-runner@<revision>
+  - package: github:seikika/seikika/packages/task-runner@v0.7.0
     with:
       stages: [maintainer:test, operator:validate]
 ```
@@ -62,8 +62,8 @@ tags = ["seikika:operator:validate"]
 ```
 
 To see what the package reads, run its adapter alone from your checkout root.
-Set `SEIKIKA` to a clone of the Seikika source at the revision you pin. It
-prints one NDJSON record per task and one per runner configuration:
+Set `SEIKIKA` to a clone of the Seikika source at the release you pin, such as
+`v0.7.0`. The adapter prints one NDJSON record per task and one per runner configuration:
 
 ```sh
 python3 "$SEIKIKA/packages/task-runner/list-tasks.py" . --stage operator:validate
@@ -83,11 +83,11 @@ and templates. [Pin and install a package](/packages/#pin-and-install)
 | Silver | Scripts have tasks, CI calls tasks, docs name real tasks, formatted, no unstable setting | One command or a Windows variant, at most three commands, named like `check:docs`, stable features, stage tag matches its `seikika` command |
 | Gold | A task for each listed stage, `mise.lock` committed, runner caches ignored | Arguments declared, generator inputs declared, destructive tasks confirm |
 
-`ci-calls-tasks` is a measure: its evidence lists each check command a workflow
-runs without a task, so the ratchet lets you move them one step at a time.
+`ci-calls-tasks` is a measure. Its evidence lists each check command that a
+workflow runs without a task, so the ratchet lets you move them one at a time.
 Setup commands such as `pnpm install` and `cargo build` don't count.
 
-The Seikika repository runs this package on itself. Its mise configuration is
-at bronze: CI still runs many check commands inline, and the repository has no
-`mise.lock` yet.
+The Seikika repository runs this package on itself. Its mise configuration
+reaches silver. It fails the gold `locked` rule because the repository does not
+commit a `mise.lock`.
 [Package source and standard](https://github.com/seikika/seikika/tree/main/packages/task-runner)

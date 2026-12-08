@@ -3,9 +3,9 @@ title: Federation across teams
 description: How kind extensions, namespaces and declared terms let many teams' portals compose into one view without overwriting each other.
 ---
 
-Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/). To change a federation without passing through an invalid state, when teams move, a standard changes or teams adopt without a root, read [Changing a federation safely](/concepts/federation-evolution/) and watch it in the [evolution simulator](/federation/evolution/).
+Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/). When teams move, a standard changes, or teams adopt Seikika before there is a root portal, [Changing a federation safely](/concepts/federation-evolution/) explains how to change the federation without passing through an invalid state. The [evolution simulator](/federation/evolution/) shows each step.
 
-These features are in the Seikika source at the revision that adds this page. They are not yet in a tagged release.
+These features are available since Seikika 0.6.
 
 ## Who owns what
 
@@ -41,9 +41,9 @@ scorecards:
       - {name: fast, level: bronze, check: "has(entity.ci.minutes) && entity.ci.minutes <= 10"}
 ```
 
-- An extension's map rules decorate entities. They never create them: the kind's `identityFrom` still decides which entities exist.
+- An extension's map rules decorate entities. They never create them: the kind's `identityFrom` still determines which entities exist.
 - Every entity of the kind has each namespace as an object, empty when there is no data, so `has(entity.ci.minutes)` is always safe to ask.
-- Two extensions with one namespace merge only when they have the same owner. With different owners, `seikika validate` reports `extension.namespace` and names both.
+- Two extensions with one namespace merge only when they have the same owner. With different owners, `seikika validate` reports `extension.namespace` and lists both.
 - A namespace can't shadow a base field (`extension.namespace`) or be `id` (`extension.reserved`), and a kind with `extensible: false` refuses extensions (`extension.closed`).
 - An extension's `sources` can name only fields it declares (`extension.sources-field`) and sources its own map rules read, or `native` (`extension.source`).
 - A scorecard rule, `appliesTo` or computed field that reads `entity.ci.covrage` when no such field is declared is `cel.field`, rather than silently false under `has()`.
@@ -51,7 +51,7 @@ scorecards:
 
 ## Declare what a word means
 
-Within one portal a kind name is unique, and a second declaration is an error that names both owners. Across portals the same word is common, and only the owners can say whether it is one concept. A parent declares it for the portals below it:
+Within one portal a kind name is unique, and a second declaration is an error that lists both owners. Across portals the same word is common, and only the owners can say whether it is one concept. A parent declares it for the portals below it:
 
 ```yaml
 federation:

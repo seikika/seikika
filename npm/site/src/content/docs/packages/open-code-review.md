@@ -6,15 +6,15 @@ sidebar:
   order: 1
 ---
 
-Use this standard before a team relies on [Open Code Review](https://github.com/alibaba/open-code-review) (OCR) as an AI reviewer. It shows the languages, test files and generated files OCR would skip or review against only its generic checklist. It also checks whether each rule in `.opencodereview/rule.json` matches files, keeps OCR's built-in language checklist and comes from the team's standards. The report asks OCR how it would review each file. It never calls a model.
+Use this standard before a team relies on [Open Code Review](https://github.com/alibaba/open-code-review) (OCR) as an AI reviewer. It shows the languages, test files and generated files OCR would skip or review against only its generic checklist. It also checks whether each rule in `.opencodereview/rule.json` matches files, keeps OCR's built-in language checklist and comes from the team's standards. To see how OCR would review each file, the package runs `ocr scan --preview` and `ocr delegate rule`. It does not call a model.
 
 ## Configure the package
 
-You need `python3`, `git` and OCR 1.14.9 on PATH, and a Git checkout with at least one commit. Seikika counts the languages with its built-in tokei connector. Add this include to `.seikika/seikika.yaml`, with the source revision you pin:
+You need [Seikika 0.7](/start/install/) or later with the [Runner](/connectors/runner/) and [tokei](/connectors/tokei/) connectors. The tokei connector counts the languages. You also need `python3`, `git` and OCR 1.14.9 on PATH, and a Git checkout with at least one commit. Add this include to `.seikika/seikika.yaml`:
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/open-code-review@<revision>
+  - package: github:seikika/seikika/packages/open-code-review@v0.7.0
     with:
       exclude: [vendor/]
       skipLanguages: [json]
@@ -44,7 +44,9 @@ include:
 3. Compile the checklist from the scorecard and rubric that govern the language, so CI, agents and the reviewer read the same rules:
 
    ```sh
-   seikika skills compile .seikika/rust/recipe.json --format review-rule --out-dir .opencodereview/rules
+   seikika skills compile .seikika/rust/recipe.json \
+     --format review-rule \
+     --out-dir .opencodereview/rules
    ```
 
 4. Add `/.opencodereview/ @your-team` to CODEOWNERS, so a branch under review cannot rewrite the instructions that review it.
