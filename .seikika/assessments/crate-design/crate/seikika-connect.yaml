@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 678adf870d04
+subjectHash: 2974a33d90e6
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
@@ -58,4 +58,8 @@ verdicts:
       duplicate and unrelated refresh results.
       crates/seikika-connect/src/conformance.rs checks that a connector
       exiting before registration produces an explicit diagnostic.
+      crates/seikika-connect-core/src/hub.rs now checks remote replies against
+      both dispatched and newly opened command scopes. The reconciliation
+      failure test verifies that storage errors fail the command without
+      advancing its cursor.
     revision: 1
