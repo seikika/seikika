@@ -579,3 +579,82 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn remote_resync_completion_covers_reconciled_deletions() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
+    let url = start_at(dir.path()).await;
+    let c = reqwest::Client::new();
+    let post = |batch: Value| {
+        c.post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "things")
+            .json(&batch)
+            .send()
+    };
+    let record = |name: &str| {
+        serde_json::json!({"type":"record","kind":"thing","externalId":format!("thing:{name}"),
+            "data":{"name":name,"team":"a"}})
+    };
+    let seeded = post(serde_json::json!([
+        {"type":"register","connector":"things","version":"1","instance":"fixture","capabilities":{"resync":["thing"]}},
+        record("x"), record("y")
+    ]))
+    .await.unwrap().error_for_status().unwrap().json::<Value>().await.unwrap();
+    let queue = c
+        .get(format!("{url}/v1/connectors/things/commands?wait=1"))
+        .header("x-seikika-connector", "things")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    let id = queue["commands"][0]["command_id"].as_str().unwrap();
+    let mut kept = record("x");
+    kept["command_id"] = serde_json::json!(id);
+    let applied = post(serde_json::json!([
+        {"type":"ack","command_id":id},
+        kept,
+        {"type":"snapshot_complete","command_id":id,"kind":"thing"},
+        {"type":"complete","command_id":id,"status":"succeeded"},
+        record("z")
+    ]))
+    .await
+    .unwrap()
+    .error_for_status()
+    .unwrap()
+    .json::<Value>()
+    .await
+    .unwrap();
+    assert_eq!(
+        applied["input_version"],
+        seeded["input_version"].as_u64().unwrap() + 2
+    );
+    let command = c
+        .get(format!("{url}/v1/commands/{id}?wait=5"))
+        .header("x-seikika-user", "dave")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(command["status"], "succeeded", "{command}");
+    assert_eq!(command["completed_version"], applied["input_version"]);
+    assert!(command["snapshot"].is_string(), "{command}");
+    for (id, expected) in [("thing:y", 404), ("thing:z", 200)] {
+        let read = c
+            .get(format!("{url}/v1/entities/{id}"))
+            .header("x-seikika-user", "dave")
+            .query(&[("min_snapshot", command["snapshot"].as_str().unwrap())])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(read.status(), expected, "entity {id}");
+    }
+}

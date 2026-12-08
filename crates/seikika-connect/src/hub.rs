@@ -195,6 +195,20 @@ impl Hub {
         self.with(|h| h.hold_back_preview_results(connector, msgs))
     }
 
+    /// Checks remote data results before storage. See [`HubCore::check_remote_results`].
+    ///
+    /// # Errors
+    ///
+    /// Returns the index of the first result outside its command's scope.
+    pub fn check_remote_results(&self, connector: &str, messages: &[Value]) -> Result<(), usize> {
+        self.with(|h| h.check_remote_results(connector, messages, now_ms()))
+    }
+
+    /// Records a failed reconciliation. See [`HubCore::reconciliation_failed`].
+    pub fn reconciliation_failed(&self, connector: &str, id: &str, kind: &str) {
+        self.with(|h| h.reconciliation_failed(connector, id, kind));
+    }
+
     /// Applies control messages from a connector batch committed as input `version`.
     ///
     /// Pass validated messages and the authenticated connector name. Returns the snapshots that

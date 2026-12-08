@@ -29,17 +29,35 @@ pub async fn ingest_messages(
     connector: &str,
     messages: Vec<Value>,
 ) -> Result<u64, Response> {
-    ingest_numbered(s, connector, messages, None).await
+    ingest(s, connector, messages, false).await
 }
 
-/// [`ingest_messages`] for HTTP batch number `numbered` (instance, number): the number is
-/// committed the moment the store holds the batch, so a client that hangs up later cannot have
-/// it applied twice.
+/// Applies a remote batch after checking its tagged data results against dispatched work.
+///
+/// If supplied, commits the reserved (instance, batch number) after reconciliation and control
+/// updates. The HTTP handler manages its own reservation so it passes `None` here.
+///
+/// # Errors
+///
+/// Rejects an invalid batch or a raw-store failure as an HTTP problem response.
 pub async fn ingest_numbered(
     s: &Arc<AppState>,
     connector: &str,
     messages: Vec<Value>,
     numbered: Option<(&str, u64)>,
+) -> Result<u64, Response> {
+    let result = ingest(s, connector, messages, true).await?;
+    if let Some((instance, seq)) = numbered {
+        s.hub.commit_batch(connector, instance, seq);
+    }
+    Ok(result)
+}
+
+async fn ingest(
+    s: &Arc<AppState>,
+    connector: &str,
+    messages: Vec<Value>,
+    remote: bool,
 ) -> Result<u64, Response> {
     let Some(declared) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return Err(problem(
@@ -48,6 +66,8 @@ pub async fn ingest_numbered(
             format!("connector {connector} is not declared in the manifest"),
         ));
     };
+    // Keep reconciliation and completion in order with other writes from this connector.
+    let _ingest = s.connector_ingest[connector].lock().await;
     // Invalid results of a known command are quarantined: dropped, reported on that command,
     // and the rest of the batch kept. Anything else invalid rejects the whole batch.
     let parts = seikika_connect::core::check::partition(messages, &declared.records);
@@ -60,6 +80,16 @@ pub async fn ingest_numbered(
     }
     if let Err(e) = check_opens(s, connector, &parts.accepted) {
         return Err(problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-open", e));
+    }
+    if remote && let Err(index) = s.hub.check_remote_results(connector, &parts.accepted) {
+        return Err(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "out-of-scope-result",
+            format!(
+                "accepted message {} is outside its command scope",
+                index + 1
+            ),
+        ));
     }
     for q in &parts.quarantined {
         tracing::warn!(connector = %connector, command = %q.command_id,
@@ -91,9 +121,6 @@ pub async fn ingest_numbered(
             .await
             .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
     };
-    if let Some((instance, seq)) = numbered {
-        s.hub.commit_batch(connector, instance, seq);
-    }
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
     for m in messages.iter().filter(|m| m["type"] == "register") {
@@ -101,9 +128,7 @@ pub async fn ingest_numbered(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
-    for snapshot in s.hub.on_messages(connector, &messages, version) {
-        reconcile(s, connector, &snapshot).await;
-    }
+    let version = apply_control(s, connector, &messages, version).await;
     if registered {
         initial_resync(s, connector);
     }
@@ -139,19 +164,62 @@ fn check_opens(s: &Arc<AppState>, connector: &str, messages: &[Value]) -> Result
     Ok(())
 }
 
+/// Reconcile each marker before exposing a later completion, even when they share a batch.
+async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut version: u64) -> u64 {
+    if !messages.iter().any(|m| m["type"] == "snapshot_complete") {
+        s.hub.on_messages(connector, messages, version);
+        return version;
+    }
+
+    // Raw data is stored as one transaction. A later observation in that transaction is
+    // already in the store when we apply an earlier marker, and must survive reconciliation.
+    let last_records: std::collections::HashMap<_, _> = messages
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m["type"] == "record")
+        .filter_map(|(index, m)| Some(((m["kind"].as_str()?, m["externalId"].as_str()?), index)))
+        .collect();
+    let mut end = 0;
+    for chunk in messages.split_inclusive(|message| message["type"] == "snapshot_complete") {
+        end += chunk.len();
+        for snapshot in s.hub.on_messages(connector, chunk, version) {
+            let reported_later = |id: &str| {
+                last_records
+                    .get(&(snapshot.kind.as_str(), id))
+                    .is_some_and(|index| *index >= end)
+            };
+            match reconcile(s, connector, &snapshot, reported_later).await {
+                Ok(Some(committed)) => version = committed,
+                Ok(None) => {}
+                Err(error) => {
+                    let id = chunk.last().and_then(|m| m["command_id"].as_str());
+                    if let Some(id) = id {
+                        s.hub.reconciliation_failed(connector, id, &snapshot.kind);
+                    }
+                    tracing::error!(connector, kind = %snapshot.kind, %error, "could not reconcile connector snapshot");
+                }
+            }
+        }
+    }
+    version
+}
+
 /// After a full read of a kind, delete the records it no longer reports, unless the plan holds
 /// the deletes (`seikika_connect::core::reconcile::plan`): too large a share, or a quarantined
 /// message hid an id.
-async fn reconcile(s: &Arc<AppState>, connector: &str, snapshot: &seikika_connect::hub::Snapshot) {
+async fn reconcile(
+    s: &AppState,
+    connector: &str,
+    snapshot: &seikika_connect::hub::Snapshot,
+    reported_later: impl Fn(&str) -> bool,
+) -> Result<Option<u64>, seikika_store::StoreError> {
     use seikika_connect::core::reconcile::{Plan, plan};
-    let Ok(snap) = s.store.snapshot().await else {
-        return;
-    };
+    let snap = s.store.snapshot().await?;
     let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
         .records
         .iter()
-        .filter(|r| r.connector == connector && r.kind == kind)
+        .filter(|r| r.connector == connector && r.kind == kind && !reported_later(&r.external_id))
         .map(|r| &r.external_id)
         .collect();
     match plan(&existing, &snapshot.seen, snapshot.tainted) {
@@ -168,9 +236,10 @@ async fn reconcile(s: &Arc<AppState>, connector: &str, snapshot: &seikika_connec
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            let _ = s.store.ingest(connector, &deletes).await;
+            return s.store.ingest(connector, &deletes).await.map(Some);
         }
     }
+    Ok(None)
 }
 
 /// A connector that registers and has never been read gets a resync of its declared kinds.
@@ -891,7 +960,7 @@ mod tests {
         // An invalid result of a known command is quarantined; the rest of its batch is kept.
         let mut r = Request::new("github", "refresh", "interactive", 30_000);
         r.kind = Some("repository".into());
-        r.external_ids = vec!["repo:7".into(), "repo:8".into()];
+        r.external_ids = vec!["repo:0".into(), "repo:7".into(), "repo:8".into()];
         let command = state.hub.enqueue(r);
         state.hub.take("github", Duration::ZERO).await;
         let mut good = record(7);
@@ -899,9 +968,10 @@ mod tests {
         let mut bad = record(8);
         bad["command_id"] = json!(command);
         bad["data"] = json!("not an object");
+        let miss = json!({"type":"not_found", "command_id":command, "kind":"repository", "externalId":"repo:0"});
         let done = json!({"type":"complete", "command_id":command, "status":"succeeded"});
         assert!(
-            ingest_messages(&state, "github", vec![good, bad, done])
+            ingest_numbered(&state, "github", vec![good, bad, miss, done], None)
                 .await
                 .is_ok()
         );
@@ -917,6 +987,10 @@ mod tests {
             .into_iter()
             .map(|r| r.external_id)
             .collect();
+        assert!(
+            ids.contains("repo:0"),
+            "a scoped miss preserves an existing record"
+        );
         assert!(ids.contains("repo:7") && !ids.contains("repo:8"));
         // An untagged invalid message still rejects its batch.
         let untagged = json!({"type":"record","kind":"repository","externalId":"bad","data":{}});

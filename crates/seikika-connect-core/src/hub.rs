@@ -138,9 +138,9 @@ pub struct Command {
     pub requested_by: String,
     /// Latest lifecycle state observed by the hub.
     pub status: Status,
-    /// Input version of the batch that carried `complete`, if received.
+    /// Input version covering the command's applied results, including reconciliation.
     pub completed_version: Option<u64>,
-    /// Protocol error objects from the completion message, then quarantined messages, if any.
+    /// Errors reported by the connector and the host.
     pub errors: Vec<Value>,
     /// Counters reported in the completion message. Starts as an empty object.
     pub counts: Value,
@@ -151,7 +151,7 @@ pub struct Command {
     /// Deliveries so far.
     pub attempts: u32,
     /// Requested external ids the connector answered with neither a record, a delete nor
-    /// `not_found`. Only explicit results change existence (connector-control §4).
+    /// `not_found`.
     pub unresolved: Vec<String>,
     /// When the command was created, in Unix milliseconds.
     pub requested_ms: u64,
@@ -194,6 +194,8 @@ pub struct Command {
     keep_records: bool,
     #[serde(skip)]
     late_errors: Vec<Value>,
+    #[serde(skip)]
+    reconciliation_error: Option<String>,
     #[serde(skip)]
     resolved: BTreeSet<String>,
 }
@@ -271,6 +273,7 @@ impl Command {
             external: None,
             records: vec![],
             late_errors: vec![],
+            reconciliation_error: None,
             resolved: BTreeSet::new(),
         }
     }
@@ -300,6 +303,16 @@ impl Command {
             self.status = reported;
         }
         self.errors = frame["errors"].as_array().cloned().unwrap_or_default();
+        if let Some(kind) = &self.reconciliation_error {
+            self.status = Status::Failed;
+            self.errors.insert(
+                0,
+                json!({
+                    "code": "reconciliation_failed",
+                    "message": format!("could not reconcile the completed {kind} scan"),
+                }),
+            );
+        }
         self.errors.extend(self.late_errors.iter().cloned());
         self.errors.truncate(MAX_ERRORS);
         if let Some(error) = gap
@@ -834,6 +847,22 @@ impl HubCore {
         if self.opened.get(connector).is_some_and(|o| o.contains(&id)) {
             return Ok(id);
         }
+        let c = self.opened_command(connector, m, now_ms);
+        for kind in &c.kinds {
+            self.seen.entry((id.clone(), kind.clone())).or_default();
+        }
+        self.commands.insert(id.clone(), c);
+        self.opened
+            .entry(connector.to_owned())
+            .or_default()
+            .insert(id.clone());
+        self.events.push(Event::Opened { id: id.clone() });
+        self.trim_events();
+        Ok(id)
+    }
+
+    fn opened_command(&self, connector: &str, m: &Value, now_ms: u64) -> Command {
+        let id = text(m, "command_id");
         let command = m["command"].as_str().unwrap_or("refresh").to_owned();
         let strings = |k: &str| -> Vec<String> {
             m[k].as_array()
@@ -856,11 +885,8 @@ impl HubCore {
         } else {
             vec![]
         };
-        for kind in &kinds {
-            self.seen.entry((id.clone(), kind.clone())).or_default();
-        }
         let mut c = Command::queued(
-            id.clone(),
+            id,
             Request {
                 kind: m["kind"].as_str().map(str::to_owned),
                 kinds,
@@ -882,14 +908,7 @@ impl HubCore {
         c.attempts = 1;
         c.delivered_ms = Some(now_ms);
         c.opened = true;
-        self.commands.insert(id.clone(), c);
-        self.opened
-            .entry(connector.to_owned())
-            .or_default()
-            .insert(id.clone());
-        self.events.push(Event::Opened { id: id.clone() });
-        self.trim_events();
-        Ok(id)
+        c
     }
 
     /// Fails the commands `connector` opened and has not finished: nobody can finish them now.
@@ -1301,11 +1320,84 @@ impl HubCore {
         {
             return true;
         }
-        self.in_scope(c, message)
+        self.in_scope(c, message, false)
+    }
+
+    /// Checks each tagged data result before a remote batch reaches storage.
+    ///
+    /// The caller validates the message schema and any `open` frames first. Unsolicited
+    /// observations and late terminal replies remain valid. Preview results are handled by
+    /// [`Self::hold_back_preview_results`].
+    ///
+    /// # Errors
+    ///
+    /// Returns the index of the first result outside a delivered or opened command's scope.
+    pub fn check_remote_results(
+        &self,
+        connector: &str,
+        messages: &[Value],
+        now_ms: u64,
+    ) -> Result<(), usize> {
+        let mut opened = HashMap::new();
+        let mut completed = BTreeSet::new();
+        let mut closed = BTreeSet::new();
+        for (index, message) in messages.iter().enumerate() {
+            let Some(id) = message["command_id"].as_str() else {
+                continue;
+            };
+            let kind = message["kind"].as_str().unwrap_or_default();
+            let scope = match message["type"].as_str() {
+                Some("open") => {
+                    opened
+                        .entry(id)
+                        .or_insert_with(|| self.opened_command(connector, message, now_ms));
+                    continue;
+                }
+                Some("complete") => {
+                    completed.insert(id);
+                    continue;
+                }
+                Some("record" | "delete" | "not_found" | "snapshot_complete") => (id, kind),
+                _ => continue,
+            };
+            if completed.contains(id) || closed.contains(&scope) {
+                return Err(index);
+            }
+            if !self.remote_result_in_scope(connector, id, message, opened.get(id)) {
+                return Err(index);
+            }
+            if message["type"] == "snapshot_complete" {
+                closed.insert(scope);
+            }
+        }
+        Ok(())
+    }
+
+    fn remote_result_in_scope(
+        &self,
+        connector: &str,
+        id: &str,
+        message: &Value,
+        newly_opened: Option<&Command>,
+    ) -> bool {
+        if let Some(c) = newly_opened.filter(|_| !self.commands.contains_key(id)) {
+            return self.in_scope(c, message, true);
+        }
+        self.commands.get(id).is_some_and(|c| {
+            c.connector == connector
+                && (c.command == "preview"
+                    || (!c.status.terminal()
+                        && (self
+                            .leases
+                            .get(connector)
+                            .is_some_and(|l| l.contains_key(id))
+                            || self.opened.get(connector).is_some_and(|o| o.contains(id)))
+                        && self.in_scope(c, message, false)))
+        })
     }
 
     /// Whether a well-formed result is in its command's scope.
-    fn in_scope(&self, c: &Command, message: &Value) -> bool {
+    fn in_scope(&self, c: &Command, message: &Value, newly_opened: bool) -> bool {
         let id = c.id.as_str();
         let kind = message["kind"].as_str().unwrap_or_default();
         match message["type"].as_str() {
@@ -1325,7 +1417,11 @@ impl HubCore {
                 false
             }
             Some("record" | "delete" | "snapshot_complete") => {
-                self.seen.contains_key(&(id.to_owned(), kind.to_owned()))
+                if newly_opened {
+                    c.kinds.iter().any(|requested| requested == kind)
+                } else {
+                    self.seen.contains_key(&(id.to_owned(), kind.to_owned()))
+                }
             }
             Some("not_found") => false,
             _ => true,
@@ -1435,6 +1531,21 @@ impl HubCore {
                     self.tainted.insert((q.command_id.clone(), k));
                 }
             }
+        }
+    }
+
+    /// Records an input-store failure while reconciling a completed kind.
+    ///
+    /// The eventual command completion reports failure and keeps no staged cursor.
+    pub fn reconciliation_failed(&mut self, connector: &str, id: &str, kind: &str) {
+        if let Some(command) = self
+            .commands
+            .get_mut(id)
+            .filter(|c| c.connector == connector)
+        {
+            command
+                .reconciliation_error
+                .get_or_insert_with(|| kind.to_owned());
         }
     }
 
@@ -1682,6 +1793,7 @@ impl HubCore {
         let Some(c) = self.commands.get_mut(cid).filter(|c| {
             !c.opened
                 && !c.status.terminal()
+                && c.reconciliation_error.is_none()
                 && (c.command != "run" || c.idempotent)
                 && c.attempts < MAX_ATTEMPTS
                 && retry_at / 1000 < c.deadline
@@ -2582,6 +2694,49 @@ mod tests {
         assert!(hub.accepts_session_response("github", &done));
         hub.on_messages("github", &[done], 1, T + 60_000);
         assert_eq!(hub.command("cmd_mine").unwrap().status, Status::Failed);
+    }
+
+    #[test]
+    fn remote_results_match_dispatched_and_opened_work() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        let result = json!({"type":"record","command_id":id,"kind":"repository","externalId":"repo:a","data":{}});
+        assert_eq!(
+            hub.check_remote_results("github", std::slice::from_ref(&result), T),
+            Err(0)
+        );
+        assert_eq!(hub.dispatch("github", T)[0]["command_id"], id);
+        assert_eq!(
+            hub.check_remote_results("github", std::slice::from_ref(&result), T),
+            Ok(())
+        );
+
+        let open = json!({"type":"open","command_id":"cmd_local","command":"resync","kinds":["repository"]});
+        let mut opened_result = result;
+        opened_result["command_id"] = json!("cmd_local");
+        assert_eq!(
+            hub.check_remote_results("github", &[open, opened_result], T),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn a_store_error_fails_reconciliation_without_advancing_the_cursor() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        assert_eq!(hub.dispatch("github", T)[0]["command_id"], id);
+        let marker = json!({"type":"snapshot_complete","command_id":id,"kind":"repository"});
+        assert_eq!(hub.on_messages("github", &[marker], 2, T).len(), 1);
+        hub.reconciliation_failed("github", &id, "repository");
+        let state = json!({"type":"state","command_id":id,"kind":"repository","cursor":"later"});
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        hub.on_messages("github", &[state, done], 2, T);
+        let command = hub.command(&id).unwrap();
+        assert_eq!(command.status, Status::Failed);
+        assert_eq!(command.errors[0]["code"], "reconciliation_failed");
+        assert_eq!(hub.cursor("github", "repository"), None);
     }
 
     #[test]

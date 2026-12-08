@@ -49,8 +49,8 @@ refresh of *specific* records, and a way to know **when the fresh data is visibl
 4. **Bounded:** commands coalesce, respect connector concurrency and rate limits, and time out
    visibly. They are held in memory: a portal restart ends them, and connectors resync on
    registration (D01M938EYJJEDCA61SXAB3YS1F7).
-5. **Safe:** a scoped refresh never causes implicit deletes; only explicit `DELETE` or `not_found`
-   results remove data.
+5. **Safe:** a scoped refresh removes data only with an explicit `delete`. A `not_found`
+   resolves the lookup and preserves any stored record.
 6. **Replaceable (G3):** the control messages are transport-independent, so a connector can move from
    in-image to remote without changing code.
 
@@ -129,7 +129,8 @@ expose `on_resync(kind)` but no scoped refresh.
 - `ack {command_id}` when the connector accepts the command.
 - Ingest batches carry the `command_id`, so Seikika knows which records answer which command.
 - For each requested external id: a record, an explicit `DELETE`, or `not_found`. Only explicit
-  results change existence; missing ids are reported as `unresolved`.
+  deletes change existence during a scoped refresh. A `not_found` accounts for its id. Requested
+  ids that receive no answer are reported as `unresolved`.
 - A record's `observed_at` (RFC 3339) says when the connector read the source. It stays out of
   `data`, so an unchanged source refreshes to identical data; mappings read it as `observedAt`
   (D01M8VRYSQN2FXT38V61ZXJZSGP).
