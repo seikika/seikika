@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. The connector is on the `main` branch and ships in the first Seikika release after 0.6.0. Until then, build it from a checkout with `cargo build -p seikika-connector-federation`. Releases up to 0.6.0 read the same settings with the Workspace connector. [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
+Use these settings in the connector’s `config` object in `seikika.yaml`. The connector ships in Seikika 0.7.0 and later. Releases up to 0.6.0 read the same settings with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
 
 ## Settings
 

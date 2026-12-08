@@ -46,13 +46,13 @@ Publish the package directory in a Git repository. In the consuming portal's man
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/github-actions@c14c9fbb60405f9fea12d86de3d0b32b717755d9
+  - package: github:seikika/seikika/packages/github-actions@0.7.0
     with: {githubOrg: acme, githubRepo: payments, failRateBronze: 15}
 ```
 
-This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package test .seikika](https://github.com/seikika/seikika/blob/c14c9fbb60405f9fea12d86de3d0b32b717755d9/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
+This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package's test portal](https://github.com/seikika/seikika/blob/v0.7.0/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
 
-The include pins the source to a commit. If you use a release tag, Seikika resolves a version such as `@1.2.0` to `v1.2.0`. That tag must contain the package directory. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout.
+The include pins the package to a release. Seikika resolves a version such as `@0.7.0` to the Git tag `v0.7.0`, which must contain the package directory. To pin a commit instead, use its full SHA after the `@`. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout.
 
 From the consuming portal directory, run:
 

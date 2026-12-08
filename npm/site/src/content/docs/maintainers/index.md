@@ -41,10 +41,13 @@ The [public docs scorecard](/concepts/scorecards/#this-site) checks page structu
 
 ## Check the repository standards
 
-Seikika scores its own code, docs, and workflows. From the checkout, with the required tools installed:
+Seikika scores its own code, docs, and workflows. Run this check from the checkout root after you install the required tools. The `--skip` flag leaves out the `runner` and `github-actions` connectors, matching how the committed baseline is recorded.
 
 ```bash
-mise exec -- target/debug/seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json --ci
+mise exec -- target/debug/seikika report .seikika \
+  --skip runner,github-actions \
+  --baseline .seikika/results.json \
+  --ci
 ```
 
 The check compares the current results against the committed baseline. Review the differences before updating it. See the [repository portal README](https://github.com/seikika/seikika/blob/main/.seikika/README.md) for the full check and tool setup.
@@ -53,11 +56,12 @@ Report bugs and propose changes in [GitHub Issues](https://github.com/seikika/se
 
 ## Check a package or schema before release
 
-Use a Seikika source build with `skills check` and its connectors (`cargo build`). The schema portal reads the unreleased maintainer connector, which only a source build has. From the repository root, check the saved manifest or schema. Replace the example entity path with the one you changed.
+Build Seikika and its connectors from source with `cargo build`. The schema recipe reads the maintainer connector, which is not released and exists only in a source build. From the repository root, check the saved manifest or schema. Replace the example entity path with the one you changed.
 
 ```sh
 seikika skills check .seikika/edit-package/recipe.json package-json:npm/site/package.json
-seikika skills check .seikika/edit-schema/recipe.json json-schema:crates/seikika-model/schema/connector-messages.schema.json
+schema=crates/seikika-model/schema/connector-messages.schema.json
+seikika skills check .seikika/edit-schema/recipe.json "json-schema:$schema"
 ```
 
-On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For a protocol schema, run the reference validator against both a permitted message and one missing a required field, such as a `run` command without its `run_id`. Record what the consumer accepted and rejected. Each recipe names the owner guide and manual review steps.
+On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For a protocol schema, run the reference validator against both a permitted message and one missing a required field, such as a `run` command without its `run_id`. Record what the consumer accepted and rejected. Each recipe links the owning guide and lists the manual review steps.

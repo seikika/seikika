@@ -33,7 +33,7 @@ The text report lists each component with its level and the rules it fails:
 - **bronze** `component:initech/tps-reports`: in-a-system, not-deprecated
 ```
 
-Each ID names the deployment that catalogued the component. Globex’s `shared-ui` does not appear: the alias merged it into `component:acme/design-system`. For the HTML report, run `seikika report examples/backstage-federation --fixtures -o html --out backstage-report.html`, open the file, choose **tps-reports** under Component, and open **group-catalog**. It passes **Owned** and fails **In a system** and **Not deprecated**.
+Each ID starts with the deployment that catalogued the component. Globex’s `shared-ui` does not appear, because the alias merged it into `component:acme/design-system`. For the HTML report, run `seikika report examples/backstage-federation --fixtures -o html --out backstage-report.html`, open the file, choose **tps-reports** under Component, and open **group-catalog**. It passes **Owned** and fails **In a system** and **Not deprecated**.
 
 ![The tps-reports component's group-catalog scorecard in the Seikika fixture report: bronze, with In a system and Not deprecated failing and Owned passing](/connectors/screens/backstage.png)
 

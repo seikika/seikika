@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-Configure the remote provisioning service and the portal separately. These settings describe the 0.2 source track. [Connector overview](/connectors/scim/) · [Worked example](/connectors/scim/example/)
+Configure the remote provisioning service and the portal separately. [Connector overview](/connectors/scim/) · [Worked example](/connectors/scim/example/)
 
 ## Settings
 
@@ -23,7 +23,7 @@ Configure the binary and the two ends of the provisioning connection. The manife
 
 ## Set up provisioning
 
-You need a running portal, the `seikika-connector-scim` binary from the same 0.2 source revision as the portal, and an identity provider that can send resource requests to a SCIM 2.0 endpoint. You also need two secrets, one for each connection. [Install a connector](/start/install/#build-from-source) · [Deploy and operate a portal](/operators/deploy/)
+You need a running portal, the `seikika-connector-scim` binary at the same version as the portal, and an identity provider that can send resource requests to a SCIM 2.0 endpoint. You also need two secrets, one for each connection. [Install a connector](/start/install/#install-a-connector) · [Deploy and operate a portal](/operators/deploy/)
 
 Add this entry to the `connectors` list in the portal's `seikika.yaml`. Add mappings for the `user` and `group` records your portal uses.
 

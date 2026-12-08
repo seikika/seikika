@@ -14,14 +14,13 @@ The parent portal declares the Federation connector in GitHub organization mode.
 
 ## Read the result
 
-From a Seikika source checkout on `main`, build the CLI, then replay the example organization’s fixture. The fixture is a recorded read of twelve sample repositories, so the replay needs no GitHub token and no connector binary. Open the generated HTML file in your browser. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, replay the example organization’s fixture. The fixture is a recorded read of twelve sample repositories, so the replay needs no GitHub token and no connector binary. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
 
 ```sh
-cargo build -p seikika-cli
-target/debug/seikika report examples/github-org-federation --fixtures -o html --out organization-report.html
+seikika report examples/github-org-federation --fixtures -o html --out organization-report.html
 ```
 
-Open **Catalog → GitHub repository → seikika/no-codeowners**. Under **Repository basics**, the repository is at none: **Has codeowners** fails with “no CODEOWNERS rule names a recognizable owner in .github/, the root or docs/”. Compare it with `seikika/ready`, which reaches silver.
+Open **Catalog → GitHub repository → seikika/no-codeowners**. Under **Repository basics**, the repository reaches no level: **Has codeowners** fails with “no CODEOWNERS rule names a recognizable owner in .github/, the root or docs/”. Compare it with `seikika/ready`, which reaches silver.
 
 ![Repository basics for seikika/no-codeowners: none, with Has codeowners failing for bronze and its fix, add a rule such as * @my-org/my-team to .github/CODEOWNERS.](/connectors/screens/federation.png)
 

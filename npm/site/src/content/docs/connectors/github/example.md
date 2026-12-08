@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-The platform operator has an owner for checkout-web, but a service owner also needs to know whether changes to the default branch receive review. The reference portal asks both questions on its ownership scorecard. A repository can pass the ownership check and still fall short of silver.
+The platform operator has an owner for checkout-web, but a service owner also needs to know whether changes to the default branch receive review. The reference portal’s ownership scorecard checks both. A repository can pass the ownership check and still fall short of silver.
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ In the manifest, the operator maps GitHub’s `repository` record to the Reposit
 
 ## Read the result
 
-From the Seikika source checkout, run the 0.2 CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Build the CLI](/start/install/#build-from-source)
+From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
 
 ```sh
 seikika report examples/reference-portal --fixtures -o html --out github-report.html

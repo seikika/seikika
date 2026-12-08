@@ -1,5 +1,5 @@
 apiVersion: seikika.com/v1alpha1
-portal: {name: magpie, title: Magpie, owner: group:maintainers, seikika: "0.2"}
+portal: {name: magpie, title: Magpie, owner: group:maintainers, seikika: "0.7"}
 include:
   - {package: ../../../../packages/meta-scoring, with: {track: portal-quality}}
 

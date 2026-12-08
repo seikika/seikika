@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Before a release, a platform engineer checks which Argo CD applications run what git says. One application is OutOfSync and its last sync was terminated. Should they sync it from the portal, and how will they know it worked?
+Before a release, a platform engineer checks which Argo CD applications run the revision that Git declares. One application is OutOfSync and its last sync was terminated. Should they sync it from the portal, and how will they know it worked?
 
 ## What the operator connects
 
@@ -20,7 +20,7 @@ From the Seikika source checkout, replay the fixture. It holds two records the c
 seikika report examples/argocd --fixtures -o html --out argocd-report.html
 ```
 
-Open the report, choose **guestbook** under Application, and open **Delivery**. It fails **In sync** and **Last sync succeeded** and passes **Healthy**: the cluster runs an older revision, and the last sync was terminated before it finished. **billing** reaches silver, because automated sync keeps it Synced.
+Open the report, choose **guestbook** under Application, and open **Delivery**. It fails **In sync** and **Last sync succeeded** and passes **Healthy**. The cluster runs an older revision, and the last sync was terminated before it finished. **billing** reaches silver, because automated sync keeps it Synced.
 
 ![The guestbook application's Delivery scorecard in the Seikika fixture report: In sync and Last sync succeeded fail, Healthy passes](/connectors/screens/argocd.png)
 

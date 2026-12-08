@@ -19,7 +19,7 @@ For example, a file rename might lead the team to record this finding.
 
 > New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
 
-The exercise below uses a disposable repository to practice that link check. Put a CLI with `init` and the matching Workspace connector on `PATH` in the same terminal. If your release predates `init`, use the [source build](/start/install/#build-from-source).
+The exercise below uses a disposable repository to practice that link check. Before you start, [install Seikika](/start/install/) with the Workspace, Runner, and Assessments connectors, and make sure they are on `PATH` in this terminal. A [global install](/start/install/#install-the-cli-globally) works from any directory.
 
 ## 1. Create a portal
 
@@ -45,7 +45,7 @@ seikika validate .seikika
 seikika report .seikika --baseline .seikika/results.json --update
 ```
 
-`validate` checks the manifest. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot run Workspace, check that the connector binary is available with `seikika doctor .seikika`. [Install a connector](/start/install/#install-a-connector)
+`validate` checks the manifest. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot start a connector, run `seikika doctor .seikika` to see which binary is missing. [Install a connector](/start/install/#install-a-connector)
 
 ## 3. Break a link and catch the regression
 
@@ -56,7 +56,7 @@ mv portal.md moved-portal.md
 seikika report .seikika --baseline .seikika/results.json --ci
 ```
 
-The command exits with status 1. In the report, the first line identifies the README and its scorecard. The next line names the path that broke.
+The command exits with status 1. In the report, the first line shows the README and its scorecard. The next line shows the link target that no longer exists.
 
 ```text
 ✗ worse   doc:README.md · docs

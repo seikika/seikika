@@ -20,7 +20,7 @@ From the Seikika source checkout, replay the fixture. It holds the three records
 seikika report examples/singer --fixtures -o html --out singer-report.html
 ```
 
-Open the report, choose **service:mailer**, and open **Operable**. Mailer fails all three rules: the file names no owner, rotation or runbook for it. Fill in its owner column first, which reaches bronze; **checkout** and **search** are already silver.
+Open the report, choose **service:mailer**, and open **Operable**. Mailer fails all three rules, because the file gives it no owner, rotation or runbook. Fill in its owner column first to reach bronze. **checkout** and **search** are already silver.
 
 ![The Mailer service's Operable scorecard in the Seikika fixture report: Has owner, Has oncall and Has runbook all fail](/connectors/screens/singer.png)
 
@@ -35,8 +35,9 @@ scripts/singer-acceptance.sh
 Success ends with `ok: ["service:checkout=silver","service:mailer=none","service:search=silver"]`. Without `SINGER_TAP` the script uses `examples/singer/tap/replay-tap.sh`, a stand-in that replays what `tap-csv` 1.2.0 printed for the file. To read the file through the tap itself, install it and set `SINGER_TAP` to its executable; `SERVICES_CSV` picks another file.
 
 ```sh
+tap_csv=git+https://github.com/MeltanoLabs/tap-csv@c38030a4a91f5132653a1891548b9a1df0702e99
 python3 -m venv .venv
-.venv/bin/pip install "git+https://github.com/MeltanoLabs/tap-csv@c38030a4a91f5132653a1891548b9a1df0702e99"
+.venv/bin/pip install "$tap_csv"
 SINGER_TAP=$PWD/.venv/bin/tap-csv scripts/singer-acceptance.sh
 ```
 

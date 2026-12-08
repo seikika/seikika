@@ -7,7 +7,7 @@ sidebar:
 
 A connector is a program that collects data and sends records to Seikika. Choose your starting point.
 
-- **Python, TypeScript / Node, Go, or another language.** Write a small executable and read its first catalog entity using the released CLI. Includes a raw stdio example in Perl. [Build your first stdio connector](/authors/connector-quickstart/)
+- **Python, TypeScript / Node, Go, or another language.** Write a small executable and read its first catalog entity with the released CLI. The guide includes a raw stdio example in Perl. [Build your first stdio connector](/authors/connector-quickstart/)
 - **Rust.** Follow the scaffold below to emit one record and test it with the CLI. The Rust SDK also supports remote HTTP connectors. [SDK reference](/reference/sdks/)
 
 ## Build the scaffold

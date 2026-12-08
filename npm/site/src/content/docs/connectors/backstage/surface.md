@@ -6,9 +6,9 @@ sidebar:
   order: 4
 ---
 
-The Backstage connector reads Backstage catalogs into a portal. The Backstage **surface** does the reverse. It answers Backstage's Catalog REST API from the portal, so a Backstage frontend, `@backstage/catalog-client` or a script written for `/api/catalog` can read the merged catalog. It only reads. Each caller sees what the portal lets them see. [Connector overview](/connectors/backstage/) · [Surfaces](/operators/surfaces/)
+The Backstage connector reads Backstage catalogs into a portal. The Backstage **surface** does the reverse. It answers Backstage's Catalog REST API from the portal, so a Backstage frontend, `@backstage/catalog-client` or a script written for `/api/catalog` can read the merged catalog. The surface is read-only, and each caller sees only what the portal lets them see. [Connector overview](/connectors/backstage/) · [Surfaces](/operators/surfaces/)
 
-This guide uses the three-company example and its saved fixtures, so it needs no Backstage. You need a current [source build](/start/install/#build-from-source) with `seikika-surface-backstage` built beside `seikika`, plus `curl` and `jq`. Run the commands from the source checkout root.
+This guide uses the three-company example and its saved fixtures, so it needs no Backstage. Install `seikika` and `seikika-surface-backstage` from the same release, in the same directory, and install `curl` and `jq`. Run the commands from the root of a Seikika source checkout, which holds the example. [Install Seikika](/start/install/)
 
 ## 1. Declare the surface
 
@@ -26,19 +26,20 @@ surfaces:
 In a first terminal, serve the fixtures without starting the connectors:
 
 ```sh
-SEIKIKA_CONNECTORS=off seikika serve examples/backstage-federation --fixtures --listen 127.0.0.1:8080
+SEIKIKA_CONNECTORS=off seikika serve examples/backstage-federation --fixtures
 ```
 
-The server log shows `surface listening at /x/backstage/`. On a loopback address the server trusts the `x-seikika-user` header, so the commands below sign in as `ada`.
+The server listens on `127.0.0.1:8080`. Wait until its log shows `surface listening at /x/backstage/`; until then, surface requests get `503`. On a loopback address the server trusts the `x-seikika-user` header, so the commands below sign in as `ada`.
 
 ## 3. Read the catalog as Backstage serves it
 
-In a second terminal, read one component by its Backstage reference:
+In a second terminal, save the catalog's base URL in a variable, read one component by its Backstage reference, and print part of it:
 
 ```sh
-curl -s -H 'x-seikika-user: ada' \
-  http://127.0.0.1:8080/x/backstage/api/catalog/entities/by-name/component/initech/tps-reports \
-  | jq '{spec: {owner: .spec.owner, lifecycle: .spec.lifecycle, consumesApis: .spec.consumesApis}, relations}'
+catalog=http://127.0.0.1:8080/x/backstage/api/catalog
+curl -s -H 'x-seikika-user: ada' -o tps-reports.json \
+  "$catalog/entities/by-name/component/initech/tps-reports"
+jq '{spec: (.spec | {owner, lifecycle, consumesApis}), relations}' tps-reports.json
 ```
 
 ```json
@@ -55,18 +56,18 @@ curl -s -H 'x-seikika-user: ada' \
 }
 ```
 
-Initech's component consumes Acme's identity API: Initech catalogued that API under its own name, and the operator's alias merged the two. Count lifecycles with Backstage's facets endpoint:
+Initech's component consumes Acme's identity API. Initech catalogued that API under its own name, and the operator's alias merged the two. In the same terminal, count lifecycles with Backstage's facets endpoint:
 
 ```sh
 curl -s -H 'x-seikika-user: ada' \
-  'http://127.0.0.1:8080/x/backstage/api/catalog/entity-facets?facet=spec.lifecycle&filter=kind=component'
+  "$catalog/entity-facets?facet=spec.lifecycle&filter=kind=component"
 ```
 
 ```json
 {"facets":{"spec.lifecycle":[{"count":4,"value":"production"},{"count":1,"value":"deprecated"},{"count":1,"value":"experimental"}]}}
 ```
 
-Without the `x-seikika-user` header, the same request gets `401`: the surface answers only callers the portal has signed in.
+Without the `x-seikika-user` header, the same request gets `401`, because the surface answers only callers the portal has signed in.
 
 ## 4. Point a Backstage client at it
 
