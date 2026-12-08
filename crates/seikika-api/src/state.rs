@@ -73,6 +73,8 @@ pub use crate::decisions::Decisions;
 /// What every request handler shares: the manifest, the store, authorization and the published snapshot.
 pub struct AppState {
     pub hub: seikika_connect::Hub,
+    /// Serializes raw writes, reconciliation and completion per declared connector.
+    pub(crate) connector_ingest: HashMap<String, tokio::sync::Mutex<()>>,
     pub authn: seikika_authz::authn::Authenticator,
     /// `None` = no authorization (in-memory development without OpenFGA): everything is visible.
     pub authz: Option<Arc<dyn seikika_authz::Authorizer>>,

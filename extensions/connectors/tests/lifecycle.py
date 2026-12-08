@@ -41,6 +41,8 @@ def connector():
     )
     for line in sys.stdin:
         command = json.loads(line)
+        if command.get("type") != "command":
+            continue
         cid = command["command_id"]
         emit("ack", command_id=cid)
         if mode == "quiet-after-ack":
@@ -182,15 +184,13 @@ def recover(cli):
             )
             assert reaped(first_pid)
             status = api(base, f"/v1/commands/{cid}?wait=5")
-            assert (
-                status["status"] == "failed"
-                and status["errors"][0]["code"] == "disconnected"
-            ), status
+            assert status["status"] == "succeeded" and status["attempts"] == 2, status
+            assert status["snapshot"], status
             entity = wait_for(lambda: api(base, f"/v1/entities/dashboard:{UID}"))
             assert entity["fields"]["title"] == DATA["title"]
             assert reaped(stopped_pid)
             print(
-                "serve: recovered from silent startup and closed stdout; interrupted command failed, fresh resync published",
+                "serve: recovered from silent startup; a replacement completed the interrupted resync",
                 flush=True,
             )
 
@@ -225,15 +225,14 @@ def preserves_inventory(cli):
                 cid = (work / "rejected").read_text()
                 (work / "continue").touch()
                 status = api(base, f"/v1/commands/{cid}?wait=5")
-                assert (
-                    status["status"] == "failed"
-                    and status["errors"][0]["code"] == "disconnected"
-                ), status
+                if mode == "broken-schema":
+                    assert status["status"] == "partial", status
+                    assert status["attempts"] == 1, status
+                    assert status["errors"][0]["code"] == "invalid_message", status
+                else:
+                    assert status["status"] == "failed" and status["attempts"] == 2, status
                 assert api(base, path)["fields"]["title"] == DATA["title"]
-                print(
-                    f"serve {mode}: rejected session preserved the last known entity",
-                    flush=True,
-                )
+                print(f"serve {mode}: preserved the last known entity", flush=True)
 
 
 def confinement(cli):

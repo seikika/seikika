@@ -64,7 +64,13 @@ pub fn app_state_with(
             report::ReportPublications::load(root, &manifest)
         });
     let manifest_hash = state::policy_hash(manifest_doc, authz.as_ref().map(|a| a.model()));
+    let connector_ingest = manifest
+        .connectors
+        .iter()
+        .map(|connector| (connector.name.clone(), tokio::sync::Mutex::new(())))
+        .collect();
     let s = Arc::new(AppState {
+        connector_ingest,
         hub: seikika_connect::Hub::new(),
         authn,
         authz,
