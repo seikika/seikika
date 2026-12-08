@@ -8607,10 +8607,7 @@
     "maintainer-product-security": {},
     "maintainer-py-coverage": {
       "standard-package:packages/infrastructure/seikika-package.yaml": {
-        "failing": {
-          "lines-covered": 6
-        },
-        "level": "bronze"
+        "level": "silver"
       }
     },
     "maintainer-python": {},
