@@ -220,6 +220,24 @@ const contracts = {
     await page.keyboard.press("Enter");
     await page.getByText("Selected North America / Canada").waitFor();
   },
+  "design-system-components-data-grid--service-catalog": async (page) => {
+    // A collapsed group names its size and summarises each column it does not group by.
+    const group = page.getByRole("button", { name: "Service 5 entities" });
+    assert.equal(await group.getAttribute("aria-expanded"), "false");
+    await page.getByText("avg 3", { exact: true }).waitFor();
+    assert.equal(await page.locator(".grid-agg .sk-sr").first().textContent(), "Owner: Payments 3 of 5, Commerce 1 of 5, Unassigned 1 of 5");
+    await group.click();
+    assert.equal(await group.getAttribute("aria-expanded"), "true");
+    // Column settings open over the table from the right of the toolbar, and Escape closes them.
+    const toggle = page.getByRole("button", { name: "Columns" });
+    await toggle.click();
+    const panel = page.getByRole("dialog", { name: "Columns" });
+    await panel.getByRole("checkbox", { name: "Tier" }).waitFor();
+    const [button, box] = await Promise.all([toggle.boundingBox(), panel.boundingBox()]);
+    assert.ok(Math.abs(button.x + button.width - (box.x + box.width)) < 2, "the panel aligns with the trigger's right edge");
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+  },
   "design-system-components-cascade-select--disabled-options": async (page) => {
     const closed = page.getByRole("option", { name: "Closed" });
     assert.equal(await closed.getAttribute("aria-disabled"), "true");

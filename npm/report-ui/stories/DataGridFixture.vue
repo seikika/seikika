@@ -12,6 +12,8 @@ interface Service {
   source: string;
   notes: string;
   series?: number[];
+  incidents?: number;
+  level?: string;
 }
 const props = defineProps<{
   rows: Service[];
@@ -32,6 +34,8 @@ const columns: DataGridColumn<Service>[] = [
   { id: "source", header: "Source", group: "Ownership", value: row => row.source },
   { id: "tier", header: "Tier", group: "Properties", visible: false, value: row => row.tier || "Unassigned", groupKey: row => row.tier || "" },
   { id: "notes", header: "Notes", group: "Properties", visible: false, size: 280, value: row => row.notes },
+  { id: "level", header: "Level", group: "Properties", presentation: "level", type: "level", levels: ["none", "bronze", "silver", "gold"], value: row => row.level },
+  { id: "incidents", header: "Incidents", group: "Properties", type: "number", size: 120, value: row => row.incidents },
   { id: "entities", header: "Entities", group: "Activity", aggregate: "count", groupable: false, size: 110, value: () => 1 },
   { id: "series", header: "Assessments", group: "Activity", aggregate: "sum-series", groupable: false, seriesLabel: "Assessments · 7 days", size: 150, value: row => row.series },
 ];

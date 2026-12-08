@@ -471,9 +471,6 @@
     }
   },
   "npm/ui-kit/src/DataGrid.vue": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    },
     "vue/no-dupe-keys": {
       "count": 2
     }
