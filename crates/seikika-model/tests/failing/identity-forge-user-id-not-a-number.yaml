@@ -1,0 +1,6 @@
+why: >-
+  An approver's account id is the forge's number for the account, which
+  stays with the person; a login in its place would be the name the check
+  exists to stop trusting.
+patch: {/forges: [{url: https://github.com, identity: true, users: {ann: ann}}]}
+expect: [schema /forges/0/users/ann]

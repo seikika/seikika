@@ -25,6 +25,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         let mut warnings = deprecated_reads(m, &src.manifest_file);
         warnings.extend(null_comparisons(m, &src.manifest_file));
         warnings.extend(optional_evidence(m, &src.manifest_file));
+        warnings.extend(approvers_by_login(m, &src.manifest_file));
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
@@ -97,6 +98,28 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// A forge that says who people are (`identity: true`) but lists no approvers' account ids
+/// (`users`): approvals then go by login, which a forge can give to another account after a
+/// rename or deletion (`identity.approvers-by-login`). `file` labels the diagnostics.
+pub fn approvers_by_login(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    m.forges
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.identity && f.users.is_empty())
+        .map(|(i, f)| Diagnostic {
+            code: "identity.approvers-by-login",
+            file: file.to_owned(),
+            path: format!("/forges/{i}"),
+            message: format!(
+                "forge {} says who approvers are, but lists no account ids, so a login it gives \
+                 to someone else after a rename can approve: list them under users, \
+                 login: id from the forge's GET /user",
+                f.url
+            ),
+        })
+        .collect()
 }
 
 /// Publisher pins with a verifier that still accept a publication without evidence

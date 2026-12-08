@@ -324,10 +324,28 @@ SEIKIKA_IDENTITY_TOKEN=glpat-not-a-token run "$WORK/org" --approve "$RID" >/dev/
 CODE=$?
 set -e
 [ $CODE = 2 ] || fail "a token GitLab refuses should be refused ($CODE)"
+# The forge lists approvers' account ids: a login GitLab gave to another account cannot approve.
+listed() { # listed 'LOGIN: ID, …': set the identity forge's users
+  sed -i '/^    users: /d' "$WORK/org/seikika.yaml"
+  sed -i "/^    identity: true\$/a\\    users: {$1}" "$WORK/org/seikika.yaml"
+}
+refused() { # refused PATTERN: erin's token cannot approve, saying PATTERN
+  set +e
+  OUT=$(SEIKIKA_IDENTITY_TOKEN=$(cat "$WORK/erin.token") run "$WORK/org" --approve "$RID" 2>&1)
+  CODE=$?
+  set -e
+  [ $CODE = 2 ] && echo "$OUT" | grep -q "$1" || fail "erin's token should be refused with '$1' ($CODE): $OUT"
+}
+listed "dave: $(user dave)"
+refused "not among"
+listed "dave: $(user dave), erin: $(user dave)"
+refused "may have passed to someone else"
+listed "dave: $(user dave), erin: $(user erin)"
+"$BIN/seikika" validate "$WORK/org" 2>&1 | grep -q "approvers-by-login" && fail "users are listed, yet validate warns"
 OUT=$(SEIKIKA_IDENTITY_TOKEN=$(cat "$WORK/erin.token") run "$WORK/org" --approve "$RID" --wait) || fail "erin's token: $OUT"
 [ "$(echo "$OUT" | field "['state']")" = succeeded ] || fail "approved with erin's token: $OUT"
 grep -rqs "$(cat "$WORK/erin.token")" "$SEIKIKA_STATE_DIR" && fail "a run record holds an identity token"
-echo "   --as alone refused, --as against another's token refused, a bad token refused; dave's token requested, erin's approved, and no record holds a token"
+echo "   --as alone refused, --as against another's token refused, a bad token refused; dave's token requested; erin's refused while unlisted and while listed with dave's account id, then approved once listed with her own; no record holds a token"
 echo "10. portal identity: a report built in a pipeline names its project by id, from a verified ID token"
 pipeline() { # pipeline PROJECT_ID PIPELINE_ID: wait for it to finish; print its status
   local s=created

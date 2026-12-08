@@ -157,7 +157,11 @@ fn approve_hint(m: &Manifest, id: &str) -> String {
 /// Who is asking, as a principal. With an identity token, the forge says who; otherwise `--as`
 /// (or `$USER`) is taken on trust, unless the portal's forge says `identity: true`. A parent
 /// dispatching a child vouches for its requester with a signed grant.
-fn actor(o: &Options, m: &Manifest) -> Result<String, String> {
+///
+/// The second value is why the actor may not approve, when the forge lists approvers' accounts
+/// (`forges[].users`) and the token's login is not among them: anyone the forge knows may ask
+/// for an action, and only a listed account may approve one.
+fn actor(o: &Options, m: &Manifest) -> Result<(String, Option<String>), String> {
     let claimed = o.as_user.as_deref().map(principal);
     let token = match &o.identity_token_file {
         Some(f) => Some(std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?),
@@ -172,9 +176,12 @@ fn actor(o: &Options, m: &Manifest) -> Result<String, String> {
                 f.url
             ));
         }
-        return Ok(claimed.unwrap_or_else(|| {
-            principal(&std::env::var("USER").unwrap_or_else(|_| "local".into()))
-        }));
+        return Ok((
+            claimed.unwrap_or_else(|| {
+                principal(&std::env::var("USER").unwrap_or_else(|_| "local".into()))
+            }),
+            None,
+        ));
     };
     let f = match (marked, m.forges.as_slice()) {
         (Some(f), _) | (None, [f]) => f,
@@ -185,14 +192,21 @@ fn actor(o: &Options, m: &Manifest) -> Result<String, String> {
             );
         }
     };
-    let who = format!("user:{}", seikika_exec::forge::identify(f, &token)?);
-    match claimed {
-        Some(c) if !c.eq_ignore_ascii_case(&who) => Err(format!(
+    let id = seikika_exec::forge::identify(f, &token)?;
+    let who = format!("user:{}", id.login);
+    if let Some(c) = claimed.filter(|c| !c.eq_ignore_ascii_case(&who)) {
+        return Err(format!(
             "--as says {c}, but {} says the identity token is {who}",
             f.url
-        )),
-        _ => Ok(who),
+        ));
     }
+    let unlisted = (!f.users.is_empty() && !id.listed).then(|| {
+        format!(
+            "{who} is not among {}'s users, the accounts this portal lets approve: add `{}: <account id>` to forges[].users",
+            f.url, id.login
+        )
+    });
+    Ok((who, unlisted))
 }
 
 fn emit(o: &Options, doc: &Value, md: impl FnOnce() -> String) {
@@ -460,7 +474,7 @@ fn act(
     };
     let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("seikika"));
     let requested_by = match actor(o, m) {
-        Ok(a) => a,
+        Ok((a, _)) => a,
         Err(e) => return error(o, 2, e),
     };
     let req = Request {
@@ -569,7 +583,12 @@ fn decide(o: &Options, portal: &Path, id: &str) -> ExitCode {
         Err(e) => return error(o, 2, e),
     };
     let who = match actor(o, &m) {
-        Ok(a) => a,
+        Ok((who, None)) => who,
+        Ok((who, Some(why))) => {
+            let why = run.refuse(&who, why);
+            save(&run);
+            return error(o, 2, why);
+        }
         Err(e) => return error(o, 2, e),
     };
     let member = match memberships(&root, &m, &d, &run, &who) {

@@ -142,3 +142,14 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/federation_threats.rs
     scope: [crates/seikika-exec/src/grant.rs, crates/seikika-cli/src/run.rs]
+  - id: approver-account-ids
+    name: a_listed_login_must_be_the_account_listed_for_it
+    decision: D01M99EFBG434RA3HMJ1AD7FASG
+    decisionDoc: docs/decisions/D01M99EFBG434RA3HMJ1AD7FASG.md
+    statement: >-
+      An identity token whose forge account id differs from the one the
+      manifest lists for its login is refused, and an unlisted login may not
+      approve.
+    basis: measured
+    check: crates/seikika-exec/src/http.rs
+    scope: [crates/seikika-exec/src/forge/mod.rs, crates/seikika-cli/src/run.rs]

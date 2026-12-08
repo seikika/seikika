@@ -267,7 +267,10 @@ A checkout has no sign-in, so it takes `--as` on trust (T6), unless a forge says
 
 ```yaml
 forges:
-  - {url: "https://gitlab.acme.dev", type: gitlab, identity: true}
+  - url: https://gitlab.acme.dev
+    type: gitlab
+    identity: true
+    users: {dave: 41, erin: 42}   # login → account id, from the forge's GET /user
 ```
 
 Then `seikika run` needs each person's own token (`--identity-token-file`, or
@@ -278,6 +281,13 @@ a record. The checkout's manifest names that API, so `seikika run` sends the tok
 (or to loopback) and only to the forge's own host or its `api.` subdomain, such as
 `api.github.com`; a `forges[].api` elsewhere is refused before any request. A child run by its parent is exempt, since the parent's signed grant names the
 requester. Acceptance step [9] covers it.
+
+A login can pass to another account after a rename or deletion; the account id stays with the
+person. `users` lists each approver's id (D01M99EFBG434RA3HMJ1AD7FASG). When it is set, a token
+whose account id is not the one listed for its login is refused, and a login it does not list may
+request actions but not approve or reject them. Without it approvals go by login, and
+`seikika validate` warns (`identity.approvers-by-login`). Step [9] also refuses an unlisted
+approver and one listed with another account's id.
 
 A served portal follows the same rule. A loopback `seikika serve` signs people in by header
 (`dev`), which is only a claim, so on such a portal it serves reads but refuses to create, approve,

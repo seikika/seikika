@@ -116,7 +116,14 @@ fn every_valid_variant_validates_with_exactly_its_warnings() {
             .map(|e| e.as_str().unwrap().to_owned())
             .collect();
         let got: BTreeSet<String> = manifest
-            .map(|m| seikika_model::validate::optional_evidence(&m, "passing.yaml"))
+            .map(|m| {
+                let mut w = seikika_model::validate::optional_evidence(&m, "passing.yaml");
+                w.extend(seikika_model::validate::approvers_by_login(
+                    &m,
+                    "passing.yaml",
+                ));
+                w
+            })
             .unwrap_or_default()
             .iter()
             .map(|d| format!("{} {}", d.code, d.path))

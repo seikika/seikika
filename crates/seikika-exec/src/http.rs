@@ -168,7 +168,7 @@ mod tests {
         // The forge's own API: HTTPS, or HTTP to loopback; the API may be its api. subdomain.
         let (local, seen) = serve(ok);
         let who = crate::forge::identify(&forge(&local, "gitlab", None), "glpat-not-a-real-token");
-        assert_eq!(who.unwrap(), "ann");
+        assert_eq!(who.unwrap().login, "ann");
         assert!(seen.lock().unwrap().contains("get /api/v4/user"));
         for (url, api) in [
             ("https://github.com", None),
@@ -183,5 +183,38 @@ mod tests {
                 "{url} {api:?}"
             );
         }
+    }
+
+    /// A forge can give a login to another account after a rename or deletion; the account id
+    /// stays with the person. A portal that lists its approvers' ids holds tokens to them.
+    #[test]
+    fn a_listed_login_must_be_the_account_listed_for_it() {
+        let user = r#"{"login":"Ann","id":1234}"#;
+        let (api, _) = serve(move |_| {
+            format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{user}",
+                user.len()
+            )
+        });
+        let forge = |users: &[(&str, u64)]| seikika_model::manifest::Forge {
+            url: api.clone(),
+            kind: Some("github".into()),
+            api: Some(api.clone()),
+            identity: true,
+            users: users.iter().map(|(l, i)| ((*l).to_owned(), *i)).collect(),
+            ..Default::default()
+        };
+        let token = "ghp_not-a-real-token";
+        let who = crate::forge::identify(&forge(&[("ann", 1234)]), token).unwrap();
+        assert_eq!((who.login.as_str(), who.listed), ("Ann", true));
+        let err = crate::forge::identify(&forge(&[("ann", 99)]), token).unwrap_err();
+        assert!(
+            err.contains("account 1234") && err.contains("lists Ann as account 99"),
+            "{err}"
+        );
+        let who = crate::forge::identify(&forge(&[("bob", 5)]), token).unwrap();
+        assert!(!who.listed);
+        let who = crate::forge::identify(&forge(&[]), token).unwrap();
+        assert!(!who.listed);
     }
 }

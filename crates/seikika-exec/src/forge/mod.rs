@@ -59,11 +59,48 @@ pub fn open_review(f: &Resolved, head: &str, base: &str, title: &str, body: &str
     driver(f.kind).open_review(f, head, base, title, body)
 }
 
+/// Who an identity token belongs to, as the forge says, held against the forge's `users`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Identity {
+    /// The account's username.
+    pub login: String,
+    /// Whether `users` lists this login, with the account id the forge gave. A listed login
+    /// with another id is refused outright; an unlisted one is `false`.
+    pub listed: bool,
+}
+
 /// Who owns an approver's identity `token` on the forge `f` (`seikika run
-/// --identity-token-file`), as its username.
-pub fn identify(f: &seikika_model::manifest::Forge, token: &str) -> Result<String, String> {
+/// --identity-token-file`). When `f.users` lists the token's login, the forge's account id must
+/// be the one listed: a login a forge gave to another account after a rename or deletion is
+/// refused.
+pub fn identify(f: &seikika_model::manifest::Forge, token: &str) -> Result<Identity, String> {
     let (kind, api) = identity_api(f)?;
-    whoami(kind, &api, token)
+    let (login, id) = account(kind, &api, token)?;
+    let Some((_, want)) = f
+        .users
+        .iter()
+        .find(|(listed, _)| listed.eq_ignore_ascii_case(&login))
+    else {
+        return Ok(Identity {
+            login,
+            listed: false,
+        });
+    };
+    match id {
+        Some(id) if id == *want => Ok(Identity {
+            login,
+            listed: true,
+        }),
+        Some(id) => Err(format!(
+            "{} says the token is {login}, account {id}, but this portal lists {login} as account \
+             {want}: the login may have passed to someone else; check forges[].users",
+            f.url
+        )),
+        None => Err(format!(
+            "{} named no account id for {login}, so it cannot be held to forges[].users",
+            f.url
+        )),
+    }
 }
 
 /// The API an identity token may go to: the forge's `api`, or its default, over HTTPS (HTTP only
@@ -110,6 +147,12 @@ pub(crate) fn identity_api(f: &seikika_model::manifest::Forge) -> Result<(Kind, 
 /// Who owns `token` on a forge, as its username: GitLab's `GET /user` `username` (an active
 /// account only), GitHub's `login`. The token goes to `api` and nowhere else.
 pub fn whoami(kind: Kind, api: &str, token: &str) -> Result<String, String> {
+    account(kind, api, token).map(|(login, _)| login)
+}
+
+/// Who owns `token` on a forge: its username and the numeric account `id` both GitHub's and
+/// GitLab's `GET /user` give.
+fn account(kind: Kind, api: &str, token: &str) -> Result<(String, Option<u64>), String> {
     let d = driver(kind);
     let url = format!("{}/user", api.trim_end_matches('/'));
     let (st, text) =
@@ -118,6 +161,8 @@ pub fn whoami(kind: Kind, api: &str, token: &str) -> Result<String, String> {
         return Err(format!("{} did not accept the token ({st})", kind.name()));
     }
     let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    d.username(&v)?
-        .ok_or_else(|| format!("{} named no user for the token", kind.name()))
+    let login = d
+        .username(&v)?
+        .ok_or_else(|| format!("{} named no user for the token", kind.name()))?;
+    Ok((login, v["id"].as_u64()))
 }

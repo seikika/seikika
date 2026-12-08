@@ -313,6 +313,12 @@ pub struct Forge {
     /// `--as` (`seikika run --identity-token-file`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub identity: bool,
+    /// Approvers' accounts on this forge, login → the forge's numeric account id. A login can
+    /// pass to another account after a rename or deletion; the id cannot. When the map is not
+    /// empty, an identity token must belong to the account listed for its login, and only a
+    /// listed login may approve.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub users: std::collections::BTreeMap<String, u64>,
     /// The `ci:` host that runs `runner: {type: ci}` children on this forge, or `none`; default:
     /// the forge's own CI.
     #[serde(default, skip_serializing_if = "Option::is_none")]

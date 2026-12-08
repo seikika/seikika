@@ -378,6 +378,12 @@
             "type": "boolean",
             "description": "A checkout of this portal takes who you are from your own token on this forge, not from --as: seikika run asks the forge who owns the token in --identity-token-file or SEIKIKA_IDENTITY_TOKEN, and refuses to request, approve or reject without one. At most one forge sets it. Default false."
           },
+          "users": {
+            "type": "object",
+            "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$"},
+            "additionalProperties": {"type": "integer", "minimum": 1},
+            "description": "Approvers' accounts on this forge: login → the numeric account id the forge's GET /user gives. A login can pass to another account after a rename or deletion; the id cannot. When set, an identity token must belong to the account listed for its login, and only a listed login may approve or reject; others may still request actions."
+          },
           "ci": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$",
