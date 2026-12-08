@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: a353cad48553
+subjectHash: 4012b37161b0
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -21,18 +22,19 @@ verdicts:
   - criterion: task-completion
     verdict: pass
     reason: >-
-      The current examples/standard-skill-consumer/verify.py replay passed
-      with the source CLI on 326e16bd. The consumer detected size and behavior
-      regressions, distinguished exempt from absent files and exercised drift
-      in the published guide and local limit.
+      examples/standard-skill-consumer/verify.py passed with
+      packages/file-size using the current source CLI. The author and consumer
+      exercise detected size and behavior regressions, distinguished
+      exemptions from absent files, and identified drift in the published
+      guide and local limit.
     revision: 1
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The current examples/standard-skill-consumer/verify.py replay passed the
-      consumer, publishing and preflight cases on 326e16bd. The fixture checks
-      the guide's two-line limit and the arithmetic behavior separately, then
-      checks the guide after both sources change.
+      The examples/standard-skill-consumer/verify.py replay with
+      packages/file-size confirmed the guide's distinction between the
+      published instructions, the local parameters and the behavior of the
+      compiled checks.
     revision: 1
   - criterion: accessibility
     verdict: unsure
@@ -45,3 +47,4 @@ verdicts:
     suggestion: >-
       Repeat the narrow-viewport navigation and keyboard copy check on the
       current page and save its source digest.
+    since: 2026-12-07

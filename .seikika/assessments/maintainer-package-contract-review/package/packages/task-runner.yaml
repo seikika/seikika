@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 1f112bb0f535
+subjectHash: df81a57e0942
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: claude-code}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -81,12 +81,18 @@ verdicts:
     reason: >-
       The README says a missing runner produces no records rather than a pass,
       and that commands hidden in scripts or remote actions are not seen.
+      packages/task-runner/fragments/task-runner.yaml adds the preflight
+      command. packages/task-runner/README.md explains that the doctor detects
+      a missing runner or PyYAML before report collection.
     quotes:
     - path: packages/task-runner/README.md
       line: 46
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  After moving the adapter inside the package, consumers set only root and
-  stages. Reviewed by the agent that made the change, so a second reader
-  should re-check names-intent.
-contributors: [claude-code, Codex v0.7.0 release assessor]
+  The second reader confirmed consumers still describe the checkout and
+  stages. The new doctor check reports missing adapter prerequisites
+  without changing those inputs.
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.8.0 release assessor

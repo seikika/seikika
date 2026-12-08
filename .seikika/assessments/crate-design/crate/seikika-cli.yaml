@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 44d0943286fb
+subjectHash: c10b4a57c028
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -14,7 +11,8 @@ contributors:
   - claude-code
   - cursor-agent
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -53,5 +51,9 @@ verdicts:
       creating a ref. The direct writer created the hook with no sh on PATH.
       crates/seikika-cli/src/install.rs tests build, install and skip guidance
       for a missing built-in connector and checks that a present binary
-      produces no missing-program hint.
+      produces no missing-program hint. For new commands,
+      crates/seikika-cli/tests/schema_contract.rs checks additive and
+      destructive policy changes and distinct exit codes.
+      crates/seikika-cli/tests/package_evidence.rs checks that changes to a
+      rule's inputs remove prior evidence credit.
     revision: 1

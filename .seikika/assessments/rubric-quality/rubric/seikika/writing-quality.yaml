@@ -3,8 +3,8 @@ entity: rubric:seikika/writing-quality
 rubric: rubric-quality
 subjectHash: 8778fbd70e6c
 rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-5}
-at: 2026-12-06
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -92,12 +92,13 @@ verdicts:
     reason: >-
       The brief's alwaysPass fact is empty: two assessments under
       .seikika/assessments/writing-quality/site-page/, fewer than the three
-      the fact needs, and the standards.md one fails task-completion and
-      example-accuracy.
+      the fact needs. The standards.md assessment is unsure on task-completion
+      and example-accuracy after its campaign succeeded from the revised
+      starter. The hearing and waiver portions still need to be replayed.
     quotes:
     - path: .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/standards.md.yaml
       line: 18
-      text: "verdict: fail"
+      text: "verdict: unsure"
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -126,6 +127,7 @@ verdicts:
     - path: .seikika/writing-rubric.yaml
       line: 4
       text: "subject: writingHash"
+contributors: [claude-code-rubric-assessor-5, Codex v0.8.0 release assessor]
 summary: >-
   Well sourced, scoped and versioned, but under needs-judgement revision 2
   task-completion and the command half of example-accuracy predict a

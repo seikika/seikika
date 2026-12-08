@@ -1,17 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-store
 rubric: crate-design
-subjectHash: b6215f940434
+subjectHash: d8db2315d74b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-20
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -50,3 +48,6 @@ verdicts:
       generation and injects a constraint failure after tuple deletion to
       verify rollback and retry. scripts/m2-acceptance.sh runs these tests
       against disposable PostgreSQL.
+      crates/seikika-store/tests/schema_contract_pg.rs exercises migration
+      rollback, concurrent apply and a migration waiting for an active guarded
+      transaction. scripts/m2-acceptance.sh runs those database tests.
