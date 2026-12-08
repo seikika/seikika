@@ -3417,6 +3417,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-port"
+version = "0.8.0"
+dependencies = [
+ "axum",
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-runner"
 version = "0.8.0"
 dependencies = [
@@ -3671,6 +3685,25 @@ dependencies = [
  "seikika-api",
  "seikika-authz",
  "seikika-model",
+ "seikika-store",
+ "seikika-surface",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
+name = "seikika-surface-port"
+version = "0.8.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "reqwest",
+ "seikika-api",
+ "seikika-authz",
+ "seikika-model",
+ "seikika-secrets",
  "seikika-store",
  "seikika-surface",
  "serde",

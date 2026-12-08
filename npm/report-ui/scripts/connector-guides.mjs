@@ -53,4 +53,20 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
     assert.equal(new URL(page.url()).pathname, route);
     await page.goto(docsOrigin + 'connectors/');
   }
+  await page.goto(docsOrigin + 'connectors/port/');
+  await page.getByRole('link', { name: 'See how catalog, actions, and assessments flow' }).press('Enter');
+  await page.waitForURL(url => url.pathname === '/connectors/port/capabilities/');
+  const diagramPage = page.locator('.sl-markdown-content');
+  for (const name of [
+    'Keep multiple Port catalogs in view',
+    'Delegate a self-service action',
+    'Serve Seikika as a Port catalog',
+    'Show independent assessments inside Port',
+    'Compare a live account with the fixtures',
+  ]) {
+    const diagram = diagramPage.getByRole('figure', { name });
+    await diagram.waitFor();
+    assert.equal(await diagram.getByRole('listitem').count(), 3, name);
+  }
+
 }

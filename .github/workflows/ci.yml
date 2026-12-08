@@ -488,6 +488,8 @@ jobs:
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/registry-tools" oras registry crane
           PATH="$RUNNER_TEMP/registry-tools:$PATH" mise run test:package-registries
+      - name: Port federation and compatibility acceptance
+        run: mise run acceptance:port
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga

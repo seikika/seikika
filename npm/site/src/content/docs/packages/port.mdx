@@ -1,0 +1,19 @@
+---
+title: Port catalog standards
+description: Find ownership gaps and evaluate Port blueprints, actions, and scorecard definitions across installations.
+sidebar:
+  label: Overview
+  order: 1
+---
+
+Include the Port package to read and assess several Port installations with one set of standards. Each installation can keep its own catalog and self-service actions while your Seikika portal shows their evidence together.
+
+## Configure the connector
+
+From a source checkout, include `packages/port` by a path relative to your portal, or use the versioned pin in the parameter reference. Add one `builtin:port` connector per installation. Set its stable `installation` label, regional API `url`, and secret references for the Port machine credentials. Declare `port-entity`, `port-blueprint`, `port-action`, and `port-scorecard` records. [Port connector configuration](/connectors/port/reference/)
+
+Run `seikika validate` and inspect a known entity from each installation. Matching Port identifiers remain distinct across installations. Set the package's `owner` to the Seikika team that will triage findings. [Pin and install a package](/packages/#pin-and-install)
+
+## Use the results in Port
+
+Seikika evaluates the definitions and ownership records returned by the connector. Use the report to inspect rule outcomes in Seikika or publish them as **Seikika Assessment** entities in Port. The publisher selects the configured installation's scores from a complete live report. [Publication procedure](https://github.com/seikika/seikika/tree/main/examples/port-federation#publish-independent-scores-in-port)

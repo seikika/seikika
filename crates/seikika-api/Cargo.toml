@@ -11,6 +11,7 @@ include = ["/LICENSE", "/README.md", "/src/**", "/tests/**", "/ui-dist/**"]
 
 [dependencies]
 aws-lc-rs.workspace = true
+jsonwebtoken.workspace = true
 axum.workspace = true
 tower.workspace = true
 serde.workspace = true
@@ -37,7 +38,6 @@ seikika-org.workspace = true
 async-trait.workspace = true
 serde_norway.workspace = true
 tempfile.workspace = true
-jsonwebtoken.workspace = true
 opentelemetry.workspace = true
 opentelemetry_sdk.workspace = true
 reqwest.workspace = true

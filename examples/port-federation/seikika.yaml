@@ -1,0 +1,95 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: port-federation
+  title: Federated Port catalogs
+  owner: group:platform
+  seikika: "0.8"
+
+include: [{package: ../../packages/port}]
+
+connectors:
+  - name: acme
+    package: builtin:port
+    runtime: in-image
+    config:
+      installation: acme
+      url: ${env:ACME_PORT_URL}
+      clientId: ${secret:acme-port-id}
+      clientSecret: ${secret:acme-port-secret}
+      journalDir: ${env:PORT_JOURNAL_DIR}
+      actions: {deploy-acme: {identifier: deploy}}
+    records: &records [port-blueprint, port-entity, port-action, port-scorecard, port-run]
+    refresh: &refresh {port-entity: [external_ids], port-run: [external_ids]}
+    freshness: &freshness {port-entity: 15m, port-blueprint: 1h, port-action: 1h, port-scorecard: 1h}
+  - name: globex
+    package: builtin:port
+    runtime: in-image
+    config:
+      installation: globex
+      url: ${env:GLOBEX_PORT_URL}
+      clientId: ${secret:globex-port-id}
+      clientSecret: ${secret:globex-port-secret}
+      journalDir: ${env:PORT_JOURNAL_DIR}
+      actions: {deploy-globex: {identifier: deploy}}
+    records: *records
+    refresh: *refresh
+    freshness: *freshness
+
+# This projection lets existing Backstage clients see Port services alongside native Components.
+kinds:
+  - name: Component
+    identityFrom: [connector:*]
+    fields:
+      title: {type: string}
+      description: {type: string}
+      type: {type: string}
+      lifecycle: {type: string}
+    sources: {default: [connector:*]}
+    map:
+    - from: '*/port-entity'
+      id: "record.subject == 'service' ? 'component:' + record.slug : null"
+      set: >-
+        {'title': record.item.title, 'type': 'service', 'description':
+        has(record.item.properties.description) ?
+        record.item.properties.description : '', 'lifecycle':
+        has(record.item.properties.lifecycle) ? record.item.properties.lifecycle
+        : 'experimental'}
+
+surfaces:
+  - name: port
+    package: builtin:port
+    config:
+      includeImports: true
+      kinds:
+        Component:
+          blueprint: component
+          properties: {description: {type: string}, lifecycle: {type: string}}
+  - {name: backstage, package: builtin:backstage}
+
+actions:
+  - name: deploy-acme
+    kind: PortEntity
+    description: Run Acme's Port deployment action.
+    inputs: &inputs
+      type: object
+      properties: {environment: {type: string, enum: [staging, production]}}
+      required: [environment]
+      additionalProperties: false
+    preconditions:
+    - entity.portInstallation == 'acme' && entity.portBlueprint == 'service'
+    executor: {type: connector, connector: acme, identity: service}
+    expect: &expect
+      postcondition: has(outputs.portRunId)
+      within: 15m
+    annotations: &annotations {openWorld: true, idempotent: true}
+  - name: deploy-globex
+    kind: PortEntity
+    description: Run Globex's Port deployment action.
+    inputs: *inputs
+    preconditions:
+    - entity.portInstallation == 'globex' && entity.portBlueprint == 'service'
+    executor: {type: connector, connector: globex, identity: service}
+    expect: *expect
+    annotations: *annotations
+
+tests: [catalog.test.yaml]

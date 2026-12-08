@@ -507,6 +507,29 @@ pub struct Surface {
     /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<Value>,
+    /// Machine-client authentication handled by core before proxying this surface.
+    #[serde(
+        rename = "tokenExchange",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub token_exchange: Option<SurfaceTokenExchange>,
+}
+
+/// Credentials for a JWT exchange scoped to one surface mount.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SurfaceTokenExchange {
+    /// Relative HTTP path within this surface, beginning with a slash.
+    pub path: String,
+    /// Public machine-client identifier.
+    pub client_id: String,
+    /// Secret reference for the machine client's password.
+    pub client_secret: String,
+    /// Secret reference for the signing key shared by replicas of this portal.
+    pub signing_key: String,
+    /// Seikika catalog user whose authorization the client inherits.
+    pub user: String,
 }
 
 /// Whether a kind holds the work or records about the portal's standards.

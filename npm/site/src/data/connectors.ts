@@ -322,6 +322,41 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'Initech’s tps-reports stays at bronze on group-catalog: it has an owner, but In a system and Not deprecated fail because it has no system and its lifecycle is deprecated.',
     fixture: 'examples/backstage-federation',
   },
+  port: {
+    name: 'Port',
+    family: 'Organization standards',
+    runtime: 'in-image',
+    headline: 'Port catalogs and self-service across installations',
+    purpose: 'Bring Port catalogs into a shared Seikika portal and send a confirmed self-service request to the installation that owns it.',
+    useCases: [
+      {
+        title: 'Route a self-service request to its Port installation',
+        decision: 'A developer previews an action on a catalog entity, confirms the destination, and follows the Port run to its terminal state.',
+        evidence: 'crates/seikika-connector-port/tests/contract.rs',
+      },
+      {
+        title: 'Find a service without an accountable team',
+        decision: 'A platform engineer uses the team assignment rule and the source installation label to route a missing ownership finding.',
+        evidence: 'examples/port-federation/catalog.test.yaml',
+      },
+    ],
+    technology: [
+      ['Port REST API', 'https://docs.port.io/api-reference/port-api'],
+      ['Port Ocean', 'https://github.com/port-labs/ocean'],
+    ],
+    flow: ['Port blueprint and entities', 'PortEntity per installation', 'Team assignment on Port entity ownership'],
+    capabilities: [
+      ['Federation', 'Every connector entry keeps its own catalog identity, snapshot, and credentials.'],
+      ['Delegation', 'Bind Seikika actions to legacy Port actions or modern workflows and track their runs.'],
+      ['Assessment', 'Evaluate Port entities, blueprints, self-service definitions, and native scorecards in Seikika.'],
+    ],
+    kinds: ['port-blueprint', 'port-entity', 'port-action', 'port-scorecard', 'port-run'],
+    upstream: 'Port v1 REST API, with regional endpoints, machine credentials, and fixture-based contract verification',
+    sync: 'Paged full catalog reads and refresh by entity or action run ID.',
+    story: 'Trace a missing team assignment',
+    caption: 'The team/ledger service has no team assignment in Acme’s synthetic Port catalog.',
+    fixture: 'examples/port-federation',
+  },
   scim: {
     name: 'SCIM',
     family: 'Identity',

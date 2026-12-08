@@ -1,0 +1,97 @@
+scorecards:
+  - name: port-entity-implementation
+    title: Port entity ownership
+    kind: PortEntity
+    owner: ${param:owner}
+    rationale: An operator needs to know who maintains each catalog entry.
+    appliesTo: >-
+      !(entity.portBlueprint.startsWith('$')) && entity.portBlueprint !=
+      'seikikaAssessment'
+    levels: [bronze]
+    rules:
+    - name: assigned-team
+      level: bronze
+      check: size(entity.portTeams) > 0
+      rationale: A team assignment gives catalog consumers a point of contact.
+      fix: >-
+        Assign the team responsible for the entity in Port or the upstream
+        integration mapping.
+  - name: port-blueprint-implementation
+    title: Port blueprint implementation
+    kind: PortBlueprint
+    owner: ${param:owner}
+    rationale: >-
+      A catalog's model should explain its purpose and require meaningful
+      input at ingestion.
+    appliesTo: >-
+      !(entity.portIdentifier.startsWith('$')) && entity.portIdentifier !=
+      'seikikaAssessment'
+    levels: [bronze, silver]
+    rules:
+    - name: described
+      level: bronze
+      check: >-
+        has(entity.definition.description) && entity.definition.description !=
+        null && entity.definition.description.matches('.*[^ ].*')
+      rationale: >-
+        A description gives contributors a basis for deciding what belongs in
+        the blueprint.
+      fix: Describe what the blueprint represents and where its data comes from.
+    - name: required-properties
+      level: silver
+      check: >-
+        has(entity.definition.schema) && has(entity.definition.schema.required)
+        && size(entity.definition.schema.required) > 0 &&
+        entity.definition.schema.required.all(p, p in
+        entity.definition.schema.properties)
+      rationale: Declared required fields catch incomplete records at the source.
+      fix: Mark the minimum required properties in the Port blueprint schema.
+  - name: port-action-implementation
+    title: Port action implementation
+    kind: PortAction
+    owner: ${param:owner}
+    rationale: Operators need to know what an action does and how Port executes it.
+    levels: [bronze, silver]
+    rules:
+    - name: described
+      level: bronze
+      check: >-
+        has(entity.definition.description) && entity.definition.description !=
+        null && entity.definition.description.matches('.*[^ ].*')
+      rationale: A description lets a requester decide whether the action is appropriate.
+      fix: Describe the action's effect and expected outcome in Port.
+    - name: configured-backend
+      level: silver
+      check: >-
+        has(entity.definition.backendType) && entity.definition.backendType !=
+        null && entity.definition.backendType != ''
+      rationale: >-
+        The backend type identifies where operators should investigate failed
+        execution.
+      fix: Configure a backend for the self-service action.
+  - name: port-scorecard-implementation
+    title: Port scorecard implementation
+    kind: PortScorecard
+    owner: ${param:owner}
+    rationale: >-
+      Evaluate the definitions of Port scorecards independently of the scores
+      they issue.
+    levels: [bronze, silver]
+    rules:
+    - name: has-rules
+      level: bronze
+      check: has(entity.definition.rules) && size(entity.definition.rules) > 0
+      rationale: A scorecard needs observable checks to justify its result.
+      fix: >-
+        Add at least one Port rule and verify it with a passing and failing
+        entity.
+    - name: rules-have-descriptions
+      level: silver
+      check: >-
+        has(entity.definition.rules) && entity.definition.rules.all(r,
+        has(r.description) && r.description != null &&
+        r.description.matches('.*[^ ].*'))
+      rationale: >-
+        A rule description explains the obligation to someone who receives a
+        failure.
+      fix: Describe each rule's obligation and the evidence that satisfies it.
