@@ -53,9 +53,27 @@ jobs:
       - name: Public organization federation snapshot
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
+          set -o pipefail
           export PATH="$RUNNER_TEMP/tools:$PATH"
           install -D -m 0644 npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json
-          mise run report:organization npm/site/.generated/organization
+          for attempt in 1 2; do
+            output=$(mktemp -d "$RUNNER_TEMP/organization.XXXXXX")
+            log="$output/build.log"
+            if mise run report:organization "$output" 2>&1 | tee "$log"; then
+              test -s "$output/report.json"
+              printf 'SEIKIKA_ORG_REPORT_DATA=%s\n' "$output/report.json" >> "$GITHUB_ENV"
+              exit 0
+            else
+              status=$?
+            fi
+            # Publish no organization data if GitHub refuses the inventory or its visibility recheck.
+            # Validation and rendering failures still fail the build.
+            if ! grep -qE '^error: connector github-org: resync .*"(public inventory recheck: )?organization inventory: HTTP (403|429|502|503|504)"' "$log"; then
+              exit "$status"
+            fi
+            if [ "$attempt" = 1 ]; then sleep 60; fi
+          done
+          echo '::warning::GitHub organization inventory unavailable. Publishing documentation without the organization snapshot.'
       # The federation playground's engine (crates/seikika-org-wasm); `pnpm docs:build` builds it
       # and evaluates the organization scenarios with it.
       - name: WebAssembly target for the federation playground
@@ -70,7 +88,6 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: "1"
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
-          SEIKIKA_ORG_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/organization/report.json
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
@@ -88,7 +105,7 @@ jobs:
         env:
           SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/tools/openfga
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
-          SEIKIKA_ORG_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/organization/report.json
+          SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
       - name: Test the docs simulators in a browser
         run: mise run test:docs-simulators
       - name: upload
