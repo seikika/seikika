@@ -63,11 +63,12 @@ const scopeHref = (key: string) => hrefTo("catalog?" + new URLSearchParams({ sco
 const map = computed(() => {
   const rows = new Map<string, RelationRow>();
   const roots: RelationRow[] = [];
-  for (const [key, source] of Object.entries(sources.value)) rows.set(key, {
+  const catalogSources = Object.entries(sources.value).filter(([, source]) => source.standardRole !== "issuer");
+  for (const [key, source] of catalogSources) rows.set(key, {
     key, label: source.name || source.title, href: scopeHref(key),
     context: source.error || (source.repository ? "Inventory" : undefined), children: [],
   });
-  for (const [key, source] of Object.entries(sources.value)) {
+  for (const [key, source] of catalogSources) {
     const parent = source.parent && rows.get(source.parent);
     (parent ? parent.children! : roots).push(rows.get(key)!);
   }

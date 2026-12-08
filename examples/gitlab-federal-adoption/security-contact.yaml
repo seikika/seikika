@@ -1,0 +1,20 @@
+scorecards:
+  - name: security-contact
+    title: Security contact
+    kind: Repository
+    owner: group:platform
+    description: Every active repository publishes a security reporting channel.
+    levels: [published]
+    facets: {summary: public, details: public}
+    guidance:
+      id: federal-delivery/security-contact
+      description: Use when adding or updating a vulnerability reporting channel.
+      file: README.md
+      section: security-contact
+    rules:
+    - name: has-security-policy
+      level: published
+      check: 'has(entity.security) ? entity.security : null'
+      evidence: 'has(entity.diagnostic) ? [entity.diagnostic] : ["SECURITY.md"]'
+      rationale: People need a private channel to report concerns.
+      fix: Add a regular SECURITY.md with a monitored private reporting channel.

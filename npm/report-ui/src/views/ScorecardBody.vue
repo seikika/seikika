@@ -38,6 +38,7 @@ import { fmt, plural } from "../lib/words";
 import type { ReportData, Score } from "../types";
 import ScorecardEntityGroup from "./ScorecardEntityGroup.vue";
 import ScorecardEntityRow from "./ScorecardEntityRow.vue";
+import FederalStandards from "./FederalStandards.vue";
 
 const props = defineProps<{
   data: ReportData; summary: Summary; route: Route; active: string; catalogId?: string;
@@ -292,6 +293,7 @@ function toCatalog(event: MouseEvent, target: string) {
 </script>
 
 <template>
+  <FederalStandards :data="data" :card="active" />
   <div class="sc-status">
     <MedalIcon :level="floorHere || (scored.length ? 'none' : 'not scored')" :size="44" />
     <div class="sc-status-b">

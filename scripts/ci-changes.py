@@ -164,7 +164,13 @@ JOBS = {
         )
     ]
     + EMBEDDED_UI
-    + ["examples/**", "scripts/gitlab/**", "scripts/gitlab-acceptance.sh"],
+    + [
+        "examples/**",
+        "scripts/gitlab/**",
+        "scripts/gitlab-acceptance.sh",
+        "npm/report-ui/scripts/gitlab-federal-adoption.mjs",
+        "npm/report-ui/scripts/chromium.mjs",
+    ],
     # The pilot copies the starter portal and README.md, and builds seikika from this checkout.
     "report-action": RUST
     + EMBEDDED_UI

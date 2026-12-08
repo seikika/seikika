@@ -1,0 +1,19 @@
+portal:
+  name: federal
+  title: Federal engineering portal
+  owner: group:platform
+  seikika: "0.8"
+connectors:
+  - name: evidence
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: repository
+          command: [python3, scan.py, federal]
+          parse: ndjson
+          kinds: [repository]
+    records: [repository]
+    refresh: {repository: [external_ids]}
+    freshness: {repository: 1h}

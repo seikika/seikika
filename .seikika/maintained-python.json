@@ -12,6 +12,8 @@
     "maintainer-python:examples/github-org-federation/children/kubernetes/check-staging-workspace.py",
     "maintainer-python:examples/github-org-federation/children/magpie/check-packed-assets.py",
     "maintainer-python:examples/github-org-federation/children/security-audit-skill/check-skill-distribution.py",
+    "maintainer-python:examples/gitlab-federal-adoption/acceptance-gitlab.py",
+    "maintainer-python:examples/gitlab-federal-adoption/scan.py",
     "maintainer-python:examples/gitlab-fleet-ci/acceptance-gitlab.py",
     "maintainer-python:examples/gitlab-fleet-ci/coverage.py",
     "maintainer-python:examples/gitlab-fleet-ci/preview.py",

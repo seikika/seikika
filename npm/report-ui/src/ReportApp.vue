@@ -33,6 +33,7 @@ import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
+import FederalStandards from "./views/FederalStandards.vue";
 import type { ActionRequest } from "./action-request";
 
 /** Inputs for mounting a static report or a host-backed live view. */
@@ -95,7 +96,7 @@ watch([federation, storageKey, () => requested.value.query?.scope, () => props.p
     scope.value = "";
     return;
   }
-  setScope(value && Object.hasOwn(full.sources ?? {}, value) ? value : "");
+  setScope(value && Object.hasOwn(full.sources ?? {}, value) && full.sources?.[value].standardRole !== "issuer" ? value : "");
 }, { immediate: true });
 function chooseScope(value: string) {
   setScope(value);
@@ -329,7 +330,7 @@ const sourceList = ref<HTMLDetailsElement>();
 const ALL = "__all__";
 const scopeNodes = computed<ScopeNode[]>(() => {
   const full = federation.value;
-  const sources = full.sources ?? {};
+  const sources = Object.entries(full.sources ?? {}).filter(([, source]) => source.standardRole !== "issuer");
   // Distinct entities per source and per subtree, so one seen by a parent and its child counts once.
   const own: Record<string, Set<string>> = {};
   const everything = new Set<string>();
@@ -337,12 +338,12 @@ const scopeNodes = computed<ScopeNode[]>(() => {
     everything.add(id);
     for (const key of entitySourceKeys(full, id)) (own[key] ??= new Set()).add(id);
   }
-  const nodes = new Map<string, ScopeNode>(Object.entries(sources).map(([key, source]) => [key, {
+  const nodes = new Map<string, ScopeNode>(sources.map(([key, source]) => [key, {
     value: key, label: source.name || source.title || key,
     note: source.error ? "Unavailable" : undefined, children: [] as ScopeNode[],
   }]));
   const roots: ScopeNode[] = [];
-  for (const [key, source] of Object.entries(sources)) {
+  for (const [key, source] of sources) {
     const parent = source.parent && nodes.get(source.parent);
     (parent ? parent.children! : roots).push(nodes.get(key)!);
   }
@@ -646,6 +647,7 @@ onUnmounted(() => {
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
+          <FederalStandards v-if="!pending && (route.mode === 'overview' || route.mode === 'scorecards')" :data="data" />
           <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
             <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">{{ "The " + plural(roleCounts(located).standard, "standard") + " that rate the work →" }}</a></p>
           </div>

@@ -1,5 +1,6 @@
 import type { CatalogAlias, CatalogReport, EntityViewFacts, ReportAction, ReportChild, ReportData, ReportEntity, Score } from "../types";
 import { withMetaCatalog } from "./meta-catalog";
+import { examineStandards, standardOrigin } from "./shared-standards";
 
 const map = <T>(): Record<string, T> => Object.create(null);
 const entries = <T>(value?: Record<string, T>) => Object.entries(value ?? {});
@@ -91,6 +92,10 @@ function valid(data: unknown): data is ReportData {
         && value.relations.in.every(item => edge(item, "from")) && value.relations.out.every(item => edge(item, "to"))))
     && (data.assessmentKinds == null || strings(data.assessmentKinds))
     && (data.repoRollup == null || strings(data.repoRollup))
+    && optionalMap(data.sharedStandards, value => record(value) && typeof value.title === "string"
+      && typeof value.version === "string" && (value.role === "issuer" || value.role === "adopter")
+      && typeof value.fingerprint === "string" && /^sha256:[a-f0-9]{64}$/.test(value.fingerprint) && strings(value.scorecards))
+    && optionalMap(data.standardLinks, value => record(value) && textFields(value, ["authority"]) && strings(value.adopters))
     && optionalMap(data.rubrics, value => record(value) && typeof value.name === "string"
       && typeof value.kind === "string" && textFields(value, ["description", "subject"]) && links(value.links)
       && Array.isArray(value.criteria) && value.criteria.every(criterion => record(criterion)
@@ -186,7 +191,7 @@ function expandTree(report: ReportData): ReportData {
 /** Flatten snapshots while keeping the parent policy and every child's data independently keyed. */
 export function aggregateReport(snapshot: ReportData): CatalogReport {
   const parent = withMetaCatalog(expandTree(snapshot));
-  if (!parent.children?.length && !parent.organization) return parent;
+  if (!parent.children?.length && !parent.organization && !parent.sharedStandards) return parent;
   const out: CatalogReport = {
     ...parent, catalog: map(), scorecards: map(), scores: map(), campaigns: map(), tracks: map(),
     entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
@@ -199,7 +204,8 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   const observations = out.entityObservations!;
   const actionRows = out.actions!;
   const parentKey = "local";
-  sources[parentKey] = { title: parent.portal, local: true };
+  const localAdopter = Object.values(parent.sharedStandards ?? {}).some(standard => standard.role === "adopter");
+  sources[parentKey] = { title: parent.portal, local: true, standardRole: localAdopter ? "adopter" : undefined };
   const label = (key: string) => sourceLabel(out, key);
   const names = new Set([
     ...Object.values(parent.catalog).flat(), ...Object.keys(parent.scorecards), ...Object.keys(parent.tracks ?? {}),
@@ -213,8 +219,8 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   const grouped = new Set<string>();
   type AliasScope = { portal: CatalogReport; rules: CatalogAlias[]; resolve: (id: string) => string };
   const aliasRules = new Map<string, AliasScope[]>();
-  type Node = { doc: CatalogReport; key: string; path: string[] };
-  function* add({ doc, key, path }: Node): Generator<Node> {
+  type Node = { doc: CatalogReport; key: string; path: string[]; withheld?: Set<string> };
+  function* add({ doc, key, path, withheld }: Node): Generator<Node> {
     const mapped = new Map<string, string>();
     function id(original: string) {
       if (!path.length) return original;
@@ -234,6 +240,10 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       }
     }
     const entityId = (original: string) => aliases.get(original) ?? id(original);
+    const keepCampaign = (name: string) => !doc.campaigns?.[name]?.includes.some(item => withheld?.has(item.scorecard));
+    const cardTitle = (name: string) => withTitle(doc.scorecards[name], name,
+      (!path.length ? standardOrigin(doc, name) : undefined) ?? (sources[key].standardRole === "adopter"
+        ? "Team standard · " + sources[key].title : label(key)));
     // Interpret each declaration in its author's source namespace. An outer explicit
     // alias takes precedence, and intermediate targets can themselves be aliased.
     const declarations = new Map<string, CatalogAlias[]>();
@@ -253,11 +263,16 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     for (const [kind, ids] of entries(doc.catalog)) {
       const values = out.catalog[kind] ??= [];
       for (const original of [...new Set(ids)]) {
+        const meta = doc.metaDetails[original];
+        if (meta && ((meta.kind === "Scorecard" || meta.kind === "Rule") && withheld?.has(meta.name)
+          || meta.kind === "Campaign" && !keepCampaign(meta.name))) continue;
         const canonical = aliases.get(original);
         const detail = doc.entities?.[original];
         const fields = doc.entityOverview?.[original];
         const ownership = fields && record(fields.ownership) ? fields.ownership : undefined;
+        const scorecardTitle = meta?.kind === "Scorecard" && (doc.sharedStandards || sources[key].standardRole) && cardTitle(meta.name);
         const overview: Record<string, unknown> | undefined = fields && { ...fields, owner: owner(fields.owner),
+          ...(scorecardTitle ? { title: scorecardTitle } : {}),
           ...(ownership ? { ownership: { ...ownership, owner: owner(ownership.owner) } } : {}) };
         if (canonical) {
           out.entityRedirects![id(original)] = canonical;
@@ -265,7 +280,6 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
           continue;
         }
         const entity = id(original);
-        const meta = doc.metaDetails[original];
         if (meta) out.metaDetails[entity] = "name" in meta ? { ...meta, name: id(meta.name) } : meta;
         values.push(entity);
         if (meta?.kind === "Assessment") out.assessmentIds!.push(entity);
@@ -280,7 +294,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (facts) out.views![entity] = { ...facts, owner: facts.owner && { ...facts.owner, owner: owner(facts.owner.owner) },
           next: facts.next && Object.fromEntries(entries(facts.next).map(([card, step]) => [id(card), step])),
           results: facts.results && Object.fromEntries(entries(facts.results)
-            .filter(([card]) => doc.scorecards[card]).map(([card, result]) => [id(card), result])) };
+            .filter(([card]) => doc.scorecards[card] && !withheld?.has(card)).map(([card, result]) => [id(card), result])) };
         if (detail) out.entities![entity] = rewriteRelations(detail, entityId);
       }
     }
@@ -290,23 +304,23 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       kinds.forEach(kind => grouped.add(kind));
       out.kindGroups!.push({ ...group, name: id(group.name), kinds });
     }
-    for (const [name, card] of entries(doc.scorecards)) out.scorecards[id(name)] = {
-      ...card, title: withTitle(card, name, label(key)), owner: owner(card.owner),
+    for (const [name, card] of entries(doc.scorecards)) if (!withheld?.has(name)) out.scorecards[id(name)] = {
+      ...card, title: cardTitle(name), owner: owner(card.owner),
       track: card.track ? id(card.track) : card.track,
     };
-    const rollup = doc.repoRollup?.map(id) ?? [];
+    const rollup = doc.repoRollup?.filter(card => !withheld?.has(card)).map(id) ?? [];
     for (const name of rollup) out.repoRollupsByCard![name] = rollup;
     for (const [name, rubric] of entries(doc.rubrics)) {
       const entity = id(name);
       out.rubrics![entity] = rubric;
       entitySources[entity] ??= { source: key, original: name };
     }
-    for (const [name, rows] of entries(doc.scores)) out.scores[id(name)] =
+    for (const [name, rows] of entries(doc.scores)) if (!withheld?.has(name)) out.scores[id(name)] =
       Object.fromEntries(entries(rows).map(([target, row]) => [entityId(target), path.length ? reportScore(row) : row]));
     for (const [name, track] of entries(doc.tracks)) out.tracks![id(name)] = {
       ...track, title: withTitle(track, name, label(key)), owner: owner(track.owner),
     };
-    for (const [name, campaign] of entries(doc.campaigns)) out.campaigns![id(name)] = {
+    for (const [name, campaign] of entries(doc.campaigns)) if (keepCampaign(name)) out.campaigns![id(name)] = {
       ...campaign, title: withTitle(campaign, name, label(key)), owner: owner(campaign.owner),
       track: campaign.track ? id(campaign.track) : campaign.track,
       includes: campaign.includes.map(include => ({ ...include, scorecard: id(include.scorecard) })),
@@ -314,8 +328,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         ...row, gaps: row.gaps?.map(gap => gap.replace(/^([^:]+)(:.*)$/, (_, card, rest) => id(card) + rest)),
       }])),
     };
-    for (const [name, values] of entries(doc.unassessed)) out.unassessed![id(name)] = values.map(entityId);
+    for (const [name, values] of entries(doc.unassessed)) if (!withheld?.has(name)) out.unassessed![id(name)] = values.map(entityId);
     for (const [name, comparison] of entries(doc.comparisons)) {
+      if (withheld?.has(name)) continue;
       out.comparisonSources![id(name)] = key;
       out.comparisons![id(name)] = {
         ...comparison, subject: entityId(comparison.subject), peers: comparison.peers.map(entityId),
@@ -353,8 +368,13 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         digest: typeof child.digest === "string" ? child.digest : undefined,
         error: typeof child.error === "string" ? child.error : undefined,
       };
-      if (valid(child.report)) yield { doc: withMetaCatalog(expandTree(child.report)), key: sourceKey, path: next };
-      else sources[sourceKey].error ??= "The published report could not be loaded.";
+      const published = valid(child.report) ? withMetaCatalog(expandTree(child.report)) : undefined;
+      if (!published) sources[sourceKey].error ??= "The published report could not be loaded.";
+      const links = !path.length && examineStandards(parent, out, child, sourceKey, published,
+        published ? aliasesFor(declarations.get(JSON.stringify(next)) ?? [], doc, published) : new Map());
+      if (published && !(links && links.authoritySource)) {
+        yield { doc: published, key: sourceKey, path: next, withheld: links ? links.withheld : undefined };
+      }
     }
   }
   // Resume each parent after its child, preserving the established depth-first order.
@@ -386,8 +406,9 @@ export function sourceLabel(data: ReportData, key: string | undefined): string {
   if (!key) return "";
   const source = data.sources?.[key];
   if (!source) return "";
-  const label = source.local ? (data.organization ? "Federation standard" : "Local")
-    : source.repository ? "Source repository" : "Child-defined";
+  const label = source.local ? (source.standardRole === "adopter" ? "Team portal" : data.organization ? "Federation standard" : "Local")
+    : source.repository ? "Source repository" : source.standardRole === "issuer" ? "Federal comparison"
+      : source.standardRole === "adopter" ? "Team portal" : "Child-defined";
   return label + " · " + source.title;
 }
 

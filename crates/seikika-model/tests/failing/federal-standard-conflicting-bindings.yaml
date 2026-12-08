@@ -1,0 +1,21 @@
+why: >-
+  A source has one role and a shared scorecard has one standard identity
+  in a report.
+patch:
+  /federation/reportSources:
+    other: {title: Other portal, path: other.json, maxStaleness: 1d}
+  /federation/standards:
+    authority:
+      title: Authority
+      version: "1"
+      role: adopter
+      authority: other
+      scorecards: [ci-baseline]
+    adopter:
+      title: Adopter
+      version: "1"
+      adopters: [other]
+      scorecards: [ci-baseline]
+expect:
+  - duplicate /federation/standards/authority/scorecards
+  - source.role /federation/standards

@@ -280,7 +280,10 @@ export interface ReportData {
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
   rubrics?: Record<string, Rubric>;
-  sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
+  sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string; standardRole?: "issuer" | "adopter" }>;
+  sharedStandards?: Record<string, SharedStandard>;
+  standardLinks?: Record<string, { authority?: string | null; adopters: string[] }>;
+  standardStatuses?: StandardStatus[];
   entitySources?: Record<string, EntitySource>;
   entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity; overview?: Record<string, unknown> })[]>;
   entityRedirects?: Record<string, string>;
@@ -334,6 +337,31 @@ export interface CatalogReport extends ReportData {
   itemSources?: Record<string, string>;
 }
 
+export interface SharedStandard {
+  title: string;
+  version: string;
+  role: "issuer" | "adopter";
+  fingerprint: string;
+  scorecards: string[];
+}
+
+export interface StandardStatus {
+  standard: string;
+  source: string;
+  authority: boolean;
+  localVersion: string;
+  sourceVersion?: string;
+  scorecards: string[];
+  state: "current" | "version" | "definitions" | "unavailable";
+  fleets?: Record<string, FleetComparison>;
+}
+
+export interface FleetComparison {
+  asOf?: string;
+  peers: [string, number][];
+  subjects: { entity: string; local?: string; federal?: string }[];
+}
+
 export interface ActionInput {
   title?: string;
   description?: string;
@@ -368,6 +396,7 @@ export interface ReportChild {
   commit?: string;
   digest?: string;
   error?: string;
+  source?: { status?: string; error?: string; asOf?: string };
   report?: ReportData;
 }
 

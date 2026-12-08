@@ -186,6 +186,9 @@ pub struct Federation {
     /// Parent-approved equivalences between a child catalog record and a parent record.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub catalog_aliases: Vec<CatalogAlias>,
+    /// Versioned standards shared with explicitly selected report sources.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub standards: BTreeMap<String, FederatedStandard>,
     /// What words mean across this portal and the portals below it: `shared` concepts merge,
     /// `distinct` homonyms stay apart (`crate::vocabulary`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -208,6 +211,33 @@ pub struct Federation {
     /// Identity schemes in external programs, by the provider name their identities start with.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub identity_providers: BTreeMap<String, IdentityProvider>,
+}
+
+/// A standard package's report contract and the operator's publication links for it.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FederatedStandard {
+    pub title: String,
+    pub version: String,
+    #[serde(default)]
+    pub role: StandardRole,
+    #[serde(default)]
+    pub kinds: Vec<String>,
+    pub scorecards: Vec<String>,
+    /// An audience-scoped federal report used by this adopter for comparisons.
+    pub authority: Option<String>,
+    /// Team publications whose copies of this standard are observations of this portal's policy.
+    #[serde(default)]
+    pub adopters: Vec<String>,
+}
+
+/// Whether the local portal issues or consumes the shared standard.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StandardRole {
+    #[default]
+    Issuer,
+    Adopter,
 }
 
 /// A reviewed local portal and the working directory for its connectors.

@@ -207,6 +207,41 @@ block without the report (12.7 kB → 3.3 kB for the company). `/v1/views/report
 returns one child in full, under the same audience rule. The nested tree stays the default
 because the v1 report contract, the UI and parents of parents read it.
 
+### Shared standards
+
+A fleet portal may start scoring repositories before their teams adopt Seikika. To continue
+using one scorecard identity on adoption, declare the shared package under
+`federation.standards.<id>` in both portals. Set `title`, `version`, and `scorecards`. Add `kinds`
+for other base kinds whose contract belongs to this version. The publisher is an `issuer` by
+default and lists team `reportSources` keys under `adopters`. A team sets `role: adopter` and
+`authority` to its federal comparison source's key. The source can use any report transport and
+must set `maxStaleness`.
+
+The report carries the local version, card membership and a fingerprint of the resolved cards
+and base kind definitions. The fingerprint omits source mappings and extensions so teams can
+change how they acquire the same facts and add their own fields. The receiving portal's binding
+sets the source role. A child can report which contract it used. It has no authority to change
+the receiving portal's definitions or evaluated scores.
+
+Use `catalogAliases` to link the same repositories. In the issuer's view, a known adopter's
+shared card is represented by the issuer's card when every team row has an explicit alias. The
+team's original card and results remain in its publication. A team campaign depending on an
+omitted card stays in the original publication, since its summary describes the team's own
+evaluation. Team cards remain source-qualified even when they rate the same repository.
+
+An adopter's comparison reads the issuer's current, matching snapshot as a peer cohort. It
+excludes the explicitly linked repositories from the peer counts, preserves unavailable evidence,
+and leaves the local catalog and rollup unchanged. A version difference, different definitions
+at the same version, or an unavailable source prevents the comparison. The cohort needs an
+observation time and current source data. An NDJSON job in the Runner connector can supply the
+record's `observed_at` timestamp in UTC so `asOf` describes the evidence it scanned. Only links
+visible to the current report audience are included. Publish independent upstream and downstream
+artifacts and verify publisher identity at the transport boundary.
+
+The [GitLab adoption example](../../examples/gitlab-federal-adoption/README.md) verifies the
+baseline, adoption, rollout, catch-up, and later regression in the report UI and scoring engine.
+[Shared standards decision](../decisions/D01M9B0BAC7RW41SFP4631CCCC2.md)
+
 ## 6. Permissions over the graph
 
 ### 6.1 What is built

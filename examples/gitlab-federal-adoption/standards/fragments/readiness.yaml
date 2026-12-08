@@ -1,0 +1,58 @@
+kinds:
+  - name: Repository
+    title: GitLab repository
+    description: An active GitLab project and evidence of its root handoff files.
+    owner: group:platform
+    identityFrom: [connector:evidence]
+    sources: {default: [connector:evidence]}
+    fields:
+      title:
+        type: string
+        description: GitLab project path including its namespace.
+      revision: {type: string, description: Git commit used to identify the scan's base revision.}
+      basis: {type: string, description: Default branch or working tree.}
+      diagnostic:
+        type: string
+        description: An explanation when evidence is unavailable.
+      readme: {type: boolean, description: Whether README.md is a regular file.}
+      owners:
+        type: boolean
+        description: Whether CODEOWNERS is a regular file.
+      security:
+        type: boolean
+        description: Whether SECURITY.md is a regular file.
+    map:
+    - from: evidence/repository
+      id: "'repository:' + string(record.project)"
+      set: >-
+        {'title': record.title, 'revision': record.revision, 'basis':
+        record.basis, 'diagnostic': record.diagnostic, 'readme': record.readme,
+        'owners': record.owners, 'security': record.security}
+scorecards:
+  - name: repository-readiness
+    title: Repository readiness
+    kind: Repository
+    owner: group:platform
+    description: Every active project has a README and named code owners in its root.
+    levels: [documented, owned]
+    facets: {summary: public, details: public}
+    guidance:
+      id: federal-delivery/repository-readiness
+      description: Use when creating a repository or changing its maintainer handoff.
+      file: README.md
+      section: repository-readiness
+    rules:
+    - name: has-readme
+      level: documented
+      check: 'has(entity.readme) ? entity.readme : null'
+      evidence: 'has(entity.diagnostic) ? [entity.diagnostic] : ["README.md"]'
+      rationale: A new maintainer needs a starting point.
+      fix: >-
+        Add a regular README.md with the project purpose and getting-started
+        commands.
+    - name: has-codeowners
+      level: owned
+      check: 'has(entity.owners) ? entity.owners : null'
+      evidence: 'has(entity.diagnostic) ? [entity.diagnostic] : ["CODEOWNERS"]'
+      rationale: Review requests need an accountable recipient.
+      fix: Add a regular CODEOWNERS naming the team responsible for review.
