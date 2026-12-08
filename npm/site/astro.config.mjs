@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import seikikaReport from '@seikika/astro-report';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import vue from '@astrojs/vue';
 import routes from './src/data/site-routes.json' with { type: 'json' };
 import { docsChannel } from './src/lib/doc-availability.mjs';
 
@@ -20,6 +21,7 @@ export default defineConfig({
   outDir: mountedNext ? './.generated/next' : './dist',
   cacheDir: `./node_modules/.astro-cache/${channel}`,
   integrations: [
+    vue(),
     ...(mountedNext ? [] : [seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
     starlight({
       title: 'Seikika',
