@@ -5061,6 +5061,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "bronze",
         "unknown": [
@@ -5239,6 +5249,9 @@
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "gold"
       },
@@ -5324,6 +5337,12 @@
           "cancels-superseded-runs": 1
         },
         "level": "none",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -8549,6 +8568,9 @@
       "example:experiments/federation-load/README.md": {
         "level": "gold"
       },
+      "example:experiments/federation-load/evidence/2026-12-08/README.md": {
+        "level": "gold"
+      },
       "example:experiments/file-size-authoring/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -8691,6 +8713,9 @@
         "level": "gold"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "gold"
+      },
+      "package-json:experiments/federation-load/browser-tools/package.json": {
         "level": "gold"
       },
       "package-json:experiments/typescript-builder/package.json": {

@@ -1,0 +1,15 @@
+{
+  "catalog-publication-bracket.json": "dde3bb9d4828067ad5c9f74edd3141a99c1d36aa7c8afd34a00ce6b897991d48",
+  "catalog-ratchet-calibrated.json": "3bf414fb801e907879628316884aef5c1a58d95603117f1273a41c6f52b4181a",
+  "catalog-ratchet-repeat.json": "7c8d32c799eca9bfbd4d3e2f3c8046c18ac01131413e20cf221639804b9d3ca4",
+  "catalog-ratchet.json": "7ca210c1f6a6bf115d79d7a90031a8ab6de44d2e788e579d23d0495ee9e68753",
+  "catalog-scale.json": "44f0204d7b4a13d4aa46ed6e461d504b697d271ae19aa1d572e37b5f62fab928",
+  "catalog-smoke.json": "effd61d5bb2274e14a356390b563fde5b67094ab9a88173e49d1d9a8378720c7",
+  "federation-bandwidth.md": "949711c54dffe17878bb3fb352337f10492a054f73c06e920167cd256e519e31",
+  "federation-bandwidth.png": "f7c9f2b5dc846369fe34e7cdb2b5afd51f832aa76904c4c604224e5a8b4ca1e0",
+  "postgres-boundaries.json": "7647bcb83a6564fd28e3982014860617a13bc993b0a20ab44ff73be645c26e88",
+  "postgres-capacity.json": "4b6c4c4daa811c6daa6b3bf279c11ed3e22449d6e18dca4b8f8b976dd3e17a6e",
+  "postgres-pilot-v2.json": "37ec748c62b94079093c745d99ea87f9860dcc5e6521a01231e7d0fc6fac2563",
+  "postgres-pilot.json": "eb53735ccec6fa4beef520bdcbc9d11bc57de65e9a8e42afd627d2ce5481c12d",
+  "vendor-sources.json": "2c537fae6c65c155456fb6e51884f664a6bdf20499b4c730aebbc8529c048eb2"
+}

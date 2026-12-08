@@ -1,0 +1,520 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-08T21:43:25.442423+00:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "commit": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce",
+  "postgres": "postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+  "pgbench": "pgbench (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+  "cpu_quota": "400000 100000",
+  "memory_limit": "17179869184",
+  "data_parent_available_bytes": 30364217344,
+  "migrations": {
+    "0001_inputs.sql": "45bb47327a8396ad03c8036a3e65a4025d48fbaa28c11b2899456778838fa613",
+    "0002_tokens.sql": "46607d675c737e5bdabc5d07c76f6221460b5ff25c202d7749b9f0e7032c38fc",
+    "0003_runs.sql": "9415545e25dd1bcdce46653aa65683a5ff464cbe321010aa13926e301cfb3ad2",
+    "0004_publication_head.sql": "c1c17750fa8fa3fdb7ae50717cabf835e99aa3702cd13f745ee4a62eeaea8dfc",
+    "0005_store_epoch.sql": "42b6324e4819fe823e3e953a696ec4a4d30263f1e589b086df3fb340f489fd5c",
+    "0006_token_scope.sql": "4ce5a65fff43e0f589d54622f0604799ecc36edde987bcd9fc931c4920f9ef3d"
+  },
+  "workload": {
+    "fields": 256,
+    "tiers": [
+      16384,
+      65536,
+      262144,
+      524288
+    ],
+    "clients": [
+      1,
+      4,
+      16,
+      32
+    ],
+    "jobs": 4,
+    "seconds": 6,
+    "seed": 20261208,
+    "snapshot_runs": 2
+  },
+  "stages": [
+    {
+      "rows": 16384,
+      "status": "complete",
+      "pgbench": [
+        {
+          "workload": "point",
+          "clients": 1,
+          "transactions": 78442,
+          "tps": 13077.038363,
+          "p50_ms": 0.068,
+          "p95_ms": 0.12,
+          "p99_ms": 0.158,
+          "wall_seconds": 6.006313379999938
+        },
+        {
+          "workload": "point",
+          "clients": 4,
+          "transactions": 253437,
+          "tps": 42282.275569,
+          "p50_ms": 0.083,
+          "p95_ms": 0.156,
+          "p99_ms": 0.229,
+          "wall_seconds": 6.007488553999792
+        },
+        {
+          "workload": "point",
+          "clients": 16,
+          "transactions": 280947,
+          "tps": 46926.385003,
+          "p50_ms": 0.234,
+          "p95_ms": 0.513,
+          "p99_ms": 0.769,
+          "wall_seconds": 6.016119086999879
+        },
+        {
+          "workload": "point",
+          "clients": 32,
+          "transactions": 282444,
+          "tps": 47144.898069,
+          "p50_ms": 0.453,
+          "p95_ms": 1.042,
+          "p99_ms": 2.043,
+          "wall_seconds": 6.0240550470002745
+        },
+        {
+          "workload": "rewrite",
+          "clients": 1,
+          "transactions": 10328,
+          "tps": 1721.623714,
+          "p50_ms": 0.525,
+          "p95_ms": 0.762,
+          "p99_ms": 1.415,
+          "wall_seconds": 6.007764529999804
+        },
+        {
+          "workload": "rewrite",
+          "clients": 4,
+          "transactions": 30172,
+          "tps": 5032.057435,
+          "p50_ms": 0.649,
+          "p95_ms": 1.034,
+          "p99_ms": 2.631,
+          "wall_seconds": 6.009796106000067
+        },
+        {
+          "workload": "rewrite",
+          "clients": 16,
+          "transactions": 40201,
+          "tps": 6701.904694,
+          "p50_ms": 1.755,
+          "p95_ms": 3.962,
+          "p99_ms": 10.284,
+          "wall_seconds": 6.021072059999824
+        },
+        {
+          "workload": "rewrite",
+          "clients": 32,
+          "transactions": 47480,
+          "tps": 7914.570645,
+          "p50_ms": 2.886,
+          "p95_ms": 8.965,
+          "p99_ms": 45.472,
+          "wall_seconds": 6.03166598100006
+        }
+      ],
+      "seed_seconds": 10.506472422000115,
+      "storage_before": {
+        "main_bytes": 1662976,
+        "total_bytes": 104497152,
+        "database_bytes": 112720919,
+        "shared_blocks_read": 279,
+        "shared_blocks_hit": 330678,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 108464986
+      },
+      "snapshot": [
+        {
+          "seconds": 0.8219110580002962,
+          "wire_output_bytes": 146299554
+        },
+        {
+          "seconds": 0.7549058189997595,
+          "wire_output_bytes": 146299554
+        }
+      ],
+      "storage_after": {
+        "main_bytes": 1982464,
+        "total_bytes": 901439488,
+        "database_bytes": 909663255,
+        "shared_blocks_read": 77334,
+        "shared_blocks_hit": 10731170,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 1035424169
+      }
+    },
+    {
+      "rows": 65536,
+      "status": "complete",
+      "pgbench": [
+        {
+          "workload": "point",
+          "clients": 1,
+          "transactions": 64647,
+          "tps": 10777.11884,
+          "p50_ms": 0.078,
+          "p95_ms": 0.143,
+          "p99_ms": 0.227,
+          "wall_seconds": 6.0067322089998925
+        },
+        {
+          "workload": "point",
+          "clients": 4,
+          "transactions": 230387,
+          "tps": 38414.79987,
+          "p50_ms": 0.09,
+          "p95_ms": 0.172,
+          "p99_ms": 0.269,
+          "wall_seconds": 6.0087715579998076
+        },
+        {
+          "workload": "point",
+          "clients": 16,
+          "transactions": 231122,
+          "tps": 38483.607144,
+          "p50_ms": 0.282,
+          "p95_ms": 0.653,
+          "p99_ms": 1.14,
+          "wall_seconds": 6.036920408000242
+        },
+        {
+          "workload": "point",
+          "clients": 32,
+          "transactions": 240717,
+          "tps": 40038.34228,
+          "p50_ms": 0.527,
+          "p95_ms": 1.225,
+          "p99_ms": 3.674,
+          "wall_seconds": 6.040729326000019
+        },
+        {
+          "workload": "rewrite",
+          "clients": 1,
+          "transactions": 9453,
+          "tps": 1575.213574,
+          "p50_ms": 0.558,
+          "p95_ms": 1.029,
+          "p99_ms": 2.24,
+          "wall_seconds": 6.011198929999864
+        },
+        {
+          "workload": "rewrite",
+          "clients": 4,
+          "transactions": 30193,
+          "tps": 5033.764887,
+          "p50_ms": 0.656,
+          "p95_ms": 1.208,
+          "p99_ms": 2.723,
+          "wall_seconds": 6.006896190999669
+        },
+        {
+          "workload": "rewrite",
+          "clients": 16,
+          "transactions": 48998,
+          "tps": 8164.028356,
+          "p50_ms": 1.757,
+          "p95_ms": 3.189,
+          "p99_ms": 5.203,
+          "wall_seconds": 6.0184809840002345
+        },
+        {
+          "workload": "rewrite",
+          "clients": 32,
+          "transactions": 53699,
+          "tps": 8946.053626,
+          "p50_ms": 3.159,
+          "p95_ms": 6.381,
+          "p99_ms": 9.671,
+          "wall_seconds": 6.033972962000007
+        }
+      ],
+      "seed_seconds": 31.24369265999985,
+      "storage_before": {
+        "main_bytes": 6742016,
+        "total_bytes": 1214324736,
+        "database_bytes": 1222548503,
+        "shared_blocks_read": 78620,
+        "shared_blocks_hit": 11557842,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 1345723082
+      },
+      "snapshot": [
+        {
+          "seconds": 3.5281525089999377,
+          "wire_output_bytes": 585206252
+        },
+        {
+          "seconds": 3.312224268999671,
+          "wire_output_bytes": 585206252
+        }
+      ],
+      "storage_after": {
+        "main_bytes": 7208960,
+        "total_bytes": 1307049984,
+        "database_bytes": 1315273751,
+        "shared_blocks_read": 1608301,
+        "shared_blocks_hit": 22805654,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 3143144639
+      }
+    },
+    {
+      "rows": 262144,
+      "status": "complete",
+      "pgbench": [
+        {
+          "workload": "point",
+          "clients": 1,
+          "transactions": 70411,
+          "tps": 11737.995524,
+          "p50_ms": 0.075,
+          "p95_ms": 0.138,
+          "p99_ms": 0.263,
+          "wall_seconds": 6.0103301490003105
+        },
+        {
+          "workload": "point",
+          "clients": 4,
+          "transactions": 256980,
+          "tps": 42867.659239,
+          "p50_ms": 0.078,
+          "p95_ms": 0.157,
+          "p99_ms": 0.236,
+          "wall_seconds": 6.011101135999979
+        },
+        {
+          "workload": "point",
+          "clients": 16,
+          "transactions": 245709,
+          "tps": 40985.094115,
+          "p50_ms": 0.262,
+          "p95_ms": 0.609,
+          "p99_ms": 0.964,
+          "wall_seconds": 6.019191648999822
+        },
+        {
+          "workload": "point",
+          "clients": 32,
+          "transactions": 219560,
+          "tps": 36651.835772,
+          "p50_ms": 0.589,
+          "p95_ms": 1.307,
+          "p99_ms": 4.158,
+          "wall_seconds": 6.027213055000175
+        },
+        {
+          "workload": "rewrite",
+          "clients": 1,
+          "transactions": 8891,
+          "tps": 1482.187576,
+          "p50_ms": 0.563,
+          "p95_ms": 0.994,
+          "p99_ms": 2.738,
+          "wall_seconds": 6.009768132999852
+        },
+        {
+          "workload": "rewrite",
+          "clients": 4,
+          "transactions": 31981,
+          "tps": 5332.051547,
+          "p50_ms": 0.669,
+          "p95_ms": 1.121,
+          "p99_ms": 2.619,
+          "wall_seconds": 6.015030318999834
+        },
+        {
+          "workload": "rewrite",
+          "clients": 16,
+          "transactions": 50333,
+          "tps": 8389.328304,
+          "p50_ms": 1.738,
+          "p95_ms": 3.051,
+          "p99_ms": 4.533,
+          "wall_seconds": 6.021114733000104
+        },
+        {
+          "workload": "rewrite",
+          "clients": 32,
+          "transactions": 54642,
+          "tps": 9105.710024,
+          "p50_ms": 3.143,
+          "p95_ms": 6.173,
+          "p99_ms": 9.169,
+          "wall_seconds": 6.029794114999731
+        }
+      ],
+      "seed_seconds": 121.01022744600004,
+      "storage_before": {
+        "main_bytes": 26714112,
+        "total_bytes": 2547810304,
+        "database_bytes": 2556034071,
+        "shared_blocks_read": 1957320,
+        "shared_blocks_hit": 26293689,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 4817315062
+      },
+      "snapshot": [
+        {
+          "seconds": 15.803233413000271,
+          "wire_output_bytes": 2340821904
+        },
+        {
+          "seconds": 13.341636912000013,
+          "wire_output_bytes": 2340821904
+        }
+      ],
+      "storage_after": {
+        "main_bytes": 27631616,
+        "total_bytes": 2593079296,
+        "database_bytes": 2601303063,
+        "shared_blocks_read": 4181793,
+        "shared_blocks_hit": 38612031,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 7347099044
+      }
+    },
+    {
+      "rows": 524288,
+      "status": "complete",
+      "pgbench": [
+        {
+          "workload": "point",
+          "clients": 1,
+          "transactions": 64158,
+          "tps": 10696.007361,
+          "p50_ms": 0.08,
+          "p95_ms": 0.146,
+          "p99_ms": 0.216,
+          "wall_seconds": 6.007659123999929
+        },
+        {
+          "workload": "point",
+          "clients": 4,
+          "transactions": 265963,
+          "tps": 44364.580796,
+          "p50_ms": 0.078,
+          "p95_ms": 0.146,
+          "p99_ms": 0.212,
+          "wall_seconds": 6.0094310670001505
+        },
+        {
+          "workload": "point",
+          "clients": 16,
+          "transactions": 242426,
+          "tps": 40346.060174,
+          "p50_ms": 0.262,
+          "p95_ms": 0.606,
+          "p99_ms": 0.989,
+          "wall_seconds": 6.031027729000016
+        },
+        {
+          "workload": "point",
+          "clients": 32,
+          "transactions": 250733,
+          "tps": 41751.910727,
+          "p50_ms": 0.523,
+          "p95_ms": 1.157,
+          "p99_ms": 2.493,
+          "wall_seconds": 6.035356770999897
+        },
+        {
+          "workload": "rewrite",
+          "clients": 1,
+          "transactions": 11126,
+          "tps": 1854.189634,
+          "p50_ms": 0.52,
+          "p95_ms": 0.695,
+          "p99_ms": 0.946,
+          "wall_seconds": 6.009481356000379
+        },
+        {
+          "workload": "rewrite",
+          "clients": 4,
+          "transactions": 33782,
+          "tps": 5632.994923,
+          "p50_ms": 0.63,
+          "p95_ms": 0.981,
+          "p99_ms": 2.685,
+          "wall_seconds": 6.007243001000006
+        },
+        {
+          "workload": "rewrite",
+          "clients": 16,
+          "transactions": 44943,
+          "tps": 7492.827772,
+          "p50_ms": 1.834,
+          "p95_ms": 3.829,
+          "p99_ms": 6.482,
+          "wall_seconds": 6.01905776600006
+        },
+        {
+          "workload": "rewrite",
+          "clients": 32,
+          "transactions": 45975,
+          "tps": 7647.012251,
+          "p50_ms": 3.632,
+          "p95_ms": 7.666,
+          "p99_ms": 11.422,
+          "wall_seconds": 6.0426939969997875
+        }
+      ],
+      "seed_seconds": 158.75159942000028,
+      "storage_before": {
+        "main_bytes": 53493760,
+        "total_bytes": 4085276672,
+        "database_bytes": 4093508631,
+        "shared_blocks_read": 4751428,
+        "shared_blocks_hit": 43344097,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 9964565854
+      },
+      "snapshot": [
+        {
+          "seconds": 25.71143761700023,
+          "wire_output_bytes": 4681651357
+        },
+        {
+          "seconds": 25.142032191999988,
+          "wire_output_bytes": 4681651357
+        }
+      ],
+      "storage_after": {
+        "main_bytes": 55377920,
+        "total_bytes": 4207452160,
+        "database_bytes": 4215684119,
+        "shared_blocks_read": 8581428,
+        "shared_blocks_hit": 56578965,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 12885320426
+      }
+    }
+  ],
+  "settings": {
+    "shared_buffers": "128MB",
+    "work_mem": "4MB",
+    "jit": "on",
+    "max_connections": "100",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on",
+    "max_wal_size": "1GB",
+    "checkpoint_timeout": "5min",
+    "autovacuum": "on"
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-08T21:13:24.671657+00:00",
+  "commit": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce",
+  "dirty": true,
+  "binary": {
+    "version": "seikika 0.8.0",
+    "sha256": "42363784b8992b472967f56d834226917ad23d5d6d6a15ca2dab22d10c5a3bbd",
+    "build": "release",
+    "revision": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce"
+  },
+  "machine": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpus": 5,
+    "cpu_quota": "400000 100000",
+    "memory_limit": "17179869184",
+    "runner": "codex-cloud",
+    "postgres": "postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+    "openfga": "v1.22.1",
+    "oha": "oha 1.14.0",
+    "node": "v24.22.3",
+    "chrome": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "browser_packages": {
+      "lighthouse": "13.0.1",
+      "puppeteer-core": "24.43.1"
+    }
+  },
+  "workload": {
+    "profile": "scale",
+    "tiers": [
+      1568,
+      1584,
+      1600
+    ],
+    "fields": 256,
+    "extra_kinds": 8,
+    "visible_fields": 5,
+    "seed": 20261208,
+    "seconds": 4,
+    "browser_runs": 1,
+    "report_rate": 10,
+    "probe_rate": 20,
+    "query_rate": 15,
+    "connections": 8,
+    "publish_timeout": 90,
+    "topology": {
+      "primary": [],
+      "peer": [],
+      "division": [
+        "primary"
+      ],
+      "root": [
+        "division",
+        "peer"
+      ]
+    }
+  },
+  "budget": {
+    "report_p95_ms": 500,
+    "query_p95_ms": 300,
+    "probe_p95_ms": 100,
+    "grid_ready_ms": 2500,
+    "expand_ms": 500
+  },
+  "stages": [
+    {
+      "service_rows": 1568,
+      "service_rows_by_leaf": {
+        "primary": 1176,
+        "peer": 392
+      },
+      "populated_extra_values": 321126,
+      "status": "pass",
+      "publication": {
+        "snapshots": {
+          "primary": {
+            "input_version": 10,
+            "recompute_ms": 445,
+            "entities": 1264
+          },
+          "peer": {
+            "input_version": 4,
+            "recompute_ms": 154,
+            "entities": 480
+          }
+        },
+        "leaf_report_bytes": {
+          "primary": 16588741,
+          "peer": 5566621
+        },
+        "report_bytes": 22248032,
+        "seed_to_root_seconds": 4.319803819000072
+      },
+      "postgres_before": {
+        "primary": {
+          "bytes": 16194583,
+          "raw_records": 1264,
+          "transactions": 55,
+          "blocks_read": 12,
+          "blocks_hit": 14112,
+          "tuples_returned": 7611
+        },
+        "peer": {
+          "bytes": 11213847,
+          "raw_records": 480,
+          "transactions": 57,
+          "blocks_read": 13,
+          "blocks_hit": 22900,
+          "tuples_returned": 8135
+        },
+        "division": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 49,
+          "blocks_read": 12,
+          "blocks_hit": 14100,
+          "tuples_returned": 7607
+        },
+        "root": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 43,
+          "blocks_read": 12,
+          "blocks_hit": 14072,
+          "tuples_returned": 7598
+        }
+      },
+      "seikika_rss_before_kib": {
+        "primary": 173264,
+        "peer": 193500,
+        "division": 260304,
+        "root": 347288
+      },
+      "http": {
+        "report": {
+          "requested_rps": 10,
+          "seconds": 4,
+          "statuses": {
+            "200": 40
+          },
+          "errors": {},
+          "p50_ms": 123.305254,
+          "p95_ms": 243.31100999999998,
+          "p99_ms": 251.672029,
+          "requests_per_second": 9.960712412752617
+        },
+        "probe_idle": {
+          "requested_rps": 20,
+          "seconds": 4,
+          "statuses": {
+            "200": 80
+          },
+          "errors": {},
+          "p50_ms": 0.952476,
+          "p95_ms": 3.361401,
+          "p99_ms": 24.115651,
+          "requests_per_second": 19.993716554704637
+        },
+        "probe_busy": {
+          "requested_rps": 20,
+          "seconds": 4,
+          "statuses": {
+            "200": 80
+          },
+          "errors": {},
+          "p50_ms": 28.90068,
+          "p95_ms": 66.584582,
+          "p99_ms": 128.59151799999998,
+          "requests_per_second": 19.994199312886646
+        },
+        "query": {
+          "requested_rps": 15,
+          "seconds": 4,
+          "statuses": {
+            "200": 60
+          },
+          "errors": {},
+          "p50_ms": 59.865125,
+          "p95_ms": 77.65266,
+          "p99_ms": 88.408817,
+          "requests_per_second": 14.99618891353808
+        }
+      },
+      "browser": {
+        "samples": [
+          {
+            "chrome": "Chrome/156.0.8078.79",
+            "lighthouse": "13.0.1",
+            "score": 62,
+            "gridReadyMs": 1356,
+            "expansionMs": [
+              83.5999999998603,
+              129.30000000004657,
+              64
+            ],
+            "lcpMs": 1382.417,
+            "tbtMs": 640.0769999999999,
+            "documentTtfbMs": 1,
+            "reportFetchMs": 491.60000000009313,
+            "reportTransferBytes": 22248332
+          }
+        ],
+        "errors": []
+      },
+      "breaches": [],
+      "metrics": {
+        "report_p95_ms": 243.31100999999998,
+        "probe_idle_p95_ms": 3.361401,
+        "probe_busy_p95_ms": 66.584582,
+        "query_p95_ms": 77.65266,
+        "grid_ready_ms": 1356,
+        "expand_ms": 129.30000000004657
+      },
+      "postgres_after": {
+        "primary": {
+          "bytes": 16481303,
+          "raw_records": 1264,
+          "transactions": 3804,
+          "blocks_read": 15,
+          "blocks_hit": 79708,
+          "tuples_returned": 27381
+        },
+        "peer": {
+          "bytes": 11328535,
+          "raw_records": 480,
+          "transactions": 1265,
+          "blocks_read": 15,
+          "blocks_hit": 43627,
+          "tuples_returned": 172534
+        },
+        "division": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 173,
+          "blocks_read": 14,
+          "blocks_hit": 15151,
+          "tuples_returned": 8199
+        },
+        "root": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 233,
+          "blocks_read": 14,
+          "blocks_hit": 16504,
+          "tuples_returned": 9028
+        }
+      },
+      "seikika_rss_after_kib": {
+        "primary": 153948,
+        "peer": 81800,
+        "division": 126172,
+        "root": 260768
+      }
+    },
+    {
+      "service_rows": 1584,
+      "service_rows_by_leaf": {
+        "primary": 1188,
+        "peer": 396
+      },
+      "populated_extra_values": 324404,
+      "status": "breach",
+      "publication": {
+        "snapshots": {
+          "primary": {
+            "input_version": 11,
+            "recompute_ms": 393,
+            "entities": 1276
+          },
+          "peer": {
+            "input_version": 5,
+            "recompute_ms": 147,
+            "entities": 484
+          }
+        },
+        "leaf_report_bytes": {
+          "primary": 16757243,
+          "peer": 5622828
+        },
+        "source_errors": {
+          "root/division": "The report publication exceeds 16 MiB."
+        }
+      },
+      "postgres_before": {
+        "primary": {
+          "bytes": 16563223,
+          "raw_records": 1276,
+          "transactions": 3810,
+          "blocks_read": 15,
+          "blocks_hit": 80548,
+          "tuples_returned": 28929
+        },
+        "peer": {
+          "bytes": 11353111,
+          "raw_records": 484,
+          "transactions": 1267,
+          "blocks_read": 15,
+          "blocks_hit": 43984,
+          "tuples_returned": 173198
+        },
+        "division": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 175,
+          "blocks_read": 14,
+          "blocks_hit": 15501,
+          "tuples_returned": 8383
+        },
+        "root": {
+          "bytes": 8600599,
+          "raw_records": 0,
+          "transactions": 235,
+          "blocks_read": 14,
+          "blocks_hit": 16854,
+          "tuples_returned": 9212
+        }
+      },
+      "breaches": [
+        "root/division: The report publication exceeds 16 MiB."
+      ],
+      "metrics": {}
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+name: federated-catalog-load
+on:
+  schedule: [{cron: 43 6 * * 1}]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Workload to run
+        type: choice
+        options: [smoke, scale]
+        default: smoke
+permissions: {contents: read}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.profile || 'scale' }}
+  cancel-in-progress: true
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository]
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: {key: federated-catalog-release}
+      - name: Build release CLI
+        run: cargo build --release --locked -p seikika-cli
+      - name: Provision benchmark tools
+        env:
+          LIGHTHOUSE_TOOLS: ${{ github.workspace }}/experiments/federation-load/browser-tools
+          OHA: ${{ runner.temp }}/catalog-tools/oha
+          SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/catalog-tools/openfga
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+          scripts/ci-tools.sh "$RUNNER_TEMP/catalog-tools" openfga
+          curl --fail --silent --show-error --location --output "$OHA" \
+            https://github.com/hatoo/oha/releases/download/v1.14.0/oha-linux-amd64
+          printf '%s  %s\n' 6fc16b5f9901fd2266b1a2b49b1689f76f91ddc7c96f2d0d08b161a870f7ef18 "$OHA" | sha256sum --check
+          chmod +x "$OHA"
+          {
+            echo "LIGHTHOUSE_TOOLS=$LIGHTHOUSE_TOOLS"
+            echo "OHA=$OHA"
+            echo "SEIKIKA_OPENFGA_BIN=$SEIKIKA_OPENFGA_BIN"
+          } >> "$GITHUB_ENV"
+      - name: Install locked browser tools
+        working-directory: experiments/federation-load/browser-tools
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm run check
+      - name: Measure the Postgres federation
+        env:
+          LOAD_PROFILE: ${{ inputs.profile || 'scale' }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: >-
+          python3 experiments/federation-load/catalog_load.py --profile
+          "$LOAD_PROFILE" --runner github-ubuntu-latest --continue-after-breach
+          --out "$RUNNER_TEMP/catalog-load"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: federated-catalog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/catalog-load
