@@ -15,9 +15,9 @@ seikika skills preflight npm/site/src/content/docs/operators/assessments.md --po
 
 Read all the returned scorecards, owners and tracks. Campaigns list their lifecycle status and targets. Rubrics list criteria, evidence inputs when available, and the brief command for the saved subject. Use `--entity ID` when you already know the catalog identity. A recipe may set `preflightPortal` to the full consumer portal while keeping its ordinary draft check focused.
 
-For a new file, the lookup uses the path globs and record mappings of the workspace connector and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. An excluded path is outside that collector. An existing subject can belong to several scorecards.
+For a new file, the lookup uses the path globs and record mappings of the workspace connector and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. The lookup does not cover paths that the connector excludes. An existing subject can belong to several scorecards.
 
-The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. With one consistent CI skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
+The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. If every matching CI step uses the same skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
 
 ## Decide whether a skill will help
 
@@ -32,7 +32,7 @@ Start with a recent finding, delayed adoption or challenge. Ask the team which e
 
 ## Publish guidance carried by a package
 
-Use a source build that lists `seikika skills publish`. A package can declare guidance next to its scorecard. From the consumer checkout, use the local scorecard name. For the vendored file-size example below, the consumer names it `receipt-size`.
+`seikika skills publish` is available since 0.7. A package can declare guidance next to its scorecard. From the consumer checkout, use the local scorecard name. For the vendored file-size example below, the consumer names it `receipt-size`.
 
 ```sh
 seikika skills publish receipt-size --portal seikika.yaml --format reference
@@ -50,7 +50,7 @@ Add a named level-two section to a guide in the package. State the intended outc
 
 ## Operators bind the local standard
 
-Start with the worked example from a source revision whose CLI lists `seikika skills compile` and `skills check`. Install the compatible workspace connector. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+Start with the worked example, using Seikika 0.7 or later with the [workspace connector](/connectors/workspace/) of the same version. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
 
 ```sh
 seikika vendor "$PACKAGE_DIR" --portal .
@@ -80,7 +80,7 @@ For your own portal, choose its actual scorecard and entity ID. Set the recipe's
 
 ## Test discovery, behavior and drift
 
-1. Save an edit that exceeds the example's two-line limit. The check should exit 1 and name the file-size rule, measured excess and fix. Restore the file.
+1. Save an edit that exceeds the example's two-line limit. The check should exit 1 and print the file-size rule, the measured excess and the fix. Restore the file.
 2. Change addition to subtraction without adding lines. The scorecard still passes. The Python assertion must fail. Restore addition and verify that both checks pass.
 3. Change the local limit and run the following from the consumer root. Exit 1 indicates that regeneration is required. Regenerate, inspect the diff and repeat the comparison.
 

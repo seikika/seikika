@@ -9,7 +9,7 @@ Keep a **scorecard** for an ongoing standard. Use a **campaign** to track a spec
 
 ## Track a goal with a campaign
 
-Add this example to the manifest from the [repo portal quickstart](/start/quickstart/). It uses the starter's existing `repo-hygiene` scorecard. Add a goal under `includes` with a level in `atLeast`, named `rules`, or both. When you add several includes, each entity must meet all of them for the campaign to count it as meeting the goal.
+Add this example to a manifest copied from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter), as in [Gate pull requests](/operators/ci/). It uses the starter's existing `repo-hygiene` scorecard. Add a goal under `includes` with a level in `atLeast`, named `rules`, or both. When you add several includes, each entity must meet all of them for the campaign to count it as meeting the goal.
 
 ```yaml
 campaigns:
@@ -22,7 +22,7 @@ campaigns:
         atLeast: silver
 ```
 
-From the checkout root, use the [0.2 source CLI and workspace connector](/start/install/#build-from-source). Keep your report connector settings consistent with CI.
+From the checkout root, run the following with the [Seikika CLI and workspace connector](/start/install/). Use the same connector settings for the report as CI does.
 
 ```bash
 seikika validate .seikika
@@ -48,7 +48,7 @@ Ask whether the team would still reject this requirement if it had enough time t
 
 ### Configure a source and delegate for this checkout
 
-Use the source build that includes `seikika rebellion`. Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
+Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
 
 ```json
 {
@@ -75,8 +75,9 @@ Provide the contact and confidentiality terms for an independent reporting route
 
 ```sh
 seikika rebellion assignments
-seikika rebellion reject release-contract --revision v1 \
-  --reason "Removing Cargo.toml prevents Cargo from discovering this published crate."
+seikika rebellion reject release-contract \
+  --revision v1 \
+  --reason "Without Cargo.toml, Cargo cannot discover this published crate."
 seikika rebellion list
 ```
 
@@ -95,13 +96,15 @@ For example, a steward who has published a corrected revision can record the dec
 ```sh
 # Steward account, after investigating the objection
 seikika rebellion show CASE
-seikika rebellion respond CASE correct --previous HEAD \
-  --reason "The successor requires the root manifest used by Cargo discovery."
+seikika rebellion respond CASE correct \
+  --previous HEAD \
+  --reason "The successor requires the root Cargo.toml that Cargo discovery reads."
 
 # Adopter account, after installing the successor and rerunning Cargo
 seikika rebellion show CASE
-seikika rebellion respond CASE verify --previous HEAD \
-  --reason "Cargo discovered the package on the installed revision and the rule passed."
+seikika rebellion respond CASE verify \
+  --previous HEAD \
+  --reason "Cargo found the package on the installed revision, and the rule passed."
 ```
 
 A filer or delegate can appeal an eligible decision or an overdue hearing. An independent appeal owner can affirm a disposition or remand the case for another hearing. A gate hold requires a separate gate-owner grant, the installed rule digest and an expiry. The case's `gate` records its decision. The served portal's `effectiveGate` accounts for other obligations on the same target and is null for a superseded binding. [Operator skill and command reference](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/rebellion/SKILL.md)

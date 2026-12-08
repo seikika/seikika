@@ -5,9 +5,9 @@ sidebar:
   order: 13
 ---
 
-A **surface** answers another product's API from your portal. Tools written for that product then read Seikika without a change. A Backstage frontend or `@backstage/catalog-client`, for example, reads the portal through the [Backstage surface](/connectors/backstage/surface/). Each surface is its own program. `seikika serve` starts it and serves it under `/x/<name>/`. The core server never learns the other product's API.
+A **surface** answers another product's API from your portal. Tools written for that product then read Seikika without a change. A Backstage frontend or `@backstage/catalog-client`, for example, reads the portal through the [Backstage surface](/connectors/backstage/surface/). Each surface is its own program. `seikika serve` starts it and serves it under `/x/<name>/`. The core server contains no code for the other product's API.
 
-This page is for operators who run `seikika serve`. It describes the 0.2 source track, where surfaces are available from a [source build](/start/install/#build-from-source).
+This page is for operators who run `seikika serve`. Surfaces are available since 0.7. The release archives include `seikika-surface-backstage`. [Install it](/start/install/#install-a-connector) beside `seikika`.
 
 ## Declare a surface
 
@@ -22,11 +22,11 @@ surfaces:
 
 | Field | Meaning |
 | --- | --- |
-| `name` | The path segment under `/x/`. Names must be unique; `seikika validate` reports a repeated one as `xref.duplicate` |
+| `name` | The path segment under `/x/`. Names must be unique. `seikika validate` reports a repeated name as `xref.duplicate` |
 | `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable |
 | `config` | Passed to the program as JSON. Each surface documents its own keys |
 
-Run `seikika validate` on the portal, then start the server. The log names each surface when it is ready:
+Run `seikika validate` on the portal, then start the server. The server logs a line for each surface when it is ready:
 
 ```text
 surface listening at /x/backstage/ surface=backstage addr=127.0.0.1:40829
@@ -46,10 +46,10 @@ A surface therefore needs no credentials of its own. Grant access through the po
 | --- | --- | --- |
 | `404 unknown-surface` | No surface has that name | Check `name` in the manifest and the path after `/x/` |
 | `503 surface-unavailable`, `Retry-After: 5` | The program has not started, has exited, or is restarting | Read the server log for the surface's name. A missing `builtin:` program means it is not installed next to `seikika` |
-| `502 surface-error` | The program did not answer | Read the server log; the program's own errors are logged under its name |
+| `502 surface-error` | The program did not answer | Read the server log. The server logs the program's own errors under its name |
 | `413` | The request body is over 1 MiB | Send a smaller request |
 
-The server restarts a surface that exits, with increasing delays. To start the server without any surface, set `SEIKIKA_SURFACES=off`; surface routes then answer `503`.
+The server restarts a surface that exits, with increasing delays. To start the server without any surface, set `SEIKIKA_SURFACES=off`. Surface routes then answer `503`.
 
 ## Write a surface
 

@@ -9,7 +9,7 @@ A shared portal needs a validated configuration, a persistent Postgres database,
 
 ## Prepare the deployment
 
-1. Choose a [release or source revision](/start/versions/) and pin it. When release images are available, use the [Seikika image](https://github.com/seikika/seikika/blob/main/image/Dockerfile) and add your portal directory at `/portal`. For a source build, put the CLI and required connectors on the host, and install OpenFGA.
+1. Choose a [release or source revision](/start/versions/) and pin it. For a container, start from the release image, such as `ghcr.io/seikika/seikika:0.7.0`, and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.7.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.
 2. Provision Postgres. Use a database for this portal and store its connection URL as a secret. Configure transport security for the database. If OpenFGA needs a different connection URL, set `SEIKIKA_OPENFGA_DATASTORE_URI`.
 3. Configure [authentication and authorization](/operators/access/) and [connector secrets](/operators/secrets/). Keep the service behind HTTPS and limit access to internal endpoints such as `/metrics`. Set `SEIKIKA_CONNECTOR_CONFINEMENT=required` on a host with Landlock if the deployment depends on connector confinement.
 4. Run `seikika validate PATH_TO_PORTAL`, `seikika test PATH_TO_PORTAL`, and `seikika doctor PATH_TO_PORTAL`. Replace `PATH_TO_PORTAL` with the directory that holds the manifest.
@@ -18,7 +18,7 @@ If your deployment cannot pull from GHCR, build the container locally from the p
 
 ## Start the service
 
-Set `DATABASE_URL`, the settings for your [authentication mode](/operators/access/), and the connector settings in your service environment. On a source-built host, set the shell variable `PATH_TO_PORTAL` to the absolute path to the portal directory. The following command uses token authentication and binds loopback for a reverse proxy on the same machine.
+Set `DATABASE_URL`, the settings for your [authentication mode](/operators/access/), and the connector settings in your service environment. On a host without a container, set the shell variable `PATH_TO_PORTAL` to the absolute path to the portal directory. The following command uses token authentication and binds loopback for a reverse proxy on the same machine.
 
 ```bash
 SEIKIKA_AUTH_MODE=token seikika serve "$PATH_TO_PORTAL" \
@@ -56,7 +56,7 @@ A restart affects work in progress as follows.
 |---|---|
 | Queued or running connector commands | Forgotten. Each connector runs a full sync when it registers again. Request any refresh that was in progress again |
 | An action waiting for approval | Kept. Approvers can still approve or reject it |
-| An action its executor accepted to finish later: a CI workflow, or an `http` or `in-image` executor that answered `accepted` | Kept. The portal checks its status again until it finishes |
-| Any other action in flight, such as a `command` executor or an `http` call still waiting for its answer | Failed with its effect unknown. Seikika does not run it again |
+| An action that continues after its executor returns, such as a CI workflow or a connector run that reports a record to track | Kept. The portal checks its status again until it finishes |
+| Any other action in flight, such as a `command` executor or a connector run still waiting for its answer | Failed with its effect unknown. Seikika does not run it again |
 
 Before you run a failed action again, check its target entity to see whether the effect happened. Long or multi-step work belongs in an executor that can resume on its own, such as a CI workflow.
