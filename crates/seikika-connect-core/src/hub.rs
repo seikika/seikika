@@ -2712,6 +2712,34 @@ mod tests {
             Ok(())
         );
 
+        let observation =
+            json!({"type":"record","kind":"repository","externalId":"repo:b","data":{}});
+        let ack = json!({"type":"ack","command_id":id});
+        let marker = json!({"type":"snapshot_complete","command_id":id,"kind":"repository"});
+        let complete = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        assert_eq!(
+            hub.check_remote_results(
+                "github",
+                &[
+                    observation,
+                    ack,
+                    result.clone(),
+                    marker.clone(),
+                    complete.clone()
+                ],
+                T
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            hub.check_remote_results("github", &[marker, result.clone()], T),
+            Err(1)
+        );
+        assert_eq!(
+            hub.check_remote_results("github", &[complete, result.clone()], T),
+            Err(1)
+        );
+
         let open = json!({"type":"open","command_id":"cmd_local","command":"resync","kinds":["repository"]});
         let mut opened_result = result;
         opened_result["command_id"] = json!("cmd_local");
@@ -2729,6 +2757,7 @@ mod tests {
         assert_eq!(hub.dispatch("github", T)[0]["command_id"], id);
         let marker = json!({"type":"snapshot_complete","command_id":id,"kind":"repository"});
         assert_eq!(hub.on_messages("github", &[marker], 2, T).len(), 1);
+        hub.reconciliation_failed("other", &id, "branch");
         hub.reconciliation_failed("github", &id, "repository");
         let state = json!({"type":"state","command_id":id,"kind":"repository","cursor":"later"});
         let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
@@ -2736,6 +2765,10 @@ mod tests {
         let command = hub.command(&id).unwrap();
         assert_eq!(command.status, Status::Failed);
         assert_eq!(command.errors[0]["code"], "reconciliation_failed");
+        assert_eq!(
+            command.errors[0]["message"],
+            "could not reconcile the completed repository scan"
+        );
         assert_eq!(hub.cursor("github", "repository"), None);
     }
 

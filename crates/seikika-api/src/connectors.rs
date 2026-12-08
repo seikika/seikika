@@ -68,36 +68,8 @@ async fn ingest(
     };
     // Keep reconciliation and completion in order with other writes from this connector.
     let _ingest = s.connector_ingest[connector].lock().await;
-    // Invalid results of a known command are quarantined: dropped, reported on that command,
-    // and the rest of the batch kept. Anything else invalid rejects the whole batch.
-    let parts = seikika_connect::core::check::partition(messages, &declared.records);
-    if !parts.rejected.is_empty() {
-        return Err(problem(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "invalid-messages",
-            batch_problems(&parts),
-        ));
-    }
-    if let Err(e) = check_opens(s, connector, &parts.accepted) {
-        return Err(problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-open", e));
-    }
-    if remote && let Err(index) = s.hub.check_remote_results(connector, &parts.accepted) {
-        return Err(problem(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "out-of-scope-result",
-            format!(
-                "accepted message {} is outside its command scope",
-                index + 1
-            ),
-        ));
-    }
-    for q in &parts.quarantined {
-        tracing::warn!(connector = %connector, command = %q.command_id,
-            problems = %q.problems.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
-            "quarantined an invalid connector message");
-        s.hub.quarantine(connector, q);
-    }
-    let messages = s.hub.hold_back_preview_results(connector, parts.accepted);
+    let messages = validate_batch(s, connector, messages, &declared.records, remote)
+        .map_err(|error| *error)?;
     let records = messages
         .iter()
         .filter(|m| m.get("type").and_then(Value::as_str) == Some("record"))
@@ -134,6 +106,49 @@ async fn ingest(
     }
     s.changed.notify_one();
     Ok(version)
+}
+
+fn validate_batch(
+    s: &Arc<AppState>,
+    connector: &str,
+    messages: Vec<Value>,
+    declared: &[String],
+    remote: bool,
+) -> Result<Vec<Value>, Box<Response>> {
+    // Invalid results of a known command are quarantined: dropped, reported on that command,
+    // and the rest of the batch kept. Anything else invalid rejects the whole batch.
+    let parts = seikika_connect::core::check::partition(messages, declared);
+    if !parts.rejected.is_empty() {
+        return Err(Box::new(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid-messages",
+            batch_problems(&parts),
+        )));
+    }
+    if let Err(e) = check_opens(s, connector, &parts.accepted) {
+        return Err(Box::new(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid-open",
+            e,
+        )));
+    }
+    if remote && let Err(index) = s.hub.check_remote_results(connector, &parts.accepted) {
+        return Err(Box::new(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "out-of-scope-result",
+            format!(
+                "accepted message {} is outside its command scope",
+                index + 1
+            ),
+        )));
+    }
+    for q in &parts.quarantined {
+        tracing::warn!(connector = %connector, command = %q.command_id,
+            problems = %q.problems.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
+            "quarantined an invalid connector message");
+        s.hub.quarantine(connector, q);
+    }
+    Ok(s.hub.hold_back_preview_results(connector, parts.accepted))
 }
 
 /// Every problem of a rejected batch, rejected and quarantined messages alike, as
