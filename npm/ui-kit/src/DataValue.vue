@@ -50,7 +50,8 @@ const date = computed(() => props.field && typeof props.value === "string" && /^
   <a v-else-if="reference" :href="reference">{{ value }}</a>
   <a v-else-if="web" :href="web">{{ value }}</a>
   <template v-else-if="columns.length">
-    <table class="sk-records" :class="{ 'sk-field-records': field }"><thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
+    <table class="sk-records" :class="{ 'sk-field-records': field }" :tabindex="field ? 0 : undefined">
+      <thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
       <tbody><tr v-for="(row, index) in items" :key="index"><td v-for="key in columns" :key="key"><DataValue :value="(row as Row)[key]" :entity-href="entityHref" /></td></tr></tbody>
     </table>
     <button v-if="items.length < (value as unknown[]).length" type="button" class="sk-show-all" @click="expanded = true">and {{ ((value as unknown[]).length - items.length).toLocaleString() }} more</button>
