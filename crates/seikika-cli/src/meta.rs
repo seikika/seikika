@@ -168,11 +168,11 @@ fn describe_portal(
     )?;
     let (tested_rules, tested_cards) = test_mentions(coverage.scores);
     let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
-    let model = seikika_derive::model_kinds::model_kinds(m);
+    let meta = seikika_derive::model_kinds::meta_kinds(m);
     let meta_cards: BTreeSet<String> = m
         .scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&model, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
         .map(|s| s.name.clone())
         .collect();
     let committed_results = results.map(read_results).transpose()?;

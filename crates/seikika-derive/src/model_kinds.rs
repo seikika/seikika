@@ -7,7 +7,7 @@
 //! name, so no reader has to guess from what feeds a kind. Meta-standards are the scorecards that
 //! rate a model kind, and reports mark both.
 
-use seikika_model::Manifest;
+use seikika_model::{KindRole, Manifest};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -93,9 +93,23 @@ pub fn model_families(m: &Manifest) -> BTreeMap<ModelPart, BTreeSet<&str>> {
     out
 }
 
-/// Whether a scorecard on `kind` is a meta-standard: it rates part of the portal's own model.
-pub fn is_meta_kind(model: &BTreeMap<&str, ModelPart>, kind: &str) -> bool {
-    model.contains_key(kind)
+/// The kinds whose scorecards are meta-standards: the reserved model kinds, and the kinds that
+/// declare `role: meta` because they hold records about the standards, such as a package's waivers
+/// or findings (D01M99MSSYG6AVHB0KMES4WRTK9).
+pub fn meta_kinds(m: &Manifest) -> BTreeSet<&str> {
+    let mut out: BTreeSet<&str> = model_kinds(m).into_keys().collect();
+    out.extend(
+        m.kinds
+            .iter()
+            .filter(|k| k.role == Some(KindRole::Meta))
+            .map(|k| k.name.as_str()),
+    );
+    out
+}
+
+/// Whether a scorecard on `kind` is a meta-standard, given the portal's [`meta_kinds`].
+pub fn is_meta_kind(meta: &BTreeSet<&str>, kind: &str) -> bool {
+    meta.contains(kind)
 }
 
 #[cfg(test)]
@@ -128,9 +142,32 @@ kinds:
         // on a kind the core didn't declare (validate reports that one).
         assert_eq!(parts.get("Crate"), None);
         assert_eq!(parts.get("Campaign"), None);
-        assert!(is_meta_kind(&parts, "Scorecard"));
-        assert!(!is_meta_kind(&parts, "Crate"));
+        let meta = meta_kinds(&m);
+        assert!(is_meta_kind(&meta, "Scorecard"));
+        assert!(!is_meta_kind(&meta, "Crate"));
         let families = model_families(&m);
         assert!(families[&ModelPart::Assessment].contains("Assessment"));
+    }
+
+    #[test]
+    fn role_meta_kinds_make_meta_standards() {
+        let m = manifest(
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: p, owner: group:a, seikika: '>=0.1'}
+kinds:
+  - {name: Scorecard, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Waiver, role: meta, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Crate, role: standard, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Page, identityFrom: [c], sources: {default: [c]}, fields: {}}
+",
+        );
+        let meta = meta_kinds(&m);
+        assert!(is_meta_kind(&meta, "Scorecard"));
+        assert!(is_meta_kind(&meta, "Waiver"));
+        assert!(!is_meta_kind(&meta, "Crate"));
+        assert!(!is_meta_kind(&meta, "Page"));
+        // Declaring a role doesn't make a kind part of the model: it has no model part.
+        assert_eq!(model_kinds(&m).get("Waiver"), None);
     }
 }

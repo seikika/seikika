@@ -51,6 +51,10 @@ long" is an opinion.
 **Not reserved:** `Waiver`, `Service`, `Repository`, `Forge` and every other kind. Defaults for them
 ship as packages. A kind joins the list only when core code depends on what it means.
 
+A kind that is not reserved but holds records about the standards, such as a package's `Waiver` or
+`Finding`, declares `role: meta`. Its scorecards are then meta-standards, like those over the model
+kinds, and reports list it in the meta-catalog ([D01M99MSSYG6AVHB0KMES4WRTK9](../decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md)).
+
 ### 2.2 Open to extension, closed to destruction
 
 | Change | Allowed? | How, or the `validate` code |
@@ -115,7 +119,7 @@ the catalog: there are too many, and a served portal lists them on the action's 
 | The `meta-catalog` and `meta-assessments` connectors | the core feeds its own kinds |
 | 174 of the 202 fields its kinds declared | the core, as facts |
 | 16 scorecards and 3 rubrics | stay |
-| `Waiver` and `meta-waiver` | stay, with a connector of its own |
+| `Waiver` and `meta-waiver` | stay, with a connector of its own; `Waiver` declares `role: meta` |
 | 28 signal fields | stay, as `meta.*` |
 
 | Signal fields | Made by |

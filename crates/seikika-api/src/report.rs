@@ -152,7 +152,7 @@ pub fn title_of<'a>(d: &'a Derived, id: &'a str) -> &'a str {
 
 fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
     let judged = judged::judged_rules(m);
-    let model = model_kinds::model_kinds(m);
+    let meta_kinds = model_kinds::meta_kinds(m);
     m.scorecards
         .iter()
         .map(|sc| {
@@ -203,7 +203,7 @@ fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
                 def["compare"] = json!(c);
             } else {
                 // A meta-standard rates part of the portal's own model; a standard rates the work.
-                let meta = model_kinds::is_meta_kind(&model, &sc.kind);
+                let meta = model_kinds::is_meta_kind(&meta_kinds, &sc.kind);
                 def["role"] = json!(if meta { "meta" } else { "standard" });
             }
             if let Some(a) = &sc.applies_to {
@@ -568,9 +568,18 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         if kind.reserved || kind.display.as_ref().is_some_and(|d| d.shapes_page()) {
             def["page"] = seikika_model::page::resolve(kind).page;
         }
+        // The core declares it in every portal, so readers can list it with nothing in it yet.
+        if kind.reserved {
+            def["reserved"] = json!(true);
+        }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
         def["model"] = json!(model.get(kind.name.as_str()).map(|part| part.as_str()));
+        // A kind that holds records about the standards without being part of the model, such as a
+        // package's waivers, says so; readers put it with the meta-standards too.
+        if kind.role == Some(seikika_model::KindRole::Meta) {
+            def["role"] = json!("meta");
+        }
         (kind.name.clone(), def)
     }).collect()
 }
@@ -1619,13 +1628,16 @@ mod tests {
             json!({"name": name, "kind": kind, "owner": "group:a",
             "levels": ["bronze"], "rules": [{"name": "r", "level": "bronze", "check": "true"}]})
         };
+        // A package's kind that holds records about the standards (D01M99MSSYG6AVHB0KMES4WRTK9).
+        let mut waiver = kind("Waiver", false);
+        waiver["role"] = json!("meta");
         let mut compare = card("vs", "Campaign");
         compare["compare"] = json!({"subject": "x", "peers": ["y"]});
         let manifest: Manifest = serde_json::from_value(json!({
             "apiVersion": "seikika.com/v1alpha1",
             "portal": {"name": "p", "owner": "group:a", "seikika": "0.2"},
-            "kinds": [kind("Scorecard", true), kind("Campaign", true), kind("Service", false)],
-            "scorecards": [card("program-quality", "Campaign"), card("service", "Service"), compare],
+            "kinds": [kind("Scorecard", true), kind("Campaign", true), kind("Service", false), waiver],
+            "scorecards": [card("program-quality", "Campaign"), card("service", "Service"), card("waivers", "Waiver"), compare],
         }))
         .unwrap();
         let report = snapshot(&manifest, &Derived::default(), &Map::new(), None);
@@ -1639,8 +1651,13 @@ mod tests {
                 .contains_key("model")
         );
         assert_eq!(report["kinds"]["Service"]["model"], Value::Null);
+        assert_eq!(report["kinds"]["Scorecard"]["reserved"], true);
+        assert!(report["kinds"]["Service"].get("reserved").is_none());
         assert_eq!(report["scorecards"]["program-quality"]["role"], "meta");
         assert_eq!(report["scorecards"]["service"]["role"], "standard");
+        assert_eq!(report["kinds"]["Waiver"]["role"], "meta");
+        assert!(report["kinds"]["Service"].get("role").is_none());
+        assert_eq!(report["scorecards"]["waivers"]["role"], "meta");
         // A comparison is neither role.
         assert!(
             !report["scorecards"]["vs"]
