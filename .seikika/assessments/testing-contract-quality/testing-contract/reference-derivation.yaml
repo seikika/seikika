@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: cafffcd53563
+subjectHash: dcf2777cd0bb
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -34,9 +35,10 @@ verdicts:
     reason: >-
       .github/workflows/ci.yml invokes mise run check:reference:cli for the
       fixture checks and check:reference:outputs for the independently derived
-      files. Main CI 47757331733 passed the Rust and reference-portal checks.
-      The five tracked outputs and the authorization assertions remain
-      checked.
+      files. In the 0.8.0 candidate's CI run 47996839143, rust-rehearsals
+      passed check:reference:cli, including the exact derivation checks. The
+      separate reference-portal output and authorization job was skipped for
+      this diff.
     revision: 1
 summary: >-
   The fixture protects derived output and both directions of authorization

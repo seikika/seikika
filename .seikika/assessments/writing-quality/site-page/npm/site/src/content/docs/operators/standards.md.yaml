@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 5aef1922b450
+subjectHash: ff82d9539f21
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+at: 2026-12-08
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -15,31 +15,30 @@ verdicts:
       information each needs.
     revision: 1
   - criterion: task-completion
-    verdict: fail
+    verdict: unsure
     reason: >-
-      On 326e16bd, seikika init --yes produced the docs/links-resolve starter.
-      I added the campaign from
-      npm/site/src/content/docs/operators/standards.md. Seikika validate
-      failed with xref.scorecard for repo-hygiene before I could record a
-      milestone.
+      In the earlier replay, seikika init --yes produced the
+      docs/links-resolve starter. The updated
+      npm/site/src/content/docs/operators/standards.md points to the
+      repo-portal starter. With a clean copy, validation, report update and
+      the campaign command completed and reported 0 of 1 at silver. The
+      hearing and waiver procedures still need a full replay.
     suggestion: >-
-      Use the scorecard and level created by the linked quickstart, or link
-      the separate starter that supplies repo-hygiene.
+      Run the hearing and waiver procedures on a disposable portal to verify
+      their end states.
     revision: 1
-    since: 2026-12-05
+    since: 2026-12-08
   - criterion: example-accuracy
-    verdict: fail
+    verdict: unsure
     reason: >-
-      npm/site/src/content/docs/start/quickstart.md starts a
-      docs/links-resolve scorecard. The campaign example in
-      npm/site/src/content/docs/operators/standards.md targets repo-hygiene at
-      silver. A clean init and validation confirmed that the quickstart does
-      not install that scorecard.
+      The campaign block from npm/site/src/content/docs/operators/standards.md
+      validated against a clean copy of examples/repo-portal-starter and
+      seikika campaign repository-basics evaluated repo-hygiene at silver. The
+      hearing and waiver examples were outside that replay.
     suggestion: >-
-      Verify the campaign against a clean copy of the exact linked starting
-      setup.
+      Replay the hearing and waiver examples and record their current output.
     revision: 1
-    since: 2026-12-05
+    since: 2026-12-08
   - criterion: accessibility
     verdict: unsure
     reason: >-
@@ -55,7 +54,8 @@ contributors:
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
   - Codex v0.7.0 release assessor
+  - Codex v0.8.0 release assessor
 summary: >-
-  The operator roles still read clearly. The campaign example fails from
-  the linked default quickstart, and its accessibility receipt needs the
-  current page source.
+  The campaign works with the linked starter. Hearing and waiver examples
+  still need a full replay, and the accessibility evidence needs the
+  current rendered page.

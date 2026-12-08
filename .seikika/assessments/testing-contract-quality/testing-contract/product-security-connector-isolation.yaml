@@ -1,16 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 3ab37550a0bb
+subjectHash: a7d76cc828cc
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
   - cursor-agent
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.8.0 release assessor
+at: 2026-12-08
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -51,7 +52,13 @@ verdicts:
       required refusal and best-effort starts.
       crates/seikika-cli/src/install.rs adds advice for a missing binary
       without changing confinement. CI 47773509681 passed the Landlock test
-      and security smoke on the change.
+      and security smoke on the change. In the 0.8.0 candidate's CI run
+      47996839143, rust passed the required Landlock tests and rust-rehearsals
+      passed the product-security smoke. The connector ingest change in
+      crates/seikika-api/src/connectors.rs serializes processing per
+      connector. For this change, CI run 47990841316 passed the required
+      Landlock checks in rust and the product-security smoke in
+      rust-rehearsals.
     revision: 1
 summary: >-
   The contract tests sibling process isolation, refusal of connector
