@@ -44,12 +44,28 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SEIKIKA_CI_TOOLS: ${{ runner.temp }}/tools
         run: |
+          set -o pipefail
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
-          # On main, score live run history too; pull requests keep the deterministic report.
-          skip=runner
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then skip=runner,github-actions; fi
           # The baseline gives each campaign its recorded start, so the report shows progress since then.
-          mise run report:self -- --tree --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
+          self_report() {
+            mise run report:self -- --tree --skip "$1" --baseline .seikika/results.json -o web --out npm/site/.generated
+          }
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            self_report runner,github-actions
+          else
+            log=$(mktemp "$RUNNER_TEMP/self-report.XXXXXX")
+            if self_report runner 2>&1 | tee "$log"; then
+              :
+            else
+              status=$?
+              if ! grep -qE '^error: \.: connector github-actions: resync .*"GET /repos/[^/]+/[^/]+/actions/workflows[^" ]*: HTTP (403|429|502|503|504)"' "$log"; then
+                exit "$status"
+              fi
+              echo '::warning::GitHub Actions run history unavailable. Publishing the current repository report without it.'
+              self_report runner,github-actions
+            fi
+          fi
+          test -s npm/site/.generated/report.json
       - name: Public organization federation snapshot
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
