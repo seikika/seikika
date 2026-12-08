@@ -643,4 +643,4 @@ mcp:
     test or script contains a tools/call body (name and arguments) naming
     the tool, outside a comment.
 
-tests: [tests/standards.test.yaml]
+tests: [tests/standards.test.yaml, tests/review-scope.test.yaml]
