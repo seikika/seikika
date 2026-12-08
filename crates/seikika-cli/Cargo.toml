@@ -37,6 +37,10 @@ tempfile.workspace = true
 async-trait.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
+oci-client.workspace = true
+docker_credential.workspace = true
+tar.workspace = true
+flate2.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true

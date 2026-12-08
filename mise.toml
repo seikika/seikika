@@ -529,6 +529,12 @@ env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
 run = "node --test scripts/retrospectives/pilot.test.mts"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:package-registries"]
+description = "Publish a standards package to local OCI registries every documented way and install it every documented way (needs oras, registry and crane: scripts/ci-tools.sh DIR oras registry crane; Docker optional)"
+depends = ["build:rust"]
+run = "python3 examples/package-registries/check.py"
+tags = ["seikika:package-author:test"]
+
 [tasks."report:standard"]
 description = "Print the portal's STANDARD.md from its manifest"
 depends = ["build:rust"]

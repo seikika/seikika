@@ -843,7 +843,7 @@
     },
     {
       "name": "install",
-      "about": "Download the portal's released executable connectors (`github:owner/repo[/app]@version`) for this platform, verify them against seikika.lock (pinning them the first time), and unpack them into the cache",
+      "about": "Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable connectors for this platform, verify them against seikika.lock (pinning them the first time), and unpack them into the cache",
       "mcpTool": null,
       "args": [
         {
@@ -1954,7 +1954,7 @@
     },
     {
       "name": "vendor",
-      "about": "Copy a package into the portal (`<portal>/packages/<name>`, without its tests) so the portal needs no network: from a directory, or a `github:` package `seikika install` cached",
+      "about": "Copy a package into the portal (`<portal>/packages/<name>`, without its tests) so the portal needs no network: from a directory, or a `github:` or `oci://` package `seikika install` cached",
       "mcpTool": null,
       "args": [
         {
