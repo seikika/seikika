@@ -59,7 +59,7 @@ use seikika_connect::files;
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Config keys this connector no longer reads, and the connector that reads them now
 /// (docs/design/workspace-debundling.md).
@@ -141,6 +141,33 @@ fn moved_keys(cfg: &Value) -> Result<(), String> {
         "{}: declare that connector for these keys (docs/design/workspace-debundling.md)",
         moved.join("; ")
     ))
+}
+
+/// Diagnose roots that leave the checkout the connector was launched within.
+fn outside_checkout(root: &Path) -> Option<String> {
+    let cwd = std::env::current_dir().ok()?.canonicalize().ok()?;
+    let resolved = root.canonicalize().ok()?;
+    if resolved.starts_with(&cwd) {
+        return None;
+    }
+    let git = std::process::Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .current_dir(&cwd)
+        .output()
+        .ok()?;
+    if !git.status.success() {
+        return None;
+    }
+    let git_root = String::from_utf8(git.stdout).ok()?;
+    let checkout = Path::new(git_root.trim_end_matches(['\n', '\r']))
+        .canonicalize()
+        .ok()?;
+    (!resolved.starts_with(&checkout)).then(|| {
+        format!(
+            "workspace root {} resolves to {}, outside Git checkout {}. Relative roots use the working directory {}.",
+            root.display(), resolved.display(), checkout.display(), cwd.display()
+        )
+    })
 }
 
 impl Workspace {
@@ -619,7 +646,12 @@ impl Source for Workspace {
 #[tokio::main]
 async fn main() {
     match Workspace::from_env() {
-        Ok(src) => run_stdio(src).await,
+        Ok(src) => {
+            if let Some(warning) = outside_checkout(&src.root) {
+                eprintln!("seikika-connector-workspace: warning: {warning}");
+            }
+            run_stdio(src).await;
+        }
         Err(e) => {
             eprintln!("seikika-connector-workspace: {e}");
             std::process::exit(2);
