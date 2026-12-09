@@ -62,7 +62,7 @@ Add a named level-two section to a guide in the package. State the intended outc
 
 ## Operators bind the local standard
 
-Start with the worked example, using Seikika 0.7 or later with the [workspace connector](/connectors/workspace/) of the same version. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+Start with the worked example, using the [published CLI](/start/install/) and [workspace connector](/connectors/workspace/) from the same release. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
 
 ```sh
 seikika vendor "$PACKAGE_DIR" --portal .

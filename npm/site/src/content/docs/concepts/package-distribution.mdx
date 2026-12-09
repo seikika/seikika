@@ -18,7 +18,7 @@ A standards package is a directory of configuration, fixtures and tests. A porta
 | Container registry | `oci://host/repo:0.7.0` | Anyone with pull access to the registry |
 | Mirror registry | The same `github:` spec, with `SEIKIKA_PACKAGE_MIRROR` set | CI that can reach the mirror, for packages the lock already pins |
 
-Most organizations already run a private container registry, also called an OCI registry. Their CI runners and laptops log in to it, and their access reviews already cover who may pull from it. A package in that registry is one small layer next to the images, so it reuses the logins and the access rules. The registry and mirror sources are planned for the release after 0.8.0 and are in the [source build](/start/install/#build-from-source) now.
+Most organizations already run a private container registry, also called an OCI registry. Their CI runners and laptops log in to it, and their access reviews already cover who may pull from it. A package in that registry is one small layer next to the images, so it reuses the logins and the access rules. Check `seikika install --help` for `oci://` support in your CLI.
 
 ## How Seikika logs in
 

@@ -7,15 +7,15 @@ If you are collecting records, start with the connector runtime your team alread
 
 ## Connector SDKs
 
-The Python, TypeScript, and Go SDKs below use the same v1 stdio contract. Each reader supplies a full scan and can add a lookup by external ID. The links below point at the SDK source in the 0.7.0 release, which the [first connector walkthrough](/authors/connector-quickstart/) uses. Install an SDK from a checkout of that tag, or copy its runtime files with their license.
+The Python, TypeScript, and Go SDKs below use the same v1 stdio contract. Each reader supplies a full scan and can add a lookup by external ID. The links below point at the SDK source in the 0.8.0 release, which the [first connector walkthrough](/authors/connector-quickstart/) uses. Install an SDK from a checkout of that tag, or copy its runtime files with their license.
 
 | Runtime | Entry point and lookup result | Source reference |
 | --- | --- | --- |
-| Python 3.10+ | `seikika_connector.serve` accepts a dictionary of `RecordKind` readers. Return `None` for a missing ID. | [Python module and install options](https://github.com/seikika/seikika/tree/v0.7.0/extensions/connectors/python) |
-| Node.js 22+ (ES modules) | `serve(source)` accepts iterable or async iterable scans. Return `null` for a missing ID. The TypeScript walkthrough uses Node 22.18+. | [Public types and signatures](https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/node/index.d.mts) |
-| Go 1.21+ | `connector.Serve` accepts a `Source`. Pass the callback's context to upstream requests. Return `nil, nil` for a missing ID. | [Go module and consumer example](https://github.com/seikika/seikika/tree/v0.7.0/extensions/connectors/go) |
+| Python 3.10+ | `seikika_connector.serve` accepts a dictionary of `RecordKind` readers. Return `None` for a missing ID. | [Python module and install options](https://github.com/seikika/seikika/tree/v0.8.0/extensions/connectors/python) |
+| Node.js 22+ (ES modules) | `serve(source)` accepts iterable or async iterable scans. Return `null` for a missing ID. The TypeScript walkthrough uses Node 22.18+. | [Public types and signatures](https://github.com/seikika/seikika/blob/v0.8.0/extensions/connectors/node/index.d.mts) |
+| Go 1.21+ | `connector.Serve` accepts a `Source`. Pass the callback's context to upstream requests. Return `nil, nil` for a missing ID. | [Go module and consumer example](https://github.com/seikika/seikika/tree/v0.8.0/extensions/connectors/go) |
 
-For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.7.0/docs/design/connector-control.md).
+For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.8.0/docs/design/connector-control.md).
 
 ## Rust and UI packages
 

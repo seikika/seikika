@@ -20,7 +20,7 @@ Publish a standards package to the container registry your organization already 
 </ol>
 
 :::note[Availability]
-`oci://` packages and `SEIKIKA_PACKAGE_MIRROR` are planned for the release after 0.8.0. Until then, use the [source build](/start/install/#build-from-source). Run `seikika install --help` to check a build: its help text mentions `oci://` when it can install from a registry.
+Run `seikika install --help` and look for `oci://` to confirm that your CLI can install packages from a registry. If it is missing, use a release whose help lists `oci://`, or [build from current source](/start/install/#build-from-source).
 :::
 
 To see how the sources, logins and lock fit together, read [How packages reach a portal](/concepts/package-distribution/). A runnable check publishes the [file-size package](/packages/file-size/) in every way shown here, installs it in every way shown here, and runs its tests. CI runs that check against local registries. [Registry example and its checks](https://github.com/seikika/seikika/tree/main/examples/package-registries)

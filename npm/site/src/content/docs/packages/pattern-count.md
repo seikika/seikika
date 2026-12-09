@@ -10,11 +10,11 @@ Use `pattern-count` to find a text pattern, such as a deprecated function name. 
 
 ## Choose a pattern
 
-You need [Seikika 0.7](/start/install/) or later and the [Workspace connector](/connectors/workspace/). Add this entry to your portal manifest. Adapt the file patterns and the regular expression to your repository. Single quotes preserve backslashes in the YAML pattern. [Pin and install a package](/packages/#pin-and-install)
+You need the [published Seikika CLI](/start/install/) and the [Workspace connector](/connectors/workspace/). Add this entry to your portal manifest. Adapt the file patterns and the regular expression to your repository. Single quotes preserve backslashes in the YAML pattern. [Pin and install a package](/packages/#pin-and-install)
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/pattern-count@v0.7.0
+  - package: github:seikika/seikika/packages/pattern-count@v0.8.0
     with:
       files: ["src/**/*.ts"]
       pattern: '\bconsole\.(log|debug)\('
@@ -27,4 +27,4 @@ The package uses Rust regular expression syntax. You can add `exclude` globs for
 
 From the checkout root, run `seikika report .seikika -o failures`. The `pattern-count` scorecard reports failing files with matching line numbers and the fix you set. In a disposable checkout, add one matching line and check that the report lists it. Save a baseline to catch new matches in CI.
 
-If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](/packages/pattern-count/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.7.0/packages/pattern-count/tests)
+If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](/packages/pattern-count/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.8.0/packages/pattern-count/tests)

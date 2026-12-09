@@ -14,7 +14,7 @@ Add the package to your portal manifest. Set `root` to the checkout directory th
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/service-catalog@v0.7.0
+  - package: github:seikika/seikika/packages/service-catalog@v0.8.0
     with: {root: .}
 ```
 

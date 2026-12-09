@@ -12,9 +12,9 @@ review evidence behind its scorecards.
 
 ## Add the package
 
-You need [Seikika 0.7](/start/install/) or later with the Workspace and Runner connectors, and the
+You need the [published Seikika CLI](/start/install/) with the Workspace and Runner connectors, and the
 `seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
-`v0.7.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+`v0.8.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
 seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika
