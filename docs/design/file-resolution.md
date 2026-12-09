@@ -211,6 +211,12 @@ E7 found that the crate matched extensions case-sensitively, where Linguist igno
 Until it is on crates.io, Seikika's lockfile stays on 0.1.0, and `adapter.rs` looks an extension
 up as written and then lowercased, so `X.PY` and `Syntax.tmLanguage` both match.
 
+0.1.0 also reads its definitions with `serde_yaml_ng`, whose `unsafe-libyaml` RustSec marks
+unmaintained (RUSTSEC-2024-0449: informational, no fixed version). It parses only the crate's
+vendored lists, never a portal's YAML. The fork's `topic/yaml-norway` moves 0.1.1 to
+`serde_norway`, which Seikika already uses; until then `osv-scanner.toml` ignores the notice,
+with that reason.
+
 ## 9. Measured
 
 | What | Result |

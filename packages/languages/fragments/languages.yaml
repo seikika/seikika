@@ -60,10 +60,13 @@ kindExtensions:
           decimal place.
       commentRatio:
         type: number
-        description: Comment lines per 100 code lines, to one decimal place.
+        description: >-
+          Comment lines per 100 code lines, to one decimal place; null for a
+          language tokei doesn't count.
         computed: >-
-          entity.tokei.code > 0 ? double(entity.tokei.comments * 1000 /
-          entity.tokei.code) / 10.0 : 0.0
+          !has(entity.tokei) || !has(entity.tokei.code) ? null : entity.tokei.code
+          > 0 ? double(entity.tokei.comments * 1000 / entity.tokei.code) / 10.0 :
+          0.0
       embeddedFiles:
         type: integer
         description: >-

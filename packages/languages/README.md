@@ -42,7 +42,7 @@ every unit that contains it, so overlapping groups each get the full numbers.
 
 | Kind | Id | Fields |
 | --- | --- | --- |
-| `Language` (the core's, extended) | `language:<slug>` such as `language:rust` or `language:cpp` | Under `tokei.`: `name` (tokei's names, such as `BASH, Shell, Zsh`), `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all code), `commentRatio`, the `embeddedFiles`, `embeddedCode`, `embeddedComments` and `embeddedBlanks` of blocks inside other files (such as Rust in Markdown), `inaccurate` and `unitCount` |
+| `Language` (the core's, extended) | `language:<slug>` such as `language:rust` or `language:cpp` | Under `tokei.`: `name` (tokei's names, such as `BASH, Shell, Zsh`), `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all code), `commentRatio` (null when tokei has no counts for the language), the `embeddedFiles`, `embeddedCode`, `embeddedComments` and `embeddedBlanks` of blocks inside other files (such as Rust in Markdown), `inaccurate` and `unitCount` |
 | `CodeUnit` | `code-unit:<group>/<path>` | `group`, `name`, `path`, the same counts, `primary` language and its `primaryShare`, `languages` (slugs, most code first) and `languageCount` |
 
 The connector maps tokei's language names to Linguist's, so its counts land on the language the

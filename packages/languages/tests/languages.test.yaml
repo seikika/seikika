@@ -21,6 +21,11 @@ assert:
       entity('language:rust').tokei.commentRatio == 20.0 &&
       entity('language:markdown').tokei.commentRatio == 0.0 &&
       entity('language:markdown').tokei.literate
+  - name: A language tokei doesn't count has no comment ratio
+    expect: >-
+      entity('language:csv').name == 'CSV' &&
+      !has(entity('language:csv').tokei.code) &&
+      entity('language:csv').tokei.commentRatio == null
   - name: A language counts the code units it appears in
     expect: >-
       entity('language:rust').tokei.unitCount == 2 &&
