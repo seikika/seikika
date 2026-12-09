@@ -334,6 +334,8 @@ def main(argv=None, gh=None) -> int:
     filed.add_argument("--layer", required=True, choices=sorted(LAYERS))
     filed.add_argument("--title", required=True, help="a sentence naming the component and the symptom")
     filed.add_argument("--body-file", required=True, type=Path, help="what happened, evidence, workaround, improvement")
+    filed.add_argument("--severity", choices=("critical", "high", "medium", "low", "informational"),
+                       help="record the reviewer's severity assessment on this health finding or sighting")
     filed.add_argument("--dry-run", action="store_true")
     labels = commands.add_parser("labels", parents=[after], help="create or update the standard's labels")
     labels.add_argument("--dry-run", action="store_true")
@@ -353,8 +355,12 @@ def main(argv=None, gh=None) -> int:
                     print(f"similar #{issue['number']}\t{issue['state']}\t{issue['title']}")
             return 0 if matches else 1
         if args.command == "report":
-            action, number = report(gh, args.key, args.layer, args.title,
-                                    args.body_file.read_text(encoding="utf-8"), args.dry_run, kind)
+            if args.severity and kind != KINDS["health"]:
+                raise ValueError("--severity applies only to --kind health")
+            evidence = args.body_file.read_text(encoding="utf-8")
+            if args.severity:
+                evidence = f"Severity: {args.severity}\n\n{evidence.strip()}"
+            action, number = report(gh, args.key, args.layer, args.title, evidence, args.dry_run, kind)
             print(f"{action} #{number}" if number else action)
             return 0
         if args.command == "labels":
