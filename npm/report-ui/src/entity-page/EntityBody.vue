@@ -18,6 +18,8 @@ import type { BlockExtension } from "../extensions/contract";
 import { useCatalogRegistry } from "../extensions/context";
 import ExtensionOutlet from "../extensions/ExtensionOutlet.vue";
 import { extensionEntity } from "./extension-entity";
+import { relationshipObservations } from "../lib/entity-relations";
+import { blockLabels } from "../lib/relation-labels";
 
 interface Placed { name: string; def?: BlockDef; extension?: BlockExtension; params: Record<string, unknown>; error?: string }
 
@@ -42,7 +44,7 @@ function extensionBlock(name: string): BlockExtension | undefined {
   return extension && (extension.requires ?? []).every(has) ? extension : undefined;
 }
 const dynamic = (name: string, params: Record<string, unknown>) => name === "table" || "when" in params || template(params);
-const sections = computed(() => props.spec.sections.flatMap(section => {
+const resolved = computed(() => props.spec.sections.map(section => {
   const values = props.ctx.data.views?.[props.ctx.id]?.blocks ?? {};
   const blocks = (section.blocks ?? []).flatMap((ref, i): Placed[] => {
     const [name, raw] = Object.entries(ref)[0] ?? [];
@@ -55,11 +57,26 @@ const sections = computed(() => props.spec.sections.flatMap(section => {
       params = value.params;
     }
     const def = builtinBlocks[name];
-    if (def) return def.requires(props.ctx, params) ? [{ name, def, params }] : [];
+    if (def) return [{ name, def, params }];
     if (!name.includes("/")) return [{ name, params }];
     const extension = extensionBlock(name);
     return extension ? [{ name, extension, params }] : [];
   });
+  return { ...section, blocks };
+}));
+const context = computed(() => {
+  if (props.ctx.service || props.slotted) return props.ctx;
+  const placements = resolved.value.flatMap(section => section.blocks.filter(block => block.def).map(block => ({ section, block })));
+  const fields = placements.filter(({ block }) => block.name === "fields");
+  const relations = placements.filter(({ block }) => block.name === "relations");
+  if (fields.length !== 1 || relations.length !== 1) return props.ctx;
+  // Preserve the visibility an operator chose when either section starts folded.
+  if (fields[0].section !== relations[0].section && (fields[0].section.collapsed || relations[0].section.collapsed)) return props.ctx;
+  const { data, id, kind } = props.ctx;
+  return { ...props.ctx, relationships: relationshipObservations(data, id, kind, blockLabels(relations[0].block.params)) };
+});
+const sections = computed(() => resolved.value.flatMap(section => {
+  const blocks = section.blocks.filter(block => !block.def || block.def.requires(context.value, block.params));
   return blocks.length ? [{ ...section, blocks }] : [];
 }));
 </script>
@@ -72,7 +89,7 @@ const sections = computed(() => props.spec.sections.flatMap(section => {
     <div class="entity-question-blocks">
       <template v-for="(block, i) in section.blocks" :key="i + block.name">
         <p v-if="block.error" class="block-error" role="note">The <code>{{ block.name }}</code> block could not be shown: {{ block.error }}</p>
-        <BlockFrame v-else-if="block.def" :name="block.name" :def="block.def" :ctx="ctx" :params="block.params" />
+        <BlockFrame v-else-if="block.def" :name="block.name" :def="block.def" :ctx="context" :params="block.params" />
         <ExtensionOutlet v-else-if="block.extension" :extension="block.extension" :entity-id="ctx.id" :kind="ctx.kind" :entity="entity" :params="block.params" />
         <p v-else class="block-error" role="note">No block is named <code>{{ block.name }}</code>.</p>
       </template>

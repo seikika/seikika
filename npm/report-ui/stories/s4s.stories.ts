@@ -17,6 +17,33 @@ export const Track = page(s4s, r.track);
 export const Catalog = page(s4s, r.catalog);
 export const CatalogKind = page(s4s, r.catalogKind);
 export const Entity = page(s4s, r.entity);
+// The measured catalog stays intact. The synthetic OTLP scope exercises late-page access at scale.
+const scope = "scope-spans:telemetry";
+const spans = Array.from({ length: 2048 }, (_, index) => `span:${String(index + 1).padStart(4, "0")}`);
+const relationshipReport = fixture({
+  ...s4s,
+  catalog: { ...s4s.catalog, ScopeSpans: [scope], Span: spans },
+  kinds: {
+    ...s4s.kinds,
+    Field: { ...s4s.kinds?.Field, relations: { fieldOf: { to: "Kind", many: false } } },
+    Doc: { ...s4s.kinds?.Doc, relations: { mentionsCommand: { to: "Command", many: true } } },
+    ScopeSpans: { title: "Scope spans", relations: { spans: { to: "Span", many: true } } },
+    Span: { display: { groupBy: "batch" } },
+  },
+  entities: {
+    ...s4s.entities,
+    [scope]: { fields: { name: "Synthetic OTLP scope" }, relations: { in: [], out: spans.map(to => ({ relation: "spans", to })) } },
+    ...Object.fromEntries(spans.map((id, index) => [id, {
+      fields: { name: `Span ${id.slice(5)}`, batch: `Batch ${Math.floor(index / 512) + 1}` },
+      relations: { in: [{ relation: "spans", from: scope }], out: [] },
+    }])),
+  },
+  entityOverview: {
+    ...s4s.entityOverview,
+    ...Object.fromEntries(spans.map(id => [id, { name: `Span ${id.slice(5)}` }])),
+  },
+});
+export const EntityRelationships = page(relationshipReport, "entity/" + encodeURIComponent("kind:seikika/Product"));
 // The same crate under each template that ships (entity-pages.md §4): `improve` puts what to do
 // next first, `map` where it sits among other entities. The probe checks each journey section.
 const withTemplate = (name: string) => fixture({

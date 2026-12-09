@@ -7,14 +7,10 @@ export type RelationLabels = Record<string, string | false>;
 
 interface Edge { direction: "incoming" | "outgoing"; relation: string }
 
-/** The edges a page shows: hidden relations dropped, labelled ones renamed, and the rest named
- * in words from their field (`exercisesCommand` reads "Exercises command"). */
-export function labelEdges<E extends Edge>(edges: E[], labels: RelationLabels | undefined): E[] {
-  return edges.flatMap(edge => {
-    const label = labels?.[edge.direction === "incoming" ? `^${edge.relation}` : edge.relation];
-    if (label === false) return [];
-    return [{ ...edge, relation: typeof label === "string" ? label : fieldLabel(edge.relation) }];
-  });
+/** Resolve words without changing the relation's identity. */
+export function relationLabel({ direction, relation }: Edge, labels: RelationLabels | undefined): string | false {
+  const label = labels?.[direction === "incoming" ? `^${relation}` : relation];
+  return typeof label === "string" || label === false ? label : fieldLabel(relation);
 }
 
 /** The labels a relations block was given, if they have the right shape. */

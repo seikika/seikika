@@ -200,6 +200,8 @@ export interface Kind {
   description?: string | null;
   /** Each field's type and meaning. Reports from before fields were published leave it out. */
   fields?: Record<string, KindField>;
+  /** Outgoing relation definitions. `many` describes targets per source; older reports omit this map. */
+  relations?: Record<string, { to: string; many: boolean }>;
   /** What readers see first, from the manifest. */
   display?: KindDisplayHints | null;
   /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */

@@ -9,5 +9,5 @@ defineProps<{ ctx: BlockContext; params: Record<string, unknown> }>();
 
 <template>
   <ServiceRuntime v-if="ctx.service" :data="ctx.data" :id="ctx.id" :detail="ctx.service" />
-  <CatalogEntityFacts v-else :data="ctx.data" :summary="ctx.summary" :id="ctx.id" part="fields" heading="h4" />
+  <CatalogEntityFacts v-else :data="ctx.data" :summary="ctx.summary" :id="ctx.id" :relationships="ctx.relationships" part="fields" heading="h4" />
 </template>

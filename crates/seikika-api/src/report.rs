@@ -603,7 +603,7 @@ fn calculation_inputs(kind: &Kind, name: &str, expression: Option<&str>) -> BTre
         .collect()
 }
 
-/// Each kind's title, description and display hints, with the type of every field readers can show.
+/// Titles, display hints, field types, and outgoing relation definitions for the report.
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
     let model = model_kinds::model_kinds(m);
     m.kinds.iter().map(|kind| {
@@ -611,6 +611,12 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
             .map(|(name, f)| (name.clone(), field_def(m, kind, name, f)))
             .collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
+        if !kind.relations.is_empty() {
+            let relations: Map<String, Value> = kind.relations.iter().map(|(name, relation)| {
+                (name.clone(), json!({"to": relation.to, "many": relation.many}))
+            }).collect();
+            def["relations"] = json!(relations);
+        }
         // A kind whose display names no facts features the fields its scorecards read (tier 0).
         let inferred = seikika_model::page::inferred_facts(m, kind);
         if !inferred.is_empty() { def["inferredFacts"] = json!(inferred); }
@@ -1697,6 +1703,23 @@ mod tests {
             json!({
                 "type": "integer", "owner": "group:operators", "computedInputs": ["count"],
                 "definitionSource": {"file": "fragments/metrics.yaml", "package": "metrics", "version": "1.0.0"}
+            })
+        );
+    }
+
+    #[test]
+    fn report_kind_metadata_carries_outgoing_relation_cardinality() {
+        let manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [{"name": "Metric", "identityFrom": [], "fields": {}, "sources": {"default": []},
+                "relations": {"parent": {"to": "Metric"}, "compares": {"to": "Metric", "many": true}}}]
+        })).unwrap();
+        assert_eq!(
+            kind_defs(&manifest)["Metric"]["relations"],
+            json!({
+                "parent": {"to": "Metric", "many": false},
+                "compares": {"to": "Metric", "many": true}
             })
         );
     }

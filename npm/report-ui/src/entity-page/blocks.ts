@@ -6,7 +6,7 @@ import type { Component } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import { hasEntityContext } from "../lib/entity-context";
 import { kindDisplay } from "../lib/kind-display";
-import { blockLabels, labelEdges, type RelationLabels } from "../lib/relation-labels";
+import { blockLabels, relationLabel, type RelationLabels } from "../lib/relation-labels";
 import type { ReportEntity } from "../types";
 import { aboutOf } from "./about";
 import { definitionOf } from "./definition";
@@ -37,10 +37,9 @@ export interface BlockDef {
 }
 
 const details = (c: BlockContext) => [c.data.entities?.[c.id], ...(c.data.entityObservations?.[c.id] ?? []).map(o => o.detail)];
-const edgesOf = (d: ReportEntity | undefined, labels: RelationLabels | undefined) => labelEdges([
-  ...(d?.relations?.in ?? []).map(e => ({ direction: "incoming" as const, relation: e.relation })),
-  ...(d?.relations?.out ?? []).map(e => ({ direction: "outgoing" as const, relation: e.relation })),
-], labels);
+const hasRelations = (d: ReportEntity | undefined, labels: RelationLabels | undefined) =>
+  d?.relations?.in?.some(({ relation }) => relationLabel({ direction: "incoming", relation }, labels) !== false)
+  || d?.relations?.out?.some(({ relation }) => relationLabel({ direction: "outgoing", relation }, labels) !== false);
 const scored = (c: BlockContext) => Object.keys(c.data.scores).some(name => c.data.scores[name]?.[c.id]);
 const view = (c: BlockContext) => c.data.views?.[c.id];
 const pathOf = (c: BlockContext) => c.data.entities?.[c.id]?.fields?.path ?? c.data.entityOverview?.[c.id]?.path;
@@ -54,7 +53,9 @@ export const builtinBlocks: Record<string, BlockDef> = {
   facts: { component: FactsBlock, requires: c => kindDisplay(c.data, c.kind).facts.length > 0 },
   standings: { component: StandingsBlock, requires: c => !c.data.publicCatalog && scored(c) },
   "next-steps": { component: NextStepsBlock, requires: c => !c.data.publicCatalog && steps(c) },
-  relations: { component: RelationsBlock, requires: (c, p) => details(c).some(d => edgesOf(d, blockLabels(p)).length > 0) },
+  relations: { component: RelationsBlock, requires: (c, p) => c.relationships
+    ? c.relationships.some(entry => entry.groups.some(group => !group.single))
+    : details(c).some(d => hasRelations(d, blockLabels(p))) },
   context: { component: ContextBlock, requires: c => hasEntityContext(c.data, c.id) },
   // Nothing to say where it lives leaves the section out, rather than telling a reader how an operator would fix it.
   location: { component: LocationBlock, requires: c => Boolean(safeWebHref(view(c)?.location?.url)) || typeof pathOf(c) === "string" },
@@ -67,5 +68,6 @@ export const builtinBlocks: Record<string, BlockDef> = {
   facet: { component: FacetBlock, requires: c => Boolean(view(c)?.foreign?.length) },
   sources: { component: SourcesBlock, requires: c => Boolean(view(c)?.sources?.length) },
   findings: { component: FindingsBlock, requires: c => Boolean(view(c)?.findings?.length) },
-  fields: { component: FieldsBlock, requires: c => Boolean(c.service) || details(c).some(d => d && Object.keys(d.fields).length) || (c.data.entityObservations?.[c.id]?.length ?? 0) > 0 },
+  fields: { component: FieldsBlock, requires: c => Boolean(c.service) || details(c).some(d => d && Object.keys(d.fields).length)
+    || Boolean(c.relationships?.some(entry => entry.groups.some(group => group.single))) || (c.data.entityObservations?.[c.id]?.length ?? 0) > 0 },
 };

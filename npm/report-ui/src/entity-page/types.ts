@@ -1,5 +1,6 @@
 /** Page specs (entity-pages.md §4) and what every block receives. */
 import type { Summary } from "../lib/summary";
+import type { RelationshipObservations } from "../lib/entity-relations";
 import type { CatalogReport, ReportEntity } from "../types";
 
 /** One block: a one-key map from its name to its parameters. */
@@ -30,4 +31,6 @@ export interface BlockContext {
   title: string;
   /** A Service whose detail carries runtime code, shown in place of the field list. */
   service?: ReportEntity;
+  /** Shared projection when the page places one relation block alongside one field block. */
+  relationships?: RelationshipObservations;
 }
