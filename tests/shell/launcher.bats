@@ -1,32 +1,37 @@
 #!/usr/bin/env bats
 
 setup() {
-  launcher="$BATS_TEST_DIRNAME/../../plugins/seikika-operator/bin/seikika-mcp"
-  unset SEIKIKA_BIN
+  repo="$BATS_TEST_DIRNAME/../.."
 }
 
-@test "the MCP launcher forwards a data directory containing spaces" {
-  export SEIKIKA_BIN="$BATS_TEST_TMPDIR/seikika mock"
-  cat >"$SEIKIKA_BIN" <<'MOCK'
-#!/bin/sh
-printf '<%s>\n' "$@"
-exit 7
-MOCK
-  chmod +x "$SEIKIKA_BIN"
+@test "the Claude and Cursor catalogs resolve to the operator plugin" {
+  python3 - "$repo" <<'PY'
+import json
+from pathlib import Path
+import sys
 
-  run "$launcher" --ignored --data "$BATS_TEST_TMPDIR/plugin data"
-  [ "$status" -eq 7 ]
-  [ "${lines[0]}" = '<mcp>' ]
-  [ "${lines[1]}" = '<--dev>' ]
-  [ "${lines[2]}" = '<--data>' ]
-  [ "${lines[3]}" = "<$BATS_TEST_TMPDIR/plugin data>" ]
-  [ "${#lines[@]}" -eq 4 ]
+root = Path(sys.argv[1]).resolve()
+plugin = root / "plugins/seikika-operator"
+portable = json.loads((plugin / "plugin.json").read_text())
+for harness in (".claude-plugin", ".cursor-plugin"):
+    catalog = json.loads((root / harness / "marketplace.json").read_text())
+    entry = next(row for row in catalog["plugins"] if row["name"] == portable["name"])
+    assert (root / entry["source"]).resolve() == plugin, harness
+    native = json.loads((plugin / harness / "plugin.json").read_text())
+    for field in ("name", "version", "license"):
+        assert native[field] == portable[field], (harness, field)
+    assert (plugin / native["mcpServers"]).resolve() == plugin / "mcp.json", harness
+PY
 }
 
-@test "the MCP launcher diagnoses a missing binary" {
-  bats_require_minimum_version 1.5.0
-  run --separate-stderr "$launcher"
-  [ "$status" -eq 1 ]
-  [ -z "$output" ]
-  [[ "$stderr" == *"the Seikika binary is not available"* ]]
+@test "the portable operator manifest invokes the released stdio bridge" {
+  python3 - "$repo" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+manifest = Path(sys.argv[1]) / "plugins/seikika-operator/mcp.json"
+bridge = json.loads(manifest.read_text())["mcpServers"]["seikika-dev"]
+assert bridge == {"type": "stdio", "command": "seikika", "args": ["mcp"]}
+PY
 }

@@ -1,18 +1,27 @@
-# seikika-operator agent plugin
+# Seikika operator plugin
 
-An [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) package for Seikika
-operators and their coding agents. Use the [project charter](https://seikika.com/philosophy/) to connect a portal change to the software outcome it protects. For a new adoption, [audit a repository](https://seikika.com/start/quickstart/#audit-your-repository) before choosing a package or gate.
+Equip a coding agent to build, test, and operate a Seikika portal. This
+[Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) package
+contains operator skills and a stdio MCP bridge to a running portal. [Project charter](https://seikika.com/philosophy/)
 
-The plugin contains:
-- [Agent Skills](https://github.com/agentskills/agentskills) for authoring, testing, planning and
-  operating a portal, including one skill per `seikika` command (D94)
-- a local stdio MCP server (`seikika mcp --dev`), started through `bin/seikika-mcp`
+- [Install with the Skills CLI, APM, Claude Code or Cursor](https://seikika.com/agents/operator-plugin/).
+- [Onboard an agent to follow repository standards](https://seikika.com/agents/repository-workflow/).
+- [Configure an MCP connection](https://seikika.com/agents/reads/).
 
-**Status:** pre-release skeleton. The plugin is MIT-licensed, like the project (D88). Each `seikika`
-command has a skill under `skills/<slug>/` that names the invocation (D94).
+In Claude Code 2.1.275 or later, use this command from a session:
 
-Design: [docs/design/agent-plugins.md](../../docs/design/agent-plugins.md).
+```text
+/plugin install seikika-operator --marketplace seikika/seikika
+```
 
-**Validation** (done before each commit):
-- `plugin.json` and `mcp.json` validate against the official 1.0.0 JSON schemas.
-- Every skill passes `skills-ref validate`.
+The portable and native manifests share the same `skills/` directory and
+`mcp.json`. Install the Seikika CLI separately. Use the CLI version pinned by
+your portal checkout, and start the portal before you connect to its tools.
+
+## Validate a change
+
+Validate the portable manifests against the vendored Agent Plugins 1.0.0
+schemas and each skill with `skills-ref validate`. Verify a project install
+from the repository marketplace with Claude Code and use Cursor's local
+plugin import for a consumer check. Keep the three plugin manifest versions
+in sync with Seikika. [Agent plugin design](../../docs/design/agent-plugins.md)

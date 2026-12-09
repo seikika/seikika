@@ -17,7 +17,7 @@ GitHub because agent-plugins.org and agentskills.io aren't reachable from this e
 |---|---|
 | A plugin is a directory with a **`plugin.json`** manifest whose schema is closed: `$schema`, `name`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions` | The workspace connector validates both `plugin.json` and `mcp.json` against the [published Agent Plugins 1.0.0 schemas](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json), vendored under `crates/seikika-model/schema/agent-plugins-1.0.0/` with their Apache-2.0 license |
 | `name`: 1–64 chars, `a-z0-9-.`, alphanumeric at both ends, no `--` or `..` | Portal names are normalised (`acme-portal`); `seikika build` fails on invalid names |
-| Exactly two portable component types, at **fixed locations**: `skills/<name>/SKILL.md` and **`mcp.json`** | Everything else (client-specific marketplaces, extras) goes under reverse-domain extension directories (§8 of the spec) |
+| Exactly two portable component types, at **fixed locations**: `skills/<name>/SKILL.md` and **`mcp.json`** | Claude Code and Cursor discover their native manifests at harness-defined paths. The portable component files are shared. |
 | Skills must conform to the **Agent Skills** spec: `name` (≤ 64 chars, lowercase/digits/hyphens, **must match its directory**), `description` (≤ 1024, says what *and when*); optional `license`, `compatibility` (≤ 500), `metadata`, `allowed-tools` (experimental). Name/description load at startup; the body loads on activation (< 5,000 tokens recommended) | Generated skills are small, keyword-rich and validated with `skills-ref`; detail lives in `references/`. Skills that exist in this repo are catalogued and scored by `maintainer-skill` ([skill-standards.md](./skill-standards.md), D72) |
 | `mcp.json`: `$schema` + `mcpServers`. Variants: `stdio` (`command` is a bare executable or a `./…` path, and placeholders apply to supported `args`, `env` and `cwd` values) or `streamable-http` (`url`, HTTPS unless loopback; optional `headers`) | The operator plugin uses **stdio** for local authoring. The user plugin uses **streamable-http** pointing at production |
 | **No secrets in `headers`; no OAuth fields.** Authorization is client-managed | The production MCP endpoint must support **MCP OAuth discovery** so clients can sign users in. A browser-only identity-aware proxy in front of `/mcp` won't work; use a separate MCP host or path with OAuth ([authorization.md](../authorization.md) §4.9) |
@@ -41,10 +41,9 @@ operating.
 ```
 plugins/seikika-operator/
 ├── plugin.json
-├── mcp.json                       # stdio: the local authoring MCP server
-├── bin/
-│   ├── seikika-mcp                # launcher (POSIX): finds or fetches the pinned `seikika`, verifies its signature, execs `seikika mcp --dev`
-│   └── seikika-mcp.cmd            # launcher (Windows)
+├── mcp.json                       # stdio bridge to a running portal
+├── .claude-plugin/plugin.json
+├── .cursor-plugin/plugin.json
 ├── skills/
 │   ├── seikika-authoring/         # the core loop: spec → tests → implement → test → simulate → plan → PR
 │   ├── add-kind/
@@ -61,29 +60,17 @@ plugins/seikika-operator/
 │   ├── upgrade-seikika/           # version bumps, codemods, manifest migrations
 │   ├── operate-portal/            # admin ops, revocation/lag/backup runbooks
 │   └── migrate-from-backstage/    # import catalog-info, map plugins to Seikika features
-└── README.md                      # licence field added once the project licence is decided
+└── README.md
 ```
 
-### 2.2 MCP server (local authoring)
+### 2.2 MCP bridge
 
-```json
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-  "mcpServers": {
-    "seikika-dev": { "type": "stdio", "command": "./bin/seikika-mcp", "args": ["--data", "${PLUGIN_DATA}"] }
-  }
-}
-```
-
-- **Tools:** `validate`, `test`, `simulate`, `plan` (remote, as the developer), `explain_error`,
-  `docs_search`, `example`, `preview_url`, `scaffold` (new kind/action/scorecard from templates).
-- **Workspace:** the spec runs stdio servers with the *plugin root* as the working directory, and MCP
-  roots are deprecated. So every tool takes an explicit `workspace` argument, the portal repo root,
-  and the `seikika-authoring` skill tells agents to pass it.
-- **Version pinning:** the launcher reads `seikika.lock` in the workspace and runs exactly that Seikika
-  version. Binaries are cached under `${PLUGIN_DATA}` and verified with Sigstore/cosign before
-  execution. It never relies on whatever happens to be on `PATH` (the spec says plugins must not
-  depend on that).
+The plugin's stdio entry runs `seikika mcp`. Install the CLI version expected by the portal
+checkout and run the portal separately with `seikika serve`. The bridge defaults to
+`http://127.0.0.1:8080`. A harness can point it at another portal and supply credentials using
+its own secret mechanism. The served portal exposes the tools the caller can use. Authoring
+commands such as `validate` and `test` still run against the local checkout through the CLI.
+[Client setup](https://seikika.com/agents/reads/#connect-a-client)
 
 ### 2.3 Skills: principles
 
@@ -185,9 +172,9 @@ dist/agent-plugin/acme-portal/
 |---|---|---|
 | Source | Seikika repo (`plugins/seikika-operator/`) | Generated from each portal's manifest |
 | Versioned with | Seikika releases | The portal's releases |
-| MCP | stdio, local authoring server (`seikika mcp --dev`) | streamable-http, production `/mcp` |
+| MCP | stdio bridge to a running portal (`seikika mcp`) | streamable-http, production `/mcp` |
 | Skills | Authoring, testing, planning, operating Seikika | Using *this* portal: ownership, standards, actions, dashboards |
-| Auth | Local; remote `plan` uses the developer's identity | Client-managed MCP OAuth against the portal |
+| Auth | The target portal applies the caller's identity | Client-managed MCP OAuth against the portal |
 | Evaluated by | Agent-authoring eval suite | User-agent eval suite on the preview environment |
 
 **Operator-authored user skills.** Operators can add hand-written skills to the user plugin by
@@ -196,11 +183,14 @@ putting them in `agent/skills/<name>/SKILL.md` in the portal repo. They are vali
 
 ## 5. Status in this repo
 
-A validated skeleton is committed at [`plugins/seikika-operator/`](../../plugins/seikika-operator/):
-- `plugin.json` and `mcp.json` pass the official 1.0.0 JSON schemas.
-- Four skills (`seikika-authoring`, `add-scorecard`, `add-permission`, `review-plan`) pass
-  `skills-ref validate`.
-- The MCP launcher is a placeholder until the `seikika` binary exists.
+The [operator plugin](../../plugins/seikika-operator/) shares one set of Agent Skills across the
+portable manifest, Git subdirectory installs, and the Claude Code and Cursor marketplace manifests.
+The [installation guide](https://seikika.com/agents/operator-plugin/) describes each entry point.
+
+The [repository workflow skill](../../plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md)
+covers end users working in a Git checkout. It points agents to the local portal, the staged
+pre-commit plan, and optional Git hook templates. Portal-specific generated skills for the live
+catalog and promoted actions remain planned under §3.
 
 ## 6. Changes to the plan
 

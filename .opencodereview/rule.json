@@ -10,7 +10,7 @@
       "rule": ".opencodereview/rules/edit-seikika-shell.md"
     },
     {
-      "path": "plugins/seikika-operator/bin/seikika-mcp",
+      "path": "plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-{commit,push}",
       "rule": ".opencodereview/rules/edit-seikika-shell.md"
     },
     {

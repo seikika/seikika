@@ -17,7 +17,8 @@ PATHSPECS = [
     "scripts/*.sh",
     "actions/*.sh",
     "tests/shell/*.bats",
-    "plugins/seikika-operator/bin/seikika-mcp",
+    "plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit",
+    "plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-push",
 ]
 
 

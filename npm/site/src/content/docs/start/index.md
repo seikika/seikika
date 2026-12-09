@@ -22,6 +22,7 @@ Already have a repository in mind? Start with a recent review and [audit one exp
 | Bring in repositories, owners, or tool findings | [Browse connectors](/connectors/) or [set up GitHub](/connectors/github/) |
 | Adopt checks with known inputs and fixtures | [Browse standards packages](/packages/) |
 | Choose data sources, test rules, and operate a catalog | [Build a portal](/operators/) |
+| Onboard a coding agent and run checks at commit and push | [Use Seikika in a repository](/agents/repository-workflow/) |
 | Offer actions owned by several repositories | [Federate repository actions](/operators/federate-actions/) |
 | Share a report readers can open without a server | [Generate and host a static report](/operators/publish/) |
 | Share a standard you maintain | [Publish a standard](/authors/) |

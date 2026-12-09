@@ -17,6 +17,7 @@ When a rule flags your software, inspect the evidence. Repair the defect or show
 | Check an owner, a score, or the evidence behind a rule | The [CLI reference](/start/cli/) |
 | Build a script or dashboard | The [HTTP API reference](/users/api/) |
 | Connect an agent | [Read the catalog from an agent](/agents/reads/) |
+| Run standards checks with an agent in your repository | [Use Seikika in a repository](/agents/repository-workflow/) |
 | Request a change the portal offers | [Test and run an action](/users/actions/) |
 | Read a change you made in a source repository | [Refresh an entity](/users/refresh/) |
 
