@@ -1,5 +1,5 @@
 //! Collect the records that can identify a saved path, then load their catalog dependencies.
-use super::{matches, path_records, standards};
+use super::{matches, path_records, shell_arg, standards};
 use crate::report;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_expr::{Expr, ExprValue};
@@ -319,6 +319,19 @@ fn selected_connectors(
         .collect()
 }
 
+fn collection_error(error: report::EvaluationError, skip: &[String]) -> String {
+    let Some(connector) = error.connector else {
+        return error.message;
+    };
+    let mut retry = skip.to_vec();
+    retry.push(connector);
+    format!(
+        "{}\nFor partial evidence, rerun with --skip {} in place of any earlier --skip option.",
+        error.message,
+        shell_arg(&retry.join(","))
+    )
+}
+
 pub(super) fn saved_path(
     m: &Manifest,
     root: &Path,
@@ -335,7 +348,7 @@ pub(super) fn saved_path(
     });
     let mut store = MemStore::new();
     report::collect_connectors(&mut store, &first.iter().collect::<Vec<_>>(), root, None)
-        .map_err(|e| e.message)?;
+        .map_err(|e| collection_error(e, skip))?;
     let snapshot = store.snapshot();
     let needed = dependencies(
         m,
@@ -352,7 +365,7 @@ pub(super) fn saved_path(
         snapshot
     } else {
         report::collect_connectors(&mut store, &extra.iter().collect::<Vec<_>>(), root, None)
-            .map_err(|e| e.message)?;
+            .map_err(|e| collection_error(e, skip))?;
         store.snapshot()
     };
     // The inputs intentionally omit unrelated entities; their absence isn't a report diagnostic.
