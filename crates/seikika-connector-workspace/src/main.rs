@@ -36,7 +36,8 @@
 //! and skips the history walk. The full reference is docs/reference/workspace-connector.md.
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG`: `{"root"?: ".", "exclude"?: [glob], "lastChange"?: true,
-//! "docs"?: [glob], "files"?: [glob], "captures"?: {name: regex}, "counts"?: {name: regex},
+//! "docs"?: [glob], "files"?: [glob], "captures"?: {name: regex}, "capturePrefixes"?: [name],
+//! "counts"?: {name: regex},
 //! "repo"?: false, "data"?: [{kind, globs, paths?, hashPaths?}], "betterer"?: [glob],
 //! "crates"?: true, "dependencies"?: false, "workflows"?: [glob], "packages"?: [glob],
 //! "jsWorkspace"?: false, "expoApps"?: [glob], "storybooks"?: [glob]}`.
@@ -116,7 +117,7 @@ struct Workspace {
     expo_apps: Vec<Regex>,
     /// Storybook main configs (`storybook` records), e.g. `**/.storybook/main.*`.
     storybooks: Vec<Regex>,
-    captures: Vec<(String, Regex)>,
+    captures: Vec<text::Capture>,
     counts: Vec<(String, Regex)>,
     crates: bool,
     /// Emit one `repo` record for the checkout (opt-in: `"repo": true`).
@@ -196,7 +197,7 @@ impl Workspace {
             packages: globs("packages")?,
             expo_apps: globs("expoApps")?,
             storybooks: globs("storybooks")?,
-            captures: config::named_regexes(cfg, "captures")?,
+            captures: text::Capture::from_config(cfg)?,
             counts: config::named_regexes(cfg, "counts")?,
             crates: cfg["crates"].as_bool().unwrap_or(true),
             repo: cfg["repo"].as_bool().unwrap_or(false),
