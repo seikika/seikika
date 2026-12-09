@@ -15,13 +15,16 @@ pub mod federation;
 pub mod forge;
 pub mod load;
 pub mod manifest;
+pub mod markdown;
 pub mod messages;
 pub mod package;
 pub mod page;
 pub mod rebellion;
 pub mod reserved;
+pub mod rubrics;
 pub mod schema;
 pub mod sources;
+pub mod standard_docs;
 pub mod validate;
 pub mod vocabulary;
 

@@ -1,7 +1,17 @@
 ---
-title: Give agents a skill for a standard
-description: Decide when a standard needs a skill, share author guidance, and test the result in a consumer checkout.
+title: Publish standards for people and agents
+description: Author a standard once and publish it as a human reference, an Agent Skill, or an Open Code Review checklist.
 ---
+
+Use Seikika as a content management system for standards. Keep a requirement, its check and its guidance together. Publish them where people read, agents edit, and reviewers inspect changes. [Try the standards publishing playground](/operators/compiled-skills/playground/)
+
+## How publishing works
+
+1. Author a scorecard with the rules, pass conditions, scope, owner and repair guidance. A track groups related scorecards. A rubric describes what a reviewer should judge and gives examples. A guide explains how to do the work and verify the result.
+2. Load the standard in the consumer's portal. The loaded scorecard reflects the package version, local settings and assignments. A JSON recipe binds one scorecard and an optional rubric to named sections in a Markdown guide.
+3. Publish the resolved standard. A person can read the portal or report or export a Markdown reference with `seikika report -o standard`. A team can render Markdown as HTML with its own documentation build, such as Astro. The skill compiler writes `SKILL.md` for editing agents and a Markdown checklist for Open Code Review. Generating `AGENTS.md` is a possible future target.
+
+CI can run the same scorecard checks without relying on a model to interpret the prose. The review checklist lists the checks the team delegates to tools, then gives the reviewer criteria that require judgment. Configure and verify the corresponding CI checks before relying on that division of work. Use `--check` to keep generated copies in sync with the source. [Why Seikika publishes one standard for several audiences](/philosophy/#author-a-standard-once-and-publish-it-where-people-work)
 
 Use a generated skill when agents repeatedly encounter a standard during editing and need help applying or questioning it. The package author supplies guidance and examples. The operator chooses the local scorecard, its scope and how agents discover the skill. An operator who owns a local standard can perform both roles. Agents with the Seikika operator plugin can use its `design-standard-skill` procedure for this workflow.
 
@@ -89,3 +99,35 @@ seikika skills compile recipe.json --check .agents/skills/edit-receipt-modules/S
 ```
 
 Add a short cue to the repository instructions where agents begin the task. Give fresh agents the same edit, one with the guide and one with the installed skill. Record discovery, scorecard results, consumer results, elapsed time and any unresolved concerns. Keep the simpler route when both perform equally well for your team. The example includes a single command that rehearses the author and operator checks in disposable directories. [Run the rehearsal](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+
+
+## Give Open Code Review the same standard
+
+From the checkout root, compile the same recipe as a review checklist.
+
+```sh
+seikika skills compile recipe.json --format review-rule --out-dir .opencodereview/rules
+```
+
+In the file-size package example the resulting file is `.opencodereview/rules/edit-receipt-modules.md`. In `.opencodereview/rule.json`, match the files the rule covers and point `rule` at that Markdown file. Set `merge_system_rule` to keep Open Code Review's built-in checklist for the language. [Open Code Review configuration](/packages/open-code-review/)
+
+```json
+{
+  "rules": [
+    {
+      "path": "src/**/*.py",
+      "rule": ".opencodereview/rules/edit-receipt-modules.md",
+      "merge_system_rule": true
+    }
+  ]
+}
+```
+
+With Open Code Review installed, run `ocr rules check src/receipt.py` from the checkout root. The resolved checklist should include the receipt-size rule. Use `ocr delegate preview` on a change to see whether the file is selected for review. If a different rule wins, check the matching paths and rule order. [Local review workflow](/packages/local-code-review/)
+
+To check a stored review rule in CI, run the compiler with `--check` and the installed file path. Exit 1 means the file is missing or differs from the current sources.
+
+```sh
+seikika skills compile recipe.json --format review-rule \
+  --check .opencodereview/rules/edit-receipt-modules.md
+```

@@ -292,6 +292,32 @@
   - examples/enterprise-federation/orgs/holacracy.yaml
   ci: .github/workflows/pages.yml
 
+- id: docs-standards-playground
+  title: Standards publishing playground
+  contract: >-
+    A reader can change a standard and run the same Rust compiler and
+    scoring pipeline as the CLI. The skill and review checklist reflect the
+    check, the fixture score updates, a missing guide heading preserves the
+    last successful build, and Reset restores the source and outputs. The
+    playground works from the keyboard, fits a phone and passes axe-core in
+    both themes.
+  specification: docs/design/frontend.md
+  implementation:
+  - npm/site/src/components/StandardsPlayground.vue
+  - npm/site/src/lib/wasm.mjs
+  - crates/seikika-model/src/standard_docs.rs
+  - crates/seikika-standards-wasm/src/lib.rs
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/standards-data.mjs
+  fixtures:
+  - examples/standards-playground/seikika.yaml
+  - examples/standards-playground/recipe.json
+  - examples/standards-playground/receipt-records.json
+  - examples/standards-playground/README.md
+  - examples/standards-playground/src/receipt.py
+  ci: .github/workflows/pages.yml
+
 - id: docs-cli-reference
   title: CLI reference filter
   contract: >-

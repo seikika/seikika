@@ -1,0 +1,50 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: receipts
+  title: Receipt team standards
+  owner: group:receipts
+  seikika: "0.8"
+scorecards:
+  - name: receipt-size
+    rules:
+    - name: line-limit
+      level: bronze
+      check: entity.lines <= 2
+      rationale: Small modules make each calculation easier to review.
+      fix: Move unrelated work into another module.
+    title: Receipt module size
+    description: Keep receipt modules small enough to review in one pass.
+    kind: ReceiptModule
+    owner: group:receipts
+    track: maintainability
+    levels: [bronze]
+connectors:
+  - name: workspace
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      lastChange: false
+      data:
+        - {kind: receipt-file, globs: [receipt-records.json], hashPaths: [path]}
+    records: [receipt-file]
+kinds:
+  - name: ReceiptModule
+    identityFrom: [connector:workspace]
+    sources: {default: [connector:workspace]}
+    fields: {lines: {type: integer}, hash: {type: string}}
+    map:
+    - from: workspace/receipt-file
+      id: "'receipt:' + record.path"
+      set: "{'lines': record.lines, 'hash': record.hash}"
+tracks: [{name: maintainability, title: Maintainability, owner: group:receipts}]
+rubrics:
+  - name: receipt-behavior
+    kind: ReceiptModule
+    criteria:
+    - name: preserves-total
+      question: Does the change preserve the sum of price and tax?
+      guidance: Check the arithmetic as well as the size of the module.
+      examples:
+      - {verdict: pass, case: A helper still returns price plus tax.}
+      - {verdict: fail, case: The function subtracts tax from price.}

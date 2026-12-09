@@ -3648,6 +3648,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-standards-wasm"
+version = "0.8.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "seikika-derive",
+ "seikika-model",
+ "seikika-store",
+ "serde",
+ "serde_json",
+ "serde_norway",
+]
+
+[[package]]
 name = "seikika-store"
 version = "0.8.0"
 dependencies = [

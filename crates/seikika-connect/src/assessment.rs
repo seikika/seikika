@@ -6,48 +6,12 @@
 //!
 //! [assessment schema]: https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json
 
+pub(crate) use seikika_model::rubrics::identity;
+pub use seikika_model::rubrics::{revisioned, rubric_hash};
 use seikika_model::{Manifest, manifest::Rubric};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, sync::OnceLock};
-
-/// Version of the rubric used to prepare an assessment. Documentation links can change without
-/// invalidating a verdict.
-///
-/// A [revisioned] rubric is versioned by what its verdicts answer: each criterion's first name,
-/// revision and evidence fields, with the rubric's kind, scope and subject. Rewording, renaming
-/// and reordering keep its hash.
-pub fn rubric_hash(r: &Rubric) -> String {
-    if revisioned(r) {
-        let mut criteria: Vec<_> = r
-            .criteria
-            .iter()
-            .map(|c| json!([identity(c), c.revision, c.evidence_fields]))
-            .collect();
-        criteria.sort_by_key(Value::to_string);
-        let key = json!(["rubric/v2", r.kind, r.scope_field, r.subject(), criteria]);
-        return Sha256::digest(key.to_string())
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
-    }
-    let mut definition = r.clone();
-    definition.links.clear();
-    definition.lifecycle.clear();
-    // Calibration cases qualify assessors; they don't change what a verdict answers.
-    definition.calibration = None;
-    // Examples calibrate assessors; adding one doesn't change what a verdict answers.
-    for criterion in &mut definition.criteria {
-        criterion.examples.clear();
-        // Checks triage for cheap assessors; they never pass a criterion.
-        criterion.checks.clear();
-    }
-    let body = serde_json::to_vec(&definition).expect("rubric serializes");
-    Sha256::digest(body)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
-}
 
 /// Identify one judgment's policy, subject and declared evidence. Missing evidence cannot be pinned.
 pub fn criterion_input(
@@ -97,19 +61,6 @@ pub fn criterion_input(
             .map(|byte| format!("{byte:02x}"))
             .collect(),
     )
-}
-
-/// Whether a rubric versions its criteria one by one: every criterion has a `revision`
-/// (D01M92BWVFY8EDK7BBMXPY80K1G). Its verdicts then record the revision they answered, rewording a
-/// criterion keeps them, a new revision makes only that criterion due, and a renamed criterion
-/// names what it `replaces`.
-pub fn revisioned(r: &Rubric) -> bool {
-    !r.criteria.is_empty() && r.criteria.iter().all(|c| c.revision.is_some())
-}
-
-/// The name a criterion was first given: the oldest name it replaces, else its own.
-pub(crate) fn identity(c: &seikika_model::manifest::Criterion) -> &str {
-    c.replaces.last().unwrap_or(&c.name)
 }
 
 /// The names a verdict for this criterion may carry: its own, then those it replaces.
