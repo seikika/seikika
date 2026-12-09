@@ -1,0 +1,33 @@
+{
+ "checkout": "fork gh-aw@f9c40ded58fe",
+ "files": 5141,
+ "units": {
+  "npm": 3,
+  "go": 2,
+  "repository": 1
+ },
+ "excludedByPolicy": 0,
+ "workspaceMembers": {},
+ "notMembers": {},
+ "notMemberExamples": [],
+ "nestingDepth": {
+  "1": 1,
+  "2": 2,
+  "3": 2
+ },
+ "directoriesWithSeveralEcosystems": 1,
+ "severalEcosystemsExamples": [
+  ".github/workflows"
+ ],
+ "ecosystemPairs": {
+  "go + npm": 1
+ },
+ "workspaceRoots": [],
+ "filesByInnermostEcosystem": {
+  "go": 3344,
+  "npm": 1797
+ },
+ "filesInNoProjectTop": {},
+ "discoverySeconds": 0.021,
+ "resolveMsPerFile": 0.0009
+}

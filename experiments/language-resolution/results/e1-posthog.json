@@ -1,0 +1,94 @@
+{
+ "checkout": "fork posthog@153f1b8d3a42",
+ "files": 22730,
+ "binary": 544,
+ "seconds": 14.72,
+ "rulesLoadSeconds": 0.35,
+ "msPerFile": 0.632,
+ "badPatterns": 0,
+ "strategies": {
+  "heuristics": 11348,
+  "extension": 9981,
+  "none": 511,
+  "shebang": 212,
+  "filename": 124,
+  "ambiguous": 10
+ },
+ "types": {
+  "programming": 18724,
+  "data": 1897,
+  "prose": 591,
+  "markup": 453
+ },
+ "languages": 49,
+ "topLanguages": {
+  "Python": 8966,
+  "TSX": 4310,
+  "TypeScript": 4097,
+  "JSON": 1020,
+  "Rust": 892,
+  "Markdown": 519,
+  "YAML": 285,
+  "SVG": 240,
+  "SCSS": 227,
+  "JavaScript": 140,
+  "Shell": 134,
+  "HTML": 129,
+  "Go": 124,
+  "TOML": 74,
+  "Text": 72
+ },
+ "unclassifiedTop": {
+  ".ambr": 228,
+  ".hog": 80,
+  ".hoge": 74,
+  ".stdout": 35,
+  ".djt": 17,
+  ".gitkeep": 15,
+  ".map": 15,
+  ".interp": 4,
+  ".tokens": 4,
+  ".mdc": 3,
+  ".example": 3,
+  ".expected": 2
+ },
+ "ambiguous": {
+  "Go Template | Smarty": 7,
+  "RenderScript | Rust | XML": 2,
+  "JavaScript | TypeScript": 1
+ },
+ "generated": 313,
+ "vendored": 261,
+ "documentation": 448,
+ "tokei": {
+  "trackedFilesTokeiCounts": 21022,
+  "bothClassify": 21013,
+  "agree": 20687,
+  "onlyLinguist": 652,
+  "onlyLinguistTop": {
+   "JSON": 153,
+   "YAML": 136,
+   "Markdown": 101,
+   "CSV": 42,
+   "Ignore List": 37,
+   "Jest Snapshot": 33,
+   "Python": 29,
+   "JavaScript": 19,
+   "Shell": 15,
+   "TypeScript": 12
+  },
+  "onlyTokei": 9,
+  "trackedFilesTokeiMisses": 1708,
+  "missesInHiddenPaths": 559,
+  "mismatchTop": {
+   "Sass -> SCSS": 227,
+   "JSON -> JSON with Comments": 42,
+   "Jinja2 -> Jinja": 29,
+   "Protocol Buffers -> Protocol Buffer": 10,
+   "SQL -> PLpgSQL": 8,
+   "C Header -> C++": 7,
+   "Plain Text -> Pip Requirements": 2,
+   "C Header -> C": 1
+  }
+ }
+}

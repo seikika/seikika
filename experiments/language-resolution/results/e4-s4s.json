@@ -1,0 +1,607 @@
+{
+ "files": 32,
+ "loadMs": 523,
+ "warmMs": {
+  "p50": 3.12,
+  "p95": 4.63,
+  "max": 5.16
+ },
+ "coldMs": {
+  "n": 32,
+  "p50": 539,
+  "max": 571
+ },
+ "empty": [],
+ "rows": [
+  {
+   "path": ".changeset/output-digests.json",
+   "language": "JSON",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": ".changeset/release-plan.json",
+   "language": "JSON",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "language": "YAML",
+   "dialect": "github-workflow",
+   "innermostUnit": ".",
+   "standards": 7,
+   "fromBaseline": 3,
+   "checks": 3,
+   "lab": 3,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-action-deps",
+    "maintainer-ci-reliability",
+    "maintainer-ci-security",
+    "maintainer-ci-speed",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": ".github/workflows/pages.yml",
+   "language": "YAML",
+   "dialect": "github-workflow",
+   "innermostUnit": ".",
+   "standards": 7,
+   "fromBaseline": 3,
+   "checks": 3,
+   "lab": 3,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-action-deps",
+    "maintainer-ci-reliability",
+    "maintainer-ci-security",
+    "maintainer-ci-speed",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": ".seikika/assessments/crate-design/crate/seikika-store.yaml",
+   "language": "YAML",
+   "dialect": "seikika-assessments",
+   "innermostUnit": ".",
+   "standards": 4,
+   "fromBaseline": 3,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain",
+    "meta-assessment"
+   ]
+  },
+  {
+   "path": ".seikika/results.json",
+   "language": "JSON",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 0,
+   "excluded": "generated ratchet baseline",
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "CHANGELOG.md",
+   "language": "Markdown",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 2,
+   "fromBaseline": 2,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "Cargo.lock",
+   "language": "TOML",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "Cargo.toml",
+   "language": "TOML",
+   "dialect": "cargo-manifest",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "actions/report/install.sh",
+   "language": "Shell",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-shell",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "crates/seikika-surface-port/README.md",
+   "language": "Markdown",
+   "dialect": "doc",
+   "innermostUnit": "cargo crates/seikika-surface-port",
+   "standards": 4,
+   "fromBaseline": 3,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-crate",
+    "maintainer-docs",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "crates/seikika-model/schema/manifest.schema.json",
+   "language": "JSON",
+   "dialect": "json-schema",
+   "innermostUnit": "cargo crates/seikika-model",
+   "standards": 6,
+   "fromBaseline": 5,
+   "checks": 1,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-crate",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-rust-coverage",
+    "maintainer-schema",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "docs/questions.md",
+   "language": "Markdown",
+   "dialect": "doc",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-docs",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "docs/design/federated-storage.md",
+   "language": "Markdown",
+   "dialect": "doc",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-docs",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "examples/port-federation/seikika.yaml",
+   "language": "YAML",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "examples/port-federation/README.md",
+   "language": "Markdown",
+   "dialect": "doc",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-docs",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "experiments/package-registries/resolve.py",
+   "language": "Python",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 5,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-py-coverage",
+    "maintainer-python",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "experiments/package-registries/README.md",
+   "language": "Markdown",
+   "dialect": "doc",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-docs",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "mise.toml",
+   "language": "TOML",
+   "dialect": "mise",
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/report-ui/scripts/connector-captures.mjs",
+   "language": "JavaScript",
+   "dialect": null,
+   "innermostUnit": "npm npm/report-ui",
+   "standards": 5,
+   "fromBaseline": 5,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-js-coverage",
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/report-ui/src/views/ReportCard.vue",
+   "language": "Vue",
+   "dialect": null,
+   "innermostUnit": "npm npm/report-ui",
+   "standards": 6,
+   "fromBaseline": 5,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-js-coverage",
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-storybook-review",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/site/src/content/docs/concepts/federation-evolution.md",
+   "language": "Markdown",
+   "dialect": "site-page",
+   "innermostUnit": "npm npm/site",
+   "standards": 4,
+   "fromBaseline": 3,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-site",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/site/src/content/docs/connectors/port/capabilities.mdx",
+   "language": "MDX",
+   "dialect": "site-page",
+   "innermostUnit": "npm npm/site",
+   "standards": 4,
+   "fromBaseline": 3,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-site",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/ui-kit/package.json",
+   "language": "JSON",
+   "dialect": "npm-manifest",
+   "innermostUnit": "npm npm/ui-kit",
+   "standards": 4,
+   "fromBaseline": 4,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/ui-kit/CHANGELOG.md",
+   "language": "Markdown",
+   "dialect": null,
+   "innermostUnit": "npm npm/ui-kit",
+   "standards": 3,
+   "fromBaseline": 3,
+   "checks": 0,
+   "lab": 0,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "packages/languages/seikika-package.yaml",
+   "language": "YAML",
+   "dialect": "seikika-definitions",
+   "innermostUnit": "standard-package packages/languages",
+   "standards": 11,
+   "fromBaseline": 4,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package-contract",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain",
+    "meta-campaign",
+    "meta-field",
+    "meta-kind",
+    "meta-rubric",
+    "meta-rule",
+    "meta-scorecard",
+    "meta-track"
+   ]
+  },
+  {
+   "path": "packages/openssf-scorecard/seikika-package.yaml",
+   "language": "YAML",
+   "dialect": "seikika-definitions",
+   "innermostUnit": "standard-package packages/openssf-scorecard",
+   "standards": 11,
+   "fromBaseline": 4,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-package-contract",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain",
+    "meta-campaign",
+    "meta-field",
+    "meta-kind",
+    "meta-rubric",
+    "meta-rule",
+    "meta-scorecard",
+    "meta-track"
+   ]
+  },
+  {
+   "path": "scripts/test_ci_changes.py",
+   "language": "Python",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 5,
+   "fromBaseline": 3,
+   "checks": 1,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-py-coverage",
+    "maintainer-python",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "scripts/test-action-install.sh",
+   "language": "Shell",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-shell",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "tests/shell/release-installer.bats",
+   "language": "Shell",
+   "dialect": null,
+   "innermostUnit": ".",
+   "standards": 3,
+   "fromBaseline": 2,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-repo",
+    "maintainer-shell",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "npm/report-ui/src/lib/standing.ts",
+   "language": "TypeScript",
+   "dialect": null,
+   "innermostUnit": "npm npm/report-ui",
+   "standards": 5,
+   "fromBaseline": 5,
+   "checks": 2,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-js-coverage",
+    "maintainer-package",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-supply-chain"
+   ]
+  },
+  {
+   "path": "crates/seikika-cli/src/install.rs",
+   "language": "Rust",
+   "dialect": null,
+   "innermostUnit": "cargo crates/seikika-cli",
+   "standards": 7,
+   "fromBaseline": 4,
+   "checks": 5,
+   "lab": 1,
+   "excluded": null,
+   "empty": false,
+   "scorecards": [
+    "maintainer-crate",
+    "maintainer-module-coupling",
+    "maintainer-repo",
+    "maintainer-review-languages",
+    "maintainer-rust-coverage",
+    "maintainer-sdk-docs",
+    "maintainer-supply-chain"
+   ]
+  }
+ ]
+}

@@ -8042,6 +8042,9 @@
       "doc:experiments/graphify-monorepo-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/language-resolution/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/openfga-spicedb-compare/README.md": {
         "level": "silver"
       },
@@ -8571,6 +8574,9 @@
         "level": "gold"
       },
       "example:experiments/graphify-monorepo-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/language-resolution/README.md": {
         "level": "gold"
       },
       "example:experiments/openfga-spicedb-compare/README.md": {

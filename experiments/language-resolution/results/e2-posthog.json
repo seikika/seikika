@@ -1,0 +1,58 @@
+{
+ "checkout": "fork posthog@153f1b8d3a42",
+ "files": 22730,
+ "units": {
+  "npm": 95,
+  "cargo": 53,
+  "python": 6,
+  "go": 3,
+  "terraform": 3,
+  "repository": 1
+ },
+ "excludedByPolicy": 0,
+ "workspaceMembers": {
+  "cargo": 52,
+  "npm": 92,
+  "python": 1
+ },
+ "notMembers": {
+  "cargo": 1,
+  "npm": 3
+ },
+ "notMemberExamples": [
+  "funnel-udf/Cargo.toml",
+  "common/hogql_parser/package.json",
+  "frontend/@posthog/lemon-ui/package.json",
+  "rust/batch-import-worker/scripts/package.json"
+ ],
+ "nestingDepth": {
+  "1": 1,
+  "2": 142,
+  "3": 15
+ },
+ "directoriesWithSeveralEcosystems": 3,
+ "severalEcosystemsExamples": [
+  "rust/cyclotron-node",
+  "rust/hogql/parser",
+  "common/hogql_parser"
+ ],
+ "ecosystemPairs": {
+  "cargo + npm": 1,
+  "cargo + python": 1,
+  "npm + python": 1
+ },
+ "workspaceRoots": [
+  "package.json",
+  "tools/hedgebox-dummy/package.json"
+ ],
+ "filesByInnermostEcosystem": {
+  "npm": 13813,
+  "python": 7463,
+  "cargo": 1287,
+  "go": 154,
+  "terraform": 13
+ },
+ "filesInNoProjectTop": {},
+ "discoverySeconds": 0.101,
+ "resolveMsPerFile": 0.0095
+}
