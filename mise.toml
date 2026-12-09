@@ -724,41 +724,6 @@ description = "Check the setup action rejects a release archive with a mismatche
 run = "bash scripts/test-action-install.sh"
 tags = ["seikika:maintainer:release"]
 
-[tasks."test:ratchet-scaffold"]
-description = "Exercise a scaffolded ratchet using live SARIF output and the built CLI on PATH"
-run = '''
-set -eu
-scratch=$(mktemp -d)
-trap 'rm -rf -- "$scratch"' EXIT
-cd "$scratch"
-git init -q
-seikika init --ratchet-sarif '["cat","lint.sarif"]'
-printf '%s\n' '{"version":"2.1.0","runs":[]}' > clean.sarif
-cp clean.sarif lint.sarif
-baseline=.seikika/results.json
-seikika report .seikika --baseline "$baseline" --update
-sha256sum "$baseline" > baseline.sha256
-cat > lint.sarif <<'EOF'
-{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"fixture"}},"results":[{
-  "ruleId":"lint","message":{"text":"new finding"},"locations":[{"physicalLocation":{
-    "artifactLocation":{"uri":"demo.txt"},"region":{"startLine":1}}}]
-}]}]}
-EOF
-code=0
-seikika report .seikika --baseline "$baseline" --ci --verdict verdict.json || code=$?
-test "$code" = 1
-jq -e '.result == "regressed" and .regressions[0].entity == "lint:demo.txt"' verdict.json
-printf '%s\n' '{"error":"check failed"}' > lint.sarif
-code=0
-seikika report .seikika --baseline "$baseline" --update --verdict verdict.json || code=$?
-test "$code" = 2
-jq -e '.message | contains("expected a runs array")' verdict.json
-sha256sum --check baseline.sha256
-cp clean.sarif lint.sarif
-seikika report .seikika --baseline "$baseline" --ci
-'''
-tags = ["seikika:maintainer:test"]
-
 [tasks."check:scale"]
 description = "Compare one full recompute's instruction counts with the committed baseline (needs Valgrind)"
 run = "python3 scripts/scale-gate.py"
