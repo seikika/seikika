@@ -13,7 +13,9 @@ EX=$PWD/examples/federated-actions
 WORK=$(mktemp -d)
 export SEIKIKA_BIN_DIR=$BIN
 ENVFILE=$(scripts/gitlab/harness.sh env 2>/dev/null || scripts/gitlab/harness.sh up)
-eval "$(echo "$ENVFILE" | grep -E '^GITLAB_(URL|ROOT_TOKEN)=')"
+# The harness returns the owner-only environment file it generated.
+# shellcheck source=/dev/null
+. "$ENVFILE"
 HOST=${GITLAB_URL#http://}
 export SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_CONNECTORS_DIR=$BIN HOME=$WORK/home
 mkdir -p "$HOME"
