@@ -130,6 +130,12 @@ here, under `area:environment`, if the repository could route around it.
 reopening and races are the friction rules above, in a namespace of their own: a `Finding-Key` is
 looked up only among `health` issues.
 
+For a health review, `report --kind health --severity high` records the reviewer's assessment
+in the issue body or sighting comment. Accepted values are `critical`, `high`, `medium`, `low`
+and `informational`. The stable finding key still controls deduplication. For security reviews,
+follow [the disclosure policy](../../SECURITY.md) and use the public tracker for published
+advisories and release verification work.
+
 Friction is time lost in the loop. A health finding is something wrong with the repository that a
 review noticed: a hollow fuzz target, a secret compared in non-constant time, a broken link. A
 review that costs real tokens, such as a repository-health review or a DX Benchmark arm, files each
