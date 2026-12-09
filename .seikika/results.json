@@ -7268,6 +7268,9 @@
       "dependency:cargo:globset": {
         "level": "gold"
       },
+      "dependency:cargo:http-auth": {
+        "level": "gold"
+      },
       "dependency:cargo:hyper": {
         "level": "gold"
       },
