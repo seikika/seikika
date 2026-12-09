@@ -1,0 +1,47 @@
+apiVersion: seikika.com/assessment/v1
+entity: release:seikika/seikika/596
+rubric: release-learning
+subjectHash: 9f869fcce77d
+rubricHash: bc7047206041af47954ba7ba0fe031e3f55d753ec31a69f043f1b13f96915a74
+assessor: {kind: agent, name: Codex release operator, model: GPT-6}
+at: 2026-12-09
+verdicts:
+  - criterion: intervention
+    inputHash: 6e7d191266bbf575c91b8d70fc9761a5ee00a9f3dab1887ea8a5cb9490741df1
+    verdict: pass
+    reason: >-
+      The release operator reproduced the missing component in a clean install
+      of Astro Report 0.6.0 and UI 0.4.0, then opened the coordinated changeset
+      in https://github.com/seikika/seikika/pull/595. The npm-only candidate
+      https://github.com/seikika/seikika/pull/596 took 15 minutes from opening to
+      maintainer merge. The protected publication and clean registry smoke at
+      https://github.com/seikika/seikika/actions/runs/48239371234 finished 19
+      minutes later on the first attempt. That wait includes green main CI.
+      The 15 minutes exclude the investigation and preparation before the bot
+      opened the candidate.
+  - criterion: next-release
+    inputHash: 86a13e62ddea46540ca597256bfb5c40562ec37ff83d547e4c52539ecfcaac08
+    verdict: pass
+    reason: >-
+      Release maintainers should keep the clean registry install and review
+      each publication's selected packages. The prepublish test in
+      https://github.com/seikika/seikika/pull/594 installs exact public
+      versions for packages outside the approved selection. For the next
+      report-only release, check that the rehearsal uses the registry's UI
+      package. This exercises the case this coordinated release did not need.
+  - criterion: prior-learning
+    inputHash: e23ca6c5698034d86d55bc24f32c6b2fff12a479cf56e4c8bf0c1b4fd6e50e69
+    verdict: pass
+    reason: >-
+      The preceding mixed release at https://github.com/seikika/seikika/pull/566
+      confirmed the postpublish clean install can detect an incompatible public
+      dependency. This patch retained that check and made the UI dependency
+      explicit in the packed report. UI 0.4.1 shipped before Astro Report
+      0.6.1, and the clean install passed. The prepublish test change in
+      https://github.com/seikika/seikika/pull/594 merged after this patch
+      published. The successful publication does not measure that change yet.
+summary: >-
+  The patch restored the public Astro integration. Both tarballs had verified
+  npm provenance, and a fresh install rendered the home and standards pages.
+  The published report requires UI ^0.4.1. No Cargo version changed during
+  this repair.

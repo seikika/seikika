@@ -1,0 +1,61 @@
+apiVersion: seikika.com/assessment/v1
+entity: release:seikika/seikika/566
+rubric: release-learning
+subjectHash: 6001097dcce5
+rubricHash: bc7047206041af47954ba7ba0fe031e3f55d753ec31a69f043f1b13f96915a74
+assessor: {kind: agent, name: Codex release operator, model: GPT-6}
+at: 2026-12-09
+verdicts:
+  - criterion: intervention
+    inputHash: a31e0072aeaff4eb3bb783be8a4bda2150baad715d69aa1f7a4f913cfeed6a4f
+    verdict: pass
+    reason: >-
+      https://github.com/seikika/seikika/pull/566 took 634 minutes from bot
+      creation to maintainer merge. Qualification required the public examples
+      in https://github.com/seikika/seikika/pull/592 and the changed evidence in
+      https://github.com/seikika/seikika/pull/593. After merge, the operator
+      matched the Port crate archives to CI, uploaded the two new names and
+      enrolled both in Trusted Publishing. The resumed Rust run at
+      https://github.com/seikika/seikika/actions/runs/48235898421 passed all five
+      registry installs. The npm consumer check detected an incompatible UI
+      dependency. https://github.com/seikika/seikika/pull/596 shipped the repair.
+      GitHub rate-limited the first release upload. Recovery initially stopped
+      before recognizing the matching draft. After another rate limit, it kept
+      180 verified assets and resumed the remaining 76. The image and installer
+      jobs passed in https://github.com/seikika/seikika/actions/runs/48245876204.
+  - criterion: next-release
+    inputHash: 36b6b8aa74cf4254418b4cf2b3e560edc31ea2112c1b12662588223f26b22c41
+    verdict: pass
+    reason: >-
+      Release maintainers should retain the protected merge and the clean
+      registry install. The prepublish test in
+      https://github.com/seikika/seikika/pull/594 now uses the registry version
+      for each package outside the approved selection. The maintainers should
+      exercise a report-only release against that test. Add a recovery rehearsal
+      for a newly created draft that takes time to appear and an upload stopped
+      by a GitHub rate limit. The recovery procedure should respect the service's
+      cooldown and re-read the draft before uploading its missing assets. Test
+      the Pages dispatch after recovered installer success. The original
+      refresh job skipped, so the operator dispatched
+      https://github.com/seikika/seikika/actions/runs/48247030638 after the
+      installer checks passed.
+  - criterion: prior-learning
+    inputHash: 1b6ccdb013f55d4072bb55116ad85def65f264fbb900ea62734c0f5a43ba7c7a
+    verdict: pass
+    reason: >-
+      The review of https://github.com/seikika/seikika/pull/553 called for
+      identifying first uploads and verifying an eligible token before merge.
+      This time both Port names and the 31 existing Trusted Publishing bindings
+      were verified at preflight. Both first uploads matched their approved
+      checksums and both publisher registrations were confirmed without an
+      interactive sign-in. The audit again omitted the recovery dispatches on
+      main. Its archived 112 minutes end at the original distribution failure.
+      The successful image and installer recovery finished 124 minutes after
+      merge, compared with 429 observed minutes for #553. Active operator time
+      was unmeasured.
+summary: >-
+  The release delivered 33 public crates, 256 verified GitHub assets and an
+  anonymous two-platform image. A follow-up npm candidate restored the public
+  Astro build. The Linux release binaries passed ten Port fixture assertions,
+  a loopback two-catalog smoke and 25 OCI registry checks. The live standards
+  playground's generated artifacts matched the CLI.

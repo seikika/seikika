@@ -1,0 +1,13 @@
+{
+  "revision": "6c9270320ecfcfa750d5148f358694461371dcf6",
+  "runs": [
+    {
+      "workflow": ".github/workflows/publish-npm.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48239371234",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-09T06:11:37Z"
+    }
+  ]
+}
