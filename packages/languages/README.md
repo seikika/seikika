@@ -1,13 +1,16 @@
 # Languages
 
-This operator SDLC package is the box for language statistics. It adds a `Language` kind with real
-line counts and an optional `CodeUnit` kind that breaks them down by directory. The tool is
+This operator SDLC package is the box for language statistics. It adds tokei's line counts to the
+reserved `Language` kind as `tokei.*` fields, and an optional `CodeUnit` kind that breaks them down
+by directory. The core decides which languages a checkout has, with GitHub Linguist's rules
+([file resolution](../../docs/design/file-resolution.md)); tokei counts their lines. The tool is
 [tokei](https://github.com/XAMPPRocky/tokei): the `builtin:tokei` connector links the tokei library,
 so no `tokei` executable is installed, and its counts match `tokei <root>` with the same options.
 
 ## Include it
 
 ```yaml
+languages: {}   # the core feeds Language; add profiles here as you need them
 include:
   - package: github:seikika/seikika/packages/languages@<tag>
     with:
@@ -18,8 +21,9 @@ include:
         - {group: library, globs: [libs/*]}
 ```
 
-Every parameter is optional. With no `units` you get one `Language` entity per language in the
-checkout. Each `units` entry names a group and the directory globs that belong to it, so the
+Every parameter is optional. The portal needs a `languages` section, even an empty one, because
+the core creates the `Language` entities that the package's counts land on. With no `units` you get
+tokei's counts on every language in the checkout. Each `units` entry names a group and the directory globs that belong to it, so the
 package fits any layout: `crates/*` for a Rust workspace, `packages/*` for a JavaScript monorepo,
 `services/*/src` for services, or `.` for the whole checkout. `*` matches within one path segment
 and `**` across segments. A directory with counted files becomes a `CodeUnit`. A file counts toward
@@ -27,7 +31,7 @@ every unit that contains it, so overlapping groups each get the full numbers.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `owner` | `group:maintainers` | Who owns the meaning of both kinds |
+| `owner` | `group:maintainers` | Who owns the meaning of the `tokei` fields and of `CodeUnit` |
 | `root` | `.` | The directory counted, relative to where Seikika runs |
 | `exclude` | `[]` | `.gitignore`-style patterns relative to `root`, skipped as well as `.gitignore`, `.ignore` and `.tokeignore` |
 | `units` | `[]` | `{group, globs}` entries that define code units |
@@ -38,8 +42,19 @@ every unit that contains it, so overlapping groups each get the full numbers.
 
 | Kind | Id | Fields |
 | --- | --- | --- |
-| `Language` | `language:<tokei key>` such as `language:rust` or `language:cplusplus` | `name`, `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all code), `commentRatio`, the `embeddedFiles`, `embeddedCode`, `embeddedComments` and `embeddedBlanks` of blocks inside other files (such as Rust in Markdown), `inaccurate` and `unitCount` |
-| `CodeUnit` | `code-unit:<group>/<path>` | `group`, `name`, `path`, the same counts, `primary` language and its `primaryShare`, `languages` (ids, most code first) and `languageCount` |
+| `Language` (the core's, extended) | `language:<slug>` such as `language:rust` or `language:cpp` | Under `tokei.`: `name` (tokei's names, such as `BASH, Shell, Zsh`), `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all code), `commentRatio` (null when tokei has no counts for the language), the `embeddedFiles`, `embeddedCode`, `embeddedComments` and `embeddedBlanks` of blocks inside other files (such as Rust in Markdown), `inaccurate` and `unitCount` |
+| `CodeUnit` | `code-unit:<group>/<path>` | `group`, `name`, `path`, the same counts, `primary` language and its `primaryShare`, `languages` (slugs, most code first) and `languageCount` |
+
+The connector maps tokei's language names to Linguist's, so its counts land on the language the
+core found: `BASH`, `Shell` and `Zsh` count toward `language:shell`, `C Header` toward `language:c`.
+tokei languages that share a Linguist language are summed: the package reads each record's
+`linguistTotals` and each unit's `linguistLanguages`, never one tokei language's counts alone. A language tokei counts that no file resolves to, such as code embedded in
+Markdown alone, reaches no entity.
+
+**Upgrading from 0.9.** The package no longer declares `Language`. Add `languages: {}` to the
+manifest, and read `entity.tokei.code` where you read `entity.code` (likewise every count). A kind
+extension's map of `tokei/language` keys by `'language:' + record.slug`, not `record.id`, and reads
+`record.linguistTotals` (its `units` included) rather than the record's own counts.
 
 A `CodeUnit` relates to each `Language` it contains (`languages`) and to the one with the most code
 (`primaryLanguage`). The Language page lists those units as inbound relations.
@@ -59,7 +74,7 @@ kindExtensions:
     relations: {usedByService: {to: Service, many: true, unresolved: ignore}}
     map:
     - from: tokei/language
-      id: "'language:' + record.id"
+      id: "'language:' + record.slug"
       set: "{}"
       relations:
         usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"

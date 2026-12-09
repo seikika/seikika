@@ -53,23 +53,30 @@ pub fn default_template(kind: &Kind) -> &'static str {
 }
 
 /// The question each reserved kind's own section answers (docs/design/reserved-kinds.md §5).
+const OWN_QUESTIONS: [(&str, &str); 15] = [
+    ("Portal", "What does it hold?"),
+    ("Scorecard", "How do the entities it rates do?"),
+    ("Rule", "Which entities fail it?"),
+    ("Kind", "What's in it?"),
+    ("Field", "What values does it take?"),
+    ("PortalConnector", "What does it bring in?"),
+    ("Rubric", "What does it ask, and how do assessments go?"),
+    ("Track", "What does it hold?"),
+    ("Campaign", "How far along is it?"),
+    ("Assessment", "What did it find?"),
+    ("Action", "What does it do, and to what?"),
+    ("Language", "How much is written in it, and what checks it?"),
+    ("Unit", "What does it hold, and what is it?"),
+    ("User", "What do they belong to and own?"),
+    ("Group", "What does it own, and how is it doing?"),
+];
+
+/// The question `kind`'s own section answers, if it is a reserved kind with one.
 pub fn own_question(kind: &str) -> Option<&'static str> {
-    Some(match kind {
-        "Portal" => "What does it hold?",
-        "Scorecard" => "How do the entities it rates do?",
-        "Rule" => "Which entities fail it?",
-        "Kind" => "What's in it?",
-        "Field" => "What values does it take?",
-        "PortalConnector" => "What does it bring in?",
-        "Rubric" => "What does it ask, and how do assessments go?",
-        "Track" => "What does it hold?",
-        "Campaign" => "How far along is it?",
-        "Assessment" => "What did it find?",
-        "Action" => "What does it do, and to what?",
-        "User" => "What do they belong to and own?",
-        "Group" => "What does it own, and how is it doing?",
-        _ => return None,
-    })
+    OWN_QUESTIONS
+        .iter()
+        .find(|(name, _)| *name == kind)
+        .map(|(_, question)| *question)
 }
 
 /// Every template, parsed.

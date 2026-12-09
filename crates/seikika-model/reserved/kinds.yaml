@@ -855,6 +855,162 @@ kinds:
         'hash': record.hash}
       relations: {actsOn: "['kind:' + record.portal + '/' + record.kind]"}
     reserved: true
+  # Code kinds (D01M9CRSW2S96VQCG91H9CDSGZN, docs/design/file-resolution.md). The core feeds them
+  # through the `seikika-languages` connector, which runs `seikika resolve --records` on the
+  # checkout, when the manifest has a `languages` section.
+  - name: Language
+    title: Language
+    description: >-
+      A language the checkout's files are written in, as Linguist names it:
+      how much of the code it is, and what the portal's profile says checks
+      it.
+    identityFrom: [connector:seikika-languages]
+    fields:
+      name:
+        type: string
+        description: The language's Linguist name, such as C++.
+      type:
+        type: string
+        description: >-
+          programming, markup, data or prose, as Linguist classes it. Only
+          programming and markup count toward share.
+      color: {type: string, description: "Linguist's color for it, as #RRGGBB."}
+      group:
+        type: string
+        description: The language Linguist groups it under for statistics, if any.
+      registered:
+        type: boolean
+        description: >-
+          True when the portal's languages.registry declares it rather than
+          Linguist.
+      files:
+        type: integer
+        description: >-
+          Tracked files resolved to it, generated, vendored and excluded ones
+          included.
+      bytes: {type: integer, description: Bytes in those files.}
+      share:
+        type: number
+        description: >-
+          Its bytes as a percentage of the programming and markup bytes that are
+          not generated, vendored or documentation, to one decimal place, as
+          GitHub's language bar counts.
+      generatedFiles:
+        type: integer
+        description: Its files Linguist or .gitattributes marks generated.
+      vendoredFiles:
+        type: integer
+        description: Its files Linguist or .gitattributes marks vendored.
+      documentationFiles:
+        type: integer
+        description: Its files Linguist or .gitattributes marks documentation.
+      excludedFiles:
+        type: integer
+        description: Its files a languages.exclude entry says no profile governs.
+      profiled:
+        type: boolean
+        description: Whether languages.profiles has an entry for it.
+      ungovernedFiles:
+        type: integer
+        description: >-
+          Its files that are neither excluded nor generated or vendored, when it
+          has no profile: the files no policy says anything about.
+      dialects: {type: list, items: string, description: Its profile's dialect names.}
+      tools:
+        type: list
+        items: string
+        description: Its profile's tools as `tool (role, mode)`, dialects' included.
+      standards:
+        type: list
+        items: string
+        description: >-
+          Scorecards its profile names, as `via language: card` or `via unit:
+          card`.
+      skill: {type: string, description: The agent skill its profile names.}
+      checklists:
+        type: list
+        items: string
+        description: Review checklists its profile names.
+      units:
+        type: list
+        items: string
+        description: Ids of the units with files in it, most bytes first.
+    sources: {default: [connector:seikika-languages]}
+    map:
+    - from: seikika-languages/language
+      id: "'language:' + record.slug"
+      set: >-
+        {'name': record.name, 'type': record.type, 'color': record.color,
+        'group': record.group, 'registered': record.registered, 'files':
+        record.files, 'bytes': record.bytes, 'share': record.share,
+        'generatedFiles': record.generatedFiles, 'vendoredFiles':
+        record.vendoredFiles, 'documentationFiles': record.documentationFiles,
+        'excludedFiles': record.excludedFiles, 'profiled': record.profiled,
+        'ungovernedFiles': record.ungovernedFiles, 'dialects': record.dialects,
+        'tools': record.tools, 'standards': record.standards, 'skill':
+        record.skill, 'checklists': record.checklists, 'units': record.units}
+    reserved: true
+  - name: Unit
+    title: Unit
+    description: >-
+      A project that owns files: a Cargo crate, an npm package, a Python or Go
+      module, a Bazel package, a Helm chart, a Terraform module, a directory
+      the portal names, or the checkout itself. Units nest, and one directory
+      can hold one per ecosystem.
+    identityFrom: [connector:seikika-languages]
+    fields:
+      ecosystem:
+        type: string
+        description: >-
+          cargo, npm, python, go, bazel, helm, terraform, repository, or an
+          ecosystem the portal declares.
+      path:
+        type: string
+        description: Its directory, relative to the checkout (`.` is the root).
+      manifest:
+        type: string
+        description: >-
+          The file that makes it a unit, relative to the checkout; its directory
+          for a glob unit.
+      name:
+        type: string
+        description: The name its manifest gives it, or its directory's name.
+      workspaceRoot:
+        type: boolean
+        description: >-
+          True for a manifest that only declares a workspace, such as a root
+          package.json with workspaces, rather than a project of its own.
+      parent:
+        type: ref
+        to: Unit
+        description: The nearest unit that contains it; the checkout's unit has none.
+      subject:
+        type: string
+        description: >-
+          The id of the portal entity it is, from languages.units.attach, such as
+          crate:seikika-cli.
+      files: {type: integer, description: Tracked files in it and below.}
+      bytes: {type: integer, description: Bytes in those files.}
+      languages:
+        type: list
+        items: string
+        description: Ids of the languages its files are written in, most bytes first.
+      primaryLanguage:
+        type: ref
+        to: Language
+        description: The programming or markup language with the most bytes in it.
+    sources: {default: [connector:seikika-languages]}
+    map:
+    - from: seikika-languages/unit
+      id: "'unit:' + record.ecosystem + '/' + record.path"
+      set: >-
+        {'ecosystem': record.ecosystem, 'path': record.path, 'manifest':
+        record.manifest, 'name': record.name, 'workspaceRoot':
+        record.workspaceRoot, 'parent': record.parent, 'subject':
+        record.subject, 'files': record.files, 'bytes': record.bytes,
+        'languages': record.languages, 'primaryLanguage':
+        record.primaryLanguage}
+    reserved: true
   # Access kinds (docs/design/reserved-kinds.md §3). The core feeds neither: a portal binds its
   # identity provider with a `Group` or `User` entry that has no `fields` (identityFrom, sources,
   # map), and the core fills in the shape below. Unbound, they take only native values.

@@ -1,0 +1,226 @@
+{
+ "checkout": "seikika/seikika@3ea406e2b5f0",
+ "files": 6056,
+ "binary": 44,
+ "seconds": 2.04,
+ "rulesLoadSeconds": 0.34,
+ "msPerFile": 0.28,
+ "badPatterns": 0,
+ "strategies": {
+  "heuristics": 4464,
+  "extension": 1026,
+  "shebang": 217,
+  "none": 205,
+  "filename": 96,
+  "ambiguous": 4
+ },
+ "types": {
+  "data": 2359,
+  "prose": 1940,
+  "programming": 1144,
+  "markup": 360
+ },
+ "languages": 41,
+ "topLanguages": {
+  "Markdown": 1848,
+  "JSON": 1113,
+  "YAML": 875,
+  "Rust": 416,
+  "Python": 278,
+  "Vue": 229,
+  "TypeScript": 171,
+  "JavaScript": 157,
+  "Diff": 97,
+  "Shell": 92,
+  "Text": 92,
+  "TOML": 83,
+  "TSV": 78,
+  "MDX": 55,
+  "Astro": 54
+ },
+ "unclassifiedTop": {
+  ".ndjson": 169,
+  ".fga": 12,
+  ".cel": 12,
+  ".mdc": 4,
+  ".pem": 2,
+  ".log": 2,
+  "LICENSE-MIT": 1,
+  ".openfga": 1,
+  ".seikika": 1,
+  "_headers": 1
+ },
+ "ambiguous": {
+  "JSONiq | jq": 2,
+  "Salt | Scheme": 1,
+  "Go Template | Smarty": 1
+ },
+ "generated": 13,
+ "vendored": 197,
+ "documentation": 1394,
+ "tokei": {
+  "trackedFilesTokeiCounts": 5114,
+  "bothClassify": 5111,
+  "agree": 5093,
+  "onlyLinguist": 692,
+  "onlyLinguistTop": {
+   "YAML": 320,
+   "Diff": 97,
+   "TSV": 78,
+   "JSON": 54,
+   "Text": 37,
+   "CSV": 25,
+   "Ignore List": 23,
+   "Markdown": 19,
+   "Shell": 10,
+   "TOML": 6
+  },
+  "onlyTokei": 3,
+  "trackedFilesTokeiMisses": 942,
+  "missesInHiddenPaths": 429,
+  "mismatchTop": {
+   "JSON -> JSON with Comments": 8,
+   "Plain Text -> Pip Requirements": 5,
+   "YAML -> OASv3-yaml": 3,
+   "SQL -> PLpgSQL": 2
+  }
+ },
+ "github": {
+  "languagesGithub": 18,
+  "languagesPrototype": 17,
+  "sameSet": false,
+  "onlyGithub": [
+   "jq"
+  ],
+  "onlyPrototype": [],
+  "maxShareGap": 0.07000000000000028,
+  "rows": [
+   {
+    "language": "Rust",
+    "githubBytes": 5479634,
+    "prototypeBytes": 5495546,
+    "githubShare": 54.04,
+    "prototypeShare": 54.0
+   },
+   {
+    "language": "Python",
+    "githubBytes": 1700130,
+    "prototypeBytes": 1700130,
+    "githubShare": 16.77,
+    "prototypeShare": 16.71
+   },
+   {
+    "language": "Vue",
+    "githubBytes": 924524,
+    "prototypeBytes": 935445,
+    "githubShare": 9.12,
+    "prototypeShare": 9.19
+   },
+   {
+    "language": "TypeScript",
+    "githubBytes": 645771,
+    "prototypeBytes": 645771,
+    "githubShare": 6.37,
+    "prototypeShare": 6.35
+   },
+   {
+    "language": "JavaScript",
+    "githubBytes": 590078,
+    "prototypeBytes": 597365,
+    "githubShare": 5.82,
+    "prototypeShare": 5.87
+   },
+   {
+    "language": "Shell",
+    "githubBytes": 275047,
+    "prototypeBytes": 275047,
+    "githubShare": 2.71,
+    "prototypeShare": 2.7
+   },
+   {
+    "language": "CSS",
+    "githubBytes": 202180,
+    "prototypeBytes": 202180,
+    "githubShare": 1.99,
+    "prototypeShare": 1.99
+   },
+   {
+    "language": "Astro",
+    "githubBytes": 166405,
+    "prototypeBytes": 168882,
+    "githubShare": 1.64,
+    "prototypeShare": 1.66
+   },
+   {
+    "language": "MDX",
+    "githubBytes": 73294,
+    "prototypeBytes": 76322,
+    "githubShare": 0.72,
+    "prototypeShare": 0.75
+   },
+   {
+    "language": "Go",
+    "githubBytes": 53662,
+    "prototypeBytes": 53662,
+    "githubShare": 0.53,
+    "prototypeShare": 0.53
+   },
+   {
+    "language": "HTML",
+    "githubBytes": 13973,
+    "prototypeBytes": 13973,
+    "githubShare": 0.14,
+    "prototypeShare": 0.14
+   },
+   {
+    "language": "PLpgSQL",
+    "githubBytes": 3729,
+    "prototypeBytes": 3729,
+    "githubShare": 0.04,
+    "prototypeShare": 0.04
+   },
+   {
+    "language": "Open Policy Agent",
+    "githubBytes": 3025,
+    "prototypeBytes": 3025,
+    "githubShare": 0.03,
+    "prototypeShare": 0.03
+   },
+   {
+    "language": "Perl",
+    "githubBytes": 2667,
+    "prototypeBytes": 2667,
+    "githubShare": 0.03,
+    "prototypeShare": 0.03
+   },
+   {
+    "language": "Dockerfile",
+    "githubBytes": 2289,
+    "prototypeBytes": 2289,
+    "githubShare": 0.02,
+    "prototypeShare": 0.02
+   },
+   {
+    "language": "jq",
+    "githubBytes": 2661,
+    "prototypeBytes": 0,
+    "githubShare": 0.03,
+    "prototypeShare": 0.0
+   },
+   {
+    "language": "Just",
+    "githubBytes": 233,
+    "prototypeBytes": 233,
+    "githubShare": 0.0,
+    "prototypeShare": 0.0
+   },
+   {
+    "language": "Ruby",
+    "githubBytes": 10,
+    "prototypeBytes": 10,
+    "githubShare": 0.0,
+    "prototypeShare": 0.0
+   }
+  ]
+ }
+}

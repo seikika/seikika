@@ -16,4 +16,4 @@ waivers:
     expires: 2027-06-01
     until:
     - file: ../crates/seikika-connector-tokei/Cargo.toml
-      sha256: b3f53bd66962ce61c9ac3c6bd08e090f892d92b7d91168c0b152651a595076e6
+      sha256: f6dc6f9f0e21aabc382be6047f3bb628efd9711f8a7e7fbd3f90999c6b828d84

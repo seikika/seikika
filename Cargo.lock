@@ -1968,6 +1968,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "linguist-types"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9054f4fc0a55397bd7513948ee4282fc9327f84b8c42bb335fae4aca8b149fcf"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3254,6 +3263,7 @@ dependencies = [
  "seikika-derive",
  "seikika-exec",
  "seikika-expr",
+ "seikika-languages",
  "seikika-model",
  "seikika-org",
  "seikika-store",
@@ -3470,6 +3480,7 @@ dependencies = [
  "globset",
  "ignore",
  "seikika-connect",
+ "seikika-model",
  "serde",
  "serde_json",
  "tempfile",
@@ -3566,6 +3577,34 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "seikika-languages"
+version = "0.9.0"
+dependencies = [
+ "regex",
+ "seikika-connect",
+ "seikika-linguist",
+ "seikika-model",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "seikika-linguist"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c876d50e929239c457526314a9ddc8c1e035648a853422371cf9802e49e114c9"
+dependencies = [
+ "fancy-regex",
+ "linguist-types",
+ "regex-syntax",
+ "serde",
+ "serde_norway",
 ]
 
 [[package]]

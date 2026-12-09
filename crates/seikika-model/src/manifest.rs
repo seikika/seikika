@@ -55,6 +55,11 @@ pub struct Manifest {
     /// (`crate::ci`, docs/design/forges.md §4.7).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ci: Vec<CiHost>,
+    /// How files resolve to languages and units, and what checks them
+    /// (D01M9CRSW2S96VQCG91H9CDSGZN, docs/design/file-resolution.md). Its presence also feeds the
+    /// reserved `Language` and `Unit` kinds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub languages: Option<crate::languages::Languages>,
     pub ui: Option<Ui>,
     pub mcp: Option<Value>,
     #[serde(default)]

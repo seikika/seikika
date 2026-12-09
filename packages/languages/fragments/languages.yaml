@@ -1,5 +1,7 @@
-# Languages: tokei's counts per language, and per code unit when `units` is set. The connector
-# links the tokei library (crates/seikika-connector-tokei); no tokei executable is needed.
+# Languages: tokei's counts on each reserved Language, and per code unit when `units` is set. The
+# connector links the tokei library (crates/seikika-connector-tokei); no tokei executable is
+# needed. The core feeds Language itself when the portal has a `languages` section
+# (D01M9CRSW2S96VQCG91H9CDSGZN), so a portal including this package needs one, even `languages: {}`.
 connectors:
   - name: tokei
     package: builtin:tokei # reads files only: no build, no network, no history walk
@@ -16,40 +18,35 @@ connectors:
     refresh: {language: [external_ids], code-unit: [external_ids]}
     freshness: {language: 15m, code-unit: 15m}
 
-kinds:
-  - name: Language
-    description: >-
-      A programming, markup or data language found in the counted code, with
-      tokei's line counts across every file written in it.
+kindExtensions:
+  # tokei's counts on the reserved Language (D01M9CRSW2S96VQCG91H9CDSGZN): the core decides which
+  # languages the checkout has, with Linguist's rules; tokei counts their lines. A language tokei
+  # counts that Linguist doesn't give any file, such as code embedded in Markdown, reaches no entity.
+  - kind: Language
+    namespace: tokei
     owner: ${param:owner}
-    identityFrom: [connector:tokei]
+    description: >-
+      tokei's line counts across every file written in the language: code,
+      comments and blanks, and blocks of it embedded in other files.
     display:
-      summary: name
-      about:
-        text: >-
-          A language tokei recognised in the code, with its files and lines of
-          code, comments and blanks. Code share is its part of all counted code.
-        link: https://github.com/XAMPPRocky/tokei
+      label: Lines, counted by tokei
       facts:
         - {field: code, label: Code lines}
         - {field: codeShare, label: Code share, unit: '%'}
-        - files
         - {field: comments, label: Comment lines}
         - {field: unitCount, label: Code units}
-      groupBy: literate
-      relations:
-        ^languages: Code units written in it
-        ^primaryLanguage: Code units mostly in it
     fields:
       name:
         type: string
-        description: The language's display name in tokei, such as C++.
+        description: >-
+          tokei's names for the language, comma-separated: BASH, Shell and Zsh all
+          count toward Shell.
       literate:
         type: boolean
         description: >-
           Whether tokei treats the language as prose with embedded code, such as
           Markdown, so most of its lines count as comments.
-      files: {type: integer, description: Files written in this language.}
+      files: {type: integer, description: Files tokei counted in this language.}
       code: {type: integer, description: Lines of code in those files.}
       comments: {type: integer, description: Comment lines in those files.}
       blanks: {type: integer, description: Blank lines in those files.}
@@ -63,9 +60,12 @@ kinds:
           decimal place.
       commentRatio:
         type: number
-        description: Comment lines per 100 code lines, to one decimal place.
+        description: >-
+          Comment lines per 100 code lines, to one decimal place; null for a
+          language tokei doesn't count.
         computed: >-
-          entity.code > 0 ? double(entity.comments * 1000 / entity.code) / 10.0 :
+          !has(entity.tokei) || !has(entity.tokei.code) ? null : entity.tokei.code
+          > 0 ? double(entity.tokei.comments * 1000 / entity.tokei.code) / 10.0 :
           0.0
       embeddedFiles:
         type: integer
@@ -91,19 +91,26 @@ kinds:
         description: >-
           Code units with at least one file in this language; the units are listed
           as relations on the page.
-    sources: {default: [connector:tokei]}
     map:
     - from: tokei/language
-      id: "'language:' + record.id"
+      id: "'language:' + record.slug"
+      # Every tokei language that shares the Linguist language (C and C Header) carries the same
+      # linguistTotals, so the entity gets their sum whichever record lands last.
       set: >-
-        {'name': record.name, 'literate': record.literate, 'files':
-        record.files, 'code': record.code, 'comments': record.comments,
-        'blanks': record.blanks, 'lines': record.lines, 'codeShare':
-        record.codeShare, 'embeddedFiles': record.embedded.files,
-        'embeddedCode': record.embedded.code, 'embeddedComments':
-        record.embedded.comments, 'embeddedBlanks': record.embedded.blanks,
-        'inaccurate': record.inaccurate, 'unitCount': record.units.size()}
+        {'name': record.linguistTotals.name, 'literate':
+        record.linguistTotals.literate, 'files': record.linguistTotals.files,
+        'code': record.linguistTotals.code, 'comments':
+        record.linguistTotals.comments, 'blanks': record.linguistTotals.blanks,
+        'lines': record.linguistTotals.lines, 'codeShare':
+        record.linguistTotals.codeShare, 'embeddedFiles':
+        record.linguistTotals.embedded.files, 'embeddedCode':
+        record.linguistTotals.embedded.code, 'embeddedComments':
+        record.linguistTotals.embedded.comments, 'embeddedBlanks':
+        record.linguistTotals.embedded.blanks, 'inaccurate':
+        record.linguistTotals.inaccurate, 'unitCount':
+        record.linguistTotals.unitCount}
 
+kinds:
   - name: CodeUnit
     title: Code unit
     description: >-
@@ -146,8 +153,8 @@ kinds:
       primary:
         type: string
         description: >-
-          The tokei id of the language with the most code lines here; empty when
-          no file has code.
+          The id slug of the language with the most code lines here, such as rust;
+          empty when no file has code.
       primaryShare:
         type: number
         description: >-
@@ -157,7 +164,7 @@ kinds:
         type: list
         items: string
         description: >-
-          The tokei ids of the languages with files here, most code first. The
+          The id slugs of the languages with files here, most code first. The
           connector's record also carries each one's counts within the unit.
       languageCount:
         type: integer
@@ -171,9 +178,12 @@ kinds:
         {'group': record.group, 'name': record.name, 'path': record.path,
         'files': record.files, 'code': record.code, 'comments': record.comments,
         'blanks': record.blanks, 'lines': record.lines, 'primary':
-        record.primary == null ? '' : record.primary, 'primaryShare':
-        record.primary == null ? 0.0 : record.languages[0].codeShare,
-        'languages': record.languages.map(l, l.id)}
+        record.primary == null ? '' : record.linguistLanguages[0].slug,
+        'primaryShare': record.primary == null ? 0.0 :
+        record.linguistLanguages[0].codeShare, 'languages':
+        record.linguistLanguages.map(l, l.slug)}
       relations:
-        languages: record.languages.map(l, 'language:' + l.id)
-        primaryLanguage: "record.primary == null ? [] : ['language:' + record.primary]"
+        languages: record.linguistLanguages.map(l, 'language:' + l.slug)
+        primaryLanguage: >-
+          record.primary == null ? [] : ['language:' +
+          record.linguistLanguages[0].slug]

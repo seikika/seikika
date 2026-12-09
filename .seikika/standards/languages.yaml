@@ -2,11 +2,14 @@
 # (packages/languages, D01M92F2SKX621PH8DS7DBGBWTM), connected to the code kinds of this portal.
 # Included by .seikika/seikika.yaml; see .seikika/README.md for the layout.
 #
-# The package owns Language and CodeUnit. Its `units` (set in seikika.yaml) are the directories of
+# The core feeds Language (D01M9CRSW2S96VQCG91H9CDSGZN); the package adds tokei's counts to it as
+# `tokei.*` and owns CodeUnit. Its `units` (set in seikika.yaml) are the directories of
 # our crates, npm manifests, standard packages and plugins, and the checkout itself; these
 # extensions decorate the package's entities with relations to ours and never create entities
 # (D01M8W1HS7H5R80QYAAWY2MXASE). A unit directory whose entity doesn't exist, such as a crate
-# directory without a Cargo.toml, leaves no edge.
+# directory without a Cargo.toml, leaves no edge. They read `linguistTotals.units`, the units of
+# every tokei language that shares the Linguist language (BASH and Shell), so no record's units
+# replace another's.
 
 kindExtensions:
   - kind: Language
@@ -48,29 +51,32 @@ kindExtensions:
         - plugins
     map:
     - from: tokei/language
-      id: "'language:' + record.id"
+      id: "'language:' + record.slug"
       set: >-
-        {'crates': record.units.filter(u, u.group == 'crate').size(),
-         'npmPackages': record.units.filter(u, u.group == 'npm-package').size(),
-         'standardPackages': record.units.filter(u, u.group == 'standard-package').size(),
-         'plugins': record.units.filter(u, u.group == 'plugin').size()}
+        {'crates': record.linguistTotals.units.filter(u, u.group == 'crate').size(),
+         'npmPackages': record.linguistTotals.units.filter(u, u.group == 'npm-package').size(),
+         'standardPackages': record.linguistTotals.units.filter(u, u.group == 'standard-package').size(),
+         'plugins': record.linguistTotals.units.filter(u, u.group == 'plugin').size()}
       relations:
         usedByCrate: >-
-          record.units.filter(u, u.group == 'crate').map(u, 'crate:' + u.name)
+          record.linguistTotals.units.filter(u, u.group == 'crate').map(u,
+          'crate:' + u.name)
         # Connector crates are crates too; their Connector entity is keyed by directory.
         usedByConnector: >-
-          record.units.filter(u, u.group == 'crate' &&
+          record.linguistTotals.units.filter(u, u.group == 'crate' &&
           u.name.startsWith('seikika-connector-')).map(u, 'connector:' + u.path)
         usedByPackageJson: >-
-          record.units.filter(u, u.group == 'npm-package').map(u, 'package-json:'
-          + u.path + '/package.json')
+          record.linguistTotals.units.filter(u, u.group == 'npm-package').map(u,
+          'package-json:' + u.path + '/package.json')
         usedByStandardPackage: >-
-          record.units.filter(u, u.group == 'standard-package').map(u,
-          'standard-package:' + u.path + '/seikika-package.yaml')
+          record.linguistTotals.units.filter(u, u.group ==
+          'standard-package').map(u, 'standard-package:' + u.path +
+          '/seikika-package.yaml')
         usedByPlugin: >-
-          record.units.filter(u, u.group == 'plugin').map(u, 'plugin:' + u.path)
+          record.linguistTotals.units.filter(u, u.group == 'plugin').map(u,
+          'plugin:' + u.path)
         usedByRepository: >-
-          record.units.filter(u, u.group == 'repository').map(u,
+          record.linguistTotals.units.filter(u, u.group == 'repository').map(u,
           'repo:seikika/seikika')
 
   - kind: CodeUnit

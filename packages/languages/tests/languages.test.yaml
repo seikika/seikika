@@ -2,28 +2,35 @@ name: languages
 assert:
   - name: A language carries tokei's counts and its share of all code
     expect: >-
-      entity('language:rust').name == 'Rust' && entity('language:rust').files
-      == 2 && entity('language:rust').code == 10 &&
-      entity('language:rust').comments == 2 && entity('language:rust').blanks
-      == 2 && entity('language:rust').lines == 14 &&
-      entity('language:rust').codeShare == 45.5
+      entity('language:rust').tokei.name == 'Rust' &&
+      entity('language:rust').tokei.files == 2 &&
+      entity('language:rust').tokei.code == 10 &&
+      entity('language:rust').tokei.comments == 2 &&
+      entity('language:rust').tokei.blanks == 2 &&
+      entity('language:rust').tokei.lines == 14 &&
+      entity('language:rust').tokei.codeShare == 41.7
   - name: Blocks embedded in another language's files are counted apart
     expect: >-
-      entity('language:rust').embeddedCode == 3 &&
-      entity('language:rust').embeddedFiles == 1 &&
-      entity('language:rust').embeddedComments == 0 &&
-      entity('language:rust').embeddedBlanks == 0 &&
-      entity('language:python').embeddedCode == 1
+      entity('language:rust').tokei.embeddedCode == 3 &&
+      entity('language:rust').tokei.embeddedFiles == 1 &&
+      entity('language:rust').tokei.embeddedComments == 0 &&
+      entity('language:rust').tokei.embeddedBlanks == 0 &&
+      entity('language:python').tokei.embeddedCode == 1
   - name: The comment ratio is comment lines per 100 code lines
     expect: >-
-      entity('language:rust').commentRatio == 20.0 &&
-      entity('language:markdown').commentRatio == 0.0 &&
-      entity('language:markdown').literate
+      entity('language:rust').tokei.commentRatio == 20.0 &&
+      entity('language:markdown').tokei.commentRatio == 0.0 &&
+      entity('language:markdown').tokei.literate
+  - name: A language tokei doesn't count has no comment ratio
+    expect: >-
+      entity('language:csv').name == 'CSV' &&
+      !has(entity('language:csv').tokei.code) &&
+      entity('language:csv').tokei.commentRatio == null
   - name: A language counts the code units it appears in
     expect: >-
-      entity('language:rust').unitCount == 2 &&
-      entity('language:markdown').unitCount == 2 &&
-      !entity('language:rust').inaccurate
+      entity('language:rust').tokei.unitCount == 2 &&
+      entity('language:markdown').tokei.unitCount == 2 &&
+      !entity('language:rust').tokei.inaccurate
   - name: A code unit names its primary language and per-language rows
     expect: >-
       entity('code-unit:service/services/web').primary == 'typescript' &&
@@ -39,6 +46,18 @@ assert:
   - name: The root unit takes the root directory's name and counts every file
     expect: >-
       entity('code-unit:repository/.').name == 'sample' &&
-      entity('code-unit:repository/.').files == 7 &&
+      entity('code-unit:repository/.').files == 8 &&
       entity('code-unit:repository/.').primary == 'rust'
+  - name: tokei's counts sit beside the core's own facts on the reserved Language
+    expect: >-
+      entity('language:rust').type == 'programming' &&
+      entity('language:rust').files == 3 &&
+      entity('language:rust').tokei.files == 2 &&
+      entity('language:shell').tokei.name == 'BASH, Shell'
+  - name: tokei languages that share a Linguist language are summed into it
+    expect: >-
+      entity('language:shell').tokei.files == 2 &&
+      entity('language:shell').tokei.code == 4 &&
+      entity('code-unit:repository/.').languages.filter(l, l ==
+      'shell').size() == 1
   - {name: Every record becomes an entity, expect: 'orphans() == []'}

@@ -1,0 +1,26 @@
+[package]
+name = "seikika-languages"
+description = "Seikika: resolves a file to its language, the units that own it and the profile that checks it (D01M9CRSW2S96VQCG91H9CDSGZN)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# GitHub Linguist's rules compiled in, from our fork until upstream takes its topics (UPSTREAM.md there).
+seikika-linguist = "0.1.1"
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+seikika-connect.workspace = true
+seikika-model.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

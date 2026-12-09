@@ -54,6 +54,9 @@ fn counts_each_language_and_skips_excluded_paths() {
     assert_eq!(rust["blanks"], 1);
     assert_eq!(rust["lines"], 6);
     assert_eq!(rust["name"], "Rust");
+    // The reserved Language's id slug, from Linguist's name for it (D01M9CRSW2S96VQCG91H9CDSGZN).
+    assert_eq!(rust["slug"], "rust");
+    assert_eq!(rust["linguist"], "Rust");
     assert_eq!(rust["literate"], false);
     // The README's fenced block is Rust embedded in Markdown.
     assert_eq!(rust["embedded"]["files"], 1);
@@ -226,5 +229,64 @@ fn lists_each_counted_file_with_its_language() {
         snapshot
             .record(FILE, "source-file:crates/alpha/fixtures/skip.rs")
             .is_none()
+    );
+}
+
+#[test]
+fn tokei_names_map_to_linguist_names() {
+    // Every table entry names a language Linguist knows, or the counts would reach no entity.
+    for (tokei, linguist) in crate::LINGUIST_NAMES {
+        assert_eq!(crate::linguist_name(tokei), Some(linguist), "{tokei}");
+    }
+    assert_eq!(crate::linguist_name("Rust"), Some("Rust"));
+    // Letter case differs: tokei's AWK is Linguist's Awk.
+    assert_eq!(crate::linguist_name("AWK"), Some("Awk"));
+    assert_eq!(crate::linguist_name("Shell"), Some("Shell"));
+    assert_eq!(crate::linguist_name("Hex0"), None);
+    assert_eq!(crate::slug("C++"), "cpp");
+}
+
+#[test]
+fn languages_that_share_a_linguist_language_are_summed() {
+    // tokei counts .c as C and .h as C Header; Linguist calls both C, so the portal's
+    // language:c gets both, from whichever record it reads.
+    let dir = tempfile::tempdir().expect("temp dir");
+    fs::create_dir_all(dir.path().join("lib")).unwrap();
+    fs::write(
+        dir.path().join("lib/a.c"),
+        "int a(void) { return 1; }\nint b;\n",
+    )
+    .unwrap();
+    fs::write(dir.path().join("lib/a.h"), "int a(void);\n").unwrap();
+    let config = json!({"root": dir.path(), "units": [{"group": "lib", "globs": ["lib"]}]});
+    let snapshot = Counter::new(serde_json::from_value(config).unwrap())
+        .unwrap()
+        .count()
+        .unwrap();
+    let c = snapshot.record(LANGUAGE, "language:c").expect("c");
+    let header = snapshot
+        .record(LANGUAGE, "language:cheader")
+        .expect("header");
+    assert_eq!(
+        (c["code"].clone(), header["code"].clone()),
+        (json!(2), json!(1))
+    );
+    assert_eq!(c["slug"], "c");
+    assert_eq!(header["slug"], "c");
+    assert_eq!(c["linguistTotals"], header["linguistTotals"]);
+    let totals = &c["linguistTotals"];
+    assert_eq!(totals["files"], 2);
+    assert_eq!(totals["code"], 3);
+    assert_eq!(totals["codeShare"], 100.0);
+    assert_eq!(totals["unitCount"], 1);
+    assert_eq!(totals["units"][0]["code"], 3);
+    assert_eq!(totals["units"][0]["path"], "lib");
+    assert_eq!(totals["name"], "C, C Header");
+    let unit = snapshot.record(UNIT, "code-unit:lib/lib").expect("unit");
+    assert_eq!(unit["languages"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        unit["linguistLanguages"],
+        json!([{"slug": "c", "files": 2, "code": 3,
+        "comments": 0, "blanks": 0, "lines": 3, "codeShare": 100.0}])
     );
 }

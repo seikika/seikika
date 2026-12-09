@@ -1840,6 +1840,176 @@ impl Checker {
         }
     }
 
+    /// The `languages` section (D01M9CRSW2S96VQCG91H9CDSGZN): every language it names is Linguist's
+    /// or the registry's, every scorecard it names exists, and attach templates fill from a unit.
+    fn languages(&mut self, m: &Manifest) {
+        let Some(cfg) = &m.languages else {
+            return;
+        };
+        self.language_registry(cfg);
+        for (ext, lang) in &cfg.prefer {
+            if !known_language(cfg, lang) {
+                self.push(
+                    "languages.unknown",
+                    format!("/languages/prefer/{}", pointer_key(ext)),
+                    format!("prefer {ext}: {lang} is neither a Linguist language nor in languages.registry"),
+                );
+            }
+        }
+        self.language_tools("/languages/everyFile", &cfg.every_file, true);
+        self.language_profiles(m, cfg);
+        self.language_units(m, &cfg.units);
+    }
+
+    /// Registry entries: a type for a language Linguist lacks, and an id no other language has.
+    fn language_registry(&mut self, cfg: &crate::languages::Languages) {
+        use crate::languages as l;
+        let mut slugs = std::collections::BTreeMap::new();
+        for (name, r) in &cfg.registry {
+            let at = format!("/languages/registry/{}", pointer_key(name));
+            if !l::is_linguist(name) && r.kind.is_none() {
+                self.push(
+                    "languages.registry",
+                    format!("{at}/type"),
+                    format!("language {name} is not Linguist's: say its type (programming, markup, data or prose)"),
+                );
+            }
+            let slug = l::slug(name);
+            let clash = l::linguist_slug_owner(&slug).filter(|o| *o != name);
+            let problem = if slug.is_empty() {
+                Some(format!("language {name} has no id: use letters or digits"))
+            } else if let Some(owner) = clash {
+                Some(format!(
+                    "language {name} would take Linguist's id {} from {owner}",
+                    l::language_id(name)
+                ))
+            } else {
+                slugs.insert(slug, name).map(|other| {
+                    format!(
+                        "languages {other} and {name} have the same id {}",
+                        l::language_id(name)
+                    )
+                })
+            };
+            if let Some(message) = problem {
+                self.push("languages.registry", at, message);
+            }
+        }
+    }
+
+    /// Profiles and their dialects: a known language, tools without `skip`, scorecards that exist.
+    fn language_profiles(&mut self, m: &Manifest, cfg: &crate::languages::Languages) {
+        let cards: BTreeSet<&str> = m.scorecards.iter().map(|c| c.name.as_str()).collect();
+        for (name, p) in &cfg.profiles {
+            let at = format!("/languages/profiles/{}", pointer_key(name));
+            if !known_language(cfg, name) {
+                self.push(
+                    "languages.unknown",
+                    at.clone(),
+                    format!("profile {name}: not a Linguist language and not in languages.registry; Linguist names are case-sensitive, such as Rust or Shell"),
+                );
+            }
+            self.language_tools(&format!("{at}/tools"), &p.tools, false);
+            self.language_standards(&cards, &at, &p.standards);
+            for (d, dialect) in &p.dialects {
+                let at = format!("{at}/dialects/{}", pointer_key(d));
+                self.language_tools(&format!("{at}/tools"), &dialect.tools, false);
+                self.language_standards(&cards, &at, &dialect.standards);
+            }
+        }
+    }
+
+    /// Only `everyFile` tools take `skip`: a profile's tools apply to every file of the language.
+    fn language_tools(&mut self, at: &str, list: &[crate::languages::ToolUse], every: bool) {
+        if every {
+            return;
+        }
+        for (i, t) in list.iter().enumerate().filter(|(_, t)| !t.skip.is_empty()) {
+            self.push(
+                "languages.tool",
+                format!("{at}/{i}/skip"),
+                format!("tool {}: only everyFile tools take skip; a profile's tools apply to every file of the language", t.tool),
+            );
+        }
+    }
+
+    /// Every scorecard a profile or dialect names through `viaLanguage` or `viaUnit` exists.
+    fn language_standards(
+        &mut self,
+        cards: &BTreeSet<&str>,
+        at: &str,
+        s: &crate::languages::Standards,
+    ) {
+        for (key, list) in [("viaLanguage", &s.via_language), ("viaUnit", &s.via_unit)] {
+            for (i, card) in list.iter().enumerate() {
+                if !cards.contains(card.as_str()) {
+                    self.push(
+                        "languages.scorecard",
+                        format!("{at}/standards/{key}/{i}"),
+                        format!("no scorecard named {card}"),
+                    );
+                }
+            }
+        }
+    }
+
+    /// Unit attach targets name a kind and an ecosystem some unit has, with a template that
+    /// fills; added manifest and glob ecosystems don't reuse a built-in name.
+    fn language_units(&mut self, m: &Manifest, units: &crate::languages::Units) {
+        use crate::languages as l;
+        // The built-in adapters `units.ecosystems` keeps (all by default), and the rest.
+        let mut ecosystems: BTreeSet<&str> = match &units.ecosystems {
+            Some(on) => on.iter().map(String::as_str).collect(),
+            None => l::ECOSYSTEMS.into_iter().collect(),
+        };
+        ecosystems.insert(l::REPOSITORY);
+        ecosystems.extend(units.manifests.keys().map(String::as_str));
+        ecosystems.extend(units.globs.iter().map(|g| g.ecosystem.as_str()));
+        for (eco, attach) in &units.attach {
+            let at = format!("/languages/units/attach/{}", pointer_key(eco));
+            if !m.kinds.iter().any(|k| k.name == attach.kind) {
+                self.push(
+                    "languages.attach",
+                    format!("{at}/kind"),
+                    format!("attach {eco}: no kind named {}", attach.kind),
+                );
+            }
+            if !ecosystems.contains(eco.as_str()) {
+                self.push(
+                    "languages.attach",
+                    at.clone(),
+                    format!("attach {eco}: no unit has that ecosystem; name a built-in one units.ecosystems keeps, a units.manifests key, a units.globs ecosystem or repository"),
+                );
+            }
+            if let Err(e) = l::fill(&attach.id, |_| Some(String::new())) {
+                self.push(
+                    "languages.attach",
+                    format!("{at}/id"),
+                    format!("attach {eco}: {e}"),
+                );
+            }
+        }
+        for (eco, manifest) in &units.manifests {
+            if l::ECOSYSTEMS.contains(&eco.as_str()) || eco == l::REPOSITORY {
+                self.push(
+                    "languages.attach",
+                    format!("/languages/units/manifests/{}", pointer_key(eco)),
+                    format!("units.manifests {eco}: the core already has that ecosystem (for {manifest}); choose another name"),
+                );
+            }
+        }
+        for (i, g) in units.globs.iter().enumerate() {
+            let eco = &g.ecosystem;
+            if l::ECOSYSTEMS.contains(&eco.as_str()) || eco == l::REPOSITORY {
+                self.push(
+                    "languages.attach",
+                    format!("/languages/units/globs/{i}/ecosystem"),
+                    format!("units.globs {eco}: the core already has that ecosystem; choose another name"),
+                );
+            }
+        }
+    }
+
     /// CI hosts: unique names, an endpoint for a service, a project template with only
     /// `{project}` in it, and every `forges[].ci` naming one (docs/design/forges.md §4.7).
     fn ci_hosts(&mut self, m: &Manifest) {
@@ -1935,6 +2105,7 @@ impl Checker {
     /// Each executor type's own required fields (docs/design/federated-actions.md §5).
     fn executors(&mut self, m: &Manifest) {
         self.forges(m);
+        self.languages(m);
         self.ci_hosts(m);
         for (ai, a) in m.actions.iter().enumerate() {
             let ty = a
@@ -2445,4 +2616,14 @@ fn check_files(root: &Path, file: &str, m: &Manifest) -> Vec<Diagnostic> {
             message: format!("{p} does not exist"),
         })
         .collect()
+}
+
+/// A language the `languages` section may name: Linguist's, or one its registry adds.
+fn known_language(cfg: &crate::languages::Languages, name: &str) -> bool {
+    crate::languages::is_linguist(name) || cfg.registry.contains_key(name)
+}
+
+/// A map key as one JSON Pointer token (RFC 6901).
+fn pointer_key(key: &str) -> String {
+    key.replace('~', "~0").replace('/', "~1")
 }

@@ -59,7 +59,7 @@ D01M91JBYV2Z4TGTJ6YQ1XVXJ61, D01M91JBZYCJTWTDF6KFTVT5YPK, D01M91JC11SHN4M9K4K4T6
 
 | Guard | Basis | Where |
 |---|---|---|
-| Exactly the thirteen decided kinds | measured, `reserved.count` | `reserved::contract` |
+| Exactly the fifteen decided kinds | measured, `reserved.count` | `reserved::contract` |
 | Every kind and field typed and described | measured, `reserved.undescribed` | `reserved::contract` |
 | No released field or relation removed unless deprecated first | measured, `reserved.removed` | `reserved::contract` against `reserved/released.json` |
 | No released field retyped or relation retargeted | measured, `reserved.retyped` | `reserved::contract` |
@@ -94,7 +94,7 @@ verdicts:
     verdict: pass
     reason: The guard states the forbidden change in one sentence (.seikika/guards/reserved-kinds.yaml).
     quotes:
-      - {path: .seikika/guards/reserved-kinds.yaml, line: 12, text: "The core reserves exactly the thirteen kinds"}
+      - {path: .seikika/guards/reserved-kinds.yaml, line: 12, text: "The core reserves exactly the fifteen kinds"}
 ```
 
 | Question | Answer |

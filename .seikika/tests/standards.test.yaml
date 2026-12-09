@@ -2079,19 +2079,36 @@ assert:
   # this portal's code kinds (standards/languages.yaml).
   - name: tokei's counts become a Language with its share of our code
     expect: >-
-      entity('language:rust').name == 'Rust' &&
-      !entity('language:rust').literate && entity('language:rust').files == 17
-      && entity('language:rust').code == 7080 &&
-      entity('language:rust').comments == 880 &&
-      entity('language:rust').blanks == 553 && entity('language:rust').lines
-      == 8513 && entity('language:rust').codeShare == 93.6 &&
-      entity('language:rust').commentRatio == 12.4 &&
-      entity('language:rust').embeddedCode == 6 &&
-      entity('language:rust').embeddedFiles == 1 &&
-      entity('language:rust').embeddedComments == 0 &&
-      entity('language:rust').embeddedBlanks == 1 &&
-      !entity('language:rust').inaccurate && entity('language:rust').unitCount
-      == 4
+      entity('language:rust').tokei.name == 'Rust' &&
+      !entity('language:rust').tokei.literate &&
+      entity('language:rust').tokei.files == 17 &&
+      entity('language:rust').tokei.code == 7080 &&
+      entity('language:rust').tokei.comments == 880 &&
+      entity('language:rust').tokei.blanks == 553 &&
+      entity('language:rust').tokei.lines == 8513 &&
+      entity('language:rust').tokei.codeShare == 93.6 &&
+      entity('language:rust').tokei.commentRatio == 12.4 &&
+      entity('language:rust').tokei.embeddedCode == 6 &&
+      entity('language:rust').tokei.embeddedFiles == 1 &&
+      entity('language:rust').tokei.embeddedComments == 0 &&
+      entity('language:rust').tokei.embeddedBlanks == 1 &&
+      !entity('language:rust').tokei.inaccurate &&
+      entity('language:rust').tokei.unitCount == 4
+  - name: the core's Language says what checks the language here
+    expect: >-
+      entity('language:rust').type == 'programming' &&
+      entity('language:rust').profiled && entity('language:rust').skill ==
+      'edit-seikika-rust' && 'clippy (linter, unit)' in
+      entity('language:rust').tools && entity('language:yaml').dialects ==
+      ['github-workflow', 'seikika-assessments', 'seikika-definitions']
+  - name: a unit names the portal entity it is and the unit that holds it
+    expect: >-
+      entity('unit:cargo/crates/seikika-derive').subject ==
+      'crate:seikika-derive' &&
+      entity('unit:cargo/crates/seikika-derive').parent == 'unit:repository/.'
+      && entity('unit:cargo/crates/seikika-derive').primaryLanguage ==
+      'language:rust' && entity('unit:repository/.').subject ==
+      'repo:seikika/seikika'
   - name: >-
       a language says how many of our crates, npm, standard packages and
       plugins use it

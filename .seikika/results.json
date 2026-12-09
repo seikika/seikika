@@ -436,6 +436,11 @@
           "e080117f"
         ]
       },
+      "crate:seikika-languages": {
+        "simple-functions": [
+          "dc5068cc"
+        ]
+      },
       "crate:seikika-model": {
         "bounded-complexity": [
           "56dae37a"
@@ -5732,6 +5737,16 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-languages": {
+        "failing": {
+          "simple-functions": 1
+        },
+        "level": "silver",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-maintainer-facts": {
         "level": "gold",
         "unknown": [
@@ -7313,6 +7328,9 @@
       "dependency:cargo:rustix": {
         "level": "gold"
       },
+      "dependency:cargo:seikika-linguist": {
+        "level": "gold"
+      },
       "dependency:cargo:serde": {
         "level": "gold"
       },
@@ -7350,6 +7368,9 @@
         "level": "gold"
       },
       "dependency:cargo:tokio": {
+        "level": "gold"
+      },
+      "dependency:cargo:toml": {
         "level": "gold"
       },
       "dependency:cargo:toml_edit": {
@@ -7700,6 +7721,9 @@
         "level": "silver"
       },
       "doc:docs/design/federation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/file-resolution.md": {
         "level": "silver"
       },
       "doc:docs/design/finding-tools.md": {
@@ -8107,6 +8131,9 @@
       "doc:experiments/graphify-monorepo-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/language-resolution/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/openfga-spicedb-compare/README.md": {
         "level": "silver"
       },
@@ -8297,6 +8324,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/report/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/resolve/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/review-plan/SKILL.md": {
@@ -8645,6 +8675,15 @@
         "level": "gold"
       },
       "example:experiments/graphify-monorepo-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/language-resolution/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/language-resolution/codex/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/language-resolution/rust-spike/README.md": {
         "level": "gold"
       },
       "example:experiments/openfga-spicedb-compare/README.md": {
@@ -9083,7 +9122,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1036
+          "lines-covered": 1034
         },
         "level": "bronze"
       },
@@ -9421,6 +9460,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/languages.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/manifest.md": {
@@ -9994,6 +10036,9 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/resolve": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/review-plan": {
         "level": "gold"
@@ -12422,48 +12467,6 @@
         },
         "level": "bronze"
       },
-      "field:seikika/Language.blanks": {
-        "level": "gold"
-      },
-      "field:seikika/Language.code": {
-        "level": "gold"
-      },
-      "field:seikika/Language.codeShare": {
-        "level": "gold"
-      },
-      "field:seikika/Language.commentRatio": {
-        "level": "gold"
-      },
-      "field:seikika/Language.comments": {
-        "level": "gold"
-      },
-      "field:seikika/Language.embeddedBlanks": {
-        "level": "gold"
-      },
-      "field:seikika/Language.embeddedCode": {
-        "level": "gold"
-      },
-      "field:seikika/Language.embeddedComments": {
-        "level": "gold"
-      },
-      "field:seikika/Language.embeddedFiles": {
-        "level": "gold"
-      },
-      "field:seikika/Language.files": {
-        "level": "gold"
-      },
-      "field:seikika/Language.inaccurate": {
-        "level": "gold"
-      },
-      "field:seikika/Language.lines": {
-        "level": "gold"
-      },
-      "field:seikika/Language.literate": {
-        "level": "gold"
-      },
-      "field:seikika/Language.name": {
-        "level": "gold"
-      },
       "field:seikika/Language.s4s.crates": {
         "level": "gold"
       },
@@ -12476,7 +12479,49 @@
       "field:seikika/Language.s4s.standardPackages": {
         "level": "gold"
       },
-      "field:seikika/Language.unitCount": {
+      "field:seikika/Language.tokei.blanks": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.code": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.codeShare": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.commentRatio": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.comments": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.embeddedBlanks": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.embeddedCode": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.embeddedComments": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.embeddedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.files": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.inaccurate": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.lines": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.literate": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.name": {
+        "level": "gold"
+      },
+      "field:seikika/Language.tokei.unitCount": {
         "level": "gold"
       },
       "field:seikika/Lockfile.active": {
@@ -14103,9 +14148,6 @@
           "fields-described": 10
         },
         "level": "silver"
-      },
-      "kind:seikika/Language": {
-        "level": "gold"
       },
       "kind:seikika/Lockfile": {
         "failing": {
@@ -16187,6 +16229,9 @@
         "level": "silver"
       },
       "command:report": {
+        "level": "silver"
+      },
+      "command:resolve": {
         "level": "silver"
       },
       "command:run": {

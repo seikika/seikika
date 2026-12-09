@@ -1,0 +1,268 @@
+# Experiment E3: Seikika for Seikika's language profiles, written only from the ten places that
+# know about languages today. Every entry cites its `source`; anything none of them says is
+# left out rather than invented, and e3_profiles.py reports it as undecided.
+#
+# Sources, by the short names used below:
+#   review:<type>      .seikika/coverage.json fileTypeReviews
+#   assignment:<card>  .seikika/coverage.json assignments
+#   capability:<name>  .seikika/capabilities.json
+#   catalog:<tool>     crates/seikika-cli/src/tool-catalog.yaml
+#   workspace:<record> the builtin:workspace connector's records
+#   recipe:<name>      .seikika/edit-*/recipe.json
+#   consumer:<name>    .seikika/seikika.yaml policies.consumerChecks
+#   ocr                .opencodereview/rule.json and packages/open-code-review
+#   agents             AGENTS.md (the check commands it names)
+#   standards:<file>   .seikika/standards/<file>.yaml (the scorecard's own kind and connector)
+#
+# `mode` is the run mode: file (this file alone), unit (the enclosing unit) or repository.
+# `viaUnit` standards rate the unit's subject; `viaLanguage` standards rate the language itself.
+format: seikika-language-profiles/v0
+# Languages Linguist v9.8.1 doesn't know, declared by the portal.
+registry:
+  NDJSON: {type: data, extensions: [.ndjson, .jsonl]}
+  OpenFGA: {type: programming, extensions: [.fga, .openfga]}
+  CEL: {type: programming, extensions: [.cel]}
+languages:
+  Rust:
+    tools:
+      - {tool: rustfmt, role: formatter, mode: file, source: catalog:rustfmt}
+      - {tool: clippy, role: linter, mode: unit, source: catalog:clippy}
+      - {tool: cargo-test, role: tests, mode: unit, source: agents}
+      - tool: rust-coverage
+        role: coverage
+        mode: repository
+        source: standards:coverage
+      - tool: workspace-crate-metrics
+        role: metrics
+        mode: unit
+        source: workspace:crate
+    standards:
+      viaUnit:
+        - maintainer-crate
+        - maintainer-rust-coverage
+        - maintainer-sdk-docs
+        - maintainer-module-coupling
+      viaLanguage: [maintainer-review-languages]
+    review: {checklist: .opencodereview/rules/edit-seikika-rust.md, source: ocr}
+    skill: {name: edit-seikika-rust, source: recipe:edit-rust}
+  TypeScript:
+    tools:
+      - {tool: eslint, role: linter, mode: file, source: review:.ts}
+      - tool: js-coverage
+        role: coverage
+        mode: repository
+        source: standards:coverage
+    standards:
+      viaUnit: [maintainer-package, maintainer-js-coverage]
+      viaLanguage: [maintainer-review-languages]
+    capability: {name: frontend-lint, source: capability:frontend-lint}
+  JavaScript:
+    tools:
+      - {tool: eslint, role: linter, mode: file, source: review:.mjs}
+      - {tool: node-test, role: tests, mode: unit, source: catalog:node-test}
+    standards: {viaUnit: [maintainer-package, maintainer-js-coverage]}
+    capability: {name: frontend-lint, source: capability:frontend-lint}
+  Vue:
+    tools: [{tool: eslint, role: linter, mode: file, source: review:.vue}]
+    standards:
+      viaUnit:
+        - maintainer-package
+        - maintainer-js-coverage
+        - maintainer-storybook-review
+    capability: {name: frontend-lint, source: capability:frontend-lint}
+  Astro:
+    tools: [{tool: astro-build, role: build, mode: unit, source: review:.astro}]
+    standards: {viaUnit: [maintainer-site]}
+  Python:
+    tools: [{tool: ruff, role: linter, mode: file, source: review:.py}]
+    standards: {viaLanguage: [maintainer-python, maintainer-py-coverage]}
+    capability: {name: python-lint, source: capability:python-lint}
+  Shell:
+    tools:
+      - {tool: shellcheck, role: linter, mode: file, source: catalog:shellcheck}
+      - {tool: bats, role: tests, mode: repository, source: agents}
+    standards: {viaLanguage: [maintainer-shell]}
+    skill: {name: edit-seikika-shell, source: recipe:edit-shell}
+    review:
+      checklist: .opencodereview/rules/edit-seikika-shell.md
+      source: ocr
+  CSS:
+    tools: [{tool: stylelint, role: linter, mode: file, source: review:.css}]
+    capability: {name: stylesheet-lint, source: capability:stylesheet-lint}
+  Go:
+    tools:
+      - {tool: gofmt, role: formatter, mode: file, source: review:.go}
+      - {tool: go-vet, role: linter, mode: unit, source: review:.go}
+      - {tool: go-test, role: tests, mode: unit, source: review:go.mod}
+  Go Module:
+    tools: [{tool: go-test, role: tests, mode: unit, source: review:go.mod}]
+  Just:
+    tools:
+      - tool: task-runner-connector
+        role: metrics
+        mode: file
+        source: review:justfile
+    standards: {viaLanguage: [maintainer-task-runner]}
+  CEL:
+    note: Only the cel fuzz target's seed corpus; some seeds are meant to fail.
+    source: review:.cel
+  YAML:
+    tools: [{tool: yamark, role: formatter, mode: file, source: agents}]
+    dialects:
+      github-workflow:
+        files:
+          - .github/workflows/*.yml
+          - .github/workflows/*.yaml
+          - "**/action.yml"
+          - "**/action.yaml"
+        tools:
+          - tool: actionlint
+            role: linter
+            mode: file
+            source: catalog:actionlint
+          - {tool: zizmor, role: security, mode: file, source: catalog:zizmor}
+        standards:
+          viaLanguage:
+            - maintainer-ci-security
+            - maintainer-ci-reliability
+            - maintainer-ci-speed
+            - maintainer-action-deps
+        source: assignment:maintainer-ci-security
+      seikika-definitions:
+        files:
+          - .seikika/*.yaml
+          - .seikika/standards/*.yaml
+          - packages/*/fragments/*.yaml
+          - packages/*/seikika-package.yaml
+        standards:
+          viaLanguage:
+            - meta-rule
+            - meta-scorecard
+            - meta-kind
+            - meta-field
+            - meta-rubric
+            - meta-campaign
+            - meta-track
+        source: assignment:meta-rule
+      seikika-assessments:
+        files: [.seikika/assessments/**]
+        tools:
+          - tool: seikika-assess-check
+            role: tests
+            mode: repository
+            source: agents
+        standards: {viaLanguage: [meta-assessment]}
+  JSON:
+    tools:
+      - tool: osv-scanner
+        role: security
+        mode: repository
+        source: catalog:osv-scanner
+    dialects:
+      npm-manifest:
+        files: ["**/package.json"]
+        tools:
+          - tool: npm-package-json-lint
+            role: linter
+            mode: file
+            source: review:package.json
+        standards: {viaUnit: [maintainer-package]}
+        skill: {name: edit-seikika-package, source: recipe:edit-package}
+        capability: {name: manifest-lint, source: capability:manifest-lint}
+      json-schema:
+        files: [crates/seikika-model/schema/**/*.json]
+        standards: {viaLanguage: [maintainer-schema]}
+        skill: {name: edit-seikika-schema, source: recipe:edit-schema}
+      agent-plugin:
+        files: [plugins/*/plugin.json, plugins/*/mcp.json]
+        standards: {viaUnit: [maintainer-plugin]}
+        source: agents
+  TOML:
+    dialects:
+      cargo-manifest:
+        files: ["**/Cargo.toml"]
+        tools:
+          - tool: cargo-deny-advisories
+            role: security
+            mode: repository
+            source: assignment:maintainer-advisories
+        standards:
+          viaUnit:
+            - maintainer-crate
+            - maintainer-dependency
+            - maintainer-advisories
+      mise:
+        files: [mise.toml]
+        tools: [{tool: check-pins, role: linter, mode: file, source: agents}]
+  Markdown:
+    dialects:
+      decision:
+        files: [docs/decisions/*.md]
+        tools:
+          - {tool: decision-id-check, role: linter, mode: file, source: agents}
+        standards:
+          viaLanguage:
+            - maintainer-decision-links
+            - maintainer-decision-coverage
+            - maintainer-decision-guard
+      research-log:
+        files: [docs/research-log/*.md]
+        tools:
+          - {tool: research-log-check, role: linter, mode: file, source: agents}
+      agent-doc:
+        files: [AGENTS.md, CLAUDE.md, "**/AGENTS.md"]
+        standards: {viaLanguage: [maintainer-agent-doc]}
+        source: agents
+      skill:
+        files: ["**/SKILL.md"]
+        standards: {viaLanguage: [maintainer-skill, cli-skill]}
+        source: agents
+      site-page:
+        files: [npm/site/src/content/docs/**]
+        standards: {viaLanguage: [maintainer-site]}
+        skill: {name: write-seikika-docs, source: agents}
+      doc:
+        files: [docs/**/*.md, "**/README.md"]
+        standards: {viaLanguage: [maintainer-docs]}
+        source: workspace:doc
+  MDX:
+    dialects:
+      site-page:
+        files: [npm/site/src/content/docs/**]
+        standards: {viaLanguage: [maintainer-site]}
+        skill: {name: write-seikika-docs, source: agents}
+  OpenFGA:
+    tools:
+      - tool: check-reference-authz
+        role: tests
+        mode: repository
+        source: agents
+  Dockerfile:
+    tools:
+      - {tool: hadolint, role: linter, mode: file, source: catalog:hadolint}
+    note: hadolint is in the catalog but no job runs it here.
+  HCL:
+    tools: [{tool: tflint, role: linter, mode: file, source: catalog:tflint}]
+    note: tflint is in the catalog but no job runs it here.
+# Files that need no profile, with the reason. These come from the same sources where one says so.
+exclude:
+  - files: [.seikika/results.json]
+    reason: generated ratchet baseline
+    source: agents
+  - files: ["**/fixtures/**", "**/testdata/**", fuzz/seeds/**]
+    reason: test data read by a test that has its own profile
+  - {files: [docs/audits/**], reason: recorded audit data}
+  - {files: ["examples/infrastructure/**", "packages/infrastructure/**"], reason: polyglot inputs of the infrastructure package's tests}
+  - {files: ["**/LICENSE*", LICENSES/**], reason: license texts}
+# How the portal's kinds attach to units (E4). Each template is filled from the unit's fields;
+# `language` names the entity that rates a language, where the portal has one.
+attach:
+  units:
+    cargo: crate:{name}
+    npm: package-json:{manifest}
+    standard-package: package:{path}
+    agent-plugin: plugin:{path}
+    repository: repo:seikika/seikika
+  language: review-language:{slug}
+  extra: {standard-package: seikika-package.yaml, agent-plugin: plugin.json}
+  exclude: [experiments/**, packages/*/tests/**]

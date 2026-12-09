@@ -50,6 +50,23 @@
     {"name": "http ci host without url", "set": {"/ci": [{"name": "bk", "type": "http"}]}, "code": "ci", "python": false},
     {"name": "ci host project with an unknown placeholder", "set": {"/ci": [{"name": "gl", "type": "gitlab-ci", "project": "mirrors/{repo}"}]}, "code": "ci", "python": false},
     {"name": "gitlab-pipeline names a github-actions ci host", "set": {"/ci": [{"name": "gha", "type": "github-actions"}], "/actions/0/executor": {"type": "gitlab-pipeline", "project": "a/b", "ci": "gha"}}, "code": "action.executor", "python": false},
-    {"name": "github-workflow names both ci and api", "set": {"/ci": [{"name": "gha", "type": "github-actions"}], "/actions/0/executor": {"type": "github-workflow", "repo": "a/b", "workflow": "w.yml", "ci": "gha", "api": "https://ghe.example/api/v3"}}, "code": "action.executor", "python": false}
+    {"name": "github-workflow names both ci and api", "set": {"/ci": [{"name": "gha", "type": "github-actions"}], "/actions/0/executor": {"type": "github-workflow", "repo": "a/b", "workflow": "w.yml", "ci": "gha", "api": "https://ghe.example/api/v3"}}, "code": "action.executor", "python": false},
+    {"name": "language profile for a language nobody knows", "set": {"/languages": {"profiles": {"Rusty": {"tools": [{"tool": "rustfmt", "role": "formatter", "mode": "file"}]}}}}, "code": "languages.unknown", "python": false},
+    {"name": "language profile names a missing scorecard", "set": {"/languages": {"profiles": {"Rust": {"standards": {"viaUnit": ["no-such-card"]}}}}}, "code": "languages.scorecard", "python": false},
+    {"name": "registry language without a type", "set": {"/languages": {"registry": {"NDJSON": {"extensions": [".ndjson"]}}}}, "code": "languages.registry", "python": false},
+    {"name": "registry language taking a Linguist id", "set": {"/languages": {"registry": {"rust": {"type": "programming", "extensions": [".rsx"]}}}}, "code": "languages.registry", "python": false},
+    {"name": "attach template with an unknown placeholder", "set": {"/languages": {"units": {"attach": {"cargo": {"kind": "Repository", "id": "crate:{nme}"}}}}}, "code": "languages.attach", "python": false},
+    {"name": "attach for an ecosystem no unit has", "set": {"/languages": {"units": {"attach": {"maven": {"kind": "Repository", "id": "artifact:{name}"}}}}}, "code": "languages.attach", "python": false},
+    {"name": "attach to a kind the portal lacks", "set": {"/languages": {"units": {"attach": {"cargo": {"kind": "Crate", "id": "crate:{name}"}}}}}, "code": "languages.attach", "python": false},
+    {"name": "profile tool with an everyFile skip list", "set": {"/languages": {"profiles": {"Rust": {"tools": [{"tool": "rustfmt", "role": "formatter", "mode": "file", "skip": ["vendor"]}]}}}}, "code": "languages.tool", "python": false},
+    {"name": "language tool with an unknown run mode", "set": {"/languages": {"everyFile": [{"tool": "codespell", "role": "spelling", "mode": "commit"}]}}, "code": "schema", "python": true},
+    {"name": "prefer names a language nobody knows", "set": {"/languages": {"prefer": {".jq": "Jqq"}}}, "code": "languages.unknown", "python": false},
+    {"name": "registry language with no letters or digits", "set": {"/languages": {"registry": {"--": {"type": "data", "extensions": [".dash"]}}}}, "code": "languages.registry", "python": false},
+    {"name": "two registry languages with one id", "set": {"/languages": {"registry": {"Foo Bar": {"type": "data", "extensions": [".fb"]}, "foo-bar": {"type": "data", "extensions": [".fbr"]}}}}, "code": "languages.registry", "python": false},
+    {"name": "dialect tool with an everyFile skip list", "set": {"/languages": {"profiles": {"Rust": {"dialects": {"build": {"paths": ["build.rs"], "tools": [{"tool": "rustfmt", "role": "formatter", "mode": "file", "skip": ["vendor"]}]}}}}}}, "code": "languages.tool", "python": false},
+    {"name": "dialect names a missing scorecard", "set": {"/languages": {"profiles": {"Rust": {"dialects": {"build": {"paths": ["build.rs"], "standards": {"viaLanguage": ["no-such-card"]}}}}}}}, "code": "languages.scorecard", "python": false},
+    {"name": "attach for an ecosystem units.ecosystems turns off", "set": {"/languages": {"units": {"ecosystems": ["npm"], "attach": {"cargo": {"kind": "Repository", "id": "repo:{name}"}}}}}, "code": "languages.attach", "python": false},
+    {"name": "units.globs reuses a built-in ecosystem", "set": {"/languages": {"units": {"globs": [{"ecosystem": "cargo", "paths": ["crates/*"]}]}}}, "code": "languages.attach", "python": false},
+    {"name": "units.manifests reuses a built-in ecosystem", "set": {"/languages": {"units": {"manifests": {"cargo": "Cargo.toml"}}}}, "code": "languages.attach", "python": false}
   ]
 }

@@ -1,0 +1,141 @@
+{
+  "checkout": "seikika/seikika@5778f34 (origin/main), with this branch's .seikika/seikika.yaml",
+  "files": 6074,
+  "agreement": {
+    "same": 5807,
+    "differs": 222,
+    "binary": 45
+  },
+  "languageDifferences": {
+    "None -> NDJSON": 169,
+    "JSON -> NDJSON": 25,
+    "None -> OpenFGA": 13,
+    "None -> CEL": 12,
+    "None -> jq": 2,
+    "Dockerfile -> None": 1
+  },
+  "examples": {
+    "None -> NDJSON": [
+      ".seikika/author-benchmark/fixtures/proposals.ndjson",
+      ".seikika/fixtures/ci-lint.ndjson",
+      ".seikika/fixtures/github-actions.ndjson",
+      ".seikika/fixtures/js-coverage.ndjson",
+      ".seikika/fixtures/maintainer-advisories.ndjson"
+    ],
+    "generated: False -> True": [
+      "Cargo.lock",
+      "examples/catalog-ui-extensions/package-lock.json",
+      "examples/catalog-ui-extensions/performance/package-lock.json",
+      "examples/cloudflare-containers/package-lock.json",
+      "experiments/build-cost/Cargo.lock"
+    ],
+    "None -> OpenFGA": [
+      "crates/seikika-authz/tests/fixtures/operators-model.fga",
+      "examples/acme-live/authz/model.fga",
+      "examples/cloudflare-containers/portal/model.fga",
+      "examples/cloudflare-containers/seikika-forks/model.fga",
+      "examples/federated-actions/gitlab-org/groups.fga"
+    ],
+    "JSON -> NDJSON": [
+      "docs/audits/evidence/assessment-improvement-2026-11-28/benchmark-events.jsonl",
+      "experiments/writing-assessments/calibration/A.jsonl",
+      "experiments/writing-assessments/calibration/B.jsonl",
+      "experiments/writing-assessments/calibration/review-A.jsonl",
+      "experiments/writing-assessments/calibration/review-B.jsonl"
+    ],
+    "Dockerfile -> None": [
+      "examples/infrastructure/integration/Cinc.Dockerfile"
+    ],
+    "None -> jq": [
+      "experiments/gitlab-fleet-ci/coverage/native.jq",
+      "experiments/gitlab-fleet-ci/coverage/planned-projects.jq"
+    ],
+    "None -> CEL": [
+      "fuzz/seeds/cel/seed-01.cel",
+      "fuzz/seeds/cel/seed-02.cel",
+      "fuzz/seeds/cel/seed-03.cel",
+      "fuzz/seeds/cel/seed-04.cel",
+      "fuzz/seeds/cel/seed-05.cel"
+    ]
+  },
+  "flagDifferences": {
+    "generated: False -> True": 14
+  },
+  "builtStrategies": {
+    "heuristics": 4472,
+    "extension": 1225,
+    "shebang": 218,
+    "filename": 98,
+    "none": 59,
+    "prefer": 2
+  },
+  "builtStatuses": {
+    "profiled": 5217,
+    "excluded": 425,
+    "unprofiled": 328,
+    "unknown": 52,
+    "ignored": 52
+  },
+  "builtAmbiguous": {},
+  "shares": {
+    "built": {
+      "Rust": 53.9,
+      "Python": 16.58,
+      "Vue": 9.19,
+      "TypeScript": 6.36,
+      "JavaScript": 5.93,
+      "Shell": 2.73,
+      "CSS": 1.97,
+      "Astro": 1.71,
+      "MDX": 0.8,
+      "Go": 0.52,
+      "HTML": 0.14,
+      "PLpgSQL": 0.04,
+      "Open Policy Agent": 0.03,
+      "Perl": 0.03,
+      "jq": 0.03,
+      "Dockerfile": 0.02,
+      "OpenFGA": 0.02,
+      "CEL": 0.0,
+      "Just": 0.0,
+      "Ruby": 0.0
+    },
+    "prototype": {
+      "Rust": 53.93,
+      "Python": 16.59,
+      "Vue": 9.19,
+      "TypeScript": 6.37,
+      "JavaScript": 5.93,
+      "Shell": 2.73,
+      "CSS": 1.97,
+      "Astro": 1.71,
+      "MDX": 0.8,
+      "Go": 0.52,
+      "HTML": 0.14,
+      "PLpgSQL": 0.04,
+      "Open Policy Agent": 0.03,
+      "Perl": 0.03,
+      "Dockerfile": 0.02,
+      "Just": 0.0,
+      "Ruby": 0.0
+    }
+  },
+  "github": {
+    "onlyGithub": [],
+    "onlyBuilt": [
+      "CEL",
+      "OpenFGA"
+    ],
+    "maxShareGap": 0.02,
+    "gaps": {
+      "OpenFGA": 0.02,
+      "Python": -0.01,
+      "Rust": -0.01,
+      "TypeScript": -0.01,
+      "Dockerfile": 0.0,
+      "PLpgSQL": 0.0,
+      "JavaScript": 0.0,
+      "MDX": 0.0
+    }
+  }
+}

@@ -32,6 +32,15 @@ pub const RECORDS: [&str; 11] = [
     "waiver",
 ];
 
+/// The connector that feeds `Language` and `Unit`: `seikika resolve --records` run on the
+/// checkout (D01M9CRSW2S96VQCG91H9CDSGZN). Added only when the manifest has a `languages` section.
+pub const LANGUAGES: &str = "seikika-languages";
+/// The records [`LANGUAGES`] sends.
+pub const LANGUAGE_RECORDS: [&str; 2] = ["language", "unit"];
+
+/// The kinds [`LANGUAGES`] feeds.
+pub const LANGUAGE_KINDS: [&str; 2] = ["Language", "Unit"];
+
 /// The records [`ASSESSMENTS`] sends. `finding` has no reserved kind: one per fail or unsure
 /// verdict, which a package may catalog (D01M92BWVJ8GY2QDM4CWQ0H5RMR).
 pub const ASSESSMENT_RECORDS: [&str; 2] = ["assessment", "finding"];
@@ -62,7 +71,7 @@ pub const BINDABLE: [&str; 2] = ["Group", "User"];
 
 /// Whether `name` is a connector the core declares.
 pub fn is_core_connector(name: &str) -> bool {
-    name == CONNECTOR || name == ASSESSMENTS
+    name == CONNECTOR || name == ASSESSMENTS || name == LANGUAGES
 }
 
 /// `a/b/../c` → `a/c`, without touching the file system.
@@ -175,6 +184,19 @@ fn core_connectors(command: Vec<String>, assessments: Vec<String>, portal: &Path
     ]
 }
 
+/// The connector that resolves the checkout into `language` and `unit` records.
+fn languages_connector(portal: &Path) -> Value {
+    json!({
+        "name": LANGUAGES, "package": "builtin:runner", "runtime": "in-image", "reserved": true,
+        "config": {"name": LANGUAGES, "root": ".", "jobs": [
+            {"name": "resolve", "command": ["seikika", "resolve", "--records", "--portal", text(portal)],
+             "parse": "ndjson", "kinds": LANGUAGE_RECORDS}]},
+        "records": LANGUAGE_RECORDS,
+        "refresh": {"language": ["external_ids"], "unit": ["external_ids"]},
+        "freshness": {"language": "5m", "unit": "5m"},
+    })
+}
+
 /// Append the reserved kinds and their connectors to `doc`, the document loaded from `root` and
 /// `manifest_file`. Paths are written as `root` was given, so the connectors resolve them from the
 /// working directory the portal is loaded from, as `seikika report` and `serve` run them. The one
@@ -185,12 +207,16 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
         return Vec::new();
     };
     let portal = portal_path(root, manifest_file);
-    let core = core_connectors(
+    let mut core = core_connectors(
         describe_command(root, &portal, o),
         assessment_globs(root, o),
         &portal,
     );
+    if o.contains_key("languages") {
+        core.push(languages_connector(&portal));
+    }
     let bound = bind(o);
+    let fed_languages = o.contains_key("languages");
     let core_tuples = authz::tuples(root, o);
     let mut added = Vec::new();
     for (i, j) in &bound {
@@ -209,7 +235,18 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
         .iter()
         .enumerate()
         .filter(|(j, _)| !bound.iter().any(|(_, b)| b == j))
-        .map(|(_, k)| k.clone())
+        .map(|(_, k)| {
+            if fed_languages || !LANGUAGE_KINDS.contains(&k["name"].as_str().unwrap_or("")) {
+                return k.clone();
+            }
+            // No `languages` section, so no connector feeds them: they keep only native values,
+            // as an unbound Group or User does.
+            let mut k = k.clone();
+            k["identityFrom"] = json!(["native"]);
+            k["sources"] = json!({"default": ["native"]});
+            k.as_object_mut().map(|o| o.remove("map"));
+            k
+        })
         .collect();
     append("kinds", unbound);
     if !core_tuples.is_empty()
@@ -312,6 +349,34 @@ mod tests {
             doc["connectors"][2]["config"]["assessments"],
             json!(["repo/.seikika/assessments/**/*.y*ml"])
         );
+    }
+
+    #[test]
+    fn a_languages_section_adds_the_languages_connector() {
+        let mut bare = json!({"portal": {"name": "p"}});
+        inject(Path::new("x"), "seikika.yaml", &mut bare);
+        assert!(
+            bare["connectors"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|c| c["name"] != LANGUAGES)
+        );
+        let mut doc = json!({"portal": {"name": "p"}, "languages": {}});
+        inject(Path::new("repo/.seikika"), "seikika.yaml", &mut doc);
+        let c = &doc["connectors"][2];
+        assert_eq!(c["name"], LANGUAGES);
+        assert_eq!(
+            c["config"]["jobs"][0]["command"],
+            json!([
+                "seikika",
+                "resolve",
+                "--records",
+                "--portal",
+                "repo/.seikika"
+            ])
+        );
+        assert!(is_core_connector(LANGUAGES));
     }
 
     #[test]

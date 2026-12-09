@@ -9,8 +9,9 @@ records:
     decision: D01M91JBXQ58ZQ5ECCKPE4DJB9W
     decisionDoc: docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md
     statement: >-
-      The core reserves exactly the thirteen kinds the decision names; adding
-      or dropping one takes a new decision.
+      The core reserves exactly the fifteen kinds the decisions name; adding
+      or dropping one takes a new decision. Thirteen are this decision's;
+      D01M9CRSW2S96VQCG91H9CDSGZN added Language and Unit.
     basis: measured
     check: crates/seikika-model/src/reserved/contract.rs
     scope: [crates/seikika-model/reserved/kinds.yaml]

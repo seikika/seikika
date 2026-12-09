@@ -7,6 +7,9 @@ portal:
   title: Languages (package tests)
   owner: group:maintainers
   seikika: "0.1"
+# The core feeds the reserved Language kind that the package extends (D01M9CRSW2S96VQCG91H9CDSGZN):
+# fixtures/seikika-languages.ndjson stands in for `seikika resolve --records` over the same checkout.
+languages: {}
 include:
   - package: ..
     with:

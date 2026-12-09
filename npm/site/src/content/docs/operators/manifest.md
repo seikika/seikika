@@ -40,6 +40,7 @@ kinds:
 | `federation`, `forges`, `ci` | Give a parent access to child actions and configure where the actions run. | [Federate repository actions](/operators/federate-actions/) |
 | `campaigns`, `tracks`, `waivers` | Track improvement and record exceptions. | [Track progress and change a standard](/operators/standards/) |
 | `rubrics` | Define criteria for human or agent judgments. | [Assess a catalog entity](/operators/assessments/) |
+| `languages` | Say what each file is written in, which projects own it and which tools and standards check it. | [Resolve files to languages and owners](/operators/languages/) |
 
 Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
 

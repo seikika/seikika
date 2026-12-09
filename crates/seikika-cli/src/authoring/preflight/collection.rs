@@ -302,7 +302,12 @@ fn selected_connectors(
     m.connectors
         .iter()
         .filter_map(|c| {
-            if c.runtime != "in-image" || skip.contains(&c.name) {
+            // Preflight resolves the path itself (`resolution`), so it never runs the core's
+            // whole-checkout resolver.
+            if c.runtime != "in-image"
+                || skip.contains(&c.name)
+                || c.name == seikika_model::reserved::LANGUAGES
+            {
                 return None;
             }
             let records: Vec<_> = c

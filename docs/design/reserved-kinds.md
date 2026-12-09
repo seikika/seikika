@@ -14,7 +14,7 @@ designed over eight rounds of page mocks on the Seikika for Seikika and referenc
 ## 1. Conclusion
 
 **The core decides what a reserved kind is; packages decide what a good one is.** Seikika declares
-thirteen kinds in every portal and owns their shape. A meta-standards package such as `meta-scoring`
+fifteen kinds in every portal and owns their shape. A meta-standards package such as `meta-scoring`
 is a recommended set of opinions about them: scorecards, rubrics and the signals they read. A team
 may fork it, replace it or leave it out, and a scorecard still means the same thing to the data
 model, the API and the UI.
@@ -30,7 +30,7 @@ long" is an opinion.
 
 ## 2. The list, and the rules
 
-### 2.1 Thirteen kinds, kept few on purpose
+### 2.1 Fifteen kinds, kept few on purpose
 
 | Kind | Id | Fed by | Part |
 |---|---|---|---|
@@ -47,6 +47,13 @@ long" is an opinion.
 | `Action` | `action:<portal>/<name>` | the core, from `actions` and federated offers | access |
 | `User` | `user:<login>` | connectors the portal binds | access |
 | `Group` | `group:<slug>` | connectors the portal binds | access |
+| `Language` | `language:<slug>` | the core's `seikika-languages` connector, when the manifest has `languages` | files |
+| `Unit` | `unit:<ecosystem>/<path>` | the same connector | files |
+
+`Language` and `Unit` answer what a file is, what owns it and what checks it
+([D01M9CRSW2S96VQCG91H9CDSGZN](../decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md),
+[file-resolution.md](file-resolution.md)). Without a `languages` section they take native values
+only, as `Group` and `User` do unbound.
 
 **Not reserved:** `Waiver`, `Service`, `Repository`, `Forge` and every other kind. Defaults for them
 ship as packages. A kind joins the list only when core code depends on what it means.
@@ -161,13 +168,15 @@ sections by id. Section ids are therefore part of the contract (§2.2). The own 
 | Action | What does it do, and to what? |
 | User | What do they belong to and own? |
 | Group | What does it own, and how is it doing? |
+| Language | How much is written in it, and what checks it? |
+| Unit | What does it hold, and what is it? |
 
 ## 6. Building it
 
 Each step ends with the check pyramid green (`cargo test`, clippy, `validate`, the reference
 portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
 
-1. **Reserved declarations in the core.** The thirteen kinds are YAML compiled into
+1. **Reserved declarations in the core.** The thirteen kinds of the first decision (fifteen since `Language` and `Unit`) are YAML compiled into
    `seikika-model` and added at load; `validate` reports the `reserved.*` codes; `ModelPart` reads
    the declarations. *Exit:* a portal without `meta-scoring` has the model kinds, and one that
    redeclares `Scorecard` fails `validate`.
@@ -208,6 +217,7 @@ id, as it did on `guide`.
 | `seikika-meta-signals` | `crates/seikika-meta-signals` | The tool: `seikika-meta-signals PORTAL [--results FILE]` prints `scorecard`, `rubric` and `portal` records with the text heuristics, the criteria every assessment passes, the meta rule that gates each fact and the meta cards' committed levels. The code moved out of `seikika describe portal`, which no longer reports them. Released, installed and staged in the image beside the runner |
 | The `meta-signals` connector | `signals.yaml` | `builtin:runner` runs the tool on the package's `portal` parameter; the three signal maps read it instead of the core's `seikika` connector |
 | First-party tools beside the runner | `seikika-connector-runner` | A job whose program is `seikika` or a bare `seikika-*` name runs the binary next to the runner when there is one, as `seikika` already did |
+| `Language` and `Unit` | `kinds.yaml`; `reserved::inject` adds the `seikika-languages` connector when the manifest has `languages`; `crates/seikika-languages` | A `builtin:runner` job of `seikika resolve --records`. The own block shows a language's share, profile and ungoverned files, and a unit's subject and languages. tokei's counts are the `languages` package's `tokei.*` extension ([file-resolution.md](file-resolution.md)) |
 | Discovery leaves mapped `portal` records alone | `federation.rs` `expand_discovered` | A connector whose `portal` records a kind or extension already maps is not treated as a child-portal inventory |
 
 Differences from the decisions, found while building:

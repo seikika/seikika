@@ -25,6 +25,7 @@ sha2.workspace = true
 seikika-expr.workspace = true
 seikika-model.workspace = true
 seikika-derive.workspace = true
+seikika-languages.workspace = true
 seikika-exec.workspace = true
 seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-api.workspace = true
