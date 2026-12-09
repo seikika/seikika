@@ -3,22 +3,80 @@
 
 use crate::Workspace;
 use regex::Regex;
-use seikika_connect::facts::{history, markdown};
+use seikika_connect::facts::{config, history, markdown};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::path::Path;
+
+pub(crate) struct Capture {
+    name: String,
+    regex: Regex,
+    prefixes: bool,
+}
+
+impl Capture {
+    pub(crate) fn from_config(cfg: &Value) -> Result<Vec<Self>, String> {
+        let captures = config::named_regexes(cfg, "captures")?;
+        let prefixes: Vec<String> = match cfg.get("capturePrefixes") {
+            Some(value) => serde_json::from_value(value.clone())
+                .map_err(|err| format!("capturePrefixes must be a list of capture names: {err}"))?,
+            None => Vec::new(),
+        };
+        for prefix in &prefixes {
+            if !captures.iter().any(|(name, _)| name == prefix) {
+                return Err(format!("capturePrefixes names unknown capture '{prefix}'"));
+            }
+        }
+        Ok(captures
+            .into_iter()
+            .map(|(name, regex)| Self {
+                prefixes: prefixes.contains(&name),
+                name,
+                regex,
+            })
+            .collect())
+    }
+
+    fn values(&self, text: &str) -> BTreeSet<String> {
+        if !self.prefixes {
+            return self
+                .regex
+                .captures_iter(text)
+                .filter_map(|c| c.get(1))
+                .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join("-"))
+                .collect();
+        }
+
+        let mut found = BTreeSet::new();
+        let mut start = 0;
+        while let Some(captures) = self.regex.captures_at(text, start) {
+            if let Some(words) = captures.get(1) {
+                let mut prefix = String::new();
+                for word in words.as_str().split_whitespace() {
+                    if !prefix.is_empty() {
+                        prefix.push('-');
+                    }
+                    prefix.push_str(word);
+                    found.insert(prefix.clone());
+                }
+            }
+            // A later invocation can start inside the captured words, as in prose.
+            let matched_at = captures.get(0).expect("group zero always matches").start();
+            let Some(first) = text[matched_at..].chars().next() else {
+                break;
+            };
+            start = matched_at + first.len_utf8();
+        }
+        found
+    }
+}
 
 impl Workspace {
     /// `captures` and `counts` for a file's text.
     fn scan(&self, text: &str) -> (Value, Value) {
         let mut caps = Map::new();
-        for (name, re) in &self.captures {
-            let found: BTreeSet<String> = re
-                .captures_iter(text)
-                .filter_map(|c| c.get(1))
-                .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join("-"))
-                .collect();
-            caps.insert(name.clone(), json!(found));
+        for capture in &self.captures {
+            caps.insert(capture.name.clone(), json!(capture.values(text)));
         }
         let mut counts = Map::new();
         for (name, re) in &self.counts {
@@ -84,5 +142,42 @@ impl Workspace {
             "matchLines": self.match_lines(&text),
             "lastChange": history::last_change(&self.root, rel),
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefix_capture_keeps_nested_names_and_later_invocations() {
+        let config = json!({
+            "captures": {
+                "commands": r#"\bseikika"?\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)"#,
+                "label": r"label ([a-z ]+)",
+            },
+            "capturePrefixes": ["commands"],
+        });
+        let workspace = Workspace::from_config(&config).unwrap();
+        let (captures, _) = workspace.scan(concat!(
+            "🚀 seikika catalog\ttransfer dry-run and seikika validate .\n",
+            "\"$T/seikika\" catalog transfer dry-run --target staging\n",
+            "`seikika\nreport`\n",
+            "label one two\n",
+        ));
+        assert_eq!(
+            captures["commands"],
+            json!([
+                "catalog",
+                "catalog-transfer",
+                "catalog-transfer-dry-run",
+                "catalog-transfer-dry-run-and",
+                "catalog-transfer-dry-run-and-seikika",
+                "catalog-transfer-dry-run-and-seikika-validate",
+                "report",
+                "validate",
+            ])
+        );
+        assert_eq!(captures["label"], json!(["one-two"]));
     }
 }

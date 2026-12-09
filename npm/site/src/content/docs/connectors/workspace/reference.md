@@ -23,6 +23,7 @@ walked.
 | `docs` | `[]` | Globs: one `doc` record per Markdown match |
 | `counts` | `{}` | `{name: regex}`: on `file` and `doc` records, matches per regex (`counts.<name>`); on `file` records, the line of each match (`matchLines.<name>`) |
 | `captures` | `{}` | `{name: regex}`: each regex's first group, unique and sorted (`captures.<name>`) |
+| `capturePrefixes` | `[]` | Names in `captures` that emit every word prefix of the first group, including overlapping matches |
 | `crates` | `true` | One `crate` record per Cargo workspace member (runs `cargo metadata`; set `false` outside Rust) |
 | `repo` | `false` | One `repo` record for the checkout: README, LICENSE, `.github` files, CODEOWNERS rules |
 | `workflows` | `[]` | Globs: `workflow` records for GitHub Actions workflows, and `action-ref` records for the actions they use |
@@ -32,6 +33,9 @@ walked.
 | `jsWorkspace` | `false` | One `js-workspace` record: pnpm or npm workspace, lockfile, `packageManager` pin |
 | `expoApps`, `storybooks` | `[]` | Globs: `expo-app` and `storybook` records ([Expo](https://expo.dev/), [Storybook](https://storybook.js.org/)) |
 | `data` | `[]` | `[{kind, globs, paths?, hashPaths?}]`: entries of YAML or JSON files as records of `kind`, each with a string `id` |
+
+Capture values join words with hyphens. With `capturePrefixes`, a group that matches
+`catalog transfer dry-run` emits `catalog`, `catalog-transfer`, and `catalog-transfer-dry-run`.
 
 ### Nested settings
 

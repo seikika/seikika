@@ -20,7 +20,8 @@ task matches its description.
 
 The match is the invocation, not a filename convention. The workspace connector already captures
 `seikika <command>` from markdown, including `SKILL.md`, and links that doc to the command. A
-command passes when one of those paths ends in `SKILL.md`. Nested commands are the leaves
+command passes when one of those paths ends in `SKILL.md`. The capture emits candidate word
+prefixes, and the relation resolves them against the command records. Nested commands are the leaves
 `seikika describe` emits (`assess brief`, `connector test`, `describe portal`), so the skill must
 name the leaf, not only the parent.
 

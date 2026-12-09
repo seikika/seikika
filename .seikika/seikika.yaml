@@ -427,14 +427,13 @@ connectors:
         # The task bodies CI calls with `mise run` (docs/design/task-runners.md §5).
         - mise.toml
       captures:
-        # `seikika get …`, `"$T/seikika" serve …`, the acceptance scripts' `ask owner …`, and
-        # subcommands (`seikika assess check`)
-        commands: >-
-          (?:\bseikika"?|\bask)\s+(tools\s+coverage\s+runs|(?:connector|contract|token|tools|rebellion|skills|lifecycle|display)\s+[a-z]+|assess[
-          \t]+[a-z]+|describe[ \t]+(?:portal|scorecards)|[a-z][a-z-]*)
+        # Capture words following `seikika`, `"$T/seikika"` or the acceptance scripts' `ask`.
+        # Relations keep only the prefixes that resolve to a leaf from `seikika describe`.
+        commands: (?:\bseikika"?|\bask)\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)
         # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
         # comments: a quoted name alone, or in a comment, calls nothing.
         tools: (?m)^[^/#\n]*?"name"\s*:\s*"([a-z][a-z_]*)"\s*,\s*"arguments"
+      capturePrefixes: [commands]
       counts:
         sdlc: \bSDLC\b
         # A named layer (`maintainer SDLC`, `*operator* SDLC`), the layer model itself, or a quoted mention
