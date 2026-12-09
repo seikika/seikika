@@ -146,6 +146,10 @@ elif [ "$status" -eq 2 ]; then
   stale+=("yamark")
   echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
   ci_tool_setup_hint
+elif [ "$status" -eq 3 ]; then
+  stale+=("tracked YAML files")
+  echo "FAIL    YAML file inventory"
+  cat "$tmp/yamark"
 elif $write; then
   python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"

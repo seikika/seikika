@@ -8,8 +8,8 @@ shell substitution in each.
 Yamark versions format differently, so the `yamark` on PATH must be the version
 scripts/requirements-yamark.txt pins, which CI installs. `yamark` has no --version flag: the
 version is read from the pip package that installed the executable, as this python3 sees it.
-Exit status: Yamark's own (0, or 1 when a file is not formatted), or 2 when yamark is missing or
-not the pinned version.
+Exit status: Yamark's own (0, or 1 when a file is not formatted), 2 for missing or wrong-version
+Yamark, or 3 when a tracked YAML file is missing from the checkout.
 
 Yamark 0.6.1's format is not idempotent: a quoted value in a flow mapping it expands keeps its
 quotes until a second pass drops them (#451). So --write formats until --check passes, at most
@@ -105,13 +105,19 @@ def main():
         "--write", action="store_true", help="format the files in place"
     )
     args = parser.parse_args()
+    files = tracked_yaml()
+    missing = [file for file in files if not (ROOT / file).is_file()]
+    if missing:
+        print("check-yaml: tracked YAML files are missing; stage the deletion or rename:", file=sys.stderr)
+        for file in missing:
+            print(f"  {file}", file=sys.stderr)
+        return 3
     executable = shutil.which("yamark")
     installed = installed_version(executable) if executable else None
     problem = version_problem(executable, installed, pinned_version())
     if problem:
         print(f"check-yaml: {problem}", file=sys.stderr)
         return 2
-    files = tracked_yaml()
     if args.write:
         return write_until_stable(executable, files, run_yamark)
     return run_yamark([executable, "format", "--check", *files])

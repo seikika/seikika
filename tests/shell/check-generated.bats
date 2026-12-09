@@ -6,9 +6,16 @@ setup() {
   mkdir -p "$checkout/scripts" "$checkout/node_modules" "$checkout/npm/site" "$SEIKIKA_BIN_DIR"
   cp "$BATS_TEST_DIRNAME/../../scripts/check-generated.sh" "$checkout/scripts/"
   git -C "$checkout" init -q
-  for tool in cargo node python3; do
+  for tool in cargo node; do
     printf '#!/bin/sh\nexit 0\n' >"$SEIKIKA_BIN_DIR/$tool"
   done
+  cat >"$SEIKIKA_BIN_DIR/python3" <<'SH'
+#!/bin/sh
+if [ "$1" = scripts/check-yaml.py ] && [ -n "${YAML_DIAGNOSTIC:-}" ]; then
+  printf '%s\n' "$YAML_DIAGNOSTIC" >&2
+  exit 3
+fi
+SH
   cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
 #!/bin/sh
 case " $* " in
@@ -52,4 +59,12 @@ SH
   run env -u SEIKIKA_BIN_DIR CARGO_INCREMENTAL=0 "$checkout/scripts/check-generated.sh"
   [ "$status" -eq 2 ]
   [[ "$output" == *'target/debug/deps holds 11 GiB'*'python3 scripts/clean-target.py --dry-run'*'build attempted'* ]]
+}
+
+@test "missing tracked YAML is reported as an inventory error" {
+  YAML_DIAGNOSTIC=$'check-yaml: tracked YAML files are missing; stage the deletion or rename:\n  old name.yaml' \
+    RATCHET_STATUS=0 run "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'FAIL    YAML file inventory'*'stage the deletion or rename:'*'old name.yaml'* ]]
+  [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
 }
