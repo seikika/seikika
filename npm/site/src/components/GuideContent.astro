@@ -1,9 +1,11 @@
 ---
 import MarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
 import PackageIntro from './PackageIntro.astro';
+import DocsChannel from './DocsChannel.astro';
 const match = /^packages\/([a-z0-9-]+)$/.exec(Astro.locals.starlightRoute.entry.id);
 ---
 <MarkdownContent>
+  <DocsChannel />
   {match && <PackageIntro slug={match[1]} />}
   <slot />
 </MarkdownContent>

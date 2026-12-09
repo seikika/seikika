@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { checkPublicGuides } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
+import { checkDocsChannels } from "./docs-channels.mjs";
 import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
@@ -150,14 +151,11 @@ try {
     await page.getByRole("heading", { name: "Documentation", exact: true }).waitFor();
   }
 
-  await openDocsFromHome();
-  await page.getByRole("main").getByRole("link", { name: "Browse connectors", exact: true }).click();
-  await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
-  await checkConnectorGuides(page, docsOrigin, root);
-  await openDocsFromHome();
-  await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
-  await page.getByRole("heading", { name: "Standards package directory", exact: true }).waitFor();
-  await checkPackageGuides(page, docsOrigin, root);
+  await checkDocsChannels(page, docsOrigin);
+  const nextOrigin = new URL('next/', docsOrigin).href;
+  await checkConnectorGuides(page, nextOrigin, root);
+  await page.goto(new URL('packages/', nextOrigin).href);
+  await checkPackageGuides(page, nextOrigin, root);
   await checkPublicGuides(page, docsOrigin, root);
 
   await openDocsFromHome();

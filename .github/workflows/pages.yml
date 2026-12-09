@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -98,12 +98,18 @@ jobs:
       # CLI reference is built from clap (`seikika describe` + --help) in Astro;
       # fail if the committed fingerprint is stale.
       - {name: CLI docs up to date, run: mise run check:cli-docs}
+      - name: Resolve the published archive and package inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
+        run: mise run docs:release-inventory
       - name: Build docs and Storybook
         run: mise run build:docs
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
+          SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium

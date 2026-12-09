@@ -60,7 +60,9 @@ function parseUsage(help: string): string | null {
 /** Load catalog from live CLI. Call only at build / check time (Node). */
 export function loadCliCatalog(opts: { enrichHelp?: boolean } = {}): CliCatalog {
   const enrichHelp = opts.enrichHelp !== false;
-  const seikika = resolveSeikika();
+  const seikika = process.env.SEIKIKA_DOCS_CHANNEL === 'stable'
+    ? process.env.SEIKIKA_STABLE_BIN : resolveSeikika();
+  if (!seikika) throw new Error('A Stable documentation build requires SEIKIKA_STABLE_BIN from the published release');
   const raw = runSeikika(seikika, ['describe']);
   const commands: CliCommand[] = [];
   const mcpTools: McpTool[] = [];

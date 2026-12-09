@@ -5,12 +5,13 @@ const { profile, manifest } = standardPackage(slug);
 const params = Object.entries(manifest.parameters ?? {});
 const base = '/packages/' + slug + '/';
 ---
-<p>Set these keys under <code>include[].with</code> for <code>{slug}</code>. The table reads the package manifest from this checkout. <a href={base}>Setup and verification</a> · <a href={base + 'example/'}>Worked example</a></p>
+<p>Set these keys under <code>include[].with</code> for <code>{slug}</code>. The table describes the package manifest at the source pin below. <a href={base}>Setup and verification</a> · <a href={base + 'example/'}>Worked example</a></p>
 <dl>
   <dt>Package version</dt><dd>{manifest.version} · maintained by Seikika</dd>
   <dt>Source pin</dt><dd><a href={packageSource(slug)}><code>{packageRevision}</code></a> · <a href="/packages/#pin-and-install">Pin and lock an include</a></dd>
   <dt>Prerequisites</dt><dd>{profile.inputs}</dd>
 </dl>
+<pre><code>{`include:\n  - package: github:seikika/seikika/packages/${slug}@${packageRevision}`}</code></pre>
 <h2 id="parameters">Parameters</h2>
 {params.length ? <div class="table-wrap" tabindex="0" role="region" aria-label="Package parameters">
   <table><thead><tr><th>Key</th><th>Type</th><th>Default</th><th>How it is used</th></tr></thead><tbody>
@@ -26,4 +27,5 @@ const base = '/packages/' + slug + '/';
   td small { display: block; margin-top: .35rem; color: var(--sl-color-gray-2); }
   td, th { vertical-align: top; }
   td code, th code { overflow-wrap: anywhere; white-space: pre-wrap; }
+  pre { max-inline-size: 100%; overflow-x: auto; padding: .8rem; background: var(--sl-color-gray-6); }
 </style>

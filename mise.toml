@@ -59,6 +59,14 @@ description = "Build the public docs site and its Storybook"
 run = "pnpm docs:build"
 tags = ["seikika:maintainer:build"]
 
+[tasks."docs:release-inventory"]
+description = "Check release eligibility rules and resolve the published documentation inventory"
+run = [
+  "node --test npm/site/scripts/docs-release-inventory.test.mjs",
+  "node npm/site/scripts/docs-release-inventory.mjs",
+]
+tags = ["seikika:maintainer:build"]
+
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
 run = "cargo test --locked"

@@ -9132,7 +9132,7 @@
       "site-page:npm/site/src/content/docs/compare/opslevel.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/compare/port.md": {
+      "site-page:npm/site/src/content/docs/compare/port.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/protocols/airbyte.md": {
@@ -9621,7 +9621,7 @@
       "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/reference/contracts.md": {
+      "site-page:npm/site/src/content/docs/reference/contracts.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/index.mdx": {
@@ -9639,7 +9639,7 @@
       "site-page:npm/site/src/content/docs/start/index.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/start/install.md": {
+      "site-page:npm/site/src/content/docs/start/install.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/start/portal.md": {
@@ -9654,7 +9654,7 @@
       "site-page:npm/site/src/content/docs/start/troubleshooting.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/start/versions.md": {
+      "site-page:npm/site/src/content/docs/start/versions.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/users/actions.md": {
@@ -10326,6 +10326,9 @@
         "level": "gold"
       },
       "task:mise:dev:storybook": {
+        "level": "gold"
+      },
+      "task:mise:docs:release-inventory": {
         "level": "gold"
       },
       "task:mise:friction:audit": {
