@@ -463,8 +463,10 @@ distributed from the PNPM workspace. Their versions live in their package manife
 The frontend CI job checks the catalog and packs the same files a registry release ships.
 
 A Version Packages merge starts **Publish npm packages** for changed manifest versions.
-A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow checks and packs the workspace with pnpm and tests both
-tarballs in a clean Astro project. It publishes the UI before the Astro integration using
+A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow
+checks and packs the workspace with pnpm, then installs the release in a clean Astro project.
+It uses tarballs for the packages selected for publication and exact registry versions for
+unchanged packages. It publishes the UI before the Astro integration using
 npm Trusted Publishing and checks the registry integrity against each selected tarball, including on retries. Wait for the
 **registry-smoke** job to pass. It installs the exact versions from npm, checks their
 signed provenance against this repository's publish workflow, and builds an Astro report
@@ -499,7 +501,7 @@ version and provenance in the npm registry. [npm trusted publishing documentatio
 
 Mise installs each app from the platform-specific cargo-dist archive. An operator installs the
 CLI and the `seikika-connector-<name>` binaries named by the portal's `builtin:<name>` packages.
-The [install guide](../npm/site/src/content/docs/start/install.md) shows the CLI and optional connector
+The [install guide](../npm/site/src/content/docs/start/install.mdx) shows the CLI and optional connector
 entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI,
 workspace connector, and runner connector together.
 
@@ -581,3 +583,20 @@ or cancel it.
 ## Review each release
 
 The maintainer release stage includes a retrospective for every merged Version Packages PR from #271 onward. The release operator records what required intervention, what should change and whether the previous improvement helped. The independent daily audit shows the owner, deadline and delivery measurements for each attempt. A missing retrospective becomes overdue after two working days. [Run the audit and record a review](../packages/release-retrospective/README.md).
+
+## Publish Stable and Next documentation
+
+The Pages workflow builds both channels from the same checkout. Stable keeps the public documentation routes. Next uses `/next/`, its own Pagefind index, and `noindex`. A successful Release workflow starts a Pages build. The scheduled Pages build also discovers releases published outside that workflow. A failed inventory lookup or build leaves the previous Pages deployment available.
+
+Stable reads the newest published, non-prerelease GitHub release that contains the starter CLI and connectors. A binary counts when every supported platform has an uploaded archive and checksum. A git-distributed standards package counts when its manifest exists at the released tree. The documentation installs the published CLI to generate the CLI and MCP reference, and reads package parameters and schema links at that release's commit. Next uses the checkout's CLI and commit for its references.
+
+An article can declare a requirement in its front matter:
+
+```yaml
+availability:
+  requires: [port-federation]
+```
+
+The connector and package directories infer requirements for their pages. The named Port and Backstage groups additionally require the corresponding connector, surface, and standards package in the same release. Shared MDX pages can wrap a section in `AvailableDocs` with the same requirement. Add a named group when a workflow needs several artifacts together. A capability's first supporting release supplies the displayed “Available since” version.
+
+The repository includes a bootstrap release inventory for local documentation work. To refresh it from public releases, fetch tags and run `node npm/site/scripts/docs-release-inventory.mjs`. Pages generates a fresh inventory into its runner directory and uses that file for the deploy. No edit to an article or the bootstrap inventory is required to promote a newly released capability. Standalone `astro dev` shows the Next content from the checkout. `mise run build:docs` exercises the published install and assembles both static builds.

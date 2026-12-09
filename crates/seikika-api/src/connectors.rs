@@ -364,6 +364,14 @@ pub fn binary_for(package: &str) -> String {
     program_for(package, "seikika-connector-")
 }
 
+/// The executable for a declared connector, including the source-relative path if it has one.
+pub fn connector_program(connector: &seikika_model::manifest::Connector) -> String {
+    connector
+        .resolved_package
+        .clone()
+        .unwrap_or_else(|| binary_for(&connector.package))
+}
+
 /// [`binary_for`] for a program family: `builtin:<name>` is `<prefix><name>`, such as
 /// `seikika-surface-backstage` for a surface (crate::surfaces).
 pub fn program_for(package: &str, prefix: &str) -> String {
@@ -445,7 +453,7 @@ pub fn spawn_in_image(s: &Arc<AppState>) {
     }
     for c in in_image {
         let (state, name) = (s.clone(), c.name.clone());
-        let program = binary_for(&c.package);
+        let program = connector_program(c);
         let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
         // Forward only the existing GitHub credential, and only to the trusted organization reader.
         if is_github_org(c)
@@ -898,6 +906,7 @@ mod tests {
                 name: "org".into(),
                 reserved: false,
                 package: package.into(),
+                resolved_package: None,
                 runtime: "in-image".into(),
                 config: Some(config),
                 records: vec!["federated-repo".into()],

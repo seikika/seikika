@@ -1,4 +1,51 @@
 # Maintainer SDLC correctness contracts. Paths are repository-relative.
+- id: mutation-plan-diff
+  title: Plan changes and their review summary
+  contract: >-
+    A plan reports value and provenance changes, scorecard outcomes, action
+    options, and gained and lost tuples. Its Markdown omits empty sections
+    and names the changes a reviewer needs to see.
+  specification: docs/design/mutation-testing.md
+  implementation: [crates/seikika-derive/src/plan.rs]
+  tests: [crates/seikika-derive/tests/reference.rs]
+  fixtures: [examples/reference-portal/seikika.yaml]
+  ci: .github/workflows/mutation.yml
+
+- id: mutation-manifest-entries
+  title: Manifest connector entry precedence
+  contract: >-
+    Wildcard mapping rules expand only for matching connectors, in declared
+    precedence order. The result keeps authored diagnostic positions and
+    explicit source labels.
+  specification: docs/design/mutation-testing.md
+  implementation: [crates/seikika-model/src/entries.rs]
+  tests: [crates/seikika-model/src/entries.rs]
+  ci: .github/workflows/mutation.yml
+
+- id: mutation-report-standing
+  title: Published scorecard standings
+  contract: >-
+    Report readers can distinguish failed checks from checks that did not
+    run, require review, or do not apply. The summary uses the correct
+    status, level and counts.
+  specification: docs/design/mutation-testing.md
+  implementation: [npm/report-ui/src/lib/standing.ts]
+  tests: [npm/report-ui/scripts/standing.test.mjs]
+  fixtures: [stryker.config.mjs]
+  ci: .github/workflows/mutation.yml
+
+- id: mutation-grid-summary
+  title: Grouped catalog grid summaries
+  contract: >-
+    Group summaries report totals, empty values and category counts from
+    leaf rows. Numeric and categorical displays preserve their ordering and
+    include the information a reader needs in the detail text.
+  specification: docs/design/mutation-testing.md
+  implementation: [npm/ui-kit/src/grid-aggregate.ts]
+  tests: [npm/ui-kit/grid-aggregate.test.mjs]
+  fixtures: [stryker.config.mjs]
+  ci: .github/workflows/mutation.yml
+
 - id: reference-derivation
   title: Reference portal derivation and plan
   contract: >-
@@ -243,6 +290,32 @@
   - examples/enterprise-federation/changes.yaml
   - examples/enterprise-federation/orgs/acquisition.yaml
   - examples/enterprise-federation/orgs/holacracy.yaml
+  ci: .github/workflows/pages.yml
+
+- id: docs-standards-playground
+  title: Standards publishing playground
+  contract: >-
+    A reader can change a standard and run the same Rust compiler and
+    scoring pipeline as the CLI. The skill and review checklist reflect the
+    check, the fixture score updates, a missing guide heading preserves the
+    last successful build, and Reset restores the source and outputs. The
+    playground works from the keyboard, fits a phone and passes axe-core in
+    both themes.
+  specification: docs/design/frontend.md
+  implementation:
+  - npm/site/src/components/StandardsPlayground.vue
+  - npm/site/src/lib/wasm.mjs
+  - crates/seikika-model/src/standard_docs.rs
+  - crates/seikika-standards-wasm/src/lib.rs
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/standards-data.mjs
+  fixtures:
+  - examples/standards-playground/seikika.yaml
+  - examples/standards-playground/recipe.json
+  - examples/standards-playground/receipt-records.json
+  - examples/standards-playground/README.md
+  - examples/standards-playground/src/receipt.py
   ci: .github/workflows/pages.yml
 
 - id: docs-cli-reference

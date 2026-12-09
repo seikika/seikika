@@ -2079,6 +2079,11 @@
         "has-evals": [
           "6997dad5"
         ]
+      },
+      "skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
+        "has-evals": [
+          "6997dad5"
+        ]
       }
     },
     "maintainer-task-runner": {
@@ -5061,6 +5066,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "bronze",
         "unknown": [
@@ -5102,6 +5117,16 @@
         ]
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "bronze",
         "unknown": [
           "fail-rate-under-10",
@@ -5239,6 +5264,9 @@
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "gold"
       },
@@ -5252,6 +5280,9 @@
         "level": "gold"
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "gold"
       },
       "workflow:.github/workflows/npm-registry-smoke.yml": {
@@ -5328,6 +5359,12 @@
           "fast-feedback"
         ]
       },
+      "workflow:.github/workflows/federated-catalog-load.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
       "workflow:.github/workflows/fresh-assessments.yml": {
         "level": "bronze",
         "unknown": [
@@ -5353,6 +5390,12 @@
         ]
       },
       "workflow:.github/workflows/mise.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/mutation.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -5725,6 +5768,13 @@
         ]
       },
       "crate:seikika-secrets": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-standards-wasm": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -7481,6 +7531,9 @@
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/judgment-provenance-2026-12-08.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/meta-linter-interoperability.md": {
         "level": "silver"
       },
@@ -7707,6 +7760,9 @@
         "level": "silver"
       },
       "doc:docs/design/module-coupling.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/mutation-testing.md": {
         "level": "silver"
       },
       "doc:docs/design/notifications.md": {
@@ -7971,6 +8027,9 @@
         "level": "silver"
       },
       "doc:examples/standard-skill-consumer/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/standards-playground/README.md": {
         "level": "silver"
       },
       "doc:experiments/actions-ab/README.md": {
@@ -8293,6 +8352,9 @@
       },
       "doc:plugins/seikika-operator/skills/vendor/SKILL.md": {
         "level": "silver"
+      },
+      "doc:plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md": {
+        "level": "silver"
       }
     },
     "maintainer-example": {
@@ -8412,6 +8474,9 @@
         "level": "gold"
       },
       "example:examples/standard-skill-consumer/README.md": {
+        "level": "gold"
+      },
+      "example:examples/standards-playground/README.md": {
         "level": "gold"
       },
       "example:experiments/README.md": {
@@ -8550,6 +8615,9 @@
         "level": "gold"
       },
       "example:experiments/federation-load/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/federation-load/evidence/2026-12-08/README.md": {
         "level": "gold"
       },
       "example:experiments/file-size-authoring/README.md": {
@@ -8703,6 +8771,9 @@
         "level": "gold"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "gold"
+      },
+      "package-json:experiments/federation-load/browser-tools/package.json": {
         "level": "gold"
       },
       "package-json:experiments/typescript-builder/package.json": {
@@ -8987,7 +9058,7 @@
       "review-rule:npm-site-src-content-docs-md-mdx": {
         "level": "compiled"
       },
-      "review-rule:plugins-seikika-operator-bin-seikika-mcp": {
+      "review-rule:plugins-seikika-repository-skills-seikika-repository-workflow-assets-pre--commit-push": {
         "level": "compiled"
       },
       "review-rule:rs": {
@@ -9006,7 +9077,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 945
+          "lines-covered": 924
         },
         "level": "bronze"
       },
@@ -9018,7 +9089,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1061
+          "lines-covered": 1036
         },
         "level": "bronze"
       },
@@ -9049,7 +9120,13 @@
     "maintainer-sdk-docs": {},
     "maintainer-shell": {},
     "maintainer-site": {
+      "site-page:npm/site/src/content/docs/agents/operator-plugin.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/agents/reads.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/agents/repository-workflow.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/connector-quickstart.mdx": {
@@ -9064,7 +9141,7 @@
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/authors/registries.md": {
+      "site-page:npm/site/src/content/docs/authors/registries.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/secrets.md": {
@@ -9097,7 +9174,7 @@
       "site-page:npm/site/src/content/docs/compare/opslevel.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/compare/port.md": {
+      "site-page:npm/site/src/content/docs/compare/port.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/protocols/airbyte.md": {
@@ -9146,6 +9223,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/layers.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/concepts/package-distribution.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/scorecards.md": {
@@ -9335,6 +9415,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/compiled-skills/playground.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
@@ -9586,7 +9669,7 @@
       "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/reference/contracts.md": {
+      "site-page:npm/site/src/content/docs/reference/contracts.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/index.mdx": {
@@ -9604,7 +9687,7 @@
       "site-page:npm/site/src/content/docs/start/index.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/start/install.md": {
+      "site-page:npm/site/src/content/docs/start/install.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/start/portal.md": {
@@ -9619,7 +9702,7 @@
       "site-page:npm/site/src/content/docs/start/troubleshooting.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/start/versions.md": {
+      "site-page:npm/site/src/content/docs/start/versions.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/users/actions.md": {
@@ -10013,6 +10096,12 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
       }
     },
     "maintainer-standard-package": {},
@@ -10260,6 +10349,9 @@
       "task:mise:check:skills:edit": {
         "level": "gold"
       },
+      "task:mise:check:standards-compiler": {
+        "level": "gold"
+      },
       "task:mise:check:take-it-out": {
         "failing": {
           "portable": 1
@@ -10291,6 +10383,9 @@
         "level": "gold"
       },
       "task:mise:dev:storybook": {
+        "level": "gold"
+      },
+      "task:mise:docs:release-inventory": {
         "level": "gold"
       },
       "task:mise:friction:audit": {
@@ -10446,6 +10541,15 @@
       "task:mise:test:local-code-review": {
         "level": "gold"
       },
+      "task:mise:test:mutation:js": {
+        "level": "gold"
+      },
+      "task:mise:test:mutation:js:baseline": {
+        "level": "gold"
+      },
+      "task:mise:test:mutation:rust": {
+        "level": "gold"
+      },
       "task:mise:test:open-code-review": {
         "level": "gold"
       },
@@ -10559,7 +10663,22 @@
       "testing-contract:docs-federation-simulators": {
         "level": "silver"
       },
+      "testing-contract:docs-standards-playground": {
+        "level": "silver"
+      },
       "testing-contract:module-coupling": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-grid-summary": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-manifest-entries": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-plan-diff": {
+        "level": "silver"
+      },
+      "testing-contract:mutation-report-standing": {
         "level": "silver"
       },
       "testing-contract:product-security-action-admission": {
@@ -10982,6 +11101,18 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-grid-summary": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-manifest-entries": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-plan-diff": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:mutation-report-standing": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:product-security-action-admission": {

@@ -1,8 +1,15 @@
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import seikikaReport from '@seikika/astro-report';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import vue from '@astrojs/vue';
 import routes from './src/data/site-routes.json' with { type: 'json' };
+import { docsChannel } from './src/lib/doc-availability.mjs';
+
+process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
+const channel = docsChannel();
+const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
 const generated = new URL('./.generated/report.json', import.meta.url);
 const reportData = process.env.SEIKIKA_REPORT_DATA ||
@@ -10,10 +17,15 @@ const reportData = process.env.SEIKIKA_REPORT_DATA ||
 
 export default defineConfig({
   site: 'https://seikika.com',
+  base: mountedNext ? '/next' : '/',
+  outDir: mountedNext ? './.generated/next' : './dist',
+  cacheDir: `./node_modules/.astro-cache/${channel}`,
   integrations: [
-    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
+    vue(),
+    ...(mountedNext ? [] : [seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
     starlight({
       title: 'Seikika',
+      head: channel === 'next' ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : [],
       description: 'Audit, test, and share the software standards your team relies on.',
       favicon: '/favicon.svg',
       logo: { light: './public/brand/lockup.svg', dark: './public/brand/lockup-on-ink.svg', alt: 'Seikika', replacesTitle: true },
@@ -37,7 +49,8 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ci', 'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/federate-actions',
-              'operators/publish', 'operators/standards', 'operators/compiled-skills', 'operators/assessments',
+              'operators/publish', 'operators/standards', 'operators/compiled-skills',
+              'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces',
             ] },
             { label: 'Package authors', collapsed: true, items: [

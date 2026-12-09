@@ -6,6 +6,7 @@
 pub use seikika_connect::assessment::{criterion_input, problems, rubric_hash};
 use seikika_model::Manifest;
 use seikika_model::manifest::Rubric;
+pub use seikika_model::rubrics::rubric;
 use serde_json::{Map, Value, json};
 use std::fmt::Write as _;
 
@@ -46,31 +47,6 @@ fn entity_path(entity: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("/")
-}
-
-/// The rubric named `name`, or the only rubric for `kind`.
-pub fn rubric<'a>(m: &'a Manifest, kind: &str, name: Option<&str>) -> Result<&'a Rubric, String> {
-    if let Some(n) = name.filter(|n| !n.is_empty()) {
-        return m
-            .rubrics
-            .iter()
-            .find(|r| r.name == n && r.kind == kind)
-            .ok_or_else(|| format!("no rubric {n} for kind {kind}"));
-    }
-    let mut for_kind = m.rubrics.iter().filter(|r| r.kind == kind);
-    match (for_kind.next(), for_kind.next()) {
-        (Some(r), None) => Ok(r),
-        (None, _) => Err(format!("the portal has no rubric for kind {kind}")),
-        (Some(_), Some(_)) => Err(format!(
-            "several rubrics assess {kind}: name one ({})",
-            m.rubrics
-                .iter()
-                .filter(|r| r.kind == kind)
-                .map(|r| r.name.as_str())
-                .collect::<Vec<_>>()
-                .join(", ")
-        )),
-    }
 }
 
 /// A rubric's scope field on an entity, which may be namespaced (`meta.inReview`).

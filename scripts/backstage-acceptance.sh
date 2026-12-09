@@ -24,7 +24,9 @@ set -euo pipefail
 trap 'echo "FAIL: line $LINENO exited $?" >&2' ERR
 cd "$(dirname "$0")/.."
 if [ -z "${SEIKIKA_BIN_DIR:-}" ]; then
-  cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-backstage -p seikika-surface-backstage
+  # Portal loading injects the runner and assessments connectors alongside Backstage.
+  cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-runner \
+    -p seikika-connector-backstage -p seikika-surface-backstage
 fi
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 PORTAL=examples/backstage-federation

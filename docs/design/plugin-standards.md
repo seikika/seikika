@@ -30,7 +30,7 @@ harnesses loading the same package is not a gate.
 | Source | What it decides | Adopted |
 |---|---|---|
 | **Agent Plugins 1.0.0** | `plugin.json` and `mcp.json` schemas, a name of 1–64 characters, skills only at `skills/<name>/SKILL.md` | Those are the bronze and silver rules. The schema URLs are exact |
-| **This repository's package** | `plugins/seikika-operator` names `./bin/seikika-mcp` and keeps skills under `skills/` | The live package is the gold example |
+| **This repository's package** | `plugins/seikika-operator` runs `seikika mcp` and keeps skills under `skills/` | The live package is the gold example |
 | **Q1** | The project licence is undecided | A missing `license` field does not fail |
 
 ## 3. The catalog
@@ -53,7 +53,7 @@ when it exists. The facts are `schemaOk`, `nameOk`, `descriptionChars`, `misplac
 
 | Package | Level | Notes |
 |---|---|---|
-| `plugins/seikika-operator` | gold | Schema, name and description match 1.0.0. `mcp.json` names `./bin/seikika-mcp`. Skills sit under `skills/` |
+| `plugins/seikika-operator` | gold | Schema, name and description match 1.0.0. `mcp.json` runs `seikika mcp`. Skills sit under `skills/` |
 
 Fixtures: `plugin:plugins/demo/focused` at gold, `plugin:plugins/demo/partial` at bronze (no
 `mcp.json`), `plugin:plugins/demo/unsafe` at none (a bad name, a shell command, a path escape, a

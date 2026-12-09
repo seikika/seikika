@@ -10,7 +10,7 @@ The web team requires linting for two files. Its Trunk run recorded an ESLint ev
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.7.0. From the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0), run the fixture assertions and generate a self-contained report.
+[Install Seikika](/start/install/) 0.8.0. From the root of a clone of the [v0.8.0 source](https://github.com/seikika/seikika/tree/v0.8.0), run the fixture assertions and generate a self-contained report.
 
 ```sh
 seikika test packages/capability-coverage/tests
@@ -25,4 +25,4 @@ Open `report.html` and select `coverage:web/lint` in the catalog. Under **Team c
 
 For a live run, inspect the runner’s file selection and exclusions for `ui.js`. Rerun the check and collect fresh evidence for the same commit. When both required files have completed evaluations, the team earns the **covered** level.
 
-[Package overview](/packages/capability-coverage/) · [Parameter reference](/packages/capability-coverage/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.7.0/packages/capability-coverage/tests)
+[Package overview](/packages/capability-coverage/) · [Parameter reference](/packages/capability-coverage/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.8.0/packages/capability-coverage/tests)

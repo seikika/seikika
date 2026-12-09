@@ -3,13 +3,14 @@ import { Icon } from '@astrojs/starlight/components';
 import { getCollection } from 'astro:content';
 import { groups, profiles } from '../data/package-profiles';
 import { standardPackage } from '../lib/standard-packages';
+import { channel } from '../lib/release';
 
 const pages = await getCollection('docs', entry => /^packages\/[a-z0-9-]+$/.test(entry.id) && !entry.data.draft && !entry.data.sidebar.hidden);
 const entries = pages.map(page => {
   const slug = page.id.split('/')[1];
   return { title: page.data.title, slug, ...standardPackage(slug) };
 }).sort((a,b) => a.title.localeCompare(b.title, 'en'));
-if (entries.length !== Object.keys(profiles).length) throw new Error('Every first-party package needs a published guide.');
+if (channel === 'next' && entries.length !== Object.keys(profiles).length) throw new Error('Every first-party package needs a guide.');
 const anchor = (group: string) => group.toLowerCase().replaceAll(' ', '-');
 ---
 <nav class="group-nav" aria-label="Browse packages by task">

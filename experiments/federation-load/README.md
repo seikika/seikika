@@ -8,6 +8,9 @@ process, memory, git, a bucket) hold its latency, freshness and failure behavior
 clients read at once, connectors write while people read, many parents refresh from one child,
 and Postgres goes away under load?
 
+For row and field capacity on a fully PostgreSQL-backed federation, run the
+[grouped catalog experiment](CATALOG.md).
+
 ## Bars
 
 Written before the first run (2026-12-03) and not changed after it. A release build of

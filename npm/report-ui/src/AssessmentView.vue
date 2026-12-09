@@ -3,6 +3,7 @@ import { hrefTo, replaceRoute } from "./lib/nav";
 import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import ValueProvenance from "@seikika/ui/components/ValueProvenance.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
@@ -20,6 +21,7 @@ import type { DataGridColumn } from "@seikika/ui/data-grid";
 import { assessmentRole, hasBothRoles, kindsById, rubricRole, sideOf } from "./lib/roles";
 import { useListLayout } from "./lib/list-layout";
 import { matches } from "./lib/list-filter";
+import { assessmentTrace } from "./lib/judgment-provenance";
 
 const props = defineProps<{
   data: ReportData;
@@ -129,7 +131,12 @@ const latestSummary = computed(() => {
 const order = { fail: 0, unsure: 1, pass: 2, unknown: 3 };
 const results = computed(() => [...(run.value?.criteria ?? [])].sort((a, b) => order[a.verdict] - order[b.verdict]));
 const passed = computed(() => results.value.filter(result => result.verdict === "pass").length);
-const questions = computed(() => new Map(rubric.value?.definition.criteria.map(criterion => [criterion.name, criterion.question])));
+const rubricChanged = computed(() => {
+  const recorded = run.value?.rubricHash;
+  const current = rubric.value?.definition.rubricHash;
+  return Boolean(recorded && current && recorded !== current);
+});
+const questions = computed(() => new Map(rubricChanged.value ? [] : rubric.value?.definition.criteria.map(criterion => [criterion.name, criterion.question])));
 const coverage = computed(() => rubric.value && writingCoverage(props.data, rubric.value.id));
 const links = computed(() => uniqueLinks(rubric.value?.definition.links ?? []));
 const evidenceLinks = computed(() => uniqueLinks([
@@ -137,6 +144,7 @@ const evidenceLinks = computed(() => uniqueLinks([
     [...result.reason.matchAll(/https?:\/\/[^\s`<>"']+/g)].map(([url]) => ({ url: url.replace(/[.,);\]]+$/, "") }))),
 ]));
 const paths = computed(() => [...new Set([run.value?.path, ...(run.value?.citations ?? [])].filter(Boolean))]);
+const trace = computed(() => run.value && assessmentTrace(props.data, run.value, evidenceLinks.value, rubric.value?.definition));
 const runTitle = computed(() => {
   const item = run.value;
   if (!item?.subjectTitle) return item?.isReview ? "Assessment review" : "Assessment";
@@ -251,7 +259,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
         </SectionCard>
         <aside>
           <SectionCard title="Rubric quality" heading="h3">
-            <AssessmentScores :scores="rubric.scores" :card-href="cardHref" :rule-href="ruleHref" />
+            <AssessmentScores :data="data" :scores="rubric.scores" :card-href="cardHref" :rule-href="ruleHref" />
           </SectionCard>
           <SectionCard v-if="coverage" title="Writing review coverage" heading="h3">
             <p>{{ coverage.eligible }} applicable visible pages</p>
@@ -271,7 +279,11 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
     <template v-else-if="mode === 'assessment' && run">
       <PageHeader :title="runTitle" heading="h2">
         <template #meta>
-          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric + " rubric" }}</a><template v-else>{{ run.rubricName ? runRubric + " rubric" : "a rubric this snapshot doesn't name" }}</template></p>
+          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the
+            <template v-if="rubricChanged">{{ runRubric }} rubric · the recorded revision differs from the <a :href="view('rubric', run.rubricId)">current rubric</a></template>
+            <a v-else-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric + " rubric" }}</a>
+            <template v-else>{{ run.rubricName ? runRubric + " rubric" : "a rubric this snapshot doesn't name" }}</template>
+          </p>
           <div class="assessment-meta">
             <span v-if="run.assessor">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{ run.assessor }}</span>
             <span v-if="run.at"><time :datetime="run.at">{{ runDate(run.at) }}</time><template v-if="!hasRunTime(run.at)"> · date only</template></span>
@@ -287,6 +299,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
               <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
               <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
               <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
+              <ValueProvenance v-if="trace" :label="run.isReview ? 'Review verdict' : 'Assessment verdict'" :trace="trace" />
               <span v-if="results.length" class="assessment-muted">{{ passed }} of {{ results.length }} criteria passed</span>
               <span v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</span>
             </div>
@@ -321,7 +334,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
           </SectionCard>
         </div>
         <aside class="assessment-aside">
-          <SectionCard title="Rubric" heading="h3">
+          <SectionCard :title="rubricChanged ? 'Current rubric' : 'Rubric'" heading="h3">
             <p class="assessment-subject-name"><a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }}</a><span v-else>{{ runRubric }}</span></p>
             <p v-if="rubric?.definition.description" class="assessment-muted">{{ rubric.definition.description }}</p>
             <p v-if="rubric">{{ rubric.definition.criteria.length }} criteria · judges {{ kindTitle(data, rubric.definition.kind) }}</p>
@@ -349,7 +362,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
       <section v-if="run.scores.length" :class="['assessment-meta-band', { 'sk-meta-surface': run.scores.some(item => scorecardRole(item.definition) === 'meta') }]" aria-labelledby="assessment-meta-heading">
         <h3 id="assessment-meta-heading"><RoleMark v-if="run.scores.some(item => scorecardRole(item.definition) === 'meta')" role="meta" /> Is this record well-formed?</h3>
         <p class="assessment-muted">Meta-standards rate the assessment record itself: that it names its assessor, cites files for its findings and suggests fixes, and that another agent reviewed it. Gold means the record is well-formed, not that its verdict is right.</p>
-        <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
+        <AssessmentScores :key="run.id" :data="data" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
       </section>
     </template>
 

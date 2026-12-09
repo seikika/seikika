@@ -20,8 +20,6 @@ It supports two uses:
   instead of repeating commands, agent docs that name real tasks, and one task
   for each SDLC stage you list.
 
-The package is available since Seikika 0.7.
-
 ## What it reads
 
 | Runner | Listing it runs | File it also reads |
@@ -38,7 +36,7 @@ pull request workflows in `.github/workflows` and local composite actions in
 
 ## Configure the package
 
-You need [Seikika 0.7](/start/install/) or later with the
+You need the [published Seikika CLI](/start/install/) with the
 [Runner connector](/connectors/runner/). You also need Python 3 with PyYAML,
 Git, and each runner your repository uses on `PATH`. Seikika runs the package's
 adapter from the package itself, so you don't copy any file. List each stage
@@ -46,7 +44,7 @@ that must have a task under `stages`.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/task-runner@v0.7.0
+  - package: github:seikika/seikika/packages/task-runner@v0.8.0
     with:
       stages: [maintainer:test, operator:validate]
 ```
@@ -63,7 +61,7 @@ tags = ["seikika:operator:validate"]
 
 To see what the package reads, run its adapter alone from your checkout root.
 Set `SEIKIKA` to a clone of the Seikika source at the release you pin, such as
-`v0.7.0`. The adapter prints one NDJSON record per task and one per runner configuration:
+`v0.8.0`. The adapter prints one NDJSON record per task and one per runner configuration:
 
 ```sh
 python3 "$SEIKIKA/packages/task-runner/list-tasks.py" . --stage operator:validate

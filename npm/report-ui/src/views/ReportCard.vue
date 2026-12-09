@@ -93,7 +93,7 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
             <p v-if="!r.score.rules" class="sub">Rule details require access.</p>
             <template v-else>
               <LevelLadder :sc="r.sc" :score="r.score" :sc-name="r.name" :unjudged="r.unjudged" :standing="r.standing" />
-              <RuleResults :sc="r.sc" :score="r.score" :sc-name="r.name" :unjudged="r.unjudged" :id="id" no-passes />
+              <RuleResults :data="data" :sc="r.sc" :score="r.score" :sc-name="r.name" :unjudged="r.unjudged" :id="id" no-passes />
             </template>
             <p class="sub rc-link"><a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a>: every {{ oneWord }} on this scorecard.</p>
           </div>

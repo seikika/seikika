@@ -1,0 +1,43 @@
+---
+title: How packages reach a portal
+description: Where a standards package can live, how seikika install logs in to a registry, and why a package from any source is checked against seikika.lock.
+---
+import RegistryFlow from '../../../components/registry/RegistryFlow.astro';
+import CredentialLadder from '../../../components/registry/CredentialLadder.astro';
+import HashGate from '../../../components/registry/HashGate.astro';
+
+A standards package is a directory of configuration, fixtures and tests. A portal includes a package by naming where it lives. This page explains the three places a package can live, how `seikika install` reaches each of them, and why a package from any of them is checked in the same way. To publish or install a package from a registry, follow [Distribute packages through a container registry](/authors/registries/).
+
+## Three places a package can live
+
+<RegistryFlow />
+
+| Source | The portal includes | Who can install it |
+|---|---|---|
+| Git repository | `github:org/repo/dir@0.7.0` | Anyone who can read the repository |
+| Container registry | `oci://host/repo:0.7.0` | Anyone with pull access to the registry |
+| Mirror registry | The same `github:` spec, with `SEIKIKA_PACKAGE_MIRROR` set | CI that can reach the mirror, for packages the lock already pins |
+
+Most organizations already run a private container registry, also called an OCI registry. Their CI runners and laptops log in to it, and their access reviews already cover who may pull from it. A package in that registry is one small layer next to the images, so it reuses the logins and the access rules. Check `seikika install --help` for `oci://` support in your CLI.
+
+## How Seikika logs in
+
+<CredentialLadder />
+
+Seikika reads the files your container tools write. If `docker pull` works for a registry on a machine, `seikika install` can use the same login on that machine. Seikika answers both token (`Bearer`) and `Basic` challenges from the registry. If Docker stored a refresh token, as `az acr login` does, Seikika exchanges it for a pull-only token in the same way Docker does. The [provider guide](/authors/registries/#provider-guide) gives the login command for each major registry.
+
+## What the lock protects
+
+<HashGate />
+
+`seikika install` records a SHA-256 hash over the package's file names and contents in `seikika.lock`. Each later install compares the files with that hash, whichever source they came from. If someone moves a tag to different content, the install fails. The hash covers only names and contents, so a package copied from Git to a registry keeps the same hash.
+
+A mirror can serve only packages that `seikika.lock` already pins. Pin a package from Git once and commit the lock. CI can then install it from the mirror, and a mirror that serves different files fails the install.
+
+## What Seikika does not check
+
+- Seikika doesn't verify Cosign or Notation signatures. The first install records whatever the registry served, so review a new or changed lock entry as you would a lockfile change.
+- Seikika can't install from an npm registry. You can unpack a tarball from npm and include the directory by path.
+- Seikika fetches each tag once per machine and then uses its cache. A fresh cache, as in most CI jobs, notices a moved tag.
+
+For the full design and the registries tested, see the [package design](https://github.com/seikika/seikika/blob/main/docs/design/packages.md) and the [registry example](https://github.com/seikika/seikika/tree/main/examples/package-registries).

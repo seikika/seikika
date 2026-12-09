@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:mutation-report-standing
+rubric: testing-contract-quality
+subjectHash: e4b21b99cc47
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-08
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests distinguish failed, unrun, pending-review and skipped rules.
+      They check empty standings and summary text at the boundary between
+      individual scorecards and aggregated counts.
+    quotes:
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 127
+      text: >-
+        three scorecards name the missing and pending results, with a singular
+        unrun check
+  - criterion: meaningful-oracles
+    revision: 1
+    verdict: pass
+    reason: >-
+      The assertions compare exact public labels, structured states and
+      summary text. The targeted Stryker rerun caught six earlier survivors
+      after the public labels and mixed held/top case were added.
+    quotes:
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 112
+      text: a level shared by top and held standings has no top-level label
+  - criterion: reliable-execution
+    revision: 1
+    verdict: pass
+    reason: >-
+      The hosted mutation workflow runs the unmodified Node suite first and
+      runs that suite on every JavaScript mutant in a sandbox. Its first full
+      run completed with zero timeouts and tool errors.
+    quotes:
+    - path: .github/workflows/mutation.yml
+      line: 68
+      text: 'run: mise run test:mutation:js'
+summary: >-
+  The report's scorecard states and user-visible summaries have direct
+  mutation evidence.

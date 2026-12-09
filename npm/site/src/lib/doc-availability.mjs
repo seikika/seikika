@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', 'x86_64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'];
+export const starterTools = ['seikika-cli', 'seikika-connector-workspace', 'seikika-connector-runner', 'seikika-connector-assessments'];
+const capabilities = {
+  'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
+  'port-federation': ['connector:port', 'surface:port', 'package:port'],
+};
+
+export const releaseVersionPattern = /^\d+\.\d+\.\d+$/;
+
+export function compareVersions(a, b) {
+  return a.localeCompare(b, 'en', { numeric: true });
+}
+
+export function readInventory(file = process.env.SEIKIKA_DOCS_RELEASES) {
+  const source = file ? resolve(file) : new URL('../data/published-releases.json', import.meta.url);
+  const inventory = JSON.parse(readFileSync(source, 'utf8'));
+  if (inventory.format !== 1 || !Array.isArray(inventory.releases)) throw new Error('Invalid documentation release inventory');
+  for (const release of inventory.releases) {
+    if (!releaseVersionPattern.test(release.version) || !/^[a-f0-9]{40}$/.test(release.revision) ||
+        !Array.isArray(release.binaries) || !Array.isArray(release.packages)) {
+      throw new Error('Invalid published documentation release');
+    }
+  }
+  return inventory;
+}
+
+export function stableRelease(inventory) {
+  const release = inventory.releases.filter(entry => starterTools.every(tool => entry.binaries.includes(tool)))
+    .sort((a, b) => compareVersions(b.version, a.version))[0];
+  if (!release) throw new Error('No complete published release for the documented starter tools');
+  return release;
+}
+
+export function requirements(id, explicit = []) {
+  const [area, slug] = id.split('/');
+  const family = slug && (area === 'connectors' ? 'connector' : area === 'packages' ? 'package' : undefined);
+  const grouped = slug === 'port' || slug === 'backstage';
+  const inherited = family ? [grouped ? `${slug}-federation` : `${family}:${slug}`] : [];
+  const keys = [...new Set([...inherited, ...explicit])];
+  for (const key of keys) {
+    if (!Object.hasOwn(capabilities, key) && !/^(?:connector|surface|package):[a-z0-9][a-z0-9-]*$/.test(key)) {
+      throw new Error(`Unknown documentation capability ${key} on ${id}`);
+    }
+  }
+  return keys;
+}
+
+function supplies(release, key) {
+  const [kind, name] = key.split(':');
+  return kind === 'package' ? release.packages.includes(name) : release.binaries.includes(`seikika-${kind}-${name}`);
+}
+
+export function releaseProvides(release, keys) {
+  return keys.every(key => (capabilities[key] ?? [key]).every(item => supplies(release, item)));
+}
+
+export function introducedIn(inventory, keys) {
+  if (keys.length === 0) return undefined;
+  return inventory.releases.filter(release => releaseProvides(release, keys))
+    .sort((a, b) => compareVersions(a.version, b.version))[0]?.version;
+}
+
+export function docsChannel(value = process.env.SEIKIKA_DOCS_CHANNEL ?? 'next') {
+  if (value !== 'stable' && value !== 'next') throw new Error(`Unknown documentation channel: ${value}`);
+  return value;
+}
+
+export function miseConfig(release, tools = starterTools) {
+  if (!releaseVersionPattern.test(release.version) || tools.some(tool => !release.binaries.includes(tool))) {
+    throw new Error('The release does not contain all requested installation artifacts');
+  }
+  const name = tool => tool === 'seikika-cli' ? 'seikika' : tool;
+  const aliases = tools.map(tool => `${name(tool)} = "github:seikika/seikika"`).join('\n');
+  const pins = tools.map(tool => `${name(tool)} = { version = "${release.version}", matching = "${tool}-" }`).join('\n');
+  return `[tool_alias]\n${aliases}\n\n[tools]\n${pins}\n`;
+}

@@ -4,9 +4,10 @@ date: 2026-12-08
 
 # Preflight collects what can change its answer
 
-This entry records the evaluation behind
-[D01M9BVQAFQE5Y28QEK0QM8VC4M](../decisions/D01M9BVQAFQE5Y28QEK0QM8VC4M.md) and friction report
-[#573](https://github.com/seikika/seikika/issues/573).
+This entry records an evaluation for friction report
+[#573](https://github.com/seikika/seikika/issues/573). The implementation it measured was not
+merged: [#586](https://github.com/seikika/seikika/pull/586) fixed the same friction on `main` first,
+so the timings below describe that unmerged branch, not the shipped preflight.
 
 ## Question
 

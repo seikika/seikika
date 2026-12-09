@@ -1,5 +1,6 @@
 //! Resolve definitions in the selected portal's local source against describe-portal records.
 use super::{Lookup, Rows, Subject};
+use seikika_model::Manifest;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -48,7 +49,7 @@ pub(crate) fn definitions(doc: &Value, portal: &str) -> BTreeMap<String, String>
     found
 }
 
-fn manifest(path: &Path) -> Option<std::path::PathBuf> {
+fn manifest_path(path: &Path) -> Option<std::path::PathBuf> {
     let (dir, file) = seikika_model::load::resolve(path).ok()?;
     dir.join(file).canonicalize().ok()
 }
@@ -65,20 +66,19 @@ fn describes(job: &Value, root: &Path, selected: &Path) -> bool {
         return false;
     }
     args.take_while(|s| !s.starts_with('-'))
-        .any(|p| manifest(&root.join(p)).as_deref() == Some(selected))
+        .any(|p| manifest_path(&root.join(p)).as_deref() == Some(selected))
 }
 
-/// The `(connector, record)` pairs that describe the selected portal's own definitions.
 pub(super) fn catalog_sources(
-    m: &seikika_model::Manifest,
+    manifest: &Manifest,
     portal: &Path,
     skip: &[String],
 ) -> BTreeSet<(String, String)> {
-    let Some(selected) = manifest(portal) else {
+    let Some(selected) = manifest_path(portal) else {
         return BTreeSet::new();
     };
     let mut sources = BTreeSet::new();
-    for c in &m.connectors {
+    for c in &manifest.connectors {
         if c.package != "builtin:runner" || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
@@ -103,14 +103,6 @@ pub(super) fn catalog_sources(
     sources
 }
 
-/// Whether `path` can hold portal definitions (YAML or JSON).
-pub(super) fn definition_path(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|s| s.to_str()),
-        Some("yaml" | "yml" | "json")
-    )
-}
-
 pub(super) fn resolve(
     lookup: &Lookup<'_>,
     rows: &mut Rows,
@@ -118,7 +110,10 @@ pub(super) fn resolve(
     portal: &Path,
     skip: &[String],
 ) -> Result<Option<Value>, String> {
-    if !definition_path(path) {
+    if !matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some("yaml" | "yml" | "json")
+    ) {
         return Ok(None);
     }
     let Some(document) =

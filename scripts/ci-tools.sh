@@ -45,6 +45,12 @@ for tool in "$@"; do
       current && continue
       fetch actionlint
       ;;
+    cargo-mutants)
+      url=https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz
+      sha=dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
+      current && continue
+      fetch cargo-mutants
+      ;;
     fga)
       url=https://github.com/openfga/cli/releases/download/v0.8.2/fga_0.8.2_linux_amd64.tar.gz
       sha=e48c4a73cf68031fe9fc0827f1462a9b2d6981e3d2e9b82f1e1c2e120c293443

@@ -1,0 +1,9 @@
+---
+import { channel, stable } from '../lib/release';
+import { releaseProvides, requirements } from '../lib/doc-availability.mjs';
+
+const { requires } = Astro.props;
+const keys = requirements(Astro.locals.starlightRoute.entry.id, requires);
+---
+
+{(channel === 'next' || releaseProvides(stable, keys)) && <slot />}

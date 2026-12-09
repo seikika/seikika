@@ -11,7 +11,7 @@ portal:
 
 connectors:
   - name: puppetdb
-    package: adapters/backstage-provider-host/host.cjs
+    package: ../host.cjs
     runtime: in-image
     config:
       name: puppetdb

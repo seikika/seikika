@@ -271,6 +271,64 @@ await check("evolution simulator steps through a change", "federation/evolution/
   assert.equal(await examples.nth(1).getAttribute("aria-checked"), "true");
 });
 
+await check("standards playground compiles both formats and scores one fixture", "operators/compiled-skills/playground/", async page => {
+  const source = page.getByRole("textbox", { name: "seikika.yaml" });
+  const compile = page.getByRole("button", { name: "Compile outputs" });
+  const output = page.getByRole("region", { name: "Published output" });
+  const awaitText = (text) => output.getByText(text, { exact: true }).waitFor();
+  const edit = (label, value) => page.getByRole("textbox", { name: label }).fill(value);
+  const wasmResponse = page.waitForResponse(response => response.url().endsWith("/standards/seikika-standards.wasm"));
+
+  await awaitText("fail");
+  const manifest = await source.inputValue();
+  await source.fill(manifest.replace("entity.lines <= 2", "entity.lines <= 3"));
+  await compile.click();
+  assert.equal((await wasmResponse).status(), 200, "the browser fetched the actual WASM asset");
+  await awaitText("pass");
+  await awaitText("entity.lines <= 3");
+
+  const human = output.getByRole("radio", { name: "Human docs" });
+  await human.focus();
+  await page.keyboard.press("ArrowRight");
+  const skill = output.locator('pre[aria-label="Agent skill"]');
+  assert.match(await skill.textContent(), /Automated checks[\s\S]*entity\.lines <= 3/);
+  await page.keyboard.press("ArrowRight");
+  const review = output.locator('pre[aria-label="Review rules"]');
+  assert.match(await review.textContent(), /Enforced by tools[\s\S]*entity\.lines <= 3/);
+  assert.match(await review.textContent(), /## Review criteria[\s\S]*subtracts tax from price/);
+
+  await page.getByRole("radio", { name: "README.md" }).focus();
+  await page.keyboard.press("Space");
+  const guide = await page.getByRole("textbox", { name: "README.md" }).inputValue();
+  await edit("README.md", guide.replace("Verify the receipt calculation", "Verify the total"));
+  await compile.click();
+  await page.getByText(/missing guide heading/).waitFor();
+  assert.match(await review.textContent(), /entity\.lines <= 3/, "an invalid draft keeps the last successful output");
+
+  await page.getByRole("radio", { name: "recipe.json" }).focus();
+  await page.keyboard.press("Space");
+  const recipe = await page.getByRole("textbox", { name: "recipe.json" }).inputValue();
+  await edit("recipe.json", recipe.replace("Verify the receipt calculation", "Verify the total"));
+  await compile.click();
+  await page.waitForFunction(() => document.querySelector('pre[aria-label="Review rules"]')?.textContent.includes("## Verify the total"));
+
+  await human.focus();
+  await page.keyboard.press("Space");
+  await output.getByText("Selected author guidance", { exact: true }).click();
+  assert.match(await output.getByLabel("Selected guide excerpt").textContent(), /Verify the total/);
+  await page.getByRole("button", { name: "Reset example" }).click();
+  await awaitText("fail");
+  await awaitText("entity.lines <= 2");
+});
+
+await check("standards playground loads its compiler in Next", "next/operators/compiled-skills/playground/", async page => {
+  const wasm = page.waitForResponse(response => response.url().endsWith("/next/standards/seikika-standards.wasm"));
+  await page.getByRole("button", { name: "Compile outputs" }).click();
+  assert.equal((await wasm).status(), 200);
+  const source = page.getByRole("region", { name: "Standard source" });
+  await source.getByText("All three outputs updated.", { exact: true }).waitFor();
+});
+
 await check("CLI reference filters commands", "start/cli/", async page => {
   const search = page.getByRole("searchbox");
   await search.fill("connector test");

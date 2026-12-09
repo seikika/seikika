@@ -9,6 +9,7 @@ import EvidenceList from "../components/EvidenceList.vue";
 import LevelBadge from "../components/LevelBadge.vue";
 import RichText from "../components/RichText.vue";
 import RuleLink from "../components/RuleLink.vue";
+import RuleProvenance from "../components/RuleProvenance.vue";
 import WhyBlock from "../components/WhyBlock.vue";
 import { unrunIn } from "../lib/bars";
 import { basisOf } from "../lib/basis";
@@ -17,10 +18,10 @@ import { evidenceItems, noReviewYet, outcomeText } from "../lib/entity-scores";
 import { ruleTitle } from "../lib/rules";
 import { fixFor as fixText } from "../lib/standing";
 import { firstSentence, plural } from "../lib/words";
-import type { RuleDef, Score, ScorecardDef } from "../types";
+import type { ReportData, RuleDef, Score, ScorecardDef } from "../types";
 
 /** `noPasses`: leave the passing rules out, where a ladder beside the results already lists them. */
-const props = defineProps<{ sc: ScorecardDef; score: Score; scName?: string | null; unjudged?: boolean; id?: string; noPasses?: boolean }>();
+const props = defineProps<{ data: ReportData; sc: ScorecardDef; score: Score; scName?: string | null; unjudged?: boolean; id?: string; noPasses?: boolean }>();
 
 type Rule = Partial<RuleDef>;
 interface Shown { name: string; outcome: string; rule: Rule; shown: string; cls: string; items: unknown[]; sameAs: string | null }
@@ -100,6 +101,7 @@ const view = computed(() => {
           <h4 class="rn"><RuleLink v-if="scName" :card="scName" :rule="e.name" shown /><template v-else>{{ e.name }}</template></h4>
           <code v-if="scName" class="rid">{{ e.name }}</code>
           <span class="outcome unknown" style="margin:0">awaiting review</span>
+          <RuleProvenance v-if="scName" :data="data" :card="scName" :rule="e.name" :score="score" awaiting-review />
           <BasisBadge basis="judged" />
           <span v-if="e.rule.level" class="sub">{{ "not counted toward " + e.rule.level + " yet" }}</span>
         </div>
@@ -111,6 +113,7 @@ const view = computed(() => {
           <h4 class="rn"><RuleLink v-if="scName" :card="scName" :rule="e.name" shown /><template v-else>{{ e.name }}</template></h4>
           <code v-if="scName" class="rid">{{ e.name }}</code>
           <span :class="e.cls" style="margin:0">{{ e.shown }}</span>
+          <RuleProvenance v-if="scName" :data="data" :card="scName" :rule="e.name" :score="score" />
           <BasisBadge :basis="basisOf(e.rule)" />
           <span v-if="e.rule.level" class="sub">{{ "needed for " + e.rule.level }}</span>
         </div>
@@ -130,7 +133,9 @@ const view = computed(() => {
           <span class="sub">{{ "needed for " + e.rule.level }}</span>
           <span v-if="e.outcome !== 'unknown' && e.rule.rationale" class="rwhy">{{ "Why: " + firstSentence(e.rule.rationale).replace(/`/g, "") }}</span>
         </summary>
-        <div v-if="scName" class="sub">Rule page: <RuleLink :card="scName" :rule="e.name" shown />{{ " " }}<code class="rid">{{ e.name }}</code></div>
+        <div v-if="scName" class="sub">Rule page: <RuleLink :card="scName" :rule="e.name" shown />{{ " " }}<code class="rid">{{ e.name }}</code>
+          <RuleProvenance :data="data" :card="scName" :rule="e.name" :score="score" />
+        </div>
         <div v-if="e.outcome === 'unknown'" class="fix"><b>Next: </b>This check was not run, so there is no evidence to fix. Run it, then <code>seikika report</code> again.</div>
         <div v-else-if="e.rule.fix" class="fix"><b>Fix: </b><RichText :text="fixFor(e.rule.fix)" /></div>
         <WhyBlock v-if="e.outcome !== 'unknown'" :def="why(e.rule)" />
@@ -144,7 +149,9 @@ const view = computed(() => {
         <span v-if="view.withheld" class="sub">{{ (p.level ? levelName(p.level) : "Other") + " rules that ran" }}</span>
         <LevelBadge v-else-if="p.level" :level="p.level" />
         <em>{{ view.withheld ? String(p.items.length) : p.items.length === p.all ? "all " + p.all + " met" : p.items.length + " of " + p.all }}</em>
-        <span v-for="x in p.items" :key="x.name" :class="x.judged ? 'judged' : ''" :title="x.title"><RuleLink v-if="scName" :card="scName" :rule="x.name" /><template v-else>{{ x.name }}</template>{{ " " }}<BasisBadge :basis="x.basis" mini="tip" /></span>
+        <div v-for="x in p.items" :key="x.name" class="pass-rule" :class="{ judged: x.judged }" :title="x.title"><RuleLink v-if="scName" :card="scName" :rule="x.name" /><template v-else>{{ x.name }}</template>{{ " " }}<BasisBadge :basis="x.basis" mini="tip" />
+          <RuleProvenance v-if="scName" :data="data" :card="scName" :rule="x.name" :score="score" />
+        </div>
       </div>
     </template>
   </div>

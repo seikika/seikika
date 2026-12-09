@@ -1412,7 +1412,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
         .filter(|c| c.runtime == "in-image")
     {
         instances += 1;
-        let program = seikika_api::connectors::binary_for(&c.package);
+        let program = seikika_api::connectors::connector_program(c);
         let envs = vec![(
             "SEIKIKA_CONNECTOR_CONFIG".to_owned(),
             kit_config(c).to_string(),

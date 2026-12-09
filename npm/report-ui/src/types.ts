@@ -17,6 +17,8 @@ export interface Rubric {
   subject?: string | null;
   criteria: { name: string; question: string; guidance?: string | null }[];
   links?: Link[];
+  /** Canonical revision of this published definition, comparable to an assessment's recorded hash. */
+  rubricHash?: string;
 }
 
 export interface RuleDef {
@@ -44,6 +46,8 @@ export interface ScorecardDef {
   rules: Record<string, RuleDef>;
   compare?: unknown;
   appliesTo?: string;
+  /** The adopted or issued standard as recorded by the portal that published these rules. */
+  standard?: Pick<SharedStandard, "title" | "version">;
   /** `meta` when it rates part of the portal's own model, from the core. Older reports leave it out. */
   role?: "standard" | "meta" | null;
 }
@@ -109,6 +113,7 @@ export interface ViewNamespace {
   label: string;
   owner?: string | null;
   package?: string | null;
+  definedBy?: string;
   versions?: Record<string, string>;
   facts: { field: string; label: string; unit?: string | null; value: unknown; from: string }[];
 }
@@ -215,6 +220,10 @@ export interface KindField {
   items?: string | null;
   values?: string[] | null;
   description?: string | null;
+  owner?: string | null;
+  /** Declared, unrestricted fields referenced by the calculation. A conditional may read fewer. */
+  computedInputs?: string[];
+  definitionSource?: { file: string; package?: string; version?: string };
 }
 
 /** A kind's display hints: the summary field, the featured facts in order, and the grid's grouping. */
@@ -280,7 +289,7 @@ export interface ReportData {
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
   rubrics?: Record<string, Rubric>;
-  sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string; standardRole?: "issuer" | "adopter" }>;
+  sources?: Record<string, { title: string; parent?: string; name?: string; portal?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; snapshot?: string | number | null; error?: string; standardRole?: "issuer" | "adopter" }>;
   sharedStandards?: Record<string, SharedStandard>;
   standardLinks?: Record<string, { authority?: string | null; adopters: string[] }>;
   standardStatuses?: StandardStatus[];
@@ -335,6 +344,8 @@ export type MetaDetail =
 export interface CatalogReport extends ReportData {
   metaDetails: Record<string, MetaDetail>;
   itemSources?: Record<string, string>;
+  /** Each publication's own definitions, before the shared catalog picks one label per kind. */
+  sourceKinds?: Record<string, Record<string, Kind>>;
 }
 
 export interface SharedStandard {

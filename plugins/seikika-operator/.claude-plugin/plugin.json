@@ -1,0 +1,10 @@
+{
+  "name": "seikika-operator",
+  "version": "0.8.0",
+  "description": "Build, test, and operate a Seikika portal.",
+  "author": { "name": "Seikika" },
+  "license": "MIT",
+  "homepage": "https://seikika.com/agents/operator-plugin/",
+  "repository": "https://github.com/seikika/seikika",
+  "mcpServers": "./mcp.json"
+}

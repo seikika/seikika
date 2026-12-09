@@ -5,16 +5,17 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 
 export async function checkPackageGuides(page, docsOrigin, root) {
+  const prefix = new URL(docsOrigin).pathname.replace(/\/$/, '');
   const manifests = globSync('packages/*/seikika-package.yaml', { cwd: root })
     .map(path => parse(readFileSync(join(root, path), 'utf8')));
-  const routes = manifests.map(manifest => '/packages/' + manifest.name + '/').sort();
+  const routes = manifests.map(manifest => `${prefix}/packages/` + manifest.name + '/').sort();
   assert(routes.length > 0);
   const content = page.locator('.sl-markdown-content');
   const cards = content.locator('a.package-card');
   assert.deepEqual(await cards.evaluateAll(items => items.map(a => a.pathname).sort()), routes);
   for (const manifest of manifests) {
-    await checkPackageGuide(page, manifest);
-    await page.goto(new URL('/packages/', docsOrigin).href);
+    await checkPackageGuide(page, manifest, prefix);
+    await page.goto(new URL('packages/', docsOrigin).href);
   }
 }
 
@@ -24,12 +25,12 @@ export function packageManifest(root, name) {
   return manifest;
 }
 
-export async function checkPackageGuide(page, manifest) {
+export async function checkPackageGuide(page, manifest, prefix = '') {
   const content = page.locator('.sl-markdown-content');
   const cards = content.locator('a.package-card');
-  const sidebar = page.locator('#starlight__sidebar a[href^="/packages/"]');
+  const sidebar = page.locator(`#starlight__sidebar a[href^="${prefix}/packages/"]`);
   const sidebarRoutes = await sidebar.evaluateAll(links => links.map(a => a.pathname));
-  const path = '/packages/' + manifest.name + '/';
+  const path = `${prefix}/packages/` + manifest.name + '/';
   for (const suffix of ['', 'reference/', 'example/']) assert(sidebarRoutes.includes(path + suffix));
   const card = cards.and(content.locator(`a[href="${path}"]`));
   const tasks = await card.getByRole('listitem').allTextContents();

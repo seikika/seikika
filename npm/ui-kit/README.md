@@ -198,7 +198,7 @@ The cards-or-grid switch that `CollectionView` shows, for a page that lays out i
 
 ### `@seikika/ui/components/Tooltip.vue`
 
-A short hint on hover or focus. Pass `text`. `placement` is `top` (the default), `bottom`, `left` or `right`. Never put the only copy of information in a tooltip, because touch readers cannot hover. Built on the Ark UI tooltip.
+A short hint on hover or focus. Pass `text`. `placement` is `top` (the default), `bottom`, `left` or `right`. Set `disabled` while an expanded description is visible. Give touch readers a way to open the information by tapping the trigger. Built on the Ark UI tooltip.
 
 | Slot | Content |
 |---|---|
@@ -223,7 +223,13 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 ### `@seikika/ui/components/DataValue.vue`
 
-Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. `limit` (default 12) shows that many array items and a button for the rest.
+Pass a `value` from a catalog field. The component shows nullish values as a dash, arrays as lists, and objects as key-value pairs. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. `limit` (default 12) shows that many array items and a button for the rest. Set `tables` to show a list of similar scalar records as a table. Pass `field` with an optional `type` or `unit` to format the outer value with readable numbers, units, enum chips, short list chips, dates, or web links.
+
+### `@seikika/ui/components/ValueProvenance.vue`
+
+Place the graph icon beside an entity field or metric value. Pass the field or metric name as `label` and its recorded provenance as `trace`. Readers can inspect nodes in a desktop dialog or a mobile sheet. Escape closes the dialog and returns focus to the icon.
+
+The `ProvenanceTrace` type takes the `result`, the `sources` it uses, an optional `operation` that connects them, and an optional `definition`. Pass `comparisons` for other reports of the same value. Set `presentation` to `judgment` to place the evidence and definition beside each other with a labeled Trace button. Each `ProvenanceNode` has a `label` and can carry a `value`, a visible `summary`, and `detail`, reference `items`, or a link with `href` and `linkLabel` for inspection. Supply only the evidence the current reader is allowed to see.
 
 ### `@seikika/ui/components/CascadeSelect.vue`
 

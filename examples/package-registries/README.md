@@ -8,8 +8,8 @@ copy the commands it runs when you publish your own package. This example is abo
 covers how Seikika carries and pins standards (D89, [packages design §4.5](../../docs/design/packages.md)).
 The registries are local, so no cloud account or credentials are needed.
 
-**Status:** `oci://` sources and `SEIKIKA_PACKAGE_MIRROR` are in the source build on `main` and not
-yet in a release. CI runs this check in the `acceptance` job.
+Run `seikika install --help` and look for `oci://` to check whether your CLI supports registry
+sources. CI runs this example against the source build in the `acceptance` job.
 
 ## Run it
 

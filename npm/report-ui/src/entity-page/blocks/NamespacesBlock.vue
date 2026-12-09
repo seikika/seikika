@@ -4,11 +4,15 @@
  * namespace's owner chose them, who owns it, and the package version each source runs.
  */
 import { computed } from "vue";
+import DataValue from "@seikika/ui/components/DataValue.vue";
+import Provenance from "@seikika/ui/components/ValueProvenance.vue";
+import { namespaceTrace } from "../../lib/field-provenance";
 import type { BlockContext } from "../types";
 
 const props = defineProps<{ ctx: BlockContext; params: Record<string, unknown> }>();
-const cards = computed(() => props.ctx.data.views?.[props.ctx.id]?.namespaces ?? []);
-const value = (v: unknown) => typeof v === "boolean" ? (v ? "yes" : "no") : v == null ? "—" : String(v);
+const cards = computed(() => (props.ctx.data.views?.[props.ctx.id]?.namespaces ?? []).map(card => ({
+  ...card, facts: card.facts.map(fact => ({ ...fact, trace: namespaceTrace(props.ctx.data, props.ctx.id, card, fact) })),
+})));
 const versions = (v: Record<string, string> | undefined) => [...new Set(Object.values(v ?? {}))].join(", ");
 </script>
 
@@ -23,9 +27,15 @@ const versions = (v: Record<string, string> | undefined) => [...new Set(Object.v
       <dl v-if="card.facts.length" class="entity-facts">
         <div v-for="f in card.facts" :key="f.field">
           <dt>{{ f.label }}</dt>
-          <dd>{{ value(f.value) }}<small v-if="f.unit">{{ "\u00a0" + f.unit }}</small></dd>
+          <dd class="namespace-fact-value"><DataValue :value="f.value" :field="{ unit: f.unit ?? undefined }" />
+            <Provenance v-if="f.trace" :label="f.label" :trace="f.trace" />
+          </dd>
         </div>
       </dl>
     </section>
   </div>
 </template>
+
+<style scoped>
+.namespace-fact-value { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+</style>

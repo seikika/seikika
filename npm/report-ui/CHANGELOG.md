@@ -1,5 +1,21 @@
 # @seikika/astro-report
 
+## 0.6.1
+
+### Patch Changes
+
+- Publish the shared UI components and exports used by Astro Report's provenance and grouped grid views. The Astro integration now resolves to a UI version that supplies those imports in clean consumer installs.
+- Updated dependencies
+  - @seikika/ui@0.4.1
+
+## 0.6.0
+
+### Minor Changes
+
+- Federated reports can recognise explicitly shared federal standards, show team publications
+  alongside the authoritative score, and compare like-for-like scores against a federal fleet.
+  The report identifies version or definition drift before showing a comparison.
+
 ## 0.5.0
 
 ### Minor Changes

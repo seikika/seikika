@@ -10,11 +10,11 @@ Use this standard before a team relies on [Open Code Review](https://github.com/
 
 ## Configure the package
 
-You need [Seikika 0.7](/start/install/) or later with the [Runner](/connectors/runner/) and [tokei](/connectors/tokei/) connectors. The tokei connector counts the languages. You also need `python3`, `git` and OCR 1.14.9 on PATH, and a Git checkout with at least one commit. Add this include to `.seikika/seikika.yaml`:
+You need the [published Seikika CLI](/start/install/) with the [Runner](/connectors/runner/) and [tokei](/connectors/tokei/) connectors. The tokei connector counts the languages. You also need `python3`, `git` and OCR 1.14.9 on PATH, and a Git checkout with at least one commit. Add this include to `.seikika/seikika.yaml`:
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/open-code-review@v0.7.0
+  - package: github:seikika/seikika/packages/open-code-review@v0.8.0
     with:
       exclude: [vendor/]
       skipLanguages: [json]

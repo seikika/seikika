@@ -156,6 +156,7 @@ fn plan_lists_field_level_tuple_and_option_changes() {
         FullRecompute.recompute(&new_m, &snap),
     );
     let p = plan::diff(&old_m, &a, &new_m, &b);
+    assert!(!p.is_empty());
     assert!(
         p.fields
             .iter()
@@ -163,9 +164,15 @@ fn plan_lists_field_level_tuple_and_option_changes() {
                 && f.field == "tier"
                 && f.after.is_none())
     );
-    assert!(p.scores.iter().any(|s| s.scorecard == "ownership"
-        && s.entity == "repository:platform-infra"
-        && s.rules.contains_key("has-tier")));
+    let ownership = p
+        .scores
+        .iter()
+        .find(|s| s.scorecard == "ownership" && s.entity == "repository:platform-infra")
+        .expect("the ownership score changes when the tier disappears");
+    assert_eq!(
+        ownership.rules.get("has-tier"),
+        Some(&(Some("pass".into()), Some("fail".into())))
+    );
     assert!(p.scores.iter().any(|s| s.scorecard == "github-app-hygiene"
         && s.entity == "repository:checkout-web"
         && s.level_after.as_deref() == Some("bronze")));
@@ -174,7 +181,12 @@ fn plan_lists_field_level_tuple_and_option_changes() {
             |o| o.entity == "repository:ledger" && o.after.contains(&"sketchy-bot".to_string())
         )
     );
-    assert!(p.markdown().contains("Scorecard changes"));
+    let review = p.markdown();
+    assert!(review.contains("### Scorecards"));
+    assert!(review.contains(&format!("| Scorecard changes | {} |", p.scores.len())));
+    assert!(review.contains("### Fields"));
+    assert!(!review.contains("### Access"));
+    assert!(!review.contains("| Entities added | 0 |"));
 
     // Membership change through the manifest: blank the core's Group.members derivation → the
     // membership tuples are lost.
@@ -198,6 +210,10 @@ fn plan_lists_field_level_tuple_and_option_changes() {
             .iter()
             .any(|t| t["user"] == "user:alice" && t["object"] == "group:payments")
     );
+    assert!(
+        p.markdown()
+            .contains("- lost: `user:alice member group:payments`")
+    );
 
     // And back: restoring the authority input grants exactly what was lost, and removes nothing.
     let back = plan::diff(&no_members, &c, &old_m, &a);
@@ -211,6 +227,57 @@ fn plan_lists_field_level_tuple_and_option_changes() {
     assert!(back.tuples_added.iter().any(|t| t["user"] == "user:alice"
         && t["relation"] == "member"
         && t["object"] == "group:payments"));
+    assert!(
+        back.markdown()
+            .contains("- gained: `user:alice member group:payments`")
+    );
+}
+
+#[test]
+fn plan_reports_provenance_changes_with_equal_values() {
+    let (m, snap) = reference();
+    let old = FullRecompute.recompute(&m, &snap);
+    let mut new = old.clone();
+    let id = "repository:platform-infra";
+    let field = "tier";
+    let entity = new.entities.get_mut(id).unwrap();
+    let tier = entity.fields[field].clone();
+    let prior_source = entity.provenance.insert(field.into(), "candidate".into());
+    assert!(prior_source.is_some());
+    assert_eq!(
+        plan::diff(&m, &old, &m, &new),
+        plan::PlanDiff {
+            fields: vec![plan::FieldChange {
+                entity: id.into(),
+                field: field.into(),
+                before: Some(tier.clone()),
+                after: Some(tier),
+                source_before: prior_source,
+                source_after: Some("candidate".into()),
+            }],
+            ..plan::PlanDiff::default()
+        }
+    );
+}
+
+#[test]
+fn plan_reports_action_and_promoted_tool_renames() {
+    let (mut old_m, _) = reference();
+    old_m.actions.truncate(1);
+    let action = old_m.actions.first_mut().expect("reference action");
+    action.name = "before-action".into();
+    action.mcp = Some(serde_json::json!({"promote": "before_tool"}));
+    let mut new_m = old_m.clone();
+    new_m.actions[0].name = "after-action".into();
+    new_m.actions[0].mcp = Some(serde_json::json!({"promote": "after_tool"}));
+    let empty = seikika_derive::Derived::default();
+    let changes = plan::diff(&old_m, &empty, &new_m, &empty);
+    assert_eq!(changes.actions_added, ["after-action"]);
+    assert_eq!(changes.actions_removed, ["before-action"]);
+    assert_eq!(changes.mcp_tools_added, ["after_tool"]);
+    assert_eq!(changes.mcp_tools_removed, ["before_tool"]);
+    assert!(!changes.markdown().contains("### Scorecards"));
+    assert!(!changes.markdown().contains("### Fields"));
 }
 
 /// Serialising the typed manifest writes `null` for absent options; the schema rejects those.

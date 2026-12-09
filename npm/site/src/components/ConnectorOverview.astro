@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import { connectors } from '../data/connectors';
-import { seikikaRelease } from '../lib/release';
+import { channel, releaseTag, releaseUrl, sourceRevision } from '../lib/release';
 
 interface Props { slug: string }
 const { slug } = Astro.props;
@@ -40,7 +40,11 @@ const runtime = profile.runtime === 'remote' ? 'Remote process' : 'In-image bina
 
 <h2 id="compatibility">Compatibility</h2>
 <dl class="capabilities">
-  <div><dt>Seikika</dt><dd>{seikikaRelease} · {runtime}. Install the connector at the same version as the CLI. <a href="/start/install/#install-a-connector">Installation</a></dd></div>
+  <div><dt>Seikika</dt><dd>{runtime}. {channel === 'stable' ? <>
+    Install the connector and CLI from <a href={releaseUrl}>{releaseTag}</a>. <a href="/start/install/#install-a-connector">Installation</a>
+  </> : <>
+    This guide describes <a href={`https://github.com/seikika/seikika/tree/${sourceRevision}`}>the source checkout</a>. <a href="/start/install/#build-from-source">Build instructions</a>
+  </>}</dd></div>
   <div><dt>Upstream</dt><dd>{profile.upstream}. {profile.technology.map(([name, url], index) => <>{index > 0 && ' · '}<a href={url}>{name}</a></>)}</dd></div>
   <div><dt>Updates</dt><dd>{profile.sync}</dd></div>
 </dl>

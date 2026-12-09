@@ -196,7 +196,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     ...parent, catalog: map(), scorecards: map(), scores: map(), campaigns: map(), tracks: map(),
     entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
     sources: map(), entitySources: map(), entityObservations: map(), entityRedirects: map(), comparisonSources: map(),
-    repoRollupsByCard: map(), itemSources: map(),
+    repoRollupsByCard: map(), itemSources: map(), sourceKinds: map(),
     actions: [], kindGroups: [], assessmentIds: [], metaDetails: map(),
   };
   const sources = out.sources!;
@@ -221,6 +221,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   const aliasRules = new Map<string, AliasScope[]>();
   type Node = { doc: CatalogReport; key: string; path: string[]; withheld?: Set<string> };
   function* add({ doc, key, path, withheld }: Node): Generator<Node> {
+    out.sourceKinds![key] = doc.kinds ?? {};
+    sources[key].snapshot = doc.snapshot;
+    sources[key].portal = doc.portalName ?? doc.portal;
     const mapped = new Map<string, string>();
     function id(original: string) {
       if (!path.length) return original;
@@ -306,6 +309,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     }
     for (const [name, card] of entries(doc.scorecards)) if (!withheld?.has(name)) out.scorecards[id(name)] = {
       ...card, title: cardTitle(name), owner: owner(card.owner),
+      standard: Object.values(doc.sharedStandards ?? {}).find(standard => standard.scorecards.includes(name)),
       track: card.track ? id(card.track) : card.track,
     };
     const rollup = doc.repoRollup?.filter(card => !withheld?.has(card)).map(id) ?? [];

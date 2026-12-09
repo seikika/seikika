@@ -7,8 +7,8 @@ sidebar:
 relationship: protocol
 last_verified: 2026-12-05
 claim_sources:
-  - https://github.com/seikika/seikika/blob/v0.7.0/extensions/connectors/v1.md
-  - https://github.com/seikika/seikika/blob/v0.7.0/crates/seikika-model/schema/connector-messages.schema.json
+  - https://github.com/seikika/seikika/blob/3a88a670163b89cfa2a4a38e8fb06dec5a289704/extensions/connectors/v1.md
+  - https://github.com/seikika/seikika/blob/3a88a670163b89cfa2a4a38e8fb06dec5a289704/crates/seikika-model/schema/connector-messages.schema.json
 ---
 
 Seikika's connector protocol keeps a portal's catalog in step with a system and changes that system through previewed actions, in one session. This page compares it with eight protocols that solve part of that problem. Each has its own page with a row-by-row table, pinned sources, where it is stronger than Seikika, and a small evaluation you could run.
@@ -112,7 +112,7 @@ What it takes to run and trust a connector.
 
 | Protocol | Version | Checked |
 |---|---|---|
-| Seikika | Connector protocol v1 in [v0.7.0](https://github.com/seikika/seikika/releases/tag/v0.7.0) | 2026-12-08 |
+| Seikika | Connector protocol v1 in [v0.7.0](https://github.com/seikika/seikika/blob/3a88a670163b89cfa2a4a38e8fb06dec5a289704/CHANGELOG.md#070) | 2026-12-08 |
 | [Airbyte](/compare/protocols/airbyte/) | Protocol 0.19.0 (YAML 0.3.2) | 2026-12-05 |
 | [Singer](/compare/protocols/singer/) | Specification 0.3.0 | 2026-12-05 |
 | [Port Ocean](/compare/protocols/port-ocean/) | Framework 0.66.0 | 2026-12-05 |

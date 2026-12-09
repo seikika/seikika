@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 95672a040e21
+subjectHash: 5d940637232d
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-08
+assessor: {kind: agent, name: Codex v0.9.0 release assessor, model: GPT-6}
+at: 2026-12-09
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -53,7 +53,7 @@ verdicts:
     verdict: pass
     reason: >-
       The README names the public surface and the deprecation rule, and says
-      which Seikika capability it needs. The 0.8.0 change to
+      which Seikika capability it needs. The 0.9.0 change to
       packages/package-contract/seikika-package.yaml only changes the package
       version. Its README and public parameter contract have the same
       contents.
@@ -89,8 +89,10 @@ verdicts:
 summary: >-
   The 0.8.0 version bump preserves the package inputs, scorecard and
   stated limits. The second reader confirmed the bundled adapter can be
-  replaced without changing consumer configuration.
+  replaced without changing consumer configuration. The 0.9.0 version bump
+  also preserves those inputs, scorecard and limits.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
+  - Codex v0.9.0 release assessor

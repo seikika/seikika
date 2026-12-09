@@ -25,6 +25,7 @@ cargo-dist = "0.34.0"
 "aqua:bats-core/bats-core" = "1.12.0"
 # Open Code Review: local commit review and the open-code-review coverage fitting.
 "npm:@alibaba-group/open-code-review" = "1.14.9"
+"github:sourcefrog/cargo-mutants" = "27.1.0"
 
 # Tasks (D01M94XJB5Q7H95Y1S8HVWW5G2P, docs/design/task-runners.md §4). One name each in AGENTS.md,
 # CI and the stage records; `mise run` lists them. Each body is one command that also runs alone.
@@ -58,9 +59,38 @@ description = "Build the public docs site and its Storybook"
 run = "pnpm docs:build"
 tags = ["seikika:maintainer:build"]
 
+[tasks."docs:release-inventory"]
+description = "Check release eligibility rules and resolve the published documentation inventory"
+run = [
+  "node --test npm/site/scripts/docs-release-inventory.test.mjs",
+  "node npm/site/scripts/docs-release-inventory.mjs",
+]
+tags = ["seikika:maintainer:build"]
+
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
 run = "cargo test --locked"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:mutation:rust"]
+description = "Mutate the plan diff and manifest entry expansion using Cargo tests"
+run = ["mkdir -p target/mutation/rust", """
+cargo mutants --cargo-arg=--locked --jobs 2 --test-workspace=false \
+  --cargo-arg=--lib --cargo-arg=--test=reference \
+  --package seikika-derive --file crates/seikika-derive/src/plan.rs \
+  --package seikika-model --file crates/seikika-model/src/entries.rs \
+  --output target/mutation/rust
+"""]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:mutation:js"]
+description = "Mutate report standings and grid summaries using Node tests"
+run = "pnpm exec stryker run stryker.config.mjs"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:mutation:js:baseline"]
+description = "Run the unmodified report standing and grid summary tests"
+run = "node --test npm/report-ui/scripts/standing.test.mjs npm/ui-kit/grid-aggregate.test.mjs"
 tags = ["seikika:maintainer:test"]
 
 [tasks."lint:rust"]
@@ -764,6 +794,11 @@ dir = "npm/site"
 env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 run = "pnpm check:cli-docs"
 tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:standards-compiler"]
+description = "Compare the standards playground's generated files with the native CLI (after build:docs)"
+run = "node npm/site/scripts/standards-data.mjs --check-native"
+tags = ["seikika:maintainer:test"]
 
 [tasks."test:published-ui"]
 description = "Smoke test the published report UI paths and the federation report (after build:docs)"

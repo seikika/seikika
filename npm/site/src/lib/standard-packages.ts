@@ -1,11 +1,12 @@
 // Read the same manifests that seikika install resolves. Keep the optional-null
 // case distinct from a missing default, which means the input is required.
 import { globSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { REPO_ROOT } from './cli-describe';
 import { profiles } from '../data/package-profiles';
-import { seikikaReleaseTag } from './release';
+import { channel, releaseTag, sourceRevision, stable } from './release';
 
 interface Parameter {
   type: string;
@@ -33,11 +34,13 @@ for (const id of Object.keys(profiles)) {
 }
 
 export function standardPackage(id: string) {
-  const manifest = manifests.get(id);
+  const manifest = channel === 'stable' && stable.packages.includes(id)
+    ? parse(execFileSync('git', ['show', `${sourceRevision}:packages/${id}/seikika-package.yaml`],
+      { cwd: REPO_ROOT, encoding: 'utf8' })) as Manifest
+    : manifests.get(id);
   if (!manifest) throw new Error(`Unknown standards package: ${id}`);
   return { manifest, profile: profiles[id] };
 }
 
-// Every package ships in the release the docs describe, so its pages link that tag.
-export const packageRevision = seikikaReleaseTag;
+export const packageRevision = channel === 'stable' ? releaseTag : sourceRevision;
 export const packageSource = (id: string) => `https://github.com/seikika/seikika/tree/${packageRevision}/packages/${id}`;

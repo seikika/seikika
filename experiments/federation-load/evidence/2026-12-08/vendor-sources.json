@@ -1,0 +1,774 @@
+{
+  "retrieved_on_utc": "2026-12-08",
+  "sources": {
+    "arrow-js.html": {
+      "url": "https://arrow.apache.org/docs/js/",
+      "result": "200 https://arrow.apache.org/js/current/",
+      "bytes": 34828,
+      "sha256": "41c1dbb63fc640686b11b323f9c67177e6c19c9f390dbe382fdc229089bd88f4"
+    },
+    "atlas-ended.html": {
+      "url": "https://www.mongodb.com/docs/atlas/app-services/deprecation/",
+      "result": "200 https://www.mongodb.com/docs/app-services-deprecation/",
+      "bytes": 389960,
+      "sha256": "f42808240fe1876d186195b89975895357280c55181137a10041a5ad073a11ab"
+    },
+    "automerge-docs.html": {
+      "url": "https://automerge.org/docs/hello/",
+      "result": "200 https://automerge.org/docs/hello/",
+      "bytes": 13859,
+      "sha256": "fb90bda9e88504a20c307778e06cff4c1d4528babea491bc08cabb32fdfb98e4"
+    },
+    "aws-datastore.html": {
+      "url": "https://docs.amplify.aws/gen1/javascript/build-a-backend/more-features/datastore/",
+      "result": "200 https://docs.amplify.aws/gen1/javascript/build-a-backend/more-features/datastore/",
+      "bytes": 334290,
+      "sha256": "95a2aaf2b6819af75b56bed86d0cd497f1788d4f5f2b5091117f79269055f609"
+    },
+    "cache-api.html": {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Cache",
+      "result": "200 https://developer.mozilla.org/en-US/docs/Web/API/Cache",
+      "bytes": 163509,
+      "sha256": "56c9114d1f9093c7933b3400eb2ded268e8ff7680dd8f0ac1af9762952a1a821"
+    },
+    "convex-queries.html": {
+      "url": "https://docs.convex.dev/functions/query-functions",
+      "result": "200 https://docs.convex.dev/functions/query-functions",
+      "bytes": 143665,
+      "sha256": "660e202b2e8e5564a7f2da17f6be8219fbbc8e1506c3a2ac34adc1c2bc71550e"
+    },
+    "convex-realtime.html": {
+      "url": "https://docs.convex.dev/realtime",
+      "result": "200 https://docs.convex.dev/realtime",
+      "bytes": 50149,
+      "sha256": "cf8d5841efe4ef398967cf376ef5f117501c366fd25115c70d03f491515010b4"
+    },
+    "couchdb-replication.html": {
+      "url": "https://docs.couchdb.org/en/stable/replication/intro.html",
+      "result": "200 https://docs.couchdb.org/en/stable/replication/intro.html",
+      "bytes": 21613,
+      "sha256": "14f4e31a5acca478caf4c621d2950ae25f2e9fcca04d0968c62f5cb6afe06439"
+    },
+    "dexie-access.html": {
+      "url": "https://dexie.org/cloud/docs/access-control",
+      "result": "200 https://dexie.org/docs/cloud/access-control",
+      "bytes": 443058,
+      "sha256": "db5057e0d406f36f9dbfe2eec5b1f1592cec09b5aaa8c654a5fcfb57ed0946b1"
+    },
+    "dexie-docs.html": {
+      "url": "https://dexie.org/cloud/docs/white-paper",
+      "result": "404 https://dexie.org/docs/cloud/white-paper",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "dexie-license.txt": {
+      "url": "https://raw.githubusercontent.com/dexie/Dexie.js/master/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/dexie/Dexie.js/master/LICENSE",
+      "bytes": 11325,
+      "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
+    },
+    "dexie-price-v2.html": {
+      "url": "https://dexie.org/pricing",
+      "result": "200 https://dexie.org/pricing",
+      "bytes": 515862,
+      "sha256": "1269e192ee21ff63f0359802f0c010ae484fa7a77e8f3b431d47e76a6c07d06c"
+    },
+    "dexie-pricing.html": {
+      "url": "https://dexie.org/cloud/#pricing",
+      "result": "200 https://dexie.org/cloud",
+      "bytes": 493637,
+      "sha256": "d7f24845767336bfb2c98fabe04dbb9a68bbd96b3a64127a27b9a94f858ee413"
+    },
+    "dexie-readme.md": {
+      "url": "https://raw.githubusercontent.com/dexie/Dexie.js/master/README.md",
+      "result": "200 https://raw.githubusercontent.com/dexie/Dexie.js/master/README.md",
+      "bytes": 9633,
+      "sha256": "9d4555452299b51fd7a6c5c6e44c03e9f045613e4808ad3bb26e2377d70b7ace"
+    },
+    "dexie-sync.html": {
+      "url": "https://dexie.org/cloud/docs/consistency",
+      "result": "200 https://dexie.org/docs/cloud/consistency",
+      "bytes": 439056,
+      "sha256": "c824da38e6273873c9509f8df12e5f83e419348128eeba2076e6954b3fa46fb9"
+    },
+    "ditto-docs-v2.html": {
+      "url": "https://docs.ditto.live/",
+      "result": "200 https://docs.ditto.live/home/introduction",
+      "bytes": 175710,
+      "sha256": "f4320c22f015637ed451a1eebf2f5a395e94c1d18abbac51f3675b85cb1cdb93"
+    },
+    "ditto-docs.html": {
+      "url": "https://docs.ditto.live/sdk/latest/install-guides/javascript",
+      "result": "404 https://docs.ditto.live/sdk/latest/install-guides/javascript",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "duckdb-http.html": {
+      "url": "https://duckdb.org/docs/stable/core_extensions/httpfs/https.html",
+      "result": "200 https://duckdb.org/docs/stable/core_extensions/httpfs/https",
+      "bytes": 589,
+      "sha256": "068b66d45c9b25eb66899086708effc0334b7f19d42302020671f4337f429534"
+    },
+    "duckdb-parquet.html": {
+      "url": "https://duckdb.org/docs/stable/data/parquet/overview.html",
+      "result": "200 https://duckdb.org/docs/stable/data/parquet/overview",
+      "bytes": 561,
+      "sha256": "a55c9cfbd59cae0be1493cf293e59047b419b6f00736ea020b70510ff986f9a1"
+    },
+    "duckdb-wasm-readme.md": {
+      "url": "https://raw.githubusercontent.com/duckdb/duckdb-wasm/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/duckdb/duckdb-wasm/main/README.md",
+      "bytes": 7971,
+      "sha256": "4b3e603ee66f3dbccf6517a5c72f07785aa749a8deca5d2a2951a8095392e6e5"
+    },
+    "duckdb-wasm.html": {
+      "url": "https://duckdb.org/docs/stable/clients/wasm/overview.html",
+      "result": "200 https://duckdb.org/docs/stable/clients/wasm/overview",
+      "bytes": 561,
+      "sha256": "dbe53d25c2616b1a41497bb915044d1813950523d8c344150d6344f939075548"
+    },
+    "durable-streams-readme.md": {
+      "url": "https://raw.githubusercontent.com/durable-streams/durable-streams/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/durable-streams/durable-streams/main/README.md",
+      "bytes": 10237,
+      "sha256": "fde9cf3d0c86bcf865ce30ab5db3a70133ca85b62c3a3a1e62abf4f630862194"
+    },
+    "durable-streams.md": {
+      "url": "https://electric.ax/docs/streams.md",
+      "result": "200 https://electric.ax/docs/streams.md",
+      "bytes": 13464,
+      "sha256": "eb04638de4e087505d6ac1a060e8faba8f3959a938fab6575752d9a47bcf802a"
+    },
+    "electric-auth.md": {
+      "url": "https://electric.ax/docs/sync/guides/auth.md",
+      "result": "200 https://electric.ax/docs/sync/guides/auth.md",
+      "bytes": 27886,
+      "sha256": "d8d6865834f26e21d9dd6c1cfe2d18ffb1b6e80acbba82154ed0cbb2b1946e04"
+    },
+    "electric-client.md": {
+      "url": "https://electric.ax/docs/sync/api/clients/typescript.md",
+      "result": "200 https://electric.ax/docs/sync/api/clients/typescript.md",
+      "bytes": 34844,
+      "sha256": "40b20e34248503ed6583398c060ed72c37dd7af7cbf4483af847605ea281f5bb"
+    },
+    "electric-cloud.html": {
+      "url": "https://electric.ax/pricing",
+      "result": "200 https://electric.ax/pricing",
+      "bytes": 74307,
+      "sha256": "e76db24ba3d08386c64ca432db950b5416db8e927c4209abc74df4bc4f32b85a"
+    },
+    "electric-deploy.md": {
+      "url": "https://electric.ax/docs/sync/guides/deployment.md",
+      "result": "200 https://electric.ax/docs/sync/guides/deployment.md",
+      "bytes": 15474,
+      "sha256": "99f5ed7f045c65468e7a24d506aa0680563d775487cd9f16e0a7e70e0c4b1a9e"
+    },
+    "electric-docs-index.txt": {
+      "url": "https://electric-sql.com/llms.txt",
+      "result": "200 https://electric.ax/llms.txt",
+      "bytes": 48729,
+      "sha256": "c6b512f9ed70904dbe50694bac31aeaee43bd93649ee87b8c138b0e65c63ab6e"
+    },
+    "electric-http.md": {
+      "url": "https://electric.ax/docs/sync/api/http.md",
+      "result": "200 https://electric.ax/docs/sync/api/http.md",
+      "bytes": 15366,
+      "sha256": "a1a5b35b67fe063c47ec5926538d3baf2e9ca9aaa4e31fa492456aff2ca82c46"
+    },
+    "electric-license.txt": {
+      "url": "https://raw.githubusercontent.com/electric-sql/electric/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/electric-sql/electric/main/LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    "electric-persistence.md": {
+      "url": "https://electric.ax/blog/2026/03/25/tanstack-db-0.6-app-ready-with-persistence-and-includes.md",
+      "result": "200 https://electric.ax/blog/2026/03/25/tanstack-db-0.6-app-ready-with-persistence-and-includes.md",
+      "bytes": 7994,
+      "sha256": "d909f2c75a8f19f66d53957d4e1ad9cc7f5107447287254658389c66b3181d2c"
+    },
+    "electric-pglite.md": {
+      "url": "https://electric.ax/sync/pglite.md",
+      "result": "200 https://electric.ax/sync/pglite.md",
+      "bytes": 2327,
+      "sha256": "c4cab25f9cbceb1044823f051656db48cb0665bb67311414a1a94168b5d077d9"
+    },
+    "electric-pricing.md": {
+      "url": "https://electric.ax/pricing.md",
+      "result": "200 https://electric.ax/pricing.md",
+      "bytes": 6198,
+      "sha256": "f10cf0164900c2b35b24762c022aa397ea9007a23e56281ced519d3c07509758"
+    },
+    "electric-readme.md": {
+      "url": "https://raw.githubusercontent.com/electric-sql/electric/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/electric-sql/electric/main/README.md",
+      "bytes": 7343,
+      "sha256": "ad8520ad7b034a7f4dde779a0ae5c59664301501dc60a1095ae925427c4ea246"
+    },
+    "electric-security.md": {
+      "url": "https://electric.ax/docs/sync/guides/security.md",
+      "result": "200 https://electric.ax/docs/sync/guides/security.md",
+      "bytes": 4791,
+      "sha256": "fa7b72421af464f942e414c30eb883fc1b2f538cf97e633d165b32a24b94fe40"
+    },
+    "electric-shapes.md": {
+      "url": "https://electric.ax/docs/sync/guides/shapes.md",
+      "result": "200 https://electric.ax/docs/sync/guides/shapes.md",
+      "bytes": 29290,
+      "sha256": "f7312e97e7b04cd03cca302a6621e07fb6f784083f285ac8fdb9c888a1af0799"
+    },
+    "electric-subscriptions.md": {
+      "url": "https://electric.ax/docs/sync/guides/syncing-data.md",
+      "result": "404 https://electric.ax/docs/sync/guides/syncing-data.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "electric-tanstack.md": {
+      "url": "https://electric.ax/docs/sync/integrations/tanstack.md",
+      "result": "200 https://electric.ax/docs/sync/integrations/tanstack.md",
+      "bytes": 1838,
+      "sha256": "db7937887ce9e2296dc031371d9cdd07670408bcee3107174bda1697f0a93b83"
+    },
+    "evolu-docs.html": {
+      "url": "https://evolu.dev/docs",
+      "result": "200 https://www.evolu.dev/docs",
+      "bytes": 48249,
+      "sha256": "f079df294ddd531c47e8727878a4d8a3dba9ea3b20cd5a4f101e5c1c3e4d6aa1"
+    },
+    "evolu-readme.md": {
+      "url": "https://raw.githubusercontent.com/evoluhq/evolu/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/evoluhq/evolu/main/README.md",
+      "bytes": 7449,
+      "sha256": "9e025efa19fddc5023eb52e44cf32b4006f53dd613684762c94da5d330ada655"
+    },
+    "firestore-billing.html": {
+      "url": "https://firebase.google.com/docs/firestore/pricing",
+      "result": "200 https://firebase.google.com/docs/firestore/pricing",
+      "bytes": 477958,
+      "sha256": "1ad6941ccbee68513d741c10957f89afb828f49d2a996f7aa417f75345345855"
+    },
+    "firestore-cache.html": {
+      "url": "https://firebase.google.com/docs/firestore/manage-data/enable-offline",
+      "result": "200 https://firebase.google.com/docs/firestore/manage-data/enable-offline",
+      "bytes": 589639,
+      "sha256": "433656bd08883c37b977b0b9888d5a46a0e0dec133bca6e71ec1ac2cb4dd85a7"
+    },
+    "graphql-apollo.html": {
+      "url": "https://www.apollographql.com/docs/react/caching/overview",
+      "result": "200 https://www.apollographql.com/docs/react/caching/overview",
+      "bytes": 410625,
+      "sha256": "7f8127382f72b73303638601fb17c66d7b717ebd6f775dc0a76e4e23c0c1a724"
+    },
+    "instant-permissions.html": {
+      "url": "https://www.instantdb.com/docs/permissions",
+      "result": "200 https://www.instantdb.com/docs/permissions",
+      "bytes": 212370,
+      "sha256": "cb7dfeb5fd7f1d05f383d512d2c4e66ba0de0dc11d1502d8f32ab8592c9b3805"
+    },
+    "instant-readme.md": {
+      "url": "https://raw.githubusercontent.com/instantdb/instant/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/instantdb/instant/main/README.md",
+      "bytes": 5899,
+      "sha256": "eb8d9ab7f1b125428295b7de1c95f964fff995322ad55bf00b9c0244a1c136a8"
+    },
+    "jazz-readme.md": {
+      "url": "https://raw.githubusercontent.com/garden-co/jazz/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/garden-co/jazz/main/README.md",
+      "bytes": 11684,
+      "sha256": "0a23dc10e7a46e9b10c9686f3308894200b4d26b5fe1237dad5bd32d98da82e7"
+    },
+    "livestore-docs.html": {
+      "url": "https://livestore.dev/",
+      "result": "200 https://livestore.dev/",
+      "bytes": 148859,
+      "sha256": "5cbaf0e914cbe9f686a5db63bcec48643df61a7f74abb4b5453d68ce5f46c668"
+    },
+    "livestore-readme.md": {
+      "url": "https://raw.githubusercontent.com/livestorejs/livestore/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/livestorejs/livestore/main/README.md",
+      "bytes": 39,
+      "sha256": "8c755a53e5b6981b58ea8b850fc5c3cd077769fa86f4bb0803ac3a9a637787a7"
+    },
+    "mdn-cache.html": {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "result": "200 https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "bytes": 261766,
+      "sha256": "e9b5af88321a7d6eb7294c022644187100c8d89ee88e0cf358d28d6d5f25c951"
+    },
+    "mozilla-opfs-md.md": {
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/file_system_api/origin_private_file_system/index.md",
+      "result": "200 https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/file_system_api/origin_private_file_system/index.md",
+      "bytes": 11286,
+      "sha256": "597aefbb9b033384d430411b5aeae16ed65ec21f9962353c86eca58a14eaf862"
+    },
+    "mozilla-sse.html": {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "result": "200 https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "bytes": 164324,
+      "sha256": "487f4a8a1c1eae7025e62ee00252d1e0393b7697b9e3bd639e8e0803fc021828"
+    },
+    "pglite-fs.html": {
+      "url": "https://pglite.dev/docs/filesystems",
+      "result": "200 https://pglite.dev/docs/filesystems",
+      "bytes": 42342,
+      "sha256": "96fb2ea9cdda64602958f411398b19b1b77e4ab9e388962cfb85d9e741d10f1a"
+    },
+    "pglite-license.txt": {
+      "url": "https://raw.githubusercontent.com/electric-sql/pglite/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/electric-sql/pglite/main/LICENSE",
+      "bytes": 10173,
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    "pglite-readme.md": {
+      "url": "https://raw.githubusercontent.com/electric-sql/pglite/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/electric-sql/pglite/main/README.md",
+      "bytes": 8544,
+      "sha256": "b8df9568be1f43700418b9499fcd5b751dcf37f25df500e8fb48c0a911c50ca6"
+    },
+    "postgres-logical-restrictions.html": {
+      "url": "https://www.postgresql.org/docs/16/logical-replication-restrictions.html",
+      "result": "200 https://www.postgresql.org/docs/16/logical-replication-restrictions.html",
+      "bytes": 15524,
+      "sha256": "501e648a583ec328455f9e166d95d701e64f934a893dcc8f93a32be2d63b6940"
+    },
+    "postgres-logical.html": {
+      "url": "https://www.postgresql.org/docs/16/logicaldecoding-explanation.html",
+      "result": "200 https://www.postgresql.org/docs/16/logicaldecoding-explanation.html",
+      "bytes": 21113,
+      "sha256": "111070da15da3a56051813ebc1ffe7a9019d79f70630be518bcc422c1ae676ea"
+    },
+    "postgres-publication.html": {
+      "url": "https://www.postgresql.org/docs/16/logical-replication-publication.html",
+      "result": "200 https://www.postgresql.org/docs/16/logical-replication-publication.html",
+      "bytes": 15788,
+      "sha256": "ba31c1e42979391d166a0098e3ccdab1d0eca3b9fa7e672e83f1c93cb39c8e2c"
+    },
+    "pouchdb-sync.html": {
+      "url": "https://pouchdb.com/guides/replication.html",
+      "result": "200 https://pouchdb.com/guides/replication.html",
+      "bytes": 30777,
+      "sha256": "c70b775396e48e21d7028a05dfaf170ef4e7c054dd6ffb322b54c1c4670ff59f"
+    },
+    "powersync-architecture.md": {
+      "url": "https://docs.powersync.com/architecture/architecture-overview.md",
+      "result": "200 https://docs.powersync.com/architecture/architecture-overview.md",
+      "bytes": 1429,
+      "sha256": "eca98446c35a9bfad13f14527bfeeff1a3ce8017fb8e6b2ae8e624d7b07e9c70"
+    },
+    "powersync-auth.md": {
+      "url": "https://docs.powersync.com/configuration/auth/overview.md",
+      "result": "200 https://docs.powersync.com/configuration/auth/overview.md",
+      "bytes": 6756,
+      "sha256": "a5d93e6fc0e35fd3d924d7873e1baf76b04b7a5ccc3c29672476f08f3b29ff23"
+    },
+    "powersync-bucket-count.md": {
+      "url": "https://docs.powersync.com/sync/streams/bucket-count.md",
+      "result": "200 https://docs.powersync.com/sync/streams/bucket-count.md",
+      "bytes": 17077,
+      "sha256": "47c989f27187ab29a94e07430eddb3e7c3a0839f6fc0870d1566a20b04fbfcad"
+    },
+    "powersync-client.md": {
+      "url": "https://docs.powersync.com/architecture/client-architecture.md",
+      "result": "200 https://docs.powersync.com/architecture/client-architecture.md",
+      "bytes": 8017,
+      "sha256": "385f6772e36c31c1bde60531f5f2c8f146e1d76b6e499508fe52efdca2a2be7a"
+    },
+    "powersync-docs-index.txt": {
+      "url": "https://docs.powersync.com/llms.txt",
+      "result": "200 https://docs.powersync.com/llms.txt",
+      "bytes": 40794,
+      "sha256": "d60e637afa42513820395ec12f340255bd61d06c4abc12efc0870c320c8ab39b"
+    },
+    "powersync-host.md": {
+      "url": "https://docs.powersync.com/intro/self-hosting.md",
+      "result": "200 https://docs.powersync.com/intro/self-hosting.md",
+      "bytes": 3561,
+      "sha256": "8b5b4e92bdaa49532ecedd3fd086b4b7289160e479e5da051beb98285221a9bb"
+    },
+    "powersync-js-license.txt": {
+      "url": "https://raw.githubusercontent.com/powersync-ja/powersync-js/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/powersync-ja/powersync-js/main/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "powersync-js.md": {
+      "url": "https://raw.githubusercontent.com/powersync-ja/powersync-js/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/powersync-ja/powersync-js/main/README.md",
+      "bytes": 8262,
+      "sha256": "50bccf13ba443c165df7aa58c2ebaf898f61c9aadd3c8d0dff4862e25c68c78c"
+    },
+    "powersync-license-editions.html": {
+      "url": "https://www.powersync.com/open-source",
+      "result": "200 https://powersync.com/open-source",
+      "bytes": 61791,
+      "sha256": "fab68726890f1e0a280258f6ad90dfaff6f6a4ba8dca51f2f8037ac891d4dfcf"
+    },
+    "powersync-license.txt": {
+      "url": "https://raw.githubusercontent.com/powersync-ja/powersync-service/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/powersync-ja/powersync-service/main/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "powersync-lifecycle.md": {
+      "url": "https://docs.powersync.com/sync/streams/client-usage.md",
+      "result": "200 https://docs.powersync.com/sync/streams/client-usage.md",
+      "bytes": 25655,
+      "sha256": "8321dd3babf6cd4fd64761d856a0560bd0636d4087f1bcfd8b96b26e2a341c44"
+    },
+    "powersync-limits-v2.md": {
+      "url": "https://docs.powersync.com/resources/performance-and-limits.md",
+      "result": "200 https://docs.powersync.com/resources/performance-and-limits.md",
+      "bytes": 2831,
+      "sha256": "a6097c5fb7c8694edb950629b81d73586d2d1178dab1104cce0ec5dc87fa65ff"
+    },
+    "powersync-limits.md": {
+      "url": "https://docs.powersync.com/sync/advanced/limits.md",
+      "result": "404 https://docs.powersync.com/sync/advanced/limits.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "powersync-ops.md": {
+      "url": "https://docs.powersync.com/maintenance-ops/self-hosting/deployment-architecture.md",
+      "result": "200 https://docs.powersync.com/maintenance-ops/self-hosting/deployment-architecture.md",
+      "bytes": 20374,
+      "sha256": "97204fa02f37a6304df4a879cc986ecf729786351d89ed359d56f11b4d49b667"
+    },
+    "powersync-parameters.md": {
+      "url": "https://docs.powersync.com/sync/streams/parameters.md",
+      "result": "200 https://docs.powersync.com/sync/streams/parameters.md",
+      "bytes": 6019,
+      "sha256": "73abc4c531ada800b42c96b3d3c47f4db88a645810ae631393487eb5ffe74e28"
+    },
+    "powersync-pg-maintenance.md": {
+      "url": "https://docs.powersync.com/configuration/source-db/postgres-maintenance.md",
+      "result": "200 https://docs.powersync.com/configuration/source-db/postgres-maintenance.md",
+      "bytes": 7811,
+      "sha256": "3f33672cf03b0ff3fae151928934474d372960447327b4b661e4c86dd472d1f8"
+    },
+    "powersync-pg.md": {
+      "url": "https://docs.powersync.com/configuration/source-db/setup-postgres.md",
+      "result": "404 https://docs.powersync.com/configuration/source-db/setup-postgres.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "powersync-pricing.html": {
+      "url": "https://www.powersync.com/pricing",
+      "result": "200 https://powersync.com/pricing",
+      "bytes": 219490,
+      "sha256": "a52df04337324f396bd08138c36adfd026144ab335f857de9e6203fdd3a0c261"
+    },
+    "powersync-queries.md": {
+      "url": "https://docs.powersync.com/sync/streams/queries.md",
+      "result": "200 https://docs.powersync.com/sync/streams/queries.md",
+      "bytes": 12677,
+      "sha256": "ae779078a35cf947984f64aa07a330e916d0fc96da56d94a15551a27e9df364b"
+    },
+    "powersync-server.md": {
+      "url": "https://docs.powersync.com/architecture/powersync-service.md",
+      "result": "200 https://docs.powersync.com/architecture/powersync-service.md",
+      "bytes": 11090,
+      "sha256": "2db24287f8bf220566bf0bc9f7a56c7df8b514ab6852be253a4ca507e294228c"
+    },
+    "powersync-service.md": {
+      "url": "https://raw.githubusercontent.com/powersync-ja/powersync-service/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/powersync-ja/powersync-service/main/README.md",
+      "bytes": 3092,
+      "sha256": "6629d7929cec632a7052639aad25269bced9d56de9c3b656d0d8fcffbaaf3822"
+    },
+    "powersync-source-setup.md": {
+      "url": "https://docs.powersync.com/configuration/source-db/setup.md",
+      "result": "200 https://docs.powersync.com/configuration/source-db/setup.md",
+      "bytes": 66575,
+      "sha256": "6e84e0130d4e8caf4cf1620257c4ae1a625ba887941563e9cb262f53ce8eb929"
+    },
+    "powersync-streams.md": {
+      "url": "https://docs.powersync.com/sync/streams/overview.md",
+      "result": "200 https://docs.powersync.com/sync/streams/overview.md",
+      "bytes": 5568,
+      "sha256": "9c34bf0d1b159f80e9a7e0109542ba5dfa428af5595f1bfd3c219e9dc1c21f5f"
+    },
+    "powersync-vue.md": {
+      "url": "https://docs.powersync.com/client-sdks/frameworks/nuxt.md",
+      "result": "200 https://docs.powersync.com/client-sdks/frameworks/nuxt.md",
+      "bytes": 9134,
+      "sha256": "7fbbe2a4be66b87688f3c09dc28d131b83c919906cf88f85f229a634bd3503bf"
+    },
+    "powersync-web-api.md": {
+      "url": "https://docs.powersync.com/client-sdks/reference/javascript-web-api.md",
+      "result": "200 https://powersync-ja.github.io/powersync-js/web-sdk",
+      "bytes": 30338,
+      "sha256": "e91de83a1db683fb34c21124b72eb8ad8952de8c9570bda435af14c35bc8ed64"
+    },
+    "powersync-web-storage.md": {
+      "url": "https://docs.powersync.com/client-sdks/reference/javascript-web-storage.md",
+      "result": "200 https://docs.powersync.com/client-sdks/reference/javascript-web-storage.md",
+      "bytes": 15592,
+      "sha256": "5988d8c2cf5bb05691c09c9630529f055c234d10586ac0164d700048fd1bf5c9"
+    },
+    "powersync-web.md": {
+      "url": "https://docs.powersync.com/client-sdks/reference/javascript-web.md",
+      "result": "200 https://docs.powersync.com/client-sdks/reference/javascript-web.md",
+      "bytes": 27183,
+      "sha256": "b423f5a6979221fa1bad97a94a62992d557a7a5511e60098e08ff9e1d0136316"
+    },
+    "replicache-home.html": {
+      "url": "https://replicache.dev/",
+      "result": "200 https://replicache.dev/",
+      "bytes": 44833,
+      "sha256": "a86e027a41e232ff2698a993107aa1c32375103a899ba607219673dd4feb7eb8"
+    },
+    "replicache-readme.md": {
+      "url": "https://raw.githubusercontent.com/rocicorp/replicache/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/rocicorp/replicache/main/README.md",
+      "bytes": 463,
+      "sha256": "c613cde935af9bdefb8c9f7f19b4c42bfa95ca6870ead2300e6bbc964bedd38b"
+    },
+    "rxdb-docs-index.txt": {
+      "url": "https://rxdb.info/llms.txt",
+      "result": "200 https://rxdb.info/llms.txt",
+      "bytes": 54296,
+      "sha256": "7eff1a1ce29c21d7641ff928069e15489ed323c7b8091d8b1fb4567ea67818b3"
+    },
+    "rxdb-license.txt": {
+      "url": "https://raw.githubusercontent.com/pubkey/rxdb/master/LICENSE",
+      "result": "404 https://raw.githubusercontent.com/pubkey/rxdb/master/LICENSE",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "rxdb-opfs.html": {
+      "url": "https://rxdb.info/rx-storage-opfs.html",
+      "result": "200 https://rxdb.info/rx-storage-opfs.html",
+      "bytes": 80023,
+      "sha256": "5b5e7bcfd6ffd2c8219e226fecfd7a01bcea5933a9062d4eb09c3ee20189f011"
+    },
+    "rxdb-package.json": {
+      "url": "https://raw.githubusercontent.com/pubkey/rxdb/master/package.json",
+      "result": "200 https://raw.githubusercontent.com/pubkey/rxdb/master/package.json",
+      "bytes": 41918,
+      "sha256": "b18de5c52567b83e8ea51fdc80f99808a024456a041ab45a2b6870303486002b"
+    },
+    "rxdb-premium.html": {
+      "url": "https://rxdb.info/premium/",
+      "result": "200 https://rxdb.info/premium/",
+      "bytes": 34314,
+      "sha256": "88e23b441f366668bbc56774356e727812a41276c403f58f74af7aed18bf10cb"
+    },
+    "rxdb-readme.md": {
+      "url": "https://raw.githubusercontent.com/pubkey/rxdb/master/README.md",
+      "result": "200 https://raw.githubusercontent.com/pubkey/rxdb/master/README.md",
+      "bytes": 13414,
+      "sha256": "ccdd1f3b58789cf444c037c3328bf0e91e3ad2a47f74813e6bb4d09236410470"
+    },
+    "rxdb-replication.html": {
+      "url": "https://rxdb.info/replication.html",
+      "result": "200 https://rxdb.info/replication.html",
+      "bytes": 69978,
+      "sha256": "78f428507b7bb818ab5f4d5b7ce46f750476f265ff2aa4d9b84e36cca4038db0"
+    },
+    "rxdb-vue.html": {
+      "url": "https://rxdb.info/articles/vue-database.html",
+      "result": "200 https://rxdb.info/articles/vue-database.html",
+      "bytes": 86870,
+      "sha256": "9106ec4ff08062b433d409853558ffbf0b59773fd61d9d16ad25a13bfa7cb385"
+    },
+    "sqlite-license.html": {
+      "url": "https://sqlite.org/copyright.html",
+      "result": "200 https://sqlite.org/copyright.html",
+      "bytes": 8351,
+      "sha256": "44ca9f793055c8e32fc65f65a4f5bcf813a33f5bdaaa084067dd617a4ed3cc70"
+    },
+    "sqlite-wasm.html": {
+      "url": "https://sqlite.org/wasm/doc/trunk/persistence.md",
+      "result": "200 https://sqlite.org/wasm/doc/trunk/persistence.md",
+      "bytes": 60097,
+      "sha256": "d4f5df01b0d10c531e61ff4c96dd82654ccf14e79ab2c347fd2ba4a9238c1d08"
+    },
+    "supabase-realtime.html": {
+      "url": "https://supabase.com/docs/guides/realtime/postgres-changes",
+      "result": "200 https://supabase.com/docs/guides/realtime/postgres-changes",
+      "bytes": 1538771,
+      "sha256": "d308aad9eb3b640e71c7b98a853eceffa7bb00a494d083d752ece3537fac86d0"
+    },
+    "tanstack-agnostic.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/overview.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/overview.md",
+      "bytes": 25240,
+      "sha256": "6e991c187056fd80aad93af182432bfbf1983b78f2e4f8be8fc4d89f1f6322ac"
+    },
+    "tanstack-electric-v2.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/collections/electric-collection.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/collections/electric-collection.md",
+      "bytes": 22594,
+      "sha256": "25bf667aa972f0008f6d8478f965c40c434f26e5fea391f97ff9f49dbd980c83"
+    },
+    "tanstack-license.txt": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/LICENSE",
+      "bytes": 1069,
+      "sha256": "dd5fd3a2e8ca256521b80e46d7fb0aa953c842ef1420fb31f4b1f08ae31d82e7"
+    },
+    "tanstack-powersync-v2.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/collections/powersync-collection.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/collections/powersync-collection.md",
+      "bytes": 38163,
+      "sha256": "33bcbebfd68b377056dfa7452c05dfdf7d4303aa6effce78076406967dfb514e"
+    },
+    "tanstack-powersync.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/packages/powersync-db-collection/README.md",
+      "result": "404 https://raw.githubusercontent.com/TanStack/db/main/packages/powersync-db-collection/README.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "tanstack-query-cache.html": {
+      "url": "https://tanstack.com/query/latest/docs/framework/vue/guides/important-defaults",
+      "result": "200 https://tanstack.com/query/latest/docs/framework/vue/guides/important-defaults",
+      "bytes": 522413,
+      "sha256": "426525208d9c8d9be432772122bcea72296c7a867f2171b900b5fcafb0f84381"
+    },
+    "tanstack-query-collection.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/collections/query-collection.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/collections/query-collection.md",
+      "bytes": 68157,
+      "sha256": "ae175f33d1fc1151a92f2049138eb60811a7d06cec1e21bae8c23b2fda88ef0f"
+    },
+    "tanstack-readme.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/README.md",
+      "bytes": 6194,
+      "sha256": "fd54fd41df9976d84effeb21c85cd910a4097532482226b8871f00dea3f2b8f8"
+    },
+    "tanstack-sqlite.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/guides/sqlite-persistence.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/guides/sqlite-persistence.md",
+      "bytes": 24445,
+      "sha256": "b4e606f4e52e891a4626ba45d0758037cc3141ff85915f6817f7d495461f9053"
+    },
+    "tanstack-vue.html": {
+      "url": "https://tanstack.com/db/latest/docs/framework/vue/overview",
+      "result": "200 https://tanstack.com/db/latest/docs/framework/vue/overview",
+      "bytes": 313715,
+      "sha256": "c173f18428e9962dd0b6dc80b505224d18cc51cbf61289bc23d088a0b6236016"
+    },
+    "tanstack-vue.md": {
+      "url": "https://raw.githubusercontent.com/TanStack/db/main/docs/framework/vue/overview.md",
+      "result": "200 https://raw.githubusercontent.com/TanStack/db/main/docs/framework/vue/overview.md",
+      "bytes": 6770,
+      "sha256": "a1692a34eca86c8da56acecc848cedf832d05d536ed35e0c9932c0b8af19e60c"
+    },
+    "tinybase-readme.md": {
+      "url": "https://raw.githubusercontent.com/tinyplex/tinybase/main/README.md",
+      "result": "404 https://raw.githubusercontent.com/tinyplex/tinybase/main/README.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "triplit-docs.html": {
+      "url": "https://www.triplit.dev/docs",
+      "result": "410 https://www.triplit.dev/docs",
+      "error": "curl: (22) The requested URL returned error: 410"
+    },
+    "triplit-readme.md": {
+      "url": "https://raw.githubusercontent.com/aspen-cloud/triplit/main/README.md",
+      "result": "200 https://raw.githubusercontent.com/aspen-cloud/triplit/main/README.md",
+      "bytes": 6072,
+      "sha256": "bb2f57f1eea3b474dba8481ea7fea0a500292818a07a9c898467e7a9983e946f"
+    },
+    "triplit-repo.json": {
+      "url": "https://api.github.com/repos/aspen-cloud/triplit",
+      "result": "200 https://api.github.com/repos/aspen-cloud/triplit",
+      "bytes": 7567,
+      "sha256": "4b8a6e7fb9d4648abeaf4cd53b9378ceb1b8f5f6eec3f1be6f7f4ea8ef915d5f"
+    },
+    "watermelon.md": {
+      "url": "https://raw.githubusercontent.com/Nozbe/WatermelonDB/master/README.md",
+      "result": "200 https://raw.githubusercontent.com/Nozbe/WatermelonDB/master/README.md",
+      "bytes": 8963,
+      "sha256": "fd2df9e508e691b0b587870a12d8fb1092783a7d82e8cbff9447a5caadd20031"
+    },
+    "web-opfs.html": {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
+      "result": "200 https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
+      "bytes": 167066,
+      "sha256": "92f4c8cd08cac39dcdfc76d3149353560653909bd7497bd6eb1218316d8af4fd"
+    },
+    "web-storage.html": {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria",
+      "result": "200 https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria",
+      "bytes": 165525,
+      "sha256": "3d59a2e06c3247dbc857b3d42580127fb99e21a9cd4646a9e5489cfc153ad6d2"
+    },
+    "yjs-docs.html": {
+      "url": "https://docs.yjs.dev/",
+      "result": "200 https://docs.yjs.dev/",
+      "bytes": 5285,
+      "sha256": "c212cb315b4b5a156cfb59e030b5cb7d66937c7b045deb3674c6944f4c94f0e3"
+    },
+    "zero-cloud.html": {
+      "url": "https://zero.rocicorp.dev/docs/cloud-zero",
+      "result": "200 https://zero.rocicorp.dev/docs/cloud-zero",
+      "bytes": 68769,
+      "sha256": "7cfed808baf635e5e8d68151697ff4666d3da3fc15063abce6673f9bb2265992"
+    },
+    "zero-compat.html": {
+      "url": "https://zero.rocicorp.dev/docs/postgres-support",
+      "result": "200 https://zero.rocicorp.dev/docs/postgres-support",
+      "bytes": 103544,
+      "sha256": "0cd89f86aa02036bdd28dbd2da07338fa6a6edb12f72856a850ed30000de5c16"
+    },
+    "zero-deploy-config.html": {
+      "url": "https://zero.rocicorp.dev/docs/zero-cache-config",
+      "result": "200 https://zero.rocicorp.dev/docs/zero-cache-config",
+      "bytes": 336241,
+      "sha256": "9d1787fb157bdae4f6203f6430692aba57b0d0ed193b03081ff2cce9e5533fec"
+    },
+    "zero-deployment.html": {
+      "url": "https://zero.rocicorp.dev/docs/deployment",
+      "result": "200 https://zero.rocicorp.dev/docs/self-host",
+      "bytes": 440178,
+      "sha256": "3a22701ad0d3ee6533fb9693aa537c09aa385070d4c0dfe155df489836c21ab6"
+    },
+    "zero-docs-index.txt": {
+      "url": "https://zero.rocicorp.dev/llms.txt",
+      "result": "200 https://zero.rocicorp.dev/llms.txt",
+      "bytes": 4947,
+      "sha256": "1b6c1f06547634d88701dddc554b1f1c01c2aea570aa5fe745e0544cc6bdc127"
+    },
+    "zero-license.txt": {
+      "url": "https://raw.githubusercontent.com/rocicorp/mono/main/LICENSE",
+      "result": "200 https://raw.githubusercontent.com/rocicorp/mono/main/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "zero-open-source.html": {
+      "url": "https://zero.rocicorp.dev/docs/open-source",
+      "result": "200 https://zero.rocicorp.dev/docs/open-source",
+      "bytes": 70382,
+      "sha256": "753a0af1941236c44e2205266a264307cd5f49830c1147481681d47136b8d08b"
+    },
+    "zero-permissions.html": {
+      "url": "https://zero.rocicorp.dev/docs/permissions",
+      "result": "200 https://zero.rocicorp.dev/docs/auth#permissions",
+      "bytes": 612778,
+      "sha256": "779dbeeb3d5629f7e82eea90956667d2843d3fac52ab0d1c6ab54ffbdd8b81e7"
+    },
+    "zero-pricing.html": {
+      "url": "https://rocicorp.dev/pricing",
+      "result": "404 https://rocicorp.dev/pricing",
+      "error": "curl: (22) The requested URL returned error: 404"
+    },
+    "zero-queries.html": {
+      "url": "https://zero.rocicorp.dev/docs/queries",
+      "result": "200 https://zero.rocicorp.dev/docs/queries",
+      "bytes": 675684,
+      "sha256": "3c625ca05df6d7bb41d73bce6db640afb42efa0a6165dea13b7e3ff2930d10d4"
+    },
+    "zero-readme.md": {
+      "url": "https://raw.githubusercontent.com/rocicorp/mono/main/packages/zero/README.md",
+      "result": "200 https://raw.githubusercontent.com/rocicorp/mono/main/packages/zero/README.md",
+      "bytes": 750,
+      "sha256": "b950c06c97b6f34af02db4b9b1c6920e3eec03613cb6ef87fb9fca58746b0e73"
+    },
+    "zero-status.html": {
+      "url": "https://zero.rocicorp.dev/docs/status",
+      "result": "200 https://zero.rocicorp.dev/docs/status",
+      "bytes": 75023,
+      "sha256": "910fe8424b9916df26662cfa1ddbc2ed03e79fa66aad077fbfb8efe2c35a33ea"
+    },
+    "zero-vue-readme.md": {
+      "url": "https://raw.githubusercontent.com/MaxLeiter/zero-vue/main/README.md",
+      "result": "404 https://raw.githubusercontent.com/MaxLeiter/zero-vue/main/README.md",
+      "error": "curl: (22) The requested URL returned error: 404"
+    }
+  }
+}

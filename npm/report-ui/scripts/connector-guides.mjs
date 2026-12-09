@@ -4,11 +4,12 @@ import { basename, dirname } from 'node:path';
 
 // Enter through the directory, so an orphan guide cannot pass by having a working URL.
 export async function checkConnectorGuides(page, docsOrigin, root) {
+  const prefix = new URL(docsOrigin).pathname.replace(/\/$/, '');
   const expected = globSync('crates/seikika-connector-*/Cargo.toml', { cwd: root })
-    .map(file => '/connectors/' + basename(dirname(file)).slice('seikika-connector-'.length) + '/').sort();
-  const links = 'a[href^="/connectors/"]';
-  const routes = (locator) => locator.locator(links).evaluateAll(items => items
-    .map(a => a.pathname).filter(path => /^\/connectors\/[^/]+\/$/.test(path)).sort());
+    .map(file => `${prefix}/connectors/` + basename(dirname(file)).slice('seikika-connector-'.length) + '/').sort();
+  const links = `a[href^="${prefix}/connectors/"]`;
+  const routes = (locator) => locator.locator(links).evaluateAll((items, base) => items
+    .map(a => a.pathname).filter(path => /^\/connectors\/[^/]+\/$/.test(path.slice(base.length))).sort(), prefix);
   await page.goto(docsOrigin + 'connectors/');
   assert(expected.length);
   assert.deepEqual(await routes(page.locator('.sl-markdown-content')), expected);
@@ -55,7 +56,7 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
   }
   await page.goto(docsOrigin + 'connectors/port/');
   await page.getByRole('link', { name: 'See how catalog, actions, and assessments flow' }).press('Enter');
-  await page.waitForURL(url => url.pathname === '/connectors/port/capabilities/');
+  await page.waitForURL(url => url.pathname === `${prefix}/connectors/port/capabilities/`);
   const diagramPage = page.locator('.sl-markdown-content');
   for (const name of [
     'Keep multiple Port catalogs in view',

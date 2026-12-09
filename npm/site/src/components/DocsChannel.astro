@@ -1,0 +1,31 @@
+---
+import { channel, inventory, stable } from '../lib/release';
+import { introducedIn, requirements } from '../lib/doc-availability.mjs';
+
+const entry = Astro.locals.starlightRoute?.entry;
+const keys = entry ? requirements(entry.id, entry.data.availability?.requires) : [];
+const since = introducedIn(inventory, keys);
+const isNext = channel === 'next';
+const mountedNext = import.meta.env.BASE_URL.replace(/\/$/, '') === '/next';
+const other = isNext ? (mountedNext ? '/start/' : 'https://seikika.com/start/') : '/next/start/';
+---
+
+<div class="docs-channel" data-pagefind-ignore>
+  <span>{isNext ? 'Next · Unreleased documentation' : `Stable · Seikika ${stable.version}`}{since && ` · Available since ${since}`}</span>
+  <a href={other} data-docs-channel-switch>{isNext ? 'Browse Stable docs' : 'Browse Next docs'}</a>
+</div>
+
+<style>
+  .docs-channel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem 1rem;
+    font-size: .92rem;
+    margin-block: 0 1rem;
+    padding: .55rem .8rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .4rem;
+  }
+  a { text-decoration: underline; }
+</style>

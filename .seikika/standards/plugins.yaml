@@ -141,9 +141,9 @@ scorecards:
       check: entity.commandToken
       evidence: "['mcp.json has a stdio command outside the supported executable forms']"
       fix: >-
-        Set each stdio server's command in mcp.json to a bare executable on PATH
-        or a plugin-relative path such as ./bin/seikika-mcp. Put arguments in
-        args. Placeholders may be used in supported argument values.
+        Set each stdio server's command in mcp.json to a bare executable such as
+        seikika or a plugin-relative path. Put arguments in args. Placeholders
+        may be used in supported argument values.
       rationale: >-
         Agent Plugins 1.0.0 clients resolve the executable directly and use the
         argument array for the remaining invocation.

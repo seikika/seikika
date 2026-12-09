@@ -13,9 +13,9 @@
 # With SEIKIKA_BIN_DIR set (as for scripts/self-report.sh), it uses the seikika binary and
 # connectors there and builds nothing: for a worktree that shares a checkout's build (#499).
 # After building, it warns on stderr, without failing, when target/debug/incremental passes 5 GB.
-# Needs the embedded UI (pnpm build), python3, and the yamark scripts/requirements-yamark.txt
-# pins. The ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika`
-# lists them): without them its connector rules come out unknown or differ from CI.
+# Needs the embedded UI (pnpm build) and the pinned tools used by CI. After building the CLI,
+# install those tools and put them on PATH in the current shell with:
+#   setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -138,6 +138,7 @@ if [ "$status" -eq 0 ]; then
 elif [ "$status" -eq 2 ]; then
   stale+=("yamark")
   echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
+  echo 'Set up the CI tools first: setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
 elif $write; then
   python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"

@@ -132,7 +132,7 @@ fn resync_one(
     cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let started = std::time::Instant::now();
-    let program = seikika_api::connectors::binary_for(&c.package);
+    let program = seikika_api::connectors::connector_program(c);
     let config =
         seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
     let run = cache::Run {
@@ -177,24 +177,26 @@ fn inputs(
             c.name
         );
     }
-    let mut store = seikika_store::MemStore::new();
-    collect_into(&mut store, skip, root, m, cwd)?;
-    Ok(store)
-}
-
-/// Run the in-image connectors not in `skip` (in parallel) and add their records to `store`.
-fn collect_into(
-    store: &mut seikika_store::MemStore,
-    skip: &[String],
-    root: &std::path::Path,
-    m: &seikika_model::Manifest,
-    cwd: Option<&std::path::Path>,
-) -> Result<(), EvaluationError> {
     let jobs: Vec<_> = m
         .connectors
         .iter()
         .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
         .collect();
+    let mut store = seikika_store::MemStore::new();
+    collect_connectors(&mut store, &jobs, root, cwd)?;
+    Ok(store)
+}
+
+/// Add complete snapshots from the selected in-image connectors to a local collection.
+pub(crate) fn collect_connectors(
+    store: &mut seikika_store::MemStore,
+    jobs: &[&seikika_model::manifest::Connector],
+    root: &std::path::Path,
+    cwd: Option<&std::path::Path>,
+) -> Result<(), EvaluationError> {
+    if jobs.is_empty() {
+        return Ok(());
+    }
     let reuse = CACHE
         .load(std::sync::atomic::Ordering::Relaxed)
         .then(|| Some((cache::dir()?, cache::checkout(cwd.unwrap_or(root))?)))
@@ -454,18 +456,7 @@ fn paydown_lines(starts: &Map<String, Value>, d: &Derived) -> Vec<String> {
         .collect()
 }
 
-/// Markdown inline code that survives backticks in the text: a fence one longer than the longest
-/// run inside, padded with spaces when the text starts or ends with a backtick (CommonMark 6.1).
-pub(crate) fn inline_code(text: &str) -> String {
-    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
-    let fence = "`".repeat(longest + 1);
-    let pad = if text.starts_with('`') || text.ends_with('`') {
-        " "
-    } else {
-        ""
-    };
-    format!("{fence}{pad}{text}{pad}{fence}")
-}
+pub(crate) use seikika_model::markdown::{inline_code, md_links};
 
 fn markdown(m: &seikika_model::Manifest, d: &Derived, all: bool) -> String {
     use std::fmt::Write as _;
@@ -724,14 +715,6 @@ fn standard_scorecard(
     crate::authoring::publish::reference_section(s, sc);
 }
 
-pub(crate) fn md_links(links: &[seikika_model::manifest::Link]) -> String {
-    links
-        .iter()
-        .map(|l| format!("[{}]({})", l.title.replace(['[', ']', '|'], ""), l.url))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 /// The packages the portal includes, with the parameters it gives them.
 fn standard_packages(s: &mut String, incs: &[Value]) {
     use std::fmt::Write as _;
@@ -911,7 +894,7 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
             .iter()
             .find(|c| c.name == name)
             .ok_or(format!("no connector {name} in {}", portal.display()))?;
-        let program = seikika_api::connectors::binary_for(&c.package);
+        let program = seikika_api::connectors::connector_program(c);
         let config = seikika_api::connectors::resolve_config(
             &c.name,
             c.config.as_ref().unwrap_or(&Value::Null),
@@ -1092,51 +1075,6 @@ pub(crate) fn live_inputs_skipping(
     let skip = skip(&manifest);
     let store = inputs(fixtures, &skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
-}
-
-/// [`live`] for one question in two rounds, so connectors that cannot change the answer never
-/// run: `first` names the connectors to run, then `then` names more from what those found. Each
-/// connector runs at most once, and those in `skip` not at all. Returns the connectors that ran.
-pub(crate) fn live_rounds(
-    path: &std::path::Path,
-    skip: &[String],
-    first: impl FnOnce(&seikika_model::Manifest) -> BTreeSet<String>,
-    then: impl FnOnce(&seikika_model::Manifest, &Derived) -> BTreeSet<String>,
-) -> Result<(seikika_model::Manifest, Derived, BTreeSet<String>), String> {
-    let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
-    let manifest = crate::portal::manifest_from(&src)?;
-    warn_off_pin_tools(&manifest);
-    let all: BTreeSet<String> = manifest
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
-        .map(|c| c.name.clone())
-        .collect();
-    let except = |keep: &BTreeSet<String>| -> Vec<String> {
-        manifest
-            .connectors
-            .iter()
-            .map(|c| c.name.clone())
-            .filter(|n| !keep.contains(n))
-            .collect()
-    };
-    let mut ran: BTreeSet<String> = first(&manifest).intersection(&all).cloned().collect();
-    let mut store = seikika_store::MemStore::new();
-    collect_into(&mut store, &except(&ran), &src.root, &manifest, None).map_err(|e| e.message)?;
-    // Round one only finds the subjects; its diagnostics would repeat in round two.
-    let found = FullRecompute.recompute(&manifest, &store.snapshot());
-    let more: BTreeSet<String> = then(&manifest, &found)
-        .intersection(&all)
-        .filter(|n| !ran.contains(*n))
-        .cloned()
-        .collect();
-    if !more.is_empty() {
-        collect_into(&mut store, &except(&more), &src.root, &manifest, None)
-            .map_err(|e| e.message)?;
-        ran.extend(more);
-    }
-    let derived = derive_live(&manifest, &store.snapshot());
-    Ok((manifest, derived, ran))
 }
 
 /// Tools found missing or off their pins, checked once per process before connectors first run.

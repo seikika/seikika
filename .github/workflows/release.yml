@@ -416,3 +416,13 @@ jobs:
       release-sha: ${{ needs.recover-host.outputs.sha }}
     permissions:
       "contents": "read"
+
+  refresh-docs:
+    needs: custom-mise
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {actions: write}
+    steps:
+      - name: Refresh Stable documentation after the published install passes
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

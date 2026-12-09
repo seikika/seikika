@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-08T21:42:49.322615+00:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "commit": "3ffa8f36c50d2793c4d2b5692f67606eaf7f29ce",
+  "postgres": "postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+  "pgbench": "pgbench (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)",
+  "cpu_quota": "400000 100000",
+  "memory_limit": "17179869184",
+  "data_parent_available_bytes": 30366298112,
+  "migrations": {
+    "0001_inputs.sql": "45bb47327a8396ad03c8036a3e65a4025d48fbaa28c11b2899456778838fa613",
+    "0002_tokens.sql": "46607d675c737e5bdabc5d07c76f6221460b5ff25c202d7749b9f0e7032c38fc",
+    "0003_runs.sql": "9415545e25dd1bcdce46653aa65683a5ff464cbe321010aa13926e301cfb3ad2",
+    "0004_publication_head.sql": "c1c17750fa8fa3fdb7ae50717cabf835e99aa3702cd13f745ee4a62eeaea8dfc",
+    "0005_store_epoch.sql": "42b6324e4819fe823e3e953a696ec4a4d30263f1e589b086df3fb340f489fd5c",
+    "0006_token_scope.sql": "4ce5a65fff43e0f589d54622f0604799ecc36edde987bcd9fc931c4920f9ef3d"
+  },
+  "workload": {
+    "fields": 256,
+    "tiers": [
+      256
+    ],
+    "clients": [
+      1,
+      4
+    ],
+    "jobs": 4,
+    "seconds": 1,
+    "seed": 20261208,
+    "snapshot_runs": 2
+  },
+  "stages": [
+    {
+      "rows": 256,
+      "status": "error",
+      "pgbench": [],
+      "seed_seconds": 0.1904398710003079,
+      "storage_before": {
+        "main_bytes": 32768,
+        "total_bytes": 1720320,
+        "database_bytes": 9944087,
+        "shared_blocks_read": 280,
+        "shared_blocks_hit": 15140,
+        "temp_bytes": 0,
+        "deadlocks": 0,
+        "wal_bytes": 7390736
+      },
+      "snapshot": [
+        {
+          "seconds": 0.020377374999952735,
+          "wire_output_bytes": 2285842
+        },
+        {
+          "seconds": 0.026834166999833542,
+          "wire_output_bytes": 2285842
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "shared_buffers": "128MB",
+    "work_mem": "4MB",
+    "jit": "on",
+    "max_connections": "100",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on",
+    "max_wal_size": "1GB",
+    "checkpoint_timeout": "5min",
+    "autovacuum": "on"
+  },
+  "error": "pgbench point at 1 clients failed, see point-1.txt"
+}

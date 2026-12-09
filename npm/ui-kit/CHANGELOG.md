@@ -1,5 +1,11 @@
 # @seikika/ui
 
+## 0.4.1
+
+### Patch Changes
+
+- Publish the shared UI components and exports used by Astro Report's provenance and grouped grid views. The Astro integration now resolves to a UI version that supplies those imports in clean consumer installs.
+
 ## 0.4.0
 
 ### Minor Changes

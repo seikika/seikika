@@ -1,6 +1,6 @@
 {
   "name": "@seikika/astro-report",
-  "version": "0.5.0",
+  "version": "0.6.1",
   "description": "Astro integration for publishing Seikika catalog and scorecard snapshots.",
   "license": "MIT",
   "type": "module",
