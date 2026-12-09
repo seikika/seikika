@@ -381,6 +381,34 @@ a crates.io token with permission to publish new crates before merging the
 version PR. npm publishes independently and may complete during this pause.
 Keep the trusted-publishing requirement enabled on existing crates.
 
+Reserve a new crate's name before the Version Packages merge, so the release publishes
+it with OIDC and doesn't stop. The #553 release stopped for two first uploads.
+
+1. From an empty directory, publish version `0.0.0` under the crate's name with the
+   workspace license and repository. Give it a README that says it has no API and
+   links to the crate's source. Use an owner's token with the `publish-new` scope.
+2. Register the crate's trusted publisher on its crates.io settings page, or through the
+   API with a token that has the `trusted-publishing` scope: `seikika/seikika`,
+   `publish-crates.yml`, `crates-io-publish`.
+3. Yank `0.0.0` on the crates.io website so that no resolver picks it.
+
+The plan then lists the crate as pending rather than as a first upload. Before merging
+the version PR, check that every publishable member is in the index and has that publisher:
+
+```bash
+cargo metadata --no-deps --format-version 1 --locked |
+  jq -r '.packages[] | select(.publish != []) | .name' |
+  while read -r crate; do
+    configs=$(curl -s -A seikika-release-check "https://crates.io/api/v1/trusted_publishing/github_configs?crate=$crate" |
+      jq '[.github_configs[]? | select(.repository_owner == "seikika" and
+        .repository_name == "seikika" and .workflow_filename == "publish-crates.yml" and
+        .environment == "crates-io-publish")] | length')
+    echo "$crate ${configs:-0}"
+  done
+```
+
+A crate that prints `0` still needs a first upload or a publisher.
+
 To recover a failed release after a workflow fix, dispatch **Publish Rust crates** on
 `main` with `resume_run` set to the original failed main-push run ID. The gate checks
 the merged Version Packages PR, green main CI, successful archive verification and

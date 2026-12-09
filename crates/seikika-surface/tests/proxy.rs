@@ -10,8 +10,13 @@ use std::time::Duration;
 const ECHO: &str = env!("CARGO_BIN_EXE_seikika-surface-echo");
 
 async fn start() -> String {
+    // The clock alone isn't unique: tests run in parallel, and two that read the same instant
+    // shared a directory, so one truncated the manifest while the other read it. The counter
+    // separates tests in this process; the pid and time separate processes.
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "seikika-surface-proxy-{}-{}",
+        "seikika-surface-proxy-{}-{}-{n}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
