@@ -471,7 +471,8 @@ const contracts = {
     await body.locator(".report-catalog-scores .sc-block").first().waitFor();
     await body.getByText("Catalog fields and relationships", { exact: true }).click();
     await body.getByText("Skill scorecard catalog field", { exact: true }).waitFor();
-    await body.getByRole("link", { name: "rule:seikika/maintainer-skill/has-example", exact: true }).click();
+    await body.locator(".related-compact").getByRole("link", { name: "has-example", exact: true }).click();
+    await page.waitForURL(url => url.hash === "#rule/maintainer-skill/has-example");
     await body.getByRole("heading", { name: "How it is decided" }).waitFor();
     await navigate("entity/" + encodeURIComponent("scorecard:example/maintainer-skill"));
     await body.getByText("Example portal catalog field", { exact: true }).waitFor();
