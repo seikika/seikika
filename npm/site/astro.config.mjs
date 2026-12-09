@@ -49,7 +49,8 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ci', 'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/federate-actions',
-              'operators/publish', 'operators/standards', 'operators/compiled-skills', 'operators/assessments',
+              'operators/publish', 'operators/standards', 'operators/compiled-skills',
+              'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces',
             ] },
             { label: 'Package authors', collapsed: true, items: [
