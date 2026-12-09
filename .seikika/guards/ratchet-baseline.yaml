@@ -13,3 +13,16 @@ records:
     scope:
     - crates/seikika-cli/src/report.rs
     - crates/seikika-cli/tests/ratchet.rs
+  - id: ratchet-explicit-finding-identity
+    name: opted_in_rules_detect_replacements_and_preserve_keys_when_findings_move
+    decision: D01M9DGJPYNWR30Y1QF8YVYCYK3
+    decisionDoc: docs/decisions/D01M9DGJPYNWR30Y1QF8YVYCYK3.md
+    statement: >-
+      An opted-in rule compares stable finding keys and counts. Moving a
+      finding preserves its key, while replacing it or adding another
+      occurrence fails CI.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope:
+    - crates/seikika-cli/src/report/compare.rs
+    - crates/seikika-cli/src/report/findings.rs

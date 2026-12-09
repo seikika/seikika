@@ -299,20 +299,29 @@ struct SnapQuery {
 }
 
 async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
-    if !s.config.public_repositories.is_empty()
-        && let Err(response) = s.caller(&headers).await
-    {
-        return response;
-    }
+    let caller = match s.caller(&headers).await {
+        Ok(caller) => caller,
+        Err(response) => return response,
+    };
     let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
         Ok(p) => p,
         Err(r) => return r,
     };
-    let body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
-        "manifest_hash": s.manifest_hash, "recompute_ms": p.recompute.as_millis() as u64,
-        "entities": p.derived.entities.len(), "tuples": p.derived.tuples.len(),
-        "orphans": p.derived.orphans, "diagnostics": p.derived.diagnostics});
-    with_snapshot(&p, body)
+    let mut body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
+        "manifest_hash": s.manifest_hash});
+    if caller.admin {
+        body["recompute_ms"] = json!(p.recompute.as_millis() as u64);
+        body["entities"] = json!(p.derived.entities.len());
+        body["tuples"] = json!(p.derived.tuples.len());
+        body["orphans"] = json!(p.derived.orphans);
+        body["diagnostics"] = json!(p.derived.diagnostics);
+    }
+    let mut response = with_snapshot(&p, body);
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-store"),
+    );
+    response
 }
 
 #[derive(Deserialize)]

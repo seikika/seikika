@@ -63,6 +63,9 @@ enum Command {
         /// Use the default Workspace connector and skip the prompts.
         #[arg(long, short)]
         yes: bool,
+        /// Create a ratchet and pinned GitHub workflow for a command that prints SARIF (JSON argv).
+        #[arg(long, conflicts_with = "yes")]
+        ratchet_sarif: Option<String>,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
@@ -879,7 +882,11 @@ fn main() -> ExitCode {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
     match command {
-        Command::Init { path, yes } => init::run(&path, yes)
+        Command::Init {
+            path,
+            yes,
+            ratchet_sarif,
+        } => init::run(&path, yes, ratchet_sarif.as_deref())
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),

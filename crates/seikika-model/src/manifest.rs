@@ -1159,6 +1159,13 @@ pub struct Rule {
     /// CEL evaluated when the rule fails: a number the ratchet compares instead of the evidence
     /// count (lines in a file, occurrences of a pattern). Larger is worse.
     pub measure: Option<String>,
+    /// When enabled, the ratchet compares stable evidence keys and their occurrence counts.
+    #[serde(
+        default,
+        rename = "findingIdentity",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub finding_identity: Option<bool>,
     /// CEL evaluated for every in-scope entity: the number a comparison compares.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,

@@ -1538,6 +1538,10 @@
                 "$ref": "#/$defs/cel",
                 "description": "CEL evaluated when the rule fails: the items that make it fail (usually a list), shown with the fix and counted by `seikika report` baselines."
               },
+              "findingIdentity": {
+                "type": "boolean",
+                "description": "Compare failing evidence by identity. Each evidence item supplies a stable string or an object with a stable string key and display text. Duplicate keys count as separate occurrences."
+              },
               "measure": {
                 "$ref": "#/$defs/cel",
                 "description": "CEL evaluated when the rule fails: a number (lines in a file, occurrences of a pattern) that `seikika report` baselines compare instead of the evidence count. Larger is worse; campaigns sum it to measure paydown."
@@ -1581,6 +1585,11 @@
                 "description": "Connector this rule reads. Skipped, its missing data is an expected unknown and is not compared."
               }
             },
+            "if": {
+              "required": ["findingIdentity"],
+              "properties": {"findingIdentity": {"const": true}}
+            },
+            "then": {"required": ["evidence"]},
             "dependentRequired": {
               "value": [
                 "better"

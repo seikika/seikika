@@ -17,10 +17,24 @@ pub struct Webhook {
 
 pub(crate) fn parse(v: &Value, _: &Hosts) -> Result<Arc<dyn Executor>, String> {
     let s = |k: &str| v.get(k).and_then(Value::as_str).map(str::to_owned);
-    Ok(Arc::new(Webhook {
+    let webhook = Webhook {
         url: s("url").ok_or("executor.url is required")?,
         token_env: s("token"),
-    }))
+    };
+    webhook.validate_transport()?;
+    Ok(Arc::new(webhook))
+}
+
+impl Webhook {
+    fn validate_transport(&self) -> Result<(), String> {
+        if self.token_env.is_some()
+            && !reqwest::Url::parse(&self.url)
+                .is_ok_and(|url| crate::http::can_send_credentials(&url))
+        {
+            return Err("credentialed webhooks require HTTPS or loopback HTTP".into());
+        }
+        Ok(())
+    }
 }
 
 impl Executor for Webhook {
@@ -38,6 +52,9 @@ impl Executor for Webhook {
     }
 
     fn run(&self, ctx: &Context, confirmed: &[Value]) -> Outcome {
+        if let Err(error) = self.validate_transport() {
+            return Outcome::failed(error);
+        }
         let mut req = crate::http::client()
             .post(&self.url)
             .json(&run_command(ctx, confirmed));
@@ -104,6 +121,22 @@ mod tests {
             plan: None,
             idempotent: false,
         }
+    }
+
+    #[test]
+    fn validates_the_destination_before_loading_a_token() {
+        let config = json!({"url":"http://hooks.example/post", "token":"HOOK_TOKEN"});
+        assert!(parse(&config, &Hosts::default()).is_err());
+        let hook = Webhook {
+            url: config["url"].as_str().unwrap().into(),
+            token_env: Some("HOOK_TOKEN".into()),
+        };
+        assert!(
+            hook.run(&ctx(), &[])
+                .error
+                .unwrap()
+                .contains("require HTTPS")
+        );
     }
 
     #[test]

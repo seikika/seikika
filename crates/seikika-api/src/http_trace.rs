@@ -8,7 +8,12 @@ use tracing::Instrument;
 /// Axum middleware: one `http.server.request` span per request, with a correlated log line.
 pub async fn layer(req: Request, next: Next) -> Response {
     let method = req.method().clone();
-    let path = req.uri().path().to_owned();
+    let path = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map(|route| route.as_str())
+        .unwrap_or("<unmatched>")
+        .to_owned();
     let span = tracing::info_span!(
         "http.server.request",
         "http.request.method" = %method,
@@ -82,7 +87,7 @@ mod tests {
             );
         let app = Router::new()
             .route(
-                "/",
+                "/entities/{id}",
                 get(|| async {
                     seikika_telemetry::current_trace_id().expect("request has an OTel trace")
                 }),
@@ -90,7 +95,12 @@ mod tests {
             .layer(middleware::from_fn(layer));
 
         let response = app
-            .oneshot(Request::new(Body::empty()))
+            .oneshot(
+                Request::builder()
+                    .uri("/entities/test-identifier")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .with_subscriber(subscriber)
             .await
             .unwrap();
@@ -100,6 +110,11 @@ mod tests {
         assert_eq!(trace_id.len(), 32);
 
         let output = logs.lock().unwrap();
+        assert!(
+            !std::str::from_utf8(&output)
+                .unwrap()
+                .contains("test-identifier")
+        );
         let completion = std::str::from_utf8(&output)
             .unwrap()
             .lines()
@@ -108,5 +123,6 @@ mod tests {
             .expect("request completion event");
         assert_eq!(completion["fields"]["trace_id"], trace_id);
         assert_eq!(completion["fields"]["status"], "200");
+        assert_eq!(completion["fields"]["url.path"], "/entities/{id}");
     }
 }

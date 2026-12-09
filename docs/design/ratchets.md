@@ -124,7 +124,7 @@ fleets that already use Betterer. A is rejected.
 
 | # | Item | Proposal |
 |---|---|---|
-| R1 | Evidence identity | The baseline records a key per evidence item (D01M841J2SN4V3AVZZ5D91YAR51), and the verdict uses them to mark new items. Open: an optional `evidenceKey` CEL per rule (e.g. the function name without the line) and comparing keys rather than counts, so "fixed one, broke another" is worse, as in Betterer |
+| R1 | Evidence identity | Built. A rule with `findingIdentity: true` compares stable keys and their occurrence counts, so replacing a finding with a new one is a regression. The rule supplies the key through its evidence. [D01M9DGJPYNWR30Y1QF8YVYCYK3](../decisions/D01M9DGJPYNWR30Y1QF8YVYCYK3.md) |
 | R2 | Read other baselines | ESLint suppressions, PHPStan baselines and basedpyright baselines are JSON/NEON with counts. One `baselines` reader in the workspace connector would roll them all up the way §5 does for Betterer |
 | R3 | Diff-scoped rules | "No *new* function over 80 lines" via the ratchet already works per entity; per-diff scoping (golangci-lint style) is not needed while entities are files and crates |
 | R4 | Pre-commit packaging | A documented hook, then a `seikika report --precommit` mode that updates and stages the baseline |

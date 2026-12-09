@@ -40,7 +40,7 @@
     "seikika-operator": {
       "kind": "plugin",
       "path": "plugins/seikika-operator/plugin.json",
-      "description": "Phase 3: plugin/skills versioning; ignored by the Phase 1 applicator unless named"
+      "description": "Portable, Claude Code, and Cursor plugin manifests share the Cargo workspace version"
     }
   },
   "releaseGraph": {
@@ -171,6 +171,6 @@
     "versioning": "lockstep",
     "changesetGuidance": "soft",
     "tagAfterApply": "after-merged-version-pr-and-crates-smoke",
-    "lockstepNote": "On apply, Cargo workspace version and every packages/*/seikika-package.yaml version become the release version (matches git tag vX.Y.Z)."
+    "lockstepNote": "On apply, the Cargo workspace, Seikika packages, and operator plugin manifests adopt the release version (matches git tag vX.Y.Z)."
   }
 }

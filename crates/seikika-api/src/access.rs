@@ -75,8 +75,12 @@ impl AppState {
                     "sign in through the identity-aware proxy, an OIDC token or a personal access token",
                 ));
             }
-            Err(AuthError::Invalid(m)) => {
-                return Err(problem(StatusCode::UNAUTHORIZED, "invalid-credentials", m));
+            Err(AuthError::Invalid(_)) => {
+                return Err(problem(
+                    StatusCode::UNAUTHORIZED,
+                    "invalid-credentials",
+                    "the supplied credentials are invalid",
+                ));
             }
             Err(AuthError::Expired(m)) => {
                 return Err(problem(StatusCode::UNAUTHORIZED, "token-expired", m));
@@ -87,7 +91,7 @@ impl AppState {
                 return Err(problem(
                     StatusCode::SERVICE_UNAVAILABLE,
                     "credentials-unavailable",
-                    "the token store is out of reach; try again",
+                    "the credential provider is unavailable; try again",
                 ));
             }
         };

@@ -262,6 +262,20 @@ impl Source for Registrar {
     }
 }
 
+fn inbound_token(
+    bound: std::net::SocketAddr,
+    token: Option<String>,
+    local_demo: bool,
+) -> Result<Option<String>, &'static str> {
+    match token {
+        Some(token) if !token.trim().is_empty() && token.trim() == token => Ok(Some(token)),
+        None if local_demo && bound.ip().is_loopback() => Ok(None),
+        _ => Err(
+            "set SEIKIKA_SCIM_TOKEN; a loopback-only demo can use --allow-unauthenticated-loopback",
+        ),
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -277,11 +291,23 @@ async fn main() {
     };
     let listen = arg("--listen").unwrap_or_else(|| "127.0.0.1:9100".into());
     let connector = arg("--connector").unwrap_or_else(|| "idp".into());
+    let listener = tokio::net::TcpListener::bind(&listen)
+        .await
+        .expect("listen");
+    let token = inbound_token(
+        listener.local_addr().expect("bound address"),
+        std::env::var("SEIKIKA_SCIM_TOKEN").ok(),
+        args.iter().any(|a| a == "--allow-unauthenticated-loopback"),
+    );
+    let scim_token = token.unwrap_or_else(|error| {
+        eprintln!("error: {error}");
+        std::process::exit(2)
+    });
     let app = Arc::new(App {
         seikika: seikika.clone(),
         connector: connector.clone(),
         token: std::env::var("SEIKIKA_CONNECTOR_TOKEN").ok(),
-        scim_token: std::env::var("SEIKIKA_SCIM_TOKEN").ok(),
+        scim_token,
         users: Mutex::new(HashMap::new()),
         groups: Mutex::new(HashMap::new()),
     });
@@ -298,9 +324,6 @@ async fn main() {
             get(fetch).put(upsert).patch(patch).delete(remove),
         )
         .with_state(app);
-    let listener = tokio::net::TcpListener::bind(&listen)
-        .await
-        .expect("listen");
     eprintln!("seikika-connector-scim: SCIM on http://{listen}/scim/v2");
     axum::serve(listener, router).await.expect("serve");
 }
@@ -308,6 +331,21 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_explicit_loopback_demo_can_omit_provisioning_credentials() {
+        let local = "[::1]:9100".parse().unwrap();
+        let shared = "0.0.0.0:9100".parse().unwrap();
+        assert!(inbound_token(local, None, true).unwrap().is_none());
+        assert!(inbound_token(local, None, false).is_err());
+        assert!(inbound_token(shared, None, true).is_err());
+        assert!(inbound_token(shared, Some(" ".into()), false).is_err());
+        assert!(
+            inbound_token(shared, Some("test-token".into()), false)
+                .unwrap()
+                .is_some()
+        );
+    }
 
     fn app(scim_token: Option<&str>) -> App {
         App {

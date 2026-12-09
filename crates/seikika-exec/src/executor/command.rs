@@ -39,7 +39,7 @@ impl Executor for Command {
         }
         let out = spawn(&self.run, ctx, "preview", &ctx.cwd, &self.env)?;
         if !out.ok {
-            return Err(format!("preview failed: {}", out.tail()));
+            return Err(format!("preview failed: {}", out.failure()));
         }
         Ok(Preview {
             effects: super::effects_from(&out.stdout),
@@ -51,11 +51,7 @@ impl Executor for Command {
     fn run(&self, ctx: &Context, _: &[Value]) -> Outcome {
         match spawn(&self.run, ctx, "run", &ctx.cwd, &self.env) {
             Err(e) => Outcome::failed(e),
-            Ok(out) if !out.ok => Outcome::failed(format!(
-                "exit status {}: {}",
-                out.code.map_or("signal".into(), |c| c.to_string()),
-                out.tail()
-            )),
+            Ok(out) if !out.ok => Outcome::failed(out.failure()),
             Ok(out) => Outcome {
                 status: "succeeded".into(),
                 outputs: outputs_from(&out.stdout),

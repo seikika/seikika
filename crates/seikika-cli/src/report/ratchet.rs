@@ -136,8 +136,8 @@ fn not_checked(m: &seikika_model::Manifest, skip: &[String], now: &Value) -> Str
 
 /// `--accept` needs `--update` and names scorecards that exist.
 fn check_accept(o: &Options, m: &seikika_model::Manifest) -> Result<(), String> {
-    if !o.accept.is_empty() && !o.update {
-        return Err("--accept records regressions, so it needs --update".into());
+    if !o.accept.is_empty() && !o.proposes_update() {
+        return Err("--accept needs --update or --preview-update".into());
     }
     match o
         .accept
@@ -221,7 +221,9 @@ fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
         if failing.is_empty() {
             current.as_object_mut().unwrap().remove("failing");
         }
+        project_finding_keys(old, current, &change.rules);
         if current["failing"] == old["failing"]
+            && current["findingKeys"] == old["findingKeys"]
             && current["unknown"] == old["unknown"]
             && current["waived"] == old["waived"]
         {
@@ -238,51 +240,77 @@ fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
     projected
 }
 
-/// The verdict against an existing baseline: sets `v.result` and `v.code`, writes the file when
-/// `--update` may, and returns the summary's last line.
+fn project_finding_keys(old: &Value, current: &mut Value, rules: &[String]) {
+    for rule in rules {
+        if let Some(keys) = old["findingKeys"].get(rule) {
+            current["findingKeys"][rule] = keys.clone();
+        } else if let Some(keys) = current
+            .get_mut("findingKeys")
+            .and_then(Value::as_object_mut)
+        {
+            keys.remove(rule);
+        }
+    }
+    if current["findingKeys"]
+        .as_object()
+        .is_some_and(Map::is_empty)
+    {
+        current.as_object_mut().unwrap().remove("findingKeys");
+    }
+}
+
+/// Unexpected unknowns cannot establish a baseline or pass strict CI.
+fn block_unknown(o: &Options, v: &mut Verdict, unexpected: usize) -> Option<String> {
+    if unexpected == 0 || !(o.ci || o.proposes_update() || o.fail_on_unknown) {
+        return None;
+    }
+    (v.result, v.code) = ("unknown", 1);
+    let flag = match (o.ci, o.update, o.preview_update) {
+        (true, ..) => "--ci",
+        (_, true, _) => "--update",
+        (_, _, true) => "--preview-update",
+        _ => "--fail-on-unknown",
+    };
+    Some(format!(
+        "{unexpected} rule outcome(s) unknown and not excused by --skip; {flag} needs those rules evaluated"
+    ))
+}
+
 fn decide(
     o: &Options,
     v: &mut Verdict,
     path: &std::path::Path,
     differs: bool,
     unexpected: usize,
-    write: &dyn Fn() -> Result<(), String>,
-) -> Result<String, String> {
+) -> String {
     let shown = path.display();
     if !v.comparison.regressions.is_empty() {
         (v.result, v.code) = ("regressed", 1);
-        return Ok(format!(
+        return format!(
             "{} regression(s) against {shown}{}",
             v.comparison.regressions.len(),
             off_pin_note()
-        ));
+        );
     }
-    if unexpected > 0 && (o.ci || o.update || o.fail_on_unknown) {
-        // A connector that ran and still produced no data must not be written into the baseline.
-        // Unknowns whose `dataFrom` connector was skipped are expected and are recorded.
-        (v.result, v.code) = ("unknown", 1);
-        let flag = match (o.ci, o.update) {
-            (true, _) => "--ci",
-            (_, true) => "--update",
-            _ => "--fail-on-unknown",
-        };
-        return Ok(format!(
-            "{unexpected} rule outcome(s) unknown and not excused by --skip; {flag} needs those rules evaluated"
-        ));
+    if let Some(message) = block_unknown(o, v, unexpected) {
+        return message;
     }
-    Ok(match (differs, o.update) {
+    match (differs, o.proposes_update()) {
         (false, _) if v.unknown > 0 => format!(
             "no regressions; {} rule outcome(s) unknown (excused by --skip, or not gating), not compared",
             v.unknown
         ),
         (false, _) => format!("matches {shown}"),
         (true, true) => {
-            write()?;
-            v.written = true;
+            let action = if o.preview_update {
+                "would update"
+            } else {
+                "updated"
+            };
             match v.accepted.len() {
-                0 => format!("no regressions; updated {shown}"),
+                0 => format!("no regressions; {action} {shown}"),
                 n => format!(
-                    "accepted {n} regression(s) in {}; updated {shown}",
+                    "accepted {n} regression(s) in {}; {action} {shown}",
                     o.accept.join(", ")
                 ),
             }
@@ -294,7 +322,7 @@ fn decide(
                 "no regressions, but {shown} is out of date{ci}: run with --update and commit it"
             )
         }
-    })
+    }
 }
 
 fn decide_with_holds(
@@ -304,14 +332,13 @@ fn decide_with_holds(
     differs: bool,
     unexpected: usize,
     new_held_failure: bool,
-    write: &dyn Fn() -> Result<(), String>,
-) -> Result<String, String> {
-    let mut text = if o.update && (new_held_failure || !v.held.is_empty()) {
+) -> String {
+    let mut text = if o.proposes_update() && (new_held_failure || !v.held.is_empty()) {
         v.result = "baseline-protected";
         v.code = 1;
         "retained the last baseline to avoid recording a new or worsened held failure".into()
     } else {
-        decide(o, v, path, differs, unexpected, write)?
+        decide(o, v, path, differs, unexpected)
     };
     if !v.held.is_empty() {
         use std::fmt::Write as _;
@@ -320,7 +347,7 @@ fn decide_with_holds(
         }
         let _ = write!(text, "; {} regression(s) under a local hold", v.held.len());
     }
-    Ok(text)
+    text
 }
 
 /// Some newly observed failures are changes rather than regressions, for example
@@ -333,26 +360,27 @@ fn adds_held_failure(before: &Value, now: &Value, holds: &GateHolds) -> bool {
 }
 
 fn initialize_baseline(
-    o: &Options,
-    path: &std::path::Path,
-    now: &Value,
-    holds: &GateHolds,
+    gate: &Gate<'_>,
+    file: &Baseline<'_>,
     mut v: Verdict,
-    write: &dyn Fn() -> Result<(), String>,
 ) -> Result<Verdict, String> {
-    if o.update && adds_held_failure(&Value::Null, now, holds) {
-        return Err("a held failure cannot be used to create a baseline".into());
-    }
-    if o.update {
-        write()?;
-        v.written = true;
-        v.summary = format!("baseline: created {}\n", path.display());
-    } else {
+    let o = gate.o;
+    let path = file.path.display();
+    if !o.proposes_update() {
         (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
-        v.summary = format!(
-            "baseline: {} doesn't exist; create it with --update\n",
-            path.display()
-        );
+        v.summary = format!("baseline: {path} doesn't exist; create it with --update\n");
+    } else if adds_held_failure(&Value::Null, gate.now, gate.holds) {
+        return Err("a held failure cannot be used to create a baseline".into());
+    } else if let Some(message) = block_unknown(o, &mut v, gate.unexpected()) {
+        v.summary = format!("baseline: {message}\n");
+    } else {
+        let action = if o.preview_update {
+            "would create"
+        } else {
+            "created"
+        };
+        v.summary = format!("baseline: {action} {path}\n");
+        file.apply(o, &mut v)?;
     }
     Ok(v)
 }
@@ -369,17 +397,48 @@ struct Gate<'a> {
 /// The baseline file, and the document `--update` would write to it.
 struct Baseline<'a> {
     path: &'a std::path::Path,
+    before: &'a str,
     doc: Value,
 }
 
 impl Baseline<'_> {
-    fn write(&self) -> Result<(), String> {
-        std::fs::write(self.path, seikika_derive::pyjson::pretty(&self.doc))
-            .map_err(|e| format!("{}: {e}", self.path.display()))
+    fn apply(&self, o: &Options, verdict: &mut Verdict) -> Result<(), String> {
+        let after = seikika_derive::pyjson::pretty(&self.doc);
+        if o.preview_update {
+            let diff = super::baseline_diff::diff(self.before, &after)
+                .map_err(|error| format!("baseline preview: {error}"))?;
+            verdict.summary.push_str(&diff);
+        } else {
+            std::fs::write(self.path, after)
+                .map_err(|e| format!("{}: {e}", self.path.display()))?;
+            verdict.written = true;
+        }
+        Ok(())
     }
 }
 
+fn load_baseline(path: &std::path::Path) -> Result<Option<(String, Value)>, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("read baseline {}: {e}", path.display())),
+    };
+    let doc: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("invalid baseline {}: {e}", path.display()))?;
+    if doc["format"] != FORMAT || !doc["results"].is_object() {
+        return Err(format!(
+            "invalid baseline {}: expected {FORMAT} results",
+            path.display()
+        ));
+    }
+    Ok(Some((text, doc)))
+}
+
 impl Gate<'_> {
+    fn unexpected(&self) -> usize {
+        unexpected_unknowns(self.m, &self.o.skip, self.now)
+    }
+
     /// The document `--update` writes, each campaign's starting point, and the compact scorecards.
     fn baseline_doc(
         &self,
@@ -416,29 +475,30 @@ impl Gate<'_> {
         b: &Value,
         file: &Baseline,
         had_skipped: bool,
-    ) -> Result<String, String> {
+    ) -> (String, bool) {
         let (o, now) = (self.o, self.now);
-        let write = || file.write();
         let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
         let target = expected_results(&b["results"], &file.doc["results"], &v.held);
         let differs = b["results"] != *target || recorded != v.starts;
-        let unexpected = unexpected_unknowns(self.m, &o.skip, now);
-        let new_held_failure = o.update && adds_held_failure(&b["results"], now, self.holds);
+        let new_held_failure =
+            o.proposes_update() && adds_held_failure(&b["results"], now, self.holds);
         let mut text = decide_with_holds(
             o,
             v,
             file.path,
             differs,
-            unexpected,
+            self.unexpected(),
             new_held_failure,
-            &write,
-        )?;
+        );
         if v.result == "stale" {
             text.push_str(&stale_detail(&b["results"], &target, recorded != v.starts));
         }
+        if !o.proposes_update() || v.code != 0 {
+            return (text, false);
+        }
         let due = [b["evidence"] != file.doc["evidence"], had_skipped];
-        tidy(o, v, &mut text, due, &write)?;
-        Ok(text)
+        let update = differs || tidy(o, &mut text, due);
+        (text, update)
     }
 }
 
@@ -460,17 +520,22 @@ pub(super) fn ratchet(
         now,
         holds,
     };
-    let before = std::fs::read_to_string(path)
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let (baseline_text, before) = match load_baseline(path)? {
+        Some((text, doc)) => (text, Some(doc)),
+        None => (String::new(), None),
+    };
     let (doc, starts, compact) = gate.baseline_doc(before.as_ref());
-    let file = Baseline { path, doc };
+    let file = Baseline {
+        path,
+        before: &baseline_text,
+        doc,
+    };
     let mut v = Verdict::new(now, starts);
     let Some(mut b) = before else {
         if coverage_blocked {
             return Ok(v);
         }
-        return initialize_baseline(o, path, now, holds, v, &|| file.write());
+        return initialize_baseline(&gate, &file, v);
     };
     let had_skipped = b["results"] != without_skipped(&b["results"]);
     b["results"] = without_skipped(&b["results"]);
@@ -483,12 +548,15 @@ pub(super) fn ratchet(
     (v.accepted, v.comparison.regressions) = std::mem::take(&mut v.comparison.regressions)
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
-    let text = gate.settle(&mut v, &b, &file, had_skipped)?;
+    let (text, update) = gate.settle(&mut v, &b, &file, had_skipped);
     v.summary = format!(
         "{}\nbaseline: {text}\n{}",
         change_lines(&v, m, d).join("\n"),
         not_checked(m, &o.skip, now)
     );
+    if update {
+        file.apply(o, &mut v)?;
+    }
     Ok(v)
 }
 
@@ -531,16 +599,7 @@ fn stale_detail(before: &Value, after: &Value, campaigns: bool) -> String {
 /// Keys explain; they never fail a check. A baseline from before D01M94WTBR0D754M0GZ3H6W3AVV
 /// is not stale for its skipped-only entities. `--update` tidies both when nothing else moved:
 /// `due` is [evidence keys differ, skipped-only entities stored].
-fn tidy(
-    o: &Options,
-    v: &mut Verdict,
-    text: &mut String,
-    due: [bool; 2],
-    write: &dyn Fn() -> Result<(), String>,
-) -> Result<(), String> {
-    if !o.update || v.code != 0 || v.written {
-        return Ok(());
-    }
+fn tidy(o: &Options, text: &mut String, due: [bool; 2]) -> bool {
     let what = [
         "updated its evidence keys",
         "dropped its skipped-only entities",
@@ -551,12 +610,15 @@ fn tidy(
         .filter(|(_, d)| *d)
         .map(|(w, _)| *w)
         .collect();
-    if !done.is_empty() {
-        write()?;
-        v.written = true;
+    if done.is_empty() {
+        return false;
+    }
+    if o.preview_update {
+        text.push_str("; would tidy the baseline");
+    } else {
         text.push_str(&format!("; {}", done.join(" and ")));
     }
-    Ok(())
+    true
 }
 
 /// Every regression gets its root cause (crate::causes): evidence, how to reproduce it, and for
@@ -576,7 +638,7 @@ fn explain_regressions(
 fn results_at(o: &Options, rev: &str) -> Result<(Value, Value), String> {
     let (m, d) = live_at(&o.path, o.fixtures, &o.skip, rev)?;
     let advisory = advisory(&m);
-    Ok((results(&d, &advisory), evidence_keys(&d, &advisory)))
+    Ok((results(&m, &d, &advisory)?, evidence_keys(&d, &advisory)))
 }
 
 /// `--against REV`: what changed since that commit. Regressions exit 1; nothing is written.

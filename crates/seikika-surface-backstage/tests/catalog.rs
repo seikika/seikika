@@ -91,6 +91,7 @@ impl Portal {
         let r = self
             .http
             .get(format!("{}/v1/snapshot?min_snapshot={version}", self.url))
+            .header("x-seikika-user", "push")
             .send()
             .await
             .unwrap();

@@ -95,9 +95,10 @@ fn interrupted(r: &mut Run) -> bool {
 /// Recover abandoned dispatches under the same lease used for execution.
 pub async fn restore(s: &AppState) -> Result<usize, String> {
     if s.pg.is_none() {
-        tokio::fs::create_dir_all(runs_dir(&s.manifest.portal.name))
+        let dir = runs_dir(&s.manifest.portal.name);
+        tokio::task::spawn_blocking(move || storage::private_directory(&dir))
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| e.to_string())??;
     }
     let runs = storage::records(s, true).await?;
     for run in &runs {
@@ -747,6 +748,36 @@ fn run_doc(r: &Run) -> Value {
     v
 }
 
+fn run_summary(r: &Run) -> Value {
+    json!({"id": r.id, "action": r.action, "entity": r.entity, "state": r.state,
+        "started": r.events.first().map(|e| e.at.clone())})
+}
+
+/// Use the same field boundary for reads, verification and approvals.
+async fn run_response(s: &Arc<AppState>, caller: &crate::access::Caller, run: &Run) -> Response {
+    let detail = if caller.admin || caller.user == run.requested_by {
+        true
+    } else {
+        match s.visibility(caller, &[&run.entity]).await {
+            Ok(visibility) => visibility.first().is_some_and(|v| v.view && v.details),
+            Err(response) => return response,
+        }
+    };
+    private_run_json(if detail {
+        run_doc(run)
+    } else {
+        run_summary(run)
+    })
+}
+
+fn private_run_json(body: Value) -> Response {
+    (
+        [(axum::http::header::CACHE_CONTROL, "private, no-store")],
+        Json(body),
+    )
+        .into_response()
+}
+
 /// `GET /v1/runs?entity=&state=` — runs on entities the caller can see.
 pub async fn list_runs(
     State(s): State<Arc<AppState>>,
@@ -774,13 +805,16 @@ pub async fn list_runs(
         .iter()
         .zip(vis)
         .filter(|(r, v)| v.view || r.requested_by == caller.user)
-        .map(|(r, _)| {
-            json!({"id": r.id, "action": r.action, "entity": r.entity, "state": r.state,
-                "requested_by": r.requested_by, "pending_approvers": r.pending_approvers(),
-                "started": r.events.first().map(|e| e.at.clone())})
+        .map(|(r, v)| {
+            let mut doc = run_summary(r);
+            if caller.admin || r.requested_by == caller.user || v.details {
+                doc["requested_by"] = json!(r.requested_by);
+                doc["pending_approvers"] = json!(r.pending_approvers());
+            }
+            doc
         })
         .collect();
-    Json(json!({"runs": shown})).into_response()
+    private_run_json(json!({"runs": shown}))
 }
 
 async fn visible_run(
@@ -815,7 +849,7 @@ pub async fn get_run(
         Err(r) => return r,
     };
     match visible_run(&s, &caller, &id).await {
-        Ok(r) => Json(run_doc(&r)).into_response(),
+        Ok(r) => run_response(&s, &caller, &r).await,
         Err(r) => r,
     }
 }
@@ -872,8 +906,12 @@ pub async fn approve(
         return unavailable(e);
     }
     match decided {
-        Err(e) => problem(StatusCode::FORBIDDEN, "not-an-approver", e),
-        Ok(_) => Json(run_doc(&run)).into_response(),
+        Err(_) => problem(
+            StatusCode::FORBIDDEN,
+            "not-an-approver",
+            "this caller cannot approve this run",
+        ),
+        Ok(_) => run_response(&s, &caller, &run).await,
     }
 }
 
@@ -1008,7 +1046,7 @@ async fn start_approved(
         if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
             return unavailable(e);
         }
-        return Json(run_doc(&run)).into_response();
+        return run_response(s, caller, &run).await;
     }
     // The approvers approved a definition and its effects; if either changed since, their
     // approval is not for this run.
@@ -1022,7 +1060,7 @@ async fn start_approved(
         if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
             return unavailable(e);
         }
-        return Json(run_doc(&run)).into_response();
+        return run_response(s, caller, &run).await;
     }
     let grant = match signing_seed(&s.manifest).map(|seed| p.grant(&run, &seed)) {
         Some(Ok(g)) => g,
@@ -1033,7 +1071,7 @@ async fn start_approved(
             if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
                 return unavailable(e);
             }
-            return Json(run_doc(&run)).into_response();
+            return run_response(s, caller, &run).await;
         }
         None => None,
     };
@@ -1041,7 +1079,7 @@ async fn start_approved(
         return unavailable(e);
     }
     start(s, p, run.clone(), grant, lease);
-    Json(run_doc(&run)).into_response()
+    run_response(s, caller, &run).await
 }
 
 /// `POST /v1/runs/{id}/cancel` — cancel a run that has not started executing, or that waits on a
@@ -1185,7 +1223,7 @@ pub async fn verify(
         return synchronizing();
     };
     match result {
-        Ok(run) => Json(run_doc(&run)).into_response(),
+        Ok(run) => run_response(&s, &caller, &run).await,
         Err(e) => unavailable(e),
     }
 }

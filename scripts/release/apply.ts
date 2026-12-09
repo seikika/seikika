@@ -398,9 +398,25 @@ async function main() {
         if (type !== "none") console.log(name + " -> " + newVersion);
       } else if (group) {
         edit(group.path, cargoEdit(read(group.path), newVersion));
-        for (const { kind, path } of registry.values())
+        for (const [name, { kind, path }] of registry) {
           if (kind === "seikika-package")
             edit(path, yamlEdit(read(path), newVersion));
+          if (kind === "plugin") {
+            const dir = dirname(path);
+            const manifests = [
+              path,
+              join(dir, ".claude-plugin/plugin.json"),
+              join(dir, ".cursor-plugin/plugin.json"),
+            ];
+            for (const file of manifests) {
+              const manifestPath = checkedPath(root, file);
+              const plugin = manifest(manifestPath);
+              if (plugin?.name !== name || typeof plugin.version !== "string")
+                throw Error("invalid release plugin manifest: " + file);
+              edit(manifestPath, json({ ...plugin, version: newVersion }));
+            }
+          }
+        }
         console.log("seikika " + oldVersion + " -> " + newVersion);
       }
       if (type !== "none") edit(log, read(join(dir, "CHANGELOG.md")));

@@ -61,6 +61,35 @@ seikika report .seikika --baseline .seikika/results.json --ci
 
 The check now exits `0`. In a real pull request, commit the baseline with the fix so reviewers can see both. To reproduce the last step in the diagram, move `deploy.md` and rerun the check. The new break exits `1` with `regressed`. Return to your original directory when you finish. The practice checkout can be discarded.
 
+## Start with a check you already run
+
+Use a build whose `seikika init --help` lists `--ratchet-sarif`. From your repository root, pass the command your team already uses to produce Static Analysis Results Interchange Format (SARIF) on standard output. Pass the executable and arguments as a JSON array. For example, if your repository uses Ruff, run the following.
+
+```bash
+seikika init --ratchet-sarif '["ruff","check","--output-format=sarif"]'
+```
+
+Seikika writes `.seikika/seikika.yaml` and `.github/workflows/seikika-ratchet.yml` in the checkout. If either file already exists, use the existing files and add a SARIF scorecard to your portal. [Configure a SARIF scorecard](/packages/sarif/)
+
+1. Install the CLI and connector versions that `init` prints. The generated workflow pins Seikika 0.9.0 for count-based enforcement. Use the same version locally and in the job. If your default branch differs from `main`, update the workflow's push filter. [Install Seikika](/start/install/)
+2. Install your check's tool locally and in the generated workflow before the ratchet step. For the Ruff example, this workflow step uses the same Ruff version as the example replay. For a check that writes a report to disk, pass a reader such as `'["cat","lint.sarif"]'` and generate the report before the ratchet in both environments.
+
+   ```yaml
+   - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+     with:
+       python-version: "3.13"
+   - name: Install Ruff
+     run: python3 -m pip install ruff==0.14.0
+   ```
+
+3. From the repository root, record the starting point. Review the findings, then commit the manifest, baseline, and workflow together.
+
+   ```bash
+   seikika report .seikika --baseline .seikika/results.json --update
+   ```
+
+4. Try a pull request with an extra finding. The job should fail and name it in the summary. Fix the finding. When the job passes against the reviewed baseline, you can make it a required check. [Configure pull request checks](/operators/ci/)
+
 ## Choose what to enforce
 
 Start from an [adoption audit](/start/quickstart/#audit-your-repository). Choose one check the team trusts and scope it to the files or services it should cover. Reuse a [standards package](/packages/) such as [File size](/packages/file-size/) or define your own [scorecard](/operators/manifest/).
@@ -68,11 +97,28 @@ Start from an [adoption audit](/start/quickstart/#audit-your-repository). Choose
 | Policy | Where to set it | Effect |
 |---|---|---|
 | Limit the size of a failure | `measure` on a rule | Compares the numeric measure while the rule fails. Use a value that increases as the failure worsens, such as lines over a limit. With list-shaped `evidence` and no `measure`, Seikika compares the evidence count. |
+| Catch a replacement at the same count | `findingIdentity: true` on a rule | Compares each finding's stable key and how many times it occurs. Follow the [migration steps](#compare-individual-findings). |
 | Hold new entities to a higher bar | `ratchet: {newEntitiesAtLeast: bronze}` on a scorecard | Once the scorecard is in the baseline, new entities must reach the named level. Use a level declared on that scorecard. With the top level as the floor, clean entities can be omitted from the baseline. |
 | Observe before enforcing | `ratchet: {advisory: true}` on a scorecard | Keeps the scorecard visible in reports and excludes it from the baseline comparison. |
 | Require observations for enrolled services | `expectedInventory` on a scorecard | A reviewed list of expected entity IDs lets the gate catch missing coverage. Follow the [inventory setup](/operators/ci/#catch-a-service-that-disappears-from-a-report). |
 
 An absent or out-of-scope entity can have a legitimate explanation, such as a service retirement. Review changes to scope, inventory, tools and the baseline together. Use the same connector settings, tool versions and `--skip` list on developer machines and CI so both runs evaluate the same checks. [Manifest reference](/operators/manifest/)
+
+### Compare individual findings
+
+On a build that supports `findingIdentity`, set `findingIdentity: true` on the rule when new findings should fail even if the total stays the same. Provide a nonempty evidence list when the rule fails. Use stable strings or give each item a stable `key` and human-readable `text`. For a SARIF scorecard generated above, replace the rule's `evidence` and add the following field.
+
+```yaml
+findingIdentity: true
+evidence: >-
+  entity.findings.filter(f, !f.suppressed).map(f,
+    {'key': f.ruleId + ': ' + f.message,
+     'text': 'at line ' + string(f.line) + ': ' + f.message})
+```
+
+For Ruff's unused-import findings, this key stays the same when a finding moves within its file. The report still shows the line to repair. Pick a more specific key when your tool exposes one and different findings share a message. An added occurrence of the same key also counts as a new finding. When both runs have keys, the rule gates on identity. Campaigns can still use its numeric `measure`.
+
+To migrate a count baseline, start a branch from the default branch and change the rule before editing the code it checks. Install the same supporting build of the CLI and connectors locally and in CI. For a published build, set `seikika-version` in the generated workflow to the supported release. Strict CI reports `stale` on otherwise unchanged findings until the baseline contains the keys. Preview the update, save it, and commit the rule, baseline, and CI version together. Confirm that a line move passes and a same-count replacement fails. [Build Seikika from source](/start/run/)
 
 ## Enforce the baseline in CI
 
@@ -89,9 +135,27 @@ seikika report .seikika --baseline .seikika/results.json --ci --verdict verdict.
 | `missing-baseline` | Check the path and checkout. If this is the first run, generate and review the baseline with `--update`. |
 | `unknown` | Check that the expected tools and connector data are available. `seikika doctor .seikika` checks the setup. `--ci` fails on unexpected unknowns. A plain comparison can allow them. Add `--fail-on-unknown` to require those results while allowing a stale baseline. |
 | `incomplete` | Read `coverage` in the verdict. Restore observations for missing or skipped entities, or review the inventory change if the set of enrolled entities changed. |
-| `error` | Read the evaluation error before interpreting the gate. The CLI uses exit `2` for errors and exit `1` for blocked checks. |
+| `error` | Read the evaluation error before interpreting the gate. Restore an invalid baseline from a reviewed Git revision. If the SARIF step failed, run the tool command on its own and check that it emits a SARIF `runs` array. The CLI uses exit `2` for errors and exit `1` for blocked checks. |
 
 For an intentional change to a standard, review the new findings with the scorecard owner. `--update --accept SCORECARD` allows the named scorecard's regressions. Regressions elsewhere still block the update. Review the resulting diff and any campaign restart. If branches conflict on the baseline, start with the latest default branch's baseline and regenerate from the merged checkout. [Review an intentional change](/operators/standards/#review-an-intentional-change) · [Verdict format](/reference/contracts/#github-actions)
+
+### Preview a baseline update
+
+Use a build whose `seikika report --help` lists `--preview-update`. From your repository root, run the following command with Git on `PATH`.
+
+```bash
+seikika report .seikika --baseline .seikika/results.json --preview-update
+```
+
+The preview writes to standard output. Use it by itself for a local review. Use `--ci --verdict verdict.json` for a machine-readable decision in CI.
+
+| Exit | What to expect |
+|---|---|
+| `0` | A diff for a baseline the update can create or refresh, or a match message when the baseline is current. |
+| `1` | A blocked update. Read the regression, unexpected unknown results, or coverage message, and rerun after repair. |
+| `2` | An error such as an invalid baseline, a tool that failed, or unavailable Git. |
+
+After reviewing the diff, replace `--preview-update` with `--update` to save it. Run the strict CI command and commit the baseline with the fix.
 
 ## See the results and progress
 

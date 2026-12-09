@@ -63,7 +63,7 @@ impl Executor for Change {
         let wt = Worktree::new(&ctx.cwd, self.base.as_deref(), &self.remote)?;
         let out = spawn(&self.run, ctx, "preview", &wt.dir, &self.env)?;
         if !out.ok {
-            return Err(format!("change command failed: {}", out.tail()));
+            return Err(format!("change command failed: {}", out.failure()));
         }
         let files = wt.changes()?;
         let mut effects: Vec<Value> = files
@@ -358,7 +358,7 @@ fn change_run(
     if !out.ok {
         return Ok(Outcome::failed(format!(
             "change command failed: {}",
-            out.tail()
+            out.failure()
         )));
     }
     let files = wt.changes()?;

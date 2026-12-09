@@ -106,7 +106,7 @@ impl Shown {
 /// A grown list of evidence, against the keys the baseline recorded: the items that are new,
 /// then how many were there before. A key that is both (one more of a finding that was already
 /// there, at another line) is one item for all of its findings.
-fn grown(items: &[Value], known: &[String]) -> (Vec<String>, usize) {
+fn grown(items: &[Value], known: &[String], by_identity: bool) -> (Vec<String>, usize) {
     let mut before: BTreeMap<&str, usize> = BTreeMap::new();
     for k in known {
         *before.entry(k.as_str()).or_default() += 1;
@@ -114,13 +114,17 @@ fn grown(items: &[Value], known: &[String]) -> (Vec<String>, usize) {
     let mut keys: Vec<String> = Vec::new();
     let mut by_key: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
     for item in items {
-        let k = evidence_key(item);
+        let k = if by_identity {
+            crate::report::findings::key(item).unwrap_or_else(|| evidence_key(item))
+        } else {
+            evidence_key(item)
+        };
         if !by_key.contains_key(&k) {
             keys.push(k.clone());
         }
         by_key.entry(k).or_default().push(item);
     }
-    let first = |v: &Value| evidence_text(v).lines().next().unwrap_or("").to_owned();
+    let first = |v: &Value| first_line(v, by_identity);
     let (mut new, mut old) = (Vec::new(), 0);
     for k in &keys {
         let all = &by_key[k];
@@ -139,6 +143,17 @@ fn grown(items: &[Value], known: &[String]) -> (Vec<String>, usize) {
         }
     }
     (new, old)
+}
+
+fn first_line(item: &Value, by_identity: bool) -> String {
+    let text = if by_identity {
+        item.get("text")
+            .and_then(Value::as_str)
+            .map_or_else(|| evidence_text(item), str::to_owned)
+    } else {
+        evidence_text(item)
+    };
+    text.lines().next().unwrap_or("").to_owned()
 }
 
 /// What each rule of a change found on its entity now: at most `cap` items per rule, the new
@@ -162,11 +177,12 @@ pub(crate) fn shown(d: &Derived, c: &Change, cap: usize) -> Vec<Shown> {
     for rule in failing {
         let (marked, mut items, old) = match s.evidence.get(&rule) {
             Some(Value::Array(items)) if c.known.is_some() => {
-                let (new, old) = grown(items, c.known.as_deref().unwrap_or_default());
+                let (new, old) =
+                    grown(items, c.known.as_deref().unwrap_or_default(), c.by_identity);
                 (true, new, old)
             }
             Some(Value::Array(items)) => {
-                let first = |v: &Value| evidence_text(v).lines().next().unwrap_or("").to_owned();
+                let first = |v: &Value| first_line(v, c.by_identity);
                 (false, items.iter().map(first).collect(), 0)
             }
             Some(other) => (false, vec![other.to_string()], 0),
@@ -606,7 +622,7 @@ mod tests {
         .iter()
         .map(|s| evidence_key(&json!(s)))
         .collect();
-        let (new, old) = grown(&items, &known);
+        let (new, old) = grown(&items, &known, false);
         assert_eq!(
             new,
             [

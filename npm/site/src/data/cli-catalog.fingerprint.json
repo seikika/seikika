@@ -837,6 +837,11 @@
           "name": "yes",
           "long": "yes",
           "positional": false
+        },
+        {
+          "name": "ratchet_sarif",
+          "long": "ratchet-sarif",
+          "positional": false
         }
       ],
       "usage": "seikika init [OPTIONS] [PATH]"
@@ -1364,6 +1369,11 @@
         {
           "name": "update",
           "long": "update",
+          "positional": false
+        },
+        {
+          "name": "preview_update",
+          "long": "preview-update",
           "positional": false
         },
         {

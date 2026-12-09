@@ -165,20 +165,23 @@ def check_failed_preparation(url, work, inputs):
     failure = work / "fail-preview"
     failure.touch()
     try:
-        # While the revision is current, both routes expose the expected failure.
+        # Current responses report the failed command without exposing its output.
+        failure_status = "command exited with status 7"
         doc = expect(url, base + "/previews", 200, inputs)
-        assert "retired-preview-detail" in str(doc["blockers"]) and doc["confirm_token"] is None
+        assert failure_status in str(doc["blockers"]) and doc["confirm_token"] is None
+        assert "retired-preview-detail" not in str(doc)
         blocked = expect(url, base + "/runs", 409, run)
-        assert blocked["code"] == "blocked" and "retired-preview-detail" in blocked["detail"]
+        assert blocked["code"] == "blocked" and failure_status in blocked["detail"]
+        assert "retired-preview-detail" not in str(blocked)
         before = expect(url, "/v1/runs", 200)
         # Re-publish identical entity facts to advance the snapshot while keeping
-        # the confirm token valid, so a stale blocker would contain the marker.
+        # the confirm token valid. A superseded failure must have no public detail.
         reviewer = expect(url, "/v1/entities/repo:sample", 200)["fields"]["reviewer"]
         for endpoint, body in (("previews", inputs), ("runs", run)):
             status, response = across_publication(
                 url, work, base + "/" + endpoint, body, "ann", reviewer)
             assert status == 503 and response["code"] == "snapshot-not-ready", (endpoint, status, response)
-            assert "retired-preview-detail" not in str(response)
+            assert failure_status not in str(response) and "retired-preview-detail" not in str(response)
         assert expect(url, "/v1/runs", 200) == before
         assert not (work / "gated-effects").exists()
     finally:

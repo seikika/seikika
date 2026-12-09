@@ -6,14 +6,22 @@
 # signed grant and keeps the run record as an artifact. No Postgres.
 # Usage: scripts/gitlab-acceptance.sh   (starts the harness if it isn't running; KEEP=1 keeps $WORK)
 set -euo pipefail
-trap 'echo "FAIL: line $LINENO exited $?; last output: ${OUT:-}" >&2' ERR
+# Refusal checks suspend errexit so they can assert the command's exit code themselves.
+unexpected_failure() {
+  if [[ $- == *e* ]]; then
+    echo "FAIL: line $2 exited $1; last output: ${OUT:-}" >&2
+  fi
+}
+trap 'unexpected_failure "$?" "$LINENO"' ERR
 cd "$(dirname "$0")/.."
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 EX=$PWD/examples/federated-actions
 WORK=$(mktemp -d)
 export SEIKIKA_BIN_DIR=$BIN
 ENVFILE=$(scripts/gitlab/harness.sh env 2>/dev/null || scripts/gitlab/harness.sh up)
-eval "$(echo "$ENVFILE" | grep -E '^GITLAB_(URL|ROOT_TOKEN)=')"
+# The harness returns the owner-only environment file it generated.
+# shellcheck source=/dev/null
+. "$ENVFILE"
 HOST=${GITLAB_URL#http://}
 export SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_CONNECTORS_DIR=$BIN HOME=$WORK/home
 mkdir -p "$HOME"

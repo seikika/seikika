@@ -3,6 +3,16 @@
 
 use reqwest::{RequestBuilder, StatusCode};
 
+pub(crate) fn can_send_credentials(url: &reqwest::Url) -> bool {
+    let loopback = url.host_str().is_some_and(|h| {
+        let h = h.trim_start_matches('[').trim_end_matches(']');
+        h == "localhost"
+            || h.parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    });
+    url.has_host() && (url.scheme() == "https" || (url.scheme() == "http" && loopback))
+}
+
 pub(crate) fn block<T: Send + 'static>(
     f: impl std::future::Future<Output = T> + Send + 'static,
 ) -> Result<T, String> {
