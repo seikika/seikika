@@ -1,5 +1,13 @@
 # @seikika/astro-report
 
+## 0.6.0
+
+### Minor Changes
+
+- Federated reports can recognise explicitly shared federal standards, show team publications
+  alongside the authoritative score, and compare like-for-like scores against a federal fleet.
+  The report identifies version or definition drift before showing a comparison.
+
 ## 0.5.0
 
 ### Minor Changes

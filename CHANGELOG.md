@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.9.0
+
+### Minor Changes
+
+- Federated reports can recognise explicitly shared federal standards, show team publications
+  alongside the authoritative score, and compare like-for-like scores against a federal fleet.
+  The report identifies version or definition drift before showing a comparison.
+- Federate Port catalogs, delegate actions and workflows to their original installations, and serve a Port-compatible catalog. Evaluate Port’s catalog and scorecard definitions in Seikika and publish the results as Port entities.
+
 ## 0.8.0
 
 ### Minor Changes
