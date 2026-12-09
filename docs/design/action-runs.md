@@ -215,3 +215,10 @@ D01M93WWPNRQ4ZACJ7HX61CPY54; `seikika validate` names the replacement.
 - GitHub: [Workflow dispatch API now returns run IDs](https://github.blog/changelog/2026-02-19-workflow-dispatch-api-now-returns-run-ids) (2026-02-19; github.blog is blocked here, so this is from search excerpts; verify the response schema before relying on it).
 - [plan.md](../plan.md) §4.3 (the earlier run states and dry-run requirement, which this replaces),
   [frontend.md](./frontend.md), [ocean.md](../ocean.md) (Ocean's async completion via webhooks).
+
+
+### Served run visibility and local command limits
+
+A basic entity viewer receives a run's ID, action, entity, state and start time. Requesters, portal administrators and visible-entity detail readers can read the full record. Snapshot diagnostics and catalog-wide counts require administrator access.
+
+The program declared by a command or change action has 60 seconds during preview and 600 seconds during the run phase. Each output stream has a 1 MiB limit. A failed command records its exit status. On Unix the worker ends the process group when the command finishes or exceeds its budget. File-backed run records live in an owner-only directory.

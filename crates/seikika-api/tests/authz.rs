@@ -355,6 +355,26 @@ async fn corrected_input_recovers_a_partially_installed_permission_set() {
 async fn facets_actions_and_revocation() {
     let Some(url) = start().await else { return };
 
+    let snapshot_url = format!("{url}/v1/snapshot");
+    assert_eq!(reqwest::get(&snapshot_url).await.unwrap().status(), 401);
+    let (code, basic) = get(&snapshot_url, "erin").await;
+    assert_eq!(code, 200);
+    let (code, admin) = get(&snapshot_url, "dave").await;
+    assert_eq!(code, 200);
+    for field in ["snapshot", "input_version", "manifest_hash"] {
+        assert!(basic.get(field).is_some());
+    }
+    for field in [
+        "diagnostics",
+        "orphans",
+        "entities",
+        "tuples",
+        "recompute_ms",
+    ] {
+        assert!(basic.get(field).is_none());
+        assert!(admin.get(field).is_some());
+    }
+
     // A3: erin (no team) sees levels, not rule details, with a marker naming who can.
     let (_, r) = get(
         &format!("{url}/v1/entities/repository:checkout-web/scorecards"),
@@ -1033,4 +1053,78 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
         }
         task.abort();
     }
+}
+
+#[tokio::test]
+async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
+    let Some(url) = start_with(None, |doc| {
+        doc["actions"][0]["approval"] = json!("['group:security']");
+    })
+    .await
+    else {
+        return;
+    };
+    let client = reqwest::Client::new();
+    let marker = seikika_exec::run::new_id("review");
+    let action = "install-approved-app";
+    let mut body = json!({"entity":"repository:checkout-web","inputs":{"app":"snyk-security","justification":marker}});
+    let (status, _, plan) = preview(&url, action, "bob", &body).await;
+    assert_eq!(status, 200, "{plan}");
+    body["confirm_token"] = plan["confirm_token"].clone();
+    let created: Value = client
+        .post(format!("{url}/v1/actions/{action}/runs"))
+        .header("x-seikika-user", "bob")
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(created["state"], "awaiting_approval", "{created}");
+    let id = created["id"].as_str().unwrap();
+    let endpoint = format!("{url}/v1/runs/{id}");
+    for (user, detail) in [("erin", false), ("bob", true), ("dave", true)] {
+        let (code, record) = get(&endpoint, user).await;
+        assert_eq!(code, 200);
+        let verified: Value = client
+            .post(format!("{endpoint}/verify"))
+            .header("x-seikika-user", user)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let rpc: Value = client.post(format!("{url}/mcp")).header("x-seikika-user",user)
+            .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_run","arguments":{"run":id}}}))
+            .send().await.unwrap().json().await.unwrap();
+        for doc in [&record, &verified, &rpc["result"]["structuredContent"]] {
+            assert_eq!(doc["id"], id, "{doc}");
+            assert_eq!(doc.get("inputs").is_some(), detail);
+            assert_eq!(doc.get("pending_approvers").is_some(), detail);
+            assert_eq!(doc.to_string().contains(&marker), detail);
+        }
+        let (_, list) = get(
+            &format!("{url}/v1/runs?entity=repository:checkout-web"),
+            user,
+        )
+        .await;
+        let item = list["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == id)
+            .unwrap();
+        assert_eq!(item.get("pending_approvers").is_some(), detail);
+    }
+    let refused = client
+        .post(format!("{endpoint}/approvals"))
+        .header("x-seikika-user", "erin")
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(refused.status(), 403);
+    assert!(!refused.text().await.unwrap().contains("group:security"));
 }

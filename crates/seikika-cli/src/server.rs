@@ -539,6 +539,7 @@ pub fn push(path: &Path, url: &str) -> ExitCode {
         // Native writes need the entity to exist: wait for the snapshot with the records first.
         let snap = client
             .get(format!("{url}/v1/snapshot?min_snapshot={last}"))
+            .header("x-seikika-user", "push")
             .send()
             .await;
         if !snap.map(|r| r.status().is_success()).unwrap_or(false) {
@@ -581,16 +582,18 @@ pub fn push(path: &Path, url: &str) -> ExitCode {
         }
         match client
             .get(format!("{url}/v1/snapshot?min_snapshot={last}"))
+            .header("x-seikika-user", "push")
             .send()
             .await
         {
             Ok(r) if r.status().is_success() => {
                 let v: serde_json::Value = r.json().await.unwrap_or_default();
-                println!(
-                    "snapshot {} published ({} entities)",
-                    v["snapshot"].as_str().unwrap_or("?"),
-                    v["entities"]
-                );
+                let id = v["snapshot"].as_str().unwrap_or("?");
+                if let Some(count) = v["entities"].as_u64() {
+                    println!("snapshot {id} published ({count} entities)");
+                } else {
+                    println!("snapshot {id} published");
+                }
                 ExitCode::SUCCESS
             }
             _ => {
