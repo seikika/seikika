@@ -8895,6 +8895,9 @@
       "package:packages/release-retrospective": {
         "level": "gold"
       },
+      "package:packages/repository-catalog": {
+        "level": "gold"
+      },
       "package:packages/sarif": {
         "level": "gold"
       },
@@ -8902,6 +8905,9 @@
         "level": "gold"
       },
       "package:packages/service-catalog": {
+        "level": "gold"
+      },
+      "package:packages/service-inventory": {
         "level": "gold"
       },
       "package:packages/shell": {
@@ -9630,6 +9636,15 @@
       "site-page:npm/site/src/content/docs/packages/release-retrospective/reference.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/repository-catalog.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/repository-catalog/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/repository-catalog/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/sarif.md": {
         "level": "gold"
       },
@@ -9655,6 +9670,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/service-catalog/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/service-inventory.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/service-inventory/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/service-inventory/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/shell.md": {

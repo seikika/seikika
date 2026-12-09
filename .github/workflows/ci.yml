@@ -298,6 +298,7 @@ jobs:
           for t in packages/*/tests; do
             mise run test:portal "$t"
           done
+          mise run test:portal packages/repository-catalog/tests/github
       - name: >-
           The portal's STANDARD.md is current (generated from the manifest, like
           the baseline)

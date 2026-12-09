@@ -1,0 +1,2 @@
+{"data":{"file":"catalog/services.yaml","hash":"214d18d2016e","id":"checkout","lifecycle":"production","missingPaths":[],"owner":"group:payments","repository":"repository:gitlab/gitlab.com/42","title":"Checkout"},"externalId":"service:checkout","kind":"service","type":"record"}
+{"data":{"file":"catalog/services.yaml","hash":"567fb49990bf","id":"billing","lifecycle":"experimental","missingPaths":[],"owner":"group:payments","title":"Billing"},"externalId":"service:billing","kind":"service","type":"record"}

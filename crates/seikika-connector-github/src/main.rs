@@ -3,9 +3,11 @@
 //! `{"org", "apiVersion"?, "token"? | "appId"+"privateKey"+"installationId"?, "apiUrl"?,
 //! "inventory"?, "actions"?}`. `inventory` defaults to all four inventory kinds, accepts a list
 //! of those kinds, or takes `false` for an instance that only summarises workflow runs.
+//! `repository-inventory` is available by explicit selection and supports full snapshots.
 //!
 //! Record kinds (shapes match examples/reference-portal/fixtures/github.ndjson):
 //! - `repository` `github:repo/<id>`: id, name, archived, default_branch_protected, admins
+//! - `repository-inventory` `github:repo/<id>`: id, path (owner/name), web_url
 //! - `codeowners` `github:codeowners/<repo id>`: repo, rules [{pattern, owners}]
 //! - `installation` `github:installation/<id>`: id, app_slug, repository_selection, repositories
 //! - `app` `github:app/<slug>`: slug, owner, permissions
@@ -35,8 +37,9 @@ struct GitHub {
     inventory: Vec<&'static str>,
 }
 
-/// The kinds available through `inventory`.
+/// The default inventory kinds. The catalog inventory is opt-in.
 const INVENTORY: [&str; 4] = ["repository", "codeowners", "installation", "app"];
+const REPOSITORY_INVENTORY: &str = "repository-inventory";
 
 impl GitHub {
     fn from_env() -> Result<GitHub, String> {
@@ -56,9 +59,10 @@ impl GitHub {
                 .map(|kind| {
                     INVENTORY
                         .into_iter()
+                        .chain([REPOSITORY_INVENTORY])
                         .find(|candidate| Some(*candidate) == kind.as_str())
                         .ok_or(
-                            "inventory kinds must be repository, codeowners, installation or app",
+                            "inventory kinds must be repository, repository-inventory, codeowners, installation or app",
                         )
                 })
                 .collect::<Result<Vec<_>, _>>()?,
@@ -175,6 +179,25 @@ impl GitHub {
             json!({"id": repo["id"], "name": name, "archived": repo["archived"].as_bool().unwrap_or(false),
                   "default_branch_protected": protected, "admins": admins}),
         )
+    }
+
+    /// Read the complete organization inventory before publishing its snapshot.
+    async fn repository_inventory(&self) -> Result<Vec<(String, Value)>, String> {
+        let mut records = Vec::new();
+        for page in 1..=1000 {
+            let path = format!("/orgs/{}/repos?per_page=100&page={page}", self.org);
+            let Some(Value::Array(repositories)) = self.get(&path).await? else {
+                return Err(format!("GET {path}: expected an array of repositories"));
+            };
+            let complete = repositories.len() < 100;
+            for repository in repositories {
+                records.push(repository_inventory_record(repository)?);
+            }
+            if complete {
+                return Ok(records);
+            }
+        }
+        Err("repository-inventory exceeded the pagination limit".into())
     }
 
     async fn codeowners(&self, repo: &Value) -> Result<Option<Value>, String> {
@@ -398,6 +421,23 @@ impl GitHub {
     }
 }
 
+fn repository_inventory_record(repository: Value) -> Result<(String, Value), String> {
+    let id = repository["id"]
+        .as_u64()
+        .filter(|id| *id > 0)
+        .ok_or("repository-inventory: expected a positive repository ID")?;
+    let field = |name: &str| {
+        repository[name]
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| format!("repository-inventory: repository {id} is missing {name}"))
+    };
+    Ok((
+        format!("github:repo/{id}"),
+        json!({"id": id, "path": field("full_name")?, "web_url": field("html_url")?}),
+    ))
+}
+
 fn wants(ids: Option<&[String]>, ext: &str) -> bool {
     ids.is_none_or(|ids| ids.iter().any(|id| id == ext))
 }
@@ -447,7 +487,11 @@ impl Source for GitHub {
         // name only kinds it can produce, and the conformance kit checks them against the
         // manifest's `records` (`seikika connector test --all`).
         let mut refresh = serde_json::Map::new();
-        for &kind in &self.inventory {
+        for &kind in self
+            .inventory
+            .iter()
+            .filter(|&&kind| kind != REPOSITORY_INVENTORY)
+        {
             let by = if kind == "installation" {
                 json!(["external_ids", "selector"])
             } else {
@@ -458,7 +502,10 @@ impl Source for GitHub {
         if self.actions.is_some() {
             refresh.insert("workflow-runs".to_owned(), json!(["external_ids"]));
         }
-        let resync: Vec<_> = refresh.keys().cloned().collect();
+        let mut resync: Vec<_> = refresh.keys().cloned().collect();
+        if self.inventory.contains(&REPOSITORY_INVENTORY) {
+            resync.push(REPOSITORY_INVENTORY.to_owned());
+        }
         json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
     }
 
@@ -471,7 +518,13 @@ impl Source for GitHub {
                     .flatten()
                     .filter_map(Value::as_str)
                 {
-                    self.emit_kind(kind, None, None, out).await?;
+                    if kind == REPOSITORY_INVENTORY && self.inventory.contains(&kind) {
+                        for (id, data) in self.repository_inventory().await? {
+                            out.record(kind, &id, data);
+                        }
+                    } else {
+                        self.emit_kind(kind, None, None, out).await?;
+                    }
                     out.snapshot_complete(kind);
                 }
                 Ok(())
@@ -535,6 +588,33 @@ mod tests {
             json!(["codeowners", "repository", "workflow-runs"])
         );
         assert!(GitHub::from_config(&json!({"org": "o", "inventory": ["unknown"]})).is_err());
+    }
+
+    #[test]
+    fn repository_inventory_is_opt_in_and_snapshot_only() {
+        let connector =
+            GitHub::from_config(&json!({"org": "o", "inventory": [REPOSITORY_INVENTORY]})).unwrap();
+        assert_eq!(
+            connector.capabilities()["resync"],
+            json!([REPOSITORY_INVENTORY])
+        );
+        assert_eq!(connector.capabilities()["refresh"], json!({}));
+    }
+
+    #[test]
+    fn repository_inventory_has_stable_id_and_display_fields() {
+        let repo = json!({"id": 42, "full_name": "acme/checkout", "html_url": "https://github.com/acme/checkout"});
+        assert_eq!(
+            repository_inventory_record(repo).unwrap(),
+            (
+                "github:repo/42".into(),
+                json!({"id": 42, "path": "acme/checkout", "web_url": "https://github.com/acme/checkout"})
+            )
+        );
+        assert!(repository_inventory_record(json!({"id": 0})).is_err());
+        assert!(
+            repository_inventory_record(json!({"id": 42, "full_name": "acme/checkout"})).is_err()
+        );
     }
 
     #[test]

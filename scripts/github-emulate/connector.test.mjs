@@ -100,6 +100,12 @@ after(async () => {
 async function refresh(kind, externalIds, credentials = { token }, apiUrl = github.url, selector) {
   const command = { type: 'command', command: 'refresh', command_id: 'refresh', kind, external_ids: externalIds };
   if (selector) command.selector = selector;
+  const { registration, messages } = await exchange(command, credentials, apiUrl);
+  assert.ok(registration.capabilities.refresh[kind].includes('external_ids'));
+  return messages;
+}
+
+async function exchange(command, credentials, apiUrl) {
   // The connector receives only the synthetic config, even if the developer has GITHUB_TOKEN set.
   const env = { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify({ org, apiUrl, ...credentials }) };
   const stdout = await new Promise((resolve, reject) => {
@@ -120,8 +126,7 @@ async function refresh(kind, externalIds, credentials = { token }, apiUrl = gith
   const [registration, ...messages] = stdout.trim().split('\n').map((line) => JSON.parse(line));
   assert.equal(registration.type, 'register');
   assert.equal(registration.connector, 'github');
-  assert.ok(registration.capabilities.refresh[kind].includes('external_ids'));
-  return messages;
+  return { registration, messages };
 }
 
 function assertRefresh(messages, kind, records, missing = []) {
@@ -154,6 +159,50 @@ test('repository refresh reads branch protection, admins and archive status by I
     [active, { id: activeId, name: 'active', archived: false, default_branch_protected: true, admins: ['direct-admin'] }],
     [archived, { id: archivedId, name: 'archived', archived: true, default_branch_protected: false, admins: [] }],
   ], [unknown]);
+});
+
+test('catalog inventory reads only the organization listing and publishes complete snapshots', async () => {
+  const kind = 'repository-inventory';
+  const command = { type: 'command', command: 'resync', command_id: 'inventory', kinds: [kind] };
+  const repositories = Array.from({ length: 100 }, (_, i) => ({
+    id: i + 1, full_name: `${org}/repo-${i + 1}`, html_url: `https://github.com/${org}/repo-${i + 1}`,
+  }));
+  const listing = `/orgs/${org}/repos?per_page=100&page=`;
+  const requests = [];
+  let secondPage = [];
+  const server = createServer((req, res) => {
+    requests.push([req.method, req.url]);
+    const body = req.url === listing + '1' ? repositories : req.url === listing + '2' ? secondPage : null;
+    res.writeHead(body === null ? 404 : 200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(body));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const inventory = { token, inventory: [kind] };
+    const { registration, messages } = await exchange(command, inventory, url);
+    assert.deepEqual(registration.capabilities.resync, [kind]);
+    assert.deepEqual(registration.capabilities.refresh, {});
+    const records = messages.filter(m => m.type === 'record');
+    assert.equal(records.length, 100);
+    assert.deepEqual(records[0], {
+      type: 'record', command_id: 'inventory', kind, externalId: 'github:repo/1',
+      data: { id: 1, path: `${org}/repo-1`, web_url: `https://github.com/${org}/repo-1` },
+    });
+    assert.ok(messages.some(m => m.type === 'snapshot_complete' && m.kind === kind));
+    assert.equal(messages.at(-1).status, 'succeeded');
+    assert.deepEqual(requests.splice(0), [['GET', listing + '1'], ['GET', listing + '2']]);
+
+    for (const invalid of [null, { message: 'invalid listing' }, [{ id: 0 }]]) {
+      secondPage = invalid;
+      const failed = (await exchange(command, inventory, url)).messages;
+      assert.deepEqual(failed.map(m => m.type), ['ack', 'complete']);
+      assert.equal(failed.at(-1).status, 'failed');
+      assert.deepEqual(requests.splice(0), [['GET', listing + '1'], ['GET', listing + '2']]);
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });
 
 test('CODEOWNERS refresh follows precedence as files are removed', async () => {

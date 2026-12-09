@@ -1,0 +1,15 @@
+name: service-inventory
+assert:
+  - name: >-
+      Checkout retains its declared identity, owner, lifecycle and repository
+      reference
+    expect: >-
+      entity('service:checkout').title == 'Checkout' &&
+      entity('service:checkout').owner == 'group:payments' &&
+      entity('service:checkout').lifecycle == 'production' &&
+      entity('service:checkout').repository ==
+      'repository:gitlab/gitlab.com/42'
+  - name: A standalone service may omit its repository
+    expect: >-
+      entity('service:billing').title == 'Billing' &&
+      !has(entity('service:billing').repository)

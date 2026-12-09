@@ -19,7 +19,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `appId` | Optional string | GitHub App ID. Set with a private key for installation authentication. |
 | `privateKey` | Required with `appId` | Secret reference to the App’s PEM private key. |
 | `installationId` | Discover by organization | Set the installation ID as a string to skip discovery. |
-| `inventory` | `true` | Enable all inventory kinds, `false` for none, or a list from `repository`, `codeowners`, `installation`, and `app`. Declare the enabled kinds in `records`. |
+| `inventory` | `true` | Use the default inventory of `repository`, `codeowners`, `installation`, and `app`. Set `false` for none or list the kinds you want. Declare the enabled kinds in `records`. |
 | `actions` | Omitted | Object enabling workflow statistics. Include `workflow-runs` in the manifest’s record list. |
 | `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
 | `actions.branch` | `main` | Select the branch whose runs count. |
@@ -67,6 +67,8 @@ Look for a `repository` record with a known repository name. For a repository wi
 | `app` | App slug, owner, and permissions |
 | `workflow-runs` | Failure rate, reruns, consecutive failures, and run times per workflow and branch |
 
+On builds that advertise `repository-inventory`, you can select it explicitly in `inventory` and `records`. It returns the repository ID, current owner/name path, and web URL from the organization repository list. This inventory uses full resyncs and needs repository Metadata read access. [List organization repositories](https://docs.github.com/en/rest/repos/repos#list-organization-repositories)
+
 Add `installation` and `app` to `records` when you want app data. Supply a GitHub App user access token for an organization owner. Listing organization installations requires read access to the organization's Administration permission. The connector also reads which repositories are accessible to the authenticated user for each installation. Check both endpoints with the token you plan to use. [Organization installations](https://docs.github.com/en/rest/orgs/orgs#list-app-installations-for-an-organization) · [Repositories accessible to a user access token](https://docs.github.com/en/rest/apps/installations#list-repositories-accessible-to-the-user-access-token)
 
 To add run statistics, add `workflow-runs` to `records` and set `config.actions.repos` to a list of repository names within the organization. Set `branch` and `runs` inside `actions` to change the defaults of `main` and 50 recent runs per workflow. The connector accepts a window of 1 to 100 runs. Give the credential read access to Actions. [GitHub workflow run permissions](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
@@ -77,6 +79,6 @@ To add run statistics, add `workflow-runs` to `records` and set `config.actions.
 - If a private repository is missing, check its visibility to the token or the GitHub App installation's repository selection.
 - If a repository has no code owners record, check the default branch for `.github/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`. The connector uses the first file it finds in that order.
 
-The connector supports full reads and refresh by external ID. It also supports selector refresh for installations. To check the protocol without GitHub credentials, run the mock GitHub acceptance test. The test declares all kinds advertised by the connector. [Acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
+The default inventory supports full reads and refresh by external ID. It also supports selector refresh for installations. To check the protocol without GitHub credentials, run the mock GitHub acceptance test. [Acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
 
 [Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-github/src) · [Portal manifest](/operators/manifest/)

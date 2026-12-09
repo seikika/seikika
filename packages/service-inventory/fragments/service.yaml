@@ -1,0 +1,33 @@
+connectors:
+  - name: service-inventory
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: ${param:root}
+      crates: false
+      data: [{kind: service, globs: [catalog/services.yaml]}]
+    records: [service]
+    freshness: {service: 15m}
+kinds:
+  - name: Service
+    description: An independently operated unit of software with an accountable team.
+    display: {facts: [{field: owner, label: Accountable team}, lifecycle]}
+    identityFrom: [connector:service-inventory]
+    sources: {default: [connector:service-inventory]}
+    fields:
+      title: {type: string, description: Human-readable service name.}
+      owner: {type: string, description: Accountable team by catalog ID.}
+      lifecycle:
+        type: enum
+        values: [experimental, production, deprecated]
+        description: The service's operational commitment.
+      repository:
+        type: string
+        description: Optional catalog ID of the primary source repository.
+    map:
+    - from: service-inventory/service
+      id: "'service:' + record.id"
+      set: >-
+        {'title': record.title, 'owner': record.owner, 'lifecycle':
+        record.lifecycle, 'repository': has(record.repository) ?
+        record.repository : null}

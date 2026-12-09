@@ -193,6 +193,28 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Inventory establishes identity. A provider observation cannot create a declared environment or overwrite its Worker name.',
     links: [['Cloudflare Workers', 'https://developers.cloudflare.com/workers/'], ['Grafana', 'https://grafana.com/docs/grafana/latest/']],
   },
+  'service-inventory': {
+    group: 'Service operations', icon: 'database',
+    uses: [
+      ['Route a service question to its owner', 'A responder reads the team named in the checked-in declaration.'],
+      ['Choose services for a production review', 'An operator uses the declared lifecycle to identify services marked production.'],
+    ],
+    inputs: 'Workspace connector and checked-in service declarations',
+    output: 'Service entities with declared owners, lifecycle and optional repository references',
+    boundary: 'The catalog describes the declarations in the checkout. Runtime observations are available in the full service catalog package.',
+    links: [['Workspace connector', '/connectors/workspace/'], ['Service catalog', '/packages/service-catalog/']],
+  },
+  'repository-catalog': {
+    group: 'Developer tooling', icon: 'github',
+    uses: [
+      ['Find the current source repository', 'A maintainer follows the link supplied by the configured forge.'],
+      ['Keep references working after a rename', 'An operator keys service references by the forge instance and numeric repository ID.'],
+    ],
+    inputs: 'One configured GitLab or GitHub inventory connector',
+    output: 'Repository entities with stable IDs, current paths and forge links',
+    boundary: 'The catalog covers the inventory returned by the configured source. It supplies neither source access nor repository standards.',
+    links: [['GitLab connector', '/connectors/gitlab/'], ['GitHub connector', '/connectors/github/']],
+  },
   sre: {
     group: 'Service operations', icon: 'heart',
     uses: [

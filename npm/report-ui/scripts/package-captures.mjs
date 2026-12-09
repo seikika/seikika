@@ -19,6 +19,8 @@ const captures = [
   ["sarif", "packages/sarif/tests", "py-lint:app/messy.py", ".rc-row", "No findings"],
   ["semgrep", "packages/semgrep/tests", "no-orm:app/a.py", ".rc-row", "No findings"],
   ["service-catalog", "packages/service-catalog/tests", "service:checkout", "section", "Cron Triggers (UTC)"],
+  ["service-inventory", "packages/service-inventory/tests", "service:checkout", "section", "What is it?"],
+  ["repository-catalog", "packages/repository-catalog/tests", "repository:gitlab/gitlab.com/42", ".report-entity", "acme/commerce"],
   ["shell", "packages/shell/tests", "shell:scripts/lint.sh", ".rc-row", "Shellcheck clean"],
   ["sre", "packages/sre/tests", "sre-readiness:checkout@production", ".rc-row", "SRE readiness for checkout (production)"],
   ["storybook", "packages/storybook/tests", "storybook:apps/legacy", ".rule", "Has config"],
