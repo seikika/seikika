@@ -189,15 +189,12 @@ campaigns:
     track: product-security
     owner: group:maintainers
     description: >-
-      Track executable checks and current reviews for authentication,
-      connector isolation, shared authorization publication and action
-      admission.
-    start: 2026-11-29
+      Track executable evidence and current reviews for the release security
+      controls catalogued under the product security track.
+    start: 2026-12-09
     end: 2027-02-28
     targetPercent: 100
-    includes:
-    - {scorecard: maintainer-product-security, atLeast: verified}
-    - {scorecard: review-testing, atLeast: silver}
+    includes: [{scorecard: release-security, atLeast: reviewed}]
   - name: reduce-module-coupling
     title: Every module meets the coupling policy
     track: maintainer
