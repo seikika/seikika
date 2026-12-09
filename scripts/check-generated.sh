@@ -55,6 +55,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 stale=()
 
+ci_tool_setup_hint() {
+  echo 'Put the pinned CI tools first on PATH with the same setup CI uses:'
+  echo '  setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
+}
+
 # A generated file: the command that prints it, and where it lives.
 generated() {
   local file=$1
@@ -138,7 +143,7 @@ if [ "$status" -eq 0 ]; then
 elif [ "$status" -eq 2 ]; then
   stale+=("yamark")
   echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
-  echo 'Set up the CI tools first: setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
+  ci_tool_setup_hint
 elif $write; then
   python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"
@@ -187,6 +192,9 @@ else
   # Each rule that got worse, with the evidence lines indented under it.
   awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
+  if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
+    ci_tool_setup_hint
+  fi
 fi
 
 # The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only
