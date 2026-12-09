@@ -10,11 +10,11 @@ Use the site reliability engineering (SRE) package to review production readines
 
 ## Connect a readiness command
 
-You need [Seikika 0.7](/start/install/) or later, the [Runner connector](/connectors/runner/), and a command that prints one `readiness` connector record as newline-delimited JSON. Start from the Prometheus adapter and a copy of its rule tests. In this example, those files and your evidence file are under `ops/` in the adopting checkout. Python 3 and `promtool` must be available to the adapter. [Prometheus example](https://github.com/seikika/seikika/tree/v0.7.0/packages/sre/examples/prometheus) · [Pin and install a package](/packages/#pin-and-install)
+You need the [published Seikika CLI](/start/install/), the [Runner connector](/connectors/runner/), and a command that prints one `readiness` connector record as newline-delimited JSON. Start from the Prometheus adapter and a copy of its rule tests. In this example, those files and your evidence file are under `ops/` in the adopting checkout. Python 3 and `promtool` must be available to the adapter. [Prometheus example](https://github.com/seikika/seikika/tree/v0.8.0/packages/sre/examples/prometheus) · [Pin and install a package](/packages/#pin-and-install)
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/sre@v0.7.0
+  - package: github:seikika/seikika/packages/sre@v0.8.0
     with:
       service: checkout
       owner: group:checkout
@@ -27,7 +27,7 @@ include:
         - "90"
 ```
 
-The default environment is `production`. The record must name the same service and environment and give the drill's observation time as `recovery.observedAt`. Set the maximum drill age to match your team's policy. Supply evidence from your own tests and drill artifacts. Give each additional service or environment a distinct PascalCase `kind` prefix. [Package reference](https://github.com/seikika/seikika/blob/v0.7.0/packages/sre/README.md)
+The default environment is `production`. The record must name the same service and environment and give the drill's observation time as `recovery.observedAt`. Set the maximum drill age to match your team's policy. Supply evidence from your own tests and drill artifacts. Give each additional service or environment a distinct PascalCase `kind` prefix. [Package reference](https://github.com/seikika/seikika/blob/v0.8.0/packages/sre/README.md)
 
 ## Verify one service
 
@@ -39,4 +39,4 @@ seikika report .seikika --skip checkout-production-sre-health --all
 
 Look for `checkout-production-sre-readiness`. Confirm the scorecard has an entity for checkout in production and inspect the evidence behind a result. If the entity is missing, run the readiness command from the checkout root and check its exit status, service, environment, and record kind.
 
-Use the [test portal](https://github.com/seikika/seikika/tree/v0.7.0/packages/sre/tests) for examples of passing and failing evidence. To add live health context, configure a separate read-only `healthCommand` as described in the package reference.
+Use the [test portal](https://github.com/seikika/seikika/tree/v0.8.0/packages/sre/tests) for examples of passing and failing evidence. To add live health context, configure a separate read-only `healthCommand` as described in the package reference.

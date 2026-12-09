@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 4012b37161b0
+subjectHash: 20e2162d8175
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
@@ -10,7 +10,8 @@ contributors:
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
-at: 2026-12-08
+  - Codex v0.9.0 release assessor
+at: 2026-12-09
 verdicts:
   - criterion: audience-fit
     verdict: pass

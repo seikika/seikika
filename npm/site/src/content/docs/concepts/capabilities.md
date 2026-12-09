@@ -7,7 +7,7 @@ sidebar:
 
 Choose the way to run Seikika based on what your readers need. A single repository can run checks in CI. A served portal adds a live catalog. A parent portal can offer actions from child repositories, and a static host can serve a saved report.
 
-Seikika 0.7 includes every capability in the table. To get it, see [Install Seikika](/start/install/). To compare versions, see [Releases and upgrades](/start/versions/).
+To try the capabilities in the table, see [Install Seikika](/start/install/). To compare versions, see [Releases and upgrades](/start/versions/).
 
 | You need to | Use | Start here |
 |---|---|---|

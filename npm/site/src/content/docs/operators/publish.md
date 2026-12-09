@@ -28,7 +28,7 @@ your default is different. Review which facts the manifest collects before enabl
 
 1. In the repository, open **Settings**, then **Pages**. Set the publishing source to **GitHub Actions**. A repository admin or maintainer can set the source. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 2. Save the workflow as `.github/workflows/seikika-pages.yml`. It pins both Seikika actions to
-   the commit of the [v0.7.0 release](https://github.com/seikika/seikika/releases/tag/v0.7.0).
+   the commit of the [v0.8.0 release](https://github.com/seikika/seikika/releases/tag/v0.8.0).
    To upgrade, change the commit SHA and `seikika-version` together. The setup action installs
    the CLI with the workspace, assessments, federation, runner and tokei connectors. If your
    portal needs other connectors or tools, install them in the build job before scoring.
@@ -50,12 +50,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
+      - uses: seikika/seikika/actions/setup@a1724d2e586906fd97d4e2a020723e80946e169a # v0.8.0
         with:
-          seikika-version: "0.7.0"
+          seikika-version: "0.8.0"
       - name: Build the portal
         id: portal
-        uses: seikika/seikika/actions/build-portal@3a88a670163b89cfa2a4a38e8fb06dec5a289704 # v0.7.0
+        uses: seikika/seikika/actions/build-portal@a1724d2e586906fd97d4e2a020723e80946e169a # v0.8.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}
@@ -82,10 +82,10 @@ For another static host, upload the approved `index.html` to its publish directo
 
 ## Add the report to an Astro site
 
-Use this path when an existing static site should supply the report's navigation or layout. The example uses Node.js 24, Astro 7, and version 0.4.0 of the report integration. From your Astro project, install the integration and Vue:
+Use this path when an existing static site should supply the report's navigation or layout. The example uses Node.js 24, Astro 7, and the current report integration. From your Astro project, install the integration and Vue:
 
 ```bash
-npm install @seikika/astro-report@0.4.0 vue@^3.5.0
+npm install @seikika/astro-report vue@^3.5.0
 ```
 
 From your repository root, set `astro_project` to the absolute path to your Astro project. Change `.seikika` if your portal manifest is elsewhere.

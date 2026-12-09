@@ -10,7 +10,7 @@ Use the infrastructure package when you own a portal for cloud resources, Kubern
 
 ## Try the package
 
-[Install Seikika](/start/install/) 0.7.0 and the [runner connector](/connectors/runner/). On Linux, run these commands from the root of a clone of the [v0.7.0 source](https://github.com/seikika/seikika/tree/v0.7.0).
+[Install Seikika](/start/install/) 0.8.0 and the [runner connector](/connectors/runner/). On Linux, run these commands from the root of a clone of the [v0.8.0 source](https://github.com/seikika/seikika/tree/v0.8.0).
 
 ```sh
 seikika validate packages/infrastructure/tests
@@ -21,11 +21,11 @@ The test prints `21 passed, 0 failed`. For example, a stack whose cloud preview 
 
 ## Connect your inventory
 
-Include the package from the v0.7.0 release. Seikika runs the package's own adapter from the checkout root, so you don't copy any files. The adapter needs `python3` on PATH. `inventory` and `receipts` are paths from the checkout root and default to `inventory.json` and `receipts.json`.
+Include the package from the v0.8.0 release. Seikika runs the package's own adapter from the checkout root, so you don't copy any files. The adapter needs `python3` on PATH. `inventory` and `receipts` are paths from the checkout root and default to `inventory.json` and `receipts.json`.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/infrastructure@v0.7.0
+  - package: github:seikika/seikika/packages/infrastructure@v0.8.0
     with:
       minimum: silver
       inventory: inventory.json

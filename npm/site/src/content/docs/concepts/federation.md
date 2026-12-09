@@ -99,6 +99,14 @@ seikika validate .seikika --tree
 seikika report .seikika --tree -o web --out /tmp/federated-report
 ```
 
+## Share a standard across reports
+
+A platform team can score repositories before their owners run their own portals. When a team adopts the same standard, declare it under `federation.standards` in both manifests and link the same repositories with `catalogAliases`.
+
+In the platform portal, list the team report sources as `adopters`. In each team portal, use `role: adopter` and set `authority` to the platform report source. Give that source a `maxStaleness` limit. The team report can then compare its score against the rest of the fleet when the publication is current and the standard's version and definition agree. The platform portal keeps its own score alongside team publications.
+
+The [GitLab walkthrough](https://github.com/seikika/seikika/tree/main/examples/gitlab-federal-adoption) includes both manifests and a replay that shows adoption, a version mismatch, and a team catching up. Use a CLI whose manifest schema includes `federation.standards`.
+
 `validate --tree` exits non-zero when any portal is invalid or any vocabulary finding is an error. `--format json` adds a `vocabulary` array with each composing portal's findings. Each scenario page in the [federation catalog](/federation/) shows the commands that write that scenario out as a checkout to try this on.
 
 ## Related designs

@@ -26,11 +26,9 @@ It supports two uses:
 
 The rules come from
 [What a good Seikika package looks like](https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md).
-The package is available since Seikika 0.7.
-
 ## Configure the package
 
-You need [Seikika 0.7](/start/install/) or later with the
+You need the [published Seikika CLI](/start/install/) with the
 [Runner connector](/connectors/runner/), and Python 3 with PyYAML. Seikika runs
 the package's adapter from the package itself, so you don't copy any file. If
 you publish guide pages, set `guides` to the directory that holds your
@@ -38,7 +36,7 @@ you publish guide pages, set `guides` to the directory that holds your
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/package-contract@v0.7.0
+  - package: github:seikika/seikika/packages/package-contract@v0.8.0
     with:
       packages: [packages/*]
       guides: docs/packages

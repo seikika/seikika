@@ -10,7 +10,7 @@ Use this standard when maintainers should run Open Code Review locally before co
 
 ## Review staged changes
 
-Install Open Code Review and stage the intended changes with Git. Set `SEIKIKA` to a clone of the Seikika source at the release you pin in your portal, such as `v0.7.0`. From the repository root, run the following commands with a configured OCR provider.
+Install Open Code Review and stage the intended changes with Git. Set `SEIKIKA` to a clone of the Seikika source at the release you pin in your portal, such as `v0.8.0`. From the repository root, run the following commands with a configured OCR provider.
 
 ```sh
 review="$SEIKIKA/packages/local-code-review/review.py"
@@ -33,7 +33,7 @@ Add this include to your repository's portal manifest at `.seikika/seikika.yaml`
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/local-code-review@v0.7.0
+  - package: github:seikika/seikika/packages/local-code-review@v0.8.0
 ```
 
 Seikika runs the package's own helper, which needs `python3` and `git` on PATH. It scores `HEAD`. Set the `revision` parameter to score another commit. If your portal still sets `evidenceCommand`, replace it with `revision`. Run `seikika report .seikika --all` from the checkout root. Find the commit ID under **Local review before committing**. A matching review earns **reviewed**. If the rule fails, inspect the commit trailer and review the current staged diff before amending. The report reads local Git evidence and does not call a model.
