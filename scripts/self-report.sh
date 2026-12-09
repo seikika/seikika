@@ -5,9 +5,10 @@
 # (scripts/regen-site-report.sh) share. `mise run report:self -- ARGS` runs it.
 #
 # It installs the SHA-256-pinned tools from scripts/ci-tools.sh (mise among them, so the
-# task-runner connector can list tasks, and Open Code Review for the review-coverage fitting), a venv with PyYAML for the task-runner and package-contract
-# adapters (it sees the base Python's packages too, so a CI job's later steps keep theirs)
-# and zizmor, ruff and coverage.py from the portal's own pins (`seikika tools install
+# task-runner connector can list tasks, and Open Code Review for the review-coverage fitting),
+# a venv with PyYAML for the task-runner and package-contract adapters, and the pinned Yamark
+# used by check-generated.sh during setup-only. The venv also sees the base Python's packages.
+# It installs zizmor, ruff and coverage.py from the portal's own pins (`seikika tools install
 # --via pip`: mise, now on PATH, would win `auto`, and a distro Python refuses pip, PEP 668). Then
 # `seikika doctor` fails the run if a tool is missing, so no rule turns `unknown`
 # (D01M7YAXH89ZJQ7Q4HP77NMHBX8), and `seikika report .seikika` runs with the arguments given.
@@ -16,7 +17,7 @@
 #   e.g. scripts/self-report.sh --skip runner,github-actions --baseline .seikika/results.json
 #        scripts/self-report.sh --setup-only   # install and check the tools, then stop; in GitHub
 #                                              # Actions, later steps get them on PATH
-#        eval "$(scripts/self-report.sh --setup-only --print-env)"
+#        setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
 #                                              # the same, then give this shell the tools: prints
 #                                              # only `export` lines on stdout, the rest on stderr
 # Environment:
@@ -46,6 +47,14 @@ tools=$(cd -- "$tools" && pwd)
 # Kept when it exists: a caller may already run this venv's python3 (stage.sh after --setup-only).
 [[ -x "$tools/python/bin/python3" ]] || python3 -m venv --system-site-packages "$tools/python"
 "$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-report.txt
+if [[ "${1:-}" == --setup-only ]]; then
+  # Yamark has no --version. check-yaml.py verifies the executable against the package RECORD
+  # visible to this interpreter, so install a local executable even if a system wheel is visible.
+  yamark_options=()
+  [[ -x "$tools/python/bin/yamark" ]] || yamark_options+=(--ignore-installed)
+  "$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes \
+    "${yamark_options[@]}" -r scripts/requirements-yamark.txt
+fi
 export PATH="$bin_dir:$tools:$tools/python/bin:$PATH"
 export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$tools"
 # As .github/actions/mise-tasks sets them: mise lists this checkout's tasks and installs nothing.
