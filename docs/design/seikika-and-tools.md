@@ -28,6 +28,14 @@ Seikika for Seikika fails the same test (§6). Most of its scorecards read facts
 lines of home-made extractors in one connector. Many of those re-implement existing tools, and
 none can be used outside Seikika.
 
+### Review third-party permissions
+
+The maintainer proposing a new tool or integration confirms permission before the planned use starts. The PR reviewer checks that the record covers the change. Reuse a previous review when its terms and scope still apply. Reopen it when the intended use or applicable obligations materially change. [Decision D01M9DTZ6P8F44KYTRDCZH15QMB](../decisions/D01M9DTZ6P8F44KYTRDCZH15QMB.md)
+
+Record the tool or service and the intended use, including the relevant account, plan, version, and data when they affect permission. Cite the applicable licenses, service or API terms, and any order, contract, or written permission. Check the clauses that govern the plan, such as automated access, compatibility testing, redistribution, hosted use, or publication. Record the reviewer, conclusion, and any conditions. Keep private terms and evidence in a restricted record and reference that record from the PR.
+
+Proceed within the confirmed scope. Pause the affected work if permission or applicable terms are unclear. Reject a use that would violate them. A permitted alternative may let other work continue while the maintainer resolves the question.
+
 ## 2. The analogy
 
 | In a workshop | In Seikika | Example |
