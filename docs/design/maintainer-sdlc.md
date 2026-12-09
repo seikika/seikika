@@ -162,6 +162,12 @@ Require the Actions check `merge-readiness` on `main`. It succeeds when every CI
 passes, including the Scorecard ratchet in `rust`. Require CodeQL's separate `analyze`
 check as well. These names stay stable as individual CI jobs change.
 
+In the `PRs required` GitHub ruleset, enable **Require branches to be up to date before
+merging** for `merge-readiness`. If `main` advances while your PR is open, update the branch
+with the new base and wait for checks on that revision. Two separately valid edits can add
+the same mise task in different parts of `mise.toml`, so Git can combine them without a conflict
+and mise can still reject the result. [Incident #513](https://github.com/seikika/seikika/issues/513)
+
 A pull request runs only the gated jobs its changes can affect (D01M96TKCBNA3SX4678JFVTJXWF).
 The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
 each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
