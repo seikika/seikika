@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +82,22 @@ def run(argv: list[str], env: dict[str, str] | None = None) -> subprocess.Comple
     return subprocess.run(argv, env=env, capture_output=True, text=True)
 
 
+def report_profile_storage(profiles: Path, target: Path) -> None:
+    """A full disk can truncate raw profiles. Report both filesystems at failure time."""
+    for label, path in (("LLVM profiles", profiles), ("Cargo coverage target", target)):
+        try:
+            free = shutil.disk_usage(path).free
+        except OSError as error:
+            print(f"rust-coverage: {label}: cannot measure free space at {path}: {error}", file=sys.stderr)
+        else:
+            print(f"rust-coverage: {label}: {free // 1024**2} MiB free at {path}", file=sys.stderr)
+    print(
+        "rust-coverage: a full disk can truncate profiles. Inspect stale Cargo outputs with "
+        f"python3 scripts/clean-target.py --dry-run {shlex.quote(str(target.parent))}",
+        file=sys.stderr,
+    )
+
+
 def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) -> list[dict] | int:
     """Run one crate's tests instrumented; its records, or a failing exit code."""
     profiles = tmp / name
@@ -104,6 +122,7 @@ def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) ->
     ])
     if merged.returncode != 0:
         sys.stderr.write(merged.stderr)
+        report_profile_storage(profiles, Path(env["CARGO_TARGET_DIR"]))
         return merged.returncode or 1
     objects = [arg for binary in binaries[1:] for arg in ("-object", binary)]
     exported = run([

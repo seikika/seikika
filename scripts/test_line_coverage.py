@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Parser tests for the Rust and Python line-coverage fittings."""
 
+import contextlib
+import io
 import json
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 import sys
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from line_coverage import coverage_records, python_source, rust_sources
@@ -101,6 +107,42 @@ class LineCoverageTest(unittest.TestCase):
         self.assertEqual(coverage_target_dir({}), ROOT / "target" / "coverage")
         self.assertEqual(coverage_target_dir({"CARGO_TARGET_DIR": ""}),
                          ROOT / "target" / "coverage")
+
+    def test_failed_profile_merge_reports_space_on_both_filesystems(self):
+        import rust_coverage
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profiles = root / "seikika-model"
+            target = root / "build" / "coverage"
+            artifact = json.dumps({"reason": "compiler-artifact", "profile": {"test": True},
+                                   "executable": str(target / "test-bin")})
+            llvm_error = "invalid instrumentation profile data (file header is corrupt)\n"
+
+            def run(argv, env=None):
+                if "--no-run" in argv:
+                    return subprocess.CompletedProcess(argv, 0, artifact, "")
+                if argv[0] == "cargo":
+                    (profiles / "truncated.profraw").write_bytes(b"short")
+                    return subprocess.CompletedProcess(argv, 0, "", "")
+                return subprocess.CompletedProcess(argv, 1, "", llvm_error)
+
+            with (
+                mock.patch.object(rust_coverage, "run", side_effect=run),
+                mock.patch.object(rust_coverage, "llvm_tool", side_effect=Path),
+                mock.patch.object(shutil, "disk_usage", side_effect=[
+                    mock.Mock(free=46 * 1024**2), mock.Mock(free=900 * 1024**2),
+                ]) as usage,
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                result = rust_coverage.measure("seikika-model", ("--tests",),
+                                               {"CARGO_TARGET_DIR": str(target)}, root)
+            self.assertEqual(result, 1)
+            self.assertIn(llvm_error, stderr.getvalue())
+            self.assertIn(f"46 MiB free at {profiles}", stderr.getvalue())
+            self.assertIn(f"900 MiB free at {target}", stderr.getvalue())
+            self.assertIn("scripts/clean-target.py --dry-run", stderr.getvalue())
+            self.assertEqual(usage.call_args_list, [mock.call(profiles), mock.call(target)])
 
     def test_coverage_py_lcov_becomes_one_record_for_the_package(self):
         lcov = "\n".join([
