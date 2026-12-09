@@ -416,6 +416,9 @@ pub struct Portal {
     pub title: Option<String>,
     pub owner: String,
     pub seikika: String,
+    /// Optional identity artwork and accent for the hosted portal and generated reports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branding: Option<crate::branding::Branding>,
     /// Optional portal-relative directories for rubrics whose assessments are shared with another portal.
     #[serde(
         default,

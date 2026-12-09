@@ -447,6 +447,14 @@ fn compose_snapshot(
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
     });
+    if let Some(branding) = m
+        .portal
+        .branding
+        .as_ref()
+        .and_then(|branding| branding.report())
+    {
+        report["branding"] = json!(branding);
+    }
     standards::publish(m, &children, &mut report);
     let (local, summary) = compose.decided.unwrap_or_else(|| {
         let as_of = rebellion::now();
@@ -1918,7 +1926,7 @@ mod tests {
     async fn guest_report_uses_live_public_scores_and_excludes_private_data() {
         let document = json!({
             "apiVersion": "seikika.com/v1alpha1",
-            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2", "branding": {"color": "#1ED760"}},
             "policies": {"publicReportSources": ["public-feed", "meta-catalog"]},
             "kinds": [
                 {"name": "Repository", "identityFrom": [], "sources": {"default": []},
@@ -2008,6 +2016,7 @@ mod tests {
             .unwrap();
         let report: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(report["viewerMethod"], "guest");
+        assert_eq!(report["branding"], json!({"color": "#1ED760"}));
         assert_eq!(
             report["catalog"]["Repository"],
             json!(["repository:public"])

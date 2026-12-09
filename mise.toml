@@ -801,8 +801,8 @@ run = "node npm/site/scripts/standards-data.mjs --check-native"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:published-ui"]
-description = "Smoke test the published report UI paths and the federation report (after build:docs)"
-run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs"]
+description = "Smoke test published reports, federation, and branding (after build:docs)"
+run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs", "node npm/report-ui/scripts/branding.mjs"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:docs-simulators"]

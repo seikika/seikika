@@ -445,12 +445,24 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 /* The report shell: brand bar, section rail, scope tree and the main column. */
 @scope (.seikika-report) {
   .report-brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex: 1 1 16rem; }
+  .report-logo { display: grid; place-items: center; flex: none; padding: 6px 12px; min-block-size: 2.25rem; border-radius: var(--radius-sm); background: var(--palette-neutral-0); }
+  .report-logo img { display: block; inline-size: auto; max-inline-size: 7rem; block-size: 1.55rem; object-fit: contain; }
   .report-brand-text { min-width: 0; }
   .report-title { margin: 0; color: var(--color-on-ink); font-size: var(--font-size-lg); line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .report-bar-meta { margin: 0; color: color-mix(in srgb, var(--color-on-ink) 72%, transparent); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
   .report-bar-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .report-main { min-width: 0; }
   .report-main > .seikika-page-header { margin-block-end: var(--space-4); }
+  :scope[data-brand-accent] .sk-shell-bar { border-block-end: 4px solid var(--report-brand-rule, transparent); }
+  :scope[data-brand-accent] .modes .sk-rail-item[aria-selected="true"]::before { background: var(--report-brand-marker); }
+  @media (min-width: 1100px) {
+    :scope[data-brand-accent] .modes .sk-rail-item[aria-selected="true"]::before { inset-inline-start: 1px; width: 3px; height: 16px; margin-block-start: -8px; }
+  }
+  @media print {
+    :scope[data-branded] { color-scheme: light; }
+    :scope[data-branded] .sk-shell-bar { --color-on-ink: var(--palette-neutral-900); background: var(--palette-neutral-0); }
+    :scope[data-branded] .report-bar-actions { display: none; }
+  }
 
   /* Rail: vertical tabs on desktop; a compact scrolling row of tabs on narrow screens. */
   .modes { display: block; }
@@ -474,7 +486,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   @media (min-width: 1100px) { .sk-rail-group[data-collapsed] > .rail-group-body { display: none; } }
   .rail-kinds-filter input { box-sizing: border-box; width: 100%; min-height: 28px; margin: var(--space-1) 0; padding: 0 var(--space-2); border: 1px solid var(--line-strong, var(--line)); border-radius: var(--radius-sm); background: var(--card); color: var(--fg); font: inherit; }
   .rail-kinds-group { margin: var(--space-2) 0 2px; padding-inline: var(--space-2); color: var(--subtle, var(--muted)); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
-  .rail-kinds ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+  .rail-kinds ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: minmax(28px, auto); gap: 1px; }
   .rail-kinds a { position: relative; display: flex; justify-content: space-between; gap: var(--space-2); min-height: 28px; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; }
   .rail-kinds a:hover { background: var(--tint); }
   .rail-kinds a[aria-current="page"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-weight: var(--font-weight-semibold); }

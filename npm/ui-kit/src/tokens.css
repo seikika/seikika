@@ -300,6 +300,56 @@
   --color-category-8: #55657d;
 }
 
+@media print {
+  .seikika-ui[data-print-theme="light"] {
+    --color-bg: #f5f2e9;
+    --color-fg: #1e211e;
+    --color-muted: #56584f;
+    --color-subtle: #696a62;
+    --color-line: #e1dccf;
+    --color-line-strong: #8c897d;
+    --color-card: #fffdf8;
+    --color-tint: #efebe0;
+    --color-raised: #ffffff;
+    --color-ink: #1e211e;
+    --color-on-ink: #f5f2e9;
+    --color-accent: #2a5885;
+    --color-accent-strong: #21476c;
+    --color-accent-bg: #e3ecf5;
+    --color-brand: #b93825;
+    --color-brand-bg: #fae2da;
+    --color-focus: #2a5885;
+    --color-success: #1f6a3c;
+    --color-success-bg: #e6f2ea;
+    --color-danger: #b0302a;
+    --color-danger-bg: #fbebe8;
+    --color-warning: #77601b;
+    --color-warning-bg: #f7f0da;
+    --color-judged: #6a45b8;
+    --color-judged-bg: #f1ecfb;
+    --color-meta: #56584f;
+    --color-meta-bg: #efebe0;
+    --color-medal-none: #d0493d;
+    --color-medal-none-ink: #9f3127;
+    --color-medal-bronze: #bf7b3a;
+    --color-medal-bronze-ink: #86501b;
+    --color-medal-silver: #9aa6b2;
+    --color-medal-silver-ink: #525d69;
+    --color-medal-gold: #e1b030;
+    --color-medal-gold-ink: #7a5a00;
+    --color-medal-skipped: #c9c8c2;
+    --color-medal-skipped-ink: #5f5f5a;
+    --color-category-1: #2563c9;
+    --color-category-2: #0f7d72;
+    --color-category-3: #b45f12;
+    --color-category-4: #7a4cc7;
+    --color-category-5: #b23c6c;
+    --color-category-6: #3f7f2e;
+    --color-category-7: #8f6d07;
+    --color-category-8: #55657d;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-duration-fast: 0ms;
