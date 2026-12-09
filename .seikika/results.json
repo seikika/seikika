@@ -9099,7 +9099,7 @@
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/authors/registries.md": {
+      "site-page:npm/site/src/content/docs/authors/registries.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/secrets.md": {
@@ -9181,6 +9181,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/layers.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/concepts/package-distribution.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/scorecards.md": {
