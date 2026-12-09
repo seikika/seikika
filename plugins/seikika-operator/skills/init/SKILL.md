@@ -10,7 +10,7 @@ description: >-
 For first adoption, [audit the repository](https://seikika.com/start/quickstart/#audit-your-repository) before running the wizard. Choose connectors and standards for the evidence the team actually needs. [Project charter](https://seikika.com/philosophy/)
 
 1. Run `seikika init` from the checkout root. Pass a directory to change the destination from `.seikika`.
-2. Choose connectors and standards packages by number or name. Follow the prompts for each selection. `--yes` accepts the Workspace default with the Markdown link check.
+2. Choose connectors and standards packages by number or name. `--yes` accepts Workspace with its Markdown link check and the `meta-scoring` package. Enter `none` at the package prompt to skip all packages.
 3. Provide provider credentials through the environment named in the connector guide. Review `seikika.yaml` and follow the printed guide for each selected dependency.
 4. Run `seikika install` on the portal if you selected packages. Commit `seikika.lock` with the manifest. Run `seikika validate` and `seikika doctor` against the new directory.
 

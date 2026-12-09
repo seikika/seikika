@@ -64,6 +64,28 @@ fn copy_package(source: &Path, cached: &Path) {
     }
 }
 
+fn install_packages(temp: &Scratch, portal: &str, manifest: &Value) {
+    // Seed the usual cache from the checkout so the wizard and install can be tested offline.
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for package in manifest["include"].as_array().unwrap() {
+        let spec = seikika_model::package::parse_git(package["package"].as_str().unwrap()).unwrap();
+        assert_eq!((&*spec.owner, &*spec.repo), ("seikika", "seikika"));
+        assert!(matches!(
+            seikika_model::package::git_ref(&spec.version),
+            seikika_model::package::GitRef::Commit(_)
+        ));
+        let subdir = spec.subdir.unwrap();
+        let cached = temp
+            .0
+            .join("cache/packages/seikika/seikika")
+            .join(spec.version)
+            .join(&subdir);
+        copy_package(&repo.join(subdir), &cached);
+    }
+    temp.ok(&["install", portal], "");
+    temp.ok(&["install", portal, "--frozen"], "");
+}
+
 #[test]
 fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let temp = Scratch::new();
@@ -71,10 +93,29 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     for name in ["runner", "assessments", "workspace"] {
         assert!(output.contains(&format!("seikika-connector-{name}")));
     }
+    assert!(output.contains("seikika install .seikika"));
     let path = temp.0.join(".seikika/seikika.yaml");
     let contents = fs::read_to_string(&path).unwrap();
     assert!(contents.contains("builtin:workspace"));
     assert!(contents.contains("links-resolve"));
+    let manifest: Value = serde_norway::from_str(&contents).unwrap();
+    let packages = manifest["include"].as_array().unwrap();
+    assert_eq!(packages.len(), 1);
+    assert!(
+        packages[0]["package"]
+            .as_str()
+            .unwrap()
+            .starts_with("github:seikika/seikika/packages/meta-scoring@")
+    );
+
+    let output = temp.ok(&["init", "interactive"], "\n\n\n\n");
+    assert!(output.contains("[meta-scoring]"));
+    assert_eq!(
+        fs::read_to_string(temp.0.join("interactive/seikika.yaml")).unwrap(),
+        contents
+    );
+
+    install_packages(&temp, ".seikika", &manifest);
     temp.ok(&["validate", ".seikika"], "");
 
     let output = temp.command(&["init", "--yes"], "");
@@ -159,6 +200,11 @@ fn init_can_start_empty_and_cancel_without_writing() {
     temp.ok(&["init", "blank"], "\n\nnone\nnone\n");
     temp.ok(&["validate", "blank"], "");
     let manifest = temp.0.join("blank/seikika.yaml");
+    assert!(
+        !fs::read_to_string(&manifest)
+            .unwrap()
+            .contains("meta-scoring")
+    );
     let alternate = temp.0.join("blank/seikika.yml");
     fs::rename(&manifest, &alternate).unwrap();
     let output = temp.command(&["init", "blank", "--yes"], "");
@@ -212,26 +258,6 @@ fn init_combines_connectors_and_packages_into_an_installable_portal() {
     );
     assert_eq!(manifest["include"][0]["with"]["limit"], 120);
 
-    // Seed the standard package cache with the workspace's package files so install and validate
-    // run normally without contacting GitHub. The wizard itself needs neither Git nor a cache.
-    let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages");
-    for package in manifest["include"].as_array().unwrap() {
-        let spec = seikika_model::package::parse_git(package["package"].as_str().unwrap()).unwrap();
-        assert_eq!((&*spec.owner, &*spec.repo), ("seikika", "seikika"));
-        assert!(matches!(
-            seikika_model::package::git_ref(&spec.version),
-            seikika_model::package::GitRef::Commit(_)
-        ));
-        let subdir = spec.subdir.unwrap();
-        let source = packages.parent().unwrap().join(&subdir);
-        let cached = temp
-            .0
-            .join("cache/packages/seikika/seikika")
-            .join(spec.version)
-            .join(subdir);
-        copy_package(&source, &cached);
-    }
-    temp.ok(&["install", "new portal"], "");
-    temp.ok(&["install", "new portal", "--frozen"], "");
+    install_packages(&temp, "new portal", &manifest);
     temp.ok(&["validate", "new portal"], "");
 }

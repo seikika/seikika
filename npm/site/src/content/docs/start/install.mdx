@@ -7,7 +7,7 @@ sidebar:
 
 import PublishedInstall from '../../../components/PublishedInstall.astro';
 
-Install the Seikika CLI to create, validate, test, and serve a portal. To score a repository in the [quickstart](/start/quickstart/), install the Workspace, Runner, and Assessments connectors as well.
+Install the Seikika CLI to create, validate, test, and serve a portal. The repository setup below also installs the tools used in the quickstart. [Quickstart](/start/quickstart/)
 
 ## Run a portal
 
@@ -37,14 +37,15 @@ mise which seikika-connector-assessments
 ```
 
 The version should match the CLI pin in the config, and each `mise which` command should print the path
-to a connector. Commit the config to share the pins. Once your portal manifest
-is in `.seikika/`, check that the CLI can find its connectors.
+to an executable. If the config lists `seikika-meta-signals`, check it with `mise which seikika-meta-signals`. Commit the config to share the pins. Once your portal manifest
+is in `.seikika/`, install its packages and check that the CLI can find its connectors.
 
 ```sh
+mise exec -- seikika install .seikika
 mise exec -- seikika doctor .seikika
 ```
 
-For the manifest that `seikika init` writes, the output starts with these lines:
+For the default manifest from `seikika init`, look for these connector checks in the output.
 
 ```text
 ok      connector workspace (builtin:workspace)
@@ -52,7 +53,7 @@ ok      connector seikika (builtin:runner)
 ok      connector seikika-assessments (builtin:assessments)
 ```
 
-The `seikika` connector uses the Runner to describe the portal's own configuration. The `seikika-assessments` connector reads the portal's assessment files. `mise exec --` makes the project's tools
+If the manifest includes `meta-scoring`, the output also lists `ok      connector meta-signals (builtin:runner)`. The `seikika` connector uses the Runner to describe the portal's own configuration. The `seikika-assessments` connector reads the portal's assessment files. `mise exec --` makes the project's tools
 available for one command. To use plain `seikika` commands, activate mise in your shell.
 [Mise shell setup](https://mise.jdx.dev/shell-setup.html)
 
@@ -98,7 +99,8 @@ pnpm build
 cargo build --locked -p seikika-cli \
   -p seikika-connector-workspace \
   -p seikika-connector-runner \
-  -p seikika-connector-assessments
+  -p seikika-connector-assessments \
+  -p seikika-meta-signals
 export PATH="$PWD/target/debug:$PATH"
 seikika --version
 ```
