@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: bebfda654b90
+subjectHash: 6797d29fc969
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.9.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -11,7 +11,8 @@ contributors:
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
-at: 2026-12-08
+  - Codex v0.9.0 release assessor
+at: 2026-12-09
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -60,4 +61,6 @@ verdicts:
       cached identity evidence stays scoped to its verifier. The remote-resync
       test in crates/seikika-api/tests/api.rs verifies that reported
       completion includes reconciled deletions, returns the publication input
-      version and leaves surviving entities readable.
+      version and leaves surviving entities readable. The new case in
+      crates/seikika-api/src/report/standards.rs also verifies that a static
+      child with the same key cannot disclose a hidden federal authority link.
