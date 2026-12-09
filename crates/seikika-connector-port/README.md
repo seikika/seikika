@@ -10,7 +10,7 @@ A Seikika connector for Port catalogs and self-service actions. Use one connecto
 | `blueprints` | Exact Port blueprint identifiers to read. Omit to discover all visible blueprints. A missing configured blueprint fails the snapshot. |
 | `allowEmpty` | Allows an empty blueprint inventory. Defaults to false. |
 | `includeWorkflows` | Includes modern workflow summaries in `port-action` alongside legacy action definitions. Defaults to false. |
-| `actions` | Map from Seikika action names to Port bindings. A binding has `identifier`, optional `remote: workflow`, and optional `triggerNode` for a workflow. |
+| `actions` | Map from Seikika action names to Port bindings. A workflow binding has `identifier`, `remote: workflow`, and optional `triggerNode`. Workflow submission requires `unversionedTrigger.expectedVersion`. |
 | `journalDir` | Existing absolute directory on persistent storage when actions are bound. All workers for this portal and installation must share it. |
 | `uiUrl` | Optional Port web app origin for the legacy self-service page. |
 
@@ -19,6 +19,8 @@ A resync reads blueprints, entities, legacy action summaries, and native scoreca
 Action bindings use `executor: {type: connector, connector: NAME, identity: service}`. Define the inputs and permission for each Seikika action. For a Port day-two or delete action bound to a blueprint, provide an entity with `portInstallation`, `portBlueprint`, and `portIdentifier`. The action preview checks the live definition and target and returns the effect for confirmation. Port evaluates its own input and approval policies on execution with the configured machine account. Port exposes the upstream run status for verification. Operators handle cancellation in Port.
 
 The connector durably reserves a Seikika run ID before mutation. A completed receipt makes redelivery read the original upstream run. An ambiguous submission leaves a reservation and requires checking Port before starting a new run. Use a dedicated protected journal directory for each Seikika portal. The filesystem must provide atomic exclusive creation and rename across workers. Keep receipts for the complete redelivery window. The connector syncs receipts and their directory on Unix.
+
+Port's trigger cannot bind a workflow run to a version. Seikika leaves workflow submission disabled by default. Use `unversionedTrigger.expectedVersion` only for low-risk workflows where you control edits in Port. Seikika checks that version before preview and submission. If Port starts a different version, the connector keeps the receipt and returns the Port run ID with the error. Workflow discovery and reading existing runs are separate from the trigger setting.
 
 Standalone commands use the same `SEIKIKA_CONNECTOR_CONFIG` variable as the supervised connector.
 

@@ -46,6 +46,10 @@ Add `port-run` to the connector's records and `port-run: [external_ids]` to its 
 
 Configure the persistent journal before exposing the action. If a submission remains reserved after an interrupted response, inspect the action's run history in Port before creating another Seikika run. [Action and journal example](https://github.com/seikika/seikika/tree/main/examples/port-federation#use-live-port-installations)
 
+### Modern workflow execution
+
+Port starts the currently active version of a workflow. See the setup and limits for your Seikika version. [Modern workflow execution](/connectors/port/#modern-workflow-execution)
+
 ## Serve Port-compatible catalog reads
 
 Declare `builtin:port` under `surfaces` instead of `connectors` for a Port-shaped view of a Seikika catalog. A client reads the declared mount through Seikika's access policy. Configure the machine-token exchange when a client expects Port-style authentication. [Surface configuration](https://github.com/seikika/seikika/tree/main/crates/seikika-surface-port) · [Capability diagrams](/connectors/port/capabilities/)

@@ -11,7 +11,9 @@ scorecards:
     rules:
     - name: assigned-team
       level: bronze
-      check: size(entity.portTeams) > 0
+      check: >-
+        size(entity.portTeams) > 0 ? true : (entity.portTeamSlice ||
+        size(entity.portTeamSelector) > 0 ? null : false)
       rationale: A team assignment gives catalog consumers a point of contact.
       fix: >-
         Assign the team responsible for the entity in Port or the upstream

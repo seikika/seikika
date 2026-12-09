@@ -2,6 +2,7 @@
 """Compare a Port connector capture against independent reads of a disposable Port catalog."""
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -106,9 +107,10 @@ def entities(port, records, blueprint):
         by_id = port.request("get entity", ("blueprints", blueprint, "entities", identity))["entity"]
         same(identity, by_id["identifier"], "entity lookup")
         same(reference[identity].get("properties"), by_id.get("properties"), "search versus lookup")
+        same(reference[identity].get("team"), by_id.get("team"), "ownership search versus lookup")
 
 
-def compare(port, records, blueprints):
+def compare(port, records, blueprints, include_workflows):
     captured = unique(select(records, "port-blueprint"))
     same(sorted(blueprints), sorted(captured), "blueprint identities")
     for blueprint in blueprints:
@@ -125,6 +127,40 @@ def compare(port, records, blueprints):
         actual = observed[action["identifier"]]
         same(action["trigger"]["operation"], actual["operation"], "action operation")
         same(action.get("invocationMethod", {}).get("type"), actual["backendType"], "action backend")
+    if include_workflows:
+        workflows = unique(port.request("workflows", ("workflows",), query={"isDeleted": "false"})["workflows"])
+        captured = unique(select(records, "port-action", "workflow"))
+        same(sorted(workflows), sorted(captured), "workflow identities")
+        for identifier, workflow in workflows.items():
+            same(workflow["workflowVersionIdentifier"], captured[identifier]["version"], "workflow version")
+
+
+def compare_publication(port, source, installation):
+    report = json.loads(source.read_text(encoding="utf-8"))
+    same(report["format"], "seikika-report/v1", "report format")
+    same(report["fixtures"], False, "live report requirement")
+    same(report["skippedConnectors"], [], "complete report requirement")
+    subjects = {"action": "portaction", "blueprint": "portblueprint", "entity": "portentity", "scorecard": "portscorecard"}
+    count = 0
+    for kind, prefix in subjects.items():
+        card = f"port-{kind}-implementation"
+        for subject, score in report["scores"].get(card, {}).items():
+            if not subject.startswith(f"{prefix}:{installation}/") or score["level"] == "skipped":
+                continue
+            key = json.dumps([report["portal"], card, subject], ensure_ascii=False, separators=(",", ":"))
+            identifier = "seikika-" + hashlib.sha256(key.encode()).hexdigest()
+            live = port.request("published assessment", ("blueprints", "seikikaAssessment", "entities", identifier))["entity"]
+            same(live["identifier"], identifier, "published assessment identity")
+            for field, expected in {
+                "portal": report["portal"], "installation": installation, "subject": subject,
+                "scorecard": card, "level": score["level"], "snapshot": report["snapshot"],
+                "rules": score.get("rules") or {},
+            }.items():
+                same(live["properties"][field], expected, f"published assessment {field}")
+            count += 1
+    if not count:
+        raise ValueError("the report has no Port scores for the configured installation")
+    return count
 
 
 def capture(binary, args, config):
@@ -135,21 +171,42 @@ def capture(binary, args, config):
     return [json.loads(line) for line in proc.stdout.splitlines()]
 
 
+def run_state(run):
+    status = run["status"]
+    if status == "COMPLETED":
+        status = run["result"]
+    if status == "IN_PROGRESS" and run.get("pendingExecution") is True:
+        return "pending"
+    return {
+        "PENDING": "pending", "WAITING_FOR_APPROVAL": "pending", "WAITING_FOR_INPUT": "pending",
+        "IN_PROGRESS": "running", "CANCELLING": "running", "SUCCESS": "succeeded",
+        "FAILURE": "failed", "FAILED": "failed", "CANCELLED": "cancelled", "CANCELED": "cancelled",
+    }[status]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="seikika-connector-port")
     parser.add_argument("--blueprint", action="append", required=True, help="One or more dedicated canary blueprints")
+    parser.add_argument("--include-workflows", action="store_true", help="Compare modern workflow discovery.")
     parser.add_argument("--existing-run", help="Compare an already-created run. This harness never submits an action.")
     parser.add_argument("--workflow-run", action="store_true", help="The existing ID belongs to a newer Port workflow.")
+    parser.add_argument("--expected-status", help="Check the existing run at a specific upstream status.")
+    parser.add_argument("--expected-state", choices=["pending", "running", "succeeded", "failed", "cancelled"],
+                        help="Check the Seikika state you expect from the observed Port outcome.")
+    parser.add_argument("--published-report", type=Path, help="Verify the Port rows published from this live report.")
     parser.add_argument("--record", type=Path, help="Save connector NDJSON to a new local file after comparison")
     args = parser.parse_args()
+    if (args.workflow_run or args.expected_status or args.expected_state) and not args.existing_run:
+        parser.error("--workflow-run, --expected-status, and --expected-state require --existing-run")
+    published = 0
     try:
         config = json.loads(os.environ["SEIKIKA_CONNECTOR_CONFIG"])
         config["blueprints"] = args.blueprint
-        config["includeWorkflows"] = False
+        config["includeWorkflows"] = args.include_workflows
         records = capture(args.binary, ["capture"], config)
         port = Port(config)
-        compare(port, records, args.blueprint)
+        compare(port, records, args.blueprint, args.include_workflows)
         if args.existing_run:
             branch, key = ("workflows", "workflowRun") if args.workflow_run else ("actions", "run")
             body = port.request("get existing run", (branch, "runs", args.existing_run))[key]
@@ -157,6 +214,13 @@ def main():
             capture_run = capture(args.binary, command, config)[0]["data"]
             same(args.existing_run, capture_run["portRunId"], "run identity")
             same(body["status"], capture_run["portStatus"], "run status")
+            same(run_state(body), capture_run["state"], "run state")
+            if args.expected_status:
+                same(args.expected_status, body["status"], "expected upstream run status")
+            if args.expected_state:
+                same(args.expected_state, capture_run["state"], "expected Seikika run state")
+        if args.published_report:
+            published = compare_publication(port, args.published_report, config["installation"])
         if args.record:
             descriptor = os.open(args.record, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w", encoding="utf-8") as output:
@@ -166,6 +230,8 @@ def main():
         detail = str(error) if isinstance(error, ValueError) and type(error) is ValueError else type(error).__name__
         parser.exit(1, f"Port Oracle failed: {detail}\n")
     print(f"Port Oracle matched {len(records)} records over {len(args.blueprint)} selected blueprints.")
+    if published:
+        print(f"Port Oracle verified {published} published assessment rows.")
 
 
 if __name__ == "__main__":
