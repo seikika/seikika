@@ -26,6 +26,21 @@ test("untyped columns holding only numbers are numeric", () => {
   assert.equal(summarize({ id: "n", header: "N", value: r => r.n }, rows).kind, "number");
 });
 
+test("a mixed untyped column retains its labels instead of coercing them to numbers", () => {
+  const column = { id: "label", header: "Label", value: value => value };
+  const s = summarize(column, [1, 2, "3"]);
+  assert.equal(s.kind, "distribution");
+  assert.deepEqual(s.buckets, ["1", "2", "3"].map(value => ({ value, count: 1 })));
+});
+
+test("numeric columns count zero and numeric strings, and omit non-finite values", () => {
+  const column = { id: "n", header: "N", type: "number", value: value => value };
+  const s = summarize(column, ["2.5", false, -7, Infinity, NaN, "bad", [], undefined]);
+  assert.deepEqual(s, { kind: "number", total: 8, count: 3, empty: 5, sum: -4.5, avg: -1.5, min: -7, max: 2.5 });
+  assert.deepEqual(summaryText(s), { main: "avg -1.5", sub: "Σ -4.5 · 5 empty" });
+  assert.deepEqual(summarize(column, [null, NaN, "bad"]), { kind: "empty", total: 3 });
+});
+
 test("levels follow the level order and carry their tone", () => {
   const s = summarize({ id: "l", header: "Level", type: "level", presentation: "level", levels: ["none", "bronze", "silver", "gold"], value: r => r.level }, rows);
   assert.equal(s.kind, "distribution");
@@ -34,9 +49,24 @@ test("levels follow the level order and carry their tone", () => {
   assert.deepEqual(summaryText(s), { main: "bronze 2 · gold 1", sub: "1 empty" });
 });
 
+test("displayed levels match case-insensitively and unknown levels come last", () => {
+  const column = {
+    id: "level", header: "Level", type: "level", presentation: "level",
+    levels: ["bronze", "gold"], value: value => value,
+  };
+  const s = summarize(column, ["GOLD", "GOLD", "BRONZE", "UNSCORED", "UNSCORED", "UNSCORED"], 1);
+  assert.equal(s.kind, "distribution");
+  assert.deepEqual(s.buckets, [
+    { value: "BRONZE", count: 1, tone: "bronze" },
+    { value: "GOLD", count: 2, tone: "gold" },
+    { value: "UNSCORED", count: 3, tone: "unscored" },
+  ]);
+});
+
 test("booleans read yes then no, and statuses take their key as tone", () => {
-  const b = summarize({ id: "ok", header: "OK", type: "boolean", value: r => r.ok }, rows);
-  assert.deepEqual(b.buckets.map(x => [x.value, x.count]), [["yes", 2], ["no", 1]]);
+  const b = summarize({ id: "ok", header: "OK", type: "boolean", value: value => value },
+    [false, false, "unknown", "unknown", "unknown", true], 1);
+  assert.deepEqual(b.buckets.map(x => [x.value, x.count]), [["yes", 1], ["no", 2], ["unknown", 3]]);
   const st = summarize({ id: "s", header: "Status", presentation: "status", status: r => r.status, value: r => r.status.toUpperCase() }, rows);
   assert.deepEqual(st.buckets, [{ value: "PASS", count: 3, tone: "pass" }, { value: "FAIL", count: 1, tone: "fail" }]);
 });
@@ -60,6 +90,26 @@ test("few distinct texts are a distribution; more than two values say how many m
 });
 
 test("all-empty columns say so, and columns with their own aggregate are left alone", () => {
-  assert.deepEqual(summarize({ id: "x", header: "X", value: () => "" }, rows), { kind: "empty", total: 4 });
+  const s = summarize({ id: "x", header: "X", value: () => "" }, rows);
+  assert.deepEqual(s, { kind: "empty", total: 4 });
+  assert.deepEqual(summaryText(s), { main: "all empty" });
+  assert.equal(summaryDetail(s, "X"), "X: empty in all 4");
   assert.equal(summarize({ id: "x", header: "X", value: () => 1, aggregate: "count" }, rows), undefined);
+});
+
+test("the category limit is inclusive and arrays have readable labels", () => {
+  const column = { id: "tags", header: "Tags", value: row => row.label, filterValue: row => row.raw };
+  const tagged = [
+    { raw: ["a", "b"], label: ["a", "b"] },
+    { raw: ["z"], label: ["z"] },
+    { raw: [], label: "Empty" },
+    { raw: ["hidden"], label: "" },
+  ];
+  const s = summarize(column, tagged, 2);
+  assert.deepEqual(s, {
+    kind: "distribution", total: 4, empty: 2, buckets: [{ value: "a, b", count: 1 }, { value: "z", count: 1 }],
+  });
+  assert.deepEqual(summaryText(s), { main: "a, b 1 · z 1", sub: "2 empty" });
+  assert.equal(summaryDetail(s, "Tags"), "Tags: a, b 1 of 4, z 1 of 4, empty 2 of 4");
+  assert.equal(summarize(column, tagged, 1).kind, "distinct");
 });

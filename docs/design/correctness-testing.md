@@ -43,7 +43,8 @@ checks a process exit code may miss a wrong output or partial write.
 - Use targeted mutation testing to check whether assertions detect plausible
   errors such as inverted comparisons or dropped side effects. Review
   surviving, equivalent and unexecuted mutations separately. Start on
-  high-consequence changes where a maintainer can act on the result.
+  high-consequence changes where a maintainer can act on the result. Follow
+  the [mutation testing standard](mutation-testing.md) for scope and evidence.
 - Keep assertions close to the named behavior. When correcting a regression,
   prefer the narrowest test that reproduces it and add a broader case when
   the boundary itself was part of the bug.
