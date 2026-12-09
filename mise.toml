@@ -795,6 +795,11 @@ env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 run = "pnpm check:cli-docs"
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:standards-compiler"]
+description = "Compare the standards playground's generated files with the native CLI (after build:docs)"
+run = "node npm/site/scripts/standards-data.mjs --check-native"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:published-ui"]
 description = "Smoke test the published report UI paths and the federation report (after build:docs)"
 run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs"]

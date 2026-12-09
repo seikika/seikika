@@ -303,7 +303,7 @@ fn rubric_defs(m: &Manifest, namespace: &str) -> Map<String, Value> {
         .iter()
         .map(|rubric| {
             let mut definition = json!(rubric);
-            definition["rubricHash"] = json!(seikika_connect::assessment::rubric_hash(rubric));
+            definition["rubricHash"] = json!(seikika_model::rubrics::rubric_hash(rubric));
             (format!("rubric:{}/{}", namespace, rubric.name), definition)
         })
         .collect()
@@ -1662,7 +1662,7 @@ mod tests {
         assert_eq!(report["assessmentKinds"], json!([]));
         assert_eq!(
             report["rubrics"]["rubric:review/design-quality"]["rubricHash"],
-            seikika_connect::assessment::rubric_hash(&manifest.rubrics[0])
+            seikika_model::rubrics::rubric_hash(&manifest.rubrics[0])
         );
         assert_eq!(
             report["rubrics"]["rubric:review/design-quality"]["criteria"][0]["question"],

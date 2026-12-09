@@ -46,7 +46,7 @@ function numeric<T>(column: DataGridColumn<T>, raws: unknown[]) {
   if (column.type && column.type !== "text") return false;
   if (column.presentation === "level" || column.presentation === "status") return false;
   const present = raws.filter(raw => !blank(raw));
-  return present.length > 0 && present.every(raw => typeof raw === "number" && Number.isFinite(raw));
+  return present.length > 0 && present.every(raw => Number.isFinite(raw));
 }
 
 /**
@@ -62,7 +62,7 @@ export function summarize<T>(column: DataGridColumn<T>, rows: readonly T[], maxC
     let count = 0, sum = 0, min = Infinity, max = -Infinity;
     for (const raw of raws) {
       if (blank(raw)) continue;
-      const n = typeof raw === "number" ? raw : Number(raw);
+      const n = Number(raw);
       if (!Number.isFinite(n)) continue;
       count++;
       sum += n;
@@ -87,19 +87,19 @@ export function summarize<T>(column: DataGridColumn<T>, rows: readonly T[], maxC
     }
   });
   if (!counts.size) return { kind: "empty", total };
-  const byCount = [...counts.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+  const buckets = [...counts.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   const enumerated = column.type === "level" || column.type === "boolean" || column.presentation === "level" || column.presentation === "status";
   if (!enumerated && counts.size > maxCategories) {
-    return { kind: "distinct", total, empty, distinct: counts.size, common: byCount.slice(0, COMMON) };
+    return { kind: "distinct", total, empty, distinct: counts.size, common: buckets.slice(0, COMMON) };
   }
-  let buckets = byCount;
   if (column.levels?.length) {
     const order = column.levels.map(level => level.toLowerCase());
     const rank = (b: GridBucket) => { const at = order.indexOf(b.value.toLowerCase()); return at < 0 ? order.length : at; };
-    buckets = byCount.slice().sort((a, b) => rank(a) - rank(b) || b.count - a.count);
+    // Stable sorting preserves the count and label order within a rank.
+    buckets.sort((a, b) => rank(a) - rank(b));
   } else if (column.type === "boolean") {
     const rank = (b: GridBucket) => (b.value === "yes" ? 0 : b.value === "no" ? 1 : 2);
-    buckets = byCount.slice().sort((a, b) => rank(a) - rank(b));
+    buckets.sort((a, b) => rank(a) - rank(b));
   }
   return { kind: "distribution", total, empty, buckets };
 }

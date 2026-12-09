@@ -36,6 +36,7 @@
     "maintainer-python:examples/standard-skill-consumer/check-receipt.py",
     "maintainer-python:examples/standard-skill-consumer/src/receipt.py",
     "maintainer-python:examples/standard-skill-consumer/verify.py",
+    "maintainer-python:examples/standards-playground/src/receipt.py",
     "maintainer-python:extensions/connectors/examples/first.py",
     "maintainer-python:extensions/connectors/examples/inventory/reader.py",
     "maintainer-python:extensions/connectors/python/gitlab.py",

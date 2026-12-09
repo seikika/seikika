@@ -110,6 +110,10 @@ jobs:
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
           SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
+      - name: Check browser compiler output against the native CLI
+        run: mise run check:standards-compiler
+        env:
+          SEIKIKA_STANDARDS_WASM: target/wasm32-unknown-unknown/wasm/seikika_standards_wasm.wasm
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium

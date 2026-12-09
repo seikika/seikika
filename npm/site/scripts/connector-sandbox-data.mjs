@@ -53,7 +53,7 @@ const output = join(site, '.generated/connector-sandbox.json');
 const cache = dataCache('connector-sandbox');
 const key = inputsKey([
   wasm, fileURLToPath(import.meta.url), join(site, 'scripts/data-cache.mjs'),
-  join(site, 'src/lib/connectors/engine.mjs'), join(site, 'src/lib/connectors/driver.mjs'),
+  join(site, 'src/lib/connectors/engine.mjs'), join(site, 'src/lib/wasm.mjs'), join(site, 'src/lib/connectors/driver.mjs'),
   join(site, 'src/data/connector-tour.json'), join(repo, 'crates/seikika-connect-core/src/sim.rs'),
   ...['cards.json', 'runtime.mjs', 'stdio.mjs'].map((f) => join(sandbox, f)),
   ...readdirSync(join(sandbox, 'cards')).filter((f) => f.endsWith('.js')).map((f) => join(sandbox, 'cards', f)),

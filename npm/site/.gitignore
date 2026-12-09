@@ -4,3 +4,4 @@ dist/
 .generated/
 public/federation/*.wasm
 public/connectors/*.wasm
+public/standards/*.wasm

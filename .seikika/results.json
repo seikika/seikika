@@ -5769,6 +5769,13 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-standards-wasm": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-store": {
         "level": "gold",
         "unknown": [
@@ -7519,6 +7526,9 @@
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/judgment-provenance-2026-12-08.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/meta-linter-interoperability.md": {
         "level": "silver"
       },
@@ -8014,6 +8024,9 @@
       "doc:examples/standard-skill-consumer/README.md": {
         "level": "silver"
       },
+      "doc:examples/standards-playground/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/actions-ab/README.md": {
         "level": "silver"
       },
@@ -8450,6 +8463,9 @@
         "level": "gold"
       },
       "example:examples/standard-skill-consumer/README.md": {
+        "level": "gold"
+      },
+      "example:examples/standards-playground/README.md": {
         "level": "gold"
       },
       "example:experiments/README.md": {
@@ -9053,7 +9069,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1061
+          "lines-covered": 1037
         },
         "level": "bronze"
       },
@@ -9373,6 +9389,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/compiled-skills/playground.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
@@ -10298,6 +10317,9 @@
       "task:mise:check:skills:edit": {
         "level": "gold"
       },
+      "task:mise:check:standards-compiler": {
+        "level": "gold"
+      },
       "task:mise:check:take-it-out": {
         "failing": {
           "portable": 1
@@ -10607,6 +10629,9 @@
         "level": "silver"
       },
       "testing-contract:docs-federation-simulators": {
+        "level": "silver"
+      },
+      "testing-contract:docs-standards-playground": {
         "level": "silver"
       },
       "testing-contract:module-coupling": {

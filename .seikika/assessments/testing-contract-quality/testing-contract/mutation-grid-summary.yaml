@@ -1,35 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-grid-summary
 rubric: testing-contract-quality
-subjectHash: 36718a705b53
+subjectHash: 38aec37fad6c
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-12-08
+at: 2026-12-09
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The tests exercise finite numeric inputs, empty groups, category limits,
-      and precedence with mixed-case and unknown levels. The targeted rerun
-      caught 38 earlier survivors after the added grouping and ordering cases.
+      The tests cover numeric inference, categorical presentations over
+      numeric inputs, finite values, signed zero at tied extrema, category
+      limits, and ordering for mixed-case and unknown levels.
     quotes:
     - path: npm/ui-kit/grid-aggregate.test.mjs
-      line: 52
-      text: displayed levels match case-insensitively and unknown levels come last
+      line: 40
+      text: >-
+        level and status presentations keep their labels when filter values are
+        numeric
+    - path: npm/ui-kit/grid-aggregate.test.mjs
+      line: 80
+      text: numeric summaries preserve the first zero at tied extrema
   - criterion: meaningful-oracles
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The wide text-group case checks the first most-common value. Stryker
-      showed that returning the entire ranked list still passes, so the detail
-      view's intended shortlist has no exact length or ordering oracle.
-    suggestion: >-
-      Assert the complete shortlist and its rendered detail for a wide text
-      group with ties.
+      The wide text-group case asserts all three ranked entries across a tie
+      at the cutoff and the exact cell and tooltip copy with and without empty
+      rows. Stryker caught 266 grid mutations. Its only two survivors routed
+      all-blank inputs to another path that returns the same empty summary.
     quotes:
     - path: npm/ui-kit/grid-aggregate.test.mjs
-      line: 74
+      line: 134
       text: >-
         many distinct texts are counted, with the most common kept for the
         detail
@@ -37,13 +40,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The native tests and the full hosted mutation job completed with fixed
-      inputs under Node 24. The final targeted local rerun had zero timeouts
-      and tool errors.
+      The mutation workflow installs the locked dependencies and runs the
+      native suite before Stryker under Node 24. The local baseline and
+      focused mutation run passed with zero timeouts and tool errors.
     quotes:
     - path: .github/workflows/mutation.yml
-      line: 68
+      line: 66
       text: 'run: mise run test:mutation:js'
 summary: >-
-  Grouping and numeric behavior have direct checks. The detail shortlist
-  still needs an exact assertion.
+  Exact checks protect the grouping, ranking, shortlist and displayed
+  text. The all-blank guard has two documented equivalent mutations.
