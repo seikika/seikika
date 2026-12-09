@@ -703,6 +703,13 @@ mod tests {
             assert_eq!(find(name).package, declaration);
             assert!(find(name).resolved_package.is_none());
         }
+        std::fs::write(
+            root.join("seikika.json"),
+            r#"{"include":[{"package":"pkg"}],"connectors":"conflicting shape"}"#,
+        )
+        .unwrap();
+        let conflict = load(&root).unwrap_err().to_string();
+        assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
