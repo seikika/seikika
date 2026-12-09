@@ -1,0 +1,18 @@
+source,entity,subjectHash,rubricHash,reviewState,reviewGaps,matchingCommittedSubjectHashes
+raw/257-action-brief-current.json,testing-contract:product-security-action-admission,5f760091b4ef,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,missing,[],
+raw/257-action-brief-frozen.json,testing-contract:product-security-action-admission,6ac500666f03,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,missing,[],b4dd7aeb
+raw/257-action-brief-latest.json,testing-contract:product-security-action-admission,1026ee9e1b4b,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,missing,[],
+raw/257-assess-deployment-defaults.json,testing-contract:product-security-deployment-defaults,1b9bc2f04f4e,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],b4dd7aeb
+raw/257-assess-shared-publication.json,testing-contract:product-security-shared-publication,36f9e6ca2ef0,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,missing,[],b4dd7aeb
+raw/257-connector-isolation-brief.json,testing-contract:product-security-connector-isolation,05ea88797717,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],b4dd7aeb 8b906edf
+raw/257-file-history-brief.json,testing-contract:product-security-action-admission,0ca4ef689776,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/257-integrated-action-brief.json,testing-contract:product-security-action-admission,0ca4ef689776,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/257-shared-frozen.json,testing-contract:product-security-shared-publication,36f9e6ca2ef0,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,fresh,[],b4dd7aeb
+raw/264-assess-connector-isolation.json,testing-contract:product-security-connector-isolation,05ea88797717,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,fresh,[],b4dd7aeb 8b906edf
+raw/264-assess-deployment-defaults.json,testing-contract:product-security-deployment-defaults,2259fb81e6b3,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/264-assess-shared-publication.json,testing-contract:product-security-shared-publication,224fa090df28,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/264-frozen-deployment-defaults.json,testing-contract:product-security-deployment-defaults,2259fb81e6b3,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/264-frozen-shared-publication.json,testing-contract:product-security-shared-publication,224fa090df28,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],
+raw/264-posterr-action-admission.json,testing-contract:product-security-action-admission,907315d9b25c,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],8b906edf
+raw/264-posterr-deployment-defaults.json,testing-contract:product-security-deployment-defaults,374e923320b3,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],8b906edf
+raw/264-posterr-shared-publication.json,testing-contract:product-security-shared-publication,61d69e6ec3f7,8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e,stale,[],8b906edf

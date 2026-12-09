@@ -1751,6 +1751,24 @@
           "825aff0c"
         ]
       },
+      "example:experiments/assessment-275/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
+      "example:experiments/assessment-275/benchmark/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/assessment-275/replay/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:experiments/benchmark-authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -4879,6 +4897,9 @@
           "sound-method": 1
         },
         "level": "silver"
+      },
+      "benchmark:assessment-275": {
+        "level": "gold"
       },
       "benchmark:assessment-improvement-ab": {
         "failing": {
@@ -8071,6 +8092,9 @@
       "doc:experiments/actions-gitlab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/assessment-275/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/assessment-improvement-ab/README.md": {
         "level": "silver"
       },
@@ -8583,6 +8607,25 @@
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
         "level": "gold"
+      },
+      "example:experiments/assessment-275/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
+      "example:experiments/assessment-275/benchmark/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:experiments/assessment-275/replay/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/assessment-improvement-ab/README.md": {
         "level": "gold"
