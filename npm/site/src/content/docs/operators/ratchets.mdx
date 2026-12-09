@@ -21,7 +21,7 @@ In this example, CI compares the number of broken links in the same README. Afte
 
 ## Try a ratchet in one repository
 
-Use a shell with Git and the Seikika CLI, Workspace, Runner, and Assessments connectors on `PATH`. Run this exercise in a disposable directory. The default manifest checks relative Markdown links and uses files from the local checkout. It needs no service credentials. [Install for a repo portal](/start/install/#install-for-a-repo-portal)
+Use a shell with Git and the tools in the Seikika starter configuration on `PATH`. Run this exercise in a disposable directory. The default manifest checks relative Markdown links. It needs no service credentials. [Install for a repo portal](/start/install/#install-for-a-repo-portal)
 
 ### Record one existing failure
 
@@ -29,6 +29,7 @@ Use a shell with Git and the Seikika CLI, Workspace, Runner, and Assessments con
 mkdir ratchet-practice && cd ratchet-practice
 git init
 seikika init --yes
+seikika install .seikika
 printf '# Practice\n\nRead the [setup guide](setup.md).\n' > README.md
 seikika report .seikika --baseline .seikika/results.json --update
 ```

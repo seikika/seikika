@@ -1,15 +1,17 @@
 ---
 import { channel, releaseTag, releaseUrl, sourceRevision, stable } from '../lib/release';
-import { miseConfig, portInstallTools } from '../lib/doc-availability.mjs';
+import { miseConfig, portInstallTools, starterTools } from '../lib/doc-availability.mjs';
 
 const { variant = 'summary' } = Astro.props;
 const github = 'seikika-connector-github';
+const metaSignals = 'seikika-meta-signals';
+const repoPortalTools = stable.binaries.includes(metaSignals) ? [...starterTools, metaSignals] : starterTools;
 ---
 
 {variant === 'summary' && <p>The current published release is <a href={releaseUrl}>Seikika {stable.version}</a>. Its release page contains the prebuilt CLI and connector archives, installers, and checksums.</p>}
 {variant === 'starter' && <>
   <p>Use this configuration in a new <code>mise.toml</code> or merge its entries into an existing configuration.</p>
-  <pre><code>{miseConfig(stable)}</code></pre>
+  <pre><code>{miseConfig(stable, repoPortalTools)}</code></pre>
 </>}
 {variant === 'connector' && stable.binaries.includes(github) && <pre><code>{miseConfig(stable, [github])}</code></pre>}
 {variant === 'source' && <p>To build the <a href={releaseUrl}>published source</a>, add <code>--branch {releaseTag}</code> to the clone command.</p>}

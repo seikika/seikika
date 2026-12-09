@@ -408,7 +408,7 @@ most four criteria (B6), applying B7 to themselves.
 
 ```yaml
 include:
-  - package: packages/meta-scoring   # vendored by `seikika init`
+  - package: packages/meta-scoring   # local copy
     with:
       owner: group:platform
       track: portal-quality
@@ -427,7 +427,7 @@ include:
 
 | Step | What the operator gets |
 |---|---|
-| `seikika init` | `meta-scoring` vendored and in the generated `include:`, listed in `init-catalog.yaml` like the other packages, and removable |
+| `seikika init` | A pinned `meta-scoring` include in the generated manifest by default, including with `--yes`. The wizard accepts `none` to skip packages. `seikika install` fetches the package. |
 | The track | `portal-quality`: "Standards people can trust, read and afford to keep" |
 | A draft campaign | `meta-bronze`, `draft: true`: every rule, scorecard, kind and connector at `meta-*` bronze. The operator sets dates to start it |
 | The report | The Health rail ([D01M8X97VNP9RWQ2N9CD8XBG9RP](../decisions/D01M8X97VNP9RWQ2N9CD8XBG9RP.md)) shows the three families with the meta-standard mark (D01M8VJY642P77N0NA8YQFRPZVC) |

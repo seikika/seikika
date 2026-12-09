@@ -12,6 +12,7 @@ mod ratchet;
 const DEFAULT_NAME: &str = "portal";
 const DEFAULT_OWNER: &str = "group:maintainers";
 const DEFAULT_CONNECTOR: &str = "workspace";
+const DEFAULT_PACKAGE: &str = "meta-scoring";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +52,7 @@ fn in_image() -> String {
 struct Package {
     #[serde(flatten)]
     choice: Choice,
+    revision: Option<String>,
     #[serde(default)]
     uses: Vec<String>,
     workspace: Option<Workspace>,
@@ -235,7 +237,7 @@ impl Prompt {
             "Standards packages add reusable checks",
             &catalog.packages,
             |p| &p.choice,
-            "none",
+            DEFAULT_PACKAGE,
         )?;
         Ok((Draft::new(name, owner), connectors, packages))
     }
@@ -350,7 +352,7 @@ fn check_destination(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Write a new portal manifest from the wizard or from the Workspace defaults.
+/// Write a new portal manifest from the wizard or accept its defaults.
 pub fn run(
     path: &Path,
     yes: bool,
@@ -376,10 +378,15 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
         .position(|c| c.choice.name == DEFAULT_CONNECTOR)
         .expect("Workspace in catalog");
     let (mut draft, mut selected, packages) = if yes {
+        let meta_scoring = catalog
+            .packages
+            .iter()
+            .position(|p| p.choice.name == DEFAULT_PACKAGE)
+            .expect("meta-scoring in catalog");
         (
             Draft::new(json!(DEFAULT_NAME), json!(DEFAULT_OWNER)),
             vec![workspace],
-            Vec::new(),
+            vec![meta_scoring],
         )
     } else {
         prompt.choices(&catalog)?
@@ -405,10 +412,11 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
                 .extend(additions.records.iter().cloned());
         }
         let settings = prompt.settings(&package.choice)?;
-        let reference = format!(
-            "github:seikika/seikika/packages/{name}@{}",
-            catalog.package_revision
-        );
+        let revision = package
+            .revision
+            .as_deref()
+            .unwrap_or(&catalog.package_revision);
+        let reference = format!("github:seikika/seikika/packages/{name}@{revision}");
         let mut include = json!({"package": reference});
         if !settings.is_empty() {
             include["with"] = Value::Object(settings);

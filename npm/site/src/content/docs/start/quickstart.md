@@ -19,7 +19,7 @@ For example, a file rename might lead the team to record this finding.
 
 > New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
 
-The exercise below uses a disposable repository to practice that link check. Before you start, [install Seikika](/start/install/) with the Workspace, Runner, and Assessments connectors, and make sure they are on `PATH` in this terminal. A [global install](/start/install/#install-the-cli-globally) works from any directory.
+The exercise below uses a disposable repository to practice that link check. Before you start, put Git and the tools in the Seikika starter configuration on `PATH`. A global Seikika install works from any directory. [Install Seikika globally](/start/install/#install-the-cli-globally)
 
 ## 1. Create a portal
 
@@ -30,7 +30,7 @@ mkdir seikika-practice && cd seikika-practice
 seikika init
 ```
 
-Press Enter at each prompt to keep the defaults. The wizard writes `.seikika/seikika.yaml` with the Workspace connector and a Markdown link check. Use `seikika init --yes` to accept the same defaults in a script.
+Press Enter at each prompt to keep the defaults. The wizard writes `.seikika/seikika.yaml` with the Workspace connector and a Markdown link check. When the package prompt shows `[meta-scoring]`, pressing Enter also adds checks for the portal’s own standards. Enter `none` at that prompt to skip packages. Use `seikika init --yes` to accept the defaults in a script. [Meta-scoring package](/packages/meta-scoring/)
 
 For your own portal, pick connectors and packages by number or name. The wizard asks for settings such as the GitHub organization or the files to check. Follow the printed connector guides to install binaries and set any required credentials. If you selected a standards package, run the `seikika install` command the wizard prints to fetch it and write `seikika.lock`. [Connector directory](/connectors/) · [Standards package directory](/packages/)
 
@@ -41,6 +41,7 @@ Create a working Markdown link, check the setup, and save the first report.
 ```bash
 printf '# Practice\n\nRead the [portal notes](portal.md).\n' > README.md
 printf '# Portal notes\n' > portal.md
+seikika install .seikika
 seikika validate .seikika
 seikika report .seikika --baseline .seikika/results.json --update
 ```
