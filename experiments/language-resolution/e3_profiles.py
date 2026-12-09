@@ -28,6 +28,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from linguist import Linguist, attributes, tracked
+from profile import apply_registry, exclusion, prefer
 
 
 def glob_re(glob: str) -> re.Pattern:
@@ -66,12 +67,11 @@ def main() -> None:
 
     prof = yaml.safe_load(a.profiles.read_text())
     ling = Linguist(a.rules)
-    for name, lang in (prof.get("registry") or {}).items():
-        ling.languages[name] = lang
-        for e in lang.get("extensions", []):
-            ling.by_ext[e] = [name]
+    apply_registry(ling, prof)
     coverage = json.loads(a.coverage.read_text())
-    policy = json.loads((a.checkout / ".seikika/coverage.json").read_text())
+    # A repository with no portal (E6) has no review policy: every tracked file is in scope.
+    policy_file = a.checkout / ".seikika/coverage.json"
+    policy = json.loads(policy_file.read_text()) if policy_file.is_file() else {}
     out_of_scope = policy.get("fileTypeReviewExclude", [])
 
     paths = [p for p in tracked(a.checkout) if not any_match(p, out_of_scope)]
@@ -80,11 +80,9 @@ def main() -> None:
     outcome: dict[str, str] = {}
     lang_of: dict[str, str] = {}
     for p in paths:
-        r = ling.classify(a.checkout, p, attrs.get(p, {}))
+        r = prefer(ling.classify(a.checkout, p, attrs.get(p, {})), prof)
         lang_of[p] = r.language or ("(binary)" if r.binary else "(none)")
-        ex = next(
-            (e for e in prof.get("exclude", []) if any_match(p, e["files"])), None
-        )
+        ex = exclusion(prof, p, r, any_match)
         lp = languages.get(r.language or "")
         if r.binary:
             outcome[p] = "binary"

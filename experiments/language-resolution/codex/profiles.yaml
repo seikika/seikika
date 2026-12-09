@@ -1,0 +1,356 @@
+# Experiment E6: a language profile for the Codex fork, written only from Codex's own files.
+# Every `source` is a path in the Codex checkout at 859dbe27616c, optionally with `#section` or
+# `:line`; check_sources.py checks that each path exists. Codex has no Seikika portal, so there
+# are no standards to cite: `review` names the checklists Codex gives its own reviewers instead.
+#
+# Additions to seikika-language-profiles/v0 that this profile needs (S4S's profile uses none):
+#   registry.<L>.filenames   a portal language matched by file name, not only by extension
+#   registry.<L>.overrides   the portal rebinds an extension Linguist already maps (.snap)
+#   prefer                   a per-extension tie-break for files Linguist leaves ambiguous
+#   registry.<L>.interpreters a portal language matched by its shebang's interpreter (DotSlash)
+#   everyFile                repository-wide tools that run on every file but decide none
+#   everyFile[].skip         where such a tool doesn't run, copied from the tool's own config
+#   exclude[].except         files an exclusion leaves in (Codex's BUILD files in vendored trees)
+#   review.checklists        several checklists, where S4S had one `checklist`
+# Dialects are matched in order and the first match wins, as in S4S's profile; README.md is
+# listed before root-docs and repeats its formatter, because dialects don't compose.
+format: seikika-language-profiles/v0
+registry:
+  Insta Snapshot:
+    type: data
+    extensions: [.snap]
+    overrides: [Jest Snapshot]
+    source: AGENTS.md#snapshot-tests
+  Bazel Config:
+    type: data
+    filenames: [.bazelrc, .bazelversion, .bazelignore]
+    source: .github/workflows/bazel.yml
+  DotSlash:
+    type: data
+    interpreters: [dotslash]
+    source: scripts/codex_package/rg:1
+prefer: {.rs: {language: Rust, source: codex-rs/Cargo.toml}}
+everyFile:
+  - tool: codespell
+    role: linter
+    mode: repository
+    # Copied from .codespellrc `skip`, which codespell matches against each path segment.
+    skip:
+      - .git*
+      - vendor
+      - "*-lock.yaml"
+      - "*.lock"
+      - .codespellrc
+      - "*test.ts"
+      - "*.jsonl"
+      - frame*.txt
+      - "*.snap"
+      - "*.snap.new"
+    source: .codespellrc
+  - tool: blob-size-policy
+    role: policy
+    mode: repository
+    source: .github/workflows/blob-size-policy.yml
+languages:
+  Rust:
+    tools:
+      - {tool: rustfmt, role: formatter, mode: file, source: scripts/format.py}
+      - {tool: clippy, role: linter, mode: unit, source: justfile}
+      - {tool: cargo-nextest, role: tests, mode: unit, source: justfile}
+      - tool: argument-comment-lint
+        role: linter
+        mode: unit
+        source: .github/workflows/rust-ci.yml
+      - tool: cargo-shear
+        role: linter
+        mode: repository
+        source: .github/workflows/rust-ci.yml
+      - {tool: bazel-test, role: tests, mode: repository, source: justfile}
+    review:
+      checklists:
+        - AGENTS.md#code-review-rules
+        - .codex/skills/code-review-context/SKILL.md
+        - .codex/skills/code-review-testing/SKILL.md
+        - .codex/skills/code-review-breaking-changes/SKILL.md
+        - .codex/skills/code-review-change-size/SKILL.md
+      source: .codex/skills/code-review/SKILL.md
+    dialects:
+      tui:
+        files: [codex-rs/tui/src/**]
+        tools:
+          - tool: verify-tui-core-boundary
+            role: linter
+            mode: repository
+            source: .github/workflows/ci.yml
+        review:
+          checklists:
+            - AGENTS.md#tui-code-conventions
+            - codex-rs/tui/src/bottom_pane/AGENTS.md
+          source: AGENTS.md#tui-style-conventions
+      core-context:
+        files: [codex-rs/core/src/context/**]
+        review:
+          checklists: [AGENTS.md#model-visible-context]
+          source: AGENTS.md#model-visible-context
+      app-server-protocol:
+        files: [codex-rs/app-server-protocol/src/**]
+        tools:
+          - tool: write-app-server-schema
+            role: generator
+            mode: unit
+            source: AGENTS.md#development-workflow
+        review:
+          checklists: [AGENTS.md#app-server-api-development-best-practices]
+          source: AGENTS.md#core-rules
+  Insta Snapshot:
+    tools:
+      - tool: cargo-insta
+        role: tests
+        mode: unit
+        source: AGENTS.md#snapshot-tests
+  Starlark:
+    tools:
+      - {tool: bazel-test, role: tests, mode: repository, source: justfile}
+      - tool: verify-bazel-clippy-lints
+        role: linter
+        mode: repository
+        source: .github/workflows/ci.yml
+  Bazel Config:
+    tools: [{tool: bazel-test, role: tests, mode: repository, source: justfile}]
+  TypeScript:
+    dialects:
+      sdk:
+        files: [sdk/typescript/**]
+        tools:
+          - tool: eslint
+            role: linter
+            mode: file
+            source: sdk/typescript/package.json
+          - tool: prettier
+            role: formatter
+            mode: file
+            source: sdk/typescript/package.json
+          - tool: jest
+            role: tests
+            mode: unit
+            source: .github/workflows/sdk.yml
+      generated-schema:
+        files: [codex-rs/app-server-protocol/schema/**]
+        tools:
+          - tool: write-app-server-schema
+            role: generator
+            mode: unit
+            source: AGENTS.md#development-workflow
+          - tool: cargo-nextest
+            role: tests
+            mode: unit
+            source: AGENTS.md#development-workflow
+  JavaScript:
+    tools: [{tool: prettier, role: formatter, mode: file, source: package.json}]
+  Python:
+    dialects:
+      sdk:
+        files: [sdk/python/**]
+        tools:
+          - tool: ruff
+            role: linter
+            mode: file
+            source: .github/workflows/sdk.yml
+          - tool: ruff-format
+            role: formatter
+            mode: file
+            source: .github/workflows/sdk.yml
+          - tool: pytest
+            role: tests
+            mode: unit
+            source: .github/workflows/sdk.yml
+      scripts:
+        files: [scripts/**]
+        tools:
+          - tool: ruff-format
+            role: formatter
+            mode: file
+            source: scripts/format.py
+          - tool: unittest
+            role: tests
+            mode: unit
+            source: .github/workflows/ci.yml
+      argument-comment-lint:
+        files: [tools/argument-comment-lint/**]
+        tools:
+          - tool: py-compile
+            role: linter
+            mode: file
+            source: .github/workflows/rust-ci.yml
+          - tool: unittest
+            role: tests
+            mode: unit
+            source: .github/workflows/rust-ci.yml
+      ci-scripts:
+        files: [.github/scripts/**]
+        tools:
+          - tool: github-actions
+            role: tests
+            mode: repository
+            source: .github/workflows/ci.yml
+    review:
+      checklists: [AGENTS.md#python-development-best-practices]
+      source: AGENTS.md
+  Just:
+    tools:
+      - {tool: just-fmt, role: formatter, mode: file, source: scripts/format.py}
+  Markdown:
+    dialects:
+      model-prompt:
+        files:
+          - codex-rs/prompts/templates/**
+          - codex-rs/core/templates/**
+          - codex-rs/collaboration-mode-templates/templates/**
+        tools:
+          - tool: cargo-nextest
+            role: tests
+            mode: unit
+            source: codex-rs/prompts/src/agents.rs:1
+        review:
+          checklists: [AGENTS.md#model-visible-context]
+          source: AGENTS.md#code-review-rules
+      readme:
+        files: [README.md]
+        tools:
+          - {tool: prettier, role: formatter, mode: file, source: package.json}
+          - tool: asciicheck
+            role: linter
+            mode: file
+            source: .github/workflows/ci.yml
+          - tool: readme-toc
+            role: linter
+            mode: file
+            source: .github/workflows/ci.yml
+      root-docs:
+        files: ["*.md", docs/*.md]
+        tools:
+          - {tool: prettier, role: formatter, mode: file, source: package.json}
+      markdownlint:
+        files: [docs/tui-chat-composer.md]
+        tools:
+          - tool: markdownlint-cli2
+            role: linter
+            mode: file
+            source: .markdownlint-cli2.yaml
+  YAML:
+    dialects:
+      github-workflow:
+        files: [.github/workflows/*.yml]
+        tools:
+          - {tool: prettier, role: formatter, mode: file, source: package.json}
+  JSON:
+    dialects:
+      root:
+        files: ["*.json"]
+        tools:
+          - {tool: prettier, role: formatter, mode: file, source: package.json}
+      generated-schema:
+        files:
+          - codex-rs/app-server-protocol/schema/**
+          - codex-rs/hooks/schema/generated/**
+        tools:
+          - tool: write-app-server-schema
+            role: generator
+            mode: unit
+            source: AGENTS.md#development-workflow
+      sdk:
+        files: [sdk/typescript/**]
+        tools:
+          - tool: prettier
+            role: formatter
+            mode: file
+            source: sdk/typescript/package.json
+  TOML:
+    dialects:
+      cargo-manifest:
+        files: [codex-rs/**/Cargo.toml, codex-rs/Cargo.toml]
+        tools:
+          - tool: verify-cargo-workspace-manifests
+            role: linter
+            mode: repository
+            source: .github/workflows/ci.yml
+          - tool: cargo-shear
+            role: linter
+            mode: repository
+            source: .github/workflows/rust-ci.yml
+          - tool: cargo-deny
+            role: security
+            mode: repository
+            source: .github/workflows/cargo-deny.yml
+          - tool: bazel-lock-check
+            role: linter
+            mode: repository
+            source: AGENTS.md
+      cargo-lock:
+        files: [codex-rs/Cargo.lock]
+        tools:
+          - tool: cargo-deny
+            role: security
+            mode: repository
+            source: .github/workflows/cargo-deny.yml
+          - tool: bazel-lock-check
+            role: linter
+            mode: repository
+            source: AGENTS.md
+      rust-config:
+        files: [codex-rs/rustfmt.toml, codex-rs/clippy.toml, codex-rs/deny.toml]
+        tools: [{tool: clippy, role: linter, mode: unit, source: justfile}]
+  SQL:
+    dialects:
+      state-migrations:
+        files: [codex-rs/state/*migrations/**]
+        tools:
+          - tool: cargo-nextest
+            role: tests
+            mode: unit
+            source: codex-rs/state/src/runtime.rs:45
+  Diff:
+    dialects:
+      bazel-patches:
+        files: [patches/**]
+        tools:
+          - tool: bazel-test
+            role: tests
+            mode: repository
+            source: MODULE.bazel
+  Text:
+    dialects:
+      tui-frames:
+        files: [codex-rs/tui/frames/**]
+        tools:
+          - tool: cargo-nextest
+            role: tests
+            mode: unit
+            source: codex-rs/tui/src/frames.rs:3
+exclude:
+  - files: [codex-rs/vendor/**]
+    except: ["**/*.bazel"]
+    reason: vendored code, skipped by codespell; Codex's own Bazel files stay in
+    source: .codespellrc
+  - files: [third_party/v8/**]
+    except: ["**/*.bazel"]
+    reason: >-
+      V8 build inputs that MODULE.bazel points Bazel at; Codex's own Bazel
+      files stay in
+    source: MODULE.bazel:325
+  - files: [codex-rs/apply-patch/tests/fixtures/**]
+    reason: scenario data read by the apply-patch suite
+    source: codex-rs/apply-patch/tests/suite/scenarios.rs
+  - files: [codex-rs/skills/src/assets/samples/**]
+    reason: >-
+      sample skills embedded into the binary; the skills crate's tests cover
+      them
+    source: codex-rs/skills/src/lib.rs:10
+attach:
+  units:
+    cargo: crate:{name}
+    bazel: bazel-package:{path}
+    npm: package-json:{manifest}
+    python: pyproject:{path}
+    repository: repo:openai/codex
+  exclude: []

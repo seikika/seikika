@@ -25,6 +25,7 @@ import yaml
 
 from e3_profiles import any_match
 from linguist import ATTRS, Linguist, Result, tracked
+from profile import apply_registry, every_file_tools, exclusion, prefer
 from units import discover, owners
 
 
@@ -33,10 +34,7 @@ class Context:
         self.root = checkout
         self.prof = yaml.safe_load(profiles.read_text())
         self.ling = Linguist(rules)
-        for name, lang in (self.prof.get("registry") or {}).items():
-            self.ling.languages[name] = lang
-            for e in lang.get("extensions", []):
-                self.ling.by_ext[e] = [name]
+        apply_registry(self.ling, self.prof)
         att = self.prof["attach"]
         paths = tracked(checkout)
         units = discover(checkout, paths, att.get("extra"))
@@ -44,7 +42,11 @@ class Context:
             u for u in units if not any_match(u.manifest, att.get("exclude", []))
         ]
         baseline = checkout / ".seikika/results.json"
-        self.results = json.loads(baseline.read_text())["results"]
+        # A repository with no portal (E6) has no baseline: standing is absent, not an error.
+        self.has_baseline = baseline.is_file()
+        self.results = (
+            json.loads(baseline.read_text())["results"] if self.has_baseline else {}
+        )
         self.baseline_date = subprocess.run(
             [
                 "git",
@@ -88,12 +90,12 @@ class Context:
 def classify(ctx: Context, path: str) -> Result:
     full = ctx.root / path
     if full.is_file():
-        return ctx.ling.classify(ctx.root, path, ctx.attrs(path))
+        return prefer(ctx.ling.classify(ctx.root, path, ctx.attrs(path)), ctx.prof)
     # A prospective path: no content, so only filename and extension can decide.
     got = ctx.ling.by_name.get(full.name) or ctx.ling.by_extension(full.name)
     r = Result(path, got[0] if len(got) == 1 else None, "prospective")
     r.candidates = sorted(got) if len(got) > 1 else []
-    return r
+    return prefer(r, ctx.prof)
 
 
 def resolve(ctx: Context, path: str) -> dict:
@@ -107,10 +109,12 @@ def resolve(ctx: Context, path: str) -> dict:
         ),
         (None, {}),
     )
-    excluded = next(
-        (e for e in ctx.prof.get("exclude", []) if any_match(path, e["files"])), None
+    excluded = exclusion(ctx.prof, path, r, any_match)
+    tools = (
+        (profile.get("tools") or [])
+        + (dialect.get("tools") or [])
+        + every_file_tools(ctx.prof, path)
     )
-    tools = (profile.get("tools") or []) + (dialect.get("tools") or [])
     checks = [
         {
             "tool": t["tool"],
@@ -154,7 +158,7 @@ def resolve(ctx: Context, path: str) -> dict:
                             }
                         )
                 innermost = False
-    if r.language:
+    if r.language and att.get("language"):
         slug = "".join(ch for ch in r.language.lower() if ch.isalnum())
         subject = att["language"].format(slug=slug)
         for card, s in ctx.standing(subject).items():
@@ -185,8 +189,16 @@ def resolve(ctx: Context, path: str) -> dict:
         "checks": checks,
         "standards": standards,
         "skill": (dialect.get("skill") or profile.get("skill") or {}).get("name"),
-        "review": (profile.get("review") or {}).get("checklist"),
-        "baseline": {"file": ".seikika/results.json", "committed": ctx.baseline_date},
+        "review": (profile.get("review") or {}).get("checklist")
+        or [
+            c
+            for part in (dialect, profile)
+            for c in (part.get("review") or {}).get("checklists", [])
+        ]
+        or None,
+        "baseline": {"file": ".seikika/results.json", "committed": ctx.baseline_date}
+        if ctx.has_baseline
+        else None,
     }
 
 
