@@ -153,7 +153,7 @@ mod tests {
     fn prefix_capture_keeps_nested_names_and_later_invocations() {
         let config = json!({
             "captures": {
-                "commands": r#"\bseikika"?[ \t]+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)"#,
+                "commands": r#"\bseikika"?\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)"#,
                 "label": r"label ([a-z ]+)",
             },
             "capturePrefixes": ["commands"],
@@ -162,6 +162,7 @@ mod tests {
         let (captures, _) = workspace.scan(concat!(
             "🚀 seikika catalog\ttransfer dry-run and seikika validate .\n",
             "\"$T/seikika\" catalog transfer dry-run --target staging\n",
+            "`seikika\nreport`\n",
             "label one two\n",
         ));
         assert_eq!(
@@ -173,6 +174,7 @@ mod tests {
                 "catalog-transfer-dry-run-and",
                 "catalog-transfer-dry-run-and-seikika",
                 "catalog-transfer-dry-run-and-seikika-validate",
+                "report",
                 "validate",
             ])
         );

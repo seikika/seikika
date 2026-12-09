@@ -165,7 +165,7 @@ connectors:
       captures:
         # Capture words following `seikika`, `"$T/seikika"` or the acceptance scripts' `ask`.
         # Relations keep only the prefixes that resolve to a leaf from `seikika describe`.
-        commands: (?:\bseikika"?|\bask)[ \t]+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)
+        commands: (?:\bseikika"?|\bask)\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)
         # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
         # comments: a quoted name alone, or in a comment, calls nothing.
         tools: (?m)^[^/#\n]*?"name"\s*:\s*"([a-z][a-z_]*)"\s*,\s*"arguments"
