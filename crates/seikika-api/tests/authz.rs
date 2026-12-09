@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tower::ServiceExt;
 
 fn portal() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal")
@@ -121,6 +122,20 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
 }
 
+/// Start only the publisher. The fixture and the test write supply every input revision.
+async fn start_publication_test() -> Option<Arc<seikika_api::AppState>> {
+    let state = build_state(None, |_| {}, |_| {}).await?;
+    let version = state.store.input_version().await.unwrap();
+    tokio::spawn(state.clone().run_snapshot_loop());
+    state
+        .wait_for(version, Duration::from_secs(10))
+        .await
+        .unwrap_or_else(|| {
+            panic!("fixture snapshot for input revision {version} was not published")
+        });
+    Some(state)
+}
+
 /// Send `request`, park it inside its handler, publish a new snapshot, then let it finish.
 /// Returns its response and the ids of the snapshots before and after.
 async fn request_across_publication(
@@ -128,23 +143,29 @@ async fn request_across_publication(
     request: axum::extract::Request,
 ) -> (axum::response::Response, String, String) {
     use std::task::{Context, Waker};
-    use tower::ServiceExt;
 
+    let before = state.snapshot().unwrap();
     let mut read = Box::pin(seikika_api::routes::router(state.clone()).oneshot(request));
     // On this single-thread runtime, the uncached OpenFGA check yields inside the
     // handler. Park the request until a new publication has completely replaced it.
     assert!(
         read.as_mut()
             .poll(&mut Context::from_waker(Waker::noop()))
-            .is_pending()
+            .is_pending(),
+        "request completed before we published its replacement snapshot"
     );
-    let before = state.snapshot().unwrap();
     let version = state.store.ingest("publication-test", &[]).await.unwrap();
     state.changed.notify_one();
     let after = state
         .wait_for(version, Duration::from_secs(10))
         .await
-        .unwrap();
+        .unwrap_or_else(|| {
+            panic!(
+                "input revision {version} did not replace {}",
+                before.snapshot_id
+            )
+        });
+    assert_eq!(after.input_version, version);
     assert_ne!(before.snapshot_id, after.snapshot_id);
     (
         read.await.unwrap(),
@@ -184,18 +205,16 @@ async fn preview(
     }
 }
 
-async fn assert_synchronizing(response: axum::response::Response) {
-    assert_eq!(response.status(), 503);
+async fn response_json(response: axum::response::Response) -> Value {
     let bytes = axum::body::to_bytes(response.into_body(), 8192)
         .await
         .unwrap();
-    let body: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(body["code"], "snapshot-not-ready");
+    serde_json::from_slice(&bytes).unwrap()
 }
 
 #[tokio::test]
 async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot() {
-    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+    let Some(state) = start_publication_test().await else {
         return;
     };
     let request = axum::http::Request::builder()
@@ -207,43 +226,61 @@ async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot
     // than refused with 503. (That an answer built on the old snapshot is never served is tested
     // in `routes::coherent_read_tests`, with a handler that holds the old snapshot.)
     let (response, before, after) = request_across_publication(&state, request).await;
-    assert_eq!(response.status(), 200);
-    let served = response.headers()["x-seikika-snapshot"].to_str().unwrap();
+    let status = response.status();
+    if status != 200 {
+        let bytes = axum::body::to_bytes(response.into_body(), 8192)
+            .await
+            .unwrap();
+        panic!(
+            "protected read returned {status} across {before} → {after}: {}",
+            String::from_utf8_lossy(&bytes)
+        );
+    }
+    let served = response.headers().get("x-seikika-snapshot");
     assert_eq!(
-        served, after,
-        "answered from {served}; the old snapshot was {before}"
+        served.and_then(|value| value.to_str().ok()),
+        Some(after.as_str()),
+        "expected the replacement of {before}"
     );
-    let (status, me) = get(&format!("{url}/v1/me"), "reader").await;
-    assert_eq!(status, 200);
-    assert_eq!(me["user"], "user:reader");
+    let me = axum::http::Request::get("/v1/me")
+        .header("x-seikika-user", "reader")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let response = seikika_api::routes::router(state)
+        .oneshot(me)
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response_json(response).await["user"], "user:reader");
 }
 
 #[tokio::test]
 async fn stale_preview_preparation_error_is_discarded() {
-    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+    let Some(state) = start_publication_test().await else {
         return;
     };
     let path = "/v1/actions/absent-action/previews";
     let body = json!({"entity":"repository:checkout-web", "inputs":{}});
-    let request = axum::http::Request::builder()
-        .method("POST")
-        .uri(path)
-        .header("content-type", "application/json")
-        .header("x-seikika-user", "previewer")
-        .body(axum::body::Body::from(body.to_string()))
-        .unwrap();
+    let request = || {
+        axum::http::Request::post(path)
+            .header("content-type", "application/json")
+            .header("x-seikika-user", "previewer")
+            .body(axum::body::Body::from(body.to_string()))
+            .unwrap()
+    };
     // action_context captures the snapshot before the uncached caller check
     // yields. On resume, prepared returns Err because the action is absent.
-    assert_synchronizing(request_across_publication(&state, request).await.0).await;
-    let fresh = reqwest::Client::new()
-        .post(format!("{url}{path}"))
-        .header("x-seikika-user", "previewer")
-        .json(&body)
-        .send()
+    let (stale, before, after) = request_across_publication(&state, request()).await;
+    let status = stale.status();
+    let problem = response_json(stale).await;
+    assert_eq!(status, 503, "preview across {before} → {after}: {problem}");
+    assert_eq!(problem["code"], "snapshot-not-ready");
+    let fresh = seikika_api::routes::router(state)
+        .oneshot(request())
         .await
         .unwrap();
     assert_eq!(fresh.status(), 404);
-    assert_eq!(fresh.json::<Value>().await.unwrap()["code"], "not-offered");
+    assert_eq!(response_json(fresh).await["code"], "not-offered");
 }
 
 #[tokio::test]
