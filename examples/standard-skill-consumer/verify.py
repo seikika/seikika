@@ -89,6 +89,7 @@ def rehearse(root, source):
     command(publisher, ["seikika", "test", "tests"])
     command(consumer, ["seikika", "vendor", str(publisher), "--portal", "."])
     command(consumer, ["seikika", "validate", "seikika.yaml"])
+    command(consumer, ["seikika", "connector", "test", "--all", "--portal", "seikika.yaml"])
     recipe = json.loads((consumer / "recipe.json").read_text())
     compile_args = ["seikika", "skills", "compile", "recipe.json"]
     installed = f".agents/skills/{recipe['name']}/SKILL.md"

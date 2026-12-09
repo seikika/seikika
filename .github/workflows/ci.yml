@@ -122,6 +122,40 @@ jobs:
           mise run test:connector tokei .seikika target/debug/seikika-connector-tokei
           # Every other instance, a package's second instance of a connector included (#424).
           mise run test:connector-registrations .seikika
+      - name: Example portals register their connector kinds without upstream services
+        env:
+          GITHUB_API_URL: http://127.0.0.1:9
+          ARGOCD_URL: http://127.0.0.1:9
+          ARGOCD_PUBLIC_URL: http://127.0.0.1:9
+          ACME_BACKSTAGE_URL: http://127.0.0.1:9
+          GLOBEX_BACKSTAGE_URL: http://127.0.0.1:9
+          INITECH_BACKSTAGE_URL: http://127.0.0.1:9
+          GITLAB_URL: http://127.0.0.1:9
+          GITLAB_GROUP: example
+          GITLAB_TOKEN: fixture
+          ACME_PORT_URL: http://127.0.0.1:9
+          GLOBEX_PORT_URL: http://127.0.0.1:9
+          SEIKIKA_SECRET_ACME_PORT_ID: fixture
+          SEIKIKA_SECRET_ACME_PORT_SECRET: fixture
+          SEIKIKA_SECRET_GLOBEX_PORT_ID: fixture
+          SEIKIKA_SECRET_GLOBEX_PORT_SECRET: fixture
+          SINGER_TAP: ${{ github.workspace }}/examples/singer/tap/replay-tap.sh
+          SERVICES_CSV: ${{ github.workspace }}/examples/singer/tap/services.csv
+        run: |
+          set -euo pipefail
+          PORT_JOURNAL_DIR=$(mktemp -d)
+          export PORT_JOURNAL_DIR
+          trap 'rmdir "$PORT_JOURNAL_DIR"' EXIT
+          for manifest in examples/*/seikika.yaml; do
+            case "$manifest" in
+              # Secret references for connector binaries the repository does not build yet.
+              examples/secret-vault-gcp/seikika.yaml) continue ;;
+              # The consumer rehearsal copies the missing vendored package into a scratch portal.
+              examples/standard-skill-consumer/seikika.yaml) continue ;;
+            esac
+            printf '\n%s\n' "$manifest"
+            mise run test:connector-registrations "$manifest"
+          done
       # The docs site's connector sandbox runs these cards in the browser on
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.

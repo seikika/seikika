@@ -13,7 +13,7 @@ connectors:
   - name: github
     package: builtin:github
     runtime: in-image
-    config: {org: seikika}
+    config: {org: seikika, inventory: [repository]}
     records: [repository]
     refresh: {repository: [external_ids]}
 
