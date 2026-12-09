@@ -78,6 +78,7 @@ printf '%s\n' '{"type":"complete","status":"succeeded","command_id":"cmd_report"
 #[cfg(unix)]
 #[test]
 fn local_connector_paths_follow_the_declaring_file() {
+    use seikika_model::reserved::{ASSESSMENTS, CONNECTOR};
     use std::fs;
 
     let temp = tempfile::tempdir().unwrap();
@@ -127,11 +128,23 @@ connectors:
             .output()
             .unwrap()
     };
-    let report = from_parent(&["report", "portal", "-o", "json"]);
-    assert!(report.status.success(), "{}", text(&report));
-    let doctor = from_parent(&["doctor", "portal"]);
-    assert!(doctor.status.success(), "{}", text(&doctor));
+    let reserved = format!("{CONNECTOR},{ASSESSMENTS}");
+    let report = || from_parent(&["report", "portal", "--skip", &reserved, "-o", "json"]);
+    let collected = report();
+    assert!(collected.status.success(), "{}", text(&collected));
+    // A workspace test build need not install the reserved connector binaries.
+    let doctor = text(&from_parent(&["doctor", "portal"]));
     for name in ["declared", "included", "packaged"] {
+        let package = format!("(./{name})");
+        assert!(
+            doctor.lines().any(|line| line.split_whitespace().eq([
+                "ok",
+                "connector",
+                name,
+                &package
+            ])),
+            "{doctor}"
+        );
         let records = from_parent(&["connector", "records", "--name", name, "--portal", "portal"]);
         assert!(records.status.success(), "{}", text(&records));
         let record: serde_json::Value = serde_json::from_slice(&records.stdout).unwrap();
@@ -140,7 +153,7 @@ connectors:
 
     let path = included.join("included");
     fs::remove_file(&path).unwrap();
-    let missing = from_parent(&["report", "portal"]);
+    let missing = report();
     assert_eq!(missing.status.code(), Some(2), "{}", text(&missing));
     assert!(
         text(&missing).contains(path.to_str().unwrap()),
