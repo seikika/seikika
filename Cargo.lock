@@ -3534,6 +3534,7 @@ version = "0.9.0"
 dependencies = [
  "aws-lc-rs",
  "reqwest",
+ "rustix",
  "seikika-connect",
  "seikika-derive",
  "seikika-expr",

@@ -438,6 +438,37 @@ fn install_pulls_with_docker_credentials_pins_and_refuses_a_moved_tag() {
 }
 
 #[test]
+fn a_layer_must_match_its_declared_size_before_install() {
+    let registry = Registry::start();
+    let env = Env::new("layer-size", Some(auths(&registry.host)));
+    let repo = "acme/standards/demo";
+    let pkg = env.base.join("package");
+    package(&pkg, "test");
+    let data = layer(&pkg, "");
+    let size = data.len();
+    registry.manifest(repo, "size", PACKAGE_LAYER, data);
+    let manifest = format!("/v2/{repo}/manifests/size");
+    let portal_path = env.base.join("portal");
+    portal(
+        &portal_path,
+        &format!("oci://{}/{repo}:size", registry.host),
+    );
+    for declared in [size - 1, size + 1] {
+        let original = registry.store.lock().unwrap()[&manifest].1.clone();
+        let mut doc: serde_json::Value = serde_json::from_slice(&original).unwrap();
+        doc["layers"][0]["size"] = serde_json::json!(declared);
+        registry.put(
+            manifest.clone(),
+            MANIFEST,
+            serde_json::to_vec(&doc).unwrap(),
+        );
+        let outcome = env.seikika(&["install", portal_path.to_str().unwrap()]);
+        assert_eq!(outcome.status.code(), Some(2), "{}", text(&outcome));
+        assert!(!portal_path.join("seikika.lock").exists());
+    }
+}
+
+#[test]
 fn a_credential_helper_logs_in_like_gcloud_or_ecr_login() {
     let r = Registry::start();
     let env = Env::new(

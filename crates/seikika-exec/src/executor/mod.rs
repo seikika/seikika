@@ -36,7 +36,6 @@ use crate::run::Run;
 use seikika_model::ci::Hosts;
 use serde_json::{Map, Value, json};
 use std::any::Any;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -284,18 +283,14 @@ pub(crate) struct Spawned {
     pub(crate) ok: bool,
     pub(crate) code: Option<i32>,
     pub(crate) stdout: String,
-    pub(crate) stderr: String,
 }
 
 impl Spawned {
-    pub(crate) fn tail(&self) -> String {
-        let text = if self.stderr.trim().is_empty() {
-            &self.stdout
-        } else {
-            &self.stderr
-        };
-        let lines: Vec<&str> = text.lines().collect();
-        lines[lines.len().saturating_sub(5)..].join("\n")
+    pub(crate) fn failure(&self) -> String {
+        match self.code {
+            Some(code) => format!("command exited with status {code}"),
+            None => "command terminated by signal".into(),
+        }
     }
 }
 
@@ -347,19 +342,89 @@ pub(crate) fn spawn(
         let s = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
         cmd.env(format!("SEIKIKA_INPUT_{}", env_name(k)), s);
     }
+    let timeout = if phase == "preview" {
+        connector::PREVIEW_TIMEOUT
+    } else {
+        connector::RUN_TIMEOUT
+    };
+    let input = context_json(ctx, phase).to_string();
+    crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))?
+}
+
+/// Read both streams concurrently with stdin delivery and the deadline.
+async fn bounded_command(
+    cmd: Command,
+    input: String,
+    timeout: std::time::Duration,
+    budget: usize,
+) -> Result<Spawned, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut cmd = tokio::process::Command::from(cmd);
+    cmd.kill_on_drop(true);
+    #[cfg(unix)]
+    cmd.process_group(0);
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("cannot start {}: {e}", argv[0]))?;
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(context_json(ctx, phase).to_string().as_bytes());
+        .map_err(|e| format!("cannot start action command: {e}"))?;
+    #[cfg(unix)]
+    let group = child
+        .id()
+        .and_then(|n| rustix::process::Pid::from_raw(n as i32));
+    let stop_group = || {
+        #[cfg(unix)]
+        if let Some(group) = group {
+            let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
+        }
+    };
+    let mut stdin = child.stdin.take().expect("piped stdin");
+    let stdout = child.stdout.take().expect("piped stdout");
+    let stderr = child.stderr.take().expect("piped stderr");
+    async fn read(
+        pipe: impl tokio::io::AsyncRead + Unpin,
+        budget: usize,
+    ) -> std::io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        pipe.take(budget as u64 + 1).read_to_end(&mut bytes).await?;
+        if bytes.len() > budget {
+            return Err(std::io::Error::other(
+                "action command exceeded its output limit",
+            ));
+        }
+        Ok(bytes)
     }
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    Ok(Spawned {
-        ok: out.status.success(),
-        code: out.status.code(),
-        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+    let completed = tokio::time::timeout(timeout, async {
+        tokio::try_join!(
+            async move {
+                match stdin.write_all(input.as_bytes()).await {
+                    Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+                    result => result,
+                }
+            },
+            read(stdout, budget),
+            read(stderr, budget),
+            async {
+                let status = child.wait().await?;
+                stop_group();
+                Ok(status)
+            }
+        )
     })
+    .await;
+    match completed {
+        Ok(Ok(((), stdout, _, status))) => Ok(Spawned {
+            ok: status.success(),
+            code: status.code(),
+            stdout: String::from_utf8_lossy(&stdout).into_owned(),
+        }),
+        other => {
+            stop_group();
+            let _ = child.kill().await;
+            Err(match other {
+                Ok(Err(e)) => e.to_string(),
+                _ => "action command exceeded its deadline".into(),
+            })
+        }
+    }
 }
 
 /// A preview's stdout: a JSON list of effects, `{"effects": […]}`, one JSON effect per line, or
@@ -542,5 +607,50 @@ mod tests {
             .map(|t| t.name)
             .collect();
         assert_eq!(ours, model);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod process_budget_tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn command(program: &str, args: &[&str]) -> Command {
+        let mut cmd = Command::new(program);
+        cmd.args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        cmd
+    }
+
+    #[tokio::test]
+    async fn accepts_output_at_the_limit_and_refuses_excess_output() {
+        let echo = || command("printf", &["test"]);
+        let timeout = Duration::from_secs(3);
+        assert_eq!(
+            bounded_command(echo(), String::new(), timeout, 4)
+                .await
+                .unwrap()
+                .stdout,
+            "test"
+        );
+        assert!(
+            bounded_command(echo(), String::new(), timeout, 3)
+                .await
+                .err()
+                .unwrap()
+                .contains("output limit")
+        );
+    }
+
+    #[tokio::test]
+    async fn stops_an_action_that_outlives_its_budget() {
+        let cmd = command("sleep", &["2"]);
+        let e = bounded_command(cmd, String::new(), Duration::from_millis(30), 64)
+            .await
+            .err()
+            .unwrap();
+        assert!(e.contains("deadline"));
     }
 }

@@ -404,17 +404,24 @@ pub async fn pull(spec: &OciSpec, into: &Path) -> Result<Pulled, String> {
         .map_err(|e| hint(&e))?;
     let layer = package_layer(&manifest.layers)
         .map_err(|e| format!("{shown} is not a Seikika package: {e}"))?;
-    if layer.size > MAX_LAYER {
+    if !(0..=MAX_LAYER).contains(&layer.size) {
         return Err(format!(
-            "{shown}: its layer is {} bytes, more than {MAX_LAYER}",
+            "{shown}: its layer is {} bytes, outside the allowed range 0..={MAX_LAYER}",
             layer.size
         ));
     }
-    let mut blob = Vec::new();
+    // A fixed slice bounds the receiver even when the registry misstates the size.
+    let mut blob = vec![0; layer.size as usize];
+    let mut target = std::io::Cursor::new(blob.as_mut_slice());
     client
-        .pull_blob(&image, layer, &mut blob)
+        .pull_blob(&image, layer, &mut target)
         .await
         .map_err(|e| hint(&e))?;
+    if target.position() != layer.size as u64 {
+        return Err(format!(
+            "{shown}: downloaded layer is shorter than its descriptor"
+        ));
+    }
     place(&blob, into).map_err(|e| format!("{shown}: {e}"))?;
     Ok(Pulled { digest })
 }
@@ -436,6 +443,8 @@ fn client_for(spec: &OciSpec) -> Client {
         } else {
             ClientProtocol::Https
         },
+        connect_timeout: Some(std::time::Duration::from_secs(15)),
+        read_timeout: Some(std::time::Duration::from_secs(60)),
         platform_resolver: Some(Box::new(any_platform)),
         ..Default::default()
     })

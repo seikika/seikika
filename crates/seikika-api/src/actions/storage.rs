@@ -176,12 +176,32 @@ fn file_records(directory: &Path, portal: &str, unfinished_only: bool) -> Result
     Ok(runs)
 }
 
+pub(super) fn private_directory(directory: &Path) -> Result<(), String> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(directory).map_err(error)?;
+    if !directory.symlink_metadata().map_err(error)?.is_dir() {
+        return Err("run state must be a directory".into());
+    }
+    // Protect old records as soon as a pre-upgrade directory is reopened.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        File::open(directory)
+            .and_then(|dir| dir.set_permissions(fs::Permissions::from_mode(0o700)))
+            .map_err(error)?;
+    }
+    Ok(())
+}
+
 fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
-    let tmp = directory.join(format!(".{id}.tmp"));
-    let mut file = File::create(&tmp).map_err(error)?;
+    let mut file = tempfile::NamedTempFile::new_in(directory).map_err(error)?;
     file.write_all(doc).map_err(error)?;
-    file.sync_all().map_err(error)?;
-    fs::rename(tmp, directory.join(format!("{id}.json"))).map_err(error)?;
+    file.as_file().sync_all().map_err(error)?;
+    file.persist(directory.join(format!("{id}.json")))
+        .map_err(error)?;
     File::open(directory)
         .and_then(|d| d.sync_all())
         .map_err(error)
@@ -287,6 +307,40 @@ mod tests {
             "approval": {"required": false, "approvers": []}, "state": state, "events": [],
             "outputs": {}}))
         .unwrap()
+    }
+
+    #[test]
+    fn ordinary_viewers_receive_only_run_summary_fields() {
+        let mut r = record("run_demo", "succeeded", "org");
+        r.outputs = json!({"internal": "private result"});
+        let summary = super::super::run_summary(&r);
+        assert_eq!(
+            summary,
+            json!({"id":"run_demo","state":"succeeded","entity":"repo:test","action":"test","started":null})
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn both_existing_directories_and_replaced_records_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("runs");
+        fs::create_dir(&dir).unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        private_directory(&dir).unwrap();
+        let path = dir.join("run_test.json");
+        fs::write(&path, "legacy").unwrap();
+        write_file(&dir, "run_test", b"replacement").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"replacement");
+        assert_eq!(
+            fs::metadata(path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(
+            fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
 
     #[test]
