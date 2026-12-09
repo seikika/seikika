@@ -323,12 +323,16 @@ printf '%s\n' '{"type":"complete","status":"succeeded","command_id":"cmd_report"
     fs::write(&workspace, "#!/bin/sh\nexit 44\n").unwrap();
     fs::set_permissions(&workspace, fs::Permissions::from_mode(0o755)).unwrap();
 
-    let run = Command::new(env!("CARGO_BIN_EXE_seikika"))
-        .current_dir(root)
-        .env("SEIKIKA_CONNECTORS_DIR", root)
-        .args(["skills", "preflight", "saved.ts", "--portal", "."])
-        .output()
-        .unwrap();
+    let preflight = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .current_dir(root)
+            .env("SEIKIKA_CONNECTORS_DIR", root)
+            .args(["skills", "preflight", "saved.ts", "--portal", "."])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let run = preflight(&[]);
     assert!(
         run.status.success(),
         "{}",
@@ -344,6 +348,24 @@ printf '%s\n' '{"type":"complete","status":"succeeded","command_id":"cmd_report"
     let calls = fs::read_to_string(root.join("collected")).unwrap();
     assert_eq!(calls.lines().next(), Some("source"));
     assert_eq!(calls.lines().count(), 3, "{calls}");
+
+    fs::write(&connector, "#!/bin/sh\nexit 41\n").unwrap();
+    let failed = preflight(&["--skip", "broken"]);
+    assert_eq!(failed.status.code(), Some(2));
+    let diagnostic = String::from_utf8_lossy(&failed.stderr);
+    assert!(diagnostic.contains("connector source"), "{diagnostic}");
+    assert!(
+        diagnostic.contains("--skip 'broken,source'"),
+        "{diagnostic}"
+    );
+    let retry = preflight(&["--skip", "broken,source"]);
+    assert!(
+        retry.status.success(),
+        "{}",
+        String::from_utf8_lossy(&retry.stderr)
+    );
+    let partial: serde_json::Value = serde_json::from_slice(&retry.stdout).unwrap();
+    assert_eq!(partial["collectedConnectors"], serde_json::json!([]));
 }
 
 #[test]

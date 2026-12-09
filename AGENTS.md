@@ -86,6 +86,8 @@ Before editing, identify the standards that govern the change, including applica
 
 Use `seikika skills preflight PATH --portal .seikika` from the checkout root when a new path, overlapping standards or a policy change makes scope uncertain. For changes to standards themselves, start with the owning YAML fragment and inspect the assignments for each affected definition. Resolve pending assignments after saving or changing policy. Run the applicable checks on the saved change whichever discovery method you use. [File-size examples](experiments/file-size-authoring/README.md) · [Meta-scoring walkthrough](npm/site/src/content/docs/packages/meta-scoring.md) · [Steward hearing](https://github.com/seikika/seikika/issues/211)
 
+When a connector fails during file preflight, fix its prerequisite or use the printed `--skip` option to inspect partial evidence. Verify any assignments that depend on the skipped connector separately.
+
 Before designing or revising a benchmark, use the [benchmark authoring skill](.agents/skills/author-benchmark/SKILL.md) to register the task, challenge its grader and request an independent claim-fit review.
 
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
