@@ -17,6 +17,8 @@ export interface Rubric {
   subject?: string | null;
   criteria: { name: string; question: string; guidance?: string | null }[];
   links?: Link[];
+  /** Canonical revision of this published definition, comparable to an assessment's recorded hash. */
+  rubricHash?: string;
 }
 
 export interface RuleDef {
@@ -44,6 +46,8 @@ export interface ScorecardDef {
   rules: Record<string, RuleDef>;
   compare?: unknown;
   appliesTo?: string;
+  /** The adopted or issued standard as recorded by the portal that published these rules. */
+  standard?: Pick<SharedStandard, "title" | "version">;
   /** `meta` when it rates part of the portal's own model, from the core. Older reports leave it out. */
   role?: "standard" | "meta" | null;
 }

@@ -7526,6 +7526,9 @@
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/judgment-provenance-2026-12-08.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/meta-linter-interoperability.md": {
         "level": "silver"
       },

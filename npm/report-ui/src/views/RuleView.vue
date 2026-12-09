@@ -8,6 +8,7 @@ import BasisBadge from "../components/BasisBadge.vue";
 import LevelBadge from "../components/LevelBadge.vue";
 import RefLinks from "../components/RefLinks.vue";
 import RichText from "../components/RichText.vue";
+import RuleProvenance from "../components/RuleProvenance.vue";
 import { BASIS, basisOf } from "../lib/basis";
 import { enc } from "../lib/href";
 import { fill, UNRUN } from "../lib/levels";
@@ -51,6 +52,7 @@ const outcomes = computed(() => {
   failing.sort((a, c) => failFirst(a) - failFirst(c) || (measureOf(c) || 0) - (measureOf(a) || 0) || a.localeCompare(c));
   const measured = failing.some(id => measureOf(id) != null);
   const allFail = failing.every(id => rows[id].rules[name.value] === "fail");
+  const onlyUnrun = tally.unknown > 0 && failing.length === tally.unknown;
   const all = tally.pass + tally.waived + tally.fail + tally.unknown;
   const level = def.value.level;
   // Worst on the left, as on every level bar.
@@ -59,7 +61,7 @@ const outcomes = computed(() => {
     { k: "unknown", n: tally.unknown, c: UNRUN, t: "not run in this build" },
     { k: "pass", n: tally.pass + tally.waived, c: level ? fill(level) : "var(--pass)", t: level ? "pass, toward " + level : "pass" },
   ].filter(p => p.n);
-  return { failing, measured, allFail, all, parts };
+  return { failing, measured, allFail, onlyUnrun, all, parts };
 });
 const grown = useGrown();
 const limit = ref(40);
@@ -91,6 +93,13 @@ const cardLinks = computed(() => sc.value.links || []);
         </div>
         <BasisBadge :basis="basis" />
       </div>
+      <h3>Outcomes</h3>
+      <template v-if="outcomes.all">
+        <div class="bar lg" role="img" :aria-label="outcomes.parts.map(p => p.n + ' ' + p.t).join(', ')"><span v-for="p in outcomes.parts" :key="p.k"
+          :style="{ flexGrow: grown ? p.n : 0, flexBasis: 0, background: p.c }" :title="p.n + ' ' + p.t"></span></div>
+        <div class="legend"><span v-for="p in outcomes.parts" :key="p.k"><span class="dot" :style="{ background: p.c }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.t }}</span></div>
+      </template>
+      <p v-else class="empty">No entity is in scope.</p>
       <div v-if="def.rationale || ruleLinks.length" class="rationale">
         <b>Why it exists</b>
         <div v-if="def.rationale"><RichText :text="def.rationale" /></div>
@@ -104,32 +113,40 @@ const cardLinks = computed(() => sc.value.links || []);
       <h3>How it is decided</h3>
       <p style="margin:0"><BasisBadge :basis="basis" />{{ " " + BASIS[basis].desc }}</p>
       <div class="cel">{{ def.check }}</div>
-      <template v-if="def.fix">
+      <template v-if="def.fix && !outcomes.onlyUnrun">
         <h3>How to fix a failure</h3>
         <p style="margin:0"><RichText :text="def.fix" /></p>
       </template>
-      <h3>Outcomes</h3>
-      <template v-if="outcomes.all">
-        <p v-if="def.level" class="sub" style="margin:0 0 6px">A pass is drawn in the colour of {{ def.level }}, the level this rule belongs to, as on the scorecard's bars.</p>
-        <div class="bar lg" role="img" :aria-label="outcomes.parts.map(p => p.n + ' ' + p.t).join(', ')"><span v-for="p in outcomes.parts" :key="p.k"
-          :style="{ flexGrow: grown ? p.n : 0, flexBasis: 0, background: p.c }" :title="p.n + ' ' + p.t"></span></div>
-        <div class="legend"><span v-for="p in outcomes.parts" :key="p.k"><span class="dot" :style="{ background: p.c }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.t }}</span></div>
-      </template>
-      <p v-else class="empty">No entity is in scope.</p>
     </section>
     <section v-if="outcomes.failing.length">
       <div class="head">
-        <h2>Not passing</h2>
-        <span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") + (outcomes.measured ? ", furthest off first" : outcomes.allFail ? "" : ", failures first") }}</span>
+        <h2>{{ outcomes.onlyUnrun ? 'Checks that did not run' : 'Not passing' }}</h2>
+        <span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") + (outcomes.measured ? ", furthest off first" : outcomes.allFail || outcomes.onlyUnrun ? "" : ", failures first") }}</span>
       </div>
       <div>
-        <a v-for="row in shown" :key="row.id" :href="hrefTo('entity/' + enc(row.id))" class="erow">
-          <div class="name">{{ row.label }}<span class="chev" aria-hidden="true">›</span><small>{{ row.detail }}</small></div>
-          <span :class="'outcome ' + row.outcome">{{ row.outcome === "unknown" ? "not run in this build" : row.outcome }}</span>
-        </a>
+        <div v-for="row in shown" :key="row.id" class="rule-outcome-row">
+          <a :href="hrefTo('entity/' + enc(row.id))" class="erow">
+            <div class="name">{{ row.label }}<span class="chev" aria-hidden="true">›</span><small>{{ row.detail }}</small></div>
+          </a>
+          <div class="rule-outcome-meta">
+            <span :class="'outcome ' + row.outcome">{{ row.outcome === "unknown" ? "not run in this build" : row.outcome }}</span>
+            <RuleProvenance :data="data" :card="card" :rule="name" :score="scores[row.id]" :subject="row.label" />
+          </div>
+        </div>
         <div v-if="outcomes.failing.length > limit" class="more"><button type="button" class="link" @click="limit = Infinity">Show all {{ outcomes.failing.length }}</button></div>
       </div>
     </section>
     <section v-else-if="outcomes.all"><p class="empty good">✓ Every entity in scope passes this rule.</p></section>
   </div>
 </template>
+
+<style scoped>
+.rule-outcome-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px; border-top:1px solid var(--color-line); }
+.rule-outcome-row .erow { display:block; border-top:0; }
+.rule-outcome-meta { display:flex; align-items:center; gap:6px; padding-inline:8px; }
+@media (max-width:600px) {
+  .rule-outcome-row { grid-template-columns:minmax(0,1fr); gap:0; }
+  .rule-outcome-row .erow { padding-block-end:0; }
+  .rule-outcome-meta { flex-wrap:wrap; }
+}
+</style>

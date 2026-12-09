@@ -302,10 +302,9 @@ fn rubric_defs(m: &Manifest, namespace: &str) -> Map<String, Value> {
     m.rubrics
         .iter()
         .map(|rubric| {
-            (
-                format!("rubric:{}/{}", namespace, rubric.name),
-                json!(rubric),
-            )
+            let mut definition = json!(rubric);
+            definition["rubricHash"] = json!(seikika_model::rubrics::rubric_hash(rubric));
+            (format!("rubric:{}/{}", namespace, rubric.name), definition)
         })
         .collect()
 }
@@ -1661,6 +1660,10 @@ mod tests {
         assert_eq!(report["portalName"], "review");
         assert_eq!(report["catalog"], json!({}));
         assert_eq!(report["assessmentKinds"], json!([]));
+        assert_eq!(
+            report["rubrics"]["rubric:review/design-quality"]["rubricHash"],
+            seikika_model::rubrics::rubric_hash(&manifest.rubrics[0])
+        );
         assert_eq!(
             report["rubrics"]["rubric:review/design-quality"]["criteria"][0]["question"],
             "Can readers find the design?"

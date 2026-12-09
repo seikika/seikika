@@ -65,6 +65,7 @@ export interface AssessmentRun {
   id: string;
   rubricName?: string;
   rubricId?: string;
+  rubricHash?: string;
   subject?: string;
   subjectId?: string;
   subjectTitle?: string;
@@ -167,7 +168,7 @@ export function assessmentIndex(data: ReportData) {
     });
     const review = verdict(fields.independentReview);
     return {
-      id, rubricName, rubricId: rubricName && rubricsByName.get(key(source(id), rubricName)),
+      id, rubricName, rubricId: rubricName && rubricsByName.get(key(source(id), rubricName)), rubricHash: text(fields.rubricHash),
       subject, subjectId, subjectTitle: subject ? subjectTitleFor(subject, subjectId) : undefined,
       source: sourceTitle(id), at: text(fields.at), verdict: verdict(fields.verdict),
       assessor: text(fields.assessorName) ?? text(fields.assessorKind),

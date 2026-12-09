@@ -126,10 +126,10 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .outcome{font-size:12px;font-weight:650;margin-left:6px}
 .outcome.fail{color:var(--fail)}.outcome.unknown{color:var(--unknown)}.outcome.waived{color:var(--bronze-ink)}.outcome.skipped{color:var(--muted)}.outcome.unassessed{color:var(--judged)}
 .passes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.passes>span:not(.lvl){font-size:12px;padding:2px 8px 2px 6px;border-radius:999px;background:color-mix(in srgb,var(--pass) 12%,transparent);color:var(--pass);font-weight:600}
-.passes>span:not(.lvl)::before{content:'\2713  '}
-.passes>span:not(.lvl){display:inline-flex;align-items:center;gap:2px}.passes>span a{color:inherit;text-decoration:none}.passes .basis.measured .bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.passes .basis.tip.measured.mini{display:inline-flex;padding:0;min-width:24px;justify-content:center}.passes>span a:hover{text-decoration:underline}
-.passes .basis.mini{border:0;background:none;padding:0;min-width:0;color:inherit}.passes>span.judged:not(.lvl){background:var(--judged-bg);color:var(--judged)}
+.pass-rule{font-size:12px;padding:2px 8px 2px 6px;border-radius:999px;background:color-mix(in srgb,var(--pass) 12%,transparent);color:var(--pass);font-weight:600}
+.pass-rule::before{content:'\2713  '}
+.pass-rule{display:inline-flex;align-items:center;gap:2px;min-width:0;max-width:100%;overflow-wrap:anywhere}.pass-rule>a{min-width:0;color:inherit;text-decoration:none}.passes .basis.measured .bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.passes .basis.tip.measured.mini{display:inline-flex;padding:0;min-width:24px;justify-content:center}.pass-rule>a:hover{text-decoration:underline}
+.passes .basis.mini{border:0;background:none;padding:0;min-width:0;color:inherit}.pass-rule.judged{background:var(--judged-bg);color:var(--judged)}
 .passes em{font-style:normal;font-size:12px;color:var(--muted);margin-right:4px}
 .callout{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--accent-bg);font-size:14px;margin:8px 0}
 .callout.done{background:color-mix(in srgb,var(--pass) 12%,var(--card))}
@@ -181,7 +181,7 @@ code.kid{display:block;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;fon
 @media (max-width:640px){.sc-head{display:none}.sc-row .sc-name code.c{display:none}.sc-row{grid-template-columns:26px minmax(0,1fr) auto;row-gap:4px}.sc-row .sc-weak{grid-column:3;grid-row:1}.sc-row .sc-dist{grid-column:2/4;grid-row:2}.sc-row .sc-why{grid-column:2/4;grid-row:3}.sc-row>svg{grid-row:1}}
 .crumb a{color:var(--muted);display:inline-block;padding:4px 0;margin:-4px 0}
 a.rl{display:inline-flex;align-items:center;min-height:24px;min-width:24px;vertical-align:middle}.refs a{display:inline-flex;align-items:center;min-height:26px}
-.passes>span a{display:inline-block;padding:4px 0;margin:-4px 0}
+.pass-rule>a{display:inline-block;padding:4px 0;margin:-4px 0}
 .ehead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .ehead h2{font-size:24px}
 .ehead code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}

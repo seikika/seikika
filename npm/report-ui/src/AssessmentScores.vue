@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
+import RuleProvenance from "./components/RuleProvenance.vue";
 import { nextRequirement, rubricTitle, ruleProgress, uniqueLinks, type AssessmentScore } from "./lib/assessments";
+import type { ReportData } from "./types";
 
 const props = defineProps<{
+  data: ReportData;
   scores: AssessmentScore[];
   cardHref: (name: string) => string;
   ruleHref: (card: string, rule: string) => string;
@@ -32,7 +35,10 @@ const cards = computed(() => props.scores.map(item => ({
         <ul class="assessment-list assessment-rule-list">
           <li v-for="[rule, outcome] in Object.entries(item.score.rules ?? {})" :key="rule" class="assessment-row">
             <a :href="ruleHref(item.name, rule)">{{ item.definition.rules[rule]?.title || rubricTitle(rule) }}</a>
-            <span class="assessment-verdict" :data-verdict="outcome">{{ outcome }}</span>
+            <div class="assessment-rule-outcome">
+              <span class="assessment-verdict" :data-verdict="outcome">{{ outcome }}</span>
+              <RuleProvenance :data="data" :card="item.name" :rule="rule" :score="item.score" />
+            </div>
           </li>
         </ul>
       </details>
@@ -44,3 +50,8 @@ const cards = computed(() => props.scores.map(item => ({
     </li>
   </ul>
 </template>
+
+<style scoped>
+.assessment-rule-outcome { display:flex; align-items:center; gap:4px; }
+.assessment-scores .assessment-row { flex-wrap:wrap; }
+</style>
