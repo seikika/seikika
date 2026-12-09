@@ -56,6 +56,99 @@ fn text(o: &Output) -> String {
     )
 }
 
+#[cfg(unix)]
+fn write_report_connector(path: &Path) {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+
+    fs::write(
+        path,
+        r#"#!/bin/sh
+printf '%s\n' '{"type":"register","connector":"test","version":"1","instance":"test","capabilities":{}}'
+read -r command
+printf '%s\n' '{"type":"record","kind":"thing","externalId":"thing:one","data":{"title":"One"}}'
+printf '%s\n' '{"type":"snapshot_complete","kind":"thing","command_id":"cmd_report"}'
+printf '%s\n' '{"type":"complete","status":"succeeded","command_id":"cmd_report"}'
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn local_connector_paths_follow_the_declaring_file() {
+    use std::fs;
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let portal = root.join("portal");
+    let included = portal.join("included");
+    let package = root.join("package");
+    let fragments = package.join("fragments");
+    for dir in [&included, &fragments] {
+        fs::create_dir_all(dir).unwrap();
+    }
+    fs::write(
+        portal.join("seikika.yaml"),
+        r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
+include: [included/source.yaml, {package: ../package}]
+connectors:
+  - {name: declared, package: ./declared, runtime: in-image, records: [thing]}
+"#,
+    )
+    .unwrap();
+    fs::write(
+        package.join("seikika-package.yaml"),
+        "apiVersion: seikika.com/package/v0\nname: tools\n",
+    )
+    .unwrap();
+    for (dir, name) in [(&included, "included"), (&fragments, "packaged")] {
+        fs::write(
+            dir.join("source.yaml"),
+            format!("connectors:\n  - {{name: {name}, package: ./{name}, runtime: in-image, records: [thing]}}\n"),
+        )
+        .unwrap();
+    }
+    for (dir, name) in [
+        (&portal, "declared"),
+        (&included, "included"),
+        (&fragments, "packaged"),
+    ] {
+        write_report_connector(&dir.join(name));
+    }
+
+    let from_parent = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let report = from_parent(&["report", "portal", "-o", "json"]);
+    assert!(report.status.success(), "{}", text(&report));
+    let doctor = from_parent(&["doctor", "portal"]);
+    assert!(doctor.status.success(), "{}", text(&doctor));
+    for name in ["declared", "included", "packaged"] {
+        let records = from_parent(&["connector", "records", "--name", name, "--portal", "portal"]);
+        assert!(records.status.success(), "{}", text(&records));
+        let record: serde_json::Value = serde_json::from_slice(&records.stdout).unwrap();
+        assert_eq!(record["externalId"], "thing:one");
+    }
+
+    let path = included.join("included");
+    fs::remove_file(&path).unwrap();
+    let missing = from_parent(&["report", "portal"]);
+    assert_eq!(missing.status.code(), Some(2), "{}", text(&missing));
+    assert!(
+        text(&missing).contains(path.to_str().unwrap()),
+        "{}",
+        text(&missing)
+    );
+}
+
 /// A release of `fake` (a shell script connector) at `<root>/acme/conns/releases/download/v1.0.0/`.
 fn release(root: &Path, target: &str, body: &str) {
     let dir = root.join("acme/conns/releases/download/v1.0.0");

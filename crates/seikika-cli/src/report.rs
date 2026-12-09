@@ -132,7 +132,7 @@ fn resync_one(
     cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let started = std::time::Instant::now();
-    let program = seikika_api::connectors::binary_for(&c.package);
+    let program = seikika_api::connectors::connector_program(c);
     let config =
         seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
     let run = cache::Run {
@@ -894,7 +894,7 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
             .iter()
             .find(|c| c.name == name)
             .ok_or(format!("no connector {name} in {}", portal.display()))?;
-        let program = seikika_api::connectors::binary_for(&c.package);
+        let program = seikika_api::connectors::connector_program(c);
         let config = seikika_api::connectors::resolve_config(
             &c.name,
             c.config.as_ref().unwrap_or(&Value::Null),

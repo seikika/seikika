@@ -486,15 +486,21 @@ pub(crate) fn missing_connector(
     if Path::new(program).is_file() || which(program) {
         return None;
     }
-    let hint = if artifacts::parse(&c.package).is_some() {
-        "run seikika install".to_owned()
-    } else {
-        build_hint(root, &c.package)
-    };
+    let hint = connector_install_hint(root, c);
     Some(format!(
         "{program} ({}) not found; {hint}, or leave the connector out with --skip {}",
         c.package, c.name
     ))
+}
+
+fn connector_install_hint(root: &Path, c: &seikika_model::manifest::Connector) -> String {
+    if c.resolved_package.is_some() {
+        "check the path relative to the file that declares the connector".into()
+    } else if artifacts::parse(&c.package).is_some() {
+        "run seikika install".into()
+    } else {
+        build_hint(root, &c.package)
+    }
 }
 
 /// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
@@ -536,17 +542,13 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
     let mut problems = 0;
     let mut missing: Vec<String> = Vec::new();
     for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
-        let bin = seikika_api::connectors::binary_for(&c.package);
+        let bin = seikika_api::connectors::connector_program(c);
         let found = Path::new(&bin).is_file() || which(&bin);
         if !found {
             problems += 1;
             missing.push(c.name.clone());
         }
-        let hint = if artifacts::parse(&c.package).is_some() {
-            "run seikika install".to_owned()
-        } else {
-            build_hint(&root, &c.package)
-        };
+        let hint = connector_install_hint(&root, c);
         println!(
             "{} connector {} ({}){}",
             if found { "ok     " } else { "MISSING" },

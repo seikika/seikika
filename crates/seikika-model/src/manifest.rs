@@ -498,6 +498,9 @@ pub struct Connector {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reserved: bool,
     pub package: String,
+    /// A local executable path, resolved from the file that declared this connector.
+    #[serde(skip)]
+    pub resolved_package: Option<String>,
     pub runtime: String,
     pub config: Option<Value>,
     pub records: Vec<String>,

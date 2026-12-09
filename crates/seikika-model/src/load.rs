@@ -69,6 +69,8 @@ pub struct Origin {
     pub merged: String,
     pub file: String,
     pub local: String,
+    // Package fragment labels name the package, while this path locates its installed file.
+    package_file: Option<PathBuf>,
 }
 
 impl Source {
@@ -141,23 +143,50 @@ impl Source {
     /// The file and file-local pointer for a pointer into the merged document: the included file
     /// the value came from, else the root manifest.
     pub fn locate(&self, pointer: &str) -> (String, String) {
+        match self.origin(pointer) {
+            Some(o) => (
+                o.file.clone(),
+                format!("{}{}", o.local, &pointer[o.merged.len()..]),
+            ),
+            None => (self.manifest_file.clone(), pointer.to_owned()),
+        }
+    }
+
+    fn origin(&self, pointer: &str) -> Option<&Origin> {
         let within = |o: &&Origin| {
             pointer == o.merged
                 || pointer
                     .strip_prefix(o.merged.as_str())
                     .is_some_and(|r| r.starts_with('/'))
         };
-        match self
-            .origins
+        self.origins
             .iter()
             .filter(within)
             .max_by_key(|o| o.merged.len())
-        {
-            Some(o) => (
-                o.file.clone(),
-                format!("{}{}", o.local, &pointer[o.merged.len()..]),
-            ),
-            None => (self.manifest_file.clone(), pointer.to_owned()),
+    }
+
+    pub(crate) fn resolve_connector_paths(&self, manifest: &mut crate::Manifest) {
+        for (i, connector) in manifest.connectors.iter_mut().enumerate() {
+            let package = connector.package.as_str();
+            let path = Path::new(package);
+            if path.has_root()
+                || package.starts_with("builtin:")
+                || package.starts_with("github:")
+                || !package.contains(std::path::is_separator)
+            {
+                continue;
+            }
+            let file = match self.origin(&format!("/connectors/{i}/package")) {
+                Some(origin) => origin
+                    .package_file
+                    .clone()
+                    .unwrap_or_else(|| self.root.join(&origin.file)),
+                None => self.root.join(&self.manifest_file),
+            };
+            connector.resolved_package = file
+                .parent()
+                .and_then(|dir| std::path::absolute(dir.join(path)).ok())
+                .map(|p| p.display().to_string());
         }
     }
 
@@ -371,6 +400,7 @@ impl Incoming<'_> {
             merged,
             file: self.file.to_owned(),
             local,
+            package_file: None,
         });
     }
 }
@@ -518,9 +548,21 @@ fn include_package(
         .unwrap_or_default();
     let portal = crate::reserved::portal_path(root, manifest_file);
     let portal = portal.display().to_string();
-    for (label, doc) in crate::package::fragments(&dir, &with, &portal).map_err(err)? {
-        merge_file(document, doc, manifest_file, &label, origins)?;
-        included.push(label);
+    for fragment in crate::package::fragments_with_paths(&dir, &with, &portal).map_err(err)? {
+        let first = origins.len();
+        merge_file(
+            document,
+            fragment.document,
+            manifest_file,
+            &fragment.label,
+            origins,
+        )?;
+        for origin in origins[first..].iter_mut().filter(|origin| {
+            origin.merged == "/connectors" || origin.merged.starts_with("/connectors/")
+        }) {
+            origin.package_file = Some(fragment.path.clone());
+        }
+        included.push(fragment.label);
     }
     packages.push(dir);
     Ok(())
@@ -573,6 +615,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             merged,
             file: crate::reserved::FILE.to_owned(),
             local,
+            package_file: None,
         });
     }
     crate::federation::expand(&root, &mut document);

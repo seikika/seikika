@@ -63,6 +63,10 @@ refresh of *specific* records, and a way to know **when the fresh data is visibl
 | **Remotely, serving HTTP** (optional) | Seikika POSTs to the connector's `/control` endpoint | For connectors that already expose an endpoint and want push latency |
 | **On a schedule or in CI** (`once` mode) | On start, the connector drains its pending commands, runs them, reports completion, and exits | Cron, GitHub Actions or Cloud Run jobs; Seikika can trigger such a run (e.g. `workflow_dispatch`) when a command is waiting |
 
+For an in-image executable, write a path such as `./connector` or `../bin/connector` in `package`.
+Seikika resolves relative paths from the directory of the YAML or JSON file that declares the
+connector, including a file supplied by `include` or a package. A bare command name uses `PATH`.
+
 An in-image connector does not inherit the server's environment. It gets the process basics
 (`PATH`, `HOME`, locale, proxies, CA bundles, `RUST_LOG`, `GITHUB_API_URL`) and
 `SEIKIKA_CONNECTOR_CONFIG`, never `DATABASE_URL`, PATs or `SEIKIKA_SECRET_*`. Its own credentials
