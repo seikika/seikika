@@ -249,6 +249,35 @@ impl Expr {
         crate::analysis::score_assertions(self.program.expression())
     }
 
+    /// Whether a projected map can supply `field`. Only a literal set of other keys can
+    /// prove the field is absent. Dynamic keys and non-literal projections may supply it.
+    pub fn may_project_field(&self, field: &str) -> bool {
+        use cel::common::ast::{EntryExpr, Expr as Ast, LiteralValue};
+        let Ast::Map(map) = &self.program.expression().expr else {
+            return true;
+        };
+        map.entries.iter().any(|entry| {
+            !matches!(&entry.expr, EntryExpr::MapEntry(item)
+                if matches!(&item.key.expr, Ast::Literal(LiteralValue::String(key)) if key.inner() != field))
+        })
+    }
+
+    /// Whether a projection can synthesize `field` instead of copying it from `source`.
+    /// Unknown map keys or expressions are treated as possible rewrites.
+    pub fn may_rewrite_field(&self, field: &str, source: &str) -> bool {
+        use cel::common::ast::{EntryExpr, Expr as Ast, LiteralValue};
+        match &self.program.expression().expr {
+            Ast::Ident(name) if name == source => false,
+            Ast::Map(map) => map.entries.iter().any(|entry| {
+                let EntryExpr::MapEntry(item) = &entry.expr else { return true };
+                let Ast::Literal(LiteralValue::String(key)) = &item.key.expr else { return true };
+                key.inner() == field && !matches!(&item.value.expr, Ast::Select(select)
+                    if select.field == field && matches!(&select.operand.expr, Ast::Ident(name) if name == source))
+            }),
+            _ => true,
+        }
+    }
+
     /// Evaluate with the given variables. Binding converts values into CEL's runtime form, so when
     /// several expressions share variables, bind once with [`with_vars`] and call [`Expr::eval_in`].
     pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, String> {
@@ -273,6 +302,25 @@ impl Expr {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn projections_only_exclude_provably_absent_or_copied_fields() {
+        for (source, projects, rewrites) in [
+            ("record", true, false),
+            ("{'count': record.count}", false, false),
+            ("{'path': record.path}", true, false),
+            ("{'path': record.filename}", true, true),
+            ("{record.key: record.path}", true, true),
+        ] {
+            let expr = Expr::compile(source).unwrap();
+            assert_eq!(expr.may_project_field("path"), projects, "{source}");
+            assert_eq!(
+                expr.may_rewrite_field("path", "record"),
+                rewrites,
+                "{source}"
+            );
+        }
+    }
 
     #[test]
     fn lazy_lists_size_and_iterate() {
