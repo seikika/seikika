@@ -69,6 +69,34 @@ const contracts = {
   },
   "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
   "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),
+  "pages-seikika-for-seikika--entity-relationships": async (page) => {
+    const body = page.locator("#report-body");
+    const grid = body.locator(".related-collection").filter({ hasText: "53 linked" });
+    await grid.getByRole("table", { name: "Field of" }).waitFor();
+    await grid.getByRole("button", { name: "Next", exact: true }).click();
+    await grid.getByText(/26–50 of 53/).waitFor();
+    const pagination = grid.getByRole("spinbutton", { name: "Page of 3" });
+    await pagination.fill("3");
+    await pagination.press("Enter");
+    await grid.getByText(/51–53 of 53/).waitFor();
+    const search = grid.getByRole("searchbox");
+    await search.fill("field:seikika/Product.title");
+    await grid.getByRole("link", { name: "title", exact: true }).click();
+    await body.locator('[data-block="fields"] .catalog-relation-field').getByRole("link", { name: "Product", exact: true }).waitFor();
+    await page.evaluate(() => { location.hash = "entity/command%3Areport"; });
+    const docs = body.locator(".related-collection").filter({ hasText: "71 linked" });
+    await docs.getByRole("searchbox").fill("AGENTS.md");
+    await docs.getByRole("link", { name: "AGENTS.md: Working on Seikika", exact: true }).click();
+    await body.locator(".related-compact").getByRole("link", { name: "report", exact: true }).waitFor();
+    await page.evaluate(() => { location.hash = "entity/scope-spans%3Atelemetry"; });
+    const spans = body.locator(".related-collection").filter({ hasText: "2,048 linked" });
+    const lastPage = spans.getByRole("spinbutton", { name: "Page of 82" });
+    await lastPage.fill("82");
+    await lastPage.press("Enter");
+    await spans.getByRole("link", { name: "Span 2048", exact: true }).waitFor();
+    assert.equal(await spans.locator("tbody a").count(), 23);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  },
   // The ejected page: the extension's shadow root holds one native slot per section, in the
   // page's order, and each section the host drew is assigned to the slot of its own id.
   "pages-seikika-for-seikika--entity-ejected": async (page) => {
@@ -272,8 +300,9 @@ const contracts = {
     const scopeTree = async () => {
       await page.locator(".report-scope").waitFor();
       const button = page.locator(".report-scope-button");
-      if (await button.count()) await button.click();
-      return page.getByRole("tree", { name: "Scope" });
+      const tree = page.getByRole("tree", { name: "Scope" });
+      if (await button.count() && !await tree.isVisible()) await button.press("Enter");
+      return tree;
     };
     const closeScope = async () => {
       if (await page.getByRole("dialog", { name: "Scope" }).count()) await page.keyboard.press("Escape");
@@ -317,9 +346,9 @@ const contracts = {
     await sheet.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
     await sheet.getByRole("link", { name: "service:checkout", exact: true }).click();
     await sheet.waitFor({ state: "hidden" });
-    await page.locator("#report-body").getByRole("heading", { name: "Related entities" }).waitFor();
-    await page.locator(".relation-graph").getByRole("link", { name: "team:platform" }).click();
-    await page.locator(".relation-graph").getByRole("heading", { name: /Incoming/ }).waitFor();
+    const body = page.locator("#report-body");
+    await body.locator('.catalog-field a[href$="team%3Aplatform"]').click();
+    await body.locator(".related-direction").getByRole("heading", { name: "Incoming" }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     return [];
   },

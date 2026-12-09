@@ -73,6 +73,8 @@ interface Props {
   leafNoun?: string;
   /** Scrollport block size. Virtualization measures rows inside it. */
   height?: string;
+  /** Optional positive integer page size, applied after filtering and sorting. */
+  pageSize?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
   grouping: () => [],
@@ -85,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   match: "all",
   leafNoun: "entities",
   height: "min(70vh, 32rem)",
+  pageSize: undefined,
 });
 const emit = defineEmits<{
   "update:grouping": [value: string[]];
@@ -299,7 +302,28 @@ const table = useTable({
   onColumnSizingChange: updater => { sizing.value = apply(sizing.value, updater); },
 });
 
-const visibleRows = computed(() => table.getRowModel().rows);
+const modelRows = computed(() => table.getRowModel().rows);
+const page = ref(1);
+const pageSize = computed(() => {
+  const requested = props.pageSize ?? 0;
+  return Number.isSafeInteger(requested) && requested > 0 ? requested : 0;
+});
+const pageCount = computed(() => pageSize.value ? Math.max(1, Math.ceil(modelRows.value.length / pageSize.value)) : 1);
+const start = computed(() => (page.value - 1) * pageSize.value);
+const visibleRows = computed(() => pageSize.value ? modelRows.value.slice(start.value, start.value + pageSize.value) : modelRows.value);
+function goToPage(value: number) {
+  page.value = Math.min(pageCount.value, Math.max(1, Math.trunc(value) || 1));
+  if (scroller.value) scroller.value.scrollTop = 0;
+}
+function editPage(event: Event) {
+  const input = event.target as HTMLInputElement;
+  goToPage(input.valueAsNumber);
+  input.value = String(page.value);
+}
+watch([filteredRows, sorting, grouping, pageSize], () => {
+  if (pageSize.value) goToPage(1);
+});
+watch(pageCount, count => { if (page.value > count) goToPage(count); });
 const headerGroups = computed(() => table.getHeaderGroups());
 const leafColumns = computed(() => table.getVisibleLeafColumns());
 const virtualizer = useVirtualizer(computed(() => ({
@@ -492,7 +516,7 @@ const columnsOpen = ref(false);
         <button v-for="id in grouping" :key="id" type="button" class="grid-chip" :aria-label="'Stop grouping by ' + headerOf(id)" @click="table.getColumn(id)?.toggleGrouping()">{{ headerOf(id) }} <span aria-hidden="true">×</span></button>
       </p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: {{ visibleRows.length.toLocaleString() }} of {{ rows.length.toLocaleString() }} rows<template v-if="filteredRows.length < rows.length"> · {{ filteredRows.length.toLocaleString() }} match the filter</template></p>
+      <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: <template v-if="pageSize && visibleRows.length">{{ (start + 1).toLocaleString() }}–{{ (start + visibleRows.length).toLocaleString() }}</template><template v-else>{{ visibleRows.length.toLocaleString() }}</template> of {{ rows.length.toLocaleString() }} rows<template v-if="filteredRows.length < rows.length"> · {{ filteredRows.length.toLocaleString() }} match the filter</template></p>
       <PopoverRoot v-model:open="columnsOpen" :positioning="{ placement: 'bottom-end', gutter: 6 }" lazy-mount>
         <PopoverTrigger class="grid-columns-toggle" :data-active="pinning.length || grouping.length || orderedColumns.some(column => !columnVisible(column.id)) ? '' : undefined">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 3h11M2.5 8h11M2.5 13h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><circle cx="5.5" cy="3" r="1.7" /><circle cx="10.5" cy="8" r="1.7" /><circle cx="6.5" cy="13" r="1.7" /></svg>
@@ -593,11 +617,19 @@ const columnsOpen = ref(false);
         </tbody>
       </table>
     </div>
+    <nav v-if="pageSize && pageCount > 1" class="grid-pages" :aria-label="caption + ' pages'">
+      <button type="button" class="sk-button" data-size="sm" :aria-disabled="page === 1" @click="page > 1 && goToPage(page - 1)">Previous</button>
+      <label>Page <input type="number" min="1" :max="pageCount" :value="page" :aria-label="'Page of ' + pageCount" @change="editPage" @keydown.enter.prevent="editPage"> of {{ pageCount }}</label>
+      <button type="button" class="sk-button" data-size="sm" :aria-disabled="page === pageCount" @click="page < pageCount && goToPage(page + 1)">Next</button>
+    </nav>
   </div>
 </template>
 
 <style scoped>
 .data-grid { min-width: 0; }
+.grid-pages { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-block-start:.5rem; }
+.grid-pages input { inline-size:5ch; }
+.grid-pages button[aria-disabled="true"] { opacity:.55; }
 .grid-toolbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-block-end: .5rem; }
 .grid-count, .grid-toolbar p { color: var(--muted); font-size: .9em; margin: 0; }
 .grid-columns-panel button, .head-cell button, tbody button {

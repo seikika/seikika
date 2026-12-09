@@ -10,5 +10,5 @@ const labels = computed(() => blockLabels(props.params));
 </script>
 
 <template>
-  <CatalogEntityFacts :data="ctx.data" :summary="ctx.summary" :id="ctx.id" part="relations" heading="h4" :labels="labels" />
+  <CatalogEntityFacts :data="ctx.data" :summary="ctx.summary" :id="ctx.id" :relationships="ctx.relationships" part="relations" heading="h4" :labels="labels" />
 </template>
