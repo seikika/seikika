@@ -98,6 +98,21 @@ def report_profile_storage(profiles: Path, target: Path) -> None:
     )
 
 
+def report_missing_sources(name: str, lcov: str, target: Path) -> None:
+    crate = f"crates/{name}/src"
+    sources = sorted({line[3:] for line in lcov.splitlines() if line.startswith("SF:")})
+    package_sources = [source for source in sources if f"/{crate}/" in source.replace("\\", "/")]
+    print(f"llvm-cov reported no {name} sources under {ROOT / crate}", file=sys.stderr)
+    for source in (package_sources or sources)[:5]:
+        print(f"  source from coverage binary: {source}", file=sys.stderr)
+    if package_sources:
+        print(
+            "If these paths point to another worktree, wait for any shared coverage run to finish, then run "
+            f"cargo clean -p {name} --target-dir {shlex.quote(str(target))} and rerun coverage.",
+            file=sys.stderr,
+        )
+
+
 def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) -> list[dict] | int:
     """Run one crate's tests instrumented; its records, or a failing exit code."""
     profiles = tmp / name
@@ -141,7 +156,7 @@ def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) ->
         package={"name": name, "path": path},
     )
     if not records:
-        print(f"llvm-cov reported no {name} sources", file=sys.stderr)
+        report_missing_sources(name, exported.stdout, Path(env["CARGO_TARGET_DIR"]))
         return 1
     return records
 

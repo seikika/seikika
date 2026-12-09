@@ -144,6 +144,28 @@ class LineCoverageTest(unittest.TestCase):
             self.assertIn("scripts/clean-target.py --dry-run", stderr.getvalue())
             self.assertEqual(usage.call_args_list, [mock.call(profiles), mock.call(target)])
 
+    def test_missing_rust_sources_explain_a_shared_target_build(self):
+        import rust_coverage
+
+        root = Path("/current checkout")
+        target = Path("/build cache/coverage")
+        old = "/other checkout/crates/seikika-secrets/src/b64.rs"
+        lcov = f"SF:/rustlib/core.rs\nSF:{old}\n"
+        with (
+            mock.patch.object(rust_coverage, "ROOT", root),
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+        ):
+            rust_coverage.report_missing_sources("seikika-secrets", lcov, target)
+        message = stderr.getvalue()
+        self.assertIn(str(root / "crates/seikika-secrets/src"), message)
+        self.assertIn(old, message)
+        self.assertIn("cargo clean -p seikika-secrets --target-dir '/build cache/coverage'", message)
+
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            rust_coverage.report_missing_sources("seikika-secrets", "SF:/rustlib/core.rs\n", target)
+        self.assertIn("/rustlib/core.rs", stderr.getvalue())
+        self.assertNotIn("cargo clean", stderr.getvalue())
+
     def test_coverage_py_lcov_becomes_one_record_for_the_package(self):
         lcov = "\n".join([
             "SF:/repo/packages/infrastructure/collect.py",
