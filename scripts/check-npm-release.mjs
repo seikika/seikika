@@ -31,12 +31,21 @@ function checkProvenance(npm, installed) {
 }
 
 const [mode, ...args] = process.argv.slice(2);
-const packed = mode === "packed" && args.length === 1;
+const selection = mode === "packed" ? args.slice(1).map(name => `@seikika/${name}`) : [];
+const packed = mode === "packed" && args.length >= 1 && selection.every(name => packages.includes(name));
 const published = mode === "registry" && args.length === 2 &&
   args.every(version => version === "latest" || /^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$/.test(version));
-assert(packed || published, "Usage: check-npm-release.mjs packed <tarball-dir> | registry <ui-version|latest> <astro-report-version|latest>");
+assert(packed || published, "Usage: check-npm-release.mjs packed <tarball-dir> [ui] [astro-report] | registry <ui-version|latest> <astro-report-version|latest>");
 
-const specs = packages.map((name, index) => packed ? packedTarball(args[0], name) : `${name}@${args[index]}`);
+const versions = packed ? ["ui-kit", "report-ui"].map(folder =>
+  JSON.parse(readFileSync(new URL(`../npm/${folder}/package.json`, import.meta.url), "utf8")).version
+) : args;
+const specs = packages.map((name, index) => {
+  if (packed && (selection.length === 0 || selection.includes(name))) {
+    return packedTarball(args[0], name);
+  }
+  return `${name}@${versions[index]}`;
+});
 const work = mkdtempSync(join(tmpdir(), "seikika-npm-smoke-"));
 try {
   writeFileSync(join(work, "package.json"), JSON.stringify({ name: "seikika-npm-smoke", private: true, type: "module" }));
@@ -59,7 +68,7 @@ try {
   const installed = Object.fromEntries(packages.map((name, index) => {
     const path = `node_modules/${name}`;
     const { version } = lockfile.packages[path];
-    if (published && args[index] !== "latest") assert.equal(version, args[index], `Installed version of ${name}`);
+    if (versions[index] !== "latest") assert.equal(version, versions[index], `Installed version of ${name}`);
     assert.deepEqual(
       Object.keys(lockfile.packages).filter(key => key.endsWith(path)),
       [path],

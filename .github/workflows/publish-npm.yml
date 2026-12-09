@@ -50,8 +50,12 @@ jobs:
         run: >-
           pnpm --filter @seikika/ui --filter @seikika/astro-report pack
           --pack-destination "$RUNNER_TEMP/npm-packages"
-      - name: Test the packed packages in a clean Astro project
-        run: node scripts/check-npm-release.mjs packed "$RUNNER_TEMP/npm-packages"
+      - name: Test the publication in a clean Astro project
+        env:
+          APPROVED_PACKAGES: ${{ needs.gate.outputs.publish == 'true' && needs.gate.outputs.selected || '' }}
+        run: |
+          read -r -a selection <<< "$APPROVED_PACKAGES"
+          node scripts/check-npm-release.mjs packed "$RUNNER_TEMP/npm-packages" "${selection[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: npm-packages
