@@ -23,7 +23,7 @@ trap 'kill -TERM "$pid"; wait "$pid"' TERM INT
         j=$((j + 1))
         sleep 1
       done
-      if [ -x /usr/local/bin/scim_seed.sh ]; then
+      if [ "${SEIKIKA_SEED_DEMO_DIRECTORY:-0}" = 1 ] && [ -x /usr/local/bin/scim_seed.sh ]; then
         /usr/local/bin/scim_seed.sh "http://127.0.0.1:9100/scim/v2" || echo "scim: directory push failed" >&2
       fi
       wait "$scim"

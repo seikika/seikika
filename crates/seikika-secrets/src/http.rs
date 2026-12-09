@@ -54,6 +54,7 @@ impl ReqwestTransport {
     /// Returns a backend error when client construction fails.
     pub fn new() -> Result<Self, SecretError> {
         let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
             .timeout(std::time::Duration::from_secs(15))
             .build()
             .map_err(|e| SecretError::backend("http", e.to_string()))?;

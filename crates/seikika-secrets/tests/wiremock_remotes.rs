@@ -99,6 +99,27 @@ async fn vault_wiremock_kv() {
 }
 
 #[tokio::test]
+async fn secret_transport_returns_redirects_to_the_caller() {
+    let server = MockServer::start().await;
+    Mock::given(path("/provider"))
+        .respond_with(ResponseTemplate::new(307).insert_header("Location", "/replica"))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(path("/replica"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let url = format!("{}/provider", server.uri());
+    let response = tokio::task::spawn_blocking(move || live().get(&url, &[]))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(response.status, 307);
+}
+
+#[tokio::test]
 async fn aws_wiremock_get_secret() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

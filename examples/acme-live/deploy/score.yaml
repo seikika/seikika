@@ -8,10 +8,21 @@ containers:
     variables:
       PORT: "8080"
       DATABASE_URL: postgres://${resources.db.username}:${resources.db.password}@${resources.db.host}:${resources.db.port}/${resources.db.name}
-      GITHUB_API_URL: http://facade:8091
-      GITHUB_TOKEN: acme-reader
-      SEIKIKA_AUTH_MODE: dev
-      SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK: "1"
+      GITHUB_API_URL: https://api.github.com
+      GITHUB_TOKEN: ${resources.github-token.value}
+      SEIKIKA_AUTH_MODE: token
+      SEIKIKA_PATS: ${resources.portal-pats.value}
+      SEIKIKA_CONNECTOR_TOKEN: ${resources.connector-token.value}
+      SEIKIKA_CONNECTOR_TOKENS: idp=${resources.connector-token.value}
+      SEIKIKA_SCIM_TOKEN: ${resources.scim-token.value}
     resources: {limits: {memory: 1Gi}, requests: {memory: 256Mi}}
-service: {ports: {http: {port: 8080, targetPort: 8080}}}
-resources: {db: {type: postgres}}
+service:
+  ports:
+    http: {port: 8080, targetPort: 8080}
+    scim: {port: 9100, targetPort: 9100}
+resources:
+  db: {type: postgres}
+  github-token: {type: secret}
+  portal-pats: {type: secret}
+  connector-token: {type: secret}
+  scim-token: {type: secret}

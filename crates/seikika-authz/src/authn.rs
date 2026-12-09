@@ -21,7 +21,7 @@ use jsonwebtoken::{DecodingKey, Validation, decode, decode_header};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Selects which credentials the server accepts and validates.
@@ -254,6 +254,14 @@ impl AuthConfig {
                     return Err(format!("{setting} is required for {:?}", self.mode));
                 }
             }
+            let url = self.jwks.as_deref().unwrap_or_default();
+            if !url
+                .strip_prefix("file://")
+                .is_some_and(|p| std::path::Path::new(p).is_absolute())
+                && !reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "https" && u.has_host())
+            {
+                return Err("SEIKIKA_JWKS_URL requires HTTPS or an absolute local file".into());
+            }
         }
         Ok(())
     }
@@ -359,9 +367,14 @@ pub trait PatLookup: Send + Sync {
 pub struct Authenticator {
     pub config: AuthConfig,
     http: reqwest::Client,
-    keys: RwLock<Option<(Instant, JwkSet)>>,
+    keys: tokio::sync::Mutex<Option<CachedKeys>>,
     pats: Option<Box<dyn PatLookup>>,
     delegated: Delegated,
+}
+
+struct CachedKeys {
+    refreshed: Instant,
+    keys: Option<Arc<JwkSet>>,
 }
 
 /// Live surface credentials: sha256 of the token → the `user:` id it reads as and when it ends.
@@ -396,8 +409,13 @@ impl Authenticator {
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
         Authenticator {
             config,
-            http: reqwest::Client::new(),
-            keys: RwLock::new(None),
+            http: reqwest::Client::builder()
+                .https_only(true)
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_secs(15))
+                .build()
+                .expect("build signing-key HTTP client"),
+            keys: Default::default(),
             pats,
             delegated: Arc::default(),
         }
@@ -460,39 +478,78 @@ impl Authenticator {
         }
     }
 
-    async fn jwks(&self) -> Result<JwkSet, String> {
-        if let Some((at, set)) = self.keys.read().unwrap().as_ref()
-            && at.elapsed() < Duration::from_secs(600)
-        {
-            return Ok(set.clone());
-        }
-        let url = self
-            .config
-            .jwks
-            .as_deref()
-            .ok_or("no JWKS configured (SEIKIKA_JWKS_URL)")?;
-        let text = if let Some(path) = url.strip_prefix("file://") {
-            std::fs::read_to_string(path).map_err(|e| format!("JWKS {path}: {e}"))?
+    async fn load_keys(&self) -> Option<JwkSet> {
+        use tokio::io::AsyncReadExt as _;
+        const MAX_BYTES: usize = 1 << 20;
+        let url = self.config.jwks.as_deref()?;
+        let mut bytes = Vec::new();
+        if let Some(path) = url.strip_prefix("file://") {
+            let file = tokio::fs::File::open(path).await.ok()?;
+            file.take(MAX_BYTES as u64 + 1)
+                .read_to_end(&mut bytes)
+                .await
+                .ok()?;
+            if bytes.len() > MAX_BYTES {
+                return None;
+            }
         } else {
-            self.http
-                .get(url)
-                .send()
-                .await
-                .and_then(|r| r.error_for_status())
-                .map_err(|e| format!("JWKS {url}: {e}"))?
-                .text()
-                .await
-                .map_err(|e| e.to_string())?
-        };
-        let set: JwkSet = serde_json::from_str(&text).map_err(|e| format!("JWKS {url}: {e}"))?;
-        *self.keys.write().unwrap() = Some((Instant::now(), set.clone()));
-        Ok(set)
+            let mut response = self.http.get(url).send().await.ok()?;
+            if !response.status().is_success() {
+                return None;
+            }
+            while let Some(chunk) = response.chunk().await.ok()? {
+                if chunk.len() > MAX_BYTES - bytes.len() {
+                    return None;
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+        }
+        serde_json::from_slice(&bytes).ok()
+    }
+
+    async fn jwks(&self) -> Result<Arc<JwkSet>, AuthError> {
+        // Serialize refreshes, including a short backoff after provider failure.
+        let mut cache = self.keys.lock().await;
+        let unavailable = || AuthError::Unavailable("signing keys unavailable".into());
+        if let Some(entry) = &*cache {
+            let ttl = if entry.keys.is_some() { 600 } else { 5 };
+            if entry.refreshed.elapsed() < Duration::from_secs(ttl) {
+                return entry.keys.clone().ok_or_else(unavailable);
+            }
+        }
+        let keys = tokio::time::timeout(Duration::from_secs(15), self.load_keys())
+            .await
+            .ok()
+            .flatten()
+            .map(Arc::new);
+        *cache = Some(CachedKeys {
+            refreshed: Instant::now(),
+            keys: keys.clone(),
+        });
+        keys.ok_or_else(unavailable)
     }
 
     /// Verify a JWT against the configured keys, issuer and audience; return the subject claim.
     pub async fn verify_jwt(&self, token: &str) -> Result<String, String> {
-        let header = decode_header(token).map_err(|e| format!("malformed JWT: {e}"))?;
+        self.jwt_subject(token)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    async fn jwt_subject(&self, token: &str) -> Result<String, AuthError> {
+        let header =
+            decode_header(token).map_err(|_| AuthError::Invalid("malformed JWT".into()))?;
         let set = self.jwks().await?;
+        self.verify_claims(token, header, &set)
+            .map_err(AuthError::Invalid)
+    }
+
+    fn verify_claims(
+        &self,
+        token: &str,
+        header: jsonwebtoken::Header,
+        set: &JwkSet,
+    ) -> Result<String, String> {
         let jwk = match &header.kid {
             Some(kid) => set
                 .find(kid)
@@ -501,6 +558,7 @@ impl Authenticator {
         };
         let key = DecodingKey::from_jwk(jwk).map_err(|e| format!("bad JWK: {e}"))?;
         let mut v = Validation::new(header.alg);
+        v.validate_nbf = true;
         let issuer = self
             .config
             .issuer
@@ -547,15 +605,11 @@ impl Authenticator {
         if let Some(h) = proxy_header
             && let Some(token) = header(h)
         {
-            return self
-                .verify_jwt(&token)
-                .await
-                .map(|subject| Identity {
-                    subject,
-                    method: "iap",
-                    limits: Limits::default(),
-                })
-                .map_err(AuthError::Invalid);
+            return self.jwt_subject(&token).await.map(|subject| Identity {
+                subject,
+                method: "iap",
+                limits: Limits::default(),
+            });
         }
         if let Some(bearer) =
             header("authorization").and_then(|v| v.strip_prefix("Bearer ").map(str::to_owned))
@@ -567,15 +621,11 @@ impl Authenticator {
                 return self.surface_credential(&bearer);
             }
             if self.config.mode == Mode::Oidc {
-                return self
-                    .verify_jwt(&bearer)
-                    .await
-                    .map(|subject| Identity {
-                        subject,
-                        method: "oidc",
-                        limits: Limits::default(),
-                    })
-                    .map_err(AuthError::Invalid);
+                return self.jwt_subject(&bearer).await.map(|subject| Identity {
+                    subject,
+                    method: "oidc",
+                    limits: Limits::default(),
+                });
             }
             return Err(AuthError::Invalid(
                 "bearer JWTs are accepted only in oidc mode".into(),
@@ -628,5 +678,29 @@ impl Authenticator {
             method: "pat",
             limits,
         })
+    }
+}
+
+#[cfg(test)]
+mod signing_key_cache_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn refreshes_are_shared_and_a_failed_refresh_has_a_short_retry_window() {
+        let mut config = AuthConfig::from_env(Mode::Oidc);
+        config.jwks = Some(format!(
+            "file://{}/tests/fixtures/test-jwks.json",
+            env!("CARGO_MANIFEST_DIR")
+        ));
+        let mut auth = Authenticator::new(config, None);
+        let (first, next) = tokio::join!(auth.jwks(), auth.jwks());
+        assert!(Arc::ptr_eq(&first.unwrap(), &next.unwrap()));
+        let valid = auth.config.jwks.take();
+        auth.keys.lock().await.as_mut().unwrap().refreshed -= Duration::from_secs(601);
+        assert!(matches!(auth.jwks().await, Err(AuthError::Unavailable(_))));
+        auth.config.jwks = valid;
+        assert!(matches!(auth.jwks().await, Err(AuthError::Unavailable(_))));
+        auth.keys.lock().await.as_mut().unwrap().refreshed -= Duration::from_secs(6);
+        assert!(auth.jwks().await.is_ok());
     }
 }

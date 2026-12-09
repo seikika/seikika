@@ -101,11 +101,13 @@ fn configured_backend(
 /// Choose the Vault address from the manifest, then the supported environment variables.
 #[cfg(feature = "vault")]
 fn vault_address(configured: &Option<String>) -> Result<String, SecretError> {
-    configured
+    let address = configured
         .clone()
         .or_else(|| std::env::var("SEIKIKA_VAULT_ADDR").ok())
         .or_else(|| std::env::var("VAULT_ADDR").ok())
-        .ok_or_else(|| SecretError::Config("vault backend needs address / VAULT_ADDR".into()))
+        .ok_or_else(|| SecretError::Config("vault backend needs address / VAULT_ADDR".into()))?;
+    crate::backends::vault::VaultBackend::validate_address(&address)?;
+    Ok(address)
 }
 
 /// Choose the GCP project from the manifest, then the supported environment variables.
