@@ -15,16 +15,26 @@ spec:
           - {name: scim, containerPort: 9100}
           env:
             - {name: PORT, value: "8080"}
-            - name: DATABASE_URL
-              value: {{ .Values.databaseUrl | quote }}
+            - {name: SEIKIKA_AUTH_MODE, value: token}
             - name: GITHUB_API_URL
               value: {{ .Values.githubApiUrl | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: DATABASE_URL}
             - name: GITHUB_TOKEN
-              value: {{ .Values.githubToken | quote }}
-            - {name: SEIKIKA_AUTH_MODE, value: dev}
-            - {name: SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK, value: "1"}
-            - {name: SEIKIKA_CONNECTOR_TOKENS, value: idp=idp-token}
-            - {name: SEIKIKA_CONNECTOR_TOKEN, value: idp-token}
-            - {name: SEIKIKA_SCIM_TOKEN, value: scim-token}
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: GITHUB_TOKEN}
+            - name: SEIKIKA_PATS
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: SEIKIKA_PATS}
+            - name: SEIKIKA_CONNECTOR_TOKENS
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: SEIKIKA_CONNECTOR_TOKENS}
+            - name: SEIKIKA_CONNECTOR_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: SEIKIKA_CONNECTOR_TOKEN}
+            - name: SEIKIKA_SCIM_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret | quote }}, key: SEIKIKA_SCIM_TOKEN}
           readinessProbe: {httpGet: {path: /readyz, port: http}}
           livenessProbe: {httpGet: {path: /healthz, port: http}}

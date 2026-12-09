@@ -90,7 +90,64 @@ impl PatLookup for PgPats {
     }
 }
 
+/// Set the same transport policy for SQLx and OpenFGA. A query can override the authority host.
+fn database_transport(dsn: &str) -> Result<String, String> {
+    database_transport_with(dsn, |key| env::var(key).ok())
+}
+
+fn database_transport_with(
+    dsn: &str,
+    env: impl Fn(&str) -> Option<String>,
+) -> Result<String, String> {
+    let mut url = reqwest::Url::parse(dsn).map_err(|_| "invalid Postgres connection URL")?;
+    if !matches!(url.scheme(), "postgres" | "postgresql") {
+        return Err("expected a Postgres connection URL".into());
+    }
+    if url.query_pairs().any(|(k, _)| k == "sslmode") {
+        return Ok(dsn.to_owned());
+    }
+    let requested_mode = url
+        .query_pairs()
+        .find(|(k, _)| k == "ssl-mode")
+        .map(|(_, v)| v.into_owned())
+        .or_else(|| env("PGSSLMODE"))
+        .filter(|value| !value.is_empty());
+    let local = |host: &str| {
+        host.starts_with('/')
+            || host.eq_ignore_ascii_case("localhost")
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    };
+    let routing: Vec<_> = url
+        .query_pairs()
+        .filter(|(k, _)| matches!(k.as_ref(), "host" | "hostaddr"))
+        .collect();
+    let env_is_local = ["PGHOST", "PGHOSTADDR"]
+        .iter()
+        .filter_map(|key| env(key))
+        .filter(|host| !host.is_empty())
+        .all(|host| local(&host))
+        && env("PGSERVICE").is_none();
+    let local = env_is_local
+        && if routing.is_empty() {
+            url.host_str().is_some_and(local)
+        } else {
+            routing.iter().all(|(_, host)| local(host)) && url.host_str().is_none_or(local)
+        };
+    url.query_pairs_mut().append_pair(
+        "sslmode",
+        requested_mode
+            .as_deref()
+            .unwrap_or(if local { "disable" } else { "verify-full" }),
+    );
+    Ok(url.into())
+}
+
 async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
+    let url = database_transport(url)?;
+    let url = url.as_str();
     const MAX_CONNECTIONS: &str = "SEIKIKA_POSTGRES_MAX_CONNECTIONS";
     let cap = match env::var(MAX_CONNECTIONS) {
         Ok(value) => value.parse::<NonZeroU32>().ok(),
@@ -136,15 +193,8 @@ async fn start_authz(
     let model = seikika_authz::fga_dsl::to_json(&dsl)?;
     let datastore = match database_url {
         Some(url) => {
-            let uri = std::env::var("SEIKIKA_OPENFGA_DATASTORE_URI").unwrap_or_else(|_| {
-                if url.contains("sslmode=") {
-                    url.to_owned()
-                } else if url.contains('?') {
-                    format!("{url}&sslmode=disable")
-                } else {
-                    format!("{url}?sslmode=disable")
-                }
-            });
+            let configured = std::env::var("SEIKIKA_OPENFGA_DATASTORE_URI").ok();
+            let uri = database_transport(configured.as_deref().unwrap_or(url))?;
             seikika_authz::Datastore::Postgres(uri)
         }
         None => seikika_authz::Datastore::Memory,
@@ -627,7 +677,14 @@ pub fn create_token(
     };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {
-        let pg = match seikika_store::PgStore::connect(database_url).await {
+        let url = match database_transport(database_url) {
+            Ok(url) => url,
+            Err(e) => {
+                eprintln!("error: Postgres: {e}");
+                return ExitCode::from(2);
+            }
+        };
+        let pg = match seikika_store::PgStore::connect(&url).await {
             Ok(p) => p,
             Err(e) => {
                 eprintln!("error: Postgres: {e}");
@@ -678,6 +735,42 @@ pub fn create_token(
 #[cfg(test)]
 mod tests {
     use super::{auth_mode, default_auth_mode, listen_addr, url_on_command_line};
+
+    #[test]
+    fn database_clients_verify_remote_certificates_by_default() {
+        for (url, mode) in [
+            (
+                "postgres://db.example/app?application_name=test",
+                "verify-full",
+            ),
+            ("postgres://127.0.0.1/app?host=db.example", "verify-full"),
+            ("postgres://127.0.0.1/app", "disable"),
+            ("postgres:///app?host=%2Fvar%2Frun%2Fpostgresql", "disable"),
+            ("postgres://db.example/app?sslmode=require", "require"),
+        ] {
+            let dsn = super::database_transport_with(url, |_| None).unwrap();
+            let parsed = reqwest::Url::parse(&dsn).unwrap();
+            assert_eq!(
+                parsed
+                    .query_pairs()
+                    .find(|(k, _)| k == "sslmode")
+                    .unwrap()
+                    .1,
+                mode
+            );
+        }
+    }
+
+    #[test]
+    fn a_local_url_respects_the_database_environment() {
+        for (key, value) in [("PGHOSTADDR", "192.0.2.1"), ("PGSSLMODE", "verify-full")] {
+            let dsn = super::database_transport_with("postgres://localhost/db", |name| {
+                (name == key).then(|| value.into())
+            })
+            .unwrap();
+            assert!(dsn.ends_with("sslmode=verify-full"));
+        }
+    }
 
     #[test]
     fn a_database_url_on_the_command_line_is_flagged() {

@@ -418,3 +418,45 @@ fn the_read_scope_reads_v1_and_asks_for_refreshes_and_nothing_else() {
         assert_eq!(read.allows(method, route), allowed, "{method} {route}");
     }
 }
+
+#[test]
+fn shared_login_uses_https_or_a_local_file_for_keys() {
+    let mut cfg = config(Mode::Oidc);
+    for (url, accepted) in [
+        ("http://issuer.test/keys", false),
+        ("https://issuer.test/keys", true),
+        ("file:///etc/portal/keys.json", true),
+        ("file://relative", false),
+    ] {
+        cfg.jwks = Some(url.into());
+        assert_eq!(cfg.validate().is_ok(), accepted);
+    }
+}
+
+#[tokio::test]
+async fn signing_key_outages_are_distinct_from_invalid_credentials() {
+    let mut cfg = config(Mode::Oidc);
+    cfg.jwks = Some("file:///missing-test-provider/keys.json".into());
+    let auth = Authenticator::new(cfg, None);
+    let signed = token(
+        Algorithm::RS256,
+        "test-rsa",
+        "test-rsa.pem",
+        json!({"exp":now()+300}),
+    );
+    assert!(matches!(
+        auth.authenticate(headers(&[("authorization", format!("Bearer {signed}"))]))
+            .await,
+        Err(AuthError::Unavailable(_))
+    ));
+}
+
+#[tokio::test]
+async fn portal_honors_the_start_of_a_signed_validity_window() {
+    let auth = Authenticator::new(config(Mode::Oidc), None);
+    for (offset, accepted) in [(0, true), (600, false)] {
+        let claims = json!({"email":"test@example.test","iss":"https://cloud.google.com/iap","aud":"/projects/1/global/backendServices/2","exp":now()+1200,"nbf":now()+offset});
+        let signed = token(Algorithm::RS256, "test-rsa", "test-rsa.pem", claims);
+        assert_eq!(auth.verify_jwt(&signed).await.is_ok(), accepted);
+    }
+}

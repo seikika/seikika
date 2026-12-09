@@ -15,7 +15,8 @@ Configure the remote provisioning service and the portal separately. [Connector 
 | `--seikika` | Required URL | Portal base URL reachable from the provisioning process. |
 | `--listen` | `127.0.0.1:9100` | Listener address and port. Give the provider an HTTPS proxy URL ending in `/scim/v2`. |
 | `--connector` | `idp` | Must match the manifest connector name and the name in the portal’s token map. |
-| `SEIKIKA_SCIM_TOKEN` | Unset disables the write-token check | Provider-to-connector bearer token. The proxy must protect reads as well. |
+| `SEIKIKA_SCIM_TOKEN` | Required for a shared listener | The connector checks this bearer token on each provisioning read and write. |
+| `--allow-unauthenticated-loopback` | Off | A local demo can use this flag with a loopback listener and no provisioning token. |
 | `SEIKIKA_CONNECTOR_TOKEN` | Unset | Connector-to-portal ingest token. Set to the secret registered under the connector name. |
 | `SEIKIKA_CONNECTOR_TOKENS` | Portal setting | Register the ingest credential as `idp=<ingest-token>` on the portal. |
 
@@ -46,7 +47,7 @@ seikika-connector-scim \
   --connector idp
 ```
 
-Expose the connector to your identity provider through an HTTPS proxy that enforces the provider's bearer token on every request. The connector itself checks the token on write requests. Keep the internal listener on loopback when the proxy runs on that host. Set the provider's provisioning base URL to the proxy URL with `/scim/v2` appended. Start with test users and groups. [Sample user and group mappings](https://github.com/seikika/seikika/blob/main/examples/reference-portal/seikika.yaml)
+Expose the connector to your identity provider through an HTTPS proxy that enforces the provider's bearer token on every request. Forward the bearer token to the connector. Keep the internal listener on loopback when the proxy runs on that host. Set the provider's provisioning base URL to the proxy URL with `/scim/v2` appended. Start with test users and groups. [Sample user and group mappings](https://github.com/seikika/seikika/blob/main/examples/reference-portal/seikika.yaml)
 
 ## Check a membership change
 

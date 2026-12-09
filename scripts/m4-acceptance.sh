@@ -75,7 +75,7 @@ for _ in $(seq 200); do
   curl -fs "$URL/readyz" >/dev/null 2>&1 && break
   sleep 0.1
 done
-"$T/seikika-connector-scim" --seikika "$URL" --listen "$SCIM" --connector idp >"$WORK/scim.log" 2>&1 &
+"$T/seikika-connector-scim" --seikika "$URL" --listen "$SCIM" --connector idp --allow-unauthenticated-loopback >"$WORK/scim.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 50); do
   curl -s "http://$SCIM/scim/v2/Users/x" >/dev/null 2>&1 && break

@@ -1,5 +1,4 @@
 image: seikika-acme:local
-databaseUrl: postgres://seikika:seikika@postgres:5432/seikika
-githubApiUrl: http://facade:8091
-githubToken: acme-reader
+existingSecret: acme-portal
+githubApiUrl: https://api.github.com
 service: {port: 8080}

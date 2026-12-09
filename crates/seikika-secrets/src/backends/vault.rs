@@ -62,6 +62,26 @@ impl VaultBackend {
         )
     }
 
+    pub(crate) fn validate_address(address: &str) -> Result<(), SecretError> {
+        let secure = reqwest::Url::parse(address).ok().is_some_and(|url| {
+            let loopback = url.host_str().is_some_and(|host| {
+                host == "localhost"
+                    || host
+                        .trim_matches(['[', ']'])
+                        .parse::<std::net::IpAddr>()
+                        .is_ok_and(|ip| ip.is_loopback())
+            });
+            url.has_host() && (url.scheme() == "https" || (url.scheme() == "http" && loopback))
+        });
+        if secure {
+            Ok(())
+        } else {
+            Err(SecretError::Config(
+                "Vault requires HTTPS or loopback HTTP".into(),
+            ))
+        }
+    }
+
     fn path_for(&self, logical: &str) -> String {
         let id = mapped(&self.map, logical);
         if let Some(rest) = id.strip_prefix("vault:") {
@@ -80,6 +100,7 @@ impl SecretBackend for VaultBackend {
     }
 
     fn get(&self, logical: &str) -> Result<Option<SecretBytes>, SecretError> {
+        Self::validate_address(&self.address)?;
         let Some(token) = (self.token)()? else {
             return Err(SecretError::backend(
                 "vault",
@@ -131,8 +152,16 @@ mod tests {
     use std::collections::HashMap;
 
     #[test]
+    fn requires_secure_remote_transport() {
+        assert!(VaultBackend::validate_address("http://vault.example").is_err());
+        for address in ["https://vault.example", "http://[::1]:8200"] {
+            assert!(VaultBackend::validate_address(address).is_ok());
+        }
+    }
+
+    #[test]
     fn kv_v2_value_field() {
-        let url = "http://vault.test/v1/secret/data/seikika/jira-app-token";
+        let url = "https://vault.test/v1/secret/data/seikika/jira-app-token";
         let mut gets = HashMap::new();
         gets.insert(
             url.into(),
@@ -146,7 +175,7 @@ mod tests {
             posts: HashMap::new(),
         });
         let b = VaultBackend::new(
-            "http://vault.test",
+            "https://vault.test",
             None,
             None,
             BTreeMap::new(),

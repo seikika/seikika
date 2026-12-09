@@ -121,13 +121,7 @@ pub(crate) fn identity_api(f: &seikika_model::manifest::Forge) -> Result<(Kind, 
             .ok_or_else(|| format!("forge {}: {u} is not a URL", f.url))
     };
     let (forge, to) = (parse(&f.url)?, parse(&api)?);
-    let loopback = to.host_str().is_some_and(|h| {
-        let h = h.trim_start_matches('[').trim_end_matches(']');
-        h == "localhost"
-            || h.parse::<std::net::IpAddr>()
-                .is_ok_and(|ip| ip.is_loopback())
-    });
-    if to.scheme() != "https" && !(to.scheme() == "http" && loopback) {
+    if !crate::http::can_send_credentials(&to) {
         return Err(format!(
             "forge {}: an identity token goes only over HTTPS (or to loopback), and its API is {api}",
             f.url

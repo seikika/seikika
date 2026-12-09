@@ -17,12 +17,11 @@ seikika validate examples/acme-live
 | Compose, for the dependencies and for a full local stack | [deploy/compose.yaml](deploy/compose.yaml) |
 
 The image listens on `0.0.0.0:$PORT`. `DATABASE_URL` is the portal database. OpenFGA uses
-that same database: `serve` adds `sslmode=disable` when the URL has none, and replaces
+that same database. Both clients default to `sslmode=verify-full` for remote databases. The laptop Compose file selects plaintext on its private network. OpenFGA replaces
 OpenFGA's tuple table with a view of `seikika.derived_tuples`. `GITHUB_TOKEN` is a bearer
 token for the GitHub API.
 `GITHUB_API_URL` is the API root the connectors call (`/orgs/acme/repos`, contents, and the
-other reads). The SCIM connector listens on port 9100 inside the same container. Once it is
-listening, the image pushes the directory: `bob` in `group:platform`, `alice` and `dave` in
+other reads). The SCIM connector listens on port 9100 inside the same container. In the laptop Compose profile, the image pushes a demo directory: `bob` in `group:platform`, `alice` and `dave` in
 `group:payments`, and `carol` in no group. That push is
 [deploy/scim_seed.sh](deploy/scim_seed.sh). It is not a fixture load.
 
@@ -31,10 +30,8 @@ whole stack, including a local Git server and a GitHub-shaped façade. That scri
 repository runs the stack. A deploy uses the image, the Score file, or the chart, and points
 them at a GitHub API and Postgres that are already running.
 
-Signed-in users are `X-Seikika-User` while `SEIKIKA_AUTH_MODE=dev` (the stand-in for the
-identity-aware proxy). The image binds `0.0.0.0`, so the deploys also set
-`SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK=1`: without it, the server refuses dev auth off loopback
-(D01M885TA0R4HCZTVDSG9F0PHDQ). `bob` is in `group:platform` and administers the portal. `alice` is in
-`group:payments`. `carol` is in no group.
+The laptop Compose profile publishes on loopback and accepts `X-Seikika-User` for its demo identities. Bob administers the demo portal through the platform group.
+
+The Helm and Score workloads use token authentication. Provision `DATABASE_URL`, `GITHUB_TOKEN`, `SEIKIKA_PATS`, `SEIKIKA_CONNECTOR_TOKENS`, `SEIKIKA_CONNECTOR_TOKEN` and `SEIKIKA_SCIM_TOKEN` in the Kubernetes Secret selected by `existingSecret`. The `idp` entry in the connector token map must match the separate connector credential. For Score, provision the declared database and secret resources. Set the GitHub API endpoint for your installation and provision your own directory through authenticated SCIM behind TLS.
 
 Entity pages are `/e/<id>`, for example `/e/component:payments-api?as=alice`.
