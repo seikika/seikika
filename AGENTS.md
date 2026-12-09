@@ -187,10 +187,11 @@ The full loop, check pyramid and measured timings are in
   file removed or renamed, or the described behavior changed). PR CI reports staleness without
   failing, and release preflight re-assesses stale entities in one batch
   (D01M8VWHQNYQF2KWY07D1WS0X6V).
-- **YAML format:** before you push workflow or manifest edits, run `yamark format` on the files you
-  touched (yamark 0.6.1, D97). CI’s `yamark format --check` covers every tracked `.yaml`/`.yml`
-  except `.github/workflows/release.yml` (cargo-dist / D98); whitespace-only CI edits still fail
-  until reformatted.
+- **YAML format:** stage YAML additions, moves, and deletions before running
+  `python3 scripts/check-yaml.py --write`. It uses the pinned Yamark and formats until its check
+  passes. The formatter can need a second pass for a flow mapping or sequence. CI checks tracked
+  `.yaml` and `.yml` files with the same script. The generated `pnpm-lock.yaml` and
+  `.github/workflows/release.yml` are excluded (D97, D98).
 - **When you change a decision:** mint an id with `python3 scripts/decision-id.py` and add
   `docs/decisions/<id>.md`. Do not edit a decision file that is already there, except to correct a
   broken relative link (D01M97554M5GE1XD815V74FAA40). Update the owning
