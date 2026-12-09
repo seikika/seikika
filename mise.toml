@@ -398,6 +398,7 @@ description = "Rehearse the version, merged-release and publication workflows"
 run = [
   "python3 scripts/test-version-packages.py",
   "python3 scripts/test-merged-release.py",
+  "node --test scripts/test-npm-release-selection.mjs",
   "python3 scripts/test-publication-integrity.py",
 ]
 tags = ["seikika:maintainer:release"]

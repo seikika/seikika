@@ -88,11 +88,24 @@ function versionPackages(pr: Pr) {
   );
 }
 
+function changedVersions(base: string) {
+  const changed = new Map<string, string>();
+  const before = versions(base);
+  for (const [name, version] of Object.entries(versions("HEAD"))) {
+    if (version === before[name]) continue;
+    if (!semver.gt(version, before[name]))
+      throw Error(
+        name + " must advance from " + before[name] + " to " + version,
+      );
+    changed.set(name, version);
+  }
+  return changed;
+}
+
 async function approvedVersions(base: string, sha: string) {
   if (git("rev-parse", "HEAD") !== sha)
     throw Error("checkout must match the main push SHA");
-  const changed = new Map<string, string>();
-  if (!consumed(base)) return changed;
+  if (!consumed(base)) return new Map<string, string>();
   let merged: Pr[] = [];
   for (const ms of [0, 5000, 10000]) {
     await delay(ms);
@@ -103,16 +116,8 @@ async function approvedVersions(base: string, sha: string) {
     throw Error(
       "no merged PR found for the commit that consumed changesets; check the SHA and retry",
     );
-  if (!merged.some(versionPackages)) return changed;
-  const before = versions(base);
-  for (const [name, version] of Object.entries(versions("HEAD"))) {
-    if (version === before[name]) continue;
-    if (!semver.gt(version, before[name]))
-      throw Error(
-        name + " must advance from " + before[name] + " to " + version,
-      );
-    changed.set(name, version);
-  }
+  if (!merged.some(versionPackages)) return new Map<string, string>();
+  const changed = changedVersions(base);
   if (!changed.size)
     throw Error(
       "Version Packages merge consumed intent without advancing a version",
@@ -199,6 +204,14 @@ async function main() {
     console.log(
       consumed(base) && versions("HEAD").portable !== versions(base).portable,
     );
+    return;
+  }
+  if (lane === "npm-preflight") {
+    if (!consumed("HEAD^1"))
+      throw Error("Version Packages candidate must consume a changeset");
+    const changed = changedVersions("HEAD^1");
+    const selected = Object.keys(npm).filter((name) => changed.has(name));
+    appendFileSync(env.GITHUB_OUTPUT!, "selected=" + selected.join(" ") + "\n");
     return;
   }
   if (lane !== "npm" && lane !== "portable")

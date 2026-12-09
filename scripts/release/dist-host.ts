@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 const repo = "seikika/seikika";
 const command = (program: string, ...args: string[]) =>
@@ -164,14 +165,58 @@ function releaseFor(tag: string) {
     prerelease: boolean;
     name: string;
     body: string;
+    upload_url: string;
   }>(
     "releases?per_page=100",
-    ".[] | {id,tag_name,draft,prerelease,name,body}",
+    ".[] | {id,tag_name,draft,prerelease,name,body,upload_url}",
   ).filter((r) => r.tag_name === tag);
   if (matches.length > 1) throw Error("ambiguous release for " + tag);
   return matches[0];
 }
-function publish(dir: string, tag: string, sha: string) {
+// GitHub may acknowledge a write before it appears in the release or asset listing.
+async function readAfterWrite<T>(
+  read: () => T | undefined,
+  pause: (ms: number) => Promise<void>,
+) {
+  for (const ms of [0, 500, 1000, 2000, 4000, 8000]) {
+    if (ms) await pause(ms);
+    const result = read();
+    if (result !== undefined) return result;
+  }
+  throw Error("GitHub did not show the acknowledged release write; resume the run");
+}
+
+function uploadEndpoint(id: number, template: string) {
+  const url = `https://uploads.github.com/repos/${repo}/releases/${id}/assets`;
+  if (!Number.isSafeInteger(id) || template !== url + "{?name,label}")
+    throw Error("unexpected GitHub asset upload endpoint");
+  return url;
+}
+
+function cooldown(error: unknown, attempt: number) {
+  if (!(error instanceof Error) || !("stderr" in error) || !("stdout" in error))
+    return;
+  const response = String(error.stdout).split(/\r?\n\r?\n/, 1)[0];
+  const header = (name: string) =>
+    Number(new RegExp(`^${name}: *([0-9]+)\\s*$`, "im").exec(response)?.[1]);
+  const retryAfter = header("retry-after");
+  const remaining = header("x-ratelimit-remaining");
+  const reset = header("x-ratelimit-reset");
+  const status = /^HTTP\/[^ ]+ (403|429)\b/.exec(response)?.[1];
+  const rateLimit = status === "429" || (status === "403" &&
+    (Number.isFinite(retryAfter) || remaining === 0 || /secondary rate limit/i.test(String(error.stderr))));
+  if (!rateLimit) return;
+  const primary = remaining === 0 && Number.isFinite(reset)
+    ? Math.max(0, reset * 1000 - Date.now()) : 0;
+  return Math.max(primary, Number.isFinite(retryAfter) ? retryAfter * 1000 : 180_000 * 2 ** attempt);
+}
+
+export async function publish(
+  dir: string,
+  tag: string,
+  sha: string,
+  pause: (ms: number) => Promise<void> = delay,
+) {
   checkedTag(tag, sha);
   const { m, hashes } = inspectArtifacts(dir, tag);
   let release = releaseFor(tag);
@@ -191,36 +236,69 @@ function publish(dir: string, tag: string, sha: string) {
       "--notes-file",
       notes,
     );
-    release = releaseFor(tag);
+    release = await readAfterWrite(() => releaseFor(tag), pause);
   }
-  if (
-    !release ||
-    release.prerelease ||
-    release.name !== m.announcement_title ||
-    release.body.trim() !== m.announcement_github_body.trim()
-  )
-    throw Error("release metadata differs from the approved manifest");
-  const assets = () =>
-    rows<Asset>(
-      "releases/" + release.id + "/assets?per_page=100",
+  const id = release.id;
+  function checkRelease() {
+    const current = releaseFor(tag);
+    if (
+      !current ||
+      current.id !== id ||
+      current.prerelease ||
+      current.name !== m.announcement_title ||
+      current.body.trim() !== m.announcement_github_body.trim()
+    )
+      throw Error("release metadata differs from the approved manifest");
+    return current;
+  }
+  const pendingAssets = () =>
+    missing(hashes, rows<Asset>(
+      "releases/" + id + "/assets?per_page=100",
       ".[] | {name,digest,state}",
-    );
-  const pending = missing(hashes, assets());
-  if (pending.length) {
-    if (!release.draft) throw Error("published release has missing assets");
-    gh(
-      "release",
-      "upload",
-      tag,
-      "--repo",
-      repo,
-      ...pending.map((name) => join(dir, name)),
-    );
+    ));
+
+  let cooldowns = 0;
+  let waited = 0;
+  let pending = pendingAssets();
+  while (pending.length) {
+    const draft = checkRelease();
+    if (!draft.draft) throw Error("published release has missing assets");
+    checkedTag(tag, sha);
+    const endpoint = uploadEndpoint(id, draft.upload_url);
+    const batch = pending.slice(0, 20);
+    try {
+      for (const name of batch) {
+        const url = new URL(endpoint);
+        url.searchParams.set("name", name);
+        gh("api", "--include", "--method", "POST", url.href,
+          "--header", "Content-Type: application/octet-stream",
+          "--input", join(dir, name));
+        await pause(1000);
+      }
+    } catch (error) {
+      const wait = cooldown(error, cooldowns);
+      if (wait === undefined) throw error;
+      if (cooldowns === 2 || waited + wait > 540_000)
+        throw Error(
+          "GitHub rate-limit cooldown exceeds this run's retry budget; " +
+          "wait at least " + Math.ceil(wait / 1000) + " seconds before resuming",
+        );
+      cooldowns++;
+      waited += wait;
+      console.warn("GitHub rate-limited asset upload; waiting before verifying the draft and resuming");
+      await pause(wait);
+      pending = pendingAssets();
+      continue;
+    }
+    pending = await readAfterWrite(() => {
+      const remaining = pendingAssets();
+      if (!batch.some((name) => remaining.includes(name))) return remaining;
+    }, pause);
   }
-  if (missing(hashes, assets()).length)
-    throw Error("release is missing verified assets");
+  const verified = checkRelease();
+  if (pendingAssets().length) throw Error("release is missing verified assets");
   checkedTag(tag, sha);
-  if (release.draft)
+  if (verified.draft)
     gh("release", "edit", tag, "--repo", repo, "--draft=false");
   console.log("Verified " + hashes.size + " assets for " + tag + " at " + sha);
 }
@@ -242,5 +320,5 @@ if (process.argv[2] === "source") {
     "tag=" + run.head_branch + "\nsha=" + run.head_sha + "\n",
   );
 } else if (process.argv[2] === "publish") {
-  publish(process.argv[3], process.env.RELEASE_TAG!, process.env.RELEASE_SHA!);
+  await publish(process.argv[3], process.env.RELEASE_TAG!, process.env.RELEASE_SHA!);
 }

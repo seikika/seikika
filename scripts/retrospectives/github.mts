@@ -29,6 +29,9 @@ type Run = {
   status: string;
   conclusion: string | null;
   updated_at: string;
+  created_at?: string;
+  display_title?: string;
+  head_repository?: { full_name: string };
   html_url: string;
 };
 
@@ -64,10 +67,13 @@ export function dueDate(timestamp: string) {
 }
 
 const taggedRelease = ".github/workflows/release.yml";
+const rustPublication = ".github/workflows/publish-crates.yml";
+const npmPublication = ".github/workflows/publish-npm.yml";
+const stablePages = ".github/workflows/pages.yml";
 const publicationWorkflows = new Set([
   taggedRelease,
-  ".github/workflows/publish-crates.yml",
-  ".github/workflows/publish-npm.yml",
+  rustPublication,
+  npmPublication,
 ]);
 const runPrefix = "https://github.com/" + repository + "/actions/runs/";
 
@@ -84,22 +90,112 @@ function publication(run: Run, sha: string) {
 const minutes = (start: string, end: string) =>
   Math.round((Date.parse(end) - Date.parse(start)) / 60000);
 
-export function observation(pr: Pull, runs: Run[]) {
-  return runs
-    .filter((run) => publication(run, pr.merge_commit_sha))
-    .sort((a, b) => a.id - b.id)
-    .map((run) => ({
-      workflow: run.path,
-      url: run.html_url,
-      attempt: run.run_attempt,
-      status: run.status,
-      conclusion: run.conclusion,
-      updatedAt: run.updated_at,
-    }));
+// These three v0.9.0 dispatches predate the run names. The release operator
+// verified their original source and outcomes in PR #597.
+const v090Source = "2d6760b2037a861b8fd427b2dcd3dcdf97d70234";
+const historicalLinks: Record<number, string> = {
+  48235898421: "Resume Rust publication run 48231066584",
+  48245876204: "Resume GitHub Release run 48239741831",
+  48247030638: "Stable docs for release run 48245876204 at " + v090Source,
+};
+
+type Job = { name: string; conclusion: string | null; completed_at: string | null };
+type ObservedRun = {
+  workflow: string;
+  url: string;
+  attempt: number;
+  status: string;
+  conclusion: string | null;
+  updatedAt: string;
+  sourceRun?: number;
+  verifiedAt?: string;
+  installerVerifiedAt?: string;
+};
+type ObservedRuns = ObservedRun[];
+type Lanes = { portable: boolean; npm: boolean };
+type Snapshot = { runs: ObservedRuns; lanes?: Lanes };
+
+function lastSuccessfulCheck(checks: Job[]) {
+  if (checks.length && checks.every(job => job.conclusion === "success" && job.completed_at))
+    return checks.map(job => job.completed_at!).sort().at(-1);
 }
 
-type ObservedRuns = ReturnType<typeof observation>;
-function deliveryEvidence(pr: Pull, runs: ObservedRuns) {
+export function observation(
+  pr: Pull,
+  direct: Run[],
+  dispatches: Run[] = [],
+  jobs: (id: number) => Job[] = () => [],
+): ObservedRuns {
+  const linked = new Map<number, { run: Run; sourceRun?: number }>();
+  for (const run of direct) {
+    if (publication(run, pr.merge_commit_sha))
+      linked.set(run.id, { run });
+  }
+  for (const run of [...dispatches].sort((a, b) => a.id - b.id)) {
+    if (
+      run.event !== "workflow_dispatch" || run.head_branch !== "main" ||
+      run.head_repository?.full_name !== repository ||
+      !Number.isFinite(Date.parse(run.created_at ?? "")) ||
+      Date.parse(run.created_at!) < Date.parse(pr.merged_at!)
+    ) continue;
+    const title = (pr.merge_commit_sha === v090Source && historicalLinks[run.id]) ||
+      run.display_title || "";
+    const recovery = /^Resume (Rust publication|GitHub Release) run ([1-9]\d*)$/.exec(title);
+    const docs = /^Stable docs for release run ([1-9]\d*) at ([a-f0-9]{40})$/.exec(title);
+    const sourceRun = Number(recovery?.[2] ?? docs?.[1]);
+    const source = linked.get(sourceRun);
+    if (!source || sourceRun >= run.id) continue;
+    if (recovery) {
+      const workflow = recovery[1] === "Rust publication" ? rustPublication : taggedRelease;
+      if (run.path !== workflow || source.run.path !== workflow ||
+          source.sourceRun !== undefined || source.run.conclusion !== "failure")
+        continue;
+    } else if (!docs || run.path !== stablePages || source.run.path !== taggedRelease ||
+        docs[2] !== pr.merge_commit_sha) {
+      continue;
+    }
+    linked.set(run.id, { run, sourceRun });
+  }
+  return [...linked.values()]
+    .sort((a, b) => a.run.id - b.run.id)
+    .map(({ run, sourceRun }) => {
+      const observation: ObservedRun = {
+        workflow: run.path,
+        url: run.html_url,
+        attempt: run.run_attempt,
+        status: run.status,
+        conclusion: run.conclusion,
+        updatedAt: run.updated_at,
+      };
+      if (sourceRun !== undefined) observation.sourceRun = sourceRun;
+      if (
+        ["in_progress", "completed"].includes(run.status) &&
+        [taggedRelease, stablePages, npmPublication].includes(run.path)
+      ) {
+        const details = jobs(run.id);
+        if (run.path === taggedRelease) {
+          const mise = details.filter(job => job.name.startsWith("custom-mise / "));
+          const image = details.filter(job => job.name === "custom-image / image");
+          if (mise.some(job => job.name === "custom-mise / mise smoke") &&
+              mise.filter(job => job.name.startsWith("custom-mise / Consumer actions smoke (")).length === 2) {
+            const installed = lastSuccessfulCheck(mise);
+            if (installed) observation.installerVerifiedAt = installed;
+            const publishedImage = lastSuccessfulCheck(image);
+            if (installed && image.length === 1 && publishedImage)
+              observation.verifiedAt = installed > publishedImage ? installed : publishedImage;
+          }
+        } else {
+          const name = run.path === stablePages ? "deploy" : "registry-smoke / smoke";
+          const smoke = details.filter(job => job.name === name);
+          const verified = smoke.length === 1 ? lastSuccessfulCheck(smoke) : undefined;
+          if (verified) observation.verifiedAt = verified;
+        }
+      }
+      return observation;
+    });
+}
+
+function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
   const merged = Date.parse(pr.merged_at!);
   const opened = Date.parse(pr.created_at);
   if (
@@ -109,11 +205,26 @@ function deliveryEvidence(pr: Pull, runs: ObservedRuns) {
     merged < opened
   )
     throw Error("Invalid release evidence for #" + pr.number);
-  const urls = new Set<string>();
+  const urls = new Map<string, ObservedRun>();
   for (const run of runs) {
+    const source = run?.sourceRun === undefined ? undefined : urls.get(runPrefix + run.sourceRun);
+    const correctSource = run?.workflow === stablePages
+      ? source?.workflow === taggedRelease
+      : source && [rustPublication, taggedRelease].includes(run.workflow) &&
+        source.workflow === run.workflow && source.sourceRun === undefined && source.conclusion === "failure";
     if (
       !run ||
-      !publicationWorkflows.has(run.workflow) ||
+      (!publicationWorkflows.has(run.workflow) && run.workflow !== stablePages) ||
+      (run.workflow === stablePages && run.sourceRun === undefined) ||
+      (run.sourceRun !== undefined &&
+        (!Number.isSafeInteger(run.sourceRun) || !correctSource)) ||
+      (run.installerVerifiedAt !== undefined && run.workflow !== taggedRelease) ||
+      [run.verifiedAt, run.installerVerifiedAt].some(at => at !== undefined && (
+        !["in_progress", "completed"].includes(run.status) ||
+        !Number.isFinite(Date.parse(at)) ||
+        Date.parse(at) < merged ||
+        (run.status === "completed" && Date.parse(at) > Date.parse(run.updatedAt))
+      )) ||
       typeof run.url !== "string" ||
       !run.url.startsWith(runPrefix) ||
       !/^[1-9][0-9]*$/.test(run.url.slice(runPrefix.length)) ||
@@ -129,27 +240,42 @@ function deliveryEvidence(pr: Pull, runs: ObservedRuns) {
       urls.has(run.url)
     )
       throw Error("Invalid publication run for #" + pr.number);
-    urls.add(run.url);
+    urls.set(run.url, run);
   }
-  const finished =
-    runs.length > 0 && runs.every((run) => run.status === "completed");
-  const last = finished
-    ? runs.reduce((a, b) =>
-        Date.parse(a.updatedAt) > Date.parse(b.updatedAt) ? a : b,
-      ).updatedAt
-    : null;
+  const finishedAt = (observed: ObservedRuns) =>
+    observed.length && observed.every(run => run.status === "completed")
+      ? observed.map(run => run.updatedAt).sort().at(-1)!
+      : null;
+  const last = finishedAt(runs.filter(run => run.workflow !== stablePages));
+  const milestone = (workflow: string, accept = (_run: ObservedRun) => true) => {
+    const at = runs.filter(run => run.workflow === workflow && accept(run))
+      .flatMap(run => run.verifiedAt ? [run.verifiedAt] : []).sort()[0];
+    return at ? minutes(pr.merged_at!, at) : null;
+  };
+  if (lanes !== undefined &&
+      (typeof lanes.portable !== "boolean" || typeof lanes.npm !== "boolean" ||
+      (!lanes.portable && !lanes.npm)))
+    throw Error("Invalid release lanes for #" + pr.number);
   return {
     candidateMinutes: minutes(pr.created_at, pr.merged_at!),
     observedPublicationMinutes: last ? minutes(pr.merged_at!, last) : null,
-    observedFinish: last,
+    observedFinish: finishedAt(runs),
     reruns: runs.reduce((sum, run) => sum + run.attempt - 1, 0),
     runs,
+    ...(lanes && {
+      lanes,
+      distributionMinutes: lanes.portable ? milestone(taggedRelease) : milestone(npmPublication),
+      ...(lanes.portable && lanes.npm && { npmMinutes: milestone(npmPublication) }),
+      ...(lanes.portable && { docsMinutes: milestone(stablePages, run =>
+        runs.some(source => source.workflow === taggedRelease && source.installerVerifiedAt &&
+          source.url === runPrefix + run.sourceRun && run.verifiedAt! >= source.installerVerifiedAt)) }),
+    }),
   };
 }
 
 export function collect(
   pulls: Pull[],
-  observe: (pr: Pull) => ObservedRuns,
+  observe: (pr: Pull) => ObservedRuns | Snapshot,
   dir: string = portal,
 ) {
   const cohort = pulls.filter(enrolled).sort((a, b) => a.number - b.number);
@@ -165,16 +291,17 @@ export function collect(
   }
   const records = cohort.map((pr) => {
     const snapshot = join(archive, pr.number + ".json");
-    let runs: ObservedRuns;
+    let evidence: Snapshot;
     if (existsSync(snapshot)) {
       const frozen = JSON.parse(readFileSync(snapshot, "utf8"));
       if (frozen.revision !== pr.merge_commit_sha)
         throw Error("Archive revision mismatch: " + snapshot);
-      runs = frozen.runs;
+      evidence = frozen;
     } else {
-      runs = observe(pr);
+      const live = observe(pr);
+      evidence = Array.isArray(live) ? { runs: live } : live;
     }
-    const delivery = deliveryEvidence(pr, runs);
+    const delivery = deliveryEvidence(pr, evidence);
     const id = repository + "/" + pr.number;
     const data = {
       id,
@@ -216,18 +343,32 @@ if (
   const pulls = pages(
     "pulls?state=closed&base=main&head=seikika:" + branch + "&per_page=100",
   ).flat();
+  const active = pulls.filter((pr: Pull) =>
+    enrolled(pr) && !existsSync(join(portal, "archive", pr.number + ".json")));
+  const earliest = active.map((pr: Pull) => pr.merged_at!).sort()[0];
+  const dispatches: Run[] = earliest ? [rustPublication, taggedRelease, stablePages]
+    .flatMap(workflow => workflowRuns(
+      "actions/workflows/" + workflow.split("/").at(-1) +
+      "/runs?branch=main&event=workflow_dispatch&created=" + encodeURIComponent(">=" + earliest),
+    )) : [];
   collect(pulls, (pr) => {
-    const results = pages(
-      "actions/runs?head_sha=" + pr.merge_commit_sha + "&per_page=100",
-    );
-    const runs = results.flatMap(
-      (page: { workflow_runs: Run[] }) => page.workflow_runs,
-    );
-    if (
-      new Set(runs.map((run: Run) => run.id)).size !== results[0].total_count ||
-      runs.length !== results[0].total_count
-    )
-      throw Error("Incomplete publication run inventory for #" + pr.number);
-    return observation(pr, runs);
+    const files = pages("pulls/" + pr.number + "/files?per_page=100").flat();
+    const lanes = {
+      portable: files.some(file => file.filename === "Cargo.toml"),
+      npm: files.some(file => /^npm\/(ui-kit|report-ui)\/package\.json$/.test(file.filename)),
+    };
+    const runs = observation(pr, workflowRuns("actions/runs?head_sha=" + pr.merge_commit_sha),
+      dispatches, id => pages("actions/runs/" + id + "/jobs?filter=latest&per_page=100")
+        .flatMap(page => page.jobs));
+    return { runs, lanes };
   });
+}
+
+function workflowRuns(path: string): Run[] {
+  const results = pages(path + "&per_page=100");
+  const runs = results.flatMap((page: { workflow_runs: Run[] }) => page.workflow_runs);
+  if (new Set(runs.map(run => run.id)).size !== results[0].total_count ||
+      runs.length !== results[0].total_count)
+    throw Error("Incomplete publication run inventory for " + path);
+  return runs;
 }

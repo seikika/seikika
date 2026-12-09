@@ -1,9 +1,19 @@
 name: pages
+run-name: ${{ inputs.release_run && format('Stable docs for release run {0} at {1}', inputs.release_run, inputs.release_sha) || '' }}
 
 on:
   push: {branches: [main]}
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_run:
+        description: Release workflow run that verified the installers
+        type: string
+        required: false
+      release_sha:
+        description: Released commit that must appear in Stable
+        type: string
+        required: false
   schedule: [{cron: 23 9 * * *}]
 
 permissions: {contents: read}
@@ -103,6 +113,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
         run: mise run docs:release-inventory
+      - name: Verify the Stable edition requested by the release
+        if: inputs.release_run != '' || inputs.release_sha != ''
+        env:
+          RELEASE_RUN: ${{ inputs.release_run }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
+        run: |
+          [[ "$RELEASE_RUN" =~ ^[1-9][0-9]*$ && "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          node --input-type=module -e '
+            import { readInventory, stableRelease } from "./npm/site/src/lib/doc-availability.mjs";
+            if (stableRelease(readInventory()).revision !== process.env.RELEASE_SHA)
+              throw Error("Stable documentation does not describe the released revision");
+          '
       - name: Build docs and Storybook
         run: mise run build:docs
         env:

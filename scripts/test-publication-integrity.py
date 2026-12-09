@@ -124,6 +124,56 @@ class PublicationIntegrity(unittest.TestCase):
                 entry.size = len(data)
                 tar.addfile(entry, io.BytesIO(data))
 
+    def test_recovered_install_dispatches_and_builds_the_exact_stable_edition(self):
+        release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+        refresh = release["jobs"]["refresh-docs"]
+        self.assertEqual(set(refresh["needs"]), {"custom-mise", "recover-host"})
+        self.assertEqual(
+            refresh["if"], "${{ !cancelled() && needs.custom-mise.result == 'success' }}"
+        )
+        dispatch = refresh["steps"][0]
+        self.assertEqual(
+            dispatch["env"]["RELEASE_SHA"],
+            "${{ needs.recover-host.outputs.sha || github.sha }}",
+        )
+        sha = "a" * 40
+        env = {
+            **self.env,
+            "GITHUB_REPOSITORY": "seikika/seikika",
+            "GITHUB_RUN_ID": "123",
+            "RELEASE_SHA": sha,
+        }
+        fake = self.work / "gh"
+        fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+        fake.chmod(0o755)
+        env["PATH"] = f"{self.work}{os.pathsep}{env['PATH']}"
+        args = subprocess.check_output(
+            ["bash", "-ec", dispatch["run"]], env=env, text=True
+        ).splitlines()
+        self.assertEqual(args, [
+            "workflow", "run", "pages.yml", "--repo", "seikika/seikika", "--ref", "main",
+            "-f", "release_run=123", "-f", f"release_sha={sha}",
+        ])
+        pages = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text())
+        guard = next(
+            step["run"] for step in pages["jobs"]["build"]["steps"]
+            if step.get("name") == "Verify the Stable edition requested by the release"
+        )
+        inventory = self.work / "inventory.json"
+        inventory.write_text(json.dumps({"format": 1, "releases": [{
+            "version": "0.9.0", "revision": sha, "packages": [],
+            "binaries": ["seikika-cli", "seikika-connector-workspace",
+                         "seikika-connector-runner", "seikika-connector-assessments"],
+        }]}))
+        env["SEIKIKA_DOCS_RELEASES"] = str(inventory)
+        env["RELEASE_RUN"] = "123"
+        for revision, status in [(sha, 0), ("b" * 40, 1), ("", 1)]:
+            result = subprocess.run(
+                ["bash", "-ec", guard], cwd=ROOT,
+                env={**env, "RELEASE_SHA": revision}, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, status, result.stderr)
+
     def test_npm_partial_upload_retry_and_version_collision(self):
         workflow = yaml.safe_load(
             (ROOT / ".github/workflows/publish-npm.yml").read_text()

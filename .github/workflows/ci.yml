@@ -903,6 +903,31 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: The audit's portal and its package's tests, with that release
         run: mise run check:pinned-release
+  npm-candidate:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref ==
+      'changeset-release/version-packages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 2}
+      - uses: ./.github/actions/setup-release-tools # zizmor: ignore[self-repository] actionlint rejects $/
+      - id: release
+        name: Select npm versions that advance against the PR base
+        run: node scripts/release/merged.ts npm-preflight
+      - name: Rehearse the selected npm publication
+        if: steps.release.outputs.selected != ''
+        env:
+          APPROVED_PACKAGES: ${{ steps.release.outputs.selected }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @seikika/ui --filter @seikika/astro-report pack --pack-destination "$RUNNER_TEMP/npm-packages"
+          read -r -a selection <<< "$APPROVED_PACKAGES"
+          node scripts/check-npm-release.mjs packed "$RUNNER_TEMP/npm-packages" "${selection[@]}"
   merge-readiness:
     if: ${{ always() }}
     needs:
@@ -924,6 +949,7 @@ jobs:
       - embedded-ui-portability
       - typescript-builder
       - pinned-release
+      - npm-candidate
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
