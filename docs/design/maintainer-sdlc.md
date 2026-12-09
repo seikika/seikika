@@ -227,7 +227,10 @@ With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-co
 grow with every branch built: one long session reached 15 GB in `target/debug/incremental`
 before builds failed with "No space left on device" (friction #525). Where disk is tight, build
 with `CARGO_INCREMENTAL=0`, as CI does; test-only rebuilds cost no noticeable time without it.
-`scripts/check-generated.sh` warns when that directory passes 5 GB, and removing it is safe.
+Rust test binaries in `target/debug/deps` can accumulate even with incremental compilation off
+(friction #539). Before building, `scripts/check-generated.sh` warns above 5 GiB in `incremental`
+or 10 GiB in `deps`. Run `python3 scripts/clean-target.py --dry-run` to see which build outputs it
+can reclaim. Once Cargo is idle, run `python3 scripts/clean-target.py` to remove those outputs.
 
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
