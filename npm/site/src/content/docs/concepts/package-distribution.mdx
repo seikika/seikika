@@ -38,6 +38,7 @@ A mirror can serve only packages that `seikika.lock` already pins. Pin a package
 
 - Seikika doesn't verify Cosign or Notation signatures. The first install records whatever the registry served, so review a new or changed lock entry as you would a lockfile change.
 - Seikika can't install from an npm registry. You can unpack a tarball from npm and include the directory by path.
+- During an OCI pull, the CLI limits each registry error response to 64 KiB, including streamed responses without a declared length. It reports the HTTP status and discards the diagnostic body. Token responses have a 1 MiB limit, manifests and indexes 16 MiB, and downloaded package layers 64 MiB. After a failed pull, you can retry the install without clearing a partial package.
 - Seikika fetches each tag once per machine and then uses its cache. A fresh cache, as in most CI jobs, notices a moved tag.
 
 For the full design and the registries tested, see the [package design](https://github.com/seikika/seikika/blob/main/docs/design/packages.md) and the [registry example](https://github.com/seikika/seikika/tree/main/examples/package-registries).

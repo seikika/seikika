@@ -15,6 +15,7 @@ license = "MIT"
 [workspace.dependencies]
 tempfile = "3"
 # OCI packages (D89 amended): pull from any registry with the machine's Docker credentials.
+http-auth = { version = "0.1.10", default-features = false }
 oci-client = { version = "0.18", default-features = false, features = ["rustls-tls"] }
 docker_credential = "1.4"
 tar = "0.4.46"

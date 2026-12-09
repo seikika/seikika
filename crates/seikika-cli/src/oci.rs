@@ -4,7 +4,7 @@
 //! Seikika keeps no registry settings of its own. Credentials come from the files the machine's
 //! container tools already wrote: Docker's `config.json` (`$DOCKER_CONFIG`, else `~/.docker`),
 //! including `credHelpers` and `credsStore` (`docker-credential-gcloud`, `-ecr-login`, …), then
-//! Podman's `auth.json`. `oci-client` answers the registry's challenge: the token exchange most
+//! Podman's `auth.json`. The pull client answers the registry's challenge: the token exchange most
 //! hosted registries use, or Basic. An `identitytoken` (what `az acr login` leaves, through
 //! `docker login`) is an OAuth2 refresh token: Seikika exchanges it at the registry's token realm
 //! for a pull-scoped access token, as Docker does. With no credentials, the pull is anonymous.
@@ -19,10 +19,10 @@
 //! as it does for git, so a moved tag or a dishonest mirror is caught.
 
 use flate2::read::GzDecoder;
-use oci_client::client::{ClientConfig, ClientProtocol};
+mod registry;
+use oci_client::Reference;
 use oci_client::manifest::{ImageIndexEntry, OciDescriptor};
 use oci_client::secrets::RegistryAuth;
-use oci_client::{Client, Reference};
 use seikika_model::package::{OciRef, OciSpec};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -165,26 +165,21 @@ pub fn credentials(registry: &str) -> Result<Credential, String> {
 
 /// `key="value"` pairs of a `Bearer` challenge, or `None` for another scheme.
 fn bearer_challenge(header: &str) -> Option<std::collections::HashMap<String, String>> {
-    let (scheme, params) = header.trim().split_once(' ')?;
-    if !scheme.eq_ignore_ascii_case("bearer") {
-        return None;
-    }
-    let mut out = std::collections::HashMap::new();
-    let mut rest = params.trim();
-    while let Some((key, after)) = rest.split_once('=') {
-        let key = key
-            .trim()
-            .trim_start_matches(',')
-            .trim()
-            .to_ascii_lowercase();
-        let (value, tail) = match after.strip_prefix('"') {
-            Some(quoted) => quoted.split_once('"')?,
-            None => after.split_once(',').unwrap_or((after, "")),
-        };
-        out.insert(key, value.to_string());
-        rest = tail.trim_start_matches(',').trim();
-    }
-    Some(out)
+    let challenge = http_auth::parser::ChallengeParser::new(header)
+        .flatten()
+        .find(|c| {
+            c.scheme.eq_ignore_ascii_case("Bearer")
+                && c.params.iter().any(|(key, value)| {
+                    key.eq_ignore_ascii_case("realm") && !value.to_unescaped().is_empty()
+                })
+        })?;
+    Some(
+        challenge
+            .params
+            .into_iter()
+            .map(|(key, value)| (key.to_ascii_lowercase(), value.to_unescaped()))
+            .collect(),
+    )
 }
 
 /// `application/x-www-form-urlencoded`: unreserved bytes kept, the rest percent-encoded.
@@ -204,81 +199,6 @@ fn form(pairs: &[(&str, &str)]) -> String {
         .map(|(k, v)| format!("{}={}", enc(k), enc(v)))
         .collect::<Vec<_>>()
         .join("&")
-}
-
-/// Exchange a Docker identity token (an OAuth2 refresh token) for an access token that may pull
-/// `spec`'s repository: the registry's `/v2/` challenge names the token realm and service, and
-/// the realm answers the `refresh_token` grant (Distribution's OAuth2 token spec; ACR's
-/// `/oauth2/token`). The token goes only to an HTTPS realm, or a loopback one.
-async fn exchange_identity_token(spec: &OciSpec, refresh: &str) -> Result<RegistryAuth, String> {
-    let scheme = if loopback(&spec.registry) {
-        "http"
-    } else {
-        "https"
-    };
-    let http = reqwest::Client::new();
-    let probe = http
-        .get(format!("{scheme}://{}/v2/", spec.registry))
-        .send()
-        .await
-        .map_err(|e| format!("identity token: {e}"))?;
-    let header = probe
-        .headers()
-        .get(reqwest::header::WWW_AUTHENTICATE)
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or_default()
-        .to_string();
-    let challenge = bearer_challenge(&header).ok_or_else(|| {
-        format!(
-            "the credentials stored for {} are an identity token, but the registry answers \
-             without a Bearer challenge ({header:?}) to exchange it at; log in with a username \
-             and password or access token instead",
-            spec.registry
-        )
-    })?;
-    let realm = challenge
-        .get("realm")
-        .ok_or("identity token: the registry's challenge names no token realm")?;
-    let realm_url =
-        reqwest::Url::parse(realm).map_err(|e| format!("identity token: realm {realm}: {e}"))?;
-    let safe = realm_url.scheme() == "https"
-        || (realm_url.scheme() == "http" && realm_url.host_str().is_some_and(loopback));
-    if !safe {
-        return Err(format!(
-            "identity token: the registry's token realm {realm} is not HTTPS; refusing to send it"
-        ));
-    }
-    let scope = format!("repository:{}:pull", spec.repository);
-    let body = form(&[
-        ("grant_type", "refresh_token"),
-        ("refresh_token", refresh),
-        (
-            "service",
-            challenge.get("service").map_or("", String::as_str),
-        ),
-        ("scope", &scope),
-        ("client_id", "seikika"),
-    ]);
-    let resp = http
-        .post(realm_url)
-        .header(
-            reqwest::header::CONTENT_TYPE,
-            "application/x-www-form-urlencoded",
-        )
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("identity token: {e}"))?;
-    let status = resp.status();
-    let json: serde_json::Value = resp.json().await.unwrap_or_default();
-    match json["access_token"].as_str() {
-        Some(token) if status.is_success() => Ok(RegistryAuth::Bearer(token.into())),
-        _ => Err(format!(
-            "the identity token stored for {} was refused by {realm} (HTTP {status}); it may have \
-             expired: log in again (for ACR, `az acr login --name …`)",
-            spec.registry
-        )),
-    }
 }
 
 /// The one layer that holds the package.
@@ -388,20 +308,14 @@ pub fn package_root(unpacked: &Path) -> Result<PathBuf, String> {
 /// sibling directory first and is renamed into place, so a failed pull leaves no cache entry.
 pub async fn pull(spec: &OciSpec, into: &Path) -> Result<Pulled, String> {
     let shown = display(spec);
-    let auth = match credentials(&spec.registry).map_err(|e| format!("{shown}: {e}"))? {
-        Credential::Auth(auth) => auth,
-        Credential::IdentityToken(t) => exchange_identity_token(spec, &t)
-            .await
-            .map_err(|e| format!("{shown}: {e}"))?,
-    };
-    let anonymous = matches!(auth, RegistryAuth::Anonymous);
-    let hint = |e: &dyn std::fmt::Display| login_hint(&shown, &spec.registry, anonymous, e);
-    let client = client_for(spec);
+    let credential = credentials(&spec.registry).map_err(|e| format!("{shown}: {e}"))?;
+    let anonymous = credential == Credential::Auth(RegistryAuth::Anonymous);
+    let hint = |e: String| login_hint(&shown, &spec.registry, anonymous, &e);
     let image = reference(spec);
-    let (manifest, digest) = client
-        .pull_image_manifest(&image, &auth)
+    let registry = registry::Registry::connect(&image, credential)
         .await
-        .map_err(|e| hint(&e))?;
+        .map_err(hint)?;
+    let (manifest, digest) = registry.image_manifest(&image).await.map_err(hint)?;
     let layer = package_layer(&manifest.layers)
         .map_err(|e| format!("{shown} is not a Seikika package: {e}"))?;
     if !(0..=MAX_LAYER).contains(&layer.size) {
@@ -410,18 +324,7 @@ pub async fn pull(spec: &OciSpec, into: &Path) -> Result<Pulled, String> {
             layer.size
         ));
     }
-    // A fixed slice bounds the receiver even when the registry misstates the size.
-    let mut blob = vec![0; layer.size as usize];
-    let mut target = std::io::Cursor::new(blob.as_mut_slice());
-    client
-        .pull_blob(&image, layer, &mut target)
-        .await
-        .map_err(|e| hint(&e))?;
-    if target.position() != layer.size as u64 {
-        return Err(format!(
-            "{shown}: downloaded layer is shorter than its descriptor"
-        ));
-    }
+    let blob = registry.blob(layer).await.map_err(hint)?;
     place(&blob, into).map_err(|e| format!("{shown}: {e}"))?;
     Ok(Pulled { digest })
 }
@@ -433,21 +336,6 @@ fn display(spec: &OciSpec) -> String {
         OciRef::Digest(d) => format!("@{d}"),
     };
     format!("oci://{}/{}{reference}", spec.registry, spec.repository)
-}
-
-/// HTTPS, except plain HTTP for a loopback registry; any platform of an index will do.
-fn client_for(spec: &OciSpec) -> Client {
-    Client::new(ClientConfig {
-        protocol: if loopback(&spec.registry) {
-            ClientProtocol::HttpsExcept(vec![spec.registry.clone()])
-        } else {
-            ClientProtocol::Https
-        },
-        connect_timeout: Some(std::time::Duration::from_secs(15)),
-        read_timeout: Some(std::time::Duration::from_secs(60)),
-        platform_resolver: Some(Box::new(any_platform)),
-        ..Default::default()
-    })
 }
 
 /// A registry error, with how to log in when it was refused.
@@ -616,7 +504,7 @@ mod tests {
     #[test]
     fn bearer_challenges_and_token_forms() {
         let c = bearer_challenge(
-            r#"Bearer realm="https://reg.azurecr.io/oauth2/token",service="reg.azurecr.io",scope="repository:a/b:pull,push""#,
+            r#"Basic realm="fallback", Bearer realm="https://reg.azurecr.io/oauth2/token",service="reg.azurecr.io",scope="repository:a/b:pull,push""#,
         )
         .unwrap();
         assert_eq!(c["realm"], "https://reg.azurecr.io/oauth2/token");

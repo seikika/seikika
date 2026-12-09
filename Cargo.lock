@@ -3243,6 +3243,7 @@ dependencies = [
  "clap",
  "docker_credential",
  "flate2",
+ "http-auth",
  "mimalloc",
  "oci-client",
  "regex",

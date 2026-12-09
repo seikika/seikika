@@ -32,6 +32,7 @@ struct Registry {
     host: String,
     store: Store,
     basic_seen: Arc<Mutex<usize>>,
+    replies: Arc<Mutex<HashMap<String, Vec<u8>>>>,
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -76,6 +77,8 @@ impl Registry {
         let host = l.local_addr().unwrap().to_string();
         let store: Store = Arc::default();
         let basic_seen = Arc::new(Mutex::new(0));
+        let replies: Arc<Mutex<HashMap<String, Vec<u8>>>> = Arc::default();
+        let overrides = replies.clone();
         let (st, seen, realm) = (store.clone(), basic_seen.clone(), host.clone());
         std::thread::spawn(move || {
             for mut s in l.incoming().flatten() {
@@ -105,6 +108,11 @@ impl Registry {
                 }
                 let form = req[head.min(req.len())..].to_owned();
                 let path = req.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                let route = path.split('?').next().unwrap_or(&path);
+                if let Some(raw) = overrides.lock().unwrap().get(route) {
+                    let _ = s.write_all(raw);
+                    continue;
+                }
                 let auth = req
                     .lines()
                     .find_map(|l| {
@@ -119,7 +127,7 @@ impl Registry {
                     )
                 } else {
                     format!(
-                        "WWW-Authenticate: Bearer realm=\"http://{realm}/token\",service=\"fake-registry\"\r\n"
+                        "WWW-Authenticate: Basic realm=\"fallback\", Bearer realm=\"http://{realm}/token\",service=\"fake-registry\"\r\n"
                     )
                 };
                 let reply = |s: &mut std::net::TcpStream,
@@ -211,6 +219,7 @@ impl Registry {
             host,
             store,
             basic_seen,
+            replies,
         }
     }
 
@@ -466,6 +475,99 @@ fn a_layer_must_match_its_declared_size_before_install() {
         assert_eq!(outcome.status.code(), Some(2), "{}", text(&outcome));
         assert!(!portal_path.join("seikika.lock").exists());
     }
+}
+
+#[test]
+fn registry_errors_are_bounded_before_install_and_a_retry_recovers() {
+    let r = Registry::start();
+    let env = Env::new("errors", Some(auths(&r.host)));
+    let pkg = env.base.join("pkg");
+    package(&pkg, "errors");
+    let archive = layer(&pkg, "");
+    let blob_route = format!("/v2/demo/blobs/{}", sha(&archive));
+    r.manifest("demo", "1", PACKAGE_LAYER, archive);
+    let portal_dir = env.base.join("portal");
+    portal(&portal_dir, &format!("oci://{}/demo:1", r.host));
+    let install = || env.seikika(&["install", portal_dir.to_str().unwrap()]);
+    // Both replies end prematurely. A reader that waits for the full body will
+    // see a transfer error instead of enforcing the local byte budget.
+    let declared =
+        b"HTTP/1.1 503 Unavailable\r\nContent-Length: 65537\r\nConnection: close\r\n\r\n".to_vec();
+    let mut streamed =
+        b"HTTP/1.1 503 Unavailable\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+            .to_vec();
+    for n in [32768, 32768, 1] {
+        write!(streamed, "{n:x}\r\n").unwrap();
+        streamed.extend(std::iter::repeat_n(b'a', n));
+        streamed.extend_from_slice(b"\r\n");
+    }
+    for route in ["/v2/", "/token", "/v2/demo/manifests/1", &blob_route] {
+        for reply in [&declared, &streamed] {
+            r.replies
+                .lock()
+                .unwrap()
+                .insert(route.into(), reply.clone());
+            let output = install();
+            let message = text(&output);
+            assert_eq!(output.status.code(), Some(2), "{route}: {message}");
+            assert!(
+                message.contains("503") && message.contains("exceeds 65536 bytes"),
+                "{route}: {message}"
+            );
+            assert!(!portal_dir.join("seikika.lock").exists());
+            assert!(
+                !env.base
+                    .join("cache/packages/@oci")
+                    .join(r.host.replace(':', "_"))
+                    .join("demo/1")
+                    .exists()
+            );
+            r.replies.lock().unwrap().remove(route);
+        }
+    }
+    let ok = install();
+    assert!(ok.status.success(), "{}", text(&ok));
+    assert!(portal_dir.join("seikika.lock").is_file());
+}
+
+#[test]
+fn a_tagged_pull_checks_the_content_digest_and_the_layer_descriptor() {
+    let r = Registry::start_basic();
+    let env = Env::new("digest-check", Some(auths(&r.host)));
+    let pkg = env.base.join("pkg");
+    package(&pkg, "digest");
+    let archive = layer(&pkg, "");
+    let layer_path = format!("/v2/demo/blobs/{}", sha(&archive));
+    r.manifest("demo", "1", PACKAGE_LAYER, archive.clone());
+    let portal_dir = env.base.join("portal");
+    portal(&portal_dir, &format!("oci://{}/demo:1", r.host));
+    let install = || env.seikika(&["install", portal_dir.to_str().unwrap()]);
+    let manifest_path = "/v2/demo/manifests/1";
+    let manifest = r.store.lock().unwrap()[manifest_path].1.clone();
+    let mut wrong_content = archive;
+    wrong_content[0] ^= 1;
+    for (route, body, header_digest) in [
+        (manifest_path, manifest, sha(b"other manifest")),
+        (
+            layer_path.as_str(),
+            wrong_content.clone(),
+            sha(&wrong_content),
+        ),
+    ] {
+        let mut reply = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nDocker-Content-Digest: {header_digest}\r\nConnection: close\r\n\r\n",body.len()).into_bytes();
+        reply.extend(body);
+        r.replies.lock().unwrap().insert(route.into(), reply);
+        let output = install();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(
+            text(&output).contains("digest mismatch"),
+            "{}",
+            text(&output)
+        );
+        assert!(!portal_dir.join("seikika.lock").exists());
+        r.replies.lock().unwrap().remove(route);
+    }
+    assert!(install().status.success());
 }
 
 #[test]
