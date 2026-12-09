@@ -1,4 +1,4 @@
-# Guards for the language-statistics decision (docs/design/language-statistics.md). See
+# Guards for the language decisions (docs/design/language-statistics.md, file-resolution.md). See
 # reserved-kinds.yaml for the format.
 records:
   - id: tokei-counts-linked
@@ -14,3 +14,29 @@ records:
     scope:
     - crates/seikika-connector-tokei/src/main.rs
     - crates/seikika-connector-tokei/Cargo.toml
+  - id: language-names-are-linguist
+    name: names_match_seikika_linguist
+    decision: D01M9CRSW2S96VQCG91H9CDSGZN
+    decisionDoc: docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md
+    statement: >-
+      A file's language is a name from the Linguist rules compiled into the
+      core, and the list the model validates against is the same list, so a
+      Language id never depends on which tool counted the file.
+    basis: measured
+    check: crates/seikika-languages/src/lib.rs
+    scope:
+    - crates/seikika-model/languages/linguist-names.txt
+    - crates/seikika-languages/Cargo.toml
+  - id: language-and-unit-core-fed
+    name: a_languages_section_adds_the_languages_connector
+    decision: D01M9CRSW2S96VQCG91H9CDSGZN
+    decisionDoc: docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md
+    statement: >-
+      Only the core's seikika-languages connector creates Language and Unit
+      entities, and only when the manifest has a languages section; tools such
+      as tokei add fields to them through kind extensions.
+    basis: measured
+    check: crates/seikika-model/src/reserved.rs
+    scope:
+    - crates/seikika-model/src/reserved.rs
+    - crates/seikika-model/reserved/kinds.yaml

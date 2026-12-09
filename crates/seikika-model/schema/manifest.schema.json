@@ -444,6 +444,69 @@
         }
       }
     },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How files resolve to a language and the units that own them, and what checks them (D01M9CRSW2S96VQCG91H9CDSGZN, docs/design/file-resolution.md). Globs are relative to the checkout root: `*` stays within one path segment, `**` crosses segments. Its presence feeds the reserved Language and Unit kinds from the checkout.",
+      "properties": {
+        "root": {"type": "string", "description": "The checkout, relative to the portal's directory. Default: the git work tree that holds the portal."},
+        "registry": {
+          "type": "object",
+          "description": "Languages Linguist doesn't know, or paths the portal assigns to a language. Key: the language name.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {"enum": ["programming", "markup", "data", "prose"], "description": "Required for a language Linguist doesn't know."},
+              "extensions": {"type": "array", "items": {"type": "string", "pattern": "^\\.[^/\\s]+$"}, "description": "Extensions with their dot."},
+              "filenames": {"type": "array", "items": {"type": "string", "pattern": "^[^/\\s]+$"}, "description": "Exact file names."},
+              "interpreters": {"type": "array", "items": {"type": "string", "pattern": "^[^/\\s]+$"}, "description": "Programs a shebang names."},
+              "paths": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Globs that take this language whatever Linguist says, as .gitattributes linguist-language would."},
+              "source": {"type": "string", "description": "Where the policy comes from."}
+            }
+          }
+        },
+        "prefer": {"type": "object", "propertyNames": {"pattern": "^\\.[^/\\s]+$"}, "additionalProperties": {"type": "string"}, "description": "Extension → language: the tie-break for a file Linguist leaves ambiguous."},
+        "exclude": {
+          "type": "array",
+          "description": "Files no profile governs, each entry with its reason.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["paths", "reason"],
+            "properties": {
+              "paths": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+              "except": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Globs the entry leaves in, such as a vendored tree's own build files."},
+              "reason": {"type": "string", "minLength": 1, "description": "Why no profile governs these files."},
+              "source": {"type": "string"}
+            }
+          }
+        },
+        "everyFile": {"type": "array", "items": {"$ref": "#/$defs/languageTool"}, "description": "Tools that run on every file their own `skip` list leaves, whatever its language."},
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How units are found and how the portal's kinds attach to them.",
+          "properties": {
+            "ecosystems": {"type": "array", "items": {"enum": ["cargo", "npm", "python", "go", "bazel", "helm", "terraform"]}, "description": "The built-in adapters to run. Default: all."},
+            "manifests": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"}, "additionalProperties": {"type": "string", "minLength": 1}, "description": "The portal's own ecosystems: name → the manifest file name, or a path suffix such as .seikika/seikika.yaml, that makes a directory a unit."},
+            "globs": {
+              "type": "array",
+              "description": "Directories that are units without a manifest.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ecosystem", "paths"],
+                "properties": {"ecosystem": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "paths": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}}
+              }
+            },
+            "exclude": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Manifests under these globs make no unit, such as test fixtures."},
+            "attach": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"}, "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": {"kind": {"type": "string", "description": "The portal kind the unit's entity is."}, "id": {"type": "string", "minLength": 1, "description": "The entity's id, with {name}, {path}, {manifest} and {ecosystem} filled from the unit, such as crate:{name}."}}}, "description": "Ecosystem → the portal entity a unit of it is, so a unit's standards reach its files."}
+          }
+        },
+        "profiles": {"type": "object", "additionalProperties": {"$ref": "#/$defs/languageProfile"}, "description": "Linguist language name → its profile."}
+      }
+    },
     "ui": {
       "type": "object",
       "additionalProperties": false,
@@ -788,6 +851,65 @@
     }
   },
   "$defs": {
+    "languageTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "role", "mode"],
+      "description": "A tool that checks the file. It keeps its own command and config file; the profile only says it applies.",
+      "properties": {
+        "tool": {"type": "string", "minLength": 1, "description": "The tool's name, as the tool catalog or the portal's `tools` names it."},
+        "role": {"enum": ["formatter", "linter", "types", "tests", "coverage", "security", "metrics", "build", "docs", "spelling", "review"], "description": "What the tool does for the file."},
+        "mode": {"enum": ["file", "unit", "repository"], "description": "What it runs on: the file alone, the enclosing unit, or the whole checkout. Preflight measures `file` tools now and takes the others from the last full run."},
+        "command": {"type": "string", "description": "The command a person or agent runs, when worth spelling out."},
+        "skip": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "`everyFile` only: globs, matched against the whole path or any one segment, that the tool does not run on, as its own config says."},
+        "source": {"type": "string", "description": "Where the policy comes from."}
+      }
+    },
+    "languageStandards": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scorecards that apply to the file, by what they rate.",
+      "properties": {
+        "viaLanguage": {"type": "array", "items": {"type": "string"}, "description": "Scorecards over the language, or over subjects the language's files feed."},
+        "viaUnit": {"type": "array", "items": {"type": "string"}, "description": "Scorecards over the subject of the unit that owns the file, such as a crate's."}
+      }
+    },
+    "languageReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checklists"],
+      "description": "The review checklists that apply.",
+      "properties": {"checklists": {"type": "array", "items": {"type": "string"}, "description": "Checklist files relative to the checkout root."}}
+    },
+    "languageDialect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths"],
+      "description": "A part of a language picked out by path, such as GitHub workflows among YAML files. A file takes every dialect whose paths match it.",
+      "properties": {
+        "paths": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+        "tools": {"type": "array", "items": {"$ref": "#/$defs/languageTool"}},
+        "standards": {"$ref": "#/$defs/languageStandards"},
+        "review": {"$ref": "#/$defs/languageReview"},
+        "skill": {"type": "string", "description": "The agent skill to load before editing such a file."},
+        "note": {"type": "string", "description": "For readers: why the profile is as it is."},
+        "source": {"type": "string", "description": "Where the policy comes from."}
+      }
+    },
+    "languageProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What checks files in one language.",
+      "properties": {
+        "tools": {"type": "array", "items": {"$ref": "#/$defs/languageTool"}},
+        "standards": {"$ref": "#/$defs/languageStandards"},
+        "review": {"$ref": "#/$defs/languageReview"},
+        "skill": {"type": "string", "description": "The agent skill to load before editing such a file."},
+        "note": {"type": "string", "description": "For readers: why the profile is as it is."},
+        "source": {"type": "string", "description": "Where the policy comes from."},
+        "dialects": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"}, "additionalProperties": {"$ref": "#/$defs/languageDialect"}, "description": "Dialect name → the paths it picks out and what it adds."}
+      }
+    },
     "lifecycle": {
       "type": "object",
       "description": "Enforcement of this standard at each lifecycle moment.",

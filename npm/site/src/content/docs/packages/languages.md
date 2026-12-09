@@ -43,4 +43,12 @@ kindExtensions:
         usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"
 ```
 
+## Upgrade to 0.10
+
+From Seikika 0.10, every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
+
+1. Add `languages: {}` to the manifest that includes the package.
+2. Read each count under `tokei`: `entity.tokei.code` where you read `entity.code`.
+3. Key a kind extension’s map by `'language:' + record.slug` instead of `record.id`, and read `record.linguistTotals` instead of the record’s own counts. The slug is the language’s Linguist name in lower case, such as `shell` for tokei’s `BASH`; `linguistTotals` sums every tokei language with that slug.
+
 Seikika’s own portal relates languages to its crates, connectors, npm manifests, standard packages and plugins this way. [Seikika for Seikika’s extensions](https://github.com/seikika/seikika/blob/main/.seikika/standards/languages.yaml) · [Package source](https://github.com/seikika/seikika/tree/main/packages/languages)

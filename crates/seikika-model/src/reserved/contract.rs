@@ -17,8 +17,9 @@
 use serde_json::{Map, Value, json};
 
 /// The reserved kinds the decisions name. Adding one takes a decision
-/// (D01M91JBXQ58ZQ5ECCKPE4DJB9W) and a change here.
-pub const DECIDED: [&str; 13] = [
+/// (D01M91JBXQ58ZQ5ECCKPE4DJB9W) and a change here. `Language` and `Unit` came with
+/// D01M9CRSW2S96VQCG91H9CDSGZN.
+pub const DECIDED: [&str; 15] = [
     "Portal",
     "Scorecard",
     "Rule",
@@ -30,6 +31,8 @@ pub const DECIDED: [&str; 13] = [
     "Campaign",
     "Assessment",
     "Action",
+    "Language",
+    "Unit",
     "Group",
     "User",
 ];
@@ -267,7 +270,7 @@ mod tests {
     // The guard is measured by how many of them it catches (assessment-trust.md §2).
 
     #[test]
-    fn a_fourteenth_kind_is_caught() {
+    fn an_undecided_sixteenth_kind_is_caught() {
         let mut doc = shipped();
         doc["kinds"].as_array_mut().unwrap().push(json!({
             "name": "Waiver", "description": "An accepted failure.", "fields": {}

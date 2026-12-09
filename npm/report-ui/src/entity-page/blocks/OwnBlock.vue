@@ -2,13 +2,14 @@
 /**
  * What a reserved kind's entity is, in its own terms (reserved-kinds.md §5): a scorecard's results,
  * a rule's outcomes, a track's scorecards, a campaign's progress, a rubric's or assessment's
- * criteria, a kind's entities, a field's values, a group's or user's holdings, an action's contract.
+ * criteria, a kind's entities, a field's values, a group's or user's holdings, an action's contract,
+ * a language's size and checks, a unit's ecosystem, subject and languages.
  * The model kinds with a dedicated view show that view's body, under the page's own heading.
  */
 import { computed } from "vue";
 import AssessmentView from "../../AssessmentView.vue";
 import { hrefTo } from "../../lib/nav";
-import { kindListPath } from "../../lib/routes";
+import { catalogEntityPath, kindListPath } from "../../lib/routes";
 import { fmt } from "../../lib/words";
 import CampaignView from "../../views/CampaignView.vue";
 import RuleView from "../../views/RuleView.vue";
@@ -83,6 +84,29 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <dt>Verified</dt><dd>{{ f.verified ? "Yes: a postcondition checks the result" + (str(f.postcondition) ? " (" + f.postcondition + ")" : "") + "." : "No postcondition checks the result." }}</dd>
       </dl>
       <p><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview or run it →</a></p>
+    </template>
+
+    <template v-else-if="ctx.kind === 'Language'">
+      <dl class="own-facts">
+        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ typeof f.share === "number" && f.share > 0 ? " · " + f.share + "% of the code" : "" }}</dd>
+        <template v-if="Number(f.generatedFiles) || Number(f.vendoredFiles) || Number(f.excludedFiles)"><dt>Left out</dt><dd>{{ [Number(f.generatedFiles) ? f.generatedFiles + " generated" : "", Number(f.vendoredFiles) ? f.vendoredFiles + " vendored" : "", Number(f.excludedFiles) ? f.excludedFiles + " excluded" : ""].filter(Boolean).join(", ") }}</dd></template>
+        <dt>Profile</dt><dd>{{ f.profiled ? "Yes" : "None" + (Number(f.ungovernedFiles) ? ": " + f.ungovernedFiles + " files that no policy covers" : "") }}</dd>
+        <template v-if="list(f.tools).length"><dt>Checked by</dt><dd><code v-for="(t, n) in list(f.tools)" :key="t">{{ (n ? ", " : "") + t }}</code></dd></template>
+        <template v-if="list(f.standards).length"><dt>Standards</dt><dd>{{ list(f.standards).join(", ") }}</dd></template>
+        <template v-if="list(f.dialects).length"><dt>Dialects</dt><dd>{{ list(f.dialects).join(", ") }}</dd></template>
+        <template v-if="str(f.skill)"><dt>Agent skill</dt><dd><code>{{ f.skill }}</code></dd></template>
+      </dl>
+      <p v-if="list(f.units).length" class="sub">Written in {{ list(f.units).length }} {{ list(f.units).length === 1 ? "unit" : "units" }}; see its relations.</p>
+    </template>
+
+    <template v-else-if="ctx.kind === 'Unit'">
+      <dl class="own-facts">
+        <dt>Ecosystem</dt><dd>{{ f.ecosystem }}{{ f.workspaceRoot ? " (workspace root)" : "" }}</dd>
+        <dt>Directory</dt><dd><code>{{ f.path }}</code>{{ str(f.manifest) && f.manifest !== f.path ? " · " : "" }}<code v-if="str(f.manifest) && f.manifest !== f.path">{{ f.manifest }}</code></dd>
+        <template v-if="str(f.subject)"><dt>Is</dt><dd><a :href="hrefTo(catalogEntityPath(ctx.data, String(f.subject)))">{{ f.subject }}</a></dd></template>
+        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}</dd>
+        <template v-if="list(f.languages).length"><dt>Languages</dt><dd><a v-for="(l, n) in list(f.languages)" :key="l" :href="hrefTo(catalogEntityPath(ctx.data, l))">{{ (n ? ", " : "") + l.replace(/^language:/, "") }}</a></dd></template>
+      </dl>
     </template>
 
     <template v-else-if="ctx.kind === 'PortalConnector'">

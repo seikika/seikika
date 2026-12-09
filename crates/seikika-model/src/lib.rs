@@ -13,6 +13,7 @@ pub mod executors;
 pub mod extend;
 pub mod federation;
 pub mod forge;
+pub mod languages;
 pub mod load;
 pub mod manifest;
 pub mod markdown;

@@ -30,6 +30,7 @@ seikika-expr = { path = "crates/seikika-expr", version = "=0.9.0" }
 seikika-store = { path = "crates/seikika-store", version = "=0.9.0", default-features = false }
 seikika-identity = { path = "crates/seikika-identity", version = "=0.9.0" }
 seikika-derive = { path = "crates/seikika-derive", version = "=0.9.0" }
+seikika-languages = { path = "crates/seikika-languages", version = "=0.9.0" }
 # Unpublished (`publish = false`): path-only, so `cargo package` strips seikika-cli's dev-dependency.
 seikika-org = { path = "crates/seikika-org" }
 seikika-org-wasm = { path = "crates/seikika-org-wasm" }

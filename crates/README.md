@@ -30,6 +30,7 @@ from the repository root.
 | [seikika-derive](seikika-derive/README.md) | Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. |
 | [seikika-exec](seikika-exec/README.md) | Runs Seikika self-service actions. |
 | [seikika-expr](seikika-expr/README.md) | Checks and evaluates Common Expression Language (CEL) expressions for Seikika manifests and catalog queries. |
+| [seikika-languages](seikika-languages/README.md) | Resolves a file to its language, the units that own it and the profile that checks it, from GitHub Linguist's rules and the portal's `languages:` section; feeds the reserved `Language` and `Unit` kinds. |
 | [seikika-maintainer-facts](seikika-maintainer-facts/README.md) | Reports this repository's own maintainer facts (connector crates, docs pages, skills, schemas and design-doc conventions) for Seikika for Seikika; not released. |
 | [seikika-meta-signals](seikika-meta-signals/README.md) | Prints the meta-scoring package's signals about a portal's own standards; a tool that also runs on its own. |
 | [seikika-model](seikika-model/README.md) | Defines and validates the portal manifest, which is the configuration that tells Seikika what to collect, map, and check. |

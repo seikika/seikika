@@ -473,10 +473,12 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
     };
     let mut rows = Rows::default();
     let mut standard_source = None;
+    let mut resolution = None;
     if let Some(path) = &path {
         standard_source =
             standards::resolve(&lookup, &mut rows, path, &options.portal, &options.skip)?;
         lookup_path(&lookup, path, &options.skip, &mut rows)?;
+        resolution = Some(resolution_for(&lookup, &mut rows, &options.portal, path));
     } else if let Some(id) = &options.entity {
         let e = d
             .entities
@@ -501,11 +503,74 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
     let consumer_checks = consumer::checks(m.policies.get("consumerChecks"), path.as_deref())?;
     let result = json!({"path":path,"entity":options.entity,"existing":existing,"portal":options.portal,"sourceRevision":rev,
         "format":"seikika-preflight/v1","manifestDigest":Sha256::digest(serde_json::to_vec(&m).map_err(|e|e.to_string())?).iter().map(|b|format!("{b:02x}")).collect::<String>(), "snapshot":if existing {Some(&d.snapshot)} else {None},"collections":rows.collections,"scorecards":rows.scorecards,"rubrics":rows.rubrics,"campaigns":rows.campaigns,
-        "consumerChecks":consumer_checks,"standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
+        "consumerChecks":consumer_checks,"standardSource":standard_source,"resolution":resolution,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
         "collectedConnectors":collected,
         "coverage":"Direct subjects in the selected local portal. CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(ExitCode::SUCCESS)
+}
+
+/// The path's resolution, with its subjects added to `rows`. Resolution adds to the answer: a
+/// path it can't place is reported as `{"error": …}` instead of failing the lookup.
+fn resolution_for(lookup: &Lookup<'_>, rows: &mut Rows, portal: &Path, path: &Path) -> Value {
+    match resolve_path(lookup.m, portal, path) {
+        Ok(r) => {
+            resolved_subjects(lookup, rows, &r);
+            json!(r)
+        }
+        Err(e) => json!({ "error": e }),
+    }
+}
+
+/// What the file is, what owns it and what checks it, from the `languages` section and the
+/// checkout alone (D01M9CRSW2S96VQCG91H9CDSGZN). A portal without the section still gets the
+/// language and units, and no profile.
+fn resolve_path(
+    m: &Manifest,
+    portal: &Path,
+    path: &Path,
+) -> Result<seikika_languages::Resolution, String> {
+    let cfg = m.languages.clone().unwrap_or_default();
+    let (dir, _) = seikika_model::load::resolve(portal).map_err(|e| e.to_string())?;
+    let root = seikika_languages::checkout_root(&dir, cfg.root.as_deref());
+    let rel = crate::resolve::relative(path, &root)?;
+    seikika_languages::Resolver::new(&root, cfg)?.resolve(&rel)
+}
+
+/// The subjects resolution reaches: each owning unit's portal entity (via unit), the units
+/// themselves and the language, each labelled with how it was reached.
+fn resolved_subjects(lookup: &Lookup<'_>, rows: &mut Rows, r: &seikika_languages::Resolution) {
+    let mut subjects: Vec<(String, String, String)> = Vec::new();
+    let units = lookup.m.languages.as_ref().map(|l| &l.units);
+    for u in &r.units {
+        let kind = units
+            .and_then(|cfg| cfg.attach.get(&u.ecosystem))
+            .map(|a| a.kind.clone());
+        if let (Some(kind), Some(id)) = (kind, &u.subject) {
+            subjects.push((kind, id.clone(), format!("unit {}", u.id)));
+        }
+        if lookup.m.languages.is_some() {
+            subjects.push(("Unit".into(), u.id.clone(), format!("unit {}", u.id)));
+        }
+    }
+    if let (Some(id), Some(_)) = (&r.id, &lookup.m.languages) {
+        subjects.push(("Language".into(), id.clone(), "language".into()));
+    }
+    for (kind, id, via) in subjects {
+        let before = rows.scorecards.len();
+        lookup.subject(
+            rows,
+            Subject {
+                kind: &kind,
+                observed: lookup.d.entities.get(&id),
+                id: Some(id.clone()),
+                known_fields: Value::Null,
+            },
+        );
+        for row in &mut rows.scorecards[before..] {
+            row["via"] = json!(via);
+        }
+    }
 }
 
 /// A boolean the subject is known to have, reading `ns.field` inside its namespace's object.

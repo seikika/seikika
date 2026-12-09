@@ -56,6 +56,7 @@ What changes in the proposal:
 |---|---|---|
 | [E5: Rust spike](rust-spike/README.md) | Does a compiled-in registry meet E4's cold budget? | **Pass**: a fresh release process answers in 15 ms p50 (ancestor-only unit discovery) or 30 ms (all manifests), against a 300 ms bar; same answers as Python on 32 of 32 files |
 | [E6: Codex profile](codex/README.md) | Does the profile format fit a repository unlike ours, from its own sources? | Format **passes** with eight additive keys; coverage and per-file checks **fail** their registered bars because Codex's own CI checks nothing on 5.5 % of its files |
+| [E7: built resolver](../../docs/research-log/2026-12-09-language-resolution-e7-the-built-resolver-against-the-prototype.md) (`e7_compare.py`) | Does `seikika resolve`, through `seikika-linguist`, agree with the prototype and GitHub? | **Pass**: same language on 5,807 of 6,029 text files; every difference is the portal's registry or `prefer`, rules the prototype never ported, or one case bug the fork has fixed; shares within 0.02 points of GitHub's; 23 ms p50 for one path |
 
 ## 2. Method
 
@@ -201,6 +202,10 @@ target/release/seikika tools coverage . --format json > $S/coverage.json
 python3 e3_profiles.py $R /path/to/seikika profiles.yaml $S/coverage.json $S/e3
 python3 e4_preflight.py $R /path/to/seikika profiles.yaml results/e4-sample.txt $S/e4 --cold 32
 python3 resolve.py $R /path/to/seikika profiles.yaml crates/seikika-cli/src/install.rs
+
+# E7: the built resolver on a clean worktree holding the branch's portal (results/e7-seikika.json)
+git worktree add --detach $S/wt origin/main && cp .seikika/seikika.yaml $S/wt/.seikika/
+python3 e7_compare.py $R $S/wt "$(git rev-parse --show-toplevel)/target/release/seikika" $S/e7.json --github $S/github.json --portal .seikika
 ```
 
 `results/` holds each run's `summary.json` (absolute paths replaced by the pins above), the E4

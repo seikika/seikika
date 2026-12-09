@@ -23,6 +23,7 @@ mod package_evidence;
 mod portal;
 mod rebellion;
 mod report;
+mod resolve;
 mod run;
 mod server;
 mod standards_graph;
@@ -311,6 +312,11 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Resolve files to their language, the units that own them and what checks them, from the
+    /// portal's `languages` section and the checkout alone (no connector runs). Paths may not
+    /// exist yet. With --records, print the whole checkout as the `language` and `unit` records
+    /// (NDJSON) that feed the reserved Language and Unit kinds.
+    Resolve(resolve::Options),
     /// Print Seikika's own interfaces (CLI commands and built-in MCP tools) as connector record
     /// messages (NDJSON), for contract snapshots and the Seikika-for-Seikika portal; or, with
     /// `scorecards`, a portal's scorecards and rules.
@@ -873,23 +879,22 @@ fn main() -> ExitCode {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
     match command {
-        Command::Init { path, yes } => match init::run(&path, yes) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => fail(e),
-        },
+        Command::Init { path, yes } => init::run(&path, yes)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
             path, base, format, ..
         } => plan(&path, &base, format),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
+        Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
         Command::Describe { what: None } => describe(),
         Command::Describe {
             what: Some(DescribeWhat::Portal { portals, results }),
-        } => match meta::describe(&portals, &results) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => fail(e),
-        },
+        } => meta::describe(&portals, &results)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
         Command::Assess { what } => assess_command(what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),

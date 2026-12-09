@@ -86,6 +86,7 @@ kindGroups:
     - File
     - JsonSchema
     - Language
+    - Unit
     - CodeUnit
   - name: surfaces
     title: Agent and user surfaces
@@ -133,6 +134,269 @@ kindGroups:
     - Product
     - Observability
     - TestingContract
+
+# What each file is, what owns it and what checks it (D01M9CRSW2S96VQCG91H9CDSGZN). The core
+# classifies files with GitHub Linguist's rules and feeds the reserved Language and Unit kinds;
+# `seikika resolve PATH --portal .seikika` answers for one file. Profiles were written from the
+# places that already knew about languages here (experiments/language-resolution/profiles.yaml);
+# each `source` names one: review:<type> and assignment:<card> are .seikika/coverage.json,
+# capability:<name> .seikika/capabilities.json, catalog:<tool> the tool catalog,
+# workspace:<record> the workspace connector, recipe:<name> .seikika/edit-*/recipe.json, ocr
+# .opencodereview, agents AGENTS.md, and standards:<file> .seikika/standards/<file>.yaml.
+languages:
+  registry:
+    NDJSON: {type: data, extensions: [.ndjson, .jsonl]}
+    OpenFGA: {type: programming, extensions: [.fga, .openfga]}
+    CEL: {type: programming, extensions: [.cel]}
+  # GitHub's classifier picks jq for .jq; Linguist's rules alone leave JSONiq and jq.
+  prefer: {.jq: jq}
+  exclude:
+    - paths: [.seikika/results.json]
+      reason: generated ratchet baseline
+      source: agents
+    - paths: ['**/fixtures/**', '**/testdata/**', fuzz/seeds/**]
+      reason: test data read by a test that has its own profile
+    - {paths: [docs/audits/**], reason: recorded audit data}
+    - paths: [examples/infrastructure/**, packages/infrastructure/**]
+      reason: polyglot inputs of the infrastructure package's tests
+    - {paths: ['**/LICENSE*', LICENSES/**], reason: license texts}
+  units:
+    manifests:
+      standard-package: seikika-package.yaml
+      agent-plugin: plugin.json
+    exclude: [experiments/**, packages/*/tests/**]
+    attach:
+      cargo: {kind: Crate, id: 'crate:{name}'}
+      npm: {kind: PackageJson, id: 'package-json:{manifest}'}
+      standard-package:
+        kind: StandardPackage
+        id: standard-package:{manifest}
+      agent-plugin: {kind: Plugin, id: 'plugin:{path}'}
+      repository: {kind: Repository, id: repo:seikika/seikika}
+  profiles:
+    Rust:
+      tools:
+        - {tool: rustfmt, role: formatter, mode: file, source: catalog:rustfmt}
+        - {tool: clippy, role: linter, mode: unit, source: catalog:clippy}
+        - {tool: cargo-test, role: tests, mode: unit, source: agents}
+        - tool: rust-coverage
+          role: coverage
+          mode: repository
+          source: standards:coverage
+        - tool: workspace-crate-metrics
+          role: metrics
+          mode: unit
+          source: workspace:crate
+      standards:
+        viaUnit:
+          - maintainer-crate
+          - maintainer-rust-coverage
+          - maintainer-sdk-docs
+          - maintainer-module-coupling
+        viaLanguage: [maintainer-review-languages]
+      review: {checklists: [.opencodereview/rules/edit-seikika-rust.md]}
+      skill: edit-seikika-rust
+    TypeScript:
+      tools:
+        - {tool: eslint, role: linter, mode: file, source: review:.ts}
+        - tool: js-coverage
+          role: coverage
+          mode: repository
+          source: standards:coverage
+      standards:
+        viaUnit: [maintainer-package, maintainer-js-coverage]
+        viaLanguage: [maintainer-review-languages]
+    JavaScript:
+      tools:
+        - {tool: eslint, role: linter, mode: file, source: review:.mjs}
+        - {tool: node-test, role: tests, mode: unit, source: catalog:node-test}
+      standards: {viaUnit: [maintainer-package, maintainer-js-coverage]}
+    Vue:
+      tools: [{tool: eslint, role: linter, mode: file, source: review:.vue}]
+      standards:
+        viaUnit:
+          - maintainer-package
+          - maintainer-js-coverage
+          - maintainer-storybook-review
+    Astro:
+      tools:
+        - {tool: astro-build, role: build, mode: unit, source: review:.astro}
+      standards: {viaUnit: [maintainer-site]}
+    Python:
+      tools: [{tool: ruff, role: linter, mode: file, source: review:.py}]
+      standards: {viaLanguage: [maintainer-python, maintainer-py-coverage]}
+    Shell:
+      tools:
+        - tool: shellcheck
+          role: linter
+          mode: file
+          source: catalog:shellcheck
+        - {tool: bats, role: tests, mode: repository, source: agents}
+      standards: {viaLanguage: [maintainer-shell]}
+      review: {checklists: [.opencodereview/rules/edit-seikika-shell.md]}
+      skill: edit-seikika-shell
+    CSS:
+      tools: [{tool: stylelint, role: linter, mode: file, source: review:.css}]
+    Go:
+      tools:
+        - {tool: gofmt, role: formatter, mode: file, source: review:.go}
+        - {tool: go-vet, role: linter, mode: unit, source: review:.go}
+        - {tool: go-test, role: tests, mode: unit, source: review:go.mod}
+    Go Module:
+      tools: [{tool: go-test, role: tests, mode: unit, source: review:go.mod}]
+    Just:
+      tools:
+        - tool: task-runner-connector
+          role: metrics
+          mode: file
+          source: review:justfile
+      standards: {viaLanguage: [maintainer-task-runner]}
+    CEL:
+      note: Only the cel fuzz target's seed corpus; some seeds are meant to fail.
+      source: review:.cel
+    YAML:
+      tools: [{tool: yamark, role: formatter, mode: file, source: agents}]
+      dialects:
+        github-workflow:
+          paths:
+            - .github/workflows/*.yml
+            - .github/workflows/*.yaml
+            - '**/action.yml'
+            - '**/action.yaml'
+          tools:
+            - tool: actionlint
+              role: linter
+              mode: file
+              source: catalog:actionlint
+            - {tool: zizmor, role: security, mode: file, source: catalog:zizmor}
+          standards:
+            viaLanguage:
+              - maintainer-ci-security
+              - maintainer-ci-reliability
+              - maintainer-ci-speed
+              - maintainer-action-deps
+          source: assignment:maintainer-ci-security
+        seikika-definitions:
+          paths:
+            - .seikika/*.yaml
+            - .seikika/standards/*.yaml
+            - packages/*/fragments/*.yaml
+            - packages/*/seikika-package.yaml
+          standards:
+            viaLanguage:
+              - meta-rule
+              - meta-scorecard
+              - meta-kind
+              - meta-field
+              - meta-rubric
+              - meta-campaign
+              - meta-track
+          source: assignment:meta-rule
+        seikika-assessments:
+          paths: [.seikika/assessments/**]
+          tools:
+            - tool: seikika-assess-check
+              role: tests
+              mode: repository
+              source: agents
+          standards: {viaLanguage: [meta-assessment]}
+    JSON:
+      tools:
+        - tool: osv-scanner
+          role: security
+          mode: repository
+          source: catalog:osv-scanner
+      dialects:
+        npm-manifest:
+          paths: ['**/package.json']
+          tools:
+            - tool: npm-package-json-lint
+              role: linter
+              mode: file
+              source: review:package.json
+          standards: {viaUnit: [maintainer-package]}
+          skill: edit-seikika-package
+        json-schema:
+          paths: [crates/seikika-model/schema/**/*.json]
+          standards: {viaLanguage: [maintainer-schema]}
+          skill: edit-seikika-schema
+        agent-plugin:
+          paths: [plugins/*/plugin.json, plugins/*/mcp.json]
+          standards: {viaUnit: [maintainer-plugin]}
+          source: agents
+    TOML:
+      dialects:
+        cargo-manifest:
+          paths: ['**/Cargo.toml']
+          tools:
+            - tool: cargo-deny-advisories
+              role: security
+              mode: repository
+              source: assignment:maintainer-advisories
+          standards:
+            viaUnit:
+              - maintainer-crate
+              - maintainer-dependency
+              - maintainer-advisories
+        mise:
+          paths: [mise.toml]
+          tools: [{tool: check-pins, role: linter, mode: file, source: agents}]
+    Markdown:
+      dialects:
+        decision:
+          paths: [docs/decisions/*.md]
+          tools:
+            - tool: decision-id-check
+              role: linter
+              mode: file
+              source: agents
+          standards:
+            viaLanguage:
+              - maintainer-decision-links
+              - maintainer-decision-coverage
+              - maintainer-decision-guard
+        research-log:
+          paths: [docs/research-log/*.md]
+          tools:
+            - tool: research-log-check
+              role: linter
+              mode: file
+              source: agents
+        agent-doc:
+          paths: [AGENTS.md, CLAUDE.md, '**/AGENTS.md']
+          standards: {viaLanguage: [maintainer-agent-doc]}
+          source: agents
+        skill:
+          paths: ['**/SKILL.md']
+          standards: {viaLanguage: [maintainer-skill, cli-skill]}
+          source: agents
+        site-page:
+          paths: [npm/site/src/content/docs/**]
+          standards: {viaLanguage: [maintainer-site]}
+          skill: write-seikika-docs
+        doc:
+          paths: [docs/**/*.md, '**/README.md']
+          standards: {viaLanguage: [maintainer-docs]}
+          source: workspace:doc
+    MDX:
+      dialects:
+        site-page:
+          paths: [npm/site/src/content/docs/**]
+          standards: {viaLanguage: [maintainer-site]}
+          skill: write-seikika-docs
+    OpenFGA:
+      tools:
+        - tool: check-reference-authz
+          role: tests
+          mode: repository
+          source: agents
+    Dockerfile:
+      tools:
+        - {tool: hadolint, role: linter, mode: file, source: catalog:hadolint}
+      note: hadolint is in the catalog but no job runs it here.
+    HCL:
+      tools: [{tool: tflint, role: linter, mode: file, source: catalog:tflint}]
+      note: tflint is in the catalog but no job runs it here.
 
 connectors:
   - name: workspace

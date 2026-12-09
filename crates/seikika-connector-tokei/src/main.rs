@@ -87,6 +87,14 @@ impl Counts {
         self.blanks += stats.blanks as u64;
     }
 
+    /// Add another set of counts to these.
+    fn merge(&mut self, other: &Counts) {
+        self.files += other.files;
+        self.code += other.code;
+        self.comments += other.comments;
+        self.blanks += other.blanks;
+    }
+
     fn lines(&self) -> u64 {
         self.code + self.comments + self.blanks
     }
@@ -134,7 +142,53 @@ fn language_id(ty: LanguageType) -> String {
     format!("{ty:?}").to_ascii_lowercase()
 }
 
-fn slug(value: &str) -> bool {
+/// The id slug Seikika gives a language name (D01M9CRSW2S96VQCG91H9CDSGZN).
+fn slug(name: &str) -> String {
+    seikika_model::languages::slug(name)
+}
+
+/// tokei names that differ from Linguist's beyond letter case, for the languages a portal is
+/// likely to hold. A tokei language with no Linguist name keeps its own slug, which no reserved
+/// `Language` has, so its counts reach no entity.
+const LINGUIST_NAMES: [(&str, &str); 23] = [
+    ("JSX", "JavaScript"),
+    ("Plain Text", "Text"),
+    ("BASH", "Shell"),
+    ("Zsh", "Shell"),
+    ("Korn shell", "Shell"),
+    ("C Shell", "Tcsh"),
+    ("C Header", "C"),
+    ("C++ Header", "C++"),
+    ("C++ Module", "C++"),
+    ("Protocol Buffers", "Protocol Buffer"),
+    ("Jupyter Notebooks", "Jupyter Notebook"),
+    ("Batch", "Batchfile"),
+    ("Bazel", "Starlark"),
+    ("Standard ML (SML)", "Standard ML"),
+    ("Apache Velocity", "Velocity Template Language"),
+    ("Razor", "HTML+Razor"),
+    ("Ruby HTML", "HTML+ERB"),
+    ("Rakefile", "Ruby"),
+    ("Scons", "Python"),
+    ("Jinja2", "Jinja"),
+    ("PO File", "Gettext Catalog"),
+    ("RPM Specfile", "RPM Spec"),
+    ("Visual Basic", "Visual Basic .NET"),
+];
+
+/// The Linguist name of a tokei language: the same name, the same name in another letter case,
+/// or [`LINGUIST_NAMES`]'s.
+fn linguist_name(tokei: &str) -> Option<&'static str> {
+    use seikika_model::languages::linguist_names;
+    if let Some((_, l)) = LINGUIST_NAMES.iter().find(|(t, _)| *t == tokei) {
+        return linguist_names().find(|n| n == l);
+    }
+    linguist_names()
+        .find(|n| *n == tokei)
+        .or_else(|| linguist_names().find(|n| n.eq_ignore_ascii_case(tokei)))
+}
+
+fn is_slug(value: &str) -> bool {
     !value.is_empty()
         && value
             .bytes()
@@ -148,7 +202,7 @@ fn relative_glob(pattern: &str) -> bool {
 }
 
 fn group_set(group: &UnitGroup) -> Result<GlobSet, String> {
-    if !slug(&group.group) || group.globs.is_empty() {
+    if !is_slug(&group.group) || group.globs.is_empty() {
         return Err("each unit needs a lowercase `group` slug and at least one glob".into());
     }
     let mut set = GlobSetBuilder::new();
@@ -368,6 +422,60 @@ impl Snapshot {
         path.rsplit('/').next().unwrap_or(path).to_owned()
     }
 
+    /// The Linguist slug a tokei language's counts belong to.
+    fn slug_of(&self, id: &str) -> String {
+        let name = self.languages.get(id).map_or(id, |l| l.name);
+        slug(linguist_name(name).unwrap_or(name))
+    }
+
+    /// The counts of every tokei language that shares `id`'s Linguist language, summed: C and
+    /// C Header both count toward C. Each record in the group carries the same totals, so the
+    /// portal gets them whichever record it reads last (D01M9CRSW2S96VQCG91H9CDSGZN).
+    fn linguist_totals(&self, id: &str) -> Value {
+        let wanted = self.slug_of(id);
+        let group: Vec<(&String, &Language)> = self
+            .languages
+            .iter()
+            .filter(|(other, _)| self.slug_of(other) == wanted)
+            .collect();
+        let (mut own, mut embedded) = (Counts::default(), Counts::default());
+        for (_, l) in &group {
+            own.merge(&l.own);
+            embedded.merge(&l.embedded);
+        }
+        let units: Vec<Value> = self
+            .units
+            .iter()
+            .filter_map(|((unit_group, path), by)| {
+                let mut counts = Counts::default();
+                let mut found = false;
+                for (gid, _) in &group {
+                    if let Some(c) = by.get(*gid) {
+                        counts.merge(c);
+                        found = true;
+                    }
+                }
+                found.then(|| {
+                    let mut unit = counts.json();
+                    unit["group"] = json!(unit_group);
+                    unit["path"] = json!(path);
+                    unit["name"] = json!(self.unit_name(path));
+                    unit
+                })
+            })
+            .collect();
+        let names: Vec<&str> = group.iter().map(|(_, l)| l.name).collect();
+        let mut data = own.json();
+        data["name"] = json!(names.join(", "));
+        data["literate"] = json!(group.iter().any(|(_, l)| l.literate));
+        data["codeShare"] = json!(share(own.code, self.total_code()));
+        data["embedded"] = embedded.json();
+        data["inaccurate"] = json!(group.iter().any(|(_, l)| l.inaccurate));
+        data["unitCount"] = json!(units.len());
+        data["units"] = json!(units);
+        data
+    }
+
     fn language_record(&self, id: &str) -> Option<Value> {
         let language = self.languages.get(id)?;
         let units: Vec<Value> = self
@@ -384,11 +492,15 @@ impl Snapshot {
         let mut data = language.own.json();
         data["id"] = json!(id);
         data["name"] = json!(language.name);
+        let linguist = linguist_name(language.name);
+        data["slug"] = json!(slug(linguist.unwrap_or(language.name)));
+        data["linguist"] = json!(linguist);
         data["literate"] = json!(language.literate);
         data["codeShare"] = json!(share(language.own.code, self.total_code()));
         data["embedded"] = language.embedded.json();
         data["inaccurate"] = json!(language.inaccurate);
         data["units"] = json!(units);
+        data["linguistTotals"] = self.linguist_totals(id);
         Some(data)
     }
 
@@ -408,7 +520,9 @@ impl Snapshot {
             .map(|(id, counts)| {
                 let mut row = counts.json();
                 row["id"] = json!(id);
-                row["name"] = json!(self.languages.get(*id).map_or("", |l| l.name));
+                let name = self.languages.get(*id).map_or("", |l| l.name);
+                row["name"] = json!(name);
+                row["slug"] = json!(slug(linguist_name(name).unwrap_or(name)));
                 row["codeShare"] = json!(share(counts.code, total.code));
                 row
             })
@@ -423,7 +537,27 @@ impl Snapshot {
         data["name"] = json!(self.unit_name(&key.1));
         data["primary"] = json!(primary);
         data["languages"] = json!(rows);
+        data["linguistLanguages"] = json!(self.linguist_rows(by_language, total.code));
         Some(data)
+    }
+
+    /// A unit's counts by Linguist language, most code first: the tokei languages that share a
+    /// slug (Shell, BASH and Zsh) are summed into one row.
+    fn linguist_rows(&self, by_language: &BTreeMap<String, Counts>, total: u64) -> Vec<Value> {
+        let mut by_slug: BTreeMap<String, Counts> = BTreeMap::new();
+        for (id, counts) in by_language {
+            by_slug.entry(self.slug_of(id)).or_default().merge(counts);
+        }
+        let mut rows: Vec<(String, Counts)> = by_slug.into_iter().collect();
+        rows.sort_by(|a, b| b.1.code.cmp(&a.1.code).then(a.0.cmp(&b.0)));
+        rows.into_iter()
+            .map(|(slug, counts)| {
+                let mut row = counts.json();
+                row["slug"] = json!(slug);
+                row["codeShare"] = json!(share(counts.code, total));
+                row
+            })
+            .collect()
     }
 
     fn file_record(&self, path: &str) -> Option<Value> {

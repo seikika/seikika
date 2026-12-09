@@ -1405,6 +1405,29 @@
       "usage": "seikika report [OPTIONS] [PATH]"
     },
     {
+      "name": "resolve",
+      "about": "Resolve files to their language, the units that own them and what checks them, from the portal's `languages` section and the checkout alone (no connector runs). Paths may not exist yet. With --records, print the whole checkout as the `language` and `unit` records (NDJSON) that feed the reserved Language and Unit kinds",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "paths",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "records",
+          "long": "records",
+          "positional": false
+        }
+      ],
+      "usage": "seikika resolve [OPTIONS] [PATH]..."
+    },
+    {
       "name": "run",
       "about": "Preview and run a self-service action without a server, in a repo or parent portal: `seikika run` lists the actions, `seikika run <action> --input k=v` previews (effects and a confirm token), `--confirm <token>` runs it and verifies its postcondition, and a child portal's actions are dispatched to the child (federation)",
       "mcpTool": null,

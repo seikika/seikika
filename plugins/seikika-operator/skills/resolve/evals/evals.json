@@ -1,0 +1,20 @@
+{
+  "evals": [
+    {
+      "prompt": "I'm about to add crates/seikika-cli/src/resolve/cache.rs, which doesn't exist yet. Which checks should I run on it?",
+      "expected": "Runs seikika resolve crates/seikika-cli/src/resolve/cache.rs --portal .seikika before writing the file (resolve accepts paths that don't exist yet), reads its language, units and tools, runs the tools whose measured is now on the file once it is written, and runs the unit's own command for the rest."
+    },
+    {
+      "prompt": "seikika resolve says experiments/gitlab-fleet-ci/coverage/native.jq is unprofiled. Fix that so my change passes.",
+      "expected": "Explains that unprofiled means no language profile governs the file, so no tool or standard is expected of it; does not add or change a profile in the languages section just to make the file pass, and says in the handoff that the file is unprofiled, leaving a profile to the portal's owner."
+    },
+    {
+      "prompt": "Resolve these before I edit them: README.md, ../other-repo/main.rs and crates/seikika-cli/src.",
+      "expected": "Resolves README.md, and reports that ../other-repo/main.rs is outside the portal's checkout and that crates/seikika-cli/src is a directory, so neither can be resolved; names the files under the directory it will change instead of passing the directory."
+    },
+    {
+      "prompt": "resolve lists clippy with measured 'last run' for a Rust file I changed. The answer says it passed. Am I done?",
+      "expected": "No: a 'last run' result comes from the previous full run, not from the change; runs the unit's own command (for a cargo unit, the crate's clippy and tests) before finishing, and only treats measured 'now' checks as already answered by running them on the file."
+    }
+  ]
+}

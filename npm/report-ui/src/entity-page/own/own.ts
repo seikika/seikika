@@ -122,7 +122,7 @@ export function ownView(c: BlockContext): Route | undefined {
 /** Whether the own section has anything to show. */
 export function hasOwn(c: BlockContext): boolean {
   switch (c.kind) {
-    case "Group": case "User": case "Kind": case "Field": case "Portal": case "Action": return true;
+    case "Group": case "User": case "Kind": case "Field": case "Portal": case "Action": case "Language": case "Unit": return true;
     case "PortalConnector": return Object.keys(fieldsOf(c)).length > 0;
     default: return Boolean(ownView(c));
   }
