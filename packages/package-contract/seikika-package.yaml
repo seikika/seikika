@@ -3,7 +3,7 @@
 # ${seikika:package}, so consumers name what to read, never the adapter.
 apiVersion: seikika.com/package/v0
 name: package-contract
-version: 0.8.0
+version: 0.9.0
 description: >-
   Score each Seikika package a repository authors on its contract with the
   portals that include it: parameters typed, described and used, examples
