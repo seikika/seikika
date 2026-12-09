@@ -1,0 +1,12 @@
+apiVersion: seikika.com/package/v0
+name: service-inventory
+version: 0.9.0
+description: Catalog software services declared in a checkout.
+parameters:
+  root:
+    type: string
+    default: .
+    description: >-
+      Checkout containing catalog/services.yaml, relative to where Seikika
+      runs.
+fragments: [fragments/service.yaml]

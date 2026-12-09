@@ -1,0 +1,8 @@
+name: github-repository-inventory
+assert:
+  - name: The renamed repository uses the same numeric ID in the GitHub namespace
+    expect: >-
+      entity('repository:github/github.com/42').title ==
+      'acme/checkout-monorepo' &&
+      entity('repository:github/github.com/42').repositoryUrl ==
+      'https://github.com/acme/checkout-monorepo'

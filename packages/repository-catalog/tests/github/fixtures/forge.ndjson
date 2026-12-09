@@ -1,0 +1,1 @@
+{"type":"record","kind":"repository-inventory","externalId":"github:repo/42","data":{"id":42,"path":"acme/checkout-monorepo","web_url":"https://github.com/acme/checkout-monorepo"}}
