@@ -171,16 +171,31 @@ fn inputs(
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
     }
-    let jobs: Vec<_> = m
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
-        .collect();
     for c in m.connectors.iter().filter(|c| c.runtime != "in-image") {
         eprintln!(
             "seikika report: skipping remote connector {} (it pushes to a server)",
             c.name
         );
+    }
+    let jobs: Vec<_> = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
+        .collect();
+    let mut store = seikika_store::MemStore::new();
+    collect_connectors(&mut store, &jobs, root, cwd)?;
+    Ok(store)
+}
+
+/// Add complete snapshots from the selected in-image connectors to a local collection.
+pub(crate) fn collect_connectors(
+    store: &mut seikika_store::MemStore,
+    jobs: &[&seikika_model::manifest::Connector],
+    root: &std::path::Path,
+    cwd: Option<&std::path::Path>,
+) -> Result<(), EvaluationError> {
+    if jobs.is_empty() {
+        return Ok(());
     }
     let reuse = CACHE
         .load(std::sync::atomic::Ordering::Relaxed)
@@ -220,7 +235,6 @@ fn inputs(
         drop(done);
         results
     });
-    let mut store = seikika_store::MemStore::new();
     for (name, result) in results {
         let batch = result.map_err(|message| EvaluationError {
             stage: "connector",
@@ -229,7 +243,7 @@ fn inputs(
         })?;
         store.ingest(name, &batch);
     }
-    Ok(store)
+    Ok(())
 }
 
 /// When a connector is still running after this long, say which and how to leave it out.

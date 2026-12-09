@@ -217,6 +217,135 @@ fn preflight_identifies_a_prospective_page_and_its_review_scope() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn saved_file_preflight_collects_path_and_related_evidence_without_an_unrelated_runner() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("saved.ts"), "export const saved = true;").unwrap();
+    fs::write(
+        root.join("seikika.yaml"),
+        r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: scoped, owner: group:owners, seikika: '>=0.1'}
+connectors:
+  - name: source
+    package: builtin:runner
+    runtime: in-image
+    config: {probe: source}
+    records: [source, shadow]
+  - name: evidence
+    package: builtin:runner
+    runtime: in-image
+    config: {probe: evidence}
+    records: [evidence]
+  - name: related
+    package: builtin:runner
+    runtime: in-image
+    config: {probe: related}
+    records: [related]
+  - name: broken
+    package: builtin:runner
+    runtime: in-image
+    config: {probe: broken}
+    records: [broken]
+  - name: docs
+    package: builtin:workspace
+    runtime: in-image
+    config: {docs: ['docs/**/*.md']}
+    records: [doc]
+kinds:
+  - name: File
+    identityFrom: [connector:evidence]
+    sources: {default: [connector:source, connector:evidence]}
+    fields:
+      path: {type: string}
+      checked: {type: boolean}
+      reviewed: {type: boolean, computed: 'inbound.inspects.size() > 0'}
+    map:
+      - {from: source/source, id: "'file:a'", set: "{'path': record.filename}"}
+      - {from: evidence/evidence, id: "'file:a'", set: "{'checked': record.ok}"}
+  - name: Review
+    identityFrom: [connector:related]
+    sources: {default: [connector:related]}
+    fields: {}
+    relations: {inspects: {to: File}, summarizes: {to: Summary}}
+    map:
+      - from: related/related
+        id: "'review:a'"
+        set: '{}'
+        relations: {inspects: "['file:a']", summarizes: "['summary:a']"}
+  - name: Summary
+    identityFrom: [connector:broken]
+    sources: {default: [connector:broken]}
+    fields: {count: {type: integer}}
+    map:
+      - {from: broken/broken, id: "'summary:a'", set: record}
+      - {from: source/shadow, id: "'summary:a'", set: record}
+  - name: Doc
+    identityFrom: [connector:docs]
+    sources: {default: [connector:docs]}
+    fields: {path: {type: string}}
+    map:
+      - {from: docs/doc, id: "'doc:' + record.path", set: record}
+scorecards:
+  - name: file-review
+    kind: File
+    owner: group:owners
+    levels: [checked]
+    appliesTo: entity.checked && entity.reviewed
+    rules:
+      - {name: evidence-is-available, level: checked, check: entity.checked}
+"#,
+    )
+    .unwrap();
+    let connector = root.join("seikika-connector-runner");
+    fs::write(&connector, r#"#!/bin/sh
+set -eu
+case "$SEIKIKA_CONNECTOR_CONFIG" in
+  *'"probe":"source"'*) kind=source; data='{"filename":"saved.ts"}' ;;
+  *'"probe":"evidence"'*) kind=evidence; data='{"ok":true}' ;;
+  *'"probe":"related"'*) kind=related; data='{}' ;;
+  *) echo broken >> collected; exit 42 ;;
+esac
+printf '%s\n' "$kind" >> collected
+printf '%s\n' '{"type":"register","connector":"runner","version":"1","instance":"test","capabilities":{}}'
+read -r command
+case "$command" in *'"shadow"'*) exit 43 ;; esac
+printf '{"type":"record","kind":"%s","externalId":"%s:row","data":%s}\n' "$kind" "$kind" "$data"
+printf '{"type":"snapshot_complete","kind":"%s","command_id":"cmd_report"}\n' "$kind"
+printf '%s\n' '{"type":"complete","status":"succeeded","command_id":"cmd_report"}'
+"#).unwrap();
+    fs::set_permissions(&connector, fs::Permissions::from_mode(0o755)).unwrap();
+    let workspace = root.join("seikika-connector-workspace");
+    fs::write(&workspace, "#!/bin/sh\nexit 44\n").unwrap();
+    fs::set_permissions(&workspace, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let run = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .current_dir(root)
+        .env("SEIKIKA_CONNECTORS_DIR", root)
+        .args(["skills", "preflight", "saved.ts", "--portal", "."])
+        .output()
+        .unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+    assert_eq!(
+        result["collectedConnectors"],
+        serde_json::json!(["evidence", "related", "source"])
+    );
+    assert_eq!(result["scorecards"][0]["entity"], "file:a");
+    assert_eq!(result["scorecards"][0]["state"], "applies");
+    let calls = fs::read_to_string(root.join("collected")).unwrap();
+    assert_eq!(calls.lines().next(), Some("source"));
+    assert_eq!(calls.lines().count(), 3, "{calls}");
+}
+
 #[test]
 fn preflight_explains_its_single_subject_on_excess_paths_and_help() {
     let cli = |args: &[&str]| {

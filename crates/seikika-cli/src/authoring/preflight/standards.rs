@@ -1,5 +1,6 @@
 //! Resolve definitions in the selected portal's local source against describe-portal records.
 use super::{Lookup, Rows, Subject};
+use seikika_model::Manifest;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -48,7 +49,7 @@ pub(crate) fn definitions(doc: &Value, portal: &str) -> BTreeMap<String, String>
     found
 }
 
-fn manifest(path: &Path) -> Option<std::path::PathBuf> {
+fn manifest_path(path: &Path) -> Option<std::path::PathBuf> {
     let (dir, file) = seikika_model::load::resolve(path).ok()?;
     dir.join(file).canonicalize().ok()
 }
@@ -65,19 +66,19 @@ fn describes(job: &Value, root: &Path, selected: &Path) -> bool {
         return false;
     }
     args.take_while(|s| !s.starts_with('-'))
-        .any(|p| manifest(&root.join(p)).as_deref() == Some(selected))
+        .any(|p| manifest_path(&root.join(p)).as_deref() == Some(selected))
 }
 
-fn catalog_sources(
-    lookup: &Lookup<'_>,
+pub(super) fn catalog_sources(
+    manifest: &Manifest,
     portal: &Path,
     skip: &[String],
 ) -> BTreeSet<(String, String)> {
-    let Some(selected) = manifest(portal) else {
+    let Some(selected) = manifest_path(portal) else {
         return BTreeSet::new();
     };
     let mut sources = BTreeSet::new();
-    for c in &lookup.m.connectors {
+    for c in &manifest.connectors {
         if c.package != "builtin:runner" || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
@@ -120,7 +121,7 @@ pub(super) fn resolve(
     else {
         return Ok(None);
     };
-    let sources = catalog_sources(lookup, portal, skip);
+    let sources = catalog_sources(lookup.m, portal, skip);
     let proposed = matches!(document, seikika_model::load::DefinitionFile::Proposed);
     let declarations = match document {
         seikika_model::load::DefinitionFile::Saved(doc) => definitions(&doc, &lookup.m.portal.name),
