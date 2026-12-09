@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compareVersions, platforms, releaseVersionPattern } from '../src/lib/doc-availability.mjs';
+import { compareVersions, platforms, releaseVersionPattern, stableRelease } from '../src/lib/doc-availability.mjs';
 
 const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 const root = new URL('../src/data/published-releases.json', import.meta.url);
@@ -32,7 +32,16 @@ function collect() {
   return { format: 1, releases };
 }
 
+export function checkStableEdition(inventory, releaseRun, releaseSha) {
+  if (!releaseRun && !releaseSha) return;
+  if (!/^[1-9][0-9]*$/.test(releaseRun ?? '') || !/^[a-f0-9]{40}$/.test(releaseSha ?? ''))
+    throw new Error('Expected a release run ID and revision for the Stable refresh');
+  if (stableRelease(inventory).revision !== releaseSha)
+    throw new Error('Stable documentation does not describe the released revision');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const inventory = collect();
+  checkStableEdition(inventory, process.env.RELEASE_RUN, process.env.RELEASE_SHA);
   writeFileSync(process.argv[2] ?? process.env.SEIKIKA_DOCS_RELEASES ?? root, `${JSON.stringify(inventory, null, 2)}\n`);
 }

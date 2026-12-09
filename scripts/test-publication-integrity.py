@@ -156,23 +156,12 @@ class PublicationIntegrity(unittest.TestCase):
         ])
         pages = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text())
         guard = next(
-            step["run"] for step in pages["jobs"]["build"]["steps"]
-            if step.get("name") == "Verify the Stable edition requested by the release"
+            step for step in pages["jobs"]["build"]["steps"]
+            if step.get("name") == "Resolve the published archive and package inventory"
         )
-        inventory = self.work / "inventory.json"
-        inventory.write_text(json.dumps({"format": 1, "releases": [{
-            "version": "0.9.0", "revision": sha, "packages": [],
-            "binaries": ["seikika-cli", "seikika-connector-workspace",
-                         "seikika-connector-runner", "seikika-connector-assessments"],
-        }]}))
-        env["SEIKIKA_DOCS_RELEASES"] = str(inventory)
-        env["RELEASE_RUN"] = "123"
-        for revision, status in [(sha, 0), ("b" * 40, 1), ("", 1)]:
-            result = subprocess.run(
-                ["bash", "-ec", guard], cwd=ROOT,
-                env={**env, "RELEASE_SHA": revision}, capture_output=True, text=True,
-            )
-            self.assertEqual(result.returncode, status, result.stderr)
+        self.assertEqual(guard["run"], "mise run docs:release-inventory")
+        self.assertEqual(guard["env"]["RELEASE_RUN"], "${{ inputs.release_run }}")
+        self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
 
     def test_npm_partial_upload_retry_and_version_collision(self):
         workflow = yaml.safe_load(

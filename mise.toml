@@ -398,9 +398,13 @@ description = "Rehearse the version, merged-release and publication workflows"
 run = [
   "python3 scripts/test-version-packages.py",
   "python3 scripts/test-merged-release.py",
-  "node --test scripts/test-npm-release-selection.mjs",
   "python3 scripts/test-publication-integrity.py",
 ]
+tags = ["seikika:maintainer:release"]
+
+[tasks."test:release:npm-selection"]
+description = "Test which tarballs and registry versions an npm candidate installs"
+run = "node --test scripts/test-npm-release-selection.mjs"
 tags = ["seikika:maintainer:release"]
 
 [tasks."check:tool-coverage"]
@@ -776,6 +780,16 @@ tags = ["seikika:maintainer:release"]
 [tasks."check:mise:release"]
 description = "Install the published CLI and starter connectors through mise (pass a release tag, or none for the starter's pin)"
 run = "python3 scripts/check-mise.py release"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:npm-candidate-plan"]
+description = "Select npm versions advanced by the Version Packages PR merge commit"
+run = "node scripts/release/merged.ts npm-preflight"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:npm-packed"]
+description = "Build a clean Astro project from a tarball directory and the selected npm packages"
+run = "node scripts/check-npm-release.mjs packed"
 tags = ["seikika:maintainer:release"]
 
 [tasks."check:npm-release"]
