@@ -30,8 +30,8 @@ exec python3 "$(dirname "$0")/gitlab.py"
 LAUNCH
 chmod 755 "$work/bin/seikika-connector-gitlab"
 export SEIKIKA_BIN_DIR="$work/bin"
-"$repo/scripts/gitlab/harness.sh" up >"$work/local.env"
-python3 "$repo/extensions/connectors/tests/gitlab_parity.py" "$work/local.env" "$bin"
+env_file=$("$repo/scripts/gitlab/harness.sh" up)
+python3 "$repo/extensions/connectors/tests/gitlab_parity.py" "$env_file" "$bin"
 if [[ ${1:-} == --federation ]]; then
   "$repo/scripts/gitlab-acceptance.sh"
 fi

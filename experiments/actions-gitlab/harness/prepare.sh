@@ -28,7 +28,8 @@ DOCKER=docker; $DOCKER info >/dev/null 2>&1 || DOCKER="sudo docker"
 # The runner mounts the frozen binaries: recreate it if it mounts anything else.
 mount=$($DOCKER inspect -f '{{range .Mounts}}{{if eq .Destination "/seikika/bin"}}{{.Source}}{{end}}{{end}}' seikika-gitlab-runner 2>/dev/null || true)
 [ -n "$mount" ] && [ "$mount" != "$(cd "$src/bin" && pwd)" ] && $DOCKER rm -f seikika-gitlab-runner >/dev/null
-SEIKIKA_BIN_DIR="$src/bin" "$repo_root/scripts/gitlab/harness.sh" up > "$src/gitlab.env"
+env_file=$(SEIKIKA_BIN_DIR="$src/bin" "$repo_root/scripts/gitlab/harness.sh" up)
+install -m 600 -- "$env_file" "$src/gitlab.env"
 # Job tools beyond the runner image's bash, git and curl: what an operator's job image would have.
 $DOCKER exec seikika-gitlab-runner sh -c 'command -v python3 >/dev/null && command -v jq >/dev/null ||
   (apt-get update -qq && apt-get install -y -qq python3 jq >/dev/null)'

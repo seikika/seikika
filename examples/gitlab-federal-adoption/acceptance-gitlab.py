@@ -429,6 +429,7 @@ def main():
     settings = subprocess.check_output(
         [ROOT / "scripts/gitlab/harness.sh", "env"], text=True
     )
+    settings = Path(settings.strip()).read_text()
     harness = dict(row.split("=", 1) for row in settings.splitlines())
     url, token = harness["GITLAB_URL"], harness["GITLAB_ROOT_TOKEN"]
     if not url.startswith("http://127.0.0.1:"):
