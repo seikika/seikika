@@ -19,6 +19,7 @@ Already have a repository in mind? Start with a recent review and [audit one exp
 
 | What you need | Where to start |
 |---|---|
+| Use Seikika in one repository to keep existing debt from growing | [Set up a ratchet](/operators/ratchets/) |
 | Bring in repositories, owners, or tool findings | [Browse connectors](/connectors/) or [set up GitHub](/connectors/github/) |
 | Adopt checks with known inputs and fixtures | [Browse standards packages](/packages/) |
 | Choose data sources, test rules, and operate a catalog | [Build a portal](/operators/) |

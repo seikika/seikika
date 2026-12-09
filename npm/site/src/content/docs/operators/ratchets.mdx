@@ -1,0 +1,112 @@
+---
+title: Ratchets
+description: Start with existing findings, block regressions in CI, and see progress in a Seikika report.
+availability:
+  requires: [connector:workspace, connector:runner, connector:assessments]
+---
+
+import RatchetSteps from '../../../components/RatchetSteps.astro';
+
+A ratchet lets a team enforce a standard today even when its repository has known failures. Save the current scorecard results as a **baseline** in Git. Seikika compares each proposed change with that baseline. Existing findings can stay while the team fixes them in smaller changes. Once the team records an improvement, the next check protects it.
+
+You can use Seikika just for ratchets. A repository needs the CLI, a manifest that defines at least one scorecard, any connectors and tools that supply its evidence, and a committed baseline. Run the same comparison in continuous integration (CI). The repository workflow runs without a server, database, or hosted portal.
+
+## What the ratchet compares
+
+A [scorecard](/concepts/scorecards/) applies rules to entities such as Markdown files, packages, or services. The baseline records results per scorecard and entity, including failing rules and their evidence counts or numeric measures. A regression occurs when a known rule starts failing or an existing failure grows. A smaller count or measure lets you record an improvement even while the rule still fails.
+
+<RatchetSteps />
+
+In this example, CI compares the number of broken links in the same README. After the team saves the improvement from one broken link to zero, bringing any broken link back fails the check. Counts are compared per rule and entity. Replacing one broken link with another in the same README can leave the count unchanged. Use a check that tracks individual findings when that exchange must fail.
+
+## Try a ratchet in one repository
+
+Use a shell with Git and the Seikika CLI, Workspace, Runner, and Assessments connectors on `PATH`. Run this exercise in a disposable directory. The default manifest checks relative Markdown links and uses files from the local checkout. It needs no service credentials. [Install for a repo portal](/start/install/#install-for-a-repo-portal)
+
+### Record one existing failure
+
+```bash
+mkdir ratchet-practice && cd ratchet-practice
+git init
+seikika init --yes
+printf '# Practice\n\nRead the [setup guide](setup.md).\n' > README.md
+seikika report .seikika --baseline .seikika/results.json --update
+```
+
+The command creates `.seikika/results.json`. The `docs` scorecard records one finding for the `links-resolve` rule on `doc:README.md`. In your own repository, review the findings with the people who own the standard before committing the manifest and baseline.
+
+### Make the check fail
+
+```bash
+printf '\nRead the [deploy guide](deploy.md).\n' >> README.md
+seikika report .seikika --baseline .seikika/results.json --ci --verdict verdict.json
+```
+
+The command exits `1`. The verdict has `"result": "regressed"` and the console identifies `deploy.md` as new evidence. Both links are broken, so `links-resolve` has grown from one finding to two.
+
+### Save the improvement
+
+```bash
+printf '# Setup\n' > setup.md
+printf '# Deploy\n' > deploy.md
+seikika report .seikika --baseline .seikika/results.json --ci
+```
+
+Both links now resolve. Strict CI still exits `1` with `stale` because the file records the old result. Update the baseline, then run the same check again.
+
+```bash
+seikika report .seikika --baseline .seikika/results.json --update
+seikika report .seikika --baseline .seikika/results.json --ci
+```
+
+The check now exits `0`. In a real pull request, commit the baseline with the fix so reviewers can see both. To reproduce the last step in the diagram, move `deploy.md` and rerun the check. The new break exits `1` with `regressed`. Return to your original directory when you finish. The practice checkout can be discarded.
+
+## Choose what to enforce
+
+Start from an [adoption audit](/start/quickstart/#audit-your-repository). Choose one check the team trusts and scope it to the files or services it should cover. Reuse a [standards package](/packages/) such as [File size](/packages/file-size/) or define your own [scorecard](/operators/manifest/).
+
+| Policy | Where to set it | Effect |
+|---|---|---|
+| Limit the size of a failure | `measure` on a rule | Compares the numeric measure while the rule fails. Use a value that increases as the failure worsens, such as lines over a limit. With list-shaped `evidence` and no `measure`, Seikika compares the evidence count. |
+| Hold new entities to a higher bar | `ratchet: {newEntitiesAtLeast: bronze}` on a scorecard | Once the scorecard is in the baseline, new entities must reach the named level. Use a level declared on that scorecard. With the top level as the floor, clean entities can be omitted from the baseline. |
+| Observe before enforcing | `ratchet: {advisory: true}` on a scorecard | Keeps the scorecard visible in reports and excludes it from the baseline comparison. |
+| Require observations for enrolled services | `expectedInventory` on a scorecard | A reviewed list of expected entity IDs lets the gate catch missing coverage. Follow the [inventory setup](/operators/ci/#catch-a-service-that-disappears-from-a-report). |
+
+An absent or out-of-scope entity can have a legitimate explanation, such as a service retirement. Review changes to scope, inventory, tools and the baseline together. Use the same connector settings, tool versions and `--skip` list on developer machines and CI so both runs evaluate the same checks. [Manifest reference](/operators/manifest/)
+
+## Enforce the baseline in CI
+
+Check in the manifest and baseline. On GitHub Actions, use `actions/setup` and `actions/ratchet`, then make the job a required check to block merges. On another runner, install the CLI and connectors and run the repository command below. [Copy the GitHub Actions workflow and runner setup](/operators/ci/)
+
+```bash
+seikika report .seikika --baseline .seikika/results.json --ci --verdict verdict.json
+```
+
+| When the run reports | What to do |
+|---|---|
+| `regressed` | Read the affected entity and rule in the job summary. Look for new evidence or a `reproduce` command, then fix the change and rerun. |
+| `stale` | Review the changed results. For an expected change, run with `--update` and commit the generated diff. The default GitHub Actions `ci` mode requires this. Use `mode: check` or omit `--ci` on another runner to allow unrecorded improvements. |
+| `missing-baseline` | Check the path and checkout. If this is the first run, generate and review the baseline with `--update`. |
+| `unknown` | Check that the expected tools and connector data are available. `seikika doctor .seikika` checks the setup. `--ci` fails on unexpected unknowns. A plain comparison can allow them. Add `--fail-on-unknown` to require those results while allowing a stale baseline. |
+| `incomplete` | Read `coverage` in the verdict. Restore observations for missing or skipped entities, or review the inventory change if the set of enrolled entities changed. |
+| `error` | Read the evaluation error before interpreting the gate. The CLI uses exit `2` for errors and exit `1` for blocked checks. |
+
+For an intentional change to a standard, review the new findings with the scorecard owner. `--update --accept SCORECARD` allows the named scorecard's regressions. Regressions elsewhere still block the update. Review the resulting diff and any campaign restart. If branches conflict on the baseline, start with the latest default branch's baseline and regenerate from the merged checkout. [Review an intentional change](/operators/standards/#review-an-intentional-change) · [Verdict format](/reference/contracts/#github-actions)
+
+## See the results and progress
+
+The CI job shows what changed in one run. Use a report to see which entities are failing today and a campaign to track improvement toward a goal. From the repository root, export a snapshot with the same baseline and connector settings as CI.
+
+```bash
+seikika report .seikika --baseline .seikika/results.json -o html --out ratchet-report.html
+```
+
+1. Open `ratchet-report.html` in a browser. A regression still gives exit `1`, so a report can exist for a failing check. Choose **Scorecards**, select the scorecard and open an affected entity to inspect its rule results and evidence. In the practice checkout, look for **Docs with working links** and `README.md`.
+2. If the manifest defines a campaign, choose **Campaigns** and open the goal. The page shows how many entities meet it and which are below it. The report can show progress since the campaign's recorded start when that start is saved in the supplied baseline.
+3. For a running portal, use its scorecard views to inspect current results and evidence. For the Git comparison, use the repository's CI summary or verdict JSON. A campaign's start is a reference point for progress. The CI baseline moves as you record reviewed changes.
+
+Try the same navigation on the published [Seikika repository report](/report/#scorecard/maintainer-site). It is a snapshot from the project, so the particular findings can change between builds. [Publish a report for your team](/operators/publish/) · [Configure a campaign](/operators/standards/#track-a-goal-with-a-campaign)
+
+## If you already use Betterer
+
+Keep Betterer for a JavaScript or TypeScript check that already has a useful results file and a clear CI failure. Seikika's Workspace connector can read `.betterer.results` for reporting while Betterer keeps enforcing it. Try a Seikika ratchet when you want one gate over several tools or the same scorecards in a shared report. Compare both on a change that adds one finding to an existing failure. Use the evidence and setup each tool gives your team to make the choice. [Compare with Betterer](/compare/betterer/)
