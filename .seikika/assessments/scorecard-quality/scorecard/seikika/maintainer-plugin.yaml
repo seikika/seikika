@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-plugin
 rubric: scorecard-quality
-subjectHash: 337e0954aa35
+subjectHash: 51300e8260a7
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
   name: Codex release assessor B
   model: GPT-6
   config: assess-entity@bb7d473c
-at: 2026-12-05
+at: 2026-12-09
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -65,4 +65,8 @@ verdicts:
       component layout, declared MCP, secret and path checks. Each has a rule;
       installing in multiple harnesses belongs to the separate verification it
       describes.
-contributors: [Codex, cursor-assessor-06]
+contributors:
+  - Codex
+  - cursor-assessor-06
+  - Codex release assessor B
+  - Codex v0.9.0 release assessor

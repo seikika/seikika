@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: c10b4a57c028
+subjectHash: db818037882e
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.9.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -12,7 +12,8 @@ contributors:
   - cursor-agent
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
-at: 2026-12-08
+  - Codex v0.9.0 release assessor
+at: 2026-12-09
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -55,5 +56,8 @@ verdicts:
       crates/seikika-cli/tests/schema_contract.rs checks additive and
       destructive policy changes and distinct exit codes.
       crates/seikika-cli/tests/package_evidence.rs checks that changes to a
-      rule's inputs remove prior evidence credit.
+      rule's inputs remove prior evidence credit. The loopback registry in
+      crates/seikika-cli/tests/oci.rs verifies installation with stored
+      credentials, pinning, rejection of a moved tag and mirror use with a
+      pre-existing pin.
     revision: 1

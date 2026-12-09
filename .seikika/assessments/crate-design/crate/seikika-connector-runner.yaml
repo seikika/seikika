@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-runner
 rubric: crate-design
-subjectHash: 50fb9eb4e499
+subjectHash: 93966aa25a14
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.9.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
-at: 2026-12-08
+  - Codex v0.9.0 release assessor
+at: 2026-12-09
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -44,7 +45,10 @@ verdicts:
       test for a failing NDJSON producer on a scoped refresh. The source now
       documents the check command that reports prerequisites to the doctor,
       and the scoped partial-output behavior still lacks a direct process
-      test.
+      test. The timestamp case in crates/seikika-connector-runner/src/main.rs
+      verifies that a producer can supply a UTC observation time. It does not
+      exercise the process lifetime and cancellation behavior that this
+      verdict leaves open.
     suggestion: >-
       Exercise a scoped NDJSON refresh whose child prints a record and exits
       unsuccessfully. Assert the protocol completion reports failure and the
