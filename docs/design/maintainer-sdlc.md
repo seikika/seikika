@@ -190,11 +190,17 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
-To use the self-report's pinned tools (actionlint, ShellCheck, bats, the Python venv and the
-rest) in a local shell, as `scripts/check-generated.sh`'s ratchet and the shell tests need, run
-`eval "$(mise run -q report:self -- --setup-only --print-env)"`. It installs and checks the tools
-as CI does, and prints only `export` lines on stdout: `target/debug`, the tools and the venv on
-`PATH`, `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY`, and the mise variables CI sets.
+After building the CLI and connectors, set up the pinned tools for `scripts/check-generated.sh`
+and the shell tests from the repository root.
+
+```sh
+setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
+```
+
+The script can start before mise is installed. It installs mise from its pinned GitHub release,
+sets up the Python environment with PyYAML and the pinned Ruff, and runs `seikika doctor`. The
+assignment propagates setup failures. When setup succeeds, `eval` puts the build, tools and
+Python environment on `PATH` and exports the same mise and scanner settings as CI.
 
 **Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
 first installs every missing tool in `mise.toml`, and fails when the network refuses
@@ -221,7 +227,10 @@ With these settings, `check:shell`, `test:shell`, `check:yaml` and `test:open-co
 grow with every branch built: one long session reached 15 GB in `target/debug/incremental`
 before builds failed with "No space left on device" (friction #525). Where disk is tight, build
 with `CARGO_INCREMENTAL=0`, as CI does; test-only rebuilds cost no noticeable time without it.
-`scripts/check-generated.sh` warns when that directory passes 5 GB, and removing it is safe.
+Rust test binaries in `target/debug/deps` can accumulate even with incremental compilation off
+(friction #539). Before building, `scripts/check-generated.sh` warns above 5 GiB in `incremental`
+or 10 GiB in `deps`. Run `python3 scripts/clean-target.py --dry-run` to see which build outputs it
+can reclaim. Once Cargo is idle, run `python3 scripts/clean-target.py` to remove those outputs.
 
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with

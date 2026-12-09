@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', 'x86_64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'];
 export const starterTools = ['seikika-cli', 'seikika-connector-workspace', 'seikika-connector-runner', 'seikika-connector-assessments'];
+export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
   'port-federation': ['connector:port', 'surface:port', 'package:port'],

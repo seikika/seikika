@@ -24,11 +24,15 @@ Seikika previews and confirms each configured action. It binds the remote route,
 
 Port does not document an idempotency key for either submission endpoint. A durable journal stores an exclusive reservation before sending and records the returned Port run ID. On a lost response, a second delivery fails closed. The operator inspects Port before deciding whether to create another Seikika run. See the [journal deployment contract](../../crates/seikika-connector-port/README.md).
 
+The modern workflow trigger accepts inputs and a trigger node. The version parameter is available only on reads. Workflow submission defaults to blocked under D01M9DH935AVF85AC7F0C3EYZB1. A low-risk binding may opt in with `unversionedTrigger.expectedVersion`, which Seikika checks at preview and before submission. The remaining edit window is managed in Port. A different returned version produces a failure with the Port run ID and retains the receipt for redelivery.
+
 ## Compatibility surface and score publication
 
 The Port surface reads Seikika's versioned API as each caller. Its scope is the catalog read contract. Opt-in machine credentials exchange produces a short-lived mount-bound signed JWT. Core holds the signing key and mints the usual per-request read delegation for the surface process. A caller can use the same credentials against any replica of that configured portal. [Surface endpoints and authentication](../../crates/seikika-surface-port/README.md)
 
 Seikika's scorecards evaluate Port definitions and ownership evidence in a report. An optional publisher upserts the resulting levels and rule outcomes as ordinary entities in Port. Port operators can display these results in their own portal. Publication requires an operator-provisioned blueprint and separately scoped write credentials.
+
+The ownership score accepts a single team identifier, an array, or the array inside a union source slice. One nonempty slice proves an assignment. An empty slice leaves the other sources unknown. A returned query is preserved under `portTeamSelector` and also scores as unknown. Raw team evidence remains in the source record.
 
 ## Sources
 

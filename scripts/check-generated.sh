@@ -12,7 +12,7 @@
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
 # With SEIKIKA_BIN_DIR set (as for scripts/self-report.sh), it uses the seikika binary and
 # connectors there and builds nothing: for a worktree that shares a checkout's build (#499).
-# After building, it warns on stderr, without failing, when target/debug/incremental passes 5 GB.
+# Before building, it warns on stderr when the local target holds large Cargo output directories.
 # Needs the embedded UI (pnpm build) and the pinned tools used by CI. After building the CLI,
 # install those tools and put them on PATH in the current shell with:
 #   setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
@@ -36,17 +36,19 @@ if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   }
 else
   bin_dir="$PWD/target/debug"
+  # Check before building so the advice is visible even if Cargo runs out of space (#525, #539).
+  if deps_kb=$(du -sk target/debug/deps 2>/dev/null | cut -f1) && [[ $deps_kb -gt $((10 * 1024 * 1024)) ]]; then
+    echo "WARN    target/debug/deps holds $((deps_kb / 1024 / 1024)) GiB." \
+      'Inspect stale outputs with python3 scripts/clean-target.py --dry-run, then clean when Cargo is idle.' >&2
+  fi
+  if incremental_kb=$(du -sk target/debug/incremental 2>/dev/null | cut -f1) && [[ $incremental_kb -gt $((5 * 1024 * 1024)) ]]; then
+    echo "WARN    target/debug/incremental holds $((incremental_kb / 1024 / 1024)) GiB." \
+      'Clear it when Cargo is idle, and build with CARGO_INCREMENTAL=0 where disk is tight.' >&2
+  fi
   cargo build --locked --quiet || {
     echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
     exit 2
   }
-  # Incremental artifacts grow with every branch built and fill a cloud session's fixed disk
-  # allowance (15 GB in one session, friction #525). Warn before a build fails for want of space.
-  incremental_kb=$(du -sk target/debug/incremental 2>/dev/null | cut -f1)
-  if [[ ${incremental_kb:-0} -gt $((5 * 1024 * 1024)) ]]; then
-    echo "WARN    target/debug/incremental holds $((incremental_kb / 1024 / 1024)) GB:" \
-      "rm -rf target/debug/incremental, and build with CARGO_INCREMENTAL=0 where disk is tight" >&2
-  fi
 fi
 seikika="$bin_dir/seikika"
 export SEIKIKA_CONNECTORS_DIR="$bin_dir"
@@ -54,6 +56,11 @@ skip=(--skip "runner,github-actions")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 stale=()
+
+ci_tool_setup_hint() {
+  echo 'Put the pinned CI tools first on PATH with the same setup CI uses:'
+  echo '  setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
+}
 
 # A generated file: the command that prints it, and where it lives.
 generated() {
@@ -138,7 +145,11 @@ if [ "$status" -eq 0 ]; then
 elif [ "$status" -eq 2 ]; then
   stale+=("yamark")
   echo "FAIL    yamark: $(grep '^check-yaml' "$tmp/yamark" || tail -1 "$tmp/yamark")"
-  echo 'Set up the CI tools first: setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
+  ci_tool_setup_hint
+elif [ "$status" -eq 3 ]; then
+  stale+=("tracked YAML files")
+  echo "FAIL    YAML file inventory"
+  cat "$tmp/yamark"
 elif $write; then
   python3 scripts/check-yaml.py --write >/dev/null
   echo "wrote   YAML formatting"
@@ -187,6 +198,9 @@ else
   # Each rule that got worse, with the evidence lines indented under it.
   awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
+  if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
+    ci_tool_setup_hint
+  fi
 fi
 
 # The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only

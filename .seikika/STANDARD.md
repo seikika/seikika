@@ -602,6 +602,23 @@ Applies when `entity.id.startsWith('testing-contract:product-security-')`.
 |---|---|---|---|---|---|
 | `checks-in-ci` | verified | measured | `entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.notInCi == []` | CI must discover and run the checks to catch a regression before merge. | Restore missing paths in .seikika/testing/contracts.yaml and run the listed checks in .github/workflows/ci.yml. |
 
+## Release security evidence
+
+Which release controls have CI coverage and a current review of their assertions.
+
+**Why:** A test file can exist while the behavior required for release remains untested. Review its assertions against the control on the candidate revision before accepting the evidence.
+
+See [Release security evidence](https://github.com/seikika/seikika/blob/main/docs/design/security-operations.md#release-security-evidence).
+
+Scorecard `release-security` over `TestingContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.id.startsWith('testing-contract:product-security-')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `executable-evidence` | covered | measured | `entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.notInCi == []` | Each control needs executable evidence discoverable in CI. | Link the control's test and workflow in .seikika/testing/contracts.yaml. |
+| `release-review` | reviewed | judged | `entity.reviewState == 'fresh' && entity.reviewGaps == []` | A changed implementation or an unresolved review criterion leaves the release guarantee unverified. | Inspect the positive and refusal cases, resolve open criteria, and assess the current testing contract. |
+
 ## Supply-chain security settings
 
 The repository files that turn on GitHub Advanced Security and dependency updates, beside what OpenSSF Scorecard carries (D85, D01M82E93XAPNE0WFXEPJZ59WG4).
@@ -1492,7 +1509,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews of the scorecards maintained by Seikika, each covering its rules.
 - **Rubrics that let assessors agree** (`sharpen-rubrics`): Every rubric agents judge with, rubric-quality included, is well-formed on meta-rubric and has a clean, cited rubric-quality assessment. Judging each rubric once replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
-- **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
+- **Review product security guarantees** (`product-security-evidence`): Track executable evidence and current reviews for the release security controls catalogued under the product security track.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
 - **Raise line coverage across packages** (`raise-line-coverage`): The aggregate of uncovered lines across packages. Each package carries its own coverage and its own score: Rust crates on maintainer-rust-coverage, Python standards packages on maintainer-py-coverage, and JavaScript npm packages on maintainer-js-coverage (PackageJson, the same model). Silver means every counted line in that package ran. Shell stays out until CI runs a coverage tool for it. It restarted on 2026-12-07, when five core crates joined seikika-secrets on the Rust card.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.

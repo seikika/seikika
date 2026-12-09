@@ -20,7 +20,7 @@ Betterer checks a repository against saved results and catches regressions. Seik
 | Baseline | `.betterer.results` | A JSON results file, such as `.seikika/results.json` |
 | CI | Checks for regressions and changes to expected results | `report --baseline … --ci` checks for regressions and baseline staleness |
 
-If your project already uses Betterer, keep its tests in CI. Seikika's workspace connector can read `.betterer.results` for reporting. Use [Gate pull requests](/operators/ci/) when you want one baseline for several tools or a standard shared across projects.
+If your project already uses Betterer, keep its tests in CI. Seikika's Workspace connector can read `.betterer.results` for reporting. Follow the [ratchets guide](/operators/ratchets/) when you want one baseline for several tools or a standard shared across projects.
 
 Seikika learned the committed-baseline workflow from Betterer. See [Running Betterer](https://phenomnomnominal.github.io/betterer/docs/running-betterer/) and [Seikika's ratchet design](https://github.com/seikika/seikika/blob/main/docs/design/ratchets.md).
 

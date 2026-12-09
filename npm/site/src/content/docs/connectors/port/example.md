@@ -8,7 +8,7 @@ sidebar:
 
 Acme and Globex each catalog a service named `billing`. Acme also catalogs `team/ledger`. A platform engineer wants to find the installation responsible for assigning the missing team.
 
-From the root of the source checkout that includes the Port connector, build Seikika. Replay the synthetic records for two Port installations.
+Install the binaries and run the fixture tests from the setup guide. If you installed the release with mise, run the commands below from the directory with your pins. Put `mise exec --` before each command and use `seikika-source/examples/port-federation` as the portal path. If you built from source, run the commands as shown from the checkout root. [Port installation](/connectors/port/#install-port)
 
 ```sh
 seikika test examples/port-federation

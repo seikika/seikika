@@ -5,11 +5,13 @@ sidebar:
   order: 3
 ---
 
-Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI with the workspace and assessments connectors](/start/install/), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
+Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, a portal manifest, and the [Seikika CLI and connectors](/start/install/) the manifest uses. Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
+
+For a walkthrough with one check, start with [Ratchets](/operators/ratchets/). If your repository already has a scorecard and a committed baseline, go to [Add the GitHub Actions workflow](#add-the-github-actions-workflow).
 
 ## Record your starting point
 
-From the root of the repository you want to score, copy the starter's `seikika.yaml`, `tests/`, and `fixtures/` into `.seikika/`. If you already have a portal and baseline on your default branch, bring those files into your checkout before running the check.
+From the root of the repository you want to score, use the manifest you configured. If you need a starting manifest, copy `seikika.yaml`, `tests/`, and `fixtures/` from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) into `.seikika/`. If you already have a portal and baseline on your default branch, bring those files into your checkout before running the check.
 
 ```bash
 seikika doctor .seikika
@@ -74,7 +76,7 @@ seikika doctor .seikika
 seikika report .seikika --baseline .seikika/results.json --ci
 ```
 
-If the portal uses a committed package lock, populate the runner cache with `seikika install .seikika --frozen` before `doctor`. Treat a nonzero exit as a failed job. `--ci` checks for regressions and a stale or missing baseline. For an intentional improvement, review the results of `--update` and commit the new baseline. See [scorecards and the ratchet](/concepts/scorecards/) for what counts as a regression.
+If the portal uses a committed package lock, populate the runner cache with `seikika install .seikika --frozen` before `doctor`. Treat a nonzero exit as a failed job. `--ci` checks for regressions and a stale or missing baseline. For an intentional improvement, review the results of `--update` and commit the new baseline. See [what the ratchet compares](/operators/ratchets/#what-the-ratchet-compares) for what counts as a regression.
 
 ## Catch a service that disappears from a report
 

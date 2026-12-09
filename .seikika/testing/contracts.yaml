@@ -327,3 +327,83 @@
   implementation: [npm/site/src/components/CliReference.vue]
   tests: [npm/report-ui/scripts/docs-simulators.mjs]
   ci: .github/workflows/pages.yml
+
+- id: product-security-identity-provisioning
+  title: Identity provisioning and shared deployment
+  contract: >-
+    Shared listeners authenticate the provisioning client and refuse an
+    unsafe shared configuration. Only enrolled identities may read or modify
+    the directory.
+  specification: docs/design/security-operations.md#release-security-evidence
+  implementation:
+  - crates/seikika-connector-scim/src/main.rs
+  - examples/acme-live/deploy/chart/templates/deployment.yaml
+  - examples/acme-live/deploy/score.yaml
+  tests: [crates/seikika-connector-scim/src/main.rs]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-credential-transport
+  title: Credential transport and service identity
+  contract: >-
+    Remote signing keys, secret managers, credential-bearing actions and
+    both database clients use authenticated transport. Credentials remain
+    within their configured destination policies.
+  specification: docs/design/security-operations.md#release-security-evidence
+  implementation:
+  - crates/seikika-authz/src/authn.rs
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-secrets/src/http.rs
+  - crates/seikika-exec/src/executor/webhook.rs
+  tests:
+  - crates/seikika-authz/tests/authn.rs
+  - crates/seikika-secrets/tests/wiremock_remotes.rs
+  - crates/seikika-exec/src/executor/webhook.rs
+  ci: .github/workflows/ci.yml
+
+- id: product-security-data-visibility
+  title: Role-scoped catalog and operational data
+  contract: >-
+    Readers receive only authorized snapshot and run fields. Telemetry,
+    public errors and persisted diagnostics minimize identifying and
+    sensitive values.
+  specification: docs/design/security-operations.md#release-security-evidence
+  implementation:
+  - crates/seikika-api/src/actions.rs
+  - crates/seikika-api/src/routes.rs
+  - crates/seikika-api/src/http_trace.rs
+  - crates/seikika-api/src/access.rs
+  tests:
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-api/src/http_trace.rs
+  ci: .github/workflows/ci.yml
+
+- id: product-security-resource-limits
+  title: Resource limits and private local state
+  contract: >-
+    Package and process readers enforce size and time budgets before
+    publishing results. Run state and test credentials are private to the
+    intended OS identity.
+  specification: docs/design/security-operations.md#release-security-evidence
+  implementation:
+  - crates/seikika-cli/src/oci.rs
+  - crates/seikika-exec/src/executor/mod.rs
+  - crates/seikika-api/src/actions/storage.rs
+  - scripts/gitlab/harness.sh
+  tests:
+  - crates/seikika-cli/tests/oci.rs
+  - crates/seikika-api/src/actions/storage.rs
+  ci: .github/workflows/ci.yml
+
+- id: product-security-dependency-advisories
+  title: Dependency advisories on maintained lockfiles
+  contract: >-
+    The release owner compares live and pinned advisory scans of the shipped
+    locks and records a disposition for outstanding findings.
+  specification: docs/design/security-operations.md#release-security-evidence
+  implementation:
+  - osv-scanner.toml
+  - Cargo.lock
+  - pnpm-lock.yaml
+  - scripts/ci-tools.sh
+  tests: [.github/workflows/security-monitoring.yml]
+  ci: .github/workflows/security-monitoring.yml

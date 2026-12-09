@@ -292,6 +292,21 @@ class Health(unittest.TestCase):
 
     HEALTH = friction.KINDS["health"]
 
+    def test_review_severity_is_recorded_per_sighting(self):
+        gh = FakeGitHub()
+        with tempfile.TemporaryDirectory() as directory:
+            evidence = Path(directory) / "body"
+            evidence.write_text("Review evidence.", encoding="utf-8")
+            args = ["report", "--key", "security/release-check", "--layer", "maintainer",
+                    "--title", "Check", "--body-file", str(evidence)]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(friction.main([*args, "--severity", "high"], gh=gh), 2)
+                self.assertEqual(gh.calls, [])
+                for severity in ("high", "medium"):
+                    self.assertEqual(friction.main([*args, "--kind", "health", "--severity", severity], gh=gh), 0)
+        self.assertIn("Severity: high\n\nReview evidence.", gh.issues[1]["body"])
+        self.assertEqual(gh.comments, [(1, "Seen again.\n\nSeverity: medium\n\nReview evidence.\n")])
+
     def test_a_finding_opens_a_health_issue_keyed_by_finding_key(self):
         gh = FakeGitHub()
         self.assertEqual(friction.report(gh, "code/token-compare", "maintainer", "T", "Seen.", kind=self.HEALTH),

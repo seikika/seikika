@@ -26,6 +26,8 @@ const CANARY: &str = "test-client-secret-4f9f";
 const TOKEN: &str = "test-access-token-2f9f";
 const GLOBEX_SECRET: &str = "test-globex-client-secret-c2a1";
 const GLOBEX_TOKEN: &str = "test-globex-access-token-c2a2";
+const WORKFLOW_VERSION: &str = "wfv_1234567890123456";
+const CHANGED_VERSION: &str = "wfv_2345678901234567";
 
 struct Api {
     source: Value,
@@ -50,6 +52,7 @@ impl Api {
             serde_json::from_str(include_str!("fixtures/contract.json")).unwrap();
         if globex {
             source["entities"][0]["properties"]["language"] = json!("Go");
+            source["entities"][0]["team"] = json!("payments");
             source["entities"].as_array_mut().unwrap().truncate(1);
             source["blueprint"]["schema"]["required"] = json!([]);
             source["scorecard"]["rules"][0]["description"] =
@@ -123,6 +126,14 @@ async fn serve(
             api.published.lock().unwrap().insert(id, body.clone());
             return answer(StatusCode::CREATED, json!({"ok":true,"entity":body}));
         }
+        (Method::GET, route) if route.starts_with("/v1/blueprints/seikikaAssessment/entities/") => {
+            let id = route.rsplit('/').next().unwrap();
+            let rows = api.published.lock().unwrap();
+            match rows.get(id) {
+                Some(row) => json!({"ok":true,"entity":row}),
+                None => return answer(StatusCode::NOT_FOUND, json!({"ok":false})),
+            }
+        }
         (Method::GET, "/v1/blueprints/service") => json!({"ok":true,"blueprint":data["blueprint"]}),
         (Method::GET, "/v1/blueprints") if fault == 8 => {
             return (
@@ -192,7 +203,8 @@ async fn serve(
         }
         (Method::GET, "/v1/workflows/provision") => {
             json!({"ok":true,"workflow":{"identifier":"provision",
-            "workflowVersionIdentifier":"wfv_1234567890123456", "nodes":[{"identifier":"request"}]}})
+            "workflowVersionIdentifier":if fault == 9 { CHANGED_VERSION } else { WORKFLOW_VERSION },
+            "nodes":[{"identifier":"request"}]}})
         }
         (Method::POST, "/v1/workflows/provision/runs") => {
             api.submits.fetch_add(1, Ordering::SeqCst);
@@ -201,12 +213,14 @@ async fn serve(
             return answer(
                 StatusCode::CREATED,
                 json!({"ok":true,"workflowRun":{"identifier":"wfr_1234567890123456",
-                "workflowVersionIdentifier":"wfv_1234567890123456","status":"WAITING_FOR_INPUT"}}),
+                "workflowVersionIdentifier":if fault == 10 { CHANGED_VERSION } else { WORKFLOW_VERSION },
+                "status":"WAITING_FOR_INPUT"}}),
             );
         }
         (Method::GET, "/v1/workflows/runs/wfr_1234567890123456") => {
             json!({"ok":true,"workflowRun":{"identifier":"wfr_1234567890123456",
-                "workflowVersionIdentifier":"wfv_1234567890123456","status":"COMPLETED","result":"CANCELLED"}})
+            "workflowVersionIdentifier":if fault == 10 { CHANGED_VERSION } else { WORKFLOW_VERSION },
+            "status":"COMPLETED","result":"CANCELLED"}})
         }
         (Method::GET, "/v1/actions") => {
             assert_eq!(uri.query(), Some("version=v2&trigger_type=self-service"));
@@ -251,12 +265,25 @@ struct Connector {
 
 impl Connector {
     async fn start(url: &str, journal: &std::path::Path) -> Self {
+        Self::start_with_workflow(url, journal, false).await
+    }
+
+    async fn start_with_workflow(
+        url: &str,
+        journal: &std::path::Path,
+        allow_trigger: bool,
+    ) -> Self {
+        let mut workflow =
+            json!({"identifier":"provision","remote":"workflow","triggerNode":"request"});
+        if allow_trigger {
+            workflow["unversionedTrigger"] = json!({"expectedVersion": WORKFLOW_VERSION});
+        }
         let mut child = Command::new(BIN)
             .env(
                 "SEIKIKA_CONNECTOR_CONFIG",
                 json!({"installation":"acme","url":url,
                 "clientId":"test-id","clientSecret":CANARY,"journalDir":journal,"includeWorkflows":true,
-                "actions":{"deploy-acme":{"identifier":"deploy"},"provision":{"identifier":"provision","remote":"workflow","triggerNode":"request"}}})
+                "actions":{"deploy-acme":{"identifier":"deploy"},"provision":workflow}})
                 .to_string(),
             )
             .stdin(Stdio::piped())
@@ -273,6 +300,10 @@ impl Connector {
         let hello = this.read().await;
         assert_eq!(
             hello["capabilities"]["actions"]["deploy-acme"]["preview"],
+            true
+        );
+        assert_eq!(
+            hello["capabilities"]["actions"]["provision"]["preview"],
             true
         );
         this.send(json!({"type":"welcome","protocol":"v1","features":["actions","retry","progress","snapshot_complete"]})).await;
@@ -471,7 +502,7 @@ async fn an_ambiguous_submission_is_never_resent_even_after_restart() {
 async fn workflow_triggers_and_runs_use_the_workflow_contract() {
     let (url, api) = Api::start().await;
     let journal = tempfile::tempdir().unwrap();
-    let mut c = Connector::start(&url, journal.path()).await;
+    let mut c = Connector::start_with_workflow(&url, journal.path(), true).await;
     let (records, _) = c
         .command(json!({"command":"resync","kinds":["port-action"]}))
         .await;
@@ -483,14 +514,85 @@ async fn workflow_triggers_and_runs_use_the_workflow_contract() {
     let mut request = preview();
     request["action"] = json!("provision");
     let run = confirmed(&mut c, request).await;
-    let (lines, done) = c.command(run).await;
+    let (lines, done) = c.command(run.clone()).await;
     assert_eq!(
         done["tracks"]["externalId"], "port:acme/workflow/wfr_1234567890123456",
         "{done}"
     );
     assert!(lines.iter().any(|v| v["data"]["state"] == "pending"));
+    drop(c);
+    let mut c = Connector::start(&url, journal.path()).await;
+    let (lines, recovered) = c.command(run).await;
+    assert_eq!(recovered["tracks"], done["tracks"], "{recovered}");
+    assert!(lines.iter().any(|v| v["data"]["state"] == "cancelled"));
     let (lines, _) = c.command(json!({"command":"refresh","kind":"port-run","external_ids":["port:acme/workflow/wfr_1234567890123456"]})).await;
     assert!(lines.iter().any(|v| v["data"]["state"] == "cancelled"));
+    assert_eq!(api.submits.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn workflows_block_by_default_and_require_the_configured_version() {
+    let (url, api) = Api::start().await;
+    let journal = tempfile::tempdir().unwrap();
+    let mut request = preview();
+    request["action"] = json!("provision");
+    let mut enabled = Connector::start_with_workflow(&url, journal.path(), true).await;
+    let run = confirmed(&mut enabled, request.clone()).await;
+
+    let mut disabled = Connector::start(&url, journal.path()).await;
+    let (_, blocked) = disabled.command(request.clone()).await;
+    assert!(
+        blocked["blockers"]
+            .to_string()
+            .contains("submission is disabled"),
+        "{blocked}"
+    );
+    let (_, failed) = disabled.command(run.clone()).await;
+    assert!(
+        failed.to_string().contains("submission is disabled"),
+        "{failed}"
+    );
+
+    api.fault.store(9, Ordering::SeqCst);
+    let (_, blocked) = enabled.command(request).await;
+    assert!(
+        blocked["blockers"].to_string().contains("differs"),
+        "{blocked}"
+    );
+    let (_, failed) = enabled.command(run).await;
+    assert!(failed.to_string().contains("differs"), "{failed}");
+    assert_eq!(api.submits.load(Ordering::SeqCst), 0);
+    assert_eq!(std::fs::read_dir(journal.path()).unwrap().count(), 0);
+}
+
+#[tokio::test]
+async fn opted_in_workflow_reports_a_racing_version_and_never_resubmits() {
+    let (url, api) = Api::start().await;
+    let journal = tempfile::tempdir().unwrap();
+    let mut c = Connector::start_with_workflow(&url, journal.path(), true).await;
+    let mut request = preview();
+    request["action"] = json!("provision");
+    let run = confirmed(&mut c, request).await;
+    api.fault.store(10, Ordering::SeqCst);
+
+    for mut connector in [c, Connector::start(&url, journal.path()).await] {
+        let (lines, failed) = connector.command(run.clone()).await;
+        assert_eq!(failed["status"], "failed", "{failed}");
+        assert!(
+            failed.to_string().contains("different workflow version"),
+            "{failed}"
+        );
+        assert!(
+            failed.to_string().contains("wfr_1234567890123456"),
+            "{failed}"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|line| line["external"]["id"] == "wfr_1234567890123456"),
+            "{lines:?}"
+        );
+    }
     assert_eq!(api.submits.load(Ordering::SeqCst), 1);
 }
 
@@ -585,6 +687,20 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
     }
     assert_eq!(acme.published.lock().unwrap().len(), 5);
     assert!(globex.published.lock().unwrap().is_empty());
+    let oracle = Command::new("python3").arg(portal.join("oracle.py"))
+        .args(["--binary", BIN, "--blueprint", "service", "--include-workflows", "--workflow-run",
+            "--existing-run", "wfr_1234567890123456", "--expected-status", "COMPLETED", "--expected-state", "cancelled", "--published-report"])
+        .arg(&report_path)
+        .env("SEIKIKA_CONNECTOR_CONFIG", json!({"installation":"acme","url":acme_url,"clientId":"test-id","clientSecret":CANARY}).to_string())
+        .output().await.unwrap();
+    assert!(
+        oracle.status.success(),
+        "{}",
+        String::from_utf8_lossy(&oracle.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&oracle.stdout).contains("verified 5 published assessment rows")
+    );
 
     let mut server = cfg()
         .args(["serve", "--listen", "127.0.0.1:0"])

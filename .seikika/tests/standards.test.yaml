@@ -3,6 +3,29 @@
 # rule means; the live portal applies the same rules to the whole repository.
 name: standards
 assert:
+  - name: The release score identifies the unwired test and accepts the wired test
+    expect: >-
+      score('release-security','testing-contract:product-security-connector-isolation').rules['executable-evidence']
+      == 'fail' &&
+      score('release-security','testing-contract:product-security-reviewed').rules['executable-evidence']
+      == 'pass'
+  - name: >-
+      Release controls distinguish missing CI, a missing review and current
+      evidence
+    expect: >-
+      score('release-security','testing-contract:product-security-connector-isolation').level
+      == 'none' &&
+      score('release-security','testing-contract:product-security-deployment-defaults').level
+      == 'covered' &&
+      score('release-security','testing-contract:product-security-reviewed').level
+      == 'reviewed' &&
+      score('release-security','testing-contract:product-security-deployment-defaults').evidence['release-review']
+      == ['review missing'] &&
+      score('release-security','testing-contract:product-security-reviewed').rules['release-review']
+      == 'pass' &&
+      score('release-security','testing-contract:product-security-deployment-defaults').rules['release-review']
+      == 'fail' && score('release-security','testing-contract:verified').level
+      == 'skipped'
   - name: >-
       product security requires executable CI evidence and scopes out other
       contracts

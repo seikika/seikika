@@ -40,7 +40,7 @@ const runtime = profile.runtime === 'remote' ? 'Remote process' : 'In-image bina
 
 <h2 id="compatibility">Compatibility</h2>
 <dl class="capabilities">
-  <div><dt>Seikika</dt><dd>{runtime}. {channel === 'stable' ? <>
+  <div><dt>Seikika</dt><dd>{runtime}. {slug === 'port' ? <a href="#install-port">Install Port support</a> : channel === 'stable' ? <>
     Install the connector and CLI from <a href={releaseUrl}>{releaseTag}</a>. <a href="/start/install/#install-a-connector">Installation</a>
   </> : <>
     This guide describes <a href={`https://github.com/seikika/seikika/tree/${sourceRevision}`}>the source checkout</a>. <a href="/start/install/#build-from-source">Build instructions</a>
