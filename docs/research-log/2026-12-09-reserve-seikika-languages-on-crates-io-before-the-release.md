@@ -24,7 +24,9 @@ date: 2026-12-09
 - **Checked:** the loop added to [RELEASING.md](../RELEASING.md#rust-crates-on-cratesio), run from the
   doc text, prints `1` for all 34 publishable members. Without a User-Agent the crates.io API refuses
   the request and the loop printed `0`; the documented command sends one.
-- **Not done:** the token has no yank scope (`cargo yank` → 403), so `0.0.0` stays unyanked until an
-  owner yanks it on the website. No crate has crates.io's trusted-publishing-only setting
-  (`trustpub_only` is false on all 34, the reservation included), although RELEASING.md says to
-  keep the requirement enabled.
+- **Yanked later the same day:** the token has no yank scope (`cargo yank` → 403), so an owner
+  yanked `0.0.0` on the website. The index then served it with `"yanked":true`, and config 42009 was
+  still registered.
+- **Not done:** no crate has crates.io's trusted-publishing-only setting (`trustpub_only` is false
+  on all 34, the reservation included), although RELEASING.md says to keep the requirement enabled
+  ([#635](https://github.com/seikika/seikika/issues/635)).
