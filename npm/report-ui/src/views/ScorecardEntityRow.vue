@@ -35,7 +35,7 @@ function toggle(event: Event) {
     </summary>
     <div v-if="built" class="ent-body">
       <NextStep :sc="sc" :score="score" />
-      <RuleResults :sc="sc" :score="score" :sc-name="active" :unjudged="unjudged" :id="id" />
+      <RuleResults :data="data" :sc="sc" :score="score" :sc-name="active" :unjudged="unjudged" :id="id" />
       <p style="margin:12px 0 0"><a :href="hrefTo('entity/' + enc(id))">{{ "Open " + short + " across every scorecard →" }}</a></p>
     </div>
   </details>

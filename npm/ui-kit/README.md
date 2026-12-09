@@ -229,7 +229,7 @@ Pass a `value` from a catalog field. The component shows nullish values as a das
 
 Place the graph icon beside an entity field or metric value. Pass the field or metric name as `label` and its recorded provenance as `trace`. Readers can inspect nodes in a desktop dialog or a mobile sheet. Escape closes the dialog and returns focus to the icon.
 
-The `ProvenanceTrace` type takes the `result`, the `sources` it uses, an optional `operation` that connects them, and an optional `definition`. Pass `comparisons` for other reports of the same value. Each `ProvenanceNode` has a `label` and can carry a `value`, `detail`, and a source link with `href` and `linkLabel`. Supply only the evidence the current reader is allowed to see.
+The `ProvenanceTrace` type takes the `result`, the `sources` it uses, an optional `operation` that connects them, and an optional `definition`. Pass `comparisons` for other reports of the same value. Set `presentation` to `judgment` to place the evidence and definition beside each other with a labeled Trace button. Each `ProvenanceNode` has a `label` and can carry a `value`, a visible `summary`, and `detail`, reference `items`, or a link with `href` and `linkLabel` for inspection. Supply only the evidence the current reader is allowed to see.
 
 ### `@seikika/ui/components/CascadeSelect.vue`
 

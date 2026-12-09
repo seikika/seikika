@@ -309,6 +309,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     }
     for (const [name, card] of entries(doc.scorecards)) if (!withheld?.has(name)) out.scorecards[id(name)] = {
       ...card, title: cardTitle(name), owner: owner(card.owner),
+      standard: Object.values(doc.sharedStandards ?? {}).find(standard => standard.scorecards.includes(name)),
       track: card.track ? id(card.track) : card.track,
     };
     const rollup = doc.repoRollup?.filter(card => !withheld?.has(card)).map(id) ?? [];

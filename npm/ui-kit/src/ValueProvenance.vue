@@ -3,7 +3,11 @@
 export interface ProvenanceNode {
   label: string;
   value?: string;
+  /** Evidence or definition text visible directly on the node. */
+  summary?: string;
   detail?: string;
+  /** Full references visible when the node is selected. */
+  items?: string[];
   href?: string;
   linkLabel?: string;
 }
@@ -16,6 +20,8 @@ export interface ProvenanceTrace {
   operation?: ProvenanceNode;
   definition?: ProvenanceNode;
   result: ProvenanceNode;
+  /** Place evidence next to the definition and give the trace an explicit trigger label. */
+  presentation?: "judgment";
 }
 </script>
 
@@ -41,12 +47,15 @@ const paths = ref<{ line: string; arrow: string; definition?: boolean }[]>([]);
 const size = ref("0 0 1 1");
 let observer: ResizeObserver | undefined;
 
+const judgment = computed(() => props.trace.presentation === "judgment");
 const sources = computed(() => props.trace.sources.map((node, i) => ({ ...node, id: `source-${i}` })));
+const grouped = computed(() => sources.value.length > (judgment.value ? 1 : 3));
 const comparisons = computed(() => (props.trace.comparisons ?? []).map((node, i) => ({ ...node, id: `comparison-${i}` })));
-const steps = computed(() => [
-  ...(props.trace.operation ? [{ ...props.trace.operation, id: "operation", type: "Value path" }] : []),
-  ...(props.trace.definition ? [{ ...props.trace.definition, id: "definition", type: "Definition source" }] : []),
-]);
+const steps = computed(() => {
+  const operation = props.trace.operation ? [{ ...props.trace.operation, id: "operation", type: judgment.value ? "Evaluation" : "Value path" }] : [];
+  const definition = props.trace.definition ? [{ ...props.trace.definition, id: "definition", type: "Definition source" }] : [];
+  return judgment.value ? [...definition, ...operation] : [...operation, ...definition];
+});
 const result = computed(() => ({ ...props.trace.result, id: "result" }));
 const current = computed(() => [...sources.value, ...steps.value, ...comparisons.value, result.value].find(node => node.id === selected.value) ?? result.value);
 const link = computed(() => {
@@ -63,7 +72,7 @@ function draw() {
   size.value = `0 0 ${frame.width} ${frame.height}`;
   const box = (key: string) => canvas.querySelector<HTMLElement>(`[data-node="${key}"]`)?.getBoundingClientRect();
   const leaf = props.trace.operation ? "operation" : "result";
-  const origins = sources.value.length > 3 ? ["sources"] : sources.value.map(node => node.id);
+  const origins = grouped.value ? ["sources"] : sources.value.map(node => node.id);
   const connections: { from: string; to: string; definition?: boolean }[] = origins.map(from => ({ from, to: leaf }));
   if (props.trace.operation) connections.push({ from: "operation", to: "result" });
   if (props.trace.definition) connections.push({ from: "definition", to: leaf, definition: true });
@@ -71,7 +80,7 @@ function draw() {
     const a = box(from);
     const b = box(to);
     if (!a || !b) return [];
-    if (definition && to === "operation") {
+    if (definition && to === "operation" && !judgment.value) {
       const direction = a.left > b.left ? 1 : -1;
       const x1 = (direction === 1 ? a.left : a.right) - frame.left;
       const y1 = a.top + a.height / 2 - frame.top;
@@ -118,7 +127,8 @@ onBeforeUnmount(closed);
 </script>
 
 <template>
-  <button type="button" class="provenance-trigger" :aria-label="'View provenance for ' + label"
+  <button type="button" class="provenance-trigger" :class="{ 'labeled-trigger': judgment }"
+      :aria-label="(judgment ? 'Trace provenance for ' : 'View provenance for ') + label"
       title="View provenance" aria-haspopup="dialog" :aria-controls="id" :aria-expanded="opened" @click="show">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -127,27 +137,32 @@ onBeforeUnmount(closed);
         <rect x="2" y="16" width="6" height="6" rx="1" />
         <rect x="16" y="16" width="6" height="6" rx="1" />
       </svg>
+      <template v-if="judgment">Trace</template>
   </button>
   <dialog :id="id" ref="panel" class="provenance-dialog" :aria-labelledby="id + '-title'" @close="!panel?.open && closed()"
     @click.self="panel?.close()">
-    <div v-if="opened" class="provenance-content">
+    <div v-if="opened" class="provenance-content" :data-judgment="judgment">
       <header>
         <div><span class="provenance-category">Provenance</span><h2 :id="id + '-title'">{{ label }}</h2></div>
         <button ref="close" class="provenance-close" type="button" @click="panel?.close()">Close</button>
       </header>
-      <div ref="graph" class="provenance-graph" :data-operation="Boolean(trace.operation)">
+      <div ref="graph" class="provenance-graph" :data-operation="Boolean(trace.operation)" :data-judgment="judgment">
         <svg class="provenance-connections" :viewBox="size" aria-hidden="true" focusable="false">
           <g v-for="(path, i) in paths" :key="i" :class="{ 'provenance-definition-edge': path.definition }">
             <path :d="path.line" /><path :d="path.arrow" />
           </g>
         </svg>
         <div class="provenance-layers" :data-direct="!trace.operation && !!trace.definition && !!sources.length">
-          <div v-if="sources.length" class="provenance-sources" data-node="sources" :data-grouped="sources.length > 3"
-            :style="{ '--source-columns': Math.min(sources.length, 3) }" role="group" aria-label="Value sources">
+          <div v-if="sources.length" class="provenance-sources" data-node="sources" :data-grouped="grouped"
+            :style="{ '--source-columns': Math.min(sources.length, 3) }" role="group" :aria-label="judgment ? 'Recorded evidence' : 'Value sources'">
             <button v-for="node in sources" :key="node.id" type="button" class="provenance-node"
               :data-node="node.id" :aria-pressed="selected === node.id" @click="selected = node.id">
-              <span class="provenance-category">Value source</span><strong>{{ node.label }}</strong>
+              <span class="provenance-category">{{ judgment ? 'Evidence' : 'Value source' }}</span><strong>{{ node.label }}</strong>
               <span v-if="node.value">{{ node.value }}</span>
+              <span v-if="node.summary" class="provenance-node-summary">{{ node.summary }}</span>
+              <span v-if="node.items?.length" class="provenance-node-action">
+                {{ selected === node.id ? 'Showing' : 'View' }} {{ node.items.length }} {{ node.items.length === 1 ? 'reference' : 'references' }}
+              </span>
             </button>
           </div>
           <div v-if="steps.length" class="provenance-steps">
@@ -155,12 +170,14 @@ onBeforeUnmount(closed);
               :data-node="node.id" :aria-pressed="selected === node.id" @click="selected = node.id">
               <span class="provenance-category">{{ node.type }}</span><strong>{{ node.label }}</strong>
               <span v-if="node.value">{{ node.value }}</span>
+              <span v-if="node.summary" class="provenance-node-summary">{{ node.summary }}</span>
             </button>
           </div>
         </div>
         <button type="button" class="provenance-node provenance-result" data-node="result"
           :aria-pressed="selected === 'result'" @click="selected = 'result'">
-          <span class="provenance-category">Displayed value</span><strong>{{ result.value ?? result.label }}</strong>
+          <span class="provenance-category">{{ judgment ? 'Displayed result' : 'Displayed value' }}</span><strong>{{ result.value ?? result.label }}</strong>
+          <span v-if="result.summary" class="provenance-node-summary">{{ result.summary }}</span>
         </button>
       </div>
       <div v-if="comparisons.length" class="provenance-comparisons" role="group" aria-label="Other reports">
@@ -170,12 +187,17 @@ onBeforeUnmount(closed);
           <strong>{{ node.label }}</strong><span v-if="node.value">{{ node.value }}</span>
         </button>
       </div>
-      <div class="provenance-detail" aria-live="polite">
-        <span><strong>{{ current.label }}</strong> <span v-if="current.detail">{{ current.detail }}</span></span>
-        <a v-if="link" :href="link" @click="panel?.close()">{{ current.linkLabel ?? "View source" }}</a>
+      <div aria-live="polite">
+        <div v-if="!judgment || current.detail || link || current.items?.length" class="provenance-detail">
+          <span><strong>{{ current.label }}</strong> <span v-if="current.detail">{{ current.detail }}</span></span>
+          <a v-if="link" :href="link" @click="panel?.close()">{{ current.linkLabel ?? "View source" }}</a>
+          <ul v-if="current.items?.length" class="provenance-references">
+            <li v-for="(item, index) in current.items" :key="index">{{ item }}</li>
+          </ul>
+        </div>
       </div>
       <div v-if="trace.definition" class="provenance-key">
-        <span>Value path</span><span>Definition path</span>
+        <span>{{ judgment ? 'Evidence path' : 'Value path' }}</span><span>Definition path</span>
       </div>
     </div>
   </dialog>
@@ -190,6 +212,7 @@ onBeforeUnmount(closed);
 .provenance-trigger:hover, .provenance-close:hover, .provenance-trigger[aria-expanded="true"] {
   border-color:var(--color-line); background:var(--color-tint); color:var(--color-fg);
 }
+.labeled-trigger { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .provenance-dialog {
   width:min(42rem, calc(100% - 2rem)); max-height:calc(100dvh - 2rem); padding:0;
   border:1px solid var(--color-line); border-radius:var(--radius-section);
@@ -200,7 +223,9 @@ onBeforeUnmount(closed);
 .provenance-content > header {
   display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px;
 }
-.provenance-content h2 { font-size:var(--font-size-lg); margin:0; }
+.provenance-content[data-judgment="true"] > header { position:sticky; z-index:1; inset-block-start:0; background:var(--color-card); }
+.provenance-content > header > div { min-width:0; }
+.provenance-content h2 { font-size:var(--font-size-lg); margin:0; overflow-wrap:anywhere; }
 .provenance-category { display:block; color:var(--color-muted); font-size:var(--font-size-xs); }
 .provenance-graph {
   position:relative; isolation:isolate; display:grid; gap:24px; padding:14px;
@@ -228,12 +253,25 @@ onBeforeUnmount(closed);
 .provenance-node[data-node="definition"] { border-style:dashed; background:var(--color-accent-bg); }
 .provenance-result { background:var(--color-tint); }
 .provenance-graph[data-operation="true"] .provenance-result { width:calc((100% - 22px) / 2); }
+.provenance-graph[data-judgment="true"] .provenance-layers {
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 9px;
+}
+.provenance-graph[data-judgment="true"] .provenance-steps { display:contents; }
+.provenance-graph[data-judgment="true"] .provenance-sources { grid-area:1 / 1; grid-template-columns:minmax(0,1fr); }
+.provenance-graph[data-judgment="true"] [data-node="definition"] { grid-area:1 / 2; }
+.provenance-graph[data-judgment="true"] .provenance-layers:not(:has(.provenance-sources)) [data-node="definition"],
+.provenance-graph[data-judgment="true"] .provenance-layers:not(:has([data-node="definition"])) .provenance-sources { grid-area:1 / 1 / 2 / -1; }
+.provenance-graph[data-judgment="true"] [data-node="operation"] { grid-area:2 / 1 / 3 / -1; }
+.provenance-graph[data-judgment="true"] .provenance-result { width:100%; }
+.provenance-node-summary { color:var(--color-muted); }
+.provenance-node-action { color:var(--color-accent); font-weight:var(--font-weight-medium); }
 .provenance-result strong { font-size:var(--font-size-lg); }
 .provenance-comparisons { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 14px; border-bottom:1px solid var(--color-line); }
 .provenance-comparisons .provenance-node { width:auto; }
 .provenance-detail, .provenance-key { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:8px 14px; }
 .provenance-detail { min-height:44px; overflow-wrap:anywhere; }
 .provenance-detail a { color:var(--color-accent); }
+.provenance-references { flex-basis:100%; margin:0; padding-inline-start:1.25em; }
 .provenance-key { border-top:1px solid var(--color-line); color:var(--color-muted); font-size:var(--font-size-xs); }
 .provenance-key span::before { content:""; display:inline-block; width:16px; margin-inline-end:5px; vertical-align:middle; border-top:1px solid; }
 .provenance-key span:last-child::before { border-top:1px dashed var(--color-accent); }

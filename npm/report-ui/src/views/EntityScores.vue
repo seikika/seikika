@@ -75,7 +75,7 @@ function jumpTo(name: string) {
         <p v-if="!b.score.rules && b.score.level !== 'skipped'" class="sub">Rule details require access.</p>
         <div v-else-if="b.score.level === 'skipped'" class="sub">Not in this scorecard's scope.</div>
         <NextStep v-else :sc="b.sc" :score="b.score" />
-        <RuleResults :sc="b.sc" :score="b.score" :sc-name="b.name" :unjudged="b.unjudged" :id="id" />
+        <RuleResults :data="data" :sc="b.sc" :score="b.score" :sc-name="b.name" :unjudged="b.unjudged" :id="id" />
       </div>
     </template>
   </div>
