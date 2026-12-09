@@ -64,6 +64,14 @@ async function mirrorCollapsedPlan(work: string, root: string, dump: string) {
     join(root, "packages/beta/seikika-package.yaml"),
     "apiVersion: seikika.com/package/v0\nname: beta\nversion: 0.3.0\ndescription: beta\nfragments: []\n",
   );
+  const plugins = [
+    "plugins/operator/plugin.json",
+    "plugins/operator/.claude-plugin/plugin.json",
+    "plugins/operator/.cursor-plugin/plugin.json",
+  ];
+  const operator = { name: "operator", version: "0.2.9", license: "MIT" };
+  for (const plugin of plugins)
+    write(join(root, plugin), JSON.stringify(operator) + "\n");
   write(
     join(root, "actions/demo/action.yml"),
     "name: Demo\ndescription: Fixture\nruns: {using: composite, steps: [{run: echo demo, shell: bash}]}\n",
@@ -93,6 +101,7 @@ async function mirrorCollapsedPlan(work: string, root: string, dump: string) {
         ],
         registry: {
           seikika: { kind: "cargo-workspace", path: "Cargo.toml" },
+          operator: { kind: "plugin", path: plugins[0] },
         },
         releaseGraph: {
           edges: [
@@ -177,6 +186,11 @@ async function mirrorCollapsedPlan(work: string, root: string, dump: string) {
       /version: 0\.4\.0/,
     );
   }
+  for (const plugin of plugins)
+    assert.deepEqual(JSON.parse(readFileSync(join(root, plugin), "utf8")), {
+      ...operator,
+      version: "0.4.0",
+    });
   assert.equal(
     JSON.parse(readFileSync(join(root, "modules/core/package.json"), "utf8")).version,
     "0.2.4",
