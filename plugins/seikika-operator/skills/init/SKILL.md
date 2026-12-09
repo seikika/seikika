@@ -19,6 +19,11 @@ seikika init
 seikika init portal --yes
 ```
 
+For an existing check that prints SARIF, run `seikika init --ratchet-sarif '["COMMAND","ARG"]'`
+from the repository root. Review the generated manifest and pinned GitHub workflow. Use the
+printed connector versions and install the check's tools both locally and in CI. Run the printed
+baseline command and commit the reviewed results. [Ratchets guide](https://seikika.com/operators/ratchets/#start-with-a-check-you-already-run)
+
 The command exits with status 2 when input ends before setup finishes or a manifest already exists. Edit an existing portal in place using its normal operator workflow.
 
 Treat a shared portal's repository as privileged infrastructure. Anyone with read access can see its configuration and plan output.

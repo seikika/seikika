@@ -7,7 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Give each regression whose evidence grew the keys `before` recorded for that rule.
 pub(super) fn mark_known(regressions: &mut [Change], before: &Value) {
-    for r in regressions.iter_mut().filter(|r| r.whole_evidence) {
+    for r in regressions
+        .iter_mut()
+        .filter(|r| r.whole_evidence && !r.by_identity)
+    {
         let [rule] = r.rules.as_slice() else { continue };
         if let Some(keys) = before[&r.scorecard][&r.entity][rule].as_array() {
             r.known = Some(
@@ -58,6 +61,8 @@ pub(crate) struct Change {
     /// The keys of the rule's evidence in the baseline (crate::causes::evidence_key), when it
     /// recorded them: the detail then marks the new items instead of showing the whole list.
     pub(crate) known: Option<Vec<String>>,
+    /// Whether `known` holds stable finding keys rather than normalized evidence hashes.
+    pub(crate) by_identity: bool,
     /// Local decision IDs authorizing a hold of this exact regression.
     pub(crate) hold_cases: Vec<String>,
 }
@@ -278,8 +283,10 @@ pub(super) fn compare_with(
 /// local hold. Unknown coverage independently prevents confirming the top-level floor.
 fn compact_regressions(c: &mut Comparison, at: &At, now: &Value) {
     for rule in obj(&now["failing"]).keys() {
-        c.regressions
-            .push(at.about(rule, format!("{rule} now fails (it was clean, or is new)")));
+        c.regressions.push(Change {
+            by_identity: now["findingKeys"][rule].is_array(),
+            ..at.about(rule, format!("{rule} now fails (it was clean, or is new)"))
+        });
     }
     let unknown = strings(&now["unknown"]);
     if !unknown.is_empty() {
@@ -337,13 +344,19 @@ fn compare_entity(c: &mut Comparison, at: &At, was: &Value, now: &Value) {
             c.other
                 .push(at.about(rule, format!("{rule} known again: fails")));
         } else if let Some(m) = wf.get(rule) {
-            evidence_change(c, at, rule, m, n);
+            let keys = (&was["findingKeys"][rule], &now["findingKeys"][rule]);
+            match (keys.0.as_array(), keys.1.as_array()) {
+                (Some(before), Some(after)) => identity_change(c, at, rule, before, after),
+                _ => evidence_change(c, at, rule, m, n),
+            }
         } else if was["level"] == "skipped" {
             c.other
                 .push(at.about(rule, format!("no longer skipped; {rule} fails")));
         } else {
-            c.regressions
-                .push(at.about(rule, format!("{rule} now fails")));
+            c.regressions.push(Change {
+                by_identity: now["findingKeys"][rule].is_array(),
+                ..at.about(rule, format!("{rule} now fails"))
+            });
         }
     }
     for rule in wf
@@ -355,6 +368,28 @@ fn compare_entity(c: &mut Comparison, at: &At, was: &Value, now: &Value) {
     if was["level"] != now["level"] && wf.keys().eq(nf.keys()) {
         c.other
             .push(at.say(format!("level {} → {}", was["level"], now["level"])));
+    }
+}
+
+fn identity_change(c: &mut Comparison, at: &At, rule: &str, before: &[Value], after: &[Value]) {
+    let added = super::findings::added(before, after);
+    if added != 0 {
+        c.regressions.push(Change {
+            whole_evidence: true,
+            known: Some(
+                before
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect(),
+            ),
+            by_identity: true,
+            ..at.about(rule, format!("{rule} has {added} new finding(s)"))
+        });
+    } else if after.len() < before.len() {
+        let removed = before.len() - after.len();
+        c.improvements
+            .push(at.say(format!("{rule} removed {removed} finding(s)")));
     }
 }
 

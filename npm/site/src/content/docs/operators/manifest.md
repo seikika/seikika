@@ -34,7 +34,7 @@ kinds:
 | `include`, `tools` | Reuse fragments or packages and pin the tools that supply facts. | [Publish a standard](/authors/) |
 | `connectors` | Name the records to collect and how the connector runs. | [Connector directory](/connectors/) |
 | `kinds` | Define entity fields and map connector records to catalog identities and relationships. | [The catalog](/concepts/catalog/) |
-| `scorecards`, `tests` | Declare levels and rules, then check their outcomes with fixtures. | [The repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) |
+| `scorecards`, `tests` | Declare levels and rules, then check their outcomes with fixtures. | [The repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) · [Ratchet options](/operators/ratchets/#choose-what-to-enforce) |
 | `authz` | Load an authorization model and provide relationship data. | [Authentication and authorization](/operators/access/) |
 | `actions` | Define inputs, approvals, the executor, and how to confirm the result. | [Define a self-service action](/operators/actions/) |
 | `federation`, `forges`, `ci` | Give a parent access to child actions and configure where the actions run. | [Federate repository actions](/operators/federate-actions/) |

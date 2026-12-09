@@ -18,10 +18,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
+mod baseline_diff;
 mod cache;
 mod compare;
 mod connector;
 mod coverage;
+pub(crate) mod findings;
 mod ratchet;
 pub(crate) mod tree;
 pub(crate) use compare::Change;
@@ -36,7 +38,7 @@ pub struct Options {
     pub path: PathBuf,
     /// Evaluate trusted local component portals and compose their offline publication.
     /// Outputs snapshot JSON (default), html or web. --baseline applies to the root only.
-    #[arg(long, conflicts_with_all = ["against", "accept", "update", "ci", "verdict", "fail_on_unknown", "all"])]
+    #[arg(long, conflicts_with_all = ["against", "accept", "update", "preview_update", "ci", "verdict", "fail_on_unknown", "all"])]
     pub tree: bool,
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
@@ -74,6 +76,9 @@ pub struct Options {
     /// With --baseline: write the new results when nothing regressed (creates a missing file).
     #[arg(long)]
     pub update: bool,
+    /// With --baseline: print a read-only preview of the proposed update on stdout.
+    #[arg(long, requires = "baseline", conflicts_with_all = ["update", "ci", "against", "output", "out", "html", "verdict"])]
+    pub preview_update: bool,
     /// With --baseline: fail when the results differ from the file in any way.
     #[arg(long)]
     pub ci: bool,
@@ -290,7 +295,12 @@ fn slow_connector_notice(names: &[String], seconds: u64) -> String {
 
 /// The ratchet's view of the results: level and failing rules with evidence counts (null when the
 /// evidence isn't a list), per scorecard and entity.
-fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
+fn results(
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    advisory: &BTreeSet<String>,
+) -> Result<Value, String> {
+    let identity = findings::policy(m);
     let mut cards = Map::new();
     for (card, entities) in d.scores.iter().filter(|(c, _)| !advisory.contains(*c)) {
         let mut rows = Map::new();
@@ -319,6 +329,12 @@ fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
                 .map(|(r, _)| r)
                 .collect();
             let mut row = json!({"level": s.level});
+            if let Some(rules) = identity.get(card.as_str()) {
+                let keys = findings::record(card, id, s, rules)?;
+                if !keys.is_empty() {
+                    row["findingKeys"] = Value::Object(keys);
+                }
+            }
             if !failing.is_empty() {
                 row["failing"] = Value::Object(failing);
             }
@@ -339,7 +355,7 @@ fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
         }
         cards.insert(card.clone(), Value::Object(rows));
     }
-    Value::Object(cards)
+    Ok(Value::Object(cards))
 }
 
 /// Per scorecard, entity and failing rule counted by its evidence: each item's key
@@ -1329,6 +1345,10 @@ fn save_verdict(o: &Options, doc: &Value) {
 }
 
 impl Options {
+    fn proposes_update(&self) -> bool {
+        self.update || self.preview_update
+    }
+
     fn summary_only(&self) -> bool {
         !self.tree
             && self.output.is_none()
@@ -1497,7 +1517,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         as_of,
         federated,
     } = evaluate_report(o)?;
-    let now = results(&d, &advisory(&m));
+    let now = results(&m, &d, &advisory(&m))?;
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
     let v = gate_verdict(o, &root, &m, &d, &now, &decisions)?;
@@ -1539,7 +1559,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     }
     if o.summary_only() {
         print!("{summary}");
-        if v.code != 0 {
+        if v.code != 0 && !o.preview_update {
             println!("every scorecard: add -o md, or --out FILE");
         }
         return Ok(code);

@@ -67,7 +67,10 @@ fn copy_package(source: &Path, cached: &Path) {
 #[test]
 fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let temp = Scratch::new();
-    temp.ok(&["init", "--yes"], "");
+    let output = temp.ok(&["init", "--yes"], "");
+    for name in ["runner", "assessments", "workspace"] {
+        assert!(output.contains(&format!("seikika-connector-{name}")));
+    }
     let path = temp.0.join(".seikika/seikika.yaml");
     let contents = fs::read_to_string(&path).unwrap();
     assert!(contents.contains("builtin:workspace"));
@@ -78,6 +81,71 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("already exists"));
     assert_eq!(fs::read_to_string(path).unwrap(), contents);
+}
+
+#[test]
+fn init_scaffolds_a_runnable_sarif_ratchet_and_protects_existing_workflows() {
+    let temp = Scratch::new();
+    let args = ["init", "--ratchet-sarif", r#"["cat", "lint output.sarif"]"#];
+    let workflow = temp.0.join(".github/workflows/seikika-ratchet.yml");
+    fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+    fs::write(&workflow, "owner's workflow").unwrap();
+    assert_eq!(temp.command(&args, "").status.code(), Some(2));
+    assert_eq!(fs::read_to_string(&workflow).unwrap(), "owner's workflow");
+    assert!(!temp.0.join(".seikika/seikika.yaml").exists());
+    fs::remove_file(&workflow).unwrap();
+
+    let output = temp.ok(&args, "");
+    assert!(output.contains("seikika-connector-runner, seikika-connector-assessments"));
+    assert!(output.contains("--baseline .seikika/results.json --update"));
+    let text = fs::read_to_string(temp.0.join(".seikika/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["jobs"][0]["command"],
+        json!(["cat", "lint output.sarif"])
+    );
+    assert!(
+        fs::read_to_string(workflow)
+            .unwrap()
+            .contains("actions/ratchet@")
+    );
+    temp.ok(&["validate", ".seikika"], "");
+    replay_sarif_gate(&temp);
+}
+
+fn replay_sarif_gate(temp: &Scratch) {
+    let fixtures = temp.0.join(".seikika/fixtures");
+    fs::create_dir_all(&fixtures).unwrap();
+    let result = |messages: &[&str]| {
+        let findings: Vec<_> = messages.iter().enumerate().map(|(index, message)| {
+            json!({"line": index + 1, "ruleId": "F401", "message": message, "suppressed": false})
+        }).collect();
+        fs::write(
+            fixtures.join("runner.ndjson"),
+            json!({
+                "type": "record", "kind": "lint", "externalId": "lint:app.py",
+                "data": {"path": "app.py", "findings": findings, "command": "ruff check"}
+            })
+            .to_string(),
+        )
+        .unwrap();
+    };
+    result(&["existing import"]);
+    let command = [
+        "report",
+        ".seikika",
+        "--fixtures",
+        "--baseline",
+        ".seikika/results.json",
+    ];
+    temp.ok(&[command.as_slice(), &["--update"]].concat(), "");
+    let ci = [command.as_slice(), &["--ci"]].concat();
+    result(&["existing import", "new import"]);
+    let blocked = temp.command(&ci, "");
+    assert_eq!(blocked.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&blocked.stdout).contains("+ at line 2: F401 new import"));
+    result(&["existing import"]);
+    temp.ok(&ci, "");
 }
 
 #[test]
