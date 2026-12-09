@@ -2079,6 +2079,11 @@
         "has-evals": [
           "6997dad5"
         ]
+      },
+      "skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
+        "has-evals": [
+          "6997dad5"
+        ]
       }
     },
     "maintainer-task-runner": {
@@ -8290,6 +8295,9 @@
       },
       "doc:plugins/seikika-operator/skills/vendor/SKILL.md": {
         "level": "silver"
+      },
+      "doc:plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md": {
+        "level": "silver"
       }
     },
     "maintainer-example": {
@@ -8975,7 +8983,7 @@
       "review-rule:npm-site-src-content-docs-md-mdx": {
         "level": "compiled"
       },
-      "review-rule:plugins-seikika-operator-bin-seikika-mcp": {
+      "review-rule:plugins-seikika-repository-skills-seikika-repository-workflow-assets-pre--commit-push": {
         "level": "compiled"
       },
       "review-rule:rs": {
@@ -9037,7 +9045,13 @@
     "maintainer-sdk-docs": {},
     "maintainer-shell": {},
     "maintainer-site": {
+      "site-page:npm/site/src/content/docs/agents/operator-plugin.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/agents/reads.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/agents/repository-workflow.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/connector-quickstart.mdx": {
@@ -9997,6 +10011,12 @@
         "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/vendor": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
         "failing": {
           "has-evals": 1
         },

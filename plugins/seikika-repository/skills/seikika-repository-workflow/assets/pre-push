@@ -1,0 +1,42 @@
+#!/bin/sh
+# Git pre-push hook. Reads ref updates from Git on stdin and checks branch tips.
+# Requires Git, mktemp, and Seikika and its portal connectors on PATH.
+# Exits 0 on pass or no outgoing branch updates, nonzero on a block or error.
+set -eu
+
+check_tip() (
+  # Keep the push's Git environment out of the detached checkout.
+  variables=$(git rev-parse --local-env-vars)
+  for variable in $variables; do
+    unset "$variable"
+  done
+
+  temporary=$(mktemp -d)
+  checkout="$temporary/checkout"
+  trap '
+    if [ -e "$checkout/.git" ]; then
+      git -C "$root" worktree remove --force "$checkout" || exit 1
+    fi
+    rmdir "$temporary"
+  ' EXIT
+  trap 'exit 1' HUP INT TERM
+  git -C "$root" -c core.hooksPath=/dev/null worktree add --quiet --detach "$checkout" "$1"
+  cd "$checkout"
+  if [ ! -f .seikika/results.json ]; then
+    echo "Seikika baseline missing from outgoing commit $1" >&2
+    exit 1
+  fi
+  seikika lifecycle plan --portal .seikika --at pre-pr
+  seikika report .seikika --baseline .seikika/results.json
+)
+
+root=$(git rev-parse --show-toplevel)
+while read -r local_ref local_oid remote_ref _remote_oid; do
+  case "$local_ref:$remote_ref" in
+    '(delete):'*) continue ;;
+    *:refs/heads/*) ;;
+    *) continue ;;
+  esac
+  printf 'Checking %s (%s) for %s\n' "$local_ref" "$local_oid" "$remote_ref"
+  check_tip "$local_oid" </dev/null
+done

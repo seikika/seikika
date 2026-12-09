@@ -1,0 +1,216 @@
+---
+const stages = [
+  {
+    label: 'Preflight',
+    input: 'Path in your checkout',
+    title: 'Find the standard before editing',
+    summary: 'Look up the file you plan to change. Read the assigned rules, their owners, and the checks to run.',
+    command: 'seikika skills preflight README.md --portal .seikika',
+    outcome: 'The docs scorecard applies to README.md. Its links-resolve rule checks relative links.',
+    guide: '#before-editing',
+    guideLabel: 'Find what applies',
+  },
+  {
+    label: 'Draft',
+    input: 'Working tree',
+    title: 'Check the draft while you work',
+    summary: 'Run the consumer commands from preflight. A draft plan also shows rules and judgments assigned to this stage.',
+    command: 'seikika lifecycle plan --portal .seikika --at draft',
+    outcome: 'A broken link appears with its target. Repair the link and rerun the check.',
+    guide: '#before-editing',
+    guideLabel: 'Check your changes',
+  },
+  {
+    label: 'Commit',
+    input: 'Git index',
+    title: 'Check the files in the commit',
+    summary: 'Stage the intended changes. The pre-commit plan reads the staged versions of the files, policy, and judgments.',
+    command: 'seikika lifecycle plan --portal .seikika --at pre-commit',
+    outcome: 'A fix in your working tree clears the staged finding once you stage it.',
+    guide: '#wire-the-checks-into-git',
+    guideLabel: 'Add a pre-commit check',
+  },
+  {
+    label: 'Push',
+    input: 'Outgoing branch tip',
+    title: 'Check the commits you are sending',
+    summary: 'The example hook checks each outgoing branch tip in a detached checkout. It runs the pre-PR plan and baseline comparison there.',
+    command: 'seikika lifecycle plan --portal .seikika --at pre-pr\nseikika report .seikika --baseline .seikika/results.json',
+    outcome: 'An outgoing commit with a new broken link stops the push, even if you repaired the link locally after committing.',
+    guide: '#wire-the-checks-into-git',
+    guideLabel: 'Add a pre-push check',
+  },
+  {
+    label: 'PR & CI',
+    input: 'CI checkout',
+    title: 'Check the evidence at review',
+    summary: 'CI runs its own assigned checks and compares the result with the reviewed baseline. Use the CI finding to decide what to repair.',
+    command: 'seikika lifecycle plan --portal .seikika --at ci\nseikika report .seikika --baseline .seikika/results.json --ci',
+    outcome: 'The baseline comparison blocks a regression. CI mode also requires the saved baseline to be current.',
+    guide: '/operators/ci/',
+    guideLabel: 'Configure the CI gate',
+  },
+];
+---
+
+<fieldset class="repository-lifecycle">
+  <legend>Explore a Markdown link check from edit to review</legend>
+  <div class="stages">
+    {stages.map((stage, index) => (
+      <>
+        <div class="stage">
+          <input
+            type="radio"
+            name="repository-stage"
+            id={`repository-stage-${index}`}
+            checked={index === 0}
+            aria-controls={`repository-panel-${index}`}
+          />
+          <label for={`repository-stage-${index}`}>
+            <span class="node" aria-hidden="true"></span>
+            <span>{stage.label}</span>
+          </label>
+        </div>
+        <section class="stage-panel" id={`repository-panel-${index}`} aria-labelledby={`repository-title-${index}`}>
+          <div class="panel-description">
+            <p class="input-label">{stage.input}</p>
+            <h3 id={`repository-title-${index}`}>{stage.title}</h3>
+            <p>{stage.summary}</p>
+          </div>
+          <div class="panel-example">
+            <pre aria-label="Example commands"><code>{stage.command}</code></pre>
+            <p>{stage.outcome}</p>
+            <a href={stage.guide}>{stage.guideLabel} <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      </>
+    ))}
+  </div>
+</fieldset>
+
+<style>
+  .repository-lifecycle {
+    margin: 1.75rem 0 2rem;
+    min-inline-size: 0;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  legend {
+    padding-inline: 0.5rem;
+    color: var(--sl-color-white);
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .stage {
+    position: relative;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .stage:not(:last-of-type)::before {
+    position: absolute;
+    inset: 0.8rem -50% auto 50%;
+    border-top: 1px solid var(--sl-color-gray-4);
+    content: '';
+  }
+
+  .stage input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .stage label {
+    position: relative;
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: clamp(0.67rem, 2.4vw, 0.84rem);
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .node {
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-top: 0.45rem;
+    border: 2px solid var(--sl-color-accent-high);
+    border-radius: 50%;
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  .stage input:checked + label,
+  .stage label:hover {
+    color: var(--sl-color-accent-high);
+  }
+
+  .stage input:checked + label .node {
+    background: var(--sl-color-accent-high);
+    box-shadow: 0 0 0 0.18rem var(--sl-color-accent-low);
+  }
+
+  .stage input:focus-visible + label {
+    outline: 2px solid var(--sl-color-accent-high);
+    outline-offset: 0.15rem;
+    border-radius: 0.25rem;
+  }
+
+  .stage-panel {
+    display: none;
+    min-width: 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: clamp(0.75rem, 3vw, 1.25rem);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+  }
+
+  .stage:has(input:checked) + .stage-panel {
+    display: block;
+  }
+
+  .panel-description .input-label {
+    margin: 0;
+    color: var(--sl-color-accent-high);
+    font: 0.8rem var(--sl-font-mono);
+  }
+
+  .panel-description h3 {
+    margin: 0.35rem 0;
+    font-size: 1.25rem;
+  }
+
+  .panel-example pre {
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    background: var(--sl-color-bg-sidebar);
+    font-size: 0.8rem;
+  }
+
+  .panel-example pre code {
+    padding: 0;
+    background: transparent;
+  }
+</style>

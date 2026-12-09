@@ -22,6 +22,7 @@ For a first rollout, choose the deliverable your team needs. A CI gate gives a r
 | Import repositories, tool results, or group membership | [Choose a connector](/connectors/) |
 | Apply existing checks to a repository or service | [Choose a standards package](/packages/) |
 | Review a configuration change | [Change a portal](/operators/portal/) |
+| Equip your agent to maintain the portal | [Install the operator plugin](/agents/operator-plugin/) |
 | Run a shared service | [Deploy and operate a portal](/operators/deploy/) |
 | Diagnose runtime issues | [Monitor and troubleshoot a portal](/operators/observability/) |
 | Configure access for people and integrations | [Authentication and authorization](/operators/access/) |

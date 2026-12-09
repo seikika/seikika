@@ -3,8 +3,10 @@
   "mcpServers": {
     "seikika-dev": {
       "type": "stdio",
-      "command": "./bin/seikika-mcp",
-      "args": ["--data", "${PLUGIN_DATA}"]
+      "command": "seikika",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

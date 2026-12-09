@@ -1,0 +1,12 @@
+{
+  "name": "seikika",
+  "owner": { "name": "Seikika" },
+  "metadata": { "description": "Agent plugins for operating Seikika portals." },
+  "plugins": [
+    {
+      "name": "seikika-operator",
+      "source": "plugins/seikika-operator",
+      "description": "Build, test, and operate a Seikika portal."
+    }
+  ]
+}

@@ -522,7 +522,8 @@ include:
         - scripts/*.sh
         - actions/*.sh
         - tests/shell/*.bats
-        - plugins/seikika-operator/bin/seikika-mcp
+        - plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+        - plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-push
   # The tasks people, agents and CI run, read from mise's own listing (D01M94XJB5Q7H95Y1S8HVWW5G2P,
   # docs/design/task-runner-standards.md). Each stage below must have a task tagged with it.
   - package: ../packages/task-runner

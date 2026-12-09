@@ -2,7 +2,7 @@
 title: Read the catalog from an agent
 description: Connect an MCP client, discover its tools, and read a scorecard with the caller's permissions.
 sidebar:
-  order: 1
+  order: 3
 ---
 
 Connect an agent to a running portal with Model Context Protocol (MCP). Start with [Explore a portal](/start/portal/) for fixture data or ask your operator for the shared portal URL and credentials.
