@@ -3,4 +3,9 @@ disallowWorkspaceCycles: true
 allowBuilds: {esbuild: true}
 # npm-package-json-lint 11.4.0 still pins minimatch 11.0.9 exactly (GHSA-3924-r96c-gp9w, fixed in
 # 11.0.10). Drop this when a release of it depends on a fixed minimatch.
-overrides: {minimatch@11.0.9: 11.0.10}
+# Stryker 10 and its HTTP client pin versions with published advisories.
+# Remove these scoped overrides when their upstream requirements admit the fixes.
+overrides:
+  minimatch@11.0.9: 11.0.10
+  "@stryker-mutator/core@10.1.1>minimatch": 11.0.10
+  typed-rest-client@2.3.1>qs: 6.17.1
