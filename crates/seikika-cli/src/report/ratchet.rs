@@ -136,8 +136,8 @@ fn not_checked(m: &seikika_model::Manifest, skip: &[String], now: &Value) -> Str
 
 /// `--accept` needs `--update` and names scorecards that exist.
 fn check_accept(o: &Options, m: &seikika_model::Manifest) -> Result<(), String> {
-    if !o.accept.is_empty() && !o.update {
-        return Err("--accept records regressions, so it needs --update".into());
+    if !o.accept.is_empty() && !o.proposes_update() {
+        return Err("--accept needs --update or --preview-update".into());
     }
     match o
         .accept
@@ -221,7 +221,9 @@ fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
         if failing.is_empty() {
             current.as_object_mut().unwrap().remove("failing");
         }
+        project_finding_keys(old, current, &change.rules);
         if current["failing"] == old["failing"]
+            && current["findingKeys"] == old["findingKeys"]
             && current["unknown"] == old["unknown"]
             && current["waived"] == old["waived"]
         {
@@ -236,6 +238,25 @@ fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
         }
     }
     projected
+}
+
+fn project_finding_keys(old: &Value, current: &mut Value, rules: &[String]) {
+    for rule in rules {
+        if let Some(keys) = old["findingKeys"].get(rule) {
+            current["findingKeys"][rule] = keys.clone();
+        } else if let Some(keys) = current
+            .get_mut("findingKeys")
+            .and_then(Value::as_object_mut)
+        {
+            keys.remove(rule);
+        }
+    }
+    if current["findingKeys"]
+        .as_object()
+        .is_some_and(Map::is_empty)
+    {
+        current.as_object_mut().unwrap().remove("findingKeys");
+    }
 }
 
 /// The verdict against an existing baseline: sets `v.result` and `v.code`, writes the file when
@@ -257,20 +278,21 @@ fn decide(
             off_pin_note()
         ));
     }
-    if unexpected > 0 && (o.ci || o.update || o.fail_on_unknown) {
+    if unexpected > 0 && (o.ci || o.proposes_update() || o.fail_on_unknown) {
         // A connector that ran and still produced no data must not be written into the baseline.
         // Unknowns whose `dataFrom` connector was skipped are expected and are recorded.
         (v.result, v.code) = ("unknown", 1);
-        let flag = match (o.ci, o.update) {
-            (true, _) => "--ci",
-            (_, true) => "--update",
+        let flag = match (o.ci, o.update, o.preview_update) {
+            (true, ..) => "--ci",
+            (_, true, _) => "--update",
+            (_, _, true) => "--preview-update",
             _ => "--fail-on-unknown",
         };
         return Ok(format!(
             "{unexpected} rule outcome(s) unknown and not excused by --skip; {flag} needs those rules evaluated"
         ));
     }
-    Ok(match (differs, o.update) {
+    Ok(match (differs, o.proposes_update()) {
         (false, _) if v.unknown > 0 => format!(
             "no regressions; {} rule outcome(s) unknown (excused by --skip, or not gating), not compared",
             v.unknown
@@ -279,10 +301,15 @@ fn decide(
         (true, true) => {
             write()?;
             v.written = true;
+            let action = if o.preview_update {
+                "would update"
+            } else {
+                "updated"
+            };
             match v.accepted.len() {
-                0 => format!("no regressions; updated {shown}"),
+                0 => format!("no regressions; {action} {shown}"),
                 n => format!(
-                    "accepted {n} regression(s) in {}; updated {shown}",
+                    "accepted {n} regression(s) in {}; {action} {shown}",
                     o.accept.join(", ")
                 ),
             }
@@ -306,7 +333,7 @@ fn decide_with_holds(
     new_held_failure: bool,
     write: &dyn Fn() -> Result<(), String>,
 ) -> Result<String, String> {
-    let mut text = if o.update && (new_held_failure || !v.held.is_empty()) {
+    let mut text = if o.proposes_update() && (new_held_failure || !v.held.is_empty()) {
         v.result = "baseline-protected";
         v.code = 1;
         "retained the last baseline to avoid recording a new or worsened held failure".into()
@@ -340,13 +367,18 @@ fn initialize_baseline(
     mut v: Verdict,
     write: &dyn Fn() -> Result<(), String>,
 ) -> Result<Verdict, String> {
-    if o.update && adds_held_failure(&Value::Null, now, holds) {
+    if o.proposes_update() && adds_held_failure(&Value::Null, now, holds) {
         return Err("a held failure cannot be used to create a baseline".into());
     }
-    if o.update {
+    if o.proposes_update() {
         write()?;
         v.written = true;
-        v.summary = format!("baseline: created {}\n", path.display());
+        let action = if o.preview_update {
+            "would create"
+        } else {
+            "created"
+        };
+        v.summary = format!("baseline: {action} {}\n", path.display());
     } else {
         (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
         v.summary = format!(
@@ -373,9 +405,29 @@ struct Baseline<'a> {
 }
 
 impl Baseline<'_> {
-    fn write(&self) -> Result<(), String> {
+    fn write(&self, o: &Options) -> Result<(), String> {
+        if o.preview_update {
+            return Ok(());
+        }
         std::fs::write(self.path, seikika_derive::pyjson::pretty(&self.doc))
             .map_err(|e| format!("{}: {e}", self.path.display()))
+    }
+
+    fn preview(
+        &self,
+        o: &Options,
+        before: Option<&str>,
+        mut verdict: Verdict,
+    ) -> Result<Verdict, String> {
+        if o.preview_update && verdict.written {
+            verdict.written = false;
+            let after = seikika_derive::pyjson::pretty(&self.doc);
+            verdict.summary.push_str(&super::baseline_diff::diff(
+                before.unwrap_or_default(),
+                &after,
+            )?);
+        }
+        Ok(verdict)
     }
 }
 
@@ -418,12 +470,13 @@ impl Gate<'_> {
         had_skipped: bool,
     ) -> Result<String, String> {
         let (o, now) = (self.o, self.now);
-        let write = || file.write();
+        let write = || file.write(o);
         let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
         let target = expected_results(&b["results"], &file.doc["results"], &v.held);
         let differs = b["results"] != *target || recorded != v.starts;
         let unexpected = unexpected_unknowns(self.m, &o.skip, now);
-        let new_held_failure = o.update && adds_held_failure(&b["results"], now, self.holds);
+        let new_held_failure =
+            o.proposes_update() && adds_held_failure(&b["results"], now, self.holds);
         let mut text = decide_with_holds(
             o,
             v,
@@ -460,9 +513,10 @@ pub(super) fn ratchet(
         now,
         holds,
     };
-    let before = std::fs::read_to_string(path)
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let baseline_text = std::fs::read_to_string(path).ok();
+    let before = baseline_text
+        .as_deref()
+        .and_then(|t| serde_json::from_str::<Value>(t).ok());
     let (doc, starts, compact) = gate.baseline_doc(before.as_ref());
     let file = Baseline { path, doc };
     let mut v = Verdict::new(now, starts);
@@ -470,7 +524,8 @@ pub(super) fn ratchet(
         if coverage_blocked {
             return Ok(v);
         }
-        return initialize_baseline(o, path, now, holds, v, &|| file.write());
+        let v = initialize_baseline(o, path, now, holds, v, &|| file.write(o))?;
+        return file.preview(o, baseline_text.as_deref(), v);
     };
     let had_skipped = b["results"] != without_skipped(&b["results"]);
     b["results"] = without_skipped(&b["results"]);
@@ -489,7 +544,7 @@ pub(super) fn ratchet(
         change_lines(&v, m, d).join("\n"),
         not_checked(m, &o.skip, now)
     );
-    Ok(v)
+    file.preview(o, baseline_text.as_deref(), v)
 }
 
 /// What `--update` would change in a stale baseline, one line per entity (`+` added, `-` gone,
@@ -538,7 +593,7 @@ fn tidy(
     due: [bool; 2],
     write: &dyn Fn() -> Result<(), String>,
 ) -> Result<(), String> {
-    if !o.update || v.code != 0 || v.written {
+    if !o.proposes_update() || v.code != 0 || v.written {
         return Ok(());
     }
     let what = [
@@ -554,7 +609,11 @@ fn tidy(
     if !done.is_empty() {
         write()?;
         v.written = true;
-        text.push_str(&format!("; {}", done.join(" and ")));
+        if o.preview_update {
+            text.push_str("; would tidy the baseline");
+        } else {
+            text.push_str(&format!("; {}", done.join(" and ")));
+        }
     }
     Ok(())
 }
@@ -576,7 +635,7 @@ fn explain_regressions(
 fn results_at(o: &Options, rev: &str) -> Result<(Value, Value), String> {
     let (m, d) = live_at(&o.path, o.fixtures, &o.skip, rev)?;
     let advisory = advisory(&m);
-    Ok((results(&d, &advisory), evidence_keys(&d, &advisory)))
+    Ok((results(&m, &d, &advisory)?, evidence_keys(&d, &advisory)))
 }
 
 /// `--against REV`: what changed since that commit. Regressions exit 1; nothing is written.

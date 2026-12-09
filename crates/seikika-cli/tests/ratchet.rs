@@ -75,6 +75,89 @@ fn scratch() -> PathBuf {
 }
 
 #[test]
+fn preview_explains_regressions_and_shows_an_update_without_writing() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    portal(dir, &[("a", true, &["intro"])]);
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_seikika"));
+    cmd.arg("report")
+        .arg(dir)
+        .args(["--fixtures", "--baseline"])
+        .arg(dir.join("results.json"))
+        .arg("--preview-update");
+
+    let initial = cmd.output().unwrap();
+    assert!(initial.status.success());
+    assert!(String::from_utf8_lossy(&initial.stdout).contains("would create"));
+    assert!(!dir.join("results.json").exists());
+    assert_eq!(report(dir, &["--update"]).0, 0);
+    let baseline = std::fs::read(dir.join("results.json")).unwrap();
+
+    portal(dir, &[("a", true, &["intro", "usage"])]);
+    let blocked = cmd.output().unwrap();
+    assert_eq!(blocked.status.code(), Some(1));
+    let summary = String::from_utf8_lossy(&blocked.stdout);
+    assert!(summary.contains("usage"));
+    assert!(!summary.contains("diff --git"));
+
+    portal(dir, &[("a", true, &[])]);
+    let improvement = cmd.output().unwrap();
+    assert!(improvement.status.success());
+    let summary = String::from_utf8_lossy(&improvement.stdout);
+    assert!(summary.contains("would update"));
+    assert!(summary.contains("diff --git"));
+    assert_eq!(report(dir, &["--preview-update"]).1["written"], false);
+    assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);
+}
+
+fn use_finding_identity(dir: &Path) {
+    let manifest = MANIFEST.replace(
+        r#"evidence: "entity.undocumented""#,
+        r#"findingIdentity: true, evidence: "entity.undocumented.map(f, {'key': f.startsWith('intro') ? 'intro' : (f.startsWith('usage') ? 'usage' : 'options'), 'text': f})""#,
+    );
+    std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+}
+
+#[test]
+fn opted_in_rules_detect_replacements_and_preserve_keys_when_findings_move() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    portal(dir, &[("a", true, &["intro at line 1", "usage at line 2"])]);
+    assert_eq!(report(dir, &["--update"]).0, 0);
+    use_finding_identity(dir);
+    let (code, verdict) = report(dir, &["--ci"]);
+    assert_eq!(code, 1);
+    assert_eq!(verdict["result"], "stale");
+    assert_eq!(report(dir, &["--update"]).0, 0);
+
+    portal(dir, &[("a", true, &["intro at line 3", "usage at line 4"])]);
+    use_finding_identity(dir);
+    assert_eq!(report(dir, &["--ci"]).0, 0);
+
+    portal(
+        dir,
+        &[("a", true, &["intro at line 3", "options at line 4"])],
+    );
+    use_finding_identity(dir);
+    let (code, verdict) = report(dir, &["--ci"]);
+    assert_eq!(code, 1);
+    let regression = &verdict["regressions"][0];
+    assert_eq!(regression["message"], "documented has 1 new finding(s)");
+    assert!(
+        regression["detail"]
+            .to_string()
+            .contains("+ options at line 4")
+    );
+    assert!(!regression["detail"].to_string().contains("intro at line 3"));
+
+    portal(dir, &[("a", true, &["intro at line 3", "intro at line 5"])]);
+    use_finding_identity(dir);
+    let (code, verdict) = report(dir, &["--update"]);
+    assert_eq!(code, 1);
+    assert_eq!(verdict["written"], false);
+}
+
+#[test]
 fn a_falling_ratchet_fails_the_pipeline_and_says_why() {
     let dir = scratch();
     portal(&dir, &[("a", true, &["intro"])]);

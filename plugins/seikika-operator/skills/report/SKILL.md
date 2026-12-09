@@ -16,6 +16,11 @@ seikika report .seikika --skip runner,github-actions --baseline .seikika/results
 scripts/regen-site-report.sh
 ```
 
+Use `--preview-update` with `--baseline` to inspect the exact proposed diff before running
+`--update`. Regressions still fail and print their evidence. A rule with `findingIdentity: true`
+compares evidence keys and their occurrence counts. Refresh the baseline on the default branch
+when adding this policy to a rule. [Ratchet configuration](https://seikika.com/operators/ratchets/#compare-individual-findings)
+
 **A health review is not the gate.** The gate skips `runner` and `github-actions` because their
 results change with time and CI runs the tests itself. A review of a repository's health shouldn't
 copy those flags. Keep `github-actions`: it reads the default branch's run history with

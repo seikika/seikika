@@ -7,6 +7,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+mod ratchet;
+
 const DEFAULT_NAME: &str = "portal";
 const DEFAULT_OWNER: &str = "group:maintainers";
 const DEFAULT_CONNECTOR: &str = "workspace";
@@ -349,8 +351,19 @@ fn check_destination(path: &Path) -> Result<(), String> {
 }
 
 /// Write a new portal manifest from the wizard or from the Workspace defaults.
-pub fn run(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(
+    path: &Path,
+    yes: bool,
+    ratchet_sarif: Option<&str>,
+) -> Result<(), Box<dyn std::error::Error>> {
     check_destination(path)?;
+    if let Some(command) = ratchet_sarif {
+        return ratchet::create(path, command);
+    }
+    wizard(path, yes)
+}
+
+fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     let mut prompt = Prompt {
         input: io::stdin().lock(),
         output: io::stdout().lock(),
@@ -373,7 +386,8 @@ pub fn run(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let mut connectors = catalog.connectors;
-    let mut binaries = BTreeSet::new();
+    // The core injects these connectors even for a portal without explicit connectors.
+    let mut binaries = BTreeSet::from(["assessments", "runner"]);
     let mut package_names = Vec::new();
     for i in packages {
         let package = &catalog.packages[i];
