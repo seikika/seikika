@@ -635,6 +635,78 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn connector_paths_are_runtime_metadata_from_the_declaration() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-connector-paths-{}", std::process::id()));
+        let fragments = root.join("pkg/fragments");
+        let includes = root.join("includes");
+        for dir in [&fragments, &includes] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let connector = |name, package| json!({"name": name, "package": package, "runtime": "in-image", "records": ["thing"]});
+        let absolute = root.join("bin/absolute");
+        let unchanged = [
+            ("absolute", absolute.to_str().unwrap()),
+            ("bare", "from-path"),
+            ("builtin", "builtin:runner"),
+            ("released", "github:example/connectors/thing@1.0.0"),
+        ];
+        let mut declared = vec![connector("root", "./root-connector")];
+        declared.extend(
+            unchanged
+                .into_iter()
+                .map(|(name, path)| connector(name, path)),
+        );
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": ["includes/tools.json", {"package": "pkg"}],
+                "connectors": declared,
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            includes.join("tools.json"),
+            json!({"connectors": [connector("included", "bin/tool")]}).to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: pkg\n",
+        )
+        .unwrap();
+        std::fs::write(fragments.join("tools.yaml"), "connectors:\n  - {name: packaged, package: ./tool, runtime: in-image, records: [thing]}\n").unwrap();
+
+        let source = load(&root).unwrap();
+        let (manifest, errors) = crate::validate_source(&source);
+        assert!(errors.is_empty(), "{errors:?}");
+        let manifest = manifest.unwrap();
+        let find = |name: &str| manifest.connectors.iter().find(|c| c.name == name).unwrap();
+        for (name, dir, declaration) in [
+            ("root", root.as_path(), "./root-connector"),
+            ("included", includes.as_path(), "bin/tool"),
+            ("packaged", fragments.as_path(), "./tool"),
+        ] {
+            let connector = find(name);
+            assert_eq!(
+                connector.resolved_package.as_deref().map(Path::new),
+                Some(dir.join(declaration).as_path())
+            );
+            let canonical = serde_json::to_value(connector).unwrap();
+            assert_eq!(canonical["package"], declaration);
+            assert!(canonical.get("resolved_package").is_none());
+        }
+        for (name, declaration) in unchanged {
+            assert_eq!(find(name).package, declaration);
+            assert!(find(name).resolved_package.is_none());
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn field_origins_follow_package_and_portal_declarations() {
         let root =
             std::env::temp_dir().join(format!("seikika-field-origins-{}", std::process::id()));
