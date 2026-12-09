@@ -74,17 +74,13 @@
     "actions/setup": "portable"
   },
   "requested": {
-    "seikika": "minor",
-    "@seikika/astro-report": "minor",
-    "port": "minor"
+    "@seikika/ui": "patch",
+    "@seikika/astro-report": "patch"
   },
-  "changedOutputs": [
-    "embedded/portal",
-    "embedded/report"
-  ],
+  "changedOutputs": [],
   "versions": {
-    "seikika": "0.9.0",
-    "@seikika/astro-report": "0.6.0"
+    "@seikika/ui": "0.4.1",
+    "@seikika/astro-report": "0.6.1"
   },
   "units": {
     "seikika": "seikika",
@@ -163,8 +159,8 @@
     "embedded/report": null
   },
   "resolvedVersions": {
-    "@seikika/ui": "0.4.0",
-    "@seikika/astro-report": "0.6.0",
+    "@seikika/ui": "0.4.1",
+    "@seikika/astro-report": "0.6.1",
     "seikika": "0.9.0"
   },
   "identities": {
@@ -370,12 +366,12 @@
     },
     "@seikika/ui": {
       "name": "@seikika/ui",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "kind": "npm"
     },
     "@seikika/astro-report": {
       "name": "@seikika/astro-report",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "kind": "npm"
     },
     "backstage": {
@@ -514,154 +510,12 @@
       "version": "0.9.0"
     }
   },
-  "work": [
-    {
-      "from": "embedded/portal",
-      "to": "seikika-api",
-      "effect": "patch",
-      "reason": "The API embeds the generated portal files."
-    },
-    {
-      "from": "embedded/report",
-      "to": "seikika-cli",
-      "effect": "patch",
-      "reason": "The CLI embeds the generated offline report."
-    },
-    {
-      "from": "seikika",
-      "to": "distribution/archives",
-      "effect": "build",
-      "reason": "Build binary archives for the reviewed tag.",
-      "on": "release"
-    },
-    {
-      "from": "distribution/archives",
-      "to": "distribution/image",
-      "effect": "build",
-      "reason": "Use the approved binary archives."
-    },
-    {
-      "from": "distribution/archives",
-      "to": "distribution/installers",
-      "effect": "build",
-      "reason": "Use the approved binary archives."
-    },
-    {
-      "from": "seikika-cli",
-      "to": "actions/setup",
-      "effect": "verify",
-      "reason": "Exercise the Action with the selected CLI.",
-      "on": "release"
-    },
-    {
-      "from": "seikika-cli",
-      "to": "actions/report",
-      "effect": "verify",
-      "reason": "Exercise the Action with the selected CLI.",
-      "on": "release"
-    },
-    {
-      "from": "seikika-cli",
-      "to": "actions/ratchet",
-      "effect": "verify",
-      "reason": "Exercise the Action with the selected CLI.",
-      "on": "release"
-    },
-    {
-      "from": "seikika-cli",
-      "to": "actions/build-portal",
-      "effect": "verify",
-      "reason": "Exercise the Action with the selected CLI.",
-      "on": "release"
-    },
-    {
-      "from": "seikika-api",
-      "to": "seikika-cli",
-      "effect": "build",
-      "reason": "Cargo declares a workspace dependency."
-    }
-  ],
+  "work": [],
   "artifacts": [
-    "@seikika/astro-report",
-    "actions/build-portal",
-    "actions/ratchet",
-    "actions/report",
-    "actions/setup",
-    "backstage",
-    "capability-coverage",
-    "distribution/archives",
-    "file-size",
-    "github-actions",
-    "infrastructure",
-    "languages",
-    "local-code-review",
-    "meta-scoring",
-    "open-code-review",
-    "openssf-scorecard",
-    "package-contract",
-    "pattern-count",
-    "pnpm-expo",
-    "port",
-    "release-retrospective",
-    "sarif",
-    "seikika",
-    "seikika-api",
-    "seikika-authz",
-    "seikika-cli",
-    "seikika-connect",
-    "seikika-connect-core",
-    "seikika-connect-wasm",
-    "seikika-connector-argocd",
-    "seikika-connector-assessments",
-    "seikika-connector-backstage",
-    "seikika-connector-cloudflare",
-    "seikika-connector-federation",
-    "seikika-connector-git-files",
-    "seikika-connector-github",
-    "seikika-connector-gitlab",
-    "seikika-connector-grafana",
-    "seikika-connector-port",
-    "seikika-connector-runner",
-    "seikika-connector-scim",
-    "seikika-connector-singer",
-    "seikika-connector-tokei",
-    "seikika-connector-workspace",
-    "seikika-derive",
-    "seikika-dx",
-    "seikika-exec",
-    "seikika-expr",
-    "seikika-identity",
-    "seikika-maintainer-facts",
-    "seikika-meta-signals",
-    "seikika-model",
-    "seikika-operator",
-    "seikika-org",
-    "seikika-org-wasm",
-    "seikika-secrets",
-    "seikika-standards-wasm",
-    "seikika-store",
-    "seikika-surface",
-    "seikika-surface-backstage",
-    "seikika-surface-port",
-    "seikika-telemetry",
-    "semgrep",
-    "service-catalog",
-    "shell",
-    "sre",
-    "storybook",
-    "task-runner",
-    "distribution/image",
-    "distribution/installers"
+    "@seikika/ui",
+    "@seikika/astro-report"
   ],
   "prerequisites": [
-    {
-      "from": "distribution/archives",
-      "to": "distribution/image"
-    },
-    {
-      "from": "distribution/archives",
-      "to": "distribution/installers"
-    },
     {
       "from": "@seikika/ui",
       "to": "@seikika/astro-report"
@@ -669,78 +523,10 @@
   ],
   "waves": [
     [
-      "@seikika/astro-report",
-      "actions/build-portal",
-      "actions/ratchet",
-      "actions/report",
-      "actions/setup",
-      "backstage",
-      "capability-coverage",
-      "distribution/archives",
-      "file-size",
-      "github-actions",
-      "infrastructure",
-      "languages",
-      "local-code-review",
-      "meta-scoring",
-      "open-code-review",
-      "openssf-scorecard",
-      "package-contract",
-      "pattern-count",
-      "pnpm-expo",
-      "port",
-      "release-retrospective",
-      "sarif",
-      "seikika",
-      "seikika-api",
-      "seikika-authz",
-      "seikika-cli",
-      "seikika-connect",
-      "seikika-connect-core",
-      "seikika-connect-wasm",
-      "seikika-connector-argocd",
-      "seikika-connector-assessments",
-      "seikika-connector-backstage",
-      "seikika-connector-cloudflare",
-      "seikika-connector-federation",
-      "seikika-connector-git-files",
-      "seikika-connector-github",
-      "seikika-connector-gitlab",
-      "seikika-connector-grafana",
-      "seikika-connector-port",
-      "seikika-connector-runner",
-      "seikika-connector-scim",
-      "seikika-connector-singer",
-      "seikika-connector-tokei",
-      "seikika-connector-workspace",
-      "seikika-derive",
-      "seikika-dx",
-      "seikika-exec",
-      "seikika-expr",
-      "seikika-identity",
-      "seikika-maintainer-facts",
-      "seikika-meta-signals",
-      "seikika-model",
-      "seikika-operator",
-      "seikika-org",
-      "seikika-org-wasm",
-      "seikika-secrets",
-      "seikika-standards-wasm",
-      "seikika-store",
-      "seikika-surface",
-      "seikika-surface-backstage",
-      "seikika-surface-port",
-      "seikika-telemetry",
-      "semgrep",
-      "service-catalog",
-      "shell",
-      "sre",
-      "storybook",
-      "task-runner"
+      "@seikika/ui"
     ],
     [
-      "distribution/image",
-      "distribution/installers"
+      "@seikika/astro-report"
     ]
   ]
 }

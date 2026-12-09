@@ -1,6 +1,6 @@
 {
   "name": "@seikika/ui",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Vue design system, entity pages, and scorecard components for Seikika Astro portals.",
   "license": "MIT",
   "type": "module",
