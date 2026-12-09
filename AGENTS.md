@@ -107,6 +107,9 @@ repo: validate, test, report, assess. A score change follows the `report` skill.
 `scripts/regen-site-report.sh`. CI, Pages and the Cloudflare preview set up the pinned tools through one
 entrypoint, `mise run report:self -- ARGS` (`scripts/self-report.sh`): it runs `seikika doctor`, then
 `seikika report .seikika ARGS`, or stops after the setup with `--setup-only`, as CI does before the ratchet. The ratchet verdict is the gate (D01M7Y5VWKW5TDS0VQWZFPRQ27N).
+To get the pins into a local shell after building the CLI and connectors, run
+`setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"`. This entrypoint also
+installs mise and PyYAML when starting from a cloud session without them.
 
 ## Repository layout
 
