@@ -46,10 +46,16 @@
       "start": null
     },
     "product-security-evidence": {
-      "inScope": 2,
-      "recorded": "2026-11-29",
-      "short": 2,
-      "start": "2026-11-29"
+      "inScope": 9,
+      "recorded": "2026-12-09",
+      "restartedFrom": {
+        "inScope": 2,
+        "recorded": "2026-11-29",
+        "short": 2,
+        "start": "2026-11-29"
+      },
+      "short": 9,
+      "start": "2026-12-09"
     },
     "raise-line-coverage": {
       "inScope": 9,
@@ -10678,7 +10684,22 @@
       "testing-contract:product-security-connector-isolation": {
         "level": "silver"
       },
+      "testing-contract:product-security-credential-transport": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-data-visibility": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-dependency-advisories": {
+        "level": "silver"
+      },
       "testing-contract:product-security-deployment-defaults": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-identity-provisioning": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-resource-limits": {
         "level": "silver"
       },
       "testing-contract:product-security-shared-publication": {
@@ -15343,6 +15364,12 @@
       "rule:seikika/operator-cli/has-help": {
         "level": "gold"
       },
+      "rule:seikika/release-security/executable-evidence": {
+        "level": "gold"
+      },
+      "rule:seikika/release-security/release-review": {
+        "level": "gold"
+      },
       "rule:seikika/review-crate/assessed": {
         "level": "gold"
       },
@@ -15910,6 +15937,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "bronze"
+      },
+      "scorecard:seikika/release-security": {
+        "level": "gold"
       },
       "scorecard:seikika/review-crate": {
         "failing": {

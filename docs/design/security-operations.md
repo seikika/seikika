@@ -49,6 +49,28 @@ unavailable Landlock and checks the resulting refusals and readiness reports.
 The historical Backstage comparison retains its
 pinned evidence. Current campaign progress comes from the contracts and their reviews.
 
+### Release security evidence
+
+The maintainer group owns the `release-security` scorecard. It covers the
+product security contracts in `.seikika/testing/contracts.yaml`. A control
+is **covered** when its linked implementation and tests exist and CI discovers
+its checks. **Reviewed** also requires a current testing-contract review with
+no failed, uncertain or uncited criteria. The release campaign targets
+reviewed for every control. The existing CI coverage ratchet still applies.
+
+For release sign-off, inspect the assertions and the matching CI run. A test
+path alone cannot establish a behavioral guarantee. Compare live OSV and the
+pinned RustSec results, triage credential scanner matches privately, and
+record deployment-only evidence for TLS, identity-provider configuration,
+private volumes and edge caching in the operator's release record.
+
+| Review area | Maintainer work |
+|---|---|
+| Shipped parser and tooling dependencies | [Rust](https://github.com/seikika/seikika/issues/599) and [npm](https://github.com/seikika/seikika/issues/600) |
+| Provider identity and provisioning | [Portal](https://github.com/seikika/seikika/issues/601) and [SCIM and deployment](https://github.com/seikika/seikika/issues/609) |
+| Field visibility, diagnostics and service transport | [Role matrix](https://github.com/seikika/seikika/issues/602), [service identity](https://github.com/seikika/seikika/issues/603) and [telemetry](https://github.com/seikika/seikika/issues/606) |
+| Resource budgets and local credentials | [Worker and package limits](https://github.com/seikika/seikika/issues/604) and [harness lifecycle](https://github.com/seikika/seikika/issues/605) |
+
 ### Shared portal review
 
 Use the following prompt when independently reviewing a change to shared
