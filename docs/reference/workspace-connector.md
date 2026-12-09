@@ -28,6 +28,9 @@ Every key is optional. Globs are over `/`-separated paths relative to `root`: `*
 directories, `*` and `?` don't. `target`, `node_modules`, `.git`, `dist` and `.venv` are never
 walked.
 
+Relative roots use the connector's working directory. When the connector starts inside a Git
+checkout and its root resolves outside that checkout, it prints both paths in a warning on stderr.
+
 | Key | Default | What it does |
 |---|---|---|
 | `root` | `.` | The checkout, relative to where the command runs |
