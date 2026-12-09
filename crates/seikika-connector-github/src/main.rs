@@ -1,8 +1,8 @@
 //! The `github` connector (in-image, stdio). Configuration arrives as JSON in
 //! `SEIKIKA_CONNECTOR_CONFIG` (secrets already resolved by the server):
 //! `{"org", "apiVersion"?, "token"? | "appId"+"privateKey"+"installationId"?, "apiUrl"?,
-//! "inventory"?, "actions"?}`. `"inventory": false` leaves out the first four kinds below, for an
-//! instance that only summarises workflow runs.
+//! "inventory"?, "actions"?}`. `inventory` defaults to all four inventory kinds, accepts a list
+//! of those kinds, or takes `false` for an instance that only summarises workflow runs.
 //!
 //! Record kinds (shapes match examples/reference-portal/fixtures/github.ndjson):
 //! - `repository` `github:repo/<id>`: id, name, archived, default_branch_protected, admins
@@ -31,11 +31,11 @@ struct GitHub {
     app: Installation,
     /// `actions`: repositories whose workflow runs to summarise, the branch, and how many runs.
     actions: Option<(Vec<String>, String, u64)>,
-    /// `inventory` (default true): the repository, codeowners, installation and app kinds.
-    inventory: bool,
+    /// The enabled inventory kinds.
+    inventory: Vec<&'static str>,
 }
 
-/// The kinds `inventory: false` leaves out.
+/// The kinds available through `inventory`.
 const INVENTORY: [&str; 4] = ["repository", "codeowners", "installation", "app"];
 
 impl GitHub {
@@ -49,6 +49,21 @@ impl GitHub {
 
     fn from_config(cfg: &Value) -> Result<GitHub, String> {
         let s = |k: &str| cfg.get(k).and_then(Value::as_str).map(str::to_owned);
+        let inventory = match &cfg["inventory"] {
+            Value::Bool(false) => Vec::new(),
+            Value::Array(kinds) => kinds
+                .iter()
+                .map(|kind| {
+                    INVENTORY
+                        .into_iter()
+                        .find(|candidate| Some(*candidate) == kind.as_str())
+                        .ok_or(
+                            "inventory kinds must be repository, codeowners, installation or app",
+                        )
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+            _ => INVENTORY.to_vec(),
+        };
         Ok(GitHub {
             http: reqwest::Client::new(),
             api: s("apiUrl")
@@ -71,7 +86,7 @@ impl GitHub {
                     a["runs"].as_u64().unwrap_or(50).clamp(1, 100),
                 )
             }),
-            inventory: cfg["inventory"].as_bool().unwrap_or(true),
+            inventory,
             app: match (s("appId"), s("privateKey"), s("installationId")) {
                 (Some(a), Some(k), id) => Installation::with_optional_installation_id(a, k, id),
                 _ => Installation::default(),
@@ -352,8 +367,8 @@ impl GitHub {
         out: &mut Out,
     ) -> Result<(), String> {
         let mut seen = Vec::new();
-        if !self.inventory && INVENTORY.contains(&kind) {
-            return Err(format!("{kind} is not produced with `inventory: false`"));
+        if INVENTORY.contains(&kind) && !self.inventory.contains(&kind) {
+            return Err(format!("{kind} is disabled by the inventory configuration"));
         }
         match kind {
             "repository" | "codeowners" => {
@@ -432,15 +447,13 @@ impl Source for GitHub {
         // name only kinds it can produce, and the conformance kit checks them against the
         // manifest's `records` (`seikika connector test --all`).
         let mut refresh = serde_json::Map::new();
-        if self.inventory {
-            for kind in INVENTORY {
-                let by = if kind == "installation" {
-                    json!(["external_ids", "selector"])
-                } else {
-                    json!(["external_ids"])
-                };
-                refresh.insert(kind.to_owned(), by);
-            }
+        for &kind in &self.inventory {
+            let by = if kind == "installation" {
+                json!(["external_ids", "selector"])
+            } else {
+                json!(["external_ids"])
+            };
+            refresh.insert(kind.to_owned(), by);
         }
         if self.actions.is_some() {
             refresh.insert("workflow-runs".to_owned(), json!(["external_ids"]));
@@ -515,6 +528,13 @@ mod tests {
             caps(json!({"org": "o", "inventory": false, "actions": actions})),
             json!(["workflow-runs"])
         );
+        assert_eq!(
+            caps(
+                json!({"org": "o", "inventory": ["repository", "codeowners"], "actions": actions})
+            ),
+            json!(["codeowners", "repository", "workflow-runs"])
+        );
+        assert!(GitHub::from_config(&json!({"org": "o", "inventory": ["unknown"]})).is_err());
     }
 
     #[test]

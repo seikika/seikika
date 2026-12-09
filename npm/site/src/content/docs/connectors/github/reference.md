@@ -19,6 +19,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `appId` | Optional string | GitHub App ID. Set with a private key for installation authentication. |
 | `privateKey` | Required with `appId` | Secret reference to the App’s PEM private key. |
 | `installationId` | Discover by organization | Set the installation ID as a string to skip discovery. |
+| `inventory` | `true` | Enable all inventory kinds, `false` for none, or a list from `repository`, `codeowners`, `installation`, and `app`. Declare the enabled kinds in `records`. |
 | `actions` | Omitted | Object enabling workflow statistics. Include `workflow-runs` in the manifest’s record list. |
 | `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
 | `actions.branch` | `main` | Select the branch whose runs count. |

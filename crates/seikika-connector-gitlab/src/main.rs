@@ -4,8 +4,8 @@
 //! `{"group": "acme", "url"?: "https://gitlab.acme.dev", "apiUrl"?, "token"?, "minAccess"?}`.
 //! `url` defaults to `https://gitlab.com` and `apiUrl` to `<url>/api/v4`; the token defaults to
 //! `GITLAB_TOKEN` and needs `read_api`. `minAccess` (default 30, Developer) is the lowest access
-//! level counted as a member. Declare both kinds (`records: [group, project]`): the conformance
-//! kit checks the advertised capabilities against them.
+//! level counted as a member. The `kinds` option defaults to both `group` and `project`. Declare
+//! the enabled kinds in `records`: the conformance kit checks the capabilities against them.
 //!
 //! Record kinds:
 //! - `group` `gitlab:group/<full path>`: slug (the full path), name, parent (the parent's full
@@ -20,7 +20,7 @@
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::time::Duration;
 use tokio::task::JoinSet;
 
@@ -32,7 +32,10 @@ struct GitLab {
     token: Option<String>,
     min_access: u64,
     ci_lint: bool,
+    kinds: Vec<String>,
 }
+
+const KINDS: [&str; 2] = ["group", "project"];
 
 /// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
 fn encode(path: &str) -> String {
@@ -68,6 +71,14 @@ impl GitLab {
         if ci_lint && token.is_none() {
             return Err("ciLint requires an authenticated GitLab token".into());
         }
+        let kinds: Vec<String> = match cfg.get("kinds") {
+            None => KINDS.map(str::to_owned).to_vec(),
+            Some(value) => serde_json::from_value(value.clone())
+                .map_err(|_| "kinds must be a list containing group, project, or both")?,
+        };
+        if kinds.is_empty() || kinds.iter().any(|kind| !KINDS.contains(&kind.as_str())) {
+            return Err("kinds must contain group, project, or both".into());
+        }
         Ok(GitLab {
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -78,6 +89,7 @@ impl GitLab {
             group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
             token,
             ci_lint,
+            kinds,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -244,6 +256,9 @@ impl GitLab {
     }
 
     async fn emit(&self, kind: &str, ids: Option<&[String]>, out: &mut Out) -> Result<(), String> {
+        if KINDS.contains(&kind) && !self.kinds.iter().any(|enabled| enabled == kind) {
+            return Err(format!("{kind} is disabled by the kinds configuration"));
+        }
         let top = encode(&self.group);
         match (kind, ids) {
             ("group", None) => {
@@ -348,8 +363,13 @@ impl Source for GitLab {
     }
 
     fn capabilities(&self) -> Value {
-        json!({"refresh": {"group": ["external_ids"], "project": ["external_ids"]},
-               "resync": ["group", "project"], "max_concurrency": 1})
+        let refresh: Map<String, Value> = self
+            .kinds
+            .iter()
+            .map(|kind| (kind.clone(), json!(["external_ids"])))
+            .collect();
+        let resync: Vec<&String> = refresh.keys().collect();
+        json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
@@ -403,6 +423,25 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capabilities_name_only_the_configured_kinds() {
+        let default = GitLab::from_config(&json!({"group": "acme"}), None).unwrap();
+        assert_eq!(
+            default.capabilities()["resync"],
+            json!(["group", "project"])
+        );
+        let project =
+            GitLab::from_config(&json!({"group": "acme", "kinds": ["project"]}), None).unwrap();
+        assert_eq!(project.capabilities()["resync"], json!(["project"]));
+        assert_eq!(
+            project.capabilities()["refresh"],
+            json!({"project": ["external_ids"]})
+        );
+        assert!(
+            GitLab::from_config(&json!({"group": "acme", "kinds": ["unknown"]}), None).is_err()
+        );
+    }
 
     #[test]
     fn audit_requires_a_destination_even_when_a_token_is_available() {

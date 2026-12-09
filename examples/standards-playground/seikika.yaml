@@ -23,6 +23,7 @@ connectors:
     package: builtin:workspace
     runtime: in-image
     config:
+      crates: false
       root: .
       lastChange: false
       data:

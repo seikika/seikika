@@ -15,6 +15,7 @@ connectors:
     runtime: in-image
     config:
       org: acme
+      inventory: [repository, codeowners]
       apiUrl: ${env:GITHUB_API_URL}
       token: ${env:GITHUB_TOKEN}
     records: [repository, codeowners]
