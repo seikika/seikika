@@ -10274,6 +10274,12 @@
       "task:mise:check:mise:release": {
         "level": "gold"
       },
+      "task:mise:check:npm-candidate-plan": {
+        "level": "gold"
+      },
+      "task:mise:check:npm-packed": {
+        "level": "gold"
+      },
       "task:mise:check:npm-release": {
         "level": "gold"
       },
@@ -10566,6 +10572,9 @@
         "level": "gold"
       },
       "task:mise:test:rebellion": {
+        "level": "gold"
+      },
+      "task:mise:test:release:npm-selection": {
         "level": "gold"
       },
       "task:mise:test:release:planning": {
