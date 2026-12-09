@@ -463,8 +463,10 @@ distributed from the PNPM workspace. Their versions live in their package manife
 The frontend CI job checks the catalog and packs the same files a registry release ships.
 
 A Version Packages merge starts **Publish npm packages** for changed manifest versions.
-A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow checks and packs the workspace with pnpm and tests both
-tarballs in a clean Astro project. It publishes the UI before the Astro integration using
+A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow
+checks and packs the workspace with pnpm, then installs the release in a clean Astro project.
+It uses tarballs for the packages selected for publication and exact registry versions for
+unchanged packages. It publishes the UI before the Astro integration using
 npm Trusted Publishing and checks the registry integrity against each selected tarball, including on retries. Wait for the
 **registry-smoke** job to pass. It installs the exact versions from npm, checks their
 signed provenance against this repository's publish workflow, and builds an Astro report
