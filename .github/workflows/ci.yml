@@ -629,6 +629,8 @@ jobs:
         uses: ./actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
         with:
           seikika-dir: ${{ runner.temp }}/seikika-bin
+      - name: Exercise a scaffolded ratchet with live SARIF output
+        run: mise run test:ratchet-scaffold
       - name: Use the CLI without scoring or publishing
         working-directory: ${{ runner.temp }}/pilot
         run: |

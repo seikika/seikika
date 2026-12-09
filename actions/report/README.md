@@ -106,7 +106,7 @@ jq -r '.regressions[] | "\(.scorecard) · \(.entity): \(.message)"' verdict.json
 |---|---|
 | `result` | `pass`, `regressed`, `stale` (better, but the file doesn't record it), `missing-baseline`, `unknown` (a rule couldn't be evaluated, under `--ci` or `--update`), `incomplete` (expected subject coverage could not be established) or `error` |
 | `exitCode` | The process's exit code: 0, 1 or 2 |
-| `mode` | `ci`, `check` (`--baseline` alone), `update`, `preview-update` (CLI `--preview-update`), or `report` (no baseline) |
+| `mode` | `ci`, `check` (`--baseline` alone), `update` or `report` (no baseline) |
 | `baseline`, `written` | The results file, and whether this run wrote it |
 | `regressions`, `improvements`, `changes` | Each `{scorecard, entity, message}`; `changes` are neither, such as a new entity at or above the floor |
 | `unknownRules`, `message` | How many rule outcomes are unknown; the error, when `result` is `error` |

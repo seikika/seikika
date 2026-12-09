@@ -38,8 +38,11 @@ fn sarif_path(uri: &str, root: &std::path::Path) -> String {
 /// `properties`. Files listed in `artifacts` are keys even with no results.
 pub fn by_file(text: &str, root: &std::path::Path) -> Result<BTreeMap<String, Vec<Value>>, String> {
     let doc: Value = serde_json::from_str(text).map_err(|e| format!("SARIF: {e}"))?;
+    let runs = doc["runs"]
+        .as_array()
+        .ok_or("SARIF: expected a runs array")?;
     let mut by_file: BTreeMap<String, Vec<Value>> = BTreeMap::new();
-    for run in doc["runs"].as_array().into_iter().flatten() {
+    for run in runs {
         for a in run["artifacts"].as_array().into_iter().flatten() {
             if let Some(uri) = a["location"]["uri"].as_str() {
                 by_file.entry(sarif_path(uri, root)).or_default();

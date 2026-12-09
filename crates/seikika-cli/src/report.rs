@@ -76,8 +76,8 @@ pub struct Options {
     /// With --baseline: write the new results when nothing regressed (creates a missing file).
     #[arg(long)]
     pub update: bool,
-    /// With --baseline: show the diff that --update would write, without writing the baseline.
-    #[arg(long, requires = "baseline", conflicts_with_all = ["update", "ci", "against"])]
+    /// With --baseline: print a read-only preview of the proposed update on stdout.
+    #[arg(long, requires = "baseline", conflicts_with_all = ["update", "ci", "against", "output", "out", "html", "verdict"])]
     pub preview_update: bool,
     /// With --baseline: fail when the results differ from the file in any way.
     #[arg(long)]
@@ -1216,7 +1216,6 @@ fn verdict_json(o: &Options, v: &Verdict, publish_case: impl Fn(&str) -> bool) -
         (None, ..) => "report",
         (_, true, _) => "ci",
         (_, _, true) => "update",
-        _ if o.preview_update => "preview-update",
         _ => "check",
     };
     let mut doc = json!({
@@ -1483,7 +1482,7 @@ fn gate_verdict(
 /// `-o standard`: STANDARD.md comes from the manifest alone, so no connector runs and no gate.
 fn standard_only(o: &Options) -> Result<ExitCode, String> {
     let gate = o.against.is_some()
-        || o.proposes_update()
+        || o.update
         || o.ci
         || o.fail_on_unknown
         || !o.accept.is_empty()
@@ -1492,7 +1491,7 @@ fn standard_only(o: &Options) -> Result<ExitCode, String> {
     if gate {
         return Err(concat!(
             "-o standard describes the manifest: it runs no gate and writes no page ",
-            "(--against, --update, --preview-update, --ci, --fail-on-unknown, --accept, --verdict, --html)"
+            "(--against, --update, --ci, --fail-on-unknown, --accept, --verdict, --html)"
         )
         .into());
     }
@@ -1560,7 +1559,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     }
     if o.summary_only() {
         print!("{summary}");
-        if v.code != 0 {
+        if v.code != 0 && !o.preview_update {
             println!("every scorecard: add -o md, or --out FILE");
         }
         return Ok(code);

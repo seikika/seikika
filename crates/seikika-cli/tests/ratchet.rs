@@ -106,8 +106,35 @@ fn preview_explains_regressions_and_shows_an_update_without_writing() {
     let summary = String::from_utf8_lossy(&improvement.stdout);
     assert!(summary.contains("would update"));
     assert!(summary.contains("diff --git"));
-    assert_eq!(report(dir, &["--preview-update"]).1["written"], false);
     assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);
+
+    let output = cmd
+        .arg("--verdict")
+        .arg(dir.join("results.json"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);
+}
+
+#[test]
+fn update_preserves_an_invalid_baseline() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    portal(dir, &[("a", true, &["intro"])]);
+    let baseline = dir.join("results.json");
+    for invalid in ["{", r#"{"format":"seikika-report/v1"}"#] {
+        std::fs::write(&baseline, invalid).unwrap();
+        let (code, verdict) = report(dir, &["--update"]);
+        assert_eq!(code, 2);
+        assert!(
+            verdict["message"]
+                .as_str()
+                .unwrap()
+                .contains("invalid baseline")
+        );
+        assert_eq!(std::fs::read_to_string(&baseline).unwrap(), invalid);
+    }
 }
 
 fn use_finding_identity(dir: &Path) {
@@ -564,6 +591,26 @@ fn fail_on_unknown_catches_a_missing_tool() {
     let (code, v) = report(&dir, &["--fail-on-unknown"]);
     assert_eq!((code, v["result"].as_str()), (1, Some("unknown")), "{v}");
 
+    let initial = dir.join("first.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&dir)
+        .args(["--fixtures", "--baseline"])
+        .arg(&initial)
+        .arg("--preview-update")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("1 rule outcome(s) unknown"), "{text}");
+    assert!(!text.contains("diff --git"), "{text}");
+    let baseline = dir.join("results.json");
+    std::fs::rename(&baseline, &initial).unwrap();
+    let (code, v) = report(&dir, &["--update"]);
+    assert_eq!((code, v["result"].as_str()), (1, Some("unknown")), "{v}");
+    assert!(!baseline.exists());
+    std::fs::rename(initial, baseline).unwrap();
+
     // When the same absence is caused by an explicit skip, strict mode
     // preserves the unknown evidence and permits the report.
     let manifest = MANIFEST.replace(
@@ -804,20 +851,13 @@ fn compact_hold_preserves_unknown_coverage_and_other_failures() {
     write_fixture(json!(true));
     assert_eq!(report(&dir, &["--ci"]).0, 0);
 
-    // An existing row can also move from unknown to a first observed failure.
-    // It is an informational change, yet an update would normalize that held failure.
+    // A legacy baseline can move from unknown to a first observed failure.
+    // An update must still protect the baseline from that held failure.
     let baseline_file = dir.join("results.json");
-    std::fs::remove_file(&baseline_file).unwrap();
-    let unknown = json!({"type":"record","kind":"thing","externalId":"thing:a",
-        "data":{"name":"a","tested":true,"undocumented":null}});
-    std::fs::write(dir.join("fixtures/things.ndjson"), unknown.to_string()).unwrap();
-    assert_eq!(report(&dir, &["--update"]).0, 0);
-    let before = std::fs::read(&baseline_file).unwrap();
-    let stored: Value = serde_json::from_slice(&before).unwrap();
-    assert_eq!(
-        stored["results"]["quality"]["thing:a"]["unknown"],
-        json!(["documented"])
-    );
+    let mut stored: Value = serde_json::from_slice(&baseline).unwrap();
+    stored["results"]["quality"]["thing:a"] = json!({"level": "silver", "unknown": ["documented"]});
+    let before = serde_json::to_vec(&stored).unwrap();
+    std::fs::write(&baseline_file, &before).unwrap();
     write_fixture(json!(true));
     let (code, v) = report(&dir, &["--update", "--accept", "quality"]);
     assert_eq!(code, 1, "{v}");

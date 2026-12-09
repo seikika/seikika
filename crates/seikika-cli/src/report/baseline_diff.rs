@@ -2,11 +2,7 @@
 
 use std::{fs, process::Command};
 
-pub(super) fn diff(before: &str, after: &str) -> Result<String, String> {
-    diff_files(before, after).map_err(|error| format!("baseline preview: {error}"))
-}
-
-fn diff_files(before: &str, after: &str) -> std::io::Result<String> {
+pub(super) fn diff(before: &str, after: &str) -> std::io::Result<String> {
     let dir = tempfile::tempdir()?;
     fs::write(dir.path().join("baseline.json"), before)?;
     fs::write(dir.path().join("proposed.json"), after)?;
