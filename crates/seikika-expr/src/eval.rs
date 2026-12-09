@@ -311,6 +311,11 @@ mod tests {
             ("{'path': record.path}", true, false),
             ("{'path': record.filename}", true, true),
             ("{record.key: record.path}", true, true),
+            (
+                "record.rename ? {'path': record.filename} : record",
+                true,
+                true,
+            ),
         ] {
             let expr = Expr::compile(source).unwrap();
             assert_eq!(expr.may_project_field("path"), projects, "{source}");
