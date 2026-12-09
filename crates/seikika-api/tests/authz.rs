@@ -1057,8 +1057,22 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
 
 #[tokio::test]
 async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
+    let portal = seikika_exec::run::new_id("visibility").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    let parent = served.parent().unwrap();
+    std::fs::create_dir_all(parent).unwrap();
+    let temp = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(parent)
+        .unwrap();
     let Some(url) = start_with(None, |doc| {
-        doc["actions"][0]["approval"] = json!("['group:security']");
+        doc["portal"]["name"] = json!(portal);
+        // The reference tuples use the portal name in both static grants and CEL.
+        let tuples = doc["authz"]["tuples"]
+            .to_string()
+            .replace("portal:acme", &format!("portal:{portal}"));
+        doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
     })
     .await
     else {
@@ -1066,23 +1080,23 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
     };
     let client = reqwest::Client::new();
     let marker = seikika_exec::run::new_id("review");
-    let action = "install-approved-app";
-    let mut body = json!({"entity":"repository:checkout-web","inputs":{"app":"snyk-security","justification":marker}});
-    let (status, _, plan) = preview(&url, action, "bob", &body).await;
-    assert_eq!(status, 200, "{plan}");
-    body["confirm_token"] = plan["confirm_token"].clone();
-    let created: Value = client
-        .post(format!("{url}/v1/actions/{action}/runs"))
-        .header("x-seikika-user", "bob")
-        .json(&body)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(created["state"], "awaiting_approval", "{created}");
-    let id = created["id"].as_str().unwrap();
+    let id = seikika_exec::run::new_id("run");
+    let directory = temp.path().join("runs");
+    let path = directory.join(format!("{id}.json"));
+    // Publish a complete stored run. This test exercises access to existing records.
+    let mut fixture = tempfile::NamedTempFile::new_in(directory).unwrap();
+    serde_json::to_writer(
+        fixture.as_file_mut(),
+        &json!({
+            "id": id, "action": "install-approved-app", "action_version": "v1",
+            "entity": "repository:checkout-web", "inputs": {"justification": marker},
+            "requested_by": "user:bob", "via": "api", "portal": portal, "executor": "command",
+            "snapshot": "", "effects": [], "state": "awaiting_approval", "events": [], "outputs": {},
+            "approval": {"required": true, "approvers": ["group:security"]}
+        }),
+    )
+    .unwrap();
+    fixture.persist_noclobber(&path).unwrap();
     let endpoint = format!("{url}/v1/runs/{id}");
     for (user, detail) in [("erin", false), ("bob", true), ("dave", true)] {
         let (code, record) = get(&endpoint, user).await;
