@@ -3,10 +3,11 @@ import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { miseConfig, readInventory, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
+import { miseConfig, portInstallTools, readInventory, stableRelease } from '../src/lib/doc-availability.mjs';
 import { prepareNextOutput } from './prepare-next-output.mjs';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
+const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const stable = stableRelease(readInventory());
 const next = join(cwd, '.generated/next');
 const temp = await mkdtemp(join(tmpdir(), 'seikika-docs-install-'));
@@ -20,10 +21,16 @@ function mise(args, stdio = 'inherit') {
 }
 
 async function installStable() {
-  const extra = stable.binaries.filter(binary => /^seikika-(connector|surface)-(backstage|port)$/.test(binary));
-  await writeFile(join(temp, 'mise.toml'), miseConfig(stable, [...starterTools, ...extra]));
+  const tools = [...portInstallTools, 'seikika-connector-backstage'].filter(binary => stable.binaries.includes(binary));
+  await writeFile(join(temp, 'mise.toml'), miseConfig(stable, tools));
   mise(['install']);
-  for (const binary of [...starterTools.slice(1), ...extra]) mise(['which', binary]);
+  for (const binary of tools.slice(1)) mise(['which', binary]);
+  if (portInstallTools.every(binary => stable.binaries.includes(binary))) {
+    const archive = join(temp, 'port-example.tar');
+    execFileSync('git', ['archive', '--output', archive, stable.revision, 'examples/port-federation', 'packages/port'], { cwd: repo });
+    execFileSync('tar', ['-xf', archive, '-C', temp]);
+    mise(['exec', '--', 'seikika', 'test', 'examples/port-federation']);
+  }
   return mise(['which', 'seikika'], 'pipe').trim();
 }
 

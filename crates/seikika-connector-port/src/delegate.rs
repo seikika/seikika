@@ -19,6 +19,13 @@ pub struct Binding {
     #[serde(default)]
     remote: Remote,
     trigger_node: Option<String>,
+    unversioned_trigger: Option<UnversionedTrigger>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UnversionedTrigger {
+    expected_version: String,
 }
 
 #[derive(Clone, Copy, Default, Deserialize, Eq, PartialEq)]
@@ -65,6 +72,9 @@ impl Delegation {
                 || b.trigger_node
                     .as_deref()
                     .is_some_and(|n| !segment(n) || b.remote == Remote::Action)
+                || b.unversioned_trigger.as_ref().is_some_and(|trigger| {
+                    b.remote != Remote::Workflow || !segment(&trigger.expected_version)
+                })
         }) {
             return Err("invalid Port action binding".into());
         }
@@ -86,6 +96,8 @@ impl Delegation {
     }
 
     pub fn capabilities(&self) -> Value {
+        // The executor checks capabilities before delivering a run. Keep blocked workflows
+        // registered so old receipts can still reconcile after an operator disables submission.
         Value::Object(
             self.bindings
                 .keys()
@@ -172,6 +184,9 @@ impl Delegation {
         binding: &Binding,
         command: &Value,
     ) -> Result<Value, String> {
+        let trigger = binding.unversioned_trigger.as_ref().ok_or(
+            "Port workflow submission is disabled because Port cannot start a specific version",
+        )?;
         let id = &binding.identifier;
         let body = api
             .request(
@@ -192,6 +207,11 @@ impl Delegation {
             .as_str()
             .filter(|s| segment(s))
             .ok_or("Port workflow has no version")?;
+        if version != trigger.expected_version {
+            return Err(
+                "Port workflow version differs from unversionedTrigger.expectedVersion".into(),
+            );
+        }
         if let Some(node) = &binding.trigger_node
             && !workflow["nodes"]
                 .as_array()
@@ -232,6 +252,9 @@ impl Delegation {
             Ok(plan) => {
                 out.effect(self.effect(&plan));
                 out.warning("Port runs the action with the configured Port machine credentials. Port controls approval and execution.");
+                if plan["remote"] == "workflows" {
+                    out.warning("Port can start a different workflow version if the workflow is edited during submission. Use this binding only for low-risk workflows.");
+                }
                 out.plan(plan);
             }
             Err(reason) => out.blocker(&reason),
@@ -302,6 +325,13 @@ impl Delegation {
             item
         };
         let id = run_id(action.remote, &item).map_err(|e| e.message)?;
+        if action.remote == Remote::Workflow && item["workflowVersionIdentifier"] != plan["version"]
+        {
+            out.external(id, None);
+            return Err(format!(
+                "Port started a different workflow version. Inspect Port workflow run {id}."
+            ));
+        }
         let record = run_record(action.remote, &item).map_err(|e| e.message)?;
         let state = record["state"].as_str().unwrap_or("unknown");
         let suffix = match action.remote {
@@ -314,13 +344,6 @@ impl Delegation {
             .as_ref()
             .filter(|_| action.remote == Remote::Action)
             .map(|ui| path(ui, &["self-serve"]));
-        if action.remote == Remote::Workflow && item["workflowVersionIdentifier"] != plan["version"]
-        {
-            out.external(id, None);
-            return Err(
-                "Port started a different workflow version; inspect the upstream run".into(),
-            );
-        }
         out.effect(effect);
         out.external(id, url.as_ref().map(Url::as_str));
         out.output("portRunId", json!(id));

@@ -9,6 +9,16 @@ records:
     basis: measured
     check: crates/seikika-connector-port/tests/contract.rs
     scope: [crates/seikika-connector-port/src/delegate.rs]
+  - id: port-workflows-block-unversioned-trigger-by-default
+    name: workflows_block_by_default_and_require_the_configured_version
+    decision: D01M9DH935AVF85AC7F0C3EYZB1
+    decisionDoc: docs/decisions/D01M9DH935AVF85AC7F0C3EYZB1.md
+    statement: >-
+      Submission requires explicit workflow opt-in and a matching expected
+      version before any Port mutation.
+    basis: measured
+    check: crates/seikika-connector-port/tests/contract.rs
+    scope: [crates/seikika-connector-port/src/delegate.rs]
   - id: port-exchange-is-scoped-to-one-mount
     name: a_port_token_is_scoped_to_its_mount_and_uses_the_clients_catalog_permissions
     decision: D01M9BJCEK6DV4DZ4KMDJEB8CHT

@@ -12,20 +12,29 @@ kinds:
       portProperties: {type: object}
       portRelations: {type: object}
       portTeams: {type: list, items: string}
+      portTeamSelector: {type: object}
+      portTeamSlice: {type: boolean}
     relations: {related: {to: PortEntity, many: true, unresolved: ignore}}
     sources: {default: [connector:*]}
     map:
     - from: '*/port-entity'
       id: "'portentity:' + record.slug"
       set: >-
-        {'title': has(record.item.title) && record.item.title != null ?
-        record.item.title : record.item.identifier, 'portInstallation':
-        record.installation, 'portBlueprint': record.subject, 'portIdentifier':
-        record.item.identifier, 'portProperties': has(record.item.properties) &&
-        record.item.properties != null ? record.item.properties : {},
-        'portRelations': has(record.item.relations) && record.item.relations !=
-        null ? record.item.relations : {}, 'portTeams': has(record.item.team) &&
-        record.item.team != null ? record.item.team : []}
+        [has(record.item.team) ? record.item.team : null].map(team, type(team)
+        == type({}) && size(team) == 1 ? team.map(source, team[source])[0] :
+        team).map(ownership, {'title': has(record.item.title) &&
+        record.item.title != null ? record.item.title : record.item.identifier,
+        'portInstallation': record.installation, 'portBlueprint':
+        record.subject, 'portIdentifier': record.item.identifier,
+        'portProperties': has(record.item.properties) && record.item.properties
+        != null ? record.item.properties : {}, 'portRelations':
+        has(record.item.relations) && record.item.relations != null ?
+        record.item.relations : {}, 'portTeams': type(ownership) == type([]) ?
+        ownership.filter(team, type(team) == type('') && team != '') :
+        type(ownership) == type('') && ownership != '' ? [ownership] : [],
+        'portTeamSelector': type(ownership) == type({}) ? ownership : {},
+        'portTeamSlice': has(record.item.team) && type(record.item.team) ==
+        type({}) && size(record.item.team) == 1})[0]
       relations: {related: 'has(record.links) ? record.links : []'}
   - name: PortBlueprint
     description: A blueprint definition from a Port installation.

@@ -1,6 +1,6 @@
 ---
-import { releaseTag, releaseUrl, stable } from '../lib/release';
-import { miseConfig } from '../lib/doc-availability.mjs';
+import { channel, releaseTag, releaseUrl, sourceRevision, stable } from '../lib/release';
+import { miseConfig, portInstallTools } from '../lib/doc-availability.mjs';
 
 const { variant = 'summary' } = Astro.props;
 const github = 'seikika-connector-github';
@@ -13,6 +13,35 @@ const github = 'seikika-connector-github';
 </>}
 {variant === 'connector' && stable.binaries.includes(github) && <pre><code>{miseConfig(stable, [github])}</code></pre>}
 {variant === 'source' && <p>To build the <a href={releaseUrl}>published source</a>, add <code>--branch {releaseTag}</code> to the clone command.</p>}
+{variant === 'port' && <>
+  {portInstallTools.every(tool => stable.binaries.includes(tool)) && <>
+    <p>Install <a href={releaseUrl}>Seikika {stable.version}</a> and the binaries for the federation example. Copy these pins to <code>mise.toml</code> in a new directory or merge them into your portal project.</p>
+    <pre><code>{miseConfig(stable, portInstallTools)}</code></pre>
+    <pre><code>{`mise trust
+mise install
+mise exec -- seikika --version
+mise which seikika-connector-port
+mise which seikika-surface-port
+mise which seikika-surface-backstage`}</code></pre>
+    <p>Check that the version matches the pin and each <code>mise which</code> command prints a path.</p>
+    <p>To run the fixture portal with these binaries, get the example from the matching release tag. Run both commands from the directory with your pins.</p>
+    <pre><code>{`git clone --branch ${releaseTag} https://github.com/seikika/seikika.git seikika-source
+mise exec -- seikika test seikika-source/examples/port-federation`}</code></pre>
+  </>}
+  {channel === 'next' && <>
+    <h3>Build the revision shown in Next</h3>
+    <p>Set up the development prerequisites, then check out the exact revision used to build this guide. The workspace build includes both Port binaries and the Backstage surface used by the example. <a href="/start/run/#set-up-the-checkout">Development prerequisites</a></p>
+    <pre><code>{`git clone https://github.com/seikika/seikika.git seikika-source
+cd seikika-source
+git checkout --detach ${sourceRevision}
+mise trust
+mise install
+mise run setup
+mise run build
+export PATH="$PWD/target/debug:$PATH"
+seikika test examples/port-federation`}</code></pre>
+  </>}
+</>}
 
 <style>
   pre {

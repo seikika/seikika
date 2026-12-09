@@ -10,7 +10,39 @@ sidebar:
 ---
 
 import ConnectorOverview from '../../../../components/ConnectorOverview.astro';
+import PublishedInstall from '../../../../components/PublishedInstall.astro';
+import { channel, releaseContains } from '../../../../lib/release';
+
+export const hasPortHardening = channel === 'next' ||
+  releaseContains('docs/decisions/D01M9DH935AVF85AC7F0C3EYZB1.md');
 
 <ConnectorOverview slug="port" />
+
+## Install Port
+
+<PublishedInstall variant="port" />
+
+## Modern workflow execution
+
+Port starts the currently active version of a workflow. Leave high-impact workflows in Port, where their release and approval policies apply.
+
+{hasPortHardening ? <>
+  <p>Seikika blocks a workflow trigger by default. You can still discover workflow definitions with <code>includeWorkflows</code>.</p>
+  <p>For a low-risk workflow with Port-side change control, the operator can allow unversioned triggering with an expected version. Add this setting when upgrading a workflow binding from v0.9.0.</p>
+  <pre><code>{`actions:
+  preview-change:
+    identifier: preview-change
+    remote: workflow
+    unversionedTrigger:
+      expectedVersion: wfv_1234567890123456`}</code></pre>
+  <p>Seikika checks this version at preview and again before submitting. If the returned run used a different version, Seikika saves the receipt and fails with the Port run ID. Inspect that run in Port before starting another one.</p>
+</> : <p>The released connector checks the workflow version again before submitting. Port can still start a different version if someone edits the workflow between that check and submission.</p>}
+
+[Port workflow trigger](https://docs.port.io/api-reference/trigger-a-workflow-run/)
+
+{hasPortHardening && <>
+  <h2>Ownership evidence</h2>
+  <p>The package accepts a single team identifier, a team list, and an ownership union source slice. If Port returns a team query, Seikika records the selector and reports the assignment as unknown. An empty source slice leaves ownership from other sources unknown.</p>
+</>}
 
 [See how catalog, actions, and assessments flow](/connectors/port/capabilities/)
