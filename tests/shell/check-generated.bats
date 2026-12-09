@@ -37,3 +37,19 @@ SH
   [[ "$output" == *'baseline: 1 regression(s)'* ]]
   [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
 }
+
+@test "large Rust test outputs warn before a failing build even with incremental disabled" {
+  cat >"$SEIKIKA_BIN_DIR/du" <<'SH'
+#!/bin/sh
+case "$2" in
+  target/debug/deps) printf '11534336\t%s\n' "$2" ;;
+  *) exit 1 ;;
+esac
+SH
+  printf '#!/bin/sh\necho "build attempted"\nexit 42\n' >"$SEIKIKA_BIN_DIR/cargo"
+  chmod +x "$SEIKIKA_BIN_DIR/du"
+
+  run env -u SEIKIKA_BIN_DIR CARGO_INCREMENTAL=0 "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *'target/debug/deps holds 11 GiB'*'python3 scripts/clean-target.py --dry-run'*'build attempted'* ]]
+}
