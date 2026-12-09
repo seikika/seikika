@@ -4,10 +4,14 @@
 python3 scripts/test_check_yaml.py      (part of mise run check:yaml)
 """
 
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -109,6 +113,29 @@ class WriteUntilStable(unittest.TestCase):
         status = check_yaml.write_until_stable("yamark", ["a.yaml"], yamark, passes=3)
         self.assertEqual(status, 1)
         self.assertEqual(len(yamark.calls), 6)
+
+
+class TrackedPaths(unittest.TestCase):
+    def test_an_unstaged_yaml_move_is_reported_before_running_yamark(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            original = root / "old name.yaml"
+            original.write_text("key: value\n")
+            subprocess.run(["git", "add", original.name], cwd=root, check=True)
+            original.rename(root / "new name.yaml")
+            for args in ([], ["--write"]):
+                with (
+                    self.subTest(args=args),
+                    mock.patch.object(check_yaml, "ROOT", root),
+                    mock.patch("sys.argv", ["check-yaml.py", *args]),
+                    mock.patch.object(check_yaml, "run_yamark") as run,
+                    contextlib.redirect_stderr(io.StringIO()) as stderr,
+                ):
+                    self.assertEqual(check_yaml.main(), 3)
+                    self.assertIn("old name.yaml", stderr.getvalue())
+                    self.assertIn("stage the deletion or rename", stderr.getvalue())
+                    run.assert_not_called()
 
 
 if __name__ == "__main__":
