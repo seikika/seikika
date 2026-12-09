@@ -1,0 +1,24 @@
+[package]
+name = "resolve-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Experiment E5, E4 in Rust: a policy-only resolver with Linguist's rules compiled in"
+license = "MIT"
+
+# Standalone: not a member of the root workspace (which excludes experiments/).
+[workspace]
+
+[dependencies]
+regex = "=1.13.2"
+serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+serde_norway = "=0.9.42"
+toml = "=0.9.12"
+
+[build-dependencies]
+regex = "=1.13.2"
+serde_norway = "=0.9.42"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

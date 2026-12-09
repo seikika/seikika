@@ -8579,6 +8579,12 @@
       "example:experiments/language-resolution/README.md": {
         "level": "gold"
       },
+      "example:experiments/language-resolution/codex/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/language-resolution/rust-spike/README.md": {
+        "level": "gold"
+      },
       "example:experiments/openfga-spicedb-compare/README.md": {
         "level": "gold"
       },

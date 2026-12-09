@@ -36,16 +36,16 @@ everyFile:
     mode: repository
     # Copied from .codespellrc `skip`, which codespell matches against each path segment.
     skip:
-      - .git*
-      - vendor
-      - "*-lock.yaml"
-      - "*.lock"
-      - .codespellrc
-      - "*test.ts"
-      - "*.jsonl"
-      - frame*.txt
-      - "*.snap"
-      - "*.snap.new"
+    - .git*
+    - vendor
+    - "*-lock.yaml"
+    - "*.lock"
+    - .codespellrc
+    - "*test.ts"
+    - "*.jsonl"
+    - frame*.txt
+    - "*.snap"
+    - "*.snap.new"
     source: .codespellrc
   - tool: blob-size-policy
     role: policy

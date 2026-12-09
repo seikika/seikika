@@ -50,6 +50,13 @@ What changes in the proposal:
    entity rows today. Either profiles grow filename dialects for them, or preflight keeps the
    entity lookup after resolution.
 
+**Follow-ups.** Two experiments test the risks left open here:
+
+| | Question | Result |
+|---|---|---|
+| [E5: Rust spike](rust-spike/README.md) | Does a compiled-in registry meet E4's cold budget? | **Pass**: a fresh release process answers in 15 ms p50 (ancestor-only unit discovery) or 30 ms (all manifests), against a 300 ms bar; same answers as Python on 32 of 32 files |
+| [E6: Codex profile](codex/README.md) | Does the profile format fit a repository unlike ours, from its own sources? | Format **passes** with eight additive keys; coverage and per-file checks **fail** their registered bars because Codex's own CI checks nothing on 5.5 % of its files |
+
 ## 2. Method
 
 | Step | Script | Inputs | Output |

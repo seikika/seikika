@@ -10,7 +10,9 @@ subject is the Codex fork at `859dbe27616c593238bad63be63e13a2d80579d9` (upstrea
 projects, `just` as the task runner, and no Seikika portal.
 
 **Layer and scope.** Operator SDLC (adopting Seikika on an existing repository). This is about
-the box: the profile format and the resolver. No tool is changed.
+the box: the profile format and the resolver. No tool is changed. It tests a proposal that would extend [D01M92F2SKX621PH8DS7DBGBWTM](../../../docs/decisions/D01M92F2SKX621PH8DS7DBGBWTM.md) and
+[D01M966B03WA8JCCJAVN84VF4HD](../../../docs/decisions/D01M966B03WA8JCCJAVN84VF4HD.md) and change
+[reserved-kinds.md](../../../docs/design/reserved-kinds.md) §2.1; see [the parent README](../README.md).
 
 ## Registered bars
 
