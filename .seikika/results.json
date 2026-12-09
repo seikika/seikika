@@ -9429,6 +9429,9 @@
       "site-page:npm/site/src/content/docs/operators/publish.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/ratchets.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
         "level": "gold"
       },

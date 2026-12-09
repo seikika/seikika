@@ -27,9 +27,7 @@ Add `lifecycle: {draft: advisory, ci: required}` to a scorecard to show its exis
 
 ## The ratchet
 
-A **baseline** is a saved results file. The **ratchet** compares a new report against that file. It catches newly failing rules, growing evidence or numeric measures, a drop in level, and new entities below the scorecard's minimum level.
-
-In CI, use `--ci` to catch regressions and a stale or missing baseline. For a reviewed improvement, use `--update` and commit the new baseline. A rule can be unknown because you explicitly skipped its connector. The ratchet ignores those skipped inputs when checking regressions. An unknown result from a connector that ran can fail `--ci` or `--update`. See [Gate pull requests](/operators/ci/) and the [CLI reference](/start/cli/) for command options.
+A **baseline** is a saved results file. The **ratchet** compares the scorecard's current results with that file so a team can prevent regressions while it pays down existing debt. See [Ratchets](/operators/ratchets/) for how the comparison works, how to configure it, and how to run it in CI.
 
 ## This site
 

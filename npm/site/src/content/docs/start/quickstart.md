@@ -76,4 +76,4 @@ The check now exits with status 0. You restored the link and kept the original b
 
 ## Next steps
 
-Start your portal locally with `seikika serve .seikika`. To adopt repository checks in CI, follow the pull request guide. [Explore a running catalog](/start/portal/) · [Gate pull requests](/operators/ci/)
+Use the [ratchets guide](/operators/ratchets/) to record an improvement, choose what to enforce, and see results in a report. To use the practice check in CI, follow [Gate pull requests](/operators/ci/). To explore a running catalog, start it with `seikika serve .seikika`. [Explore a running catalog](/start/portal/)
