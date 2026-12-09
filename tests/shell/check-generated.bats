@@ -1,0 +1,39 @@
+#!/usr/bin/env bats
+
+setup() {
+  checkout="$BATS_TEST_TMPDIR/checkout"
+  export SEIKIKA_BIN_DIR="$checkout/bin"
+  mkdir -p "$checkout/scripts" "$checkout/node_modules" "$checkout/npm/site" "$SEIKIKA_BIN_DIR"
+  cp "$BATS_TEST_DIRNAME/../../scripts/check-generated.sh" "$checkout/scripts/"
+  git -C "$checkout" init -q
+  for tool in cargo node python3; do
+    printf '#!/bin/sh\nexit 0\n' >"$SEIKIKA_BIN_DIR/$tool"
+  done
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+case " $* " in
+  *' --ci '*) printf '%s\n' "$RATCHET_DIAGNOSTIC" >&2; exit "${RATCHET_STATUS:-2}" ;;
+esac
+SH
+  chmod +x "$SEIKIKA_BIN_DIR/"*
+  export PATH="$SEIKIKA_BIN_DIR:$PATH"
+}
+
+@test "ratchet dependency failures name the bootstrap and PATH fix" {
+  for missing in 'mise is not on PATH' 'PyYAML is needed'; do
+    RATCHET_DIAGNOSTIC="error: connector maintainer-task-runner: $missing" run "$checkout/scripts/check-generated.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"$missing"*'Put the pinned CI tools first on PATH'* ]]
+    [[ "$output" == *'setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'* ]]
+  done
+  RATCHET_DIAGNOSTIC=$'WARN  WRONG   tool ruff: wants 0.14.0, found "ruff 0.16.9"\nerror: connector maintainer-python: ruff failed' run "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'ruff: wants 0.14.0'*'Put the pinned CI tools first on PATH'* ]]
+}
+
+@test "a ratchet regression keeps its verdict without a tool setup hint" {
+  RATCHET_STATUS=1 RATCHET_DIAGNOSTIC='baseline: 1 regression(s)' run "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'baseline: 1 regression(s)'* ]]
+  [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
+}
