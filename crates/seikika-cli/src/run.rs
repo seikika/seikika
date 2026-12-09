@@ -284,7 +284,7 @@ pub(crate) fn install_line(portal: &Path, m: &Manifest) {
             let mut env = seikika_api::connectors::connector_env();
             env.push(("SEIKIKA_CONNECTOR_CONFIG".into(), config.to_string()));
             let spawn = seikika_exec::line::Spawn {
-                program: seikika_api::connectors::binary_for(&c.package),
+                program: seikika_api::connectors::connector_program(c),
                 env,
                 kinds: c.records.clone(),
             };

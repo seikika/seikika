@@ -224,6 +224,7 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
     let (mut m, mut errors) = validate_manifest(&src.document, &src.manifest_file);
     if let Some(manifest) = m.as_mut() {
         manifest.field_origins = src.field_origins();
+        src.resolve_connector_paths(manifest);
     }
     src.relocate(&mut errors);
     (m, errors)

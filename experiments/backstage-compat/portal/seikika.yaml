@@ -15,7 +15,7 @@ portal:
 
 connectors:
   - name: acme
-    package: connectors/backstage-catalog.mjs
+    package: ../connectors/backstage-catalog.mjs
     runtime: in-image
     config:
       deployment: acme
@@ -26,7 +26,7 @@ connectors:
     refresh: {component: [external_ids]}
     freshness: {component: 15m, api: 15m, system: 1h, group: 1h, user: 1h}
   - name: globex
-    package: connectors/backstage-catalog.mjs
+    package: ../connectors/backstage-catalog.mjs
     runtime: in-image
     config:
       deployment: globex
@@ -37,7 +37,7 @@ connectors:
     refresh: {component: [external_ids]}
     freshness: {component: 15m, api: 15m, system: 1h, group: 1h, user: 1h}
   - name: initech
-    package: connectors/backstage-catalog.mjs
+    package: ../connectors/backstage-catalog.mjs
     runtime: in-image
     config:
       deployment: initech

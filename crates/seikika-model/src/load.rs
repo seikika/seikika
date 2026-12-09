@@ -69,6 +69,8 @@ pub struct Origin {
     pub merged: String,
     pub file: String,
     pub local: String,
+    // Package fragment labels name the package, while this path locates its installed file.
+    package_file: Option<PathBuf>,
 }
 
 impl Source {
@@ -141,23 +143,50 @@ impl Source {
     /// The file and file-local pointer for a pointer into the merged document: the included file
     /// the value came from, else the root manifest.
     pub fn locate(&self, pointer: &str) -> (String, String) {
+        match self.origin(pointer) {
+            Some(o) => (
+                o.file.clone(),
+                format!("{}{}", o.local, &pointer[o.merged.len()..]),
+            ),
+            None => (self.manifest_file.clone(), pointer.to_owned()),
+        }
+    }
+
+    fn origin(&self, pointer: &str) -> Option<&Origin> {
         let within = |o: &&Origin| {
             pointer == o.merged
                 || pointer
                     .strip_prefix(o.merged.as_str())
                     .is_some_and(|r| r.starts_with('/'))
         };
-        match self
-            .origins
+        self.origins
             .iter()
             .filter(within)
             .max_by_key(|o| o.merged.len())
-        {
-            Some(o) => (
-                o.file.clone(),
-                format!("{}{}", o.local, &pointer[o.merged.len()..]),
-            ),
-            None => (self.manifest_file.clone(), pointer.to_owned()),
+    }
+
+    pub(crate) fn resolve_connector_paths(&self, manifest: &mut crate::Manifest) {
+        for (i, connector) in manifest.connectors.iter_mut().enumerate() {
+            let package = connector.package.as_str();
+            let path = Path::new(package);
+            if path.has_root()
+                || package.starts_with("builtin:")
+                || package.starts_with("github:")
+                || !package.contains(std::path::is_separator)
+            {
+                continue;
+            }
+            let file = match self.origin(&format!("/connectors/{i}/package")) {
+                Some(origin) => origin
+                    .package_file
+                    .clone()
+                    .unwrap_or_else(|| self.root.join(&origin.file)),
+                None => self.root.join(&self.manifest_file),
+            };
+            connector.resolved_package = file
+                .parent()
+                .and_then(|dir| std::path::absolute(dir.join(path)).ok())
+                .map(|p| p.display().to_string());
         }
     }
 
@@ -371,6 +400,7 @@ impl Incoming<'_> {
             merged,
             file: self.file.to_owned(),
             local,
+            package_file: None,
         });
     }
 }
@@ -518,9 +548,21 @@ fn include_package(
         .unwrap_or_default();
     let portal = crate::reserved::portal_path(root, manifest_file);
     let portal = portal.display().to_string();
-    for (label, doc) in crate::package::fragments(&dir, &with, &portal).map_err(err)? {
-        merge_file(document, doc, manifest_file, &label, origins)?;
-        included.push(label);
+    for fragment in crate::package::fragments_with_paths(&dir, &with, &portal).map_err(err)? {
+        let first = origins.len();
+        merge_file(
+            document,
+            fragment.document,
+            manifest_file,
+            &fragment.label,
+            origins,
+        )?;
+        for origin in origins[first..].iter_mut().filter(|origin| {
+            origin.merged == "/connectors" || origin.merged.starts_with("/connectors/")
+        }) {
+            origin.package_file = Some(fragment.path.clone());
+        }
+        included.push(fragment.label);
     }
     packages.push(dir);
     Ok(())
@@ -573,6 +615,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             merged,
             file: crate::reserved::FILE.to_owned(),
             local,
+            package_file: None,
         });
     }
     crate::federation::expand(&root, &mut document);
@@ -590,6 +633,85 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn connector_paths_are_runtime_metadata_from_the_declaration() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-connector-paths-{}", std::process::id()));
+        let fragments = root.join("pkg/fragments");
+        let includes = root.join("includes");
+        for dir in [&fragments, &includes] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let connector = |name, package| json!({"name": name, "package": package, "runtime": "in-image", "records": ["thing"]});
+        let absolute = root.join("bin/absolute");
+        let unchanged = [
+            ("absolute", absolute.to_str().unwrap()),
+            ("bare", "from-path"),
+            ("builtin", "builtin:runner"),
+            ("released", "github:example/connectors/thing@1.0.0"),
+        ];
+        let mut declared = vec![connector("root", "./root-connector")];
+        declared.extend(
+            unchanged
+                .into_iter()
+                .map(|(name, path)| connector(name, path)),
+        );
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": ["includes/tools.json", {"package": "pkg"}],
+                "connectors": declared,
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            includes.join("tools.json"),
+            json!({"connectors": [connector("included", "bin/tool")]}).to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: pkg\n",
+        )
+        .unwrap();
+        std::fs::write(fragments.join("tools.yaml"), "connectors:\n  - {name: packaged, package: ./tool, runtime: in-image, records: [thing]}\n").unwrap();
+
+        let source = load(&root).unwrap();
+        let (manifest, errors) = crate::validate_source(&source);
+        assert!(errors.is_empty(), "{errors:?}");
+        let manifest = manifest.unwrap();
+        let find = |name: &str| manifest.connectors.iter().find(|c| c.name == name).unwrap();
+        for (name, dir, declaration) in [
+            ("root", root.as_path(), "./root-connector"),
+            ("included", includes.as_path(), "bin/tool"),
+            ("packaged", fragments.as_path(), "./tool"),
+        ] {
+            let connector = find(name);
+            assert_eq!(
+                connector.resolved_package.as_deref().map(Path::new),
+                Some(dir.join(declaration).as_path())
+            );
+            let canonical = serde_json::to_value(connector).unwrap();
+            assert_eq!(canonical["package"], declaration);
+            assert!(canonical.get("resolved_package").is_none());
+        }
+        for (name, declaration) in unchanged {
+            assert_eq!(find(name).package, declaration);
+            assert!(find(name).resolved_package.is_none());
+        }
+        std::fs::write(
+            root.join("seikika.json"),
+            r#"{"include":[{"package":"pkg"}],"connectors":"conflicting shape"}"#,
+        )
+        .unwrap();
+        let conflict = load(&root).unwrap_err().to_string();
+        assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn field_origins_follow_package_and_portal_declarations() {

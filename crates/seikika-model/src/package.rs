@@ -381,7 +381,14 @@ fn substitute_token(v: &mut Value, token: &str, value: &str) {
     }
 }
 
-/// The package's fragments, parameters applied: `(label, document)` in fragment path order.
+#[derive(Debug)]
+pub(crate) struct Fragment {
+    pub label: String,
+    pub path: PathBuf,
+    pub document: Value,
+}
+
+/// The package's fragments, parameters applied, in fragment path order.
 /// `portal` is the including portal's path as Seikika was given it, which [`PORTAL`] becomes, so
 /// a job a package declares can name the portal from wherever its connector runs. [`PACKAGE`]
 /// becomes `dir`, the package directory from the same place, normalized like the portal path.
@@ -390,6 +397,19 @@ pub fn fragments(
     with: &Map<String, Value>,
     portal: &str,
 ) -> Result<Vec<(String, Value)>, String> {
+    fragments_with_paths(dir, with, portal).map(|fragments| {
+        fragments
+            .into_iter()
+            .map(|f| (f.label, f.document))
+            .collect()
+    })
+}
+
+pub(crate) fn fragments_with_paths(
+    dir: &Path,
+    with: &Map<String, Value>,
+    portal: &str,
+) -> Result<Vec<Fragment>, String> {
     let text = std::fs::read_to_string(dir.join("seikika-package.yaml")).map_err(|e| {
         format!(
             "{}: {e} (run `seikika install` for github: and oci:// packages)",
@@ -428,10 +448,11 @@ pub fn fragments(
                     }
                 }
             }
-            out.push((
-                format!("{}:{rel}", meta["name"].as_str().unwrap_or("package")),
-                doc,
-            ));
+            out.push(Fragment {
+                label: format!("{}:{rel}", meta["name"].as_str().unwrap_or("package")),
+                path: dir.join(rel),
+                document: doc,
+            });
         }
     }
     Ok(out)
