@@ -12,8 +12,8 @@
 # review took place, so the script prints the candidate to review and the commit command instead
 # of writing the trailer itself.
 #
-# SEIKIKA_SYNC_REGENERATE replaces the regeneration command (default: cargo build, then
-# scripts/check-generated.sh --write). Needs git and python3, plus cargo for the default.
+# SEIKIKA_SYNC_REGENERATE replaces the default `scripts/check-generated.sh --write`. The checker
+# uses SEIKIKA_BIN_DIR when supplied and builds otherwise. Needs git and python3.
 #
 # Exit status: 0 when the merge is staged or the branch already contains BASE; 1 when a conflict
 # needs resolving by hand (the merge stays in progress), git refuses the merge, or regeneration
@@ -80,7 +80,7 @@ else
   fi
 fi
 
-regenerate=${SEIKIKA_SYNC_REGENERATE:-cargo build -q && scripts/check-generated.sh --write}
+regenerate=${SEIKIKA_SYNC_REGENERATE:-scripts/check-generated.sh --write}
 if ! bash -c "$regenerate"; then
   echo "regeneration failed: the merge is staged, fix what it reports before committing" >&2
   exit 1

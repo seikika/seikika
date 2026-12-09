@@ -135,3 +135,24 @@ on_main() {
   [[ "$output" == *"regeneration failed"* ]]
   git rev-parse -q --verify MERGE_HEAD
 }
+
+@test "default regeneration lets the generated checker use a prebuilt worktree binary" {
+  on_main notes.txt three
+  mkdir "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/prebuilt"
+  printf '#!/bin/sh\nexit 72\n' >"$BATS_TEST_TMPDIR/bin/cargo"
+  printf '#!/bin/sh\nexit 0\n' >"$BATS_TEST_TMPDIR/prebuilt/seikika"
+  cat >scripts/check-generated.sh <<'SH'
+#!/bin/sh
+set -eu
+[ "$1" = --write ]
+[ -x "$SEIKIKA_BIN_DIR/seikika" ]
+echo regenerated >regenerated.log
+SH
+  chmod +x "$BATS_TEST_TMPDIR/bin/cargo" "$BATS_TEST_TMPDIR/prebuilt/seikika" scripts/check-generated.sh
+
+  run env -u SEIKIKA_SYNC_REGENERATE PATH="$BATS_TEST_TMPDIR/bin:$PATH" \
+    SEIKIKA_BIN_DIR="$BATS_TEST_TMPDIR/prebuilt" scripts/sync-main.sh
+  [ "$status" -eq 0 ]
+  [ "$(cat regenerated.log)" = regenerated ]
+  git rev-parse -q --verify MERGE_HEAD
+}
