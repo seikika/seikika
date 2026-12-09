@@ -121,14 +121,15 @@ impl Executor for Change {
         if run.state != "proposed" {
             return Rechecked::Verify;
         }
-        match merged(cwd, run) {
-            Ok(true) if !expects => {
+        use crate::decision::{ChangeEvidence, change_evidence};
+        match merged(cwd, run).map(|on_base| change_evidence(on_base, expects)) {
+            Ok(ChangeEvidence::Merged) => {
                 run.verification = Some(json!({"by": "base", "merged": true,
                     "base": run.outputs["base"], "commit": run.outputs["commit"]}));
                 run.set("succeeded", None, None);
             }
-            Ok(true) => return Rechecked::Verify,
-            Ok(false) => {
+            Ok(ChangeEvidence::CheckPostcondition) => return Rechecked::Verify,
+            Ok(ChangeEvidence::AwaitMerge) => {
                 if run.deadline.is_some_and(|dl| now_secs() >= dl) {
                     run.fail("the proposed change was not merged before the deadline");
                 }

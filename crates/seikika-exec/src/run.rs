@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Confirm tokens are valid for ten minutes (docs/v1-spec.md §6.6).
-pub const TOKEN_TTL_SECS: u64 = 600;
+pub use crate::decision::TOKEN_TTL_SECS;
 
 /// Return seconds since the Unix epoch, or zero if the system clock predates it.
 pub fn now_secs() -> u64 {
@@ -159,11 +159,10 @@ fn token_parts(token: &str) -> Option<(u64, &str)> {
 pub fn check_token(token: &str, c: &Confirmed<'_>) -> Result<(), TokenError> {
     let (issued, nonce) = token_parts(token).ok_or(TokenError::Malformed)?;
     let now = now_secs();
-    if issued > now + 60 {
-        return Err(TokenError::Malformed);
-    }
-    if now.saturating_sub(issued) > TOKEN_TTL_SECS {
-        return Err(TokenError::Expired);
+    match crate::decision::token_time(issued, now) {
+        crate::decision::TokenTime::Future => return Err(TokenError::Malformed),
+        crate::decision::TokenTime::Expired => return Err(TokenError::Expired),
+        crate::decision::TokenTime::Valid => {}
     }
     if token_for(c, issued, nonce) != token {
         return Err(TokenError::Stale);
@@ -520,13 +519,16 @@ pub fn verify(
                 return;
             }
         };
-        match postcondition_holds(expect, &entity, &run.inputs, policies, &run.outputs) {
-            Ok(true) => {
+        use crate::decision::{Observation, observation};
+        match postcondition_holds(expect, &entity, &run.inputs, policies, &run.outputs)
+            .map(|holds| observation(run.held_before, holds))
+        {
+            Ok(result @ (Observation::Verified | Observation::HeldBefore)) => {
                 run.verification =
                     Some(json!({"postcondition": expect.postcondition, "held": true,
                     "snapshot": snapshot, "after_secs": started.elapsed().as_secs(),
                     "held_before": run.held_before}));
-                if run.held_before {
+                if result == Observation::HeldBefore {
                     run.set(
                         "unverified",
                         None,
@@ -537,7 +539,7 @@ pub fn verify(
                 }
                 return;
             }
-            Ok(false) => {
+            Ok(Observation::Waiting) => {
                 run.verification =
                     Some(json!({"postcondition": expect.postcondition, "held": false,
                     "snapshot": snapshot}));

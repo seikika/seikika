@@ -7,6 +7,15 @@ sidebar:
 
 A self-service action lets you request a change defined by a portal, such as proposing a file update. The portal validates the inputs and shows the effects before execution. Repo portals and parent portals can run actions through the CLI. A served portal also exposes HTTP and Model Context Protocol (MCP) operations. A repository checkout can preview an approval-gated action. Request it through its parent to collect approvals.
 
+## Try the action playground
+
+Use the simulated requester, reviewer and executor to follow a change from preview to observation.
+Advance the clock or change the effect before approval to see what the run records.
+
+<iframe title="Interactive self-service action playground" src="../../action-playground/index.html" loading="lazy" width="100%" height="740"></iframe>
+
+[Open the playground in its own tab](/action-playground/). [Run the examples and inspect their tests](https://github.com/seikika/seikika/tree/main/examples/action-playground).
+
 ## Try action tests without changing a real repository
 
 From a [Seikika source checkout](/start/install/#build-from-source), use Bash and a CLI on `PATH`. Copy the example out of the checkout so the test has a disposable Git repository.

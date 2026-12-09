@@ -7999,6 +7999,9 @@
       "doc:examples/acme-live/README.md": {
         "level": "silver"
       },
+      "doc:examples/action-playground/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
@@ -8423,6 +8426,9 @@
           "says-how-to-check": 1
         },
         "level": "bronze"
+      },
+      "example:examples/action-playground/README.md": {
+        "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
         "level": "gold"

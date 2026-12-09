@@ -71,6 +71,7 @@
     "maintainer-python:packages/task-runner/list-tasks.py",
     "maintainer-python:packages/task-runner/tests/test_list_tasks.py",
     "maintainer-python:scripts/action-durability-acceptance.py",
+    "maintainer-python:scripts/action_playground_acceptance.py",
     "maintainer-python:scripts/apply-changesets.py",
     "maintainer-python:scripts/assessment-codex.py",
     "maintainer-python:scripts/assessment-handoff.py",

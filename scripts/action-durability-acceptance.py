@@ -16,6 +16,8 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from action_playground_acceptance import exercise_playground
+
 
 def wait(condition, message):
     deadline = time.monotonic() + 20
@@ -194,6 +196,8 @@ def exercise(binary, database, work):
                                         database, "-c", statement], text=True).strip()
 
     assert sql("SELECT to_regclass('seikika.runs') IS NULL") == "t", "use a fresh database"
+    with tempfile.TemporaryDirectory(prefix="seikika-playground-") as directory:
+        exercise_playground(binary, Path(directory), sql, server, expect, request, wait)
     write_portal(work)
     base = "/v1/actions/mark"
     inputs = {"entity": "repo:sample", "inputs": {}}

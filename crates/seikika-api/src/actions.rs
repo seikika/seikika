@@ -1050,10 +1050,10 @@ async fn start_approved(
     }
     // The approvers approved a definition and its effects; if either changed since, their
     // approval is not for this run.
-    if p.version != run.action_version
-        || p.preview.effects != run.effects
-        || p.approvers != run.approval.approvers
-    {
+    if !seikika_exec::decision::approval_matches(
+        (&run.action_version, &run.effects, &run.approval.approvers),
+        (&p.version, &p.preview.effects, &p.approvers),
+    ) {
         run.fail(
             "preview_stale: the action, its effects, or its approvers changed after it was approved; preview and request it again",
         );

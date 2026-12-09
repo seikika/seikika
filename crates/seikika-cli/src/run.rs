@@ -725,7 +725,10 @@ fn approved_again(
     if !p.blockers.is_empty() {
         return Err(format!("blocked after approval: {}", p.blockers.join("; ")));
     }
-    if p.version != run.action_version || p.preview.effects != run.effects {
+    if !seikika_exec::decision::approval_matches(
+        (&run.action_version, &run.effects, &[] as &[String]),
+        (&p.version, &p.preview.effects, &[]),
+    ) {
         return Err("preview_stale: the action or its effects changed after it was approved; preview and request it again".into());
     }
     let grant = match seikika_api::actions::signing_seed(m) {

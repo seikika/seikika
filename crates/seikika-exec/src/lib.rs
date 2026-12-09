@@ -6,6 +6,7 @@
 
 pub mod check;
 pub mod ci;
+pub mod decision;
 pub mod executor;
 pub mod federation;
 pub mod forge;
