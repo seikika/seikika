@@ -29,12 +29,3 @@ reason = """chrono-tz-build is unmaintained (an informational notice; no vulnera
 It is a build-time dependency of chrono-tz under tera, which tokei 15's build script uses to generate \
 its language table; nothing from it is linked into a binary (D01M92F2SKX621PH8DS7DBGBWTM). Same \
 path out as RUSTSEC-2026-0555 (chrono-tz), or a tokei release without tera."""
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0449"
-reason = """unsafe-libyaml is unmaintained (an informational notice; no vulnerability, no fixed version). \
-It comes only from seikika-linguist 0.1.0's serde_yaml_ng, which reads Linguist's vendored definitions \
-in its build script and two small vendored lists at run time; it never parses a portal's YAML \
-(crates/seikika-languages, D01M9CRSW2S96VQCG91H9CDSGZN). The fork moved to serde_norway, which Seikika \
-already uses (seikika/linguist topic/yaml-norway, merged in 361cd79 for 0.1.1). Drop this when \
-seikika-linguist 0.1.1 is on crates.io and Cargo.lock takes it."""

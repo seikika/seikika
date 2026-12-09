@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 # GitHub Linguist's rules compiled in, from our fork until upstream takes its topics (UPSTREAM.md there).
-seikika-linguist = "0.1"
+seikika-linguist = "0.1.1"
 regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true

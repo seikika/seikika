@@ -30,7 +30,7 @@ tracked files.
 | Same language as the prototype | 5,807 of 6,029 text files (45 binary files agree on binary) |
 | Registry languages the portal adds (`NDJSON`, `OpenFGA`, `CEL`) | 219 files. The prototype had no portal: by design |
 | `prefer: {.jq: jq}` | 2 files. Linguist's rules alone leave `JSONiq \| jq`; GitHub's Bayesian classifier picks jq |
-| `Cinc.Dockerfile` gets no language | 1 file: a bug in the crate. Upstream Linguist lowercases extensions (`language.rb` lines 80 and 170, `heuristics.rb` line 121) and the crate did not. Fixed on the fork in `topic/extension-case` (8df61e6), released as 0.1.1 on fork `main` (b8a1fe7), not yet on crates.io |
+| `Cinc.Dockerfile` gets no language | 1 file: a bug in the crate. Upstream Linguist lowercases extensions (`language.rb` lines 80 and 170, `heuristics.rb` line 121) and the crate did not. Fixed on the fork in `topic/extension-case` (8df61e6), released as 0.1.1 on fork `main` (b8a1fe7), not yet on crates.io at the time of the run |
 | `generated` set only by the built resolver | 14 lockfiles (`Cargo.lock`, `package-lock.json`). Linguist's `generated.rb` flags them (`cargo_lock?`, `npm_shrinkwrap_or_package_lock?`); the prototype never ported those rules |
 | Language shares against GitHub | Same language set apart from the registry's `CEL` and `OpenFGA`; largest gap 0.02 percentage points |
 | Statuses | profiled 5,217; excluded 425; unprofiled 328; unknown 52; ignored 52; ambiguous 0 |
@@ -53,10 +53,10 @@ the manifest's `languages` section.
 ## Not verified
 
 - One checkout and one container; neither Codex nor PostHog was rerun against the built resolver.
-- crates.io refused `seikika-linguist` 0.1.1 with 403: the token lacks the scope to publish a new
-  version. Seikika's lockfile stays on 0.1.0 until the owner publishes it. Until then a file whose
-  extension differs in case from `languages.yml` (`Cinc.Dockerfile`, `FILE.PY`) gets no language
-  from its extension.
+- crates.io refused `seikika-linguist` 0.1.1 with 403 at first: the token lacks the scope to
+  publish a new version. Later the same day the owner had the fork switched to trusted
+  publishing, and its Release workflow published 0.1.1; Seikika now requires it. E7 itself ran on
+  0.1.0 and was not rerun, so its one case bug stands as recorded.
 - `is_generated` was compared with the Python prototype and with `generated.rb`'s source, not with
   Linguist run in Ruby.
 

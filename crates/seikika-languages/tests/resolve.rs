@@ -518,7 +518,7 @@ fn prefer_settles_a_new_path_before_a_heuristic_fallback() {
 }
 
 #[test]
-fn a_mixed_case_extension_matches_as_written() {
+fn an_extension_matches_in_any_case_compound_ones_first() {
     let dir = checkout(&[
         ("syntax/Rust.tmLanguage", "<plist/>\n"),
         ("board/main.PcbDoc", "x\n"),
@@ -527,4 +527,7 @@ fn a_mixed_case_extension_matches_as_written() {
     assert_eq!(r.class.language.as_deref(), Some("XML Property List"));
     let r = resolve(dir.path(), cfg(""), "board/main.PcbDoc");
     assert_eq!(r.class.language.as_deref(), Some("Altium Designer"));
+    // A compound extension matches in any case, ahead of the shorter one it ends with.
+    let r = resolve(dir.path(), cfg(""), "views/page.Antlers.html");
+    assert_eq!(r.class.language.as_deref(), Some("Antlers"));
 }

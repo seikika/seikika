@@ -206,16 +206,15 @@ cold start. Its `UPSTREAM.md` says how agents keep the fork current and the topi
 crate's only caller here is `crates/seikika-languages/src/adapter.rs`, so moving back to upstream
 `linguist` once it takes the topics changes one file and the dependency line.
 
-E7 found that the crate matched extensions case-sensitively, where Linguist ignores case
-(`Cinc.Dockerfile` is Dockerfile). The fix is the fork's `topic/extension-case`, version 0.1.1.
-Until it is on crates.io, Seikika's lockfile stays on 0.1.0, and `adapter.rs` looks an extension
-up as written and then lowercased, so `X.PY` and `Syntax.tmLanguage` both match.
+Seikika requires 0.1.1, which fixed two things 0.1.0 got wrong:
 
-0.1.0 also reads its definitions with `serde_yaml_ng`, whose `unsafe-libyaml` RustSec marks
-unmaintained (RUSTSEC-2024-0449: informational, no fixed version). It parses only the crate's
-vendored lists, never a portal's YAML. The fork's `topic/yaml-norway` moves 0.1.1 to
-`serde_norway`, which Seikika already uses; until then `osv-scanner.toml` ignores the notice,
-with that reason.
+| 0.1.0 | 0.1.1 | Fork topic |
+|---|---|---|
+| Extensions matched case-sensitively, where Linguist ignores case: E7's `Cinc.Dockerfile` got no language | `X.PY`, `Syntax.tmLanguage` and `page.Antlers.html` all match | `topic/extension-case` |
+| Definitions read with `serde_yaml_ng`, whose `unsafe-libyaml` RustSec marks unmaintained (RUSTSEC-2024-0449) | Read with `serde_norway`, which Seikika already uses, so the notice leaves the lockfile | `topic/yaml-norway` |
+
+The fork releases through crates.io trusted publishing from its `release.yml`; 0.1.1 was the
+first version published that way (the fork's `UPSTREAM.md`).
 
 ## 9. Measured
 

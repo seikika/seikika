@@ -35,28 +35,16 @@ pub fn interpreter(content: &str) -> Option<String> {
     linguist::shebang_interpreter(content)
 }
 
-/// The languages that list `path`'s extension, the longest compound extension first. Linguist
-/// matches extensions ignoring case (`X.PY` is Python). The crate up to 0.1.0 matches them as
-/// written, so `.tmLanguage` is looked up as given, then the lowercased path when that finds none.
+/// The languages that list `path`'s extension, the longest compound extension first, ignoring
+/// case as Linguist does (`X.PY` is Python, `Syntax.tmLanguage` is XML Property List).
 pub fn by_extension(path: &str) -> Vec<String> {
-    either_case(path, |p| names(linguist::detect_language_by_extension(p)))
+    names(linguist::detect_language_by_extension(path))
 }
 
 /// The languages Linguist's `heuristics.yml` picks for `path`'s extension from `content`,
 /// matching the extension ignoring case as [`by_extension`] does.
 pub fn by_heuristics(path: &str, content: &str) -> Vec<String> {
-    either_case(path, |p| names(linguist::disambiguate(p, content)))
-}
-
-/// `lookup` on `path` as written, then on it lowercased when that finds nothing.
-fn either_case(path: &str, lookup: impl Fn(&str) -> Vec<String>) -> Vec<String> {
-    let found = lookup(path);
-    let lower = path.to_lowercase();
-    if found.is_empty() && lower != path {
-        lookup(&lower)
-    } else {
-        found
-    }
+    names(linguist::disambiguate(path, content))
 }
 
 /// Whether `bytes`, the start of a file, are binary by git's rule: a NUL in the first 8000.
