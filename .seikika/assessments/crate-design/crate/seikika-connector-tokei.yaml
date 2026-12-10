@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-tokei
 rubric: crate-design
-subjectHash: 95c1bd32e06b
+subjectHash: 94e8fc701af2
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -36,8 +36,14 @@ verdicts:
       unit breakdown (breaks_counts_down_by_unit), type filters and unknown
       ids; .github/workflows/ci.yml runs `seikika connector test --name tokei`
       for the protocol, and packages/languages/tests checks the mapped kinds.
+      The test in crates/seikika-connector-tokei/src/tests.rs also checks
+      aliases that map to the same Linguist language and requires their counts
+      to be combined.
 summary: >-
   A single-purpose connector binary that keeps tokei behind the connector
   protocol, with direct tests for its configuration and counting paths and
   conformance tests for its protocol.
-contributors: [claude-code, Codex v0.7.0 release assessor]
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.10.0 release assessor

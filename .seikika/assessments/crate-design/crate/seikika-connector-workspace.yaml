@@ -1,14 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-workspace
 rubric: crate-design
-subjectHash: 233f8b095589
+subjectHash: e6c1d6876133
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: claude-code}
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
 contributors:
   - Codex release crate and stage assessor
   - claude-code
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Codex v0.10.0 release assessor
+at: 2026-12-10
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -40,14 +41,12 @@ verdicts:
     verdict: unsure
     since: 2026-12-05
     reason: >-
-      Configuration and the frozen record kinds are tested in
-      crates/seikika-connector-workspace/src/main.rs, Rust parsing in
-      src/rust.rs, workflows in src/workflows.rs and npm ranges in src/npm.rs.
-      src/text.rs, which builds every doc and file record, has no direct test;
-      its link resolution is tested in
-      crates/seikika-connect/src/facts/markdown.rs. Refresh of a deleted file
-      is covered only by the conformance kit that .github/workflows/ci.yml
-      runs.
+      The test in crates/seikika-connector-workspace/tests/root.rs now checks
+      refusal for an out-of-checkout root. The prefix extraction fixture in
+      src/text.rs verifies nested task names and later invocations. The wider
+      set of text records still depends on shared link tests in
+      crates/seikika-connect/src/facts/markdown.rs and the workflow
+      conformance kit for end-to-end refresh.
     suggestion: >-
       Add unit tests for src/text.rs (counts, captures, matchLines, an
       excluded path) and a refresh test that removes a file and expects

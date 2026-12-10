@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 3fc90a2adb3d
+subjectHash: 9d2724bfdcf8
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-09
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -27,12 +27,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the workflow and loopback publication
-      tests through mise run test:release:workflows. Main CI 47757331733
-      passed rust-rehearsals. The fixtures execute the inventory scripts and
-      compare against a loopback registry. In the 0.8.0 candidate's CI run
-      47996839143, the rust-rehearsals job passed the local-registry and
-      recovery workflow fixtures.
+      The rust-rehearsals job in .github/workflows/ci.yml still invokes mise
+      run test:release:workflows. On the projected v0.10.0 checkout, the
+      GitHub asset recovery fixture and both loopback publication-integrity
+      tests passed. The fixtures compare published and approved digests and
+      reject collisions.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -40,3 +39,4 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
+  - Codex v0.10.0 release assessor

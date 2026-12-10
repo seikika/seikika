@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 5d940637232d
+subjectHash: 5745c191fa56
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.9.0 release assessor, model: GPT-6}
-at: 2026-12-09
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -52,11 +52,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The README names the public surface and the deprecation rule, and says
-      which Seikika capability it needs. The 0.9.0 change to
-      packages/package-contract/seikika-package.yaml only changes the package
-      version. Its README and public parameter contract have the same
-      contents.
+      The guide in packages/package-contract/README.md names the public
+      surface, deprecation rule and minimum Seikika capability. The 0.10.0
+      candidate changes the package version in seikika-package.yaml and
+      preserves the documented parameter contract.
     quotes:
     - path: packages/package-contract/README.md
       line: 60
@@ -77,7 +76,7 @@ verdicts:
       whether a name is an intent to this review.
     quotes:
     - path: packages/package-contract/README.md
-      line: 48
+      line: 46
       text: >-
         - An example is a fenced `yaml` block with an `include:` key in the
         README or a guide page. Setup
@@ -89,10 +88,11 @@ verdicts:
 summary: >-
   The 0.8.0 version bump preserves the package inputs, scorecard and
   stated limits. The second reader confirmed the bundled adapter can be
-  replaced without changing consumer configuration. The 0.9.0 version bump
-  also preserves those inputs, scorecard and limits.
+  replaced without changing consumer configuration. The 0.10.0 version
+  bump also preserves those inputs, scorecard and limits.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
+  - Codex v0.10.0 release assessor

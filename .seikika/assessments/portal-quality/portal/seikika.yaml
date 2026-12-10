@@ -1,19 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: a7f744834171
+subjectHash: c11272b1bbcb
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
     reason: >-
-      The eight tracks in the current Seikika portal brief map to the
-      maintainer, delivery, documentation, authorization, operator, standards,
-      evidence and comparative goals. The missing voice measure is now
-      explicit: packages/meta-scoring/fragments/portal.yaml checks charter
-      adoption, overdue cases and evidence that objections are answered.
+      The eight tracks in the current portal brief link their checks to
+      maintainer, delivery, documentation, product security, operator,
+      standards, evidence and comparative goals. The product-security track
+      connects the release evidence campaign and scorecard to
+      docs/design/security-operations.md.
     revision: 1
   - criterion: judges-what-needs-it
     verdict: unsure
@@ -32,20 +32,20 @@ verdicts:
   - criterion: judges-at-the-root
     verdict: pass
     reason: >-
-      The 326e16bd portal brief lists no nested rubrics and assigns stage
-      judgment to individual SdlcStage subjects linked by stageOf. The review
-      is attached where findings can name the responsible stage.
-      packages/meta-scoring/fragments/portal.yaml checks for excess overlap
-      before recommending aggregation.
+      The projected portal brief lists no nested rubrics.
+      .seikika/sdlc/stages/maintainer.yaml defines individual stages. Each
+      judgment names its stage as the subject, and stageOf links that stage to
+      its layer.
     revision: 1
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The current portal brief reports 141 assessment records, 12 rubrics and
-      727 refresh verdicts. The close-review-findings campaign in
-      .seikika/campaigns.yaml tracks changes to the accumulated judgments.
-      cda88d3 and beef226b show concrete release-evidence and connector-secret
-      fixes that responded to reviews.
+      The current portal inventories assessment work, and
+      .seikika/campaigns.yaml keeps open verdicts visible in
+      close-review-findings. Commits cda88d3 and beef226b are concrete
+      release-evidence and connector-secret repairs that responded to review.
+      The new language coverage rule uses a deterministic inventory and leaves
+      existing judgments scoped to their subjects.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail
@@ -60,11 +60,12 @@ verdicts:
     revision: 1
     since: 2026-12-05
 summary: >-
-  The portal tracks all eight charter-aligned work areas and stage-level
-  judgments remain distinct. The case for measuring perceived safety
-  remains unclear. Campaigns at their goals and without deadlines need
-  review.
+  The eight tracks link to charter goals, including new executable
+  product-security evidence. Stage judgments remain scoped to stages. The
+  case for measuring perceived safety remains unclear, and campaigns at
+  their goals or without deadlines still need review.
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
   - Codex v0.7.0 release assessor
+  - Codex v0.10.0 release assessor

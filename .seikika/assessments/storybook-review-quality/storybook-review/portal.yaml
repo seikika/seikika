@@ -1,11 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 15e3f8378019
+subjectHash: 1378eddf94bc
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-contributors: [claude-code, Codex v0.6 release evidence reviewer]
-at: 2026-12-05
+contributors:
+  - claude-code
+  - Codex v0.6 release evidence reviewer
+  - Codex release product assessor
+  - Codex v0.10.0 release assessor
+at: 2026-12-10
 verdicts:
   - criterion: reader-navigation
     verdict: pass
