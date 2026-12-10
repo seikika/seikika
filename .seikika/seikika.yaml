@@ -159,6 +159,30 @@ languages:
     - {paths: [docs/audits/**], reason: recorded audit data}
     - paths: [examples/infrastructure/**, packages/infrastructure/**]
       reason: polyglot inputs of the infrastructure package's tests
+    - paths: [experiments/build-cost/fga-carchive/main.go]
+      reason: >-
+        Archived C-archive build-cost measurement input with its own recorded
+        toolchain
+    - paths:
+      - experiments/openfga-spicedb-compare/load/arm.go
+      - experiments/openfga-spicedb-compare/load/main.go
+      - experiments/openfga-spicedb-compare/load/openfga.go
+      - experiments/openfga-spicedb-compare/load/probe.go
+      - experiments/openfga-spicedb-compare/load/spicedb.go
+      reason: >-
+        Fixed load-driver sources for the published OpenFGA and SpiceDB
+        comparison
+    - paths: [experiments/graphify-ab/harness/graphifyignore.openfga]
+      reason: >-
+        Graphify ignore patterns for its OpenFGA corpus, identified by their
+        experiment suffix
+    - paths: [experiments/durable-schema/test.sql]
+      reason: Assertions for an archived and rejected durable workflow schema
+    - paths: [experiments/federation-load/postgres_seed.sql]
+      reason: Synthetic database rows for reproducing the federation load measurement
+    - paths:
+      - packages/package-contract/tests/repository/pkg-fixture/unnamed/scan.rb
+      reason: Synthetic scanner in the package-contract fixture repository
     - {paths: ['**/LICENSE*', LICENSES/**], reason: license texts}
   units:
     manifests:
@@ -206,11 +230,13 @@ languages:
       standards:
         viaUnit: [maintainer-package, maintainer-js-coverage]
         viaLanguage: [maintainer-review-languages]
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     JavaScript:
       tools:
         - {tool: eslint, role: linter, mode: file, source: review:.mjs}
         - {tool: node-test, role: tests, mode: unit, source: catalog:node-test}
       standards: {viaUnit: [maintainer-package, maintainer-js-coverage]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Vue:
       tools: [{tool: eslint, role: linter, mode: file, source: review:.vue}]
       standards:
@@ -225,6 +251,7 @@ languages:
     Python:
       tools: [{tool: ruff, role: linter, mode: file, source: review:.py}]
       standards: {viaLanguage: [maintainer-python, maintainer-py-coverage]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Shell:
       tools:
         - tool: shellcheck
@@ -242,6 +269,8 @@ languages:
         - {tool: gofmt, role: formatter, mode: file, source: review:.go}
         - {tool: go-vet, role: linter, mode: unit, source: review:.go}
         - {tool: go-test, role: tests, mode: unit, source: review:go.mod}
+      standards: {viaLanguage: [maintainer-language-checks]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Go Module:
       tools: [{tool: go-test, role: tests, mode: unit, source: review:go.mod}]
     Just:
@@ -251,6 +280,7 @@ languages:
           mode: file
           source: review:justfile
       standards: {viaLanguage: [maintainer-task-runner]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     CEL:
       note: Only the cel fuzz target's seed corpus; some seeds are meant to fail.
       source: review:.cel
@@ -386,14 +416,52 @@ languages:
           skill: write-seikika-docs
     OpenFGA:
       tools:
-        - tool: check-reference-authz
-          role: tests
-          mode: repository
-          source: agents
+        - tool: fga
+          role: linter
+          mode: file
+          source: standards:language-checks
+      standards: {viaLanguage: [maintainer-language-checks]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
+      dialects:
+        reference-model:
+          paths: [examples/reference-portal/authz/model.fga]
+          tools:
+            - tool: check-reference-authz
+              role: tests
+              mode: repository
+              source: agents
     Dockerfile:
       tools:
-        - {tool: hadolint, role: linter, mode: file, source: catalog:hadolint}
-      note: hadolint is in the catalog but no job runs it here.
+        - tool: language-checks
+          role: linter
+          mode: repository
+          source: standards:language-checks
+      standards: {viaLanguage: [maintainer-language-checks]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
+    Perl:
+      dialects:
+        raw-connector:
+          paths: [extensions/connectors/examples/raw/connector.pl]
+          tools:
+            - tool: seikika-connector-test
+              role: tests
+              mode: repository
+              source: standards:language-checks
+          standards: {viaLanguage: [maintainer-language-checks]}
+          review: {checklists: [.opencodereview/rules/maintained-languages.md]}
+    jq:
+      dialects:
+        fleet-coverage:
+          paths:
+            - experiments/gitlab-fleet-ci/coverage/native.jq
+            - experiments/gitlab-fleet-ci/coverage/planned-projects.jq
+          tools:
+            - tool: fleet-coverage-replay
+              role: tests
+              mode: repository
+              source: standards:language-checks
+          standards: {viaLanguage: [maintainer-language-checks]}
+          review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     HCL:
       tools: [{tool: tflint, role: linter, mode: file, source: catalog:tflint}]
       note: tflint is in the catalog but no job runs it here.
@@ -715,6 +783,7 @@ include:
     with:
       track: standards
       reviewScope: entity.portal == 'seikika'
+      languageStandardsAdvisory: false
       portal: .seikika
   # The languages we write, counted by tokei (D01M92F2SKX621PH8DS7DBGBWTM). Each unit group is
   # the directories of one code kind; standards/languages.yaml relates them to its entities.

@@ -505,6 +505,23 @@ Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('
 |---|---|---|---|---|---|
 | `has-a-guard` | guarded | measured | `entity.guard.guards.size() > 0` | Guards are how a decision is kept, not just recorded; a decision with none is a promise no check holds anyone to. | Add a guard to .seikika/guards/: a test CI runs (measured), a PR assessment criterion (judged), or `basis: unguarded` with the reason. |
 
+## Maintained language checks
+
+Dockerfiles pin external base images by digest. Go files are formatted with gofmt. OpenFGA models pass the native validator. The raw Perl connector passes the protocol suite and the jq filters pass the fleet replay.
+
+**Why:** Released images need reproducible bases, source and example changes need feedback from the tools that consume them, and the check inventory must reach every eligible file in its assigned languages.
+
+See [Maintained language and file type checks](https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md#tooling-for-each-maintained-language-and-file-format).
+
+Scorecard `maintainer-language-checks` over `Language` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.name in ['Dockerfile', 'Go', 'OpenFGA', 'Perl', 'jq'] && entity.standardScopeFiles > 0`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `checks-every-file` | bronze | measured | `entity.maintainerChecks.checkedFiles == entity.standardScopeFiles` | An incomplete check can miss violations in files it never exercised. | Run `python3 scripts/language-checks.py --records` from the checkout root and compare the counts with `seikika resolve --records`. Extend the candidate inventory in the script for new file forms. |
+| `checks-pass` | bronze | measured | `entity.maintainerChecks.findings.size() == 0` | The check makes the language's own tooling and example behavior visible in the same report as the standards assignment. | Run `python3 scripts/language-checks.py` from the checkout root. Fix the files or examples named in the diagnostics and rerun it. |
+
 ## Module coupling
 
 Keep modules acyclic, reusable, and reachable through declared public interfaces.
@@ -1069,6 +1086,22 @@ Scorecard `meta-finding` over `Finding` entities, owned by group:maintainers. `s
 | `current-question` | bronze | measured | `!entity.due` | A verdict on an earlier revision answered a different question; acting on it may fix what the rubric no longer asks. | Re-assess the subject (`seikika assess brief`) and answer the listed criterion under its current revision. |
 | `shows-evidence` | silver | measured | `entity.quotes > 0` | A quote is the part of a finding its owner can check in seconds; one without makes every owner repeat the assessor's reading (D01M92BWVDKYNJ0Z8V319RV4E96). | Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject. |
 
+## Programming language standards
+
+Every maintained file in a detected programming language has an explicit standards assignment through its profile or a matching dialect.
+
+**Why:** People and agents need to know which repository standards govern the code they write, including scripts and languages with only one file. A tool inventory can help owners choose how to check a standard.
+
+See [Language standards coverage](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md#314-language).
+
+Scorecard `meta-language` over `Language` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.type == 'programming' && (!has(entity.standardScopeFiles) || entity.standardScopeFiles == null || entity.standardScopeFiles > 0)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `has-standards` | bronze | measured | `has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null` | Checking each file's effective declaration exposes partial dialect coverage and profiles that contain only tool suggestions. | Resolve an example path with `seikika resolve PATH --portal .seikika`. In `languages.profiles`, add a scorecard under `standards.viaLanguage` or `standards.viaUnit` on the language or on a dialect whose paths match the affected files. Consult `seikika tools coverage --path PATH` for candidate tools and rerun the report after saving the assignment. |
+
 ## The standards graph is sound
 
 Deterministic checks at the root of the standards graph: every family of nodes has a meta-standard, judgement is paid once per chain, and re-judging the whole portal stays within budget.
@@ -1444,6 +1477,7 @@ Scorecard `maintainer-advisories` over `Lockfile` entities, owned by group:maint
 Change a standard by changing these parameters in the portal's `seikika.yaml`.
 
 - `../packages/meta-scoring`
+  - `languageStandardsAdvisory`: `false`
   - `portal`: `".seikika"`
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `track`: `"standards"`

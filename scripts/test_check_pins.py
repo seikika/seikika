@@ -18,7 +18,7 @@ SITES = [
     "mise.toml", "package.json", "dist-workspace.toml", "scripts/ci-tools.sh",
     "scripts/requirements-yamark.txt", "scripts/requirements-report.txt", "ruff.toml",
     "examples/reference-portal/tools/requirements.txt", ".github/actions/mise-tasks/action.yml",
-    ".github/actions/install-dist/action.yml", ".github/workflows/release.yml",
+    ".github/actions/install-dist/action.yml", ".github/workflows/release.yml", ".github/workflows/ci.yml",
 ]
 # Every tracked package.json, for the engines.node floor; the copy is a git repository so the
 # check lists them the way it does in a checkout.
@@ -67,6 +67,14 @@ class CheckPins(unittest.TestCase):
     def test_an_npm_tarball_version_is_read(self):
         self.edit("scripts/ci-tools.sh", "/bats/-/bats-1.12.0.tgz", "/bats/-/bats-1.13.0.tgz")
         self.assertIn("(bats): pins aqua:bats-core/bats-core 1.13.0", self.run_check()[1])
+
+    def test_the_gofmt_archive_and_ci_use_the_go_pin(self):
+        self.edit("scripts/ci-tools.sh", "/dl/go1.27.4.linux-", "/dl/go1.27.3.linux-")
+        self.edit(".github/workflows/ci.yml", "go-version: 1.27.4", "go-version: 1.27.3")
+        code, err = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("scripts/ci-tools.sh (gofmt): pins go 1.27.3, mise.toml pins 1.27.4", err)
+        self.assertIn(".github/workflows/ci.yml: pins go 1.27.3, mise.toml pins 1.27.4", err)
 
     def test_a_tag_at_the_end_of_a_url_is_read(self):
         self.edit("scripts/ci-tools.sh", "download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",

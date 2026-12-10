@@ -3,6 +3,7 @@
 
 use crate::adapter::{self, GitAttributes};
 use crate::classify::Attributes;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,9 @@ use std::rc::Rc;
 /// The `.gitattributes` files of one checkout, read on first use.
 pub struct Files {
     root: PathBuf,
+    /// Git-relative prefix of a component inside the work tree, including its trailing slash.
+    prefix: String,
+    inherited: Rc<GitAttributes>,
     /// Directories known to hold a `.gitattributes` file; `None` means "look on disk".
     known: Option<Vec<String>>,
     /// Directory (checkout-relative, "" for the root) → every file that applies in it, the root's
@@ -21,14 +25,10 @@ pub struct Files {
 impl Files {
     /// Look for `.gitattributes` on disk in each directory a resolved path passes through.
     pub fn for_root(root: &Path) -> Self {
-        Self {
-            root: root.to_path_buf(),
-            known: None,
-            combined: RefCell::default(),
-        }
+        Self::new(root, None)
     }
 
-    /// Read only the `.gitattributes` files in `files`, the checkout's file list.
+    /// Read the scoped `.gitattributes` files in `files` and inherit Git ancestor files.
     pub fn from_list(root: &Path, files: &[String]) -> Self {
         let known = files
             .iter()
@@ -40,9 +40,16 @@ impl Files {
                 }
             })
             .collect();
+        Self::new(root, Some(known))
+    }
+
+    fn new(root: &Path, known: Option<Vec<String>>) -> Self {
+        let (prefix, inherited) = inherited_attributes(root);
         Self {
             root: root.to_path_buf(),
-            known: Some(known),
+            prefix,
+            inherited: Rc::new(inherited),
+            known,
             combined: RefCell::default(),
         }
     }
@@ -51,7 +58,15 @@ impl Files {
     /// over shallower ones, and later lines over earlier ones, as in git.
     pub fn for_path(&self, path: &str) -> Attributes {
         let dir = path.rsplit_once('/').map_or("", |(d, _)| d);
-        adapter::attributes_for(&self.combined(dir), path)
+        adapter::attributes_for(&self.combined(dir), &self.git_path(path))
+    }
+
+    fn git_path<'a>(&self, path: &'a str) -> Cow<'a, str> {
+        if self.prefix.is_empty() {
+            Cow::Borrowed(path)
+        } else {
+            Cow::Owned(format!("{}{path}", self.prefix))
+        }
     }
 
     /// The files that apply in `dir`: its parent's, then its own.
@@ -60,7 +75,7 @@ impl Files {
             return Rc::clone(found);
         }
         let parent = if dir.is_empty() {
-            Rc::new(GitAttributes::new())
+            Rc::clone(&self.inherited)
         } else {
             self.combined(dir.rsplit_once('/').map_or("", |(d, _)| d))
         };
@@ -74,7 +89,7 @@ impl Files {
         let here = match own {
             Some(text) => {
                 let mut all = (*parent).clone();
-                all.add(&text, dir);
+                all.add(&text, self.git_path(dir).trim_end_matches('/'));
                 Rc::new(all)
             }
             None => parent,
@@ -84,6 +99,33 @@ impl Files {
             .insert(dir.to_owned(), Rc::clone(&here));
         here
     }
+}
+
+/// Read attributes above the scoped root up to the Git work tree boundary. Their path patterns
+/// continue to be relative to the directories where Git would read them.
+fn inherited_attributes(root: &Path) -> (String, GitAttributes) {
+    let mut attributes = GitAttributes::new();
+    let Some((git_root, scope)) = crate::git_root(root).and_then(|git_root| {
+        let git_root = git_root.canonicalize().ok()?;
+        let root = root.canonicalize().ok()?;
+        let scope = root.strip_prefix(&git_root).ok()?.to_path_buf();
+        Some((git_root, scope))
+    }) else {
+        return (String::new(), attributes);
+    };
+    let mut directory = PathBuf::new();
+    for component in scope.components() {
+        if let Ok(text) = std::fs::read_to_string(git_root.join(&directory).join(".gitattributes"))
+        {
+            attributes.add(&text, &directory.to_string_lossy().replace('\\', "/"));
+        }
+        directory.push(component);
+    }
+    let mut prefix = directory.to_string_lossy().replace('\\', "/");
+    if !prefix.is_empty() {
+        prefix.push('/');
+    }
+    (prefix, attributes)
 }
 
 #[cfg(test)]

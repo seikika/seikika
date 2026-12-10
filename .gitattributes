@@ -8,6 +8,7 @@ crates/seikika-api/ui-dist/** linguist-generated=true
 .seikika/maintained-python.json linguist-generated=true
 npm/site/src/data/cli-catalog.fingerprint.json linguist-generated=true
 .opencodereview/rules/*.md linguist-generated=true
+.opencodereview/rules/maintained-languages.md linguist-generated=false
 .agents/skills/author-benchmark/SKILL.md linguist-generated=true
 .agents/skills/write-seikika-docs/SKILL.md linguist-generated=true
 .agents/skills/edit-seikika-*/SKILL.md linguist-generated=true

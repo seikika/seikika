@@ -92,6 +92,7 @@
     "maintainer-python:scripts/decision-id.py",
     "maintainer-python:scripts/federation-storage-acceptance.py",
     "maintainer-python:scripts/friction.py",
+    "maintainer-python:scripts/language-checks.py",
     "maintainer-python:scripts/line_coverage.py",
     "maintainer-python:scripts/py_coverage.py",
     "maintainer-python:scripts/render-get-skill.py",

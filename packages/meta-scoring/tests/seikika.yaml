@@ -3,4 +3,5 @@ portal: {name: meta-package-test, owner: group:maintainers, seikika: "0.2"}
 # The package at its defaults, as an adopter includes it: an including portal keeps the credit of
 # these tests only for definitions identical to the ones tested here (D01M99N8QYMHMHDV1N7H97AV9EZ).
 include: [{package: ..}]
-tests: [tests/reviews.yaml, tests/meta-standards.yaml]
+languages: {}
+tests: [tests/reviews.yaml, tests/meta-standards.yaml, tests/languages.yaml]

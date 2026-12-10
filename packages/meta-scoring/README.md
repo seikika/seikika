@@ -80,6 +80,17 @@ there, with an expiry, to accept it for now. `seikika assess findings` lists the
 
 `health-campaign/closes-when-met` flags an open campaign every entity in scope already meets.
 
+`meta-language/has-standards` checks that each maintained file in a detected programming
+language has a scorecard declared in its language profile or a matching dialect. Enable
+`languages: {}` in the portal to start inventorying the checkout, then use the report's
+example paths to develop `languages.profiles`. Use `seikika resolve PATH --portal .seikika`
+to read the effective assignment and `seikika tools coverage --path PATH` to find candidate
+checks. Run the package with the matching CLI release for the language coverage fields.
+The card is advisory by default. Set `languageStandardsAdvisory: false` on the package
+include when you are ready to gate new languages and regressions with a report baseline.
+An enforced report requires `languages` and a completed `seikika-languages` inventory.
+[Language standards](../../docs/design/meta-standards.md#314-language)
+
 Gold on the review cards requires a complete assessment of the current definition and rubric,
 with no failing criterion and a citation in every reason.
 Assessor names are declared in the assessment files. An older assessment can still show its

@@ -13,6 +13,30 @@ Add a `languages` section to the portal manifest when people or agents ask which
 
 The answer comes from the manifest and the checkout alone, so it takes milliseconds and needs no connector. The same answer feeds two catalog kinds that every portal has, `Language` and `Unit`. File resolution is available from Seikika 0.10.
 
+## Find programming languages without standards
+
+Include [meta-scoring](/packages/meta-scoring/) and add `languages: {}` to your
+manifest to start with an inventory. If you already have a `languages` section,
+use your existing configuration. Run a report from your checkout root.
+
+```sh
+seikika report .seikika -o failures
+```
+
+Look for `meta-language/has-standards`. Its evidence gives the number of eligible
+files without a standards assignment and up to five example paths. Resolve one
+of those paths to see its profile and units. For tool suggestions, run
+`seikika tools coverage --path PATH`, replacing `PATH` with the example path.
+
+Add an appropriate scorecard to `standards.viaLanguage` or `standards.viaUnit`
+on the profile or a dialect that matches the file. The rule reaches bronze
+when every eligible file in that language has an assignment. Check the assigned
+scorecards' own results for conformance.
+
+The card starts in advisory mode. To enforce it, set
+`languageStandardsAdvisory: false` under `with` on your meta-scoring package
+include and [establish a report baseline](/operators/ratchets/).
+
 ## Resolve a file
 
 Run this from the root of a clone of [the Seikika repository](https://github.com/seikika/seikika), whose own portal in `.seikika` has a `languages` section:

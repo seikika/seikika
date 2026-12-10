@@ -198,6 +198,54 @@ fn every_file_tools_reach_unprofiled_files_but_not_skipped_ones() {
 }
 
 #[test]
+fn language_standard_gaps_use_each_files_effective_policy() {
+    let dir = checkout(&[
+        (
+            ".gitattributes",
+            "generated.py linguist-generated\nthird_party.py linguist-vendored\n",
+        ),
+        ("src/lib.rs", "pub fn run() {}\n"),
+        ("src/covered.py", "print('covered')\n"),
+        ("src/gap.py", "print('gap')\n"),
+        ("src/ignored.py", "print('ignored')\n"),
+        ("generated.py", "print('generated')\n"),
+        ("third_party.py", "print('third party')\n"),
+        ("scratch.rb", "puts 1\n"),
+    ]);
+    let policy = cfg(r#"
+exclude:
+  - {paths: [src/ignored.py], reason: test input}
+everyFile:
+  - {tool: typos, role: spelling, mode: file}
+profiles:
+  Rust:
+    standards: {viaUnit: [rust-code]}
+  Python:
+    tools:
+      - {tool: ruff, role: linter, mode: file}
+    dialects:
+      product:
+        paths: [src/covered.py]
+        standards: {viaLanguage: [python-code]}
+"#);
+    let files = files(dir.path());
+    let resolver = Resolver::with_files(dir.path(), policy, &files).unwrap();
+    let records = records(&resolver, &files);
+    let language = |id| &records.iter().find(|(_, name, _)| name == id).unwrap().2;
+    let python = language("language:python");
+    assert_eq!(python["files"], 5);
+    assert_eq!(python["ungovernedFiles"], 0);
+    assert_eq!(python["standardScopeFiles"], 2);
+    assert_eq!(python["filesWithoutStandards"], 1);
+    assert_eq!(
+        python["standardGapExamples"],
+        serde_json::json!(["src/gap.py"])
+    );
+    assert_eq!(language("language:rust")["filesWithoutStandards"], 0);
+    assert_eq!(language("language:ruby")["filesWithoutStandards"], 1);
+}
+
+#[test]
 fn npm_and_pnpm_workspaces_are_roots_and_their_packages_units() {
     let dir = checkout(&[
         ("package.json", r#"{"name": "root", "private": true}"#),

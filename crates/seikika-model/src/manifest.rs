@@ -90,6 +90,17 @@ pub struct FieldOrigin {
 }
 
 impl Manifest {
+    /// A minimum level for new languages requires the reserved connector's inventory.
+    pub fn requires_language_inventory(&self) -> bool {
+        self.scorecards.iter().any(|card| {
+            card.kind == "Language"
+                && card.ratchet.as_ref().is_some_and(|ratchet| {
+                    ratchet["advisory"].as_bool() != Some(true)
+                        && ratchet["newEntitiesAtLeast"].is_string()
+                })
+        })
+    }
+
     /// Where kind `ki`'s map rule `ri` was written, for diagnostics, and whether it is an
     /// expansion of a wildcard rule after the first, whose expressions were already checked
     /// (D01M96RQE7Z3Y49AQTJZNDGBAZ7). A kind's own rule is at its authored index; a rule folded in

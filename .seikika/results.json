@@ -1819,6 +1819,18 @@
         ]
       }
     },
+    "maintainer-review-rules": {
+      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-justfile-Justfile-.justfile": {
+        "compiled-from-standards": [
+          "d083df9f"
+        ]
+      },
+      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-Dockerfile-Containerfile": {
+        "compiled-from-standards": [
+          "d083df9f"
+        ]
+      }
+    },
     "maintainer-skill": {
       "skill:.agents/skills/author-benchmark": {
         "has-evals": [
@@ -8810,6 +8822,7 @@
         "level": "bronze"
       }
     },
+    "maintainer-language-checks": {},
     "maintainer-module-coupling": {},
     "maintainer-observability": {
       "observability:seikika-runtime": {
@@ -9014,17 +9027,10 @@
         "level": "reviewed"
       },
       "review-language:dockerfile": {
-        "failing": {
-          "language-checklist": 6,
-          "project-standards": 6
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "review-language:go": {
-        "failing": {
-          "project-standards": 2
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "review-language:hcl": {
         "failing": {
@@ -9040,17 +9046,10 @@
         "level": "reviewed"
       },
       "review-language:javascript": {
-        "failing": {
-          "project-standards": 4
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "review-language:jq": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "review-language:json": {
         "failing": {
@@ -9059,10 +9058,7 @@
         "level": "checklisted"
       },
       "review-language:jsx": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "review-language:openpolicyagent": {
         "failing": {
@@ -9078,11 +9074,7 @@
         "level": "reviewed"
       },
       "review-language:perl": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "review-language:puppet": {
         "failing": {
@@ -9126,10 +9118,7 @@
         "level": "checklisted"
       },
       "review-language:typescript": {
-        "failing": {
-          "project-standards": 4
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "review-language:vue": {
         "failing": {
@@ -9146,6 +9135,21 @@
       }
     },
     "maintainer-review-rules": {
+      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-justfile-Justfile-.justfile": {
+        "failing": {
+          "compiled-from-standards": 1
+        },
+        "level": "grounded"
+      },
+      "review-rule:experiments-security-ab-data-a1-a3-scorecard-run": {
+        "level": "compiled"
+      },
+      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-Dockerfile-Containerfile": {
+        "failing": {
+          "compiled-from-standards": 1
+        },
+        "level": "grounded"
+      },
       "review-rule:npm-site-src-content-docs-md-mdx": {
         "level": "compiled"
       },
@@ -11395,6 +11399,9 @@
       "connector:seikika/maintainer-advisories": {
         "level": "gold"
       },
+      "connector:seikika/maintainer-language-checks": {
+        "level": "gold"
+      },
       "connector:seikika/maintainer-openssf": {
         "level": "gold"
       },
@@ -12542,6 +12549,12 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Language.maintainerChecks.checkedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/Language.maintainerChecks.findings": {
+        "level": "gold"
       },
       "field:seikika/Language.s4s.crates": {
         "level": "gold"
@@ -14331,6 +14344,7 @@
         "level": "silver"
       }
     },
+    "meta-language": {},
     "meta-portal": {
       "portal:acme": {
         "failing": {
@@ -14799,6 +14813,12 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-js-coverage/reported": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-language-checks/checks-every-file": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-language-checks/checks-pass": {
         "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/acyclic": {
@@ -15298,6 +15318,9 @@
           "pins-both-outcomes": 1
         },
         "level": "silver"
+      },
+      "rule:seikika/meta-language/has-standards": {
+        "level": "gold"
       },
       "rule:seikika/meta-portal/judges-each-chain-once": {
         "level": "gold"
@@ -15905,6 +15928,9 @@
       "scorecard:seikika/maintainer-js-coverage": {
         "level": "gold"
       },
+      "scorecard:seikika/maintainer-language-checks": {
+        "level": "gold"
+      },
       "scorecard:seikika/maintainer-module-coupling": {
         "level": "gold"
       },
@@ -16020,6 +16046,9 @@
         "level": "gold"
       },
       "scorecard:seikika/meta-kind": {
+        "level": "gold"
+      },
+      "scorecard:seikika/meta-language": {
         "level": "gold"
       },
       "scorecard:seikika/meta-portal": {

@@ -8,6 +8,7 @@ node = "24"
 # Keep in sync with packageManager in package.json and the tool pins used in CI.
 pnpm = "11.25.0"
 python = "3.13"
+go = "1.27.4"
 uv = "0.13.9"
 "pypi:yamark" = "0.6.1"
 openfga = "1.22.1"
