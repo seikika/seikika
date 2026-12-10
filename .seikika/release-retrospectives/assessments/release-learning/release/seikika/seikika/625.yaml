@@ -1,0 +1,69 @@
+apiVersion: seikika.com/assessment/v1
+entity: release:seikika/seikika/625
+rubric: release-learning
+subjectHash: 227d196df3b8
+rubricHash: bc7047206041af47954ba7ba0fe031e3f55d753ec31a69f043f1b13f96915a74
+assessor: {kind: agent, name: Codex release operator, model: GPT-6}
+at: 2026-12-10
+verdicts:
+  - criterion: intervention
+    inputHash: c2eac17d16a5dfaff90b89e5ab03229b0773711da4839a1e1a04648620835e98
+    verdict: pass
+    reason: >-
+      Version Packages #625 was open 1,100 minutes from creation to merge,
+      including the time before operator work started. #655 patched the parser
+      in both maintained JavaScript lockfiles, #656 repaired 51 outdated docs
+      pages, and #657 renewed 31 existing assessments. Protected npm and Rust
+      publication passed on their first attempts. The published release at
+      https://github.com/seikika/seikika/releases/tag/v0.10.0 was visible 107
+      minutes after merge. GitHub rate-limited the initial asset upload in
+      https://github.com/seikika/seikika/actions/runs/48535601982 and again
+      during recovery. The first recovery stopped during validation of its
+      newly created draft at
+      https://github.com/seikika/seikika/actions/runs/48542078795. The next
+      attempt accepted that draft. A verified recovery at
+      https://github.com/seikika/seikika/actions/runs/48543232302 finalized
+      256 assets and published the two-architecture image. The installer smoke
+      surfaced the missing meta-signals tool, repaired in
+      https://github.com/seikika/seikika/pull/659. The corrected hosted smoke
+      passed at https://github.com/seikika/seikika/actions/runs/48544360402.
+      The first Stable Pages run timed out in its catalog browser smoke.
+      Stable finished after 148 minutes at
+      https://github.com/seikika/seikika/actions/runs/48547045303/attempts/2.
+  - criterion: next-release
+    inputHash: df319f26e53de49dbf074912f2926cc34a6361242bd35d42029ffe583fb269ce
+    verdict: pass
+    reason: >-
+      Release maintainers should run the exact default starter onboarding with
+      the candidate tool list before approval. #659 includes each starter tool
+      in its checked install and five-platform lock. Reuse this release's
+      failed upload and successful resume as a case for the pacing and draft
+      visibility checks in https://github.com/seikika/seikika/pull/610. Issue
+      https://github.com/seikika/seikika/issues/658 captures the cost of
+      unrelated builds in the scoped assessment queue. Preserve the required
+      release freshness and package integrity checks while reducing that
+      repeated work. Keep the catalog navigation smoke on a fixed fixture
+      snapshot and test concurrent updates separately, as described in
+      https://github.com/seikika/seikika/issues/660.
+  - criterion: prior-learning
+    inputHash: 5e8f4f64f44b0a51e59ca0e2d26beebfae2695214ce05544660d8c53554f18d4
+    verdict: pass
+    reason: >-
+      The proposed prior npm patch review in
+      https://github.com/seikika/seikika/pull/597 retained the clean registry
+      consumer. In #625, both packages passed the packed and public consumer
+      checks and their registry integrity matched the rehearsal tarballs. Both
+      packages changed, so the report-only dependency case still needs a
+      qualifying release. Reserving the new crate name and configuring its
+      publisher in #637 and #642 let the protected job publish
+      seikika-languages with all 33 existing crates. The original index
+      checksums matched all 34 archives. GitHub asset hosting still needed
+      recovery.
+summary: >-
+  Seikika 0.10.0 shipped 34 crates, two npm packages, 256 GitHub assets
+  and a public Linux image for AMD64 and ARM64. npm verification took 25
+  minutes after merge, and the Rust workflow took 62 minutes. The older
+  audit reports 96 minutes because it observes the failed tag run and
+  omits recovery dispatches from main. The public release took 107
+  minutes, the image 110 minutes, and Stable docs 148 minutes. Those
+  totals measure elapsed time. Active operator time was unmeasured.
