@@ -407,6 +407,30 @@ const contracts = {
     const body = page.locator("#report-body");
     const navigate = path => page.evaluate(path => { location.hash = path; }, path);
     const enc = encodeURIComponent;
+    const hash = () => new URL(page.url()).hash;
+    // The page's text once it stops changing, so a late render isn't compared half drawn.
+    const settled = async () => {
+      let text = await body.innerText();
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(150);
+        const next = await body.innerText();
+        if (next === text) return text;
+        text = next;
+      }
+      return text;
+    };
+    // Waits for the same text as `expected`; a mismatch names the first line that differs and the hash.
+    const sameText = async (expected, label) => {
+      let text = await settled();
+      for (let i = 0; i < 20 && text !== expected; i++) {
+        await page.waitForTimeout(250);
+        text = await body.innerText();
+      }
+      if (text === expected) return;
+      const want = expected.split("\n"), got = text.split("\n");
+      const at = Array.from({ length: Math.max(want.length, got.length) }, (_, n) => n).find(n => want[n] !== got[n]);
+      assert.fail(`${label}: line ${at + 1} reads ${JSON.stringify(got[at])}, not ${JSON.stringify(want[at])}, at ${hash()}`);
+    };
     // Each detail page links back to its kind's list; the list's search finds it again, and an entity
     // link opens the same page. Kinds with an entity page link back from the breadcrumb.
     const cases = [
@@ -435,19 +459,28 @@ const contracts = {
       const crumb = `:is(a.crumb, .crumb a, .report-catalog-details a)`;
       const backToKind = body.locator(`${crumb}[href="#${list}"]:visible, ${crumb}[href^="#${kindList}?role="]:visible`).first();
       await backToKind.waitFor();
-      const detail = await body.innerText();
+      const detail = await settled();
       await backToKind.click();
       await page.waitForURL(url => url.hash.startsWith("#" + kindList));
       if (new URL(page.url()).hash !== "#" + list) await navigate(list);
-      await body.getByRole("searchbox").first().fill(search);
-      await body.locator(`a[href="#${path}"], a[href="#entity/${enc(id)}"]`).first().click();
+      // The hash changes before the view does, and an entity page's roster has a search box of its own
+      // that links to the page itself: wait for the list to replace it.
+      await body.locator(".entity-shell").first().waitFor({ state: "detached" });
+      const searchbox = body.getByRole("searchbox").first();
+      await searchbox.fill(search);
+      const found = body.locator(`a[href="#${path}"], a[href="#entity/${enc(id)}"]`).first();
+      await found.waitFor({ timeout: 10_000 }).catch(async () => {
+        const value = await searchbox.inputValue().catch(() => "(no search box)");
+        assert.fail(`${id}: no link after searching ${JSON.stringify(search)} at ${hash()}; the search box holds ${JSON.stringify(value)}`);
+      });
+      await found.click();
       await page.waitForURL(url => url.hash === "#" + path || url.hash === "#entity/" + enc(id));
       // A comparison's catalog and entity links open the scorecard it compares by.
       const compared = path.startsWith("compare/");
       if (compared) await body.getByRole("heading", { name: "Capabilities", exact: true }).first().waitFor();
       else {
         await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
-        assert.equal(await body.innerText(), detail, `${id} detail from its list`);
+        await sameText(detail, `${id} detail from its list`);
       }
       const query = id.startsWith("rubric:") ? "?q=testing%20contract" : "";
       // An entity link opens the same page, at its own address or at the entity's.
@@ -459,7 +492,7 @@ const contracts = {
       if (compared) await body.getByRole("heading", { name: "Capabilities", exact: true }).first().waitFor();
       else {
         await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
-        assert.equal(await body.innerText(), detail, `${id} detail from an entity link`);
+        await sameText(detail, `${id} detail from an entity link`);
       }
       if (query) {
         await page.goBack();
