@@ -7,6 +7,8 @@ sidebar:
 
 A shared portal needs a validated configuration, a persistent Postgres database, identities for callers, and the connector binaries and credentials the manifest requires. Use the [local tutorial](/start/portal/) to try the product with fixtures before configuring a shared deployment.
 
+To apply your organization's branding, [add a logo and brand color](/operators/branding/) before validating and deploying the manifest.
+
 ## Prepare the deployment
 
 1. Choose a [release or source revision](/start/versions/) and pin it. For a container, start from the release image, such as `ghcr.io/seikika/seikika:0.8.0`, and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.8.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.

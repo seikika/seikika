@@ -49,7 +49,7 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci', 'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/federate-actions',
-              'operators/publish', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
+              'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces',
             ] },

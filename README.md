@@ -27,7 +27,8 @@ and the [releases](https://github.com/seikika/seikika/releases) for available bi
 ## Use or extend Seikika
 
 - **Portal operators** can [enforce standards in CI](https://seikika.com/operators/ci/)
-  or [deploy a shared portal](https://seikika.com/operators/deploy/).
+  or [deploy a shared portal](https://seikika.com/operators/deploy/). To apply your organization's
+  identity, [add a logo and brand color](https://seikika.com/operators/branding/).
 - **Package authors** can [share standards and write connectors](https://seikika.com/authors/) or
   browse the [first-party standards packages](https://seikika.com/packages/).
 - **Developers and agents** can [read the catalog and request actions](https://seikika.com/users/).
