@@ -44,3 +44,13 @@ test("a child portal's entity in a parent's report keeps its dedicated view", ()
   assert.equal(reportRoute(data, { mode: "scorecard", name: "@alpha/ready" }).mode, "scorecard");
   assert.equal(canonicalDetailHash(data, "#scorecard/%40alpha%2Fready"), "#scorecard/%40alpha%2Fready");
 });
+
+test("a map has its own view on normal catalog and legacy model routes", () => {
+  const data = report(undefined);
+  const connection = "#entity/scorecard%3Ap%2Fready?view=map";
+  assert.equal(canonicalDetailHash(data, connection), connection);
+  const route = { mode: "entity", id: "scorecard:p/ready", query: { view: "map" } };
+  assert.deepEqual(reportRoute(data, route), route);
+  const schema = "#catalog?view=map&focus=Scorecard";
+  assert.equal(canonicalDetailHash(data, schema), schema);
+});

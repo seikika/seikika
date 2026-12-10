@@ -24,6 +24,7 @@ import type { CatalogReport } from "../types";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
 import CatalogKinds from "./CatalogKinds.vue";
 import CatalogScopeNote from "./CatalogScopeNote.vue";
+import SchemaMap from "./SchemaMap.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const D = computed(() => props.data);
@@ -44,6 +45,12 @@ function levelHref(level: string) {
   return path.includes("level=") ? hrefTo(path) : undefined;
 }
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
+const schemaHref = computed(() => {
+  const params = new URLSearchParams({ view: "map" });
+  if (props.route.kind) params.set("focus", props.route.kind);
+  if (props.route.query?.scope) params.set("scope", props.route.query.scope);
+  return hrefTo("catalog?" + params);
+});
 
 const q = ref("");
 const collectionKey = computed(() => JSON.stringify([selected.value, props.route.query?.scope, props.route.query?.group]));
@@ -86,6 +93,9 @@ const kind = computed(() => {
 </script>
 
 <template>
+  <SchemaMap v-if="route.query?.view === 'map'" :data="data" :route="route" />
+  <template v-else>
+  <p class="catalog-schema-link"><a :href="schemaHref">Schema map</a></p>
   <section v-if="!kindTotal"><div class="empty">Catalog is empty in this report.</div></section>
   <section v-else-if="unused" id="kind-list" data-focus="">
     <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a></nav>
@@ -122,4 +132,5 @@ const kind = computed(() => {
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
     </section>
   </div>
+  </template>
 </template>

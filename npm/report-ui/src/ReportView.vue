@@ -8,6 +8,8 @@ import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
+import EntityConnections from "./EntityConnections.vue";
+import { entityMapHref } from "./lib/entity-connections";
 import type { BlockContext } from "./entity-page/types";
 import { peekCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
@@ -63,13 +65,16 @@ const entity = computed(() => {
   }
   return overview.title === id ? { ...overview, title: shortId(id) } : overview;
 });
+const mapId = computed(() => props.route.query?.view === "map" ? entity.value?.id : undefined);
+const previousMap = ref<string>();
+watch(mapId, (current, previous) => { previousMap.value = current ? previous : undefined; });
 const cardName = computed(() => {
   const name = props.route.name;
   return props.route.mode === "scorecard" && name && props.data.scorecards[name] ? name : null;
 });
 
 const catalogKind = computed(() => props.route.mode === "catalog" && props.route.kind && props.filterCatalog
-  && Object.hasOwn(props.data.catalog, props.route.kind) ? props.route.kind : undefined);
+  && props.route.query?.view !== "map" && Object.hasOwn(props.data.catalog, props.route.kind) ? props.route.kind : undefined);
 const expression = computed(() => catalogKind.value ? props.route.query?.filter ?? "" : "");
 const draft = ref("");
 const catalogIds = shallowRef<ReadonlySet<string>>();
@@ -163,10 +168,13 @@ const scoredBy = computed(() => {
 </script>
 
 <template>
-  <div v-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec }">
+  <EntityConnections v-if="mapId && entity" :id="mapId" :key="mapId" :data="data" :summary="summary"
+    :name="entity.title" :scope="route.query?.scope" :previous="previousMap" />
+  <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec }">
   <KindRoster v-if="pageSpec" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
   <EntityPage :entity="entity" heading="h2" class="view report-entity"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
+    <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
       <code v-if="displayId !== entity.title">{{ displayId }}</code>
@@ -218,7 +226,7 @@ const scoredBy = computed(() => {
         <template #header-actions><code class="sub">{{ cardName }}</code></template>
         <div><ScorecardBody :key="scorecardKey" :data="data" :summary="summary" :route="route" :active="cardName" :catalog-id="route.catalogId" /></div>
       </ScorecardPage>
-      <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId" show-scores>
+      <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId" :scope="route.query?.scope" show-scores>
         <template v-if="$slots['entity-tools']" #entity-tools="context">
           <slot name="entity-tools" v-bind="context" />
         </template>
@@ -242,7 +250,7 @@ const scoredBy = computed(() => {
   <div v-else-if="route.catalogId" class="view">
     <component :is="page" v-if="page" :data="data" :summary="summary" :route="route" />
     <NotFound v-else :message="notFound ?? ''" />
-    <MetaCatalogDetails :data="data" :summary="summary" :id="route.catalogId" show-scores>
+    <MetaCatalogDetails :data="data" :summary="summary" :id="route.catalogId" :scope="route.query?.scope" show-scores>
       <template v-if="$slots['entity-tools']" #entity-tools="context">
         <slot name="entity-tools" v-bind="context" />
       </template>

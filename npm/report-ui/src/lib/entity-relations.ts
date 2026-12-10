@@ -1,10 +1,11 @@
-import type { CatalogReport } from "../types";
+import type { CatalogReport, Kind } from "../types";
 import { fieldValue } from "./kind-display";
 import { relationLabel, type RelationLabels } from "./relation-labels";
 
 export interface RelationGroup {
   key: string;
   label: string;
+  relation: string;
   direction: "incoming" | "outgoing";
   peers: string[];
   /** One visible outgoing peer, with no declaration that this is a collection. */
@@ -13,10 +14,11 @@ export interface RelationGroup {
   field?: string;
 }
 
-export function relationshipPeerName(data: CatalogReport, id: string): string {
-  const overview = data.entityOverview?.[id];
+export function relationshipPeerName(data: CatalogReport, id: string, source?: string): string {
+  const observation = source ? data.entityObservations?.[id]?.find(entry => entry.source === source) : undefined;
+  const overview = observation?.overview ?? data.entityOverview?.[id];
   const name = [overview?.title, overview?.displayName, overview?.name].find(value => typeof value === "string" && value.trim());
-  return typeof name === "string" ? name : data.entitySources?.[id]?.original ?? id;
+  return typeof name === "string" ? name : observation?.original ?? data.entitySources?.[id]?.original ?? id;
 }
 
 export function catalogObservations(data: CatalogReport, id: string) {
@@ -27,12 +29,13 @@ export function catalogObservations(data: CatalogReport, id: string) {
 }
 
 /** Keep observations separate: the same kind can have different declarations in different portals. */
-export function relationshipObservations(data: CatalogReport, id: string, kind: string, labels?: RelationLabels) {
+export function relationshipObservations(data: CatalogReport, id: string, kind: string, labels?: RelationLabels | ((kind?: Kind) => RelationLabels | undefined)) {
   const primary = data.entitySources?.[id]?.source;
   return catalogObservations(data, id).map(entry => {
     const source = entry.source ?? primary;
     const catalog = source && data.sources?.[source]?.repository ? data.sources[source].parent : source;
     const definition = ((catalog && data.sourceKinds?.[catalog]) || data.kinds)?.[kind];
+    const displayLabels = typeof labels === "function" ? labels(definition) : labels;
     const groups = new Map<string, { direction: RelationGroup["direction"]; relation: string; label: string; peers: Set<string> }>();
     function add(direction: RelationGroup["direction"], relation: string, peer: string) {
       const key = JSON.stringify([direction, relation]);
@@ -41,7 +44,7 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
         group.peers.add(peer);
         return;
       }
-      const label = relationLabel({ direction, relation }, labels);
+      const label = relationLabel({ direction, relation }, displayLabels);
       if (label !== false) groups.set(key, { direction, relation, label, peers: new Set([peer]) });
     }
     for (const edge of entry.detail?.relations?.in ?? []) add("incoming", edge.relation, edge.from);
@@ -54,7 +57,7 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
         const value = fieldValue(entry.detail?.fields, name);
         return typeof value === "string" && (value === peer[0] || value === data.entitySources?.[peer[0]]?.original);
       }) : undefined;
-      return { key, direction, label, peers: peer, single, field };
+      return { key, relation, direction, label, peers: peer, single, field };
     }) };
   });
 }

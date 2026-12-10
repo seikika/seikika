@@ -479,7 +479,7 @@ Every capability is declared once (kind, scorecard, action, view, query) and pro
 
 | | API | MCP | CLI | UI |
 |---|---|---|---|---|
-| Catalog | `GET /v1/entities?filter=<CEL>&fields=…` | `search`, `get`, `query`, `graph` | `seikika get/query/graph` | Catalog table, entity page, graph explorer |
+| Catalog | `GET /v1/entities?filter=<CEL>&fields=…` | `search`, `get`, `query`, `graph` | `seikika get/query/graph` | Catalog table, entity page, [schema and entity maps](design/catalog-maps/opportunities.md) |
 | Scorecards | `GET /v1/scorecards/{id}/results` | `scorecard_status`, `explain` | `seikika score …` | Dashboards, entity tab |
 | Actions | `POST /v1/actions/{id}/runs` | `list_actions`, `describe_action`, `run_action`, `get_run` | `seikika run …` | JSON-Schema forms, run log |
 | Knowledge | `GET /v1/context/{ref}`, `/v1/docs/…` | `context`, `read_doc`; resources; prompts | `seikika context …` | Docs reader, search |
