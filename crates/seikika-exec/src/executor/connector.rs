@@ -298,7 +298,7 @@ impl Executor for Connector {
                 {
                     o.extend(more.clone());
                 }
-                run.set("executor_succeeded", None, None);
+                run.external_finished(&crate::run::timestamp(), None);
                 Rechecked::Verify
             }
             Some(s @ ("failed" | "cancelled")) => {

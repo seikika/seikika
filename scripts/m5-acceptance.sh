@@ -288,6 +288,27 @@ BEFORE=$(git --git-dir "$WORK/hosts/mini.git" rev-parse main)
 OUT=$(cd "$WORK/review/mini" && "$BIN/seikika" test .seikika) || fail "the minimal repo's action cases: $OUT"
 echo "$OUT" | grep -q "5 passed, 0 failed" || fail "the minimal repo should run 5 action cases: $OUT"
 [ "$(git --git-dir "$WORK/hosts/mini.git" rev-parse main)" = "$BEFORE" ] || fail "seikika test changed the real origin"
+# Branch review can satisfy the gate even with no prior grant or a partially satisfied one.
+git clone -q "$WORK/hosts/mini.git" "$WORK/review/branch-review"
+branch_config="$WORK/review/branch-review/.seikika/actions/add-code-of-conduct.yaml"
+sed -i -e '/^      land: push$/d' -e "s/^    approval:.*/    approval: \"['user:bob', 'user:carol']\"/" "$branch_config"
+cat >"$WORK/review/branch-review/.seikika/tests/add-code-of-conduct.test.yaml" <<'YAML'
+name: branch-review
+defaults:
+  action: add-code-of-conduct
+  as: user:ann
+  inputs: {contact: conduct@acme.dev}
+runs:
+  - name: the branch can go to review without a prior approval
+    expect: {state: proposed}
+  - name: the branch can go to review with only Bob's approval
+    approve: [user:bob]
+    expect: {state: proposed}
+YAML
+git -C "$WORK/review/branch-review" add .seikika
+git -C "$WORK/review/branch-review" -c user.name=Tester -c user.email=tester@example.com commit -qm 'Exercise branch review'
+OUT=$(cd "$WORK/review/branch-review" && "$BIN/seikika" test .seikika) || fail "branch review action tests: $OUT"
+echo "$OUT" | grep -q "2 passed, 0 failed" || fail "branch review did not dispatch: $OUT"
 mkdir -p "$WORK/gitorg"
 sed 's#- git: https://github.com/acme/\([a-z]*\)\.git#- {git: ../origin-\1.git, key: \1}#' "$EX/git-org/seikika.yaml" >"$WORK/gitorg/seikika.yaml"
 echo "    - git: ../hosts/mini.git" >>"$WORK/gitorg/seikika.yaml"

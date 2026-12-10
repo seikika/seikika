@@ -255,6 +255,21 @@
       }
     },
     "maintainer-crate": {
+      "crate:seikika-action-playground": {
+        "few-unwraps": [
+          "a75cfd43"
+        ],
+        "has-tests": [
+          "27d06334"
+        ],
+        "simple-functions": [
+          "0b0205b2",
+          "0e8add90"
+        ],
+        "tests-scale-with-code": [
+          "be5632a8"
+        ]
+      },
       "crate:seikika-api": {
         "bounded-complexity": [
           "1706c891",
@@ -5521,6 +5536,19 @@
       }
     },
     "maintainer-crate": {
+      "crate:seikika-action-playground": {
+        "failing": {
+          "few-unwraps": 1,
+          "has-tests": 1,
+          "simple-functions": 2,
+          "tests-scale-with-code": 1
+        },
+        "level": "none",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-api": {
         "failing": {
           "bounded-complexity": 2,
@@ -7259,6 +7287,9 @@
       "dependency:cargo:cel": {
         "level": "gold"
       },
+      "dependency:cargo:chrono": {
+        "level": "gold"
+      },
       "dependency:cargo:clap": {
         "level": "gold"
       },
@@ -8011,6 +8042,9 @@
       "doc:examples/acme-live/README.md": {
         "level": "silver"
       },
+      "doc:examples/action-playground/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
@@ -8435,6 +8469,9 @@
           "says-how-to-check": 1
         },
         "level": "bronze"
+      },
+      "example:examples/action-playground/README.md": {
+        "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
         "level": "gold"

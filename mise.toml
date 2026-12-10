@@ -807,7 +807,11 @@ tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:docs-simulators"]
 description = "Test the docs site's islands and simulators in a browser (after build:docs)"
-run = ["node npm/site/scripts/check-islands.mjs", "node npm/report-ui/scripts/docs-simulators.mjs"]
+run = [
+  "node npm/site/scripts/check-islands.mjs",
+  "node npm/report-ui/scripts/docs-simulators.mjs",
+  "python3 examples/action-playground/live-replay.py",
+]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."report:organization"]

@@ -3193,6 +3193,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-action-playground"
+version = "0.9.0"
+dependencies = [
+ "chrono",
+ "seikika-exec",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "seikika-api"
 version = "0.9.0"
 dependencies = [

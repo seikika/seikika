@@ -596,13 +596,16 @@ fn decide(o: &Options, portal: &Path, id: &str) -> ExitCode {
         Err(e) => return error(o, 2, e),
     };
     if o.reject.is_some() {
-        if run.state != "awaiting_approval" || member.is_empty() {
-            let why = run.refuse(&who, format!("{who} cannot reject run {id}"));
+        if let Err(why) = run.decide(
+            &lifecycle::timestamp(),
+            true,
+            &who,
+            &member,
+            o.note.as_ref(),
+        ) {
             save(&run);
             return error(o, 2, why);
         }
-        run.approval.rejected_by = Some(who.clone());
-        run.set("rejected", Some(&who), o.note.clone());
         return finish(o, &run, 1);
     }
     let done = match run.approve(&who, |g| member.iter().any(|m| m == g)) {
@@ -621,7 +624,7 @@ fn decide(o: &Options, portal: &Path, id: &str) -> ExitCode {
             run.pending_approvers().join(", "),
             approve_hint(&m, id)
         );
-        run.set("awaiting_approval", None, Some(note));
+        run.await_approval(&lifecycle::timestamp(), Some(note));
         return finish(o, &run, 3);
     }
     match approved_again(portal, &m, &d, &run) {
@@ -725,7 +728,10 @@ fn approved_again(
     if !p.blockers.is_empty() {
         return Err(format!("blocked after approval: {}", p.blockers.join("; ")));
     }
-    if p.version != run.action_version || p.preview.effects != run.effects {
+    if !seikika_exec::decision::approval_matches(
+        (&run.action_version, &run.effects, &[] as &[String]),
+        (&p.version, &p.preview.effects, &[]),
+    ) {
         return Err("preview_stale: the action or its effects changed after it was approved; preview and request it again".into());
     }
     let grant = match seikika_api::actions::signing_seed(m) {
@@ -797,12 +803,17 @@ fn approved(o: &Options, m: &Manifest, p: &Prepared, requested_by: &str, run: &m
     if let Some(g) = o.grant.as_deref().filter(|g| !g.is_empty()) {
         match granted(o, m, p, requested_by, g) {
             Ok(approvals) => {
-                if run.state != "awaiting_approval" && !approvals.is_empty() {
-                    run.set("awaiting_approval", None, None);
+                if !p.reviewed && run.state != "awaiting_approval" && !approvals.is_empty() {
+                    run.await_approval(&lifecycle::timestamp(), None);
                 }
                 for a in &approvals {
                     let (which, who) = a.split_once('=').unwrap_or((a, a));
-                    let _ = run.approve(who, |g| g == which);
+                    let _ = run.approve_with_policy(
+                        &lifecycle::timestamp(),
+                        who,
+                        |g| g == which,
+                        p.reviewed,
+                    );
                 }
             }
             Err(e) => refused = Some(e),
@@ -817,9 +828,8 @@ fn approved(o: &Options, m: &Manifest, p: &Prepared, requested_by: &str, run: &m
         None if holds_approvals(m) => format!("approve with {}", approve_hint(m, &run.id)),
         None => "a repo portal holds no approvals, so run it through a portal that does (its parent), or make it a `change` executor that proposes a branch so review is the approval".to_owned(),
     };
-    run.set(
-        "awaiting_approval",
-        None,
+    run.await_approval(
+        &lifecycle::timestamp(),
         Some(format!("needs approval by {}: {why}", pending.join(", "))),
     );
     false

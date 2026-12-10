@@ -237,9 +237,7 @@ fn attempt(
         &d.snapshot,
     );
     let mut g = Got::default();
-    if !p.approvers.is_empty() {
-        run.set("awaiting_approval", None, None);
-    }
+    run.admit(&lifecycle::timestamp(), p.reviewed);
     let local = model.map(|model| seikika_authz::local::Local::new(model, &d.tuples));
     for who in &c.approve {
         let member_of = |g: &str| {
@@ -250,7 +248,8 @@ fn attempt(
                     .as_ref()
                     .is_some_and(|l| l.check(who, "member", g).unwrap_or(false))
         };
-        if let Err(e) = run.approve(who, member_of) {
+        if let Err(e) = run.approve_with_policy(&lifecycle::timestamp(), who, member_of, p.reviewed)
+        {
             g.refused.push(who.clone());
             g.errors.push(e);
         }

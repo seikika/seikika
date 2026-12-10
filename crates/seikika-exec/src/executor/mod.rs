@@ -80,18 +80,7 @@ pub struct Preview {
     pub plan: Option<Value>,
 }
 
-/// How an executor finished.
-#[derive(Debug, Clone)]
-pub struct Outcome {
-    /// `succeeded`, `failed`, `proposed` (a change awaiting review) or `dispatched` (handed to a
-    /// remote runner that reports later).
-    pub status: String,
-    pub outputs: Value,
-    pub error: Option<String>,
-    pub progress: Vec<Value>,
-    /// For a federated action: the child portal's run record.
-    pub child: Option<Value>,
-}
+pub use crate::machine::Outcome;
 
 impl Outcome {
     pub(crate) fn failed(error: impl Into<String>) -> Self {
@@ -149,12 +138,8 @@ pub(crate) fn note(run: &mut Run, text: impl Into<String>) {
 /// A run still waiting on its executor past the deadline is `timed_out`; `seen` is what the last
 /// look found. Returns whether it was.
 pub(crate) fn timed_out(run: &mut Run, seen: String, error: String) -> bool {
-    if !run.deadline.is_some_and(|dl| crate::run::now_secs() >= dl) {
-        return false;
-    }
-    run.set("timed_out", None, Some(seen));
-    run.error = Some(error);
-    true
+    let now = crate::run::now_secs();
+    run.external_expired(&seikika_connect::hub::rfc3339(now), now, seen, error)
 }
 
 impl dyn Executor {
