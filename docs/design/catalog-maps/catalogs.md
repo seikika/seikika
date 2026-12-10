@@ -1,4 +1,6 @@
-## Developer portals, service maps and data lineage
+# Developer portals, service maps and data lineage
+
+*Status: Competitive research reviewed against primary sources.*
 
 A service owner asks “what relies on this component?”, an on-call engineer asks “who received traffic from it during the incident?”, and an analytics engineer asks “which dashboard inherits this broken field?” All three can start from the same shape on screen. The edge in the first answer may come from declared catalog metadata, the second from observed calls, and the third from a transformation. Direction, source and completeness determine whether someone can act on the answer. [OpsLevel](https://docs.opslevel.com/docs/service-dependencies) · [Datadog](https://docs.datadoghq.com/tracing/services/services_map/) · [dbt](https://docs.getdbt.com/docs/explore/column-level-lineage)
 
@@ -22,3 +24,7 @@ A service owner asks “what relies on this component?”, an on-call engineer a
 - **Finishing the task often means leaving the diagram.** OpenMetadata lists the owners to contact, Datadog opens telemetry, and Cortex opens the selected entity. Keeping the current record, relation and return path identifiable makes the map a useful part of the workflow. [OpenMetadata](https://docs.open-metadata.org/v2.1.x/how-to-guides/data-lineage/explore) · [Datadog](https://docs.datadoghq.com/tracing/services/services_map/) · [Cortex](https://docs.cortex.io/ingesting-data-into-cortex/entities-overview/entities/relationship-graph)
 
 Evidence collected 2026-12-10 from the linked product manuals and public Backstage plugin README. The documented interactions support the product descriptions. The UX consequences are design judgments. No paid tenant, production data, or end-user task-completion measurements were used. This sample covers nine products across developer portals, observability and data catalogs.
+
+## Sources
+
+- [Backstage Catalog Graph](https://github.com/backstage/backstage/tree/master/plugins/catalog-graph) · [Cortex relationship graph](https://docs.cortex.io/ingesting-data-into-cortex/entities-overview/entities/relationship-graph) · [OpenMetadata lineage](https://docs.open-metadata.org/v2.1.x/how-to-guides/data-lineage/explore)

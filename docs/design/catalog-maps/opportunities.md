@@ -1,5 +1,7 @@
 # Two questions for the catalog
 
+*Status: Implemented and reviewed in the shared report UI.*
+
 An operator asks “What can an installation connect to?” A maintainer asks “Which action does this workflow use?” Both can use arrows. The schema states how many targets are permitted per source. The record view shows visible observations and links to the particular records. Seikika should give each question its own address and entry point in the shared report UI.
 
 This design concerns the portal, the box that carries and displays evidence. A file-based report and a signed-in portal can both render these views from the report already in memory.
@@ -26,3 +28,7 @@ Implement the bounded graph with Vue, CSS connectors and semantic HTML. Select V
 4. Judge the change on correct answers, accidental reversals, recovery from a pivot and behavior on keyboard and mobile. Real-reader success rates remain open until an operator and maintainer cohort performs these tasks.
 
 [Database tools](schema.md) · [Knowledge graphs and contacts](entities.md) · [Developer portals and lineage](catalogs.md) · [Design audit](../../../plugins/seikika-operator/skills/design-audit/SKILL.md)
+
+## Sources
+
+- [Competitive research and validation](review.md) · [Rendered design audit](../../audits/catalog-maps-2026-12-10.md)

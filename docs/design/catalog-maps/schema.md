@@ -1,5 +1,7 @@
 # How database tools use schema maps
 
+*Status: Competitive research reviewed against primary sources.*
+
 ## Evidence and scope
 
 This review samples relational database consoles, integrated development environments, document databases, low-code platforms, enterprise modelers, collaborative canvases and generated documentation. The comparisons below come from vendor manuals, vendor product pages and upstream project files inspected on December 10, 2026. Each row describes a documented capability and then a UX interpretation. The research provides evidence of product behavior and stated use cases. Task speed, adoption, accessibility and customer preference would need hands-on or participant testing. The sample spans 20 products, with dbdiagram and dbdocs treated as companion interfaces of one product family. A finite December snapshot cannot establish worldwide market completeness.
@@ -40,3 +42,7 @@ This review samples relational database consoles, integrated development environ
 **“What may I do here?”** An author may need to introduce a new relationship, a reviewer may need to annotate a proposal, and a reader may only need to trace a join. In DBeaver an explicit mode prepares a change script. In Salesforce Schema Builder, moving an object changes presentation while dropping a field can change the model. ChartDB starts from a metadata snapshot. Equivalent-looking canvases have different commitments to the live system. A task-oriented interface should make those commitments legible before interaction. [DBeaver](https://dbeaver.com/docs/dbeaver/ER-Diagrams/) · [Salesforce](https://trailhead.salesforce.com/content/learn/modules/data_modeling/schema_builder) · [ChartDB](https://github.com/ChartDB/chartdb)
 
 **“Which records are connected right now?”** A schema relationship describes a possible reference. Its cardinality and presence cannot tell a user whether this particular ticket has an assignee, whether the assignee is visible to them or how many tickets that person currently owns. Crossing from type documentation to a live entity requires a concrete record identity and a fresh relationship query. A schema canvas alone cannot deliver that navigation task. [SSMS](https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-database-diagrams-visual-database-tools) · [Salesforce](https://trailhead.salesforce.com/content/learn/modules/data_modeling/schema_builder)
+
+## Sources
+
+- [pgAdmin ERD Tool](https://www.pgadmin.org/docs/pgadmin4/latest/erd_tool.html) · [SSMS database diagrams](https://learn.microsoft.com/en-us/ssms/visual-db-tools/work-with-database-diagrams-visual-database-tools)

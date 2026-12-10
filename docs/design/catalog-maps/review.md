@@ -1,5 +1,7 @@
 # Independent review of the research and design
 
+*Status: Independent research and prioritization checks complete.*
+
 Three researchers covered database schema tools, entity tools, and developer portals independently. A fourth compared rendering and layout options. Independent cross-checks reopened first-party sources and verified claims that drove the design choice. The [artboards and review history](README.md) record the visual alternatives and revisions.
 ## Independent review of schema tools, entity tools, frameworks and prioritization
 
@@ -19,3 +21,7 @@ Reviewed 10 December 2026 by the researcher who wrote the developer-portal and l
 Scope excludes the reviewer's developer-portal section, paid installations, participant trials, performance measurement and unexamined vendor claims.
 
 A second reviewer verified six developer portal and lineage product claims and reread pgAdmin, SSMS, dbdiagram.io, Cortex, Databricks and Bloom. The review retained the distinction between purchased feature tiers, documented scope and actual usage. The layout review confirmed that omitting a declarations map is ambiguous in older reports and in modern kinds with zero edges. The UI describes what the snapshot shows. An overview of declaration rows allows a reader to trace multiple hops while the focused map limits one view to a selected kind.
+
+## Sources
+
+- [Database schema tools](schema.md) · [Relationship tools](entities.md) · [Developer portals and lineage](catalogs.md) · [Frontend frameworks](libraries.md)

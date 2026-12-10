@@ -1,5 +1,7 @@
 # Three ways to read a catalog
 
+*Status: Reviewed artboards and selected design.*
+
 These artboards compare two jobs for the portal that displays catalog evidence. An operator needs to know which kinds can connect and how many targets each source permits. A developer starting at a particular service needs to find its actual owner and continue from that team. Each board puts the schema above the entity view. All three use the same illustrative catalog and Seikika's Calibration palette.
 
 | Design | Read the model | Follow an entity | Where the layout loses information or costs effort |
@@ -30,7 +32,7 @@ The artboards distinguish an operator's declaration of **up to one** or **many a
 
 Two reviewers inspected the rendered alternatives. Both found the original whole-model ownership edge ambiguous. The revised arrow runs directly from Service to Team, clear of the incoming deployment edge. They also found that the focused board hid its index and record actions in explanatory text. It now shows the kind selector, distinct record and list controls, navigable peer titles, and a relation with eight visible targets. The additional narrow-screen frame makes the return journey explicit. A reviewer rechecked all four revised images and confirmed the index, direction, clipping, complete-list path and return action are visible. These are critiques of the proposed layouts. The application audit tests their implementation.
 
-## Design references
+## Sources
 
 - [Seikika relationship exploration](../relational-exploration.md)
 - [Seikika design tokens](../../../npm/design/tokens/seikika.tokens.json)

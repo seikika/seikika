@@ -1,5 +1,7 @@
 ## Graph frameworks and the decision for Seikika
 
+*Status: Framework comparison and implementation choice reviewed.*
+
 Choose Vue and native HTML links for a focused relationship board, with SVG connectors where they clarify which endpoints meet. Use the same components and accessible text to present declared kind relationships and visible entity neighbors. Keep the selected subject, relationship names and actions legible at normal browser zoom. **Vue Flow is the preferred external renderer** if the chosen schema artboard needs a freely navigable canvas with rich kind cards. **Dagre is the first layout engine to evaluate** if automatic placement across a whole schema becomes necessary. A layout engine calculates positions. A renderer draws them. Neither knows which relationships a particular viewer can see.
 
 ### Evidence from the existing product
@@ -40,3 +42,7 @@ The checked-in report fixture declares 42 kinds and contains 2,676 entities with
 5. **Reconsideration trigger.** If walkthroughs show that users need free pan/zoom or to compare several nonadjacent kinds simultaneously, prototype Vue Flow plus Dagre against the same tasks and data. If the task changes to network-wide cluster investigation, benchmark Cytoscape.js and Sigma with labels and the accessible list enabled. Select the less complex implementation that satisfies the observed task.
 
 Method: inspected maintainer READMEs, documentation and license texts on 10 December 2026, the local package manifests and relationship component, and the checked-in report fixture. Framework comparisons above are expert assessments of fit. No commercial subscription, vendor demo session or assistive-technology certification is implied.
+
+## Sources
+
+- [Vue Flow](https://github.com/bcakmakoglu/vue-flow) · [Dagre](https://github.com/dagrejs/dagre) · [ELK](https://github.com/kieler/elkjs)

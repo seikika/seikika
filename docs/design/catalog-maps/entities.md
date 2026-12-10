@@ -1,5 +1,7 @@
 # How products help people navigate relationships
 
+*Status: Competitive research reviewed against primary sources.*
+
 This review examines 18 product families, including two Foundry applications, across graph databases, investigation software, sales and personal CRMs, note systems, and network mapping. Inclusion required a first-party source describing a specific interaction or a distinct job. The observations below come from documentation or project repositories reviewed on December 10, 2026. Maltego, Kineviz and gdotv are described from their product pages. The tradeoffs are design interpretations. The sample does not establish market share, adoption, comparative performance, WCAG conformance, or the outcome of a usability study.
 
 ## Graph databases and exploration workbenches
@@ -42,3 +44,7 @@ This review examines 18 product families, including two Foundry applications, ac
 - **A neighborhood is a selection.** When expansion is ranked, truncated or filtered, the user needs to know what is visible and how to see more. A buried unranked result is particularly costly if the user is checking whether a relationship exists. [GraphDB](https://graphdb.ontotext.com/documentation/11.0/visualize-and-explore.html) · [Linkurious](https://doc.linkurious.com/user-manual/latest/expand/)
 - **Selection and navigation have different consequences.** In Bloom, selection synchronizes with cards and the inspector exposes facts. In Obsidian, clicking opens the note. A button labeled with its destination is valuable when both inspecting and navigating are available. A persistent list supplies an alternative route for exact lookup and keyboard interaction. [Bloom](https://github.com/neo4j/docs-bloom/blob/main/modules/ROOT/pages/bloom-visual-tour/card-list.adoc) · [Obsidian](https://github.com/obsidianmd/obsidian-help/blob/master/en/Plugins/Graph%20view.md)
 - **Returning is part of exploring.** Undoing a focus operation, remembering the selected record, and retaining a shared neighbor on collapse protect different parts of the user's place. A graph can retain all the same records and still lose the user's bearings if every node moves. [Kumu](https://docs.kumu.io/guides/focus) · [Arango](https://github.com/arangodb/docs-hugo/blob/main/site/content/contextual-data-platform/graph-visualizer.md) · [GraphDB](https://graphdb.ontotext.com/documentation/11.0/visualize-and-explore.html)
+
+## Sources
+
+- [AWS Graph Explorer](https://github.com/aws/graph-explorer) · [Neo4j Bloom scene interactions](https://github.com/neo4j/docs-bloom/blob/main/modules/ROOT/pages/bloom-visual-tour/bloom-scene-interactions.adoc) · [HubSpot record associations](https://knowledge.hubspot.com/records/associate-records)
