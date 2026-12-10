@@ -49,3 +49,21 @@ test("parallel relations survive while a self loop reported in both directions i
     ["dependsOn", "outgoing"], ["maintains", "incoming"], ["ownedBy", "outgoing"],
   ]);
 });
+
+test("incoming peers of different kinds keep their own labels and shared predicate", () => {
+  const data = {
+    ...report,
+    kinds: {
+      Service: { display: { relations: { supports: "Service support" } } },
+      Team: { display: { relations: { supports: "Team support" } } },
+    },
+    entities: { target: { fields: {}, relations: {
+      in: [{ relation: "supports", from: "app" }, { relation: "supports", from: "owner" }], out: [],
+    } } },
+  };
+  const edges = entityConnections(data, "target", { ...kinds, target: "Resource" }).edges;
+  assert.deepEqual(edges.map(edge => [edge.peer, edge.relation, edge.label]), [
+    ["app", "supports", "Service support · Service"],
+    ["owner", "supports", "Team support · Team"],
+  ]);
+});

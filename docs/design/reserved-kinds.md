@@ -62,6 +62,20 @@ A kind that is not reserved but holds records about the standards, such as a pac
 `Finding`, declares `role: meta`. Its scorecards are then meta-standards, like those over the reserved
 kinds, and reports list it in the meta-catalog ([D01M99MSSYG6AVHB0KMES4WRTK9](../decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md)).
 
+A reserved kind is meta unless the core declares it `role: standard`. `Language` and `Unit` do,
+because they describe the work: reports list them in the work's catalog and on the overview, and a
+scorecard on either is a standard ([D01M9EKW8TNHM234TH7H35BRR3J](../decisions/D01M9EKW8TNHM234TH7H35BRR3J.md)).
+
+A scorecard can declare its own `role` when it rates the other side of its kind. `meta-language`
+rates Language entities but asks whether the portal's profiles give each language standards, so it
+declares `role: meta`. Without a `role`, a scorecard takes its kind's
+([D01M9G81BV4VF2JAF993WB1PPG1](../decisions/D01M9G81BV4VF2JAF993WB1PPG1.md)).
+
+Readers apply the same split to levels. An entity's level counts only the scorecards on its kind's
+side, wherever the report shows it: Rust's comes from the standards that rate it, not from
+`meta-language`. The Language list names the scorecards it sets aside. On Rust's page,
+`meta-language` keeps its chip, marked "Meta-standard" and listed last.
+
 ### 2.2 Open to extension, closed to destruction
 
 | Change | Allowed? | How, or the `validate` code |
@@ -169,7 +183,7 @@ sections by id. Section ids are therefore part of the contract (§2.2). The own 
 | User | What do they belong to and own? |
 | Group | What does it own, and how is it doing? |
 | Language | How much is written in it, and what checks it? |
-| Unit | What does it hold, and what is it? |
+| Unit | What is in it, and what is it written in? |
 
 ## 6. Building it
 

@@ -1373,6 +1373,7 @@
               }
             },
             "groupBy": {"$ref": "#/$defs/displayField", "description": "The field the grid groups by when a reader first opens it."},
+            "sortBy": {"type": "string", "pattern": "^-?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)?$", "description": "The field cards and the grid sort by when a reader first opens them; a leading `-` sorts largest first, such as `-share`. Unset, they sort by name."},
             "template": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The page template the kind's entities use: `guide` (the default)."},
             "about": {
               "type": "object",
@@ -1478,6 +1479,13 @@
         },
         "kind": {
           "$ref": "#/$defs/kindName"
+        },
+        "role": {
+          "enum": [
+            "standard",
+            "meta"
+          ],
+          "description": "meta when the scorecard rates the portal's standards though its kind holds the work, such as whether every Language has a profile; standard for the reverse. Unset, the kind's role decides: a reserved kind is meta unless the core declares it standard, and a portal's kind is what its role says."
         },
         "owner": {
           "$ref": "#/$defs/entityRef"

@@ -87,7 +87,6 @@ kindGroups:
     - JsonSchema
     - Language
     - Unit
-    - CodeUnit
   - name: surfaces
     title: Agent and user surfaces
     description: >-
@@ -785,13 +784,14 @@ include:
       reviewScope: entity.portal == 'seikika'
       languageStandardsAdvisory: false
       portal: .seikika
-  # The languages we write, counted by tokei (D01M92F2SKX621PH8DS7DBGBWTM). Each unit group is
-  # the directories of one code kind; standards/languages.yaml relates them to its entities.
+  # The languages we write, counted by tokei (D01M92F2SKX621PH8DS7DBGBWTM). Each unit group names
+  # the ecosystem of the core's units it counts, so the counts land on those Units under `tokei`
+  # (D01M9G7X9HH856F7EC2M41ZZ1SE); `languages.units.attach` relates the Units to our entities.
   - package: ../packages/languages
     with:
       units:
-        - {group: crate, globs: [crates/*]}
-        - group: npm-package
+        - {group: cargo, globs: [crates/*]}
+        - group: npm
           globs:
           - npm/*
           - sites/*
@@ -802,9 +802,10 @@ include:
           - examples/catalog-ui-extensions
           - examples/cloudflare-containers
         - {group: standard-package, globs: [packages/*]}
-        - {group: plugin, globs: [plugins/*]}
+        # plugins/seikika-repository holds only a skill, so the core finds no plugin there.
+        - {group: agent-plugin, globs: [plugins/seikika-operator]}
         - {group: repository, globs: [.]}
-  # How Open Code Review would review each language tokei counts, and whether each rule in
+  # How Open Code Review would review each language, on the core's Language, and whether each rule in
   # .opencodereview/rule.json takes effect and keeps OCR's built-in checklists.
   - package: ../packages/open-code-review
     with:

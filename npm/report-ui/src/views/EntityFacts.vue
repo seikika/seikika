@@ -2,6 +2,7 @@
 /** An entity's featured facts, as its kind's manifest `display` lists them, under the page heading. */
 import { computed } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
+import { entityNamer } from "../lib/entity-relations";
 import { factText, fieldValue, kindDisplay } from "../lib/kind-display";
 import type { CatalogReport } from "../types";
 
@@ -13,7 +14,7 @@ const facts = computed(() => {
       const raw = fieldValue(fields, fact.field);
       // A value the reader may not see keeps its lock and who can see it, not a dash.
       const redacted = raw && typeof raw === "object" && (raw as { redacted?: boolean }).redacted ? raw : undefined;
-      return { ...fact, redacted, text: factText(fact, raw) };
+      return { ...fact, redacted, text: factText(fact, raw, entityNamer(props.data)) };
     });
 });
 // A fact this entity has no value for is named once, below the tiles, rather than drawn as an empty tile.

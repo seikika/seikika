@@ -324,7 +324,8 @@ function toCatalog(event: MouseEvent, target: string) {
     <span class="sub">On this page:</span>
     <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
     <button class="link" @click="go(hFail)">{{ scored.length ? "Failures" : "Results" }}</button>
-    <button class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
+    <!-- A scorecard's entity page offers this jump in its header, where a phone shows it on entry. -->
+    <button v-if="!described" class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
     <button class="link" @click="go(hNeeds)">What each level needs</button>
     <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
   </nav>
@@ -360,7 +361,7 @@ function toCatalog(event: MouseEvent, target: string) {
   <p v-else class="empty good">{{ failCounts.unrunNames.length ? "✓ No rule fails on any entity; some checks were not run." : "✓ No rule fails on any entity." }}</p>
   <p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">Not run in this build: </b><span v-for="(n, i) in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink :card="active" :rule="n" />{{ " " }}<BasisBadge
     :basis="basisOf((sc.rules || {})[n])" mini="tip" />{{ " (" + failCounts.unrun[n] + " of " + scored.length + ")" }}</span>. A check that was not run is neither a pass nor a failure, so it is left out of the bars above and of which rule to fix first. Levels that need one are provisional: they hold only if it passes.</p>
-  <h3 ref="hList" tabindex="-1">Entities</h3>
+  <h3 ref="hList" tabindex="-1" data-jump="entities">Entities</h3>
   <div v-if="rows.length" ref="filters" class="filters">
     <div v-for="s in segs" :key="s.label" class="seg" role="group" :aria-label="s.label"><button v-for="o in s.options" :key="o.value" :aria-pressed="s.current === o.value" @click="s.set(o.value); draw()">{{ o.label }}</button></div>
     <button v-if="ruleFilter" class="chip-filter" :aria-label="'Remove filter: not passing ' + ruleFilter" @click="ruleFilter = null; draw()">Not passing <b>{{ ruleFilter }}</b><span aria-hidden="true"> ×</span></button>

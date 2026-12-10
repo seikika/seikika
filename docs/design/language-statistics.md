@@ -17,8 +17,8 @@ connect to those languages through kind extensions.**
 |---|---|---|
 | Tool | tokei 15, the library crate without its `cli` feature | [crates.io](https://crates.io/crates/tokei) |
 | Connector | `seikika-connector-tokei` (`builtin:tokei`, in-image, stdio): `language` and `code-unit` records | [crate](../../crates/seikika-connector-tokei/README.md) |
-| Package | `languages`: the `Language` and `CodeUnit` kinds, with parameters for root, excludes, units and tokei's options | [package](../../packages/languages/README.md) |
-| Glue | A kind extension per portal, relating each language's units to that portal's kinds | [S4S's](../../.seikika/standards/languages.yaml) |
+| Package | `languages`: `tokei.*` on the core's `Language` and `Unit`, with parameters for root, excludes, units and tokei's options | [package](../../packages/languages/README.md) |
+| Glue | The core's `languages.units.attach`, which relates each Unit to the portal's entity for it | [file-resolution.md](./file-resolution.md) |
 | Guides | The connector's and the package's public pages | `/connectors/tokei/`, `/packages/languages/` |
 
 ## 2. Generic over repository layouts
@@ -28,9 +28,9 @@ group and its directory globs relative to `root`:
 
 | Layout | `units` |
 |---|---|
-| Rust workspace | `[{group: crate, globs: [crates/*]}]` |
-| JavaScript monorepo | `[{group: package, globs: [packages/*, apps/*]}]` |
-| Services | `[{group: service, globs: [services/*]}]` |
+| Rust workspace | `[{group: cargo, globs: [crates/*]}]` |
+| JavaScript monorepo | `[{group: npm, globs: [packages/*, apps/*]}]` |
+| Services in Go | `[{group: go, globs: [services/*]}]` |
 | Polyrepo checkout, one project | `[{group: repository, globs: [.]}]` with `root` at the checkout |
 | Nested monorepo | One include per component portal, each with its own `root` |
 
@@ -38,6 +38,10 @@ group and its directory globs relative to `root`:
 holds a counted file, so a glob can't create empty entities. A file counts toward every unit that
 contains it, so overlapping groups (a `repository` unit and its `service` units) each see the full
 numbers. Units are found from the files tokei reports, without a second directory walk.
+
+The group names the ecosystem of the core's units in those directories, so the package's counts land
+on `unit:<group>/<path>`, the Unit the core found from the directory's manifest. A directory with no
+such Unit reaches no entity (D01M9G7X9HH856F7EC2M41ZZ1SE).
 
 ## 3. Same numbers as the tool
 
@@ -55,23 +59,19 @@ comments and blanks for all 29 languages with files, and on the embedded counts 
 ## 4. Connecting languages to a portal's kinds
 
 The package can't know a portal's kinds, and it must not name them: a package that related
-`Language` to `Service` would break every portal without one. Each `language` record carries its
-per-unit counts (`units`), and each `code-unit` record its per-language counts (`languages`). A
-portal adds a kind extension under its own namespace that reads those records and relates the
-package's entities to its own. The extension's map rules decorate entities and never create them
-(D01M8W1HS7H5R80QYAAWY2MXASE).
+`Language` to `Service` would break every portal without one. The core relates each Unit to the
+portal's entity for it through `languages.units.attach`, and each Language to its units, so a
+Crate page lists the languages its unit is written in and a Language page lists the units written in
+it. For any other relation, each `language` record carries its per-unit counts (`units`), and each
+`code-unit` record its per-language counts (`languages`): a portal adds a kind extension under its
+own namespace that reads those records. The extension's map rules decorate entities and never
+create them (D01M8W1HS7H5R80QYAAWY2MXASE).
 
-Seikika for Seikika declares five unit groups: `crate` (`crates/*`), `npm-package` (the
-directories with a maintained `package.json`), `standard-package` (`packages/*`), `plugin`
-(`plugins/*`) and `repository` (`.`). Its extensions add:
-
-| Kind | Namespace fields | Relations |
-|---|---|---|
-| `Language` | `s4s.crates`, `s4s.npmPackages`, `s4s.standardPackages`, `s4s.plugins` | `usedByCrate`, `usedByConnector`, `usedByPackageJson`, `usedByStandardPackage`, `usedByPlugin`, `usedByRepository` |
-| `CodeUnit` | `s4s.measures`, the id of the entity the directory holds | `measuresCrate`, `measuresPackageJson`, `measuresStandardPackage`, `measuresPlugin`, `measuresRepository` |
-
-A Crate page therefore lists the languages it's written in as inbound relations, and a Language
-page lists our crates, connectors and packages written in it.
+Seikika for Seikika declares five unit groups, each named after the core ecosystem it counts:
+`cargo` (`crates/*`), `npm` (the directories with a maintained `package.json`),
+`standard-package` (`packages/*`), `agent-plugin` (`plugins/seikika-operator`) and `repository`
+(`.`). Until D01M9G7X9HH856F7EC2M41ZZ1SE it kept its own `usedBy*` relations on `Language` and a
+`CodeUnit` kind with `measures*` relations; the audit found they showed each crate twice.
 
 ## 5. Typed fields, raw detail in records
 
@@ -95,5 +95,6 @@ pinned to the connector's `Cargo.toml`, so changing the tokei requirement re-che
 - RustSec advisories RUSTSEC-2020-0163 and RUSTSEC-2026-0559, read from the pinned OSV export
   (`scripts/ci-tools.sh`)
 - [D01M92F2SKX621PH8DS7DBGBWTM](../decisions/D01M92F2SKX621PH8DS7DBGBWTM.md),
+  [D01M9G7X9HH856F7EC2M41ZZ1SE](../decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md),
   [D01M8W1HS7H5R80QYAAWY2MXASE](../decisions/D01M8W1HS7H5R80QYAAWY2MXASE.md),
   [D01M7ZRAJT47W11X5X3FEJ6QTX8](../decisions/D01M7ZRAJT47W11X5X3FEJ6QTX8.md)

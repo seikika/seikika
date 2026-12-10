@@ -75,6 +75,21 @@ fn each_key_has_a_valid_fixture() {
 }
 
 #[test]
+fn a_ref_field_to_a_kind_can_be_labelled_from_its_side() {
+    let mut doc = with_display(json!({"relations": {"^leadOf": "Leads"}}));
+    doc["kinds"][0]["fields"]["leadOf"] = json!({"type": "ref", "to": "Service"});
+    assert_eq!(errors(&doc), Vec::<String>::new());
+    doc["kinds"][0]["fields"]["leadOf"] = json!({"type": "string"});
+    assert!(
+        errors(&doc)
+            .iter()
+            .any(|e| e.contains("no kind relates to it as leadOf")),
+        "a plain field links nothing: {:?}",
+        errors(&doc)
+    );
+}
+
+#[test]
 fn each_key_has_an_invalid_fixture() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/failing");
     for key in ["template", "about", "relations", "questions", "hide"] {

@@ -6,7 +6,7 @@
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
-import { hasBothRoles, listSide, sideOf } from "../lib/roles";
+import { hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
 import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -19,7 +19,7 @@ import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
 import { levelPath } from "../lib/level-filter";
 import type { Summary } from "../lib/summary";
-import { fmt, plural } from "../lib/words";
+import { andList, fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
 import CatalogKinds from "./CatalogKinds.vue";
@@ -36,6 +36,7 @@ const unused = computed(() => !selected.value && props.route.kind && D.value.kin
 // A kind's page sits on its kind's side, so every entity has one home.
 const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
   ? (selected.value || unused.value ? sideOf(kindRole((selected.value || unused.value)!, D.value.kinds)) : listSide(props.route)) : undefined);
+const setAside = computed(() => side.value && selected.value ? setAsideFor(D.value, selected.value) : []);
 const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
 // Each segment and count of the kind's bar opens the list at that level, keeping the rest of the address.
 function levelHref(level: string) {
@@ -129,6 +130,7 @@ const kind = computed(() => {
       <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" :href-for="levelHref" /><PartsLegend :parts="kind.levels" :href-for="levelHref" /></div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
+      <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
     </section>
   </div>

@@ -13,14 +13,15 @@ import { entityMapHref } from "./lib/entity-connections";
 import type { BlockContext } from "./entity-page/types";
 import { peekCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
-import { kindTitle } from "./lib/kinds";
-import { plural } from "./lib/words";
+import { kindRated, kindTitle } from "./lib/kinds";
+import { fmt, plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import { summarize, type Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
 import HomeInventory from "./views/HomeInventory.vue";
+import OverviewStatusLine from "./views/OverviewStatusLine.vue";
 import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
@@ -34,6 +35,7 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { VIEW_COMPONENTS } from "./views";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 import EntityFacts from "./views/EntityFacts.vue";
+import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
 import { hasBothRoles, sideReport } from "./lib/roles";
@@ -138,6 +140,22 @@ function showSourceFields() {
   heading.focus({ preventScroll: true });
   heading.scrollIntoView({ block: "start" });
 }
+/**
+ * A scorecard's entity page shows the scorecard's view in its own section, well below the fold on
+ * a phone, so the header offers the jump to its entity filters: how many it scores, and a way there.
+ */
+const scorecardScored = computed(() => {
+  const detail = entity.value ? props.data.metaDetails?.[entity.value.id] : undefined;
+  if (!pageSpec.value || detail?.kind !== "Scorecard") return undefined;
+  return Object.values(props.data.scores[detail.name] ?? {}).filter(row => row.level !== "skipped").length;
+});
+function showScorecardEntities() {
+  const heading = facts.value?.querySelector<HTMLElement>('[data-jump="entities"]');
+  if (!heading) return;
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  heading.scrollIntoView({ block: "start", behavior });
+  heading.focus({ preventScroll: true });
+}
 const offer = computed(() => entity.value && props.data.actions?.some(item => item.entities.includes(entity.value!.id)));
 const service = computed(() => {
   const item = entity.value;
@@ -180,10 +198,12 @@ const scoredBy = computed(() => {
       <code v-if="displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
+      <button v-if="scorecardScored !== undefined" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
       <div class="sub">{{ kindTitle(data, entity.kind) }}
-        <template v-if="!data.publicCatalog"> · {{ plural(scoredBy.length, "scorecard") }}</template>
+        <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
+      <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
@@ -257,7 +277,9 @@ const scoredBy = computed(() => {
     </MetaCatalogDetails>
   </div>
   <div v-else-if="overview" class="view report-overview">
-    <HomeInventory :data="data" :summary="summary" :route="route" />
+    <HomeInventory :data="data" :summary="summary" :route="route">
+      <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
+    </HomeInventory>
     <OverviewLead :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />

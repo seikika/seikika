@@ -40,11 +40,21 @@ function readable(route: string): string {
   const tail = query < 0 ? "" : route.slice(query);
   if (path.startsWith("rule/")) {
     const cut = path.indexOf("/", 5);
-    path = cut < 0 ? path : path.slice(0, cut + 1) + path.slice(cut + 1).replace(/%3A/gi, ":").replace(/%2F/gi, "/");
+    path = cut < 0 ? path : path.slice(0, cut + 1) + readableId(path.slice(cut + 1));
   } else {
-    path = path.replace(/%3A/gi, ":").replace(/%2F/gi, "/");
+    const cut = path.indexOf("/");
+    path = cut < 0 ? readableId(path) : readableId(path.slice(0, cut)) + "/" + readableId(path.slice(cut + 1));
   }
   return path + tail;
+}
+
+// An id's slashes stay encoded when decoding them would make a `.` or `..` segment, such as the
+// workspace-root unit `unit:repository/.`: a browser resolves those segments away before the
+// report reads the URL, so `/entity/unit:repository/./` would open `unit:repository`.
+function readableId(id: string): string {
+  const colons = id.replace(/%3A/gi, ":");
+  const slashes = colons.replace(/%2F/gi, "/");
+  return slashes.split("/").some(part => part === "." || part === "..") ? colons : slashes;
 }
 
 /** The `href` for a report route: `#catalog/Crate` in hash mode, `/report/catalog/Crate/` in path mode. */

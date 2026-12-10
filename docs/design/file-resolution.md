@@ -209,10 +209,13 @@ tokei's counts are the `languages` package's `tokei.*` kind extension on `Langua
 same slug: the connector maps each tokei name to its Linguist name (exact, case-insensitive, or a
 table of 23 such as `BASH` → `Shell`). A language tokei counts that resolution did not find, such
 as code embedded in Markdown, reaches no entity, because an extension cannot create one. The
-package's `CodeUnit` stays as its directory breakdown.
+package's per-directory counts are `tokei.*` on the core's `Unit`: a tokei unit group names the
+ecosystem, so `code-unit:cargo/crates/api` lands on `unit:cargo/crates/api`. Open Code Review's
+coverage is `ocr.*` on `Language`, and its language scorecard rates `Language`. Both packages'
+own kinds, `CodeUnit` and `ReviewLanguage`, are gone
+([D01M9G7X9HH856F7EC2M41ZZ1SE](../decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)).
 
-Follow-ups of the decision include Open Code Review's `ReviewLanguage` (to become
-`ocr.*` on `Language`), `capabilities.json`, the tool catalog's applicability defaults, the
+Follow-ups of the decision include `capabilities.json`, the tool catalog's applicability defaults, the
 workspace connector's Cargo and npm discovery, the `.seikika/edit-*` recipes and `consumerChecks`.
 The file-type review in `.seikika/coverage.json` still covers new file types, including formats
 outside the programming-language scorecard's scope.

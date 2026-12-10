@@ -12,7 +12,8 @@ import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { hasBothRoles } from "../lib/roles";
 import { hrefTo } from "../lib/nav";
 import { kindListPath, catalogEntityPath } from "../lib/routes";
-import { kindNoun } from "../lib/kinds";
+import { fieldValue, kindDisplay } from "../lib/kind-display";
+import { kindNoun, kindRated } from "../lib/kinds";
 import { fill } from "../lib/levels";
 import { rankLevel } from "../lib/rules";
 import { shortId } from "../lib/rings";
@@ -39,7 +40,8 @@ function nameOf(id: string) {
   const named = [f.title, f.displayName, f.name].find(v => typeof v === "string" && v.trim());
   return typeof named === "string" ? named : shortId(id);
 }
-const levels = computed(() => !props.data.publicCatalog);
+// A kind no scorecard rates has no levels: its list shows names alone, in name order.
+const levels = computed(() => !props.data.publicCatalog && kindRated(props.data, props.kind));
 // A scorecard or rule takes its scorecard's side; with both sides in the portal, the list keeps its own.
 const side = computed(() => {
   if (!hasBothRoles(props.data) || !["scorecard", "rule"].includes(modelPart(props.kind, props.data.kinds) ?? "")) return null;
@@ -63,11 +65,18 @@ const heading = computed(() => {
   const base = plural.value.charAt(0).toUpperCase() + plural.value.slice(1);
   return side.value === "meta" ? "Meta-" + base.toLowerCase() : base;
 });
+// Without levels, the kind's own order when its display names one, such as languages by share.
+const order = computed(() => levels.value ? undefined : kindDisplay(props.data, props.kind).sortBy);
+const sortKey = (id: string) => {
+  const by = order.value;
+  const v = by ? fieldValue(props.data.entities?.[id]?.fields, by.field) : undefined;
+  return typeof v === "number" ? (by!.desc ? -v : v) : Infinity;
+};
 const members = computed(() => ids.value.map(id => {
   const level = levels.value ? props.summary.worst[id] : undefined;
   const state = props.summary.worstState.get(id);
-  return { id, label: nameOf(id), level, state, href: hrefTo(catalogEntityPath(props.data, id)) };
-}).sort((a, b) => rankLevel(a.level) - rankLevel(b.level) || a.label.localeCompare(b.label)));
+  return { id, label: nameOf(id), level, state, key: sortKey(id), href: hrefTo(catalogEntityPath(props.data, id)) };
+}).sort((a, b) => rankLevel(a.level) - rankLevel(b.level) || a.key - b.key || a.label.localeCompare(b.label)));
 const query = ref("");
 const shown = computed(() => {
   const q = query.value.trim().toLowerCase();

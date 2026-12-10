@@ -124,11 +124,16 @@ export const META_KINDS = META_SUBJECT_KINDS;
  * Whether a catalog kind is part of the portal's own model rather than the work. Pass the report's
  * `kinds` so its own marks decide; without them the kind's name does. The kinds the core declares in
  * every portal (`reserved`), such as actions, users and groups, are the platform's own and are listed
- * with the model, so an operator finds every tool of the platform in the meta-catalog.
+ * with the model, so an operator finds every tool of the platform in the meta-catalog. A reserved
+ * kind the core marks `role: "standard"`, such as `Language` or `Unit`, describes the work and is
+ * listed with it.
  */
 export function kindRole(kind: string | undefined, kinds?: ModelKinds): StandardRole | null {
   if (!kind) return null;
-  if (kinds?.[kind]?.role === "meta" || kinds?.[kind]?.reserved) return "meta";
+  const def = kinds?.[kind];
+  if (def?.role === "meta") return "meta";
+  if (def?.role === "standard") return modelPart(kind, kinds) ? "meta" : "standard";
+  if (def?.reserved) return "meta";
   return modelPart(kind, kinds) ? "meta" : "standard";
 }
 

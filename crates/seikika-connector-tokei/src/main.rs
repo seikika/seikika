@@ -8,9 +8,11 @@
 //!   `.gitignore`, `.ignore` and `.tokeignore` files tokei already honours.
 //! - `hidden`, `noIgnore`, `treatDocStringsAsComments`: tokei's options of the same names.
 //! - `types`: tokei language names to count, such as `["Rust", "TypeScript"]`; all by default.
-//! - `units`: directories to break the counts down by, as `[{"group": "crate", "globs":
+//! - `units`: directories to break the counts down by, as `[{"group": "cargo", "globs":
 //!   ["crates/*"]}]`. Globs match directories relative to `root` (`*` stays in one path segment,
 //!   `**` crosses them, `.` is `root` itself). A file counts toward every unit that contains it.
+//!   The languages package lands each unit on the core's `unit:<group>/<path>`, so a group names
+//!   the ecosystem of the projects in its directories.
 //!   `code-unit` records are offered only when `units` is set.
 //! - `files` (default `false`): also offer `source-file` records.
 //!
@@ -29,7 +31,8 @@
 //!   `units` its snapshot is empty.
 //! - `source-file`: `source-file:<path>` for each counted file, the path relative to `root` with
 //!   `/` separators, as `tokei --files` lists it. Data: `path`, `language` (its id), `name` (the
-//!   language's display name) and the file's own `code`, `comments`, `blanks` and `lines`.
+//!   language's display name), `slug` (the Linguist slug its counts belong to, as on `language`
+//!   records) and the file's own `code`, `comments`, `blanks` and `lines`.
 
 use globset::{GlobSet, GlobSetBuilder};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
@@ -569,6 +572,7 @@ impl Snapshot {
         data["path"] = json!(path);
         data["language"] = json!(id);
         data["name"] = json!(self.languages.get(id).map_or("", |l| l.name));
+        data["slug"] = json!(self.slug_of(id));
         Some(data)
     }
 

@@ -54,4 +54,14 @@ include:
 
 The `<name>-checklist` rubric covers what the report cannot decide: whether each item can be tested from the diff, whether the checklist leaves lint findings to the tools, and whether findings must cite a line.
 
+## Upgrade to 0.11
+
+From Seikika 0.11, the scorecard rates the portal's own `Language` entities, the ones the core creates from the manifest's `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package no longer declares a separate **Reviewed language** kind, so each language has one page.
+
+1. Add `languages: {}` to the manifest that includes the package, if it has no `languages` section.
+2. Write `skipLanguages` as Linguist slugs, the part of a language's ID after `language:`. tokei's `sh` is `shell`, and `json` stays `json`.
+3. Read the coverage fields under `ocr`, such as `entity.ocr.reviewedFiles`, and look up a language's score by `language:rust` where you used `review-language:rust`.
+
+A language that tokei counts but Linguist finds in no file, such as code that exists only inside Markdown, is no longer rated.
+
 [Package guide and sources](https://github.com/seikika/seikika/tree/main/packages/open-code-review)
