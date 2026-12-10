@@ -35,6 +35,7 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
 import FederalStandards from "./views/FederalStandards.vue";
 import type { ActionRequest } from "./action-request";
+import { readBranding, useBrandingColors } from "./lib/branding";
 
 /** Inputs for mounting a static report or a host-backed live view. */
 interface Props {
@@ -59,6 +60,15 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const root = ref<HTMLElement>();
+const branding = computed(() => readBranding(props.data.branding));
+const brandingColors = useBrandingColors(root, branding);
+const failedLogo = ref("");
+const logo = computed(() => branding.value.logo !== failedLogo.value ? branding.value.logo : undefined);
+const branded = computed(() => Boolean(logo.value || brandingColors.value?.["--report-brand-rule"]));
+function logoFailed(event: Event) {
+  failedLogo.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? "";
+}
 configureRouting(props.routing);
 const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
 const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
@@ -558,12 +568,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="seikika-report seikika-ui" :data-embedded="embedded ? 'true' : undefined" @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
+  <div ref="root" class="seikika-report seikika-ui" :data-embedded="embedded ? 'true' : undefined"
+    :data-branded="branded ? '' : undefined" :data-print-theme="branded ? 'light' : undefined"
+    :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
+    @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
     <AppShell nav-label="Report sections">
       <template v-if="!embedded" #bar>
         <div class="report-brand">
-          <BrandMark tone="ink" :size="26" />
+          <span v-if="logo" class="report-logo"><img :key="logo" :src="logo" alt="" @error="logoFailed" /></span>
+          <BrandMark v-else tone="ink" :size="26" />
           <div class="report-brand-text">
             <h1 class="report-title">{{ portal }}</h1>
             <p v-if="showSummary && !pending" class="report-bar-meta">

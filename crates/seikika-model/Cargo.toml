@@ -9,6 +9,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 jsonschema.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -16,6 +17,9 @@ serde_norway.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 seikika-expr.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

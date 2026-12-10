@@ -73,14 +73,49 @@ pub(crate) fn report(state: &AppState) -> Response {
         .iter()
         .map(|(id, name)| (id.clone(), repository_fields(name)))
         .collect();
-    response(json!({
-        "portal": state.manifest.portal.title.as_deref().unwrap_or("Seikika"),
+    let portal = &state.manifest.portal;
+    let branding = portal
+        .branding
+        .as_ref()
+        .and_then(|branding| branding.report());
+    let mut report = json!({
+        "portal": portal.title.as_deref().unwrap_or(if branding.is_some() { &portal.name } else { "Seikika" }),
         "publicCatalog": true,
         "catalog": {"Repository": repositories.keys().collect::<Vec<_>>()},
         "entityOverview": overviews,
         "scorecards": {},
         "scores": {},
-    }))
+    });
+    if let Some(branding) = branding {
+        report["branding"] = json!(branding);
+    }
+    response(report)
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn the_public_catalog_keeps_branding_without_a_snapshot() {
+    let document = json!({
+        "apiVersion": "seikika.com/v1alpha1",
+        "portal": {"name": "example", "owner": "group:platform", "seikika": "0.9", "branding": {"color": "#635BFF"}},
+        "kinds": [],
+    });
+    let state = crate::app_state(
+        serde_json::from_value(document.clone()).unwrap(),
+        &document,
+        std::sync::Arc::new(seikika_store::SharedMem(Default::default())),
+        None,
+        Default::default(),
+    );
+    let response = report(&state);
+    let body = axum::body::to_bytes(response.into_body(), 4096)
+        .await
+        .unwrap();
+    let report: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(report["portal"], "example");
+    assert_eq!(report["branding"], json!({"color": "#635BFF"}));
+    assert_eq!(report["publicCatalog"], true);
+    assert!(report.get("snapshot").is_none());
 }
 
 pub(crate) fn list(
