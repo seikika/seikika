@@ -69,11 +69,13 @@ fn committed_levels(
             .any(|part| part == portal || part.starts_with(&format!("{portal}/")))
     };
     let (mut levels, mut weakest) = (Vec::new(), Vec::new());
-    for sc in m
-        .scorecards
-        .iter()
-        .filter(|s| meta_cards.contains(s.name.as_str()) && !root_kinds.contains(s.kind.as_str()))
-    {
+    for sc in m.scorecards.iter().filter(|s| {
+        meta_cards.contains(s.name.as_str())
+            && !m
+                .kinds
+                .iter()
+                .any(|k| s.targets_kind(k) && root_kinds.contains(k.name.as_str()))
+    }) {
         let rows = results["results"][&sc.name].as_object();
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         for (id, row) in rows.into_iter().flatten().filter(|(id, _)| ours(id)) {
@@ -109,7 +111,7 @@ fn meta_cards(m: &Manifest) -> BTreeSet<&str> {
     let meta = seikika_derive::model_kinds::meta_kinds(m);
     m.scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_scorecard(m, s, &meta))
         .map(|s| s.name.as_str())
         .collect()
 }

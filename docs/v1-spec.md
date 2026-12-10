@@ -107,7 +107,9 @@ Seikika ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.m
 
 The schema is [`crates/seikika-model/schema/manifest.schema.json`](../crates/seikika-model/schema/manifest.schema.json)
 (`apiVersion: seikika.com/v1alpha1`), compiled into the `seikika` binary;
-[`seikika.yaml`](../examples/reference-portal/seikika.yaml) uses every v1 feature.
+the [reference portal](../examples/reference-portal/seikika.yaml) exercises the baseline contracts.
+The [mixed inventory](../examples/mixed-software-inventory/README.md) adds a cross-kind scorecard,
+named collections, bounded relation targets and bilateral cardinality.
 
 | Section | Meaning |
 |---|---|
@@ -115,8 +117,10 @@ The schema is [`crates/seikika-model/schema/manifest.schema.json`](../crates/sei
 | `policies` | Named values, readable in CEL as `policy.<name>` |
 | `connectors` | Package, runtime (`in-image` or `remote`), config with `${env:…}` and `${secret:…}`, record kinds, required refresh scopes, freshness per record kind |
 | `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable) and config (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
-| `kinds` | Fields (types, facets, computed, authority), relations, identity sources, per-field source precedence, write-back, mapping rules |
-| `scorecards` | Kind, owner, ordered levels, `appliesTo`, rules (`check`, `fix`), facets; optional `track`; optional `compare: {subject, peers, verdict}` (`verdict`: `anyBehind` or `majority`, D01M87WF2QZVPTD8CGDZKY133CD), with per-rule `value`, `better` (`lower` or `higher`), `unit` and `tolerance`, for a comparative scorecard (D01M857ZB468ZM2YS6GNSEG6YB9) |
+| `kinds` | Fields (types, facets, computed, authority), relations, identity sources, per-field source precedence, write-back, mapping rules and optional `implements` contracts |
+| `traits` | Named field contracts implemented by concrete kinds. An implementing kind may have observations with missing values. |
+| `collections` | Named views selecting either concrete `kinds` or a `trait`. Optional shared columns, scalar equality filter, and card facts selected by discriminator. |
+| `scorecards` | Exactly one subject selector (`kind` or `trait`), owner, ordered levels, `appliesTo`, rules (`check`, `fix`) and facets. Optional `track` and `compare: {subject, peers, verdict}` (`verdict` is `anyBehind` or `majority`, D01M87WF2QZVPTD8CGDZKY133CD), with per-rule `value`, `better` (`lower` or `higher`), `unit` and `tolerance`, for a comparative scorecard (D01M857ZB468ZM2YS6GNSEG6YB9) |
 | `tracks` | Long-term programs: name, owner, optional title/description (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status` |
 | `authz` | OpenFGA model and tests; tuple derivations (static or CEL per kind) |
@@ -195,12 +199,22 @@ Rules, in order of importance:
   `github:acme/payments` or `gitlab:acme/payments`. Claim present and backed → `verified` (owner = claim);
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
-- **Scorecards:** `appliesTo` false → `skipped`. A rule whose evaluation errors (missing field, type
-  error) is `unknown`, not `fail`. The level is the highest level whose rules, and all lower levels'
-  rules, all `pass`; otherwise `none`.
+- **Scorecards:** `appliesTo` false yields `skipped`. An applicability error records unknown scope.
+  A rule whose evaluation errors, for example because a field is missing, yields `unknown`.
+  A trait-scoped expression receives the stable ID and the trait's declared fields.
+  A level advances when it has a known result and its known rules pass or are waived. An
+  all-unknown level stops advancement. A subject with no known results displays `none`.
 - **Determinism:** every output is sorted; the same manifest and inputs produce byte-identical JSON
   (P1). Records are processed in (connector, record kind, external id) order, so arrival order never
   matters.
+- **Named relations** resolve against the merged entity IDs and concrete kinds. Use
+  `relations: {dependsOn: {to: [Component, Resource], many: true}}` when a mapping can point to
+  either kind. A single target remains `to: Component`. A mapping emits a list of IDs even for a
+  single-target relation. Repeated edges become one link in the source and target views.
+  `relation.dropped` reports absent endpoints per declaring kind and relation; `unresolved: ignore`
+  suppresses missing-target reports for that declaration. A wrong-kind endpoint always produces
+  `relation.wrong-kind` and is excluded from the graph. A separately mapped field still preserves
+  what the source observed.
 - **Computed fields** see the entity's merged and authority fields, not other computed fields, so
   their evaluation order doesn't matter. `inbound.<relation>` is a lazy list: `size()` and the
   iteration macros (`map`, `exists`, `all`, `filter`) work; indexing and `in` don't (implementation
@@ -293,6 +307,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
+| `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
 | `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
@@ -304,7 +319,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `POST /v1/actions/{name}/runs` | Start a run with `confirm_token` |
 | `GET /v1/runs/{id}` · `GET /v1/runs/{id}/events` (SSE) · `POST /v1/runs/{id}/cancel` · `GET /v1/runs?mine=true` | Run status, events, the caller's runs |
 | `GET /v1/approvals?mine=true` · `POST /v1/approvals/{id}/decision` | Approvals for the caller; decisions need a human session (D57) |
-| `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts; one scorecard's per-entity results with failing rules and evidence (D66). `GET /v1/entities?filter=` may read `scores['<card>']` |
+| `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56) |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
@@ -329,11 +344,12 @@ notification and gets 202 with no body.
 | `search` | `query`, `kind?`, `limit?` | Ranked entity summaries |
 | `get` | `id`, `fields?` | Entity (facet-shaped) with provenance and snapshot |
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
+| `catalog_collection` | `name?`, `after?`, `limit?`, `snapshot?` | List the local portal's named collections or read one page of its visible member IDs |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
-| `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?` | One scorecard across visible entities: level counts and failing rules with evidence; without `scorecard`, every scorecard (D66) |
+| `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?`, `entity?` | List the scorecards, read results for one scorecard, or explain one visible entity's eligibility. Supply `entity` with a scorecard name in place of the rule and level filters. |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `assessment_brief` | `id`, `rubric?` | What a coding agent judges the entity on: the portal's rubric for its kind, the entity's facts, its subject hash, the assessment file path and a template. Read-only; the agent writes the assessment (D79) |
 | `explain` | `id`, `field` or `rule` | Why: sources, precedence, CEL, observed values |
@@ -421,7 +437,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika push [--url URL]` | Send a portal's fixtures through the ingest API and wait for the snapshot (dev and tests) |
 | `seikika derive [--out DIR]` | Recompute from fixtures; print a summary or write the reference-format outputs |
 | `seikika report [--skip C] [-o md\|json\|html] [--baseline F [--update\|--ci]] [--verdict F]` | Score a repository without a server: connectors once, recompute, scorecards with evidence; a ratchet against a committed baseline (D66, [repo-portals.md](./design/repo-portals.md)); `--verdict` writes the outcome as JSON for any CI system (D96) |
-| `seikika scorecard [NAME] [--rule R]` | One scorecard across entities: a work list (MCP `scorecard_report`) |
+| `seikika scorecard [NAME] [--rule R]` · `seikika scorecard NAME --entity ID` | Read scorecard results or explain a visible subject's eligibility (MCP `scorecard_report`). |
 | `seikika campaign [NAME]` | One campaign's progress and gaps (MCP `campaign_report`) |
 | `seikika assess brief ID` / `assess check` / `assess submit FILE` | Brief a coding agent on an entity (MCP `assessment_brief`), validate a portal's `assessments/`, or push an assessment to a server (D79) |
 | `seikika install [PORTAL] [--frozen]` | Download released executable connectors (`package: github:owner/repo[/app]@version`) for this platform, verify them against `seikika.lock` (pinning new ones), and unpack them into the cache (D90) |
@@ -430,6 +446,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
 | `seikika get|query|search|graph|owner|explain|score|refresh|actions` | Read commands, each calling the MCP tool of the same purpose (`-o md|json|yaml`) |
+| `seikika collection [NAME]` | List named collections or read a collection's members from the served portal. Use `--limit`, `--after` and `--snapshot` for pagination. |
 | `seikika mcp` | Stdio MCP server bridging to a portal's `/mcp` (for agent harnesses) |
 | `seikika validate <portal> --tree` / `seikika report <portal> --tree` | Validate the declared local component manifests and fixtures, or build their offline publication bottom-up. Outputs snapshot JSON, HTML or a web directory. See [component portals](./design/component-portals.md). |
 | `seikika run [<action>] [--entity ID] [-i k=v] [--confirm TOKEN \| --yes] [--verify ID] [--runs] [--wait] [--approve\|--reject ID] [--url URL]` | Actions: list, preview, run, approve and verify in a checkout (a parent's holds approvals), or with `--url` on a served portal (federated-actions §6.4) |
@@ -583,7 +600,8 @@ plus every milestone exit in §3.
 ### 11.2 Test formats
 
 - `tests/*.test.yaml`: `name` + `assert[] {name, expect}`; `expect` is CEL with `entity(id)`,
-  `score(scorecard, id)`, `options(action, id)` and `orphans()`. `seikika test` evaluates them
+  `score(scorecard, id)`, `options(action, id)`, `orphans()` and `diagnostics()`. The last
+  returns the snapshot's derivation findings with their code, location and message. `seikika test` evaluates them
   against the fixtures listed by the portal (default `fixtures/`). The same file may hold
   `runs[] {name, action, entity?, as?, inputs, approve[], rejectPush?, expect {state, files?,
   refused?, error?}}`: action cases, each run through the real lifecycle in a scratch copy of the

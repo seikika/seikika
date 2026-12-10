@@ -22,7 +22,8 @@ const props = defineProps<{ ctx: BlockContext; def: Definition }>();
 const D = computed(() => props.ctx.data);
 const card = computed(() => props.def.card);
 const rated = computed(() => {
-  const k = card.value.kind;
+  if (card.value.trait) return { label: card.value.trait + " trait", href: undefined };
+  const k = card.value.kind ?? "";
   const role = hasBothRoles(D.value) && kindRole(k, D.value.kinds) === "meta" ? "meta" : undefined;
   return { label: kindTitle(D.value, k), href: hrefTo(kindListPath(k, role, D.value.kinds)) };
 });
@@ -57,7 +58,7 @@ const links = computed(() => (rule.value ? rule.value.links : card.value.links) 
       <p v-if="rule.rationale" class="entity-definition-why"><b>Why.</b> <RichText :text="rule.rationale" :data="D" /></p>
     </template>
     <dl class="entity-about-facts">
-      <div><dt>Rates</dt><dd><a :href="rated.href">{{ rated.label }}</a><template v-if="card.appliesTo"> where <code>{{ card.appliesTo }}</code></template></dd></div>
+      <div><dt>Rates</dt><dd><a v-if="rated.href" :href="rated.href">{{ rated.label }}</a><template v-else>{{ rated.label }}</template><template v-if="card.appliesTo"> where <code>{{ card.appliesTo }}</code></template></dd></div>
       <div v-if="owner"><dt>Owner</dt><dd><a v-if="owner.href" :href="owner.href">{{ owner.label }}</a><template v-else>{{ owner.label }}</template></dd></div>
       <div v-if="track"><dt>Track</dt><dd><a v-if="track.href" :href="track.href">{{ track.label }}</a><template v-else>{{ track.label }}</template></dd></div>
       <div v-if="def.kind === 'scorecard'"><dt>Levels</dt><dd>{{ card.levels.join(" → ") }}</dd></div>

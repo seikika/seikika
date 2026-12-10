@@ -1,5 +1,8 @@
 # Publish a worked example
 
+For a local software catalog with shared standards, overlapping views and typed dependencies,
+follow [Catalog software assets and reuse a standard across kinds](mixed-software-inventory/README.md).
+
 Place a runnable example under `examples/<slug>/`. Add a `story.md` there to publish it in the
 [examples directory](https://seikika.com/examples/). The directory name becomes the URL slug.
 The site validates the frontmatter and renders the same Markdown an engineer reads in the checkout.

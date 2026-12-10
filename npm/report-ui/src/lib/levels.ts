@@ -1,3 +1,4 @@
+import { targetKinds } from "./scorecard-target";
 import type { ReportData } from "../types";
 /** The standard level names, in ladder order, plus skipped. */
 export var KNOWN = ["none", "bronze", "silver", "gold", "skipped"];
@@ -31,7 +32,7 @@ export function aliasLevels(D: ReportData) {
 export function ownLevel(D: ReportData, kind, l) {
   var cards = Object.keys(D.scorecards || {})
     .filter(function (n) {
-      return D.scorecards[n].kind === kind && !(D.comparisons || {})[n];
+      return targetKinds(D.scorecards[n]).includes(kind) && !(D.comparisons || {})[n];
     })
     .map(function (n) {
       return D.scorecards[n];

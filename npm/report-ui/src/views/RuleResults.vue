@@ -73,7 +73,8 @@ const view = computed(() => {
       continue;
     }
     const items = evidenceItems(score, n);
-    const shown = outcomeText(o, noReviewYet(rule, items));
+    const awaiting = noReviewYet(rule, items);
+    const shown = sc.trait && o === "unknown" && !awaiting ? "unknown" : outcomeText(o, awaiting);
     const entry: Shown = {
       name: n, outcome: o, rule, shown, items,
       cls: "outcome " + (shown === "awaiting review" || o === "unknown" ? "unknown" : o),
@@ -117,7 +118,7 @@ const view = computed(() => {
           <BasisBadge :basis="basisOf(e.rule)" />
           <span v-if="e.rule.level" class="sub">{{ "needed for " + e.rule.level }}</span>
         </div>
-        <div v-if="e.outcome === 'unknown'" class="fix"><b>Next: </b>This check was not run, so there is no evidence to fix. Run it, then <code>seikika report</code> again.</div>
+        <div v-if="e.outcome === 'unknown'" class="fix"><b>Next: </b>{{ sc.trait ? "Check the subject's collected evidence and the rule inputs, then run " : "This check was not run, so there is no evidence to fix. Run it, then " }}<code>seikika report</code> again.</div>
         <div v-else-if="e.rule.fix" class="fix"><b>Fix: </b><RichText :text="fixFor(e.rule.fix)" /></div>
         <WhyBlock v-if="e.outcome !== 'unknown'" :def="why(e.rule)" />
         <EvidenceList :items="e.items" :same-as="e.sameAs" />
@@ -136,7 +137,7 @@ const view = computed(() => {
         <div v-if="scName" class="sub">Rule page: <RuleLink :card="scName" :rule="e.name" shown />{{ " " }}<code class="rid">{{ e.name }}</code>
           <RuleProvenance :data="data" :card="scName" :rule="e.name" :score="score" />
         </div>
-        <div v-if="e.outcome === 'unknown'" class="fix"><b>Next: </b>This check was not run, so there is no evidence to fix. Run it, then <code>seikika report</code> again.</div>
+        <div v-if="e.outcome === 'unknown'" class="fix"><b>Next: </b>{{ sc.trait ? "Check the subject's collected evidence and the rule inputs, then run " : "This check was not run, so there is no evidence to fix. Run it, then " }}<code>seikika report</code> again.</div>
         <div v-else-if="e.rule.fix" class="fix"><b>Fix: </b><RichText :text="fixFor(e.rule.fix)" /></div>
         <WhyBlock v-if="e.outcome !== 'unknown'" :def="why(e.rule)" />
         <EvidenceList :items="e.items" :same-as="e.sameAs" />

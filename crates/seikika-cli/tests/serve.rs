@@ -151,3 +151,89 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     );
     let _ = std::fs::remove_dir_all(&state);
 }
+
+/// Exercise `seikika collection` and its pagination against a served fixture.
+#[test]
+fn a_collection_can_be_paged_from_the_cli() {
+    use serde_json::{Value, json};
+    use std::process::Child;
+
+    struct Server(Child);
+    impl Drop for Server {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    let portal =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/mixed-software-inventory");
+    let state = tempfile::tempdir().unwrap();
+    let addr = format!("127.0.0.1:{}", free_port());
+    let url = format!("http://{addr}");
+    let cli = env!("CARGO_BIN_EXE_seikika");
+    let _server = Server(
+        Command::new(cli)
+            .arg("serve")
+            .arg(portal)
+            .args(["--fixtures", "--listen", &addr])
+            .env("SEIKIKA_STATE_DIR", state.path())
+            .env("SEIKIKA_CONNECTORS", "off")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready(&addr) {
+        assert!(Instant::now() < deadline, "fixture not ready on {addr}");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+
+    let read = |args: &[&str]| -> Value {
+        let out = Command::new(cli)
+            .args([
+                "collection",
+                "--url",
+                &url,
+                "--as",
+                "user:reader",
+                "-o",
+                "json",
+            ])
+            .args(args)
+            .env_remove("SEIKIKA_TOKEN")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{} {}",
+            String::from_utf8_lossy(&out.stderr),
+            String::from_utf8_lossy(&out.stdout)
+        );
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let list = read(&[]);
+    assert!(
+        list["collections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|view| { view["name"] == "software" && view["count"] == 3 })
+    );
+
+    let first = read(&["software", "--limit", "2"]);
+    assert_eq!(
+        first["collection"]["members"],
+        json!(["library:payments-client", "service:payments-api"])
+    );
+    let second = read(&[
+        "software",
+        "--after",
+        first["next"].as_str().unwrap(),
+        "--snapshot",
+        first["snapshot"].as_str().unwrap(),
+    ]);
+    assert_eq!(second["collection"]["members"], json!(["workflow:release"]));
+    assert!(second["next"].is_null());
+}

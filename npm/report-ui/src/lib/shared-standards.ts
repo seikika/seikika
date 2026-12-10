@@ -1,3 +1,4 @@
+import { targetKinds } from "./scorecard-target";
 import type { CatalogReport, FleetComparison, ReportChild, ReportData, Score, SharedStandard, StandardStatus } from "../types";
 
 function observedLevel(score?: Score) {
@@ -11,7 +12,7 @@ function observedLevel(score?: Score) {
 function fleet(local: ReportData, federal: ReportData, card: string, aliases: Map<string, string>, asOf?: string): FleetComparison {
   const localScores = local.scores[card] ?? {};
   const federalScores = federal.scores[card] ?? {};
-  const repositories = new Set(federal.catalog[federal.scorecards[card].kind] ?? []);
+  const repositories = new Set(targetKinds(federal.scorecards[card]).flatMap(kind => federal.catalog[kind] ?? []));
   const subjects = [...aliases].filter(([peer, id]) => repositories.has(peer) && Object.hasOwn(localScores, id))
     .map(([peer, entity]) => ({ entity, local: observedLevel(localScores[entity]), federal: observedLevel(federalScores[peer]) }));
   const peers = new Map<string, number>();
@@ -48,7 +49,7 @@ export function examineStandards(parent: ReportData, out: CatalogReport, child: 
     const known = remote?.role === expected;
     const asOf = child.source?.asOf;
     const observable = !authority || typeof asOf === "string" && Number.isFinite(Date.parse(asOf))
-      && local.scorecards.every(card => published?.scorecards[card]?.kind === parent.scorecards[card]?.kind && published?.scores[card]);
+      && local.scorecards.every(card => published?.scorecards[card]?.kind === parent.scorecards[card]?.kind && published?.scorecards[card]?.trait === parent.scorecards[card]?.trait && published?.scores[card]);
     const state = compatibility(local, known ? remote : undefined, child.source, observable);
     const status: StandardStatus = { standard: local.title, source, authority, state,
       localVersion: local.version, sourceVersion: known ? remote.version : undefined, scorecards: local.scorecards };

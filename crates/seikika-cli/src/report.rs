@@ -695,7 +695,9 @@ fn standard_scorecard(
         "Scorecard `{}` over `{}` entities, owned by {}. `seikika report` lists what fails now. \
          *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's \
          assessment (`seikika assess`).\n",
-        sc.name, sc.kind, sc.owner
+        sc.name,
+        sc.target_label(),
+        sc.owner
     );
     if let Some(scope) = &sc.applies_to {
         let _ = writeln!(s, "Applies when {}.\n", inline_code(scope));

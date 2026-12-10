@@ -335,6 +335,15 @@ fn relations_between(
         }
         for field in ID_FIELDS {
             for t in strings(&item["fields"][field]) {
+                // Old imports kept dependency IDs only in the field. Reconstruct a Backstage
+                // dependency only for an allowed target, as the typed import does.
+                if field == "dependsOn"
+                    && !key_of(t).is_some_and(|key| {
+                        key.starts_with("component:") || key.starts_with("resource:")
+                    })
+                {
+                    continue;
+                }
                 add(id, field, t);
             }
         }

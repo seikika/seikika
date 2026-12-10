@@ -40,6 +40,10 @@ connectors:
   resources add `type`, `system` and `dependsOn`; a system adds `domain`; a component adds
   `subcomponentOf`, `dependsOn` and the
   `providesApi` and `consumesApi` relations, and an API lists its `providers` and `consumers`.
+- On Components and Resources, `dependsOn` links to either another Component or a Resource.
+  Open the target to see its dependents. The existing `dependsOn` field still contains the source
+  IDs after alias resolution, including unresolved references. The graph includes resolved targets
+  of the declared kinds. Check derive diagnostics for dangling or wrong-kind references.
 - Groups have `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
   `externalIds`. The same person in two deployments is one user, a member of each team.
 - `aliases` is your reviewed table of what two deployments catalogued under different ids. The ids

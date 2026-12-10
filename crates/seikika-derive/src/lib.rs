@@ -3,11 +3,13 @@
 //! it (D37). The executable reference is `examples/reference-portal/tools/reference.py`; the
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
+mod cardinality;
 pub mod compose;
 pub mod judged;
 pub mod model_kinds;
 pub mod plan;
 pub mod pyjson;
+mod relations;
 pub mod testing;
 
 use rayon::prelude::*;
@@ -57,6 +59,14 @@ pub struct Entity {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Score {
     pub level: String,
+    /// The kind or trait matched, but appliesTo could not decide eligibility. Rule results
+    /// in that case are unknown independently of the subject's rule evidence.
+    #[serde(
+        default,
+        rename = "scopeUnknown",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub scope_unknown: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rules: Option<BTreeMap<String, String>>,
     /// For failing rules with an `evidence` expression: what makes them fail.
@@ -203,6 +213,7 @@ struct Pipeline<'m> {
     /// records, like most of the reserved kinds' in a portal that doesn't feed them, costs nothing.
     exprs: HashMap<String, OnceLock<Result<Expr, String>>>,
     policy: ExprValue,
+    contracts: HashMap<&'m str, &'m seikika_model::manifest::EntityTrait>,
 }
 
 /// A mapped record: (entity id, field values, relation edges as (relation, target)).
@@ -246,7 +257,13 @@ impl<'m> Pipeline<'m> {
             .map(|s| (s.to_owned(), OnceLock::new()))
             .collect();
         let policy = ExprValue::from_json(&Value::Object(m.policies.clone()));
-        Pipeline { m, exprs, policy }
+        let contracts = m.traits.iter().map(|t| (t.name.as_str(), t)).collect();
+        Pipeline {
+            m,
+            exprs,
+            policy,
+            contracts,
+        }
     }
 
     fn expr(&self, src: &str) -> Result<&Expr, String> {
@@ -299,9 +316,7 @@ impl<'m> Pipeline<'m> {
         // Entity ids each extension rule decorated, to find rules that matched no entity.
         let mut decorated: Vec<(String, Vec<String>)> = Vec::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
-        // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
-        // borrow the manifest, so an edge allocates only its target.
-        let mut edges: Vec<(String, Vec<(&str, String)>)> = Vec::new();
+        let mut edges = Vec::new();
         for (ki, kind) in self.m.kinds.iter().enumerate() {
             for (ri, rule) in kind.map.iter().enumerate() {
                 // Where the rule was written: a wildcard rule's expansions share it.
@@ -422,7 +437,12 @@ impl<'m> Pipeline<'m> {
                                 .or_default();
                             frag.extend(values.into_iter().filter(|(_, v)| !v.is_null()));
                             if !rels.is_empty() {
-                                edges.push((id, rels));
+                                edges.push(relations::Observation {
+                                    kind,
+                                    source: id,
+                                    record: rec,
+                                    targets: rels,
+                                });
                             }
                         }
                         Err(e) => d.diagnostics.push(Diagnostic {
@@ -559,52 +579,20 @@ impl<'m> Pipeline<'m> {
         for k in &self.m.kinds {
             for (rel, spec) in &k.relations {
                 for (i, e) in d.entities.values().enumerate() {
-                    if e.kind == spec.to {
+                    if spec.to.contains(&e.kind) {
                         inbound[i].entry(rel.as_str()).or_default();
                     }
                 }
             }
         }
-        // Edges whose target isn't an entity are dropped, and reported per relation (a count and a
-        // sample), so a mistyped reference doesn't vanish silently.
-        let mut dropped: BTreeMap<&str, (usize, usize, Vec<&str>)> = BTreeMap::new();
-        for (src, rels) in &edges {
-            let s = index.get(src.as_str()).copied();
-            for (rel, target) in rels {
-                let d = dropped.entry(rel).or_default();
-                d.1 += 1;
-                match (s, index.get(target.as_str())) {
-                    (Some(s), Some(&t)) => inbound[t as usize].entry(rel).or_default().push(s),
-                    _ => {
-                        d.0 += 1;
-                        if d.2.len() < 3 {
-                            d.2.push(target.as_str());
-                        }
-                    }
-                }
-            }
-        }
-        let ignored: std::collections::HashSet<&str> = self
-            .m
-            .kinds
-            .iter()
-            .flat_map(|k| &k.relations)
-            .filter(|(_, r)| r.unresolved.as_deref() == Some("ignore"))
-            .map(|(name, _)| name.as_str())
-            .collect();
-        for (rel, (n, total, sample)) in dropped
-            .into_iter()
-            .filter(|(rel, d)| d.0 > 0 && !ignored.contains(rel))
-        {
-            d.diagnostics.push(Diagnostic {
-                code: "relation.dropped",
-                location: format!("relation {rel}"),
-                message: format!(
-                    "{n} of {total} edges point at no entity and were dropped, e.g. {}",
-                    sample.join(", ")
-                ),
-            });
-        }
+        let claims = relations::resolve(
+            &edges,
+            &d.entities,
+            &index,
+            &mut inbound,
+            &mut d.diagnostics,
+        );
+        claims.diagnose(self.m, &d.entities, &mut d.diagnostics);
         drop(edges);
         inbound.par_iter_mut().for_each(|rels| {
             for v in rels.values_mut() {
@@ -695,21 +683,30 @@ impl<'m> Pipeline<'m> {
             emits: Vec<&'a str>,
             options: Vec<(&'a str, String, String)>, // (action, input, CEL)
         }
+        // Index declared selectors once: a portal with one card per kind stays linear
+        // as its catalog grows, and a shared card is assigned only to explicit implementers.
+        let mut cards_by_target: HashMap<&str, Vec<_>> = HashMap::new();
+        for card in &self.m.scorecards {
+            cards_by_target
+                .entry(card.target_label())
+                .or_default()
+                .push(card);
+        }
         let mut per_kind: HashMap<&str, PerKind> = HashMap::new();
         for k in &self.m.kinds {
             per_kind.insert(
                 &k.name,
                 PerKind {
-                    scorecards: vec![],
+                    scorecards: std::iter::once(&k.name)
+                        .chain(&k.implements)
+                        .filter_map(|name| cards_by_target.get(name.as_str()))
+                        .flatten()
+                        .copied()
+                        .collect(),
                     emits: vec![],
                     options: vec![],
                 },
             );
-        }
-        for sc in &self.m.scorecards {
-            if let Some(p) = per_kind.get_mut(sc.kind.as_str()) {
-                p.scorecards.push(sc);
-            }
         }
         let mut static_tuples: Vec<Value> = Vec::new();
         for t in self.m.authz.iter().flat_map(|a| &a.tuples) {
@@ -762,7 +759,10 @@ impl<'m> Pipeline<'m> {
                             if reads_cards(sc) {
                                 continue;
                             }
-                            out.scores.push((sc.name.clone(), self.score(sc, id, ctx)));
+                            out.scores.push((
+                                sc.name.clone(),
+                                self.score_entity(sc, id, &d.entities[id], ctx),
+                            ));
                         }
                         for emit in &p.emits {
                             match self.json_in(emit, ctx) {
@@ -923,6 +923,35 @@ impl<'m> Pipeline<'m> {
         }
     }
 
+    /// A trait scorecard sees its declared fields and the stable entity ID. The projection
+    /// also covers dynamic indexing and evidence expressions that return the entire entity.
+    fn score_entity(
+        &self,
+        card: &seikika_model::manifest::Scorecard,
+        id: &str,
+        entity: &Entity,
+        ctx: &Scope<'_>,
+    ) -> Score {
+        let Some(contract) = card
+            .target_trait
+            .as_deref()
+            .and_then(|name| self.contracts.get(name))
+        else {
+            return self.score(card, id, ctx);
+        };
+        let observations = contract.fields.keys().filter_map(|field| {
+            entity
+                .fields
+                .get(field)
+                .map(|value| (field.clone(), ExprValue::from_json(value)))
+        });
+        let subject = ExprValue::map(observations.chain(std::iter::once((
+            "id".into(),
+            ExprValue::from_json(&Value::String(id.into())),
+        ))));
+        ctx.with_vars(&[("entity", &subject)], |scope| self.score(card, id, scope))
+    }
+
     /// One scorecard for the entity bound in `ctx`.
     fn score(
         &self,
@@ -936,6 +965,7 @@ impl<'m> Pipeline<'m> {
             .map_or(Ok(true), |a| truthy(self.expr(a)?.eval_in(ctx)?));
         if let Ok(false) = applies {
             return Score {
+                scope_unknown: false,
                 level: "skipped".into(),
                 rules: None,
                 evidence: BTreeMap::new(),
@@ -984,6 +1014,7 @@ impl<'m> Pipeline<'m> {
         }
         let level = level_ignoring_unknown(sc, &outcomes).unwrap_or_else(|| "none".into());
         Score {
+            scope_unknown: applies.is_err(),
             level,
             rules: Some(outcomes),
             evidence,
@@ -1044,35 +1075,33 @@ impl<'m> Pipeline<'m> {
             .map(|sc| sc.name.as_str())
             .collect();
         let summaries = constituent_summaries(self.m, &d.scores);
+        let by_kind: BTreeMap<_, Vec<_>> = self
+            .m
+            .kinds
+            .iter()
+            .map(|kind| {
+                let selected = deferred
+                    .iter()
+                    .copied()
+                    .filter(|sc| sc.targets_kind(kind))
+                    .collect();
+                (kind.name.as_str(), selected)
+            })
+            .collect();
         let ids: Vec<String> = d
             .entities
             .iter()
-            .filter(|(_, e)| deferred.iter().any(|sc| sc.kind == e.kind))
+            .filter(|(_, e)| {
+                by_kind
+                    .get(e.kind.as_str())
+                    .is_some_and(|cards| !cards.is_empty())
+            })
             .map(|(id, _)| id.clone())
             .collect();
         for id in ids {
             let kind = d.entities[&id].kind.clone();
-            let watch: Vec<String> = d.entities[&id]
-                .fields
-                .get("watch")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect();
-            let selected: Vec<Value> = summaries
-                .iter()
-                .filter(|c| watch.iter().any(|w| Some(w.as_str()) == c["name"].as_str()))
-                .cloned()
-                .chain(
-                    watch
-                        .iter()
-                        .filter(|name| !constituents.contains(name.as_str()))
-                        .map(|name| json!({"name": name, "level": "not a declared constituent", "rank": 0})),
-                )
-                .collect();
             let entity = ExprValue::from_json(&d.entity_json(&id).unwrap());
-            let cards = ExprValue::from_json(&Value::Array(selected));
+            let cards = watched_constituents(&d.entities[&id], &summaries, &constituents);
             let scores: Vec<(String, Score)> = with_vars(
                 &[
                     ("entity", &entity),
@@ -1080,10 +1109,14 @@ impl<'m> Pipeline<'m> {
                     ("cards", &cards),
                 ],
                 |ctx| {
-                    deferred
+                    by_kind[kind.as_str()]
                         .iter()
-                        .filter(|sc| sc.kind == kind)
-                        .map(|sc| (sc.name.clone(), self.score(sc, &id, ctx)))
+                        .map(|sc| {
+                            (
+                                sc.name.clone(),
+                                self.score_entity(sc, &id, &d.entities[&id], ctx),
+                            )
+                        })
                         .collect()
                 },
             );
@@ -1302,7 +1335,7 @@ pub fn utc_ymd_today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// The check or its evidence names the `cards` variable (a list of constituent scorecards).
+/// Whether scoring reads `cards`, the list of constituent scorecards.
 pub fn reads_cards(sc: &seikika_model::manifest::Scorecard) -> bool {
     fn token(s: &str) -> bool {
         s.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
@@ -1313,6 +1346,7 @@ pub fn reads_cards(sc: &seikika_model::manifest::Scorecard) -> bool {
             token(&r.check)
                 || r.evidence.as_deref().is_some_and(token)
                 || r.measure.as_deref().is_some_and(token)
+                || r.value.as_deref().is_some_and(token)
         })
 }
 
@@ -1337,6 +1371,42 @@ fn constituent_summaries(
         out.push(json!({"name": sc.name, "level": level, "rank": rank}));
     }
     out
+}
+
+/// Bind the watched constituent summaries. An undeclared name still gets an entry so a rule
+/// can distinguish it from a declared constituent with no counted rows.
+fn watched_constituents(
+    entity: &Entity,
+    summaries: &[Value],
+    constituents: &BTreeSet<&str>,
+) -> ExprValue {
+    let watch: Vec<&str> = entity
+        .fields
+        .get("watch")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let selected = summaries
+        .iter()
+        .filter(|summary| {
+            summary["name"]
+                .as_str()
+                .is_some_and(|name| watch.contains(&name))
+        })
+        .cloned()
+        .chain(
+            watch
+                .iter()
+                .copied()
+                .filter(|name| !constituents.contains(name))
+                .map(
+                    |name| json!({"name": name, "level": "not a declared constituent", "rank": 0}),
+                ),
+        )
+        .collect();
+    ExprValue::from_json(&Value::Array(selected))
 }
 
 fn constituent_level(
@@ -1539,6 +1609,7 @@ mod tests {
     #[test]
     fn a_campaign_over_two_kinds_scopes_each_entity_by_its_own_card() {
         let score = |level: &str| Score {
+            scope_unknown: false,
             level: level.into(),
             rules: None,
             evidence: BTreeMap::new(),

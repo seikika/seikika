@@ -61,7 +61,22 @@ for path in sorted(glob.glob(os.path.join(ROOT, "protocol", "*.ndjson"))):
 # Cross-references the schema can't express.
 connectors = {c["name"]: set(c["records"]) for c in manifest.get("connectors", [])}
 kinds = {k["name"]: k for k in manifest["kinds"]}
+traits = {t["name"]: t for t in manifest.get("traits", [])}
 for k in manifest["kinds"]:
+    for interface in k.get("implements", []):
+        if interface not in traits:
+            errors.append(f"kind {k['name']}: unknown trait {interface}")
+            continue
+        for name, field in traits[interface]["fields"].items():
+            concrete = k["fields"].get(name, {})
+            same = all(concrete.get(prop) == field.get(prop) for prop in ("type", "items", "unit", "to"))
+            if not same or set(concrete.get("values", [])) != set(field.get("values", [])):
+                errors.append(f"kind {k['name']}: field {name} does not satisfy trait {interface}")
+    for name, relation in k.get("relations", {}).items():
+        targets = relation.get("to") if isinstance(relation, dict) else None
+        for target in targets if isinstance(targets, list) else [targets]:
+            if isinstance(target, str) and target not in kinds:
+                errors.append(f"kind {k['name']}: relation {name} targets unknown kind {target}")
     provided = {"native"}
     for r in k.get("map", []):
         c, rk = r["from"].split("/")
@@ -75,8 +90,30 @@ for k in manifest["kinds"]:
         for s in lst:
             if s not in provided:
                 errors.append(f"kind {k['name']}: source {s} for {f} is provided by no map rule")
+for view in manifest.get("collections", []):
+    trait = view.get("trait")
+    members = view.get("kinds", [])
+    if trait:
+        members = [k for k in kinds if trait in kinds[k].get("implements", [])]
+        if trait not in traits or not members:
+            errors.append(f"collection {view['name']}: trait {trait} has no declared implementers")
+    columns = list(view.get("columns", []))
+    if "where" in view:
+        columns.append(view["where"]["field"])
+    for target in members:
+        if target not in kinds:
+            errors.append(f"collection {view['name']}: unknown kind {target}")
+            continue
+        for field in columns:
+            # The Rust validator also checks the compiled field types after package extensions.
+            if trait and field not in traits.get(trait, {}).get("fields", {}):
+                errors.append(f"collection {view['name']}: field {field} is outside trait {trait}")
+            if "." not in field and field not in kinds[target]["fields"]:
+                errors.append(f"collection {view['name']}: missing shared field {target}.{field}")
 for s in manifest.get("scorecards", []):
-    if s["kind"] not in kinds: errors.append(f"scorecard {s['name']}: unknown kind {s['kind']}")
+    if "trait" in s and s["trait"] not in traits:
+        errors.append(f"scorecard {s['name']}: unknown trait {s['trait']}")
+    if "kind" in s and s["kind"] not in kinds: errors.append(f"scorecard {s['name']}: unknown kind {s['kind']}")
     for r in s["rules"]:
         if r["level"] not in s["levels"]: errors.append(f"scorecard {s['name']}: rule {r['name']} has unknown level")
 bundles = {b["name"] for b in manifest.get("ui", {}).get("bundles", [])}

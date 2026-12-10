@@ -8093,6 +8093,9 @@
       "doc:examples/infrastructure/README.md": {
         "level": "silver"
       },
+      "doc:examples/mixed-software-inventory/README.md": {
+        "level": "silver"
+      },
       "doc:examples/nested-monorepo/README.md": {
         "level": "silver"
       },
@@ -8286,6 +8289,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/campaign/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/collection/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/connector-drive/SKILL.md": {
@@ -8534,6 +8540,9 @@
         "level": "gold"
       },
       "example:examples/infrastructure/README.md": {
+        "level": "gold"
+      },
+      "example:examples/mixed-software-inventory/README.md": {
         "level": "gold"
       },
       "example:examples/nested-monorepo/README.md": {
@@ -9172,7 +9181,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 924
+          "lines-covered": 711
         },
         "level": "bronze"
       },
@@ -9184,7 +9193,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1023
+          "lines-covered": 909
         },
         "level": "bronze"
       },
@@ -9936,6 +9945,9 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/collection": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/connector-drive": {
         "failing": {
@@ -16626,6 +16638,9 @@
         },
         "level": "bronze"
       },
+      "command:collection": {
+        "level": "silver"
+      },
       "command:explain": {
         "failing": {
           "exercised": 1
@@ -16683,6 +16698,9 @@
         "level": "gold"
       },
       "mcp-tool:campaign_report": {
+        "level": "gold"
+      },
+      "mcp-tool:catalog_collection": {
         "level": "gold"
       },
       "mcp-tool:entity_view": {

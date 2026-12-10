@@ -97,6 +97,7 @@ fn report_views_carry_owner_location_and_next_steps() {
     d.scores.entry("health".into()).or_default().insert(
         "repository:app".into(),
         Score {
+            scope_unknown: false,
             level: "bronze".into(),
             rules: Some(rules.into_iter().collect()),
             evidence: BTreeMap::new(),

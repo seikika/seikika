@@ -440,7 +440,7 @@ pub fn inferred_facts(m: &crate::Manifest, kind: &Kind) -> Vec<String> {
         }) && !["id", "name", "title", "path", summary].contains(&name)
     };
     let mut out: Vec<String> = Vec::new();
-    for card in m.scorecards.iter().filter(|s| s.kind == kind.name) {
+    for card in m.scorecards.iter().filter(|s| s.targets_kind(kind)) {
         let rank = |level: &str| card.levels.iter().position(|l| l == level);
         let mut rules: Vec<_> = card.rules.iter().collect();
         rules.sort_by_key(|r| rank(&r.level));

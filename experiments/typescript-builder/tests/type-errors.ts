@@ -52,3 +52,11 @@ action("b", {
   // @ts-expect-error durations are <number>s|m|h|d
   expect: { postcondition: cel`true`, within: "two minutes" },
 });
+
+const sourceLocated = { name: "SourceLocated", fields: { path: { type: "string" } } } as const;
+scorecard("located", {
+  trait: sourceLocated, owner: "group:x", levels: ["bronze"],
+  rules: [{ name: "has-path", level: "bronze", check: cel`has(entity.path)` }],
+});
+// @ts-expect-error a scorecard has exactly one kind or trait selector
+scorecard("ambiguous", { kind: Repo, trait: sourceLocated, owner: "group:x", levels: ["bronze"], rules: [] });

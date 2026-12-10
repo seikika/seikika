@@ -135,12 +135,58 @@ fn is_action_path(path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn action_inputs_use_formats_and_report_schema_errors_separately() {
+        let contract = json!({
+            "type": "object",
+            "properties": {"contact": {"type": "string", "format": "email"}},
+            "required": ["contact"]
+        });
+        assert!(
+            super::input_errors(&contract, &json!({"contact": "operator@example.test"}))
+                .unwrap()
+                .is_empty()
+        );
+        let errors = super::input_errors(&contract, &json!({"contact": "no-at-sign"})).unwrap();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].0, "/contact");
+
+        let invalid = json!({"type": "nonexistent"});
+        assert!(
+            super::input_errors(&invalid, &json!({}))
+                .unwrap_err()
+                .contains("the input schema does not compile")
+        );
+    }
+
+    #[test]
+    fn operator_plugin_documents_match_the_published_schemas() {
+        let plugin = json!({
+            "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+            "name": "seikika-operator",
+            "version": "0.10.0"
+        });
+        let mcp = json!({
+            "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+            "mcpServers": {"seikika": {"type": "stdio", "command": "seikika", "args": ["mcp"]}}
+        });
+        assert!(super::agent_plugin_manifest_valid(&plugin));
+        assert!(super::agent_plugin_mcp_valid(&mcp));
+        assert!(!super::agent_plugin_manifest_valid(
+            &json!({"name": "seikika-operator"})
+        ));
+        assert!(!super::agent_plugin_mcp_valid(&json!({"mcpServers": []})));
+    }
+
     #[test]
     fn embedded_schemas_compile() {
         // Each compiles (a bad schema panics) and rejects a value that is no document at all.
         let not_a_document = serde_json::json!(42);
         assert!(!super::manifest().is_valid(&not_a_document));
         assert!(!super::connector_messages().is_valid(&not_a_document));
+        assert!(!super::assessment().is_valid(&not_a_document));
         assert!(!super::entity_view().is_valid(&not_a_document));
         assert!(!super::entity_view_facts().is_valid(&not_a_document));
         assert!(!super::page_spec().is_valid(&not_a_document));

@@ -8,12 +8,13 @@ import { factText, fieldValue, type ShownField } from "../lib/kind-display";
 import type { CatalogReport } from "../types";
 import type { KindRow } from "./catalog-types";
 
-defineProps<{ data: CatalogReport; row: KindRow; facts: ShownField[] }>();
+defineProps<{ data: CatalogReport; row: KindRow; facts: ShownField[]; kindLabel?: string }>();
 </script>
 
 <template>
   <article class="card kind-card">
     <h3><a :href="row.href">{{ row.name }}</a></h3>
+    <p v-if="kindLabel" class="sub kind-card-source">{{ kindLabel }}</p>
     <code v-if="row.name !== row.id" class="kind-card-id">{{ row.id }}</code>
     <p v-if="row.source" class="sub kind-card-source">{{ row.source }}</p>
     <p v-if="row.summary" class="kind-card-summary">{{ row.summary }}</p>

@@ -128,7 +128,7 @@ fn scorecard_record(
     fixture_levels: BTreeMap<String, u64>,
 ) -> Value {
     json!({
-        "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
+        "portal": portal, "name": sc.name, "kind": sc.target_label(), "owner": sc.owner,
         "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
         "appliesTo": sc.applies_to.is_some(), "tested": tested, "meta": meta,
         "described": crate::model::filled(&sc.description),
@@ -163,6 +163,7 @@ struct RuleFacts<'a> {
     live: Option<(&'a RuleCounts, u64)>,
     judged: &'a BTreeSet<(String, String)>,
     evidence: &'a crate::package_evidence::Evidence,
+    manifest: &'a seikika_model::Manifest,
 }
 
 /// The `rule` record: its manifest facts, CEL shape, tested outcomes (the portal's own tests and,
@@ -176,7 +177,7 @@ fn rule_record(
     let key = (sc.name.clone(), r.name.clone());
     let mut f = facts.fixture.get(&key).copied().unwrap_or_default();
     let mut outcomes = facts.tested.get(&key).cloned().unwrap_or_default();
-    if let Some(e) = facts.evidence.rule(sc, r) {
+    if let Some(e) = facts.evidence.rule(facts.manifest, sc, r) {
         f = crate::package_evidence::stronger(f, e.fixture);
         outcomes.extend(e.outcomes.iter().cloned());
     }
@@ -223,7 +224,7 @@ fn describe_portal(
     let meta_cards: BTreeSet<String> = m
         .scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_scorecard(m, s, &meta))
         .map(|s| s.name.clone())
         .collect();
     let committed_results = results.map(read_results).transpose()?;
@@ -238,7 +239,7 @@ fn describe_portal(
             .as_ref()
             .filter(|_| !meta_cards.contains(&sc.name))
             .map(|l| l.get(&(sc.name.clone(), String::new())).map_or(0, |c| c[0]));
-        let shipped = evidence.card(sc);
+        let shipped = evidence.card(m, sc);
         let levels = fixture_levels.get(&sc.name).cloned().unwrap_or_default();
         let mut data = scorecard_record(
             &portal,
@@ -262,6 +263,7 @@ fn describe_portal(
             live: live.as_ref().zip(live_entities),
             judged: &judged,
             evidence: &evidence,
+            manifest: m,
         };
         out.extend(sc.rules.iter().map(|r| rule_record(&facts, sc, r)));
     }

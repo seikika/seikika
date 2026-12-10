@@ -376,16 +376,23 @@ async fn a_refresh_reaches_the_portal_and_a_new_snapshot_reaches_the_catalog() {
     // A record the connector reads later is in the next request's catalog, though the surface
     // keeps catalogs for ten minutes: a new snapshot starts a new one.
     let record = json!({"type": "record", "kind": "backstage-component",
-        "externalId": "acme:component:default/new-service",
-        "data": {"deployment": "acme", "kind": "Component", "ref": "component:default/new-service",
-            "slug": "acme/new-service", "name": "new-service", "namespace": "default",
-            "metadata": {"name": "new-service", "namespace": "default"},
-            "spec": {"type": "service", "lifecycle": "experimental"}, "relations": []}});
+    "externalId": "acme:component:default/new-service",
+    "data": {"deployment": "acme", "kind": "Component", "ref": "component:default/new-service",
+        "slug": "acme/new-service", "name": "new-service", "namespace": "default",
+        "metadata": {"name": "new-service", "namespace": "default"},
+        "spec": {"type": "service", "lifecycle": "experimental"}, "relations": [
+            {"type": "dependsOn", "target": {"kind": "component", "slug": "acme/payments"}},
+            {"type": "dependsOn", "target": {"kind": "resource", "slug": "acme/database"}},
+            {"type": "dependsOn", "target": {"kind": "group", "slug": "acme/payments"}}
+        ]}});
+    let database = json!({"type":"record","kind":"backstage-resource","externalId":"acme:resource:default/database",
+        "data":{"deployment":"acme","kind":"Resource","ref":"resource:default/database","slug":"acme/database",
+        "name":"database","namespace":"default","metadata":{"name":"database"},"spec":{"type":"database"},"relations":[]}});
     let r = p
         .http
         .post(format!("{}/v1/ingest", p.url))
         .header("x-seikika-connector", "acme")
-        .body(json!([record]).to_string())
+        .body(json!([record, database]).to_string())
         .send()
         .await
         .unwrap();
@@ -396,4 +403,22 @@ async fn a_refresh_reaches_the_portal_and_a_new_snapshot_reaches_the_catalog() {
     p.wait(v).await;
     let fresh = p.get("/entities/by-name/component/acme/new-service").await;
     assert_eq!(fresh["spec"]["lifecycle"], "experimental");
+    let dependencies: Vec<_> = fresh["relations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["type"] == "dependsOn")
+        .map(|e| &e["targetRef"])
+        .collect();
+    assert_eq!(
+        dependencies,
+        ["component:acme/payments", "resource:acme/database"]
+    );
+    let db = p.get("/entities/by-name/resource/acme/database").await;
+    assert!(
+        db["relations"]
+            .as_array()
+            .unwrap()
+            .contains(&json!({"type":"dependencyOf","targetRef":"component:acme/new-service"}))
+    );
 }

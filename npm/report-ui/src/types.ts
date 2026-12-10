@@ -39,7 +39,11 @@ export interface ScorecardDef {
   description?: string | null;
   rationale?: string | null;
   links?: Link[];
-  kind: string;
+  /** Concrete target for a kind-scoped standard. */
+  kind?: string;
+  /** Named contract and its resolved concrete kinds for a trait-scoped standard. */
+  trait?: string;
+  targetKinds?: string[];
   levels: Level[];
   owner?: string | null;
   track?: string | null;
@@ -195,13 +199,31 @@ export interface Track {
   links?: Link[];
 }
 
+/** A named projection. Member IDs refer to concrete entities in the same snapshot. */
+export interface CatalogCollection {
+  name: string;
+  title: string;
+  description?: string | null;
+  kinds: string[];
+  columns: string[];
+  members: string[];
+  /** Resolved per-entity facts for card discriminator overrides. */
+  cardFacts?: Record<string, string[]>;
+}
+
+type RelationBound = "0..1" | "1..1" | "1..*";
+
 export interface Kind {
   title?: string | null;
   description?: string | null;
   /** Each field's type and meaning. Reports from before fields were published leave it out. */
   fields?: Record<string, KindField>;
   /** Outgoing relation definitions. `many` describes targets per source; older reports omit this map. */
-  relations?: Record<string, { to: string; many: boolean }>;
+  relations?: Record<string, {
+    to: string | string[];
+    many: boolean;
+    cardinality?: { outgoing?: RelationBound; incoming?: RelationBound };
+  }>;
   /** What readers see first, from the manifest. */
   display?: KindDisplayHints | null;
   /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
@@ -219,6 +241,7 @@ export interface Kind {
 /** One field of a kind as the manifest declares it. */
 export interface KindField {
   type: string;
+  unit?: string;
   items?: string | null;
   values?: string[] | null;
   description?: string | null;
@@ -306,6 +329,8 @@ export interface ReportData {
   entityOverview?: Record<string, Record<string, unknown>>;
   kinds?: Record<string, Kind>;
   kindGroups?: KindGroup[];
+  /** Named catalog projections calculated for the viewer of this snapshot. */
+  collections?: CatalogCollection[];
   tracks?: Record<string, Track>;
   campaigns?: Record<string, Campaign>;
   scorecards: Record<string, ScorecardDef>;

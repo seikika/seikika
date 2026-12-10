@@ -287,6 +287,7 @@ jobs:
         run: |
           mise run seikika:check
           mise run test:portal examples/repo-portal-starter
+          mise run test:portal examples/mixed-software-inventory
           for t in examples/github-org-federation examples/github-org-federation/children/*; do
             mise run test:portal "$t"
           done

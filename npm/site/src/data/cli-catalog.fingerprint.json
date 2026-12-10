@@ -383,6 +383,54 @@
       "usage": "seikika campaign [OPTIONS] [NAME]"
     },
     {
+      "name": "collection",
+      "about": "List named catalog collections or page through the visible entities in one collection",
+      "mcpTool": "catalog_collection",
+      "args": [
+        {
+          "name": "name",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "after",
+          "long": "after",
+          "positional": false
+        },
+        {
+          "name": "snapshot",
+          "long": "snapshot",
+          "positional": false
+        },
+        {
+          "name": "limit",
+          "long": "limit",
+          "positional": false
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "as_user",
+          "long": "as",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika collection [OPTIONS] [NAME]"
+    },
+    {
       "name": "connector drive",
       "about": "Drive a connector binary over stdio: one `resync` of the named kinds, print each `record` as NDJSON (`kind`, `externalId`, `data`). No portal required — for local dumps while authoring. Pass config with --config (JSON) or rely on SEIKIKA_CONNECTOR_CONFIG in the environment. Use `--format catalog` to emit harness-shaped `{kind,id,data}` lines (catalog `id` = `externalId` with a leading `{kind}:` stripped) and `--out` to write a file",
       "mcpTool": null,
@@ -1599,6 +1647,11 @@
           "positional": true
         },
         {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
           "name": "rule",
           "long": "rule",
           "positional": false
@@ -2071,6 +2124,37 @@
       }
     },
     {
+      "name": "catalog_collection",
+      "description": "List named catalog collections, or read a collection's visible members with their concrete entity IDs. Use the last member and snapshot to continue.",
+      "cliCommands": [
+        "collection"
+      ],
+      "inputSchema": {
+        "properties": {
+          "after": {
+            "description": "Continue after this member ID",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Member IDs per page (default 100)",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Collection name; omit to list the definitions and visible counts",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "Snapshot returned by the first request; restart when it changes",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
       "name": "entity_view",
       "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
       "cliCommands": [],
@@ -2419,6 +2503,10 @@
       ],
       "inputSchema": {
         "properties": {
+          "entity": {
+            "description": "Explain why a single entity is eligible or excluded; use without rule, outcome or level",
+            "type": "string"
+          },
           "level": {
             "description": "Only entities at this level, e.g. none, bronze, skipped",
             "type": "string"

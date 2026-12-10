@@ -22,6 +22,10 @@ pub struct Analysis {
     pub fields: Vec<String>,
     /// Two-level reads, `entity.<first>.<second>`: how extension namespaces are read.
     pub entity_paths: Vec<(String, String)>,
+    /// Identifiers appearing in the expression, including roots of field selections.
+    pub identifiers: BTreeSet<String>,
+    /// Identifiers used as values, including values accessed by dynamic indexing.
+    pub value_identifiers: BTreeSet<String>,
     /// Every field name selected anywhere (`x.<name>`), e.g. fields of related entities read
     /// through `inbound` lists.
     pub selects: Vec<String>,
@@ -38,17 +42,25 @@ struct Walk {
     comprehension_depth: usize,
     fields: BTreeSet<String>,
     entity_paths: BTreeSet<(String, String)>,
+    identifiers: BTreeSet<String>,
+    value_identifiers: BTreeSet<String>,
     selects: BTreeSet<String>,
     functions: BTreeSet<String>,
 }
 
 impl Walk {
-    fn expr(&mut self, e: &IdedExpr, depth: usize, loops: usize) {
+    fn expr(&mut self, e: &IdedExpr, depth: usize, loops: usize, selected: bool) {
         self.nodes += 1;
         self.depth = self.depth.max(depth);
         self.comprehension_depth = self.comprehension_depth.max(loops);
+        if let Expr::Ident(name) = &e.expr {
+            self.identifiers.insert(name.clone());
+            if !selected {
+                self.value_identifiers.insert(name.clone());
+            }
+        }
         for (child, l) in self.children(e, loops) {
-            self.expr(child, depth + 1, l);
+            self.expr(child, depth + 1, l, matches!(e.expr, Expr::Select(_)));
         }
     }
 
@@ -142,7 +154,7 @@ pub fn declared(name: &str) -> bool {
 pub fn analyse(expr: &str) -> Result<Analysis, String> {
     let program = cel::Program::compile(expr).map_err(|e| e.to_string())?;
     let mut w = Walk::default();
-    w.expr(program.expression(), 1, 0);
+    w.expr(program.expression(), 1, 0, false);
     let functions: Vec<String> = w.functions.into_iter().collect();
     let undeclared = functions.iter().filter(|f| !declared(f)).cloned().collect();
     Ok(Analysis {
@@ -151,6 +163,8 @@ pub fn analyse(expr: &str) -> Result<Analysis, String> {
         comprehension_depth: w.comprehension_depth,
         fields: w.fields.into_iter().collect(),
         entity_paths: w.entity_paths.into_iter().collect(),
+        identifiers: w.identifiers,
+        value_identifiers: w.value_identifiers,
         selects: w.selects.into_iter().collect(),
         functions,
         undeclared,

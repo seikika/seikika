@@ -110,6 +110,23 @@ pub fn is_meta_kind(meta: &BTreeSet<&str>, kind: &str) -> bool {
     meta.contains(kind)
 }
 
+/// A shared standard belongs on the meta side only when every eligible kind is meta.
+pub fn is_meta_scorecard(
+    m: &Manifest,
+    scorecard: &seikika_model::manifest::Scorecard,
+    meta: &BTreeSet<&str>,
+) -> bool {
+    if scorecard.target_trait.is_none() {
+        return is_meta_kind(meta, &scorecard.kind);
+    }
+    let mut targets = m
+        .kinds
+        .iter()
+        .filter(|kind| scorecard.targets_kind(kind))
+        .peekable();
+    targets.peek().is_some() && targets.all(|kind| is_meta_kind(meta, &kind.name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

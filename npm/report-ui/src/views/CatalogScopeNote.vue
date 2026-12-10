@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Why some entities of a rated kind carry no level: each scorecard on the kind that limits itself with appliesTo. */
+import { targetKinds } from "../lib/scorecard-target";
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import { enc } from "../lib/href";
@@ -7,7 +8,7 @@ import { fmt, plural } from "../lib/words";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; kind: string; n: number }>();
-const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(e => e[1].kind === props.kind && e[1].appliesTo));
+const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(e => targetKinds(e[1]).includes(props.kind) && e[1].appliesTo));
 const who = computed(() => plural(props.n, "entity is", "entities are"));
 </script>
 

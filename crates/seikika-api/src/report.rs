@@ -1,6 +1,8 @@
 //! The shared read model for the live portal report and a generated snapshot.
 
-use crate::access::{Caller, Visibility, facet_needs, redacted, score_facet};
+use crate::access::{
+    Caller, Visibility, facet_needs, protect_extension_fields, redacted, score_facet,
+};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::{
@@ -17,6 +19,8 @@ use sha2::Digest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+pub(crate) mod collection_reads;
+mod collections;
 mod etag;
 mod publications;
 mod source_tree;
@@ -108,7 +112,10 @@ pub fn comparison_defs(m: &seikika_model::Manifest, d: &Derived) -> Map<String, 
                 .collect::<Map<String, Value>>()
                 .into();
             let sc = m.scorecards.iter().find(|s| &s.name == name);
-            let kind = sc.and_then(|sc| m.kinds.iter().find(|k| k.name == sc.kind));
+            let kind = d
+                .entities
+                .get(&c.subject)
+                .and_then(|entity| m.kinds.iter().find(|k| k.name == entity.kind));
             if let (Some(sc), Some(kind)) = (sc, kind) {
                 let reads: Map<String, Value> = sc
                     .rules
@@ -150,6 +157,29 @@ pub fn title_of<'a>(d: &'a Derived, id: &'a str) -> &'a str {
         .and_then(|e| e.fields.get("title"))
         .and_then(Value::as_str)
         .unwrap_or(id)
+}
+
+/// Add the selector and its concrete implementers for a trait-scoped standard.
+/// Legacy responses keep their original kind field and shape.
+pub fn with_scorecard_target(
+    m: &Manifest,
+    card: &seikika_model::manifest::Scorecard,
+    mut definition: Value,
+) -> Value {
+    if let Some(name) = &card.target_trait {
+        if let Some(object) = definition.as_object_mut() {
+            object.remove("kind");
+        }
+        definition["trait"] = json!(name);
+        definition["targetKinds"] = json!(
+            m.kinds
+                .iter()
+                .filter(|k| card.targets_kind(k))
+                .map(|k| &k.name)
+                .collect::<BTreeSet<_>>()
+        );
+    }
+    definition
 }
 
 fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
@@ -205,13 +235,13 @@ fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
                 def["compare"] = json!(c);
             } else {
                 // A meta-standard rates part of the portal's own model; a standard rates the work.
-                let meta = model_kinds::is_meta_kind(&meta_kinds, &sc.kind);
+                let meta = model_kinds::is_meta_scorecard(m, sc, &meta_kinds);
                 def["role"] = json!(if meta { "meta" } else { "standard" });
             }
             if let Some(a) = &sc.applies_to {
                 def["appliesTo"] = json!(a.trim());
             }
-            (sc.name.clone(), def)
+            (sc.name.clone(), with_scorecard_target(m, sc, def))
         })
         .collect()
 }
@@ -455,6 +485,9 @@ fn compose_snapshot(
     {
         report["branding"] = json!(branding);
     }
+    if !m.collections.is_empty() {
+        report["collections"] = json!(collections::project(m, d, audience, None));
+    }
     standards::publish(m, &children, &mut report);
     let (local, summary) = compose.decided.unwrap_or_else(|| {
         let as_of = rebellion::now();
@@ -557,6 +590,9 @@ fn local_decisions(
 
 fn field_def(m: &Manifest, kind: &Kind, name: &str, f: &Field) -> Value {
     let mut field = json!({"type": f.ty});
+    if let Some(unit) = &f.unit {
+        field["unit"] = json!(unit);
+    }
     if let Some(items) = &f.items {
         field["items"] = json!(items);
     }
@@ -621,7 +657,11 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
         if !kind.relations.is_empty() {
             let relations: Map<String, Value> = kind.relations.iter().map(|(name, relation)| {
-                (name.clone(), json!({"to": relation.to, "many": relation.many}))
+                let mut definition = json!({"to": relation.to, "many": relation.is_many()});
+                if let Some(bounds) = &relation.cardinality {
+                    definition["cardinality"] = json!(bounds);
+                }
+                (name.clone(), definition)
             }).collect();
             def["relations"] = json!(relations);
         }
@@ -685,30 +725,31 @@ fn visible_aliases<'a>(
 /// unless a declared relation of the same name already carries it.
 fn ref_edges<'a>(
     d: &'a Derived,
-    kinds: &BTreeMap<&String, &BTreeMap<String, seikika_model::manifest::Field>>,
+    kinds: &BTreeMap<&String, &seikika_model::manifest::Kind>,
     outgoing: &mut BTreeMap<&'a str, Vec<Value>>,
     incoming: &mut BTreeMap<&'a str, Vec<Value>>,
+    audience: Option<&Audience<'_>>,
 ) {
     for (id, entity) in &d.entities {
-        for (name, f) in kinds.get(&entity.kind).into_iter().flat_map(|fs| fs.iter()) {
-            let Some(to) = entity.fields.get(name).and_then(Value::as_str) else {
-                continue;
-            };
-            let known = outgoing
-                .get(id.as_str())
-                .is_some_and(|out| out.iter().any(|e| e["relation"] == name.as_str()));
-            let Some((target, _)) = d.entities.get_key_value(to) else {
-                continue;
-            };
-            if f.ty != "ref" || known {
+        let Some(kind) = kinds.get(&entity.kind) else {
+            continue;
+        };
+        for (name, field) in &kind.fields {
+            let facet = field.facet.as_deref();
+            if facet_needs(facet).is_some()
+                && !audience.is_some_and(|a| !a.guest && a.facet(id, facet))
+            {
                 continue;
             }
+            let Some(to) = crate::reads::field_ref(d, kind, entity, name, field) else {
+                continue;
+            };
             outgoing
                 .entry(id)
                 .or_default()
                 .push(json!({"relation": name, "to": to}));
             incoming
-                .entry(target)
+                .entry(to)
                 .or_default()
                 .push(json!({"relation": name, "from": id}));
         }
@@ -803,9 +844,15 @@ fn restrict(m: &Manifest, d: &Derived, audience: &Audience<'_>) -> Derived {
             entity.fields.retain(|name, _| {
                 audience.facet(id, kind.fields.get(name).and_then(|f| f.facet.as_deref()))
             });
+            protect_extension_fields(
+                &mut entity.fields,
+                &kind.fields,
+                |facet| audience.facet(id, Some(facet)),
+                |_| None,
+            );
             entity
                 .provenance
-                .retain(|name, _| entity.fields.contains_key(name));
+                .retain(|name, _| seikika_model::extend::get(&entity.fields, name).is_some());
         }
         true
     });
@@ -860,17 +907,7 @@ fn restrict_campaign(
     audience: &Audience<'_>,
 ) {
     progress.entities.retain(|id, _| {
-        audience.visibility(id).view
-            && campaign.includes.iter().all(|include| {
-                m.scorecards
-                    .iter()
-                    .find(|card| card.name == include.scorecard)
-                    .is_some_and(|card| {
-                        audience.facet(id, Some(score_facet(card, "summary")))
-                            && (include.rules.is_empty()
-                                || audience.facet(id, Some(score_facet(card, "details"))))
-                    })
-            })
+        crate::reads::reads_campaign(m, campaign, audience.visibility(id), audience.admin)
     });
     if progress.entities.len() != progress.in_scope {
         progress.in_scope = progress.entities.len();
@@ -921,12 +958,8 @@ fn entity_details(
             }
         }
     }
-    let kinds: BTreeMap<_, _> = m
-        .kinds
-        .iter()
-        .map(|kind| (&kind.name, &kind.fields))
-        .collect();
-    ref_edges(d, &kinds, &mut outgoing, &mut incoming);
+    let kinds: BTreeMap<_, _> = m.kinds.iter().map(|kind| (&kind.name, kind)).collect();
+    ref_edges(d, &kinds, &mut outgoing, &mut incoming, audience);
     d.entities
         .iter()
         .map(|(id, entity)| {
@@ -934,7 +967,7 @@ fn entity_details(
             let fields = entity_fields(
                 collection,
                 id,
-                kinds.get(&entity.kind).copied(),
+                kinds.get(&entity.kind).map(|kind| &kind.fields),
                 children_kind == Some(&entity.kind),
                 audience,
             );
@@ -959,6 +992,16 @@ fn entity_details(
         .collect()
 }
 
+/// Fields that can participate in the reader's report projection.
+fn reportable_field(name: &str, is_child_portal: bool) -> bool {
+    !matches!(name, "report" | "reportError")
+        && !(is_child_portal
+            && matches!(
+                name,
+                "actions" | "runner" | "dir" | "git" | "path" | "error"
+            ))
+}
+
 // Only entity details get redaction markers. Aggregates use the restricted fields.
 fn entity_fields(
     collection: &Derived,
@@ -967,17 +1010,11 @@ fn entity_fields(
     is_child_portal: bool,
     audience: Option<&Audience<'_>>,
 ) -> Map<String, Value> {
-    collection.entities[id]
+    let mut fields = collection.entities[id]
         .fields
         .iter()
         .filter_map(|(field, value)| {
-            if matches!(field.as_str(), "report" | "reportError")
-                || is_child_portal
-                    && matches!(
-                        field.as_str(),
-                        "actions" | "runner" | "dir" | "git" | "path" | "error"
-                    )
-            {
+            if !reportable_field(field, is_child_portal) {
                 return None;
             }
             let facet = definitions
@@ -995,7 +1032,20 @@ fn entity_fields(
                 (field.clone(), visible)
             })
         })
-        .collect()
+        .collect();
+    if let Some(defs) = definitions {
+        protect_extension_fields(
+            &mut fields,
+            defs,
+            |facet| audience.is_some_and(|a| !a.guest && a.facet(id, Some(facet))),
+            |needs| {
+                audience
+                    .filter(|a| !a.guest)
+                    .map(|_| redacted(collection, id, needs))
+            },
+        );
+    }
+    fields
 }
 
 fn organization(m: &Manifest) -> Option<&str> {
@@ -1622,10 +1672,29 @@ fn guest_definitions(report: &mut Value) {
             .as_str()
             .is_some_and(|kind| kinds.contains(kind))
     };
-    for key in ["scorecards", "rubrics"] {
-        if let Some(definitions) = report[key].as_object_mut() {
-            definitions.retain(|_, definition| visible_kind(definition));
-        }
+    let visible_kinds = |list: &mut Vec<Value>| {
+        list.retain(|v| v.as_str().is_some_and(|kind| kinds.contains(kind)));
+        !list.is_empty()
+    };
+    if let Some(cards) = report["scorecards"].as_object_mut() {
+        cards.retain(|_, card| {
+            if let Some(targets) = card.get_mut("targetKinds").and_then(Value::as_array_mut) {
+                visible_kinds(targets)
+            } else {
+                visible_kind(card)
+            }
+        });
+    }
+    if let Some(rubrics) = report["rubrics"].as_object_mut() {
+        rubrics.retain(|_, rubric| visible_kind(rubric));
+    }
+    if let Some(collections) = report.get_mut("collections").and_then(Value::as_array_mut) {
+        collections.retain_mut(|collection| {
+            collection
+                .get_mut("kinds")
+                .and_then(Value::as_array_mut)
+                .is_some_and(visible_kinds)
+        });
     }
     if let Some(definitions) = report["kinds"].as_object_mut() {
         definitions.retain(|kind, _| kinds.contains(kind));
@@ -1650,6 +1719,48 @@ fn guest_definitions(report: &mut Value) {
             })
         });
     }
+}
+
+#[cfg(test)]
+#[test]
+fn guest_definitions_keep_only_visible_trait_implementers_and_collection_kinds() {
+    let mut report = json!({
+        "catalog": {"Service": ["service:prod"]},
+        "scorecards": {
+            "source": {"trait":"SourceLocated","targetKinds":["Library","Service"]},
+            "internal": {"trait":"Internal","targetKinds":["Library"]},
+            "legacy": {"kind":"Service"}
+        },
+        "scores": {
+            "source":{"service:prod":{"level":"bronze"}},
+            "internal":{},
+            "legacy":{}
+        },
+        "collections": [
+            {"name":"software","kinds":["Library","Service"],"members":["service:prod"]},
+            {"name":"published","kinds":["Library"],"members":[]},
+            {"name":"empty","kinds":["Service"],"members":[]}
+        ]
+    });
+    guest_definitions(&mut report);
+    assert_eq!(
+        report["scorecards"]["source"]["targetKinds"],
+        json!(["Service"])
+    );
+    assert!(report["scorecards"].get("internal").is_none());
+    assert!(report["scores"].get("internal").is_none());
+    assert_eq!(
+        report["scores"]["source"]["service:prod"]["level"],
+        "bronze"
+    );
+    assert_eq!(report["scorecards"]["legacy"]["kind"], "Service");
+    assert_eq!(
+        report["collections"],
+        json!([
+            {"name":"software","kinds":["Service"],"members":["service:prod"]},
+            {"name":"empty","kinds":["Service"],"members":[]}
+        ])
+    );
 }
 
 #[cfg(test)]
@@ -1721,13 +1832,17 @@ mod tests {
             "apiVersion": "seikika.com/v1alpha1",
             "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
             "kinds": [{"name": "Metric", "identityFrom": [], "fields": {}, "sources": {"default": []},
-                "relations": {"parent": {"to": "Metric"}, "compares": {"to": "Metric", "many": true}}}]
+                "relations": {
+                    "parent": {"to": "Metric"}, "compares": {"to": "Metric", "many": true},
+                    "covers": {"to": "Metric", "cardinality": {"outgoing": "1..*", "incoming": "0..1"}}
+                }}]
         })).unwrap();
         assert_eq!(
             kind_defs(&manifest)["Metric"]["relations"],
             json!({
                 "parent": {"to": "Metric", "many": false},
-                "compares": {"to": "Metric", "many": true}
+                "compares": {"to": "Metric", "many": true},
+                "covers": {"to": "Metric", "many": true, "cardinality": {"outgoing": "1..*", "incoming": "0..1"}}
             })
         );
     }
@@ -1815,6 +1930,7 @@ mod tests {
             derived.scores.entry("hygiene".into()).or_default().insert(
                 id,
                 Score {
+                    scope_unknown: false,
                     level: "none".into(),
                     rules: Some(BTreeMap::from([("rule".into(), "fail".into())])),
                     evidence: BTreeMap::from([("rule".into(), json!("owner evidence"))]),
@@ -1959,6 +2075,7 @@ mod tests {
         card.provenance.clear();
         let card_id = "scorecard:demo/repo-hygiene".to_owned();
         let score = Score {
+            scope_unknown: false,
             level: "bronze".into(),
             rules: Some(BTreeMap::from([("defined".into(), "pass".into())])),
             evidence: BTreeMap::from([("defined".into(), json!(["Fixture evidence"]))]),
