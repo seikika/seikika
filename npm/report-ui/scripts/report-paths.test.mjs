@@ -46,6 +46,23 @@ test("an id no static file can serve has no page", () => {
   assert.equal(pagePath("overview"), "");
 });
 
+test("a link to an id with no page still opens it inside the report", () => {
+  configureRouting({ mode: "path", base: "/report" });
+  try {
+    for (const id of ["unit:repository/.", "code-unit:repository/.", "doc:a/../b", "finding:crate-design/crate:seikika-api#small-contract", "doc:a b.md"]) {
+      const route = "entity/" + encodeURIComponent(id);
+      const read = routeOfUrl(new URL(hrefTo(route), "https://seikika.com"));
+      assert.equal(decoded(read ?? ""), decoded(route), id);
+    }
+    const rule = "rule/" + encodeURIComponent("card") + "/" + encodeURIComponent("a/./b");
+    assert.equal(decoded(routeOfUrl(new URL(hrefTo(rule), "https://seikika.com")) ?? ""), decoded(rule));
+  } finally {
+    configureRouting({ mode: "hash" });
+  }
+  assert.equal(pagePath("entity/" + encodeURIComponent("unit:repository/.")), null);
+  assert.equal(pagePath("entity/" + encodeURIComponent("unit:cargo/crates/seikika-cli")), "entity/unit:cargo/crates/seikika-cli");
+});
+
 test("a track's address is its title's slug unless another track claims it", () => {
   const data = { tracks: { a: { title: "Code quality" }, b: { title: "Code Quality!" }, c: { title: "Docs" }, docs: {} } };
   assert.equal(trackRoute(data, "a"), "track/a");
