@@ -2,6 +2,9 @@ scorecards:
   - name: meta-language
     title: Programming language standards
     kind: Language
+    # It rates whether the portal's profiles assign standards, not the code, though Language holds
+    # the work (D01M9G81BV4VF2JAF993WB1PPG1).
+    role: meta
     owner: ${param:owner}
     track: ${param:track}
     description: >-

@@ -199,6 +199,34 @@ export function matchesFilter<T>(column: DataGridColumn<T>, row: T, filter: Data
   return true;
 }
 
+/**
+ * The rows in the grid's sort order, for views beside the grid, such as cards, that follow it. Each
+ * sort applies in turn; a row with no value for a column stays last in both directions, as in the grid,
+ * and rows that tie keep their order.
+ */
+export function sortRows<T>(rows: readonly T[], columns: readonly DataGridColumn<T>[], sorting: readonly DataGridSort[]): T[] {
+  const keys = sorting.flatMap(sort => {
+    const column = columns.find(c => c.id === sort.id);
+    return column ? [{ value: column.sortValue ?? column.value, desc: sort.desc }] : [];
+  });
+  if (!keys.length) return [...rows];
+  return rows.map((row, index) => ({ row, index })).sort((a, b) => {
+    for (const key of keys) {
+      const x = key.value(a.row);
+      const y = key.value(b.row);
+      const missingX = x === undefined || x === null || x === "";
+      const missingY = y === undefined || y === null || y === "";
+      if (missingX || missingY) {
+        if (missingX !== missingY) return missingX ? 1 : -1;
+        continue;
+      }
+      const order = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      if (order) return key.desc ? -order : order;
+    }
+    return a.index - b.index;
+  }).map(entry => entry.row);
+}
+
 /** The rows that meet the filter. No conditions keeps every row. */
 export function filterRows<T>(rows: readonly T[], columns: readonly DataGridColumn<T>[], filters: readonly DataGridFilter[], match: DataGridMatch = "all"): T[] {
   const byId = new Map(columns.map(column => [column.id, column]));

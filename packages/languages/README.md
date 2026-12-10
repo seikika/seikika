@@ -1,8 +1,8 @@
 # Languages
 
 This operator SDLC package is the box for language statistics. It adds tokei's line counts to the
-reserved `Language` kind as `tokei.*` fields, and an optional `CodeUnit` kind that breaks them down
-by directory. The core decides which languages a checkout has, with GitHub Linguist's rules
+reserved `Language` kind as `tokei.*` fields, and to the reserved `Unit` kind for each directory
+its `units` name. The core decides which languages a checkout has, with GitHub Linguist's rules
 ([file resolution](../../docs/design/file-resolution.md)); tokei counts their lines. The tool is
 [tokei](https://github.com/XAMPPRocky/tokei): the `builtin:tokei` connector links the tokei library,
 so no `tokei` executable is installed, and its counts match `tokei <root>` with the same options.
@@ -17,24 +17,32 @@ include:
       root: .
       exclude: [vendor, "**/fixtures"]
       units:
-        - {group: service, globs: [services/*]}
-        - {group: library, globs: [libs/*]}
+        - {group: cargo, globs: [services/*]}
+        - {group: npm, globs: [web/*]}
 ```
 
 Every parameter is optional. The portal needs a `languages` section, even an empty one, because
 the core creates the `Language` entities that the package's counts land on. With no `units` you get
 tokei's counts on every language in the checkout. Each `units` entry names a group and the directory globs that belong to it, so the
 package fits any layout: `crates/*` for a Rust workspace, `packages/*` for a JavaScript monorepo,
-`services/*/src` for services, or `.` for the whole checkout. `*` matches within one path segment
-and `**` across segments. A directory with counted files becomes a `CodeUnit`. A file counts toward
-every unit that contains it, so overlapping groups each get the full numbers.
+`services/*` for services, or `.` for the whole checkout. `*` matches within one path segment
+and `**` across segments. A file counts toward every unit that contains it, so overlapping groups
+each get the full numbers.
+
+A group names the ecosystem of the core's units it counts: `cargo`, `npm`, `python`,
+`standard-package`, `agent-plugin`, an ecosystem your `languages.units.manifests` declares, or
+`repository` for `.`. The counts for `services/api` in the `cargo` group then land on
+`unit:cargo/services/api`, the Unit the core found from its `Cargo.toml`. A directory the core has
+no unit for reaches no entity, because the package adds facts and never entities
+([D01M9G7X9HH856F7EC2M41ZZ1SE](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)); `seikika
+report` lists it among the orphans.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `owner` | `group:maintainers` | Who owns the meaning of the `tokei` fields and of `CodeUnit` |
+| `owner` | `group:maintainers` | Who owns the meaning of the `tokei` fields |
 | `root` | `.` | The directory counted, relative to where Seikika runs |
 | `exclude` | `[]` | `.gitignore`-style patterns relative to `root`, skipped as well as `.gitignore`, `.ignore` and `.tokeignore` |
-| `units` | `[]` | `{group, globs}` entries that define code units |
+| `units` | `[]` | `{group, globs}` entries: the core ecosystem and the directories of its units to count |
 | `types` | all | tokei language names to count, such as `[Rust, TypeScript]` |
 | `hidden`, `noIgnore`, `treatDocStringsAsComments` | `false` | tokei's options of the same names |
 
@@ -43,7 +51,7 @@ every unit that contains it, so overlapping groups each get the full numbers.
 | Kind | Id | Fields |
 | --- | --- | --- |
 | `Language` (the core's, extended) | `language:<slug>` such as `language:rust` or `language:cpp` | Under `tokei.`: `name` (tokei's names, such as `BASH, Shell, Zsh`), `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all code), `commentRatio` (null when tokei has no counts for the language), the `embeddedFiles`, `embeddedCode`, `embeddedComments` and `embeddedBlanks` of blocks inside other files (such as Rust in Markdown), `inaccurate` and `unitCount` |
-| `CodeUnit` | `code-unit:<group>/<path>` | `group`, `name`, `path`, the same counts, `primary` language and its `primaryShare`, `languages` (slugs, most code first) and `languageCount` |
+| `Unit` (the core's, extended) | `unit:<ecosystem>/<path>` such as `unit:cargo/crates/api` | Under `tokei.`: `code`, `comments`, `blanks` and `lines`. The Unit keeps the core's `files`, `languages` and `primaryLanguage`, which Linguist decides |
 
 The connector maps tokei's language names to Linguist's, so its counts land on the language the
 core found: `BASH`, `Shell` and `Zsh` count toward `language:shell`, `C Header` toward `language:c`.
@@ -56,13 +64,18 @@ manifest, and read `entity.tokei.code` where you read `entity.code` (likewise ev
 extension's map of `tokei/language` keys by `'language:' + record.slug`, not `record.id`, and reads
 `record.linguistTotals` (its `units` included) rather than the record's own counts.
 
-A `CodeUnit` relates to each `Language` it contains (`languages`) and to the one with the most code
-(`primaryLanguage`). The Language page lists those units as inbound relations.
+**Upgrading from 0.10.** The package no longer declares `CodeUnit`. Rename each `units` group to the
+ecosystem of the core's units in its directories, such as `crate` to `cargo`, and read
+`entity('unit:cargo/crates/api').tokei.code` where you read `entity('code-unit:crate/crates/api').code`.
+tokei's per-unit file count and primary language are gone: read the Unit's own `files` and
+`primaryLanguage`. The connector still emits `code-unit` records, so a portal that needs the old
+kind can declare it over them in its own manifest.
 
 ## Connect languages to your own kinds
 
-The package can't know your kinds, so each `language` record carries its per-unit counts in
-`units`, and each `code-unit` record its per-language counts in `languages`. Relate
+Each Unit already names the entity it is through the core's `languages.units.attach`, and the
+Language page lists the units written in it. For anything else, each `language` record carries its
+per-unit counts in `units`, and each `code-unit` record its per-language counts in `languages`. Relate
 them to your kinds with a kind extension under your own namespace. Its map rules decorate existing
 `Language` entities and never create them:
 
@@ -77,11 +90,8 @@ kindExtensions:
       id: "'language:' + record.slug"
       set: "{}"
       relations:
-        usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"
+        usedByService: "record.linguistTotals.units.filter(u, u.group == 'cargo').map(u, 'service:' + u.name)"
 ```
-
-Seikika for Seikika does this to link languages to its crates, npm manifests and standard
-packages ([`.seikika/standards/languages.yaml`](../../.seikika/standards/languages.yaml)).
 
 ## Requirements and tests
 

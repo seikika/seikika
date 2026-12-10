@@ -34,7 +34,7 @@ const steps = computed(() => {
       // A step to run checks confirms the level the scorer reports; a blocked step reaches the next one.
       const level = n.state === "unrun" ? score?.level ?? "none" : n.level ?? "none";
       return {
-        card, state: n.state, level, rung: ownLevel(data, kind, level), owner: sc.owner,
+        card, state: n.state, level, rung: ownLevel(data, kind, level, card), owner: sc.owner,
         cardTitle: title(data, card), cardHref: hrefTo("scorecard/" + enc(card)),
         rules: (n.rules ?? []).map(rule => ({
           rule, fix: sc.rules?.[rule]?.fix, basis: basisOf(sc.rules?.[rule]) as "measured" | "judged",

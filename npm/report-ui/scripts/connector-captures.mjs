@@ -15,7 +15,7 @@ const captures = [
   ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
   ['port', 'examples/port-federation', 'portentity:acme/service/team~2Fledger', '.rule', 'Assigned team'],
   ['backstage', 'examples/backstage-federation', 'component:initech/tps-reports', '.rc-row', 'group-catalog'],
-  ['tokei', 'packages/languages/tests', 'code-unit:service/services/web', 'section', 'What is it?'],
+  ['tokei', 'packages/languages/tests', 'unit:npm/services/web', 'section', 'What is in it, and what is it written in?'],
   ['federation', 'examples/github-org-federation', 'repository:seikika/no-codeowners', '.rc-row', 'Has codeowners'],
   ['assessments', 'packages/meta-scoring/tests', 'assessment:scorecard-quality/scorecard:meta-package-test/open-finding', 'section', 'Verdict'],
 ];

@@ -32,8 +32,9 @@ parameters:
     type: array
     default: []
     description: >-
-      tokei language ids not to score, such as `[svg]`. Markdown and other
-      literate languages are always skipped.
+      Linguist language slugs not to score, such as `[svg]`, the part of the
+      Language id after `language:`. Markdown and other literate languages are
+      always skipped.
 fragments: [fragments/*.yaml]
 tools:
   ocr: {version: 1.14.9, install: {mise: npm:@alibaba-group/open-code-review}}

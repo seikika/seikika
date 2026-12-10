@@ -4,5 +4,9 @@ portal:
   title: Open Code Review package tests
   owner: group:maintainers
   seikika: "0.1"
-include: [{package: .., with: {minCode: 5}}]
+# The core feeds the reserved Language that the package extends under `ocr`
+# (D01M9G7X9HH856F7EC2M41ZZ1SE): fixtures/seikika-languages.ndjson stands in for
+# `seikika resolve --records` over the same checkout.
+languages: {}
+include: [{package: .., with: {minCode: 5, skipLanguages: [sql]}}]
 tests: [standards.test.yaml]

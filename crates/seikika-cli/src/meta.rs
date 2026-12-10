@@ -223,7 +223,7 @@ fn describe_portal(
     let meta_cards: BTreeSet<String> = m
         .scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_card(&meta, s))
         .map(|s| s.name.clone())
         .collect();
     let committed_results = results.map(read_results).transpose()?;

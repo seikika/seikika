@@ -92,7 +92,7 @@ export function cardStanding(D: ReportData, S: Summary, id: string, name: string
   const score = D.scores[name][id];
   const unjudged = unassessedIn(D, name, id);
   const outcomes = Object.keys(score.rules || {}).map(r => outcomeOf(sc, score, r, unjudged)).filter(Boolean);
-  const base = { name, level: score.level, rung: ownLevel(D, S.kindOf[id], score.level), unrun: 0, pass: outcomes.filter(o => o === "pass").length, checks: outcomes.length };
+  const base = { name, level: score.level, rung: ownLevel(D, S.kindOf[id], score.level, name), unrun: 0, pass: outcomes.filter(o => o === "pass").length, checks: outcomes.length };
   if (score.level === "skipped") return { ...base, state: "skipped" };
   const unrun = unrunIn(sc, score).length;
   if (unrun) return { ...base, state: "unconfirmed", reason: "unrun", unrun };

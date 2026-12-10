@@ -66,7 +66,7 @@ const OWN_QUESTIONS: [(&str, &str); 15] = [
     ("Assessment", "What did it find?"),
     ("Action", "What does it do, and to what?"),
     ("Language", "How much is written in it, and what checks it?"),
-    ("Unit", "What does it hold, and what is it?"),
+    ("Unit", "What is in it, and what is it written in?"),
     ("User", "What do they belong to and own?"),
     ("Group", "What does it own, and how is it doing?"),
 ];

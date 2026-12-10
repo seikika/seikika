@@ -13,7 +13,7 @@ import { catalogEntityPath } from "./lib/routes";
 import { sourceLabel } from "./lib/federation";
 import type { RelationLabels } from "./lib/relation-labels";
 import { catalogObservations, relationshipObservations, relationshipPeerName, type RelationshipObservations } from "./lib/entity-relations";
-import { fieldLabel } from "./lib/kind-display";
+import { kindFieldLabel } from "./lib/kind-display";
 import { fieldTrace, isRedacted } from "./lib/field-provenance";
 import { fmt } from "./lib/words";
 
@@ -59,6 +59,8 @@ const details = computed(() => {
 });
 const entityLink = (id: string) => props.summary.kindOf[id] ? hrefTo(catalogEntityPath(props.data, id)) : "";
 const peerName = (id: string) => relationshipPeerName(props.data, id);
+// A field that names a catalog entity, such as a unit's primary language, shows its name.
+const refName = (id: string) => props.summary.kindOf[id] ? peerName(id) : undefined;
 function relationshipTrace(label: string, peer: string, original: string, source?: string): ProvenanceTrace {
   const publication = source ?? primary.value;
   const publisher = sourceLabel(props.data, publication) || props.data.portal;
@@ -91,7 +93,7 @@ function fields(detail: ReportEntity, source?: string) {
   return entries.map(([name, value]) => {
     const meta = declared?.[name];
     const hint = featured.get(name);
-    const field = { field: name, label: hint?.label || fieldLabel(name), type: meta?.values?.length ? "enum" : meta?.type ?? typeof value,
+    const field = { field: name, label: hint?.label || kindFieldLabel({ kinds: ownKinds || props.data.kinds }, kind.value, name), type: meta?.values?.length ? "enum" : meta?.type ?? typeof value,
       description: meta?.description || undefined, unit: hint?.unit ?? undefined };
     const wide = Array.isArray(value) ? value.length > 5 || value.some(item => item && typeof item === "object")
       : Boolean(value && typeof value === "object" && !isRedacted(value)) || typeof value === "string" && value.length > 90;
@@ -123,7 +125,7 @@ function fields(detail: ReportEntity, source?: string) {
           </dt>
           <dd :data-source="detail?.provenance?.[entry.field]">
             <div class="catalog-field-value"><CatalogField :entity-id="id" :kind="kind" :field="entry.field"
-              :value="entry.value" :entity-href="entry.entityHref" :display="entry" /></div>
+              :value="entry.value" :entity-href="entry.entityHref" :entity-name="refName" :display="entry" /></div>
             <Provenance v-if="entry.trace" :label="entry.label" :trace="entry.trace" />
           </dd>
         </div>

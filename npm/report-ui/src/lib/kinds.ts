@@ -87,3 +87,8 @@ export function unusedMetaKinds(D: ReportData): string[] {
     .map(([k]) => k)
     .sort((a, b) => kindTitle(D, a).localeCompare(kindTitle(D, b)));
 }
+
+/** Whether any scorecard rates `kind`. A kind none rates has no levels to show, so pages leave them out. */
+export function kindRated(D: Pick<ReportData, "scorecards">, kind: string | undefined): boolean {
+  return Boolean(kind) && Object.values(D.scorecards || {}).some(card => card?.kind === kind);
+}

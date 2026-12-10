@@ -123,7 +123,7 @@ export function entityScores(D: ReportData, S: Summary, id: string) {
         : need.length
           ? ". " + plural(need.length, "rule") + " short of " + levelName(next)
           : "";
-    return { name: n, unrun: false as const, hollow: unassessedIn(D, n, id), rung: ownLevel(D, kind, score.level), hold, level: score.level };
+    return { name: n, unrun: false as const, hollow: unassessedIn(D, n, id), rung: ownLevel(D, kind, score.level, n), hold, level: score.level };
   });
   return { kind, cards, total, bases, openCards, setCards, unsetCards, whollyUnset, shown, shownHollow, atTop, mixed, lines };
 }

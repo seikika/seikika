@@ -21,7 +21,7 @@ Every setting is optional. An empty `config` counts every language under the wor
 | `treatDocStringsAsComments` | `false` | Count documentation strings, such as Python docstrings, as comments instead of code. |
 | `types` | all languages | tokei language names, such as `["Rust", "TypeScript"]`. Display names (`C++`) and tokei keys (`CPlusPlus`) both work. |
 | `units` | `[]` | List of `{group, globs}`. `group` is a lowercase slug. Each glob matches directories relative to `root`: `*` stays in one path segment, `**` crosses segments and `.` is `root` itself. |
-| `units[].group` | Required slug | Names the kind of directory, such as `service` or `crate`. It becomes part of the code unit’s ID. |
+| `units[].group` | Required slug | Names the kind of directory. It becomes part of the `code-unit` record’s ID. With the languages package, name the ecosystem of the projects in those directories, such as `cargo` or `npm`, so the counts land on the portal’s `unit:<group>/<path>`. |
 | `units[].globs` | Required, one or more | Directory globs for that group. A directory becomes a unit only when it contains a counted file. |
 
 ## Declare the connector
@@ -37,7 +37,7 @@ connectors:
       root: .
       exclude: [vendor]
       units:
-        - {group: service, globs: [services/*]}
+        - {group: cargo, globs: [services/*]}
         - {group: repository, globs: [.]}
     records: [language, code-unit]
     refresh: {language: [external_ids], code-unit: [external_ids]}
@@ -49,9 +49,9 @@ connectors:
 | Kind | External ID | Data |
 | --- | --- | --- |
 | `language` | `language:<id>`, where `<id>` is tokei’s key in lower case: `rust`, `cplusplus`, `tsx` | `id`, `name`, `linguist` (the GitHub Linguist name, such as `Shell` for `BASH`, or `null`), `slug` (the matching `Language` entity is `language:<slug>`, such as `language:shell`), `literate`, `files`, `code`, `comments`, `blanks`, `lines`, `codeShare` (percent of all counted code, one decimal), `embedded` (`files`, `code`, `comments`, `blanks`, `lines` of blocks inside other languages’ files), `inaccurate`, `units`, one `{group, name, path, files, code, comments, blanks, lines}` per unit with files in the language, and `linguistTotals`: the same counts summed over every tokei language with this `slug` (`C` and `C Header`), with their `name`s, `unitCount` and merged `units` |
-| `code-unit` | `code-unit:<group>/<path>`, such as `code-unit:service/services/web` | `group`, `name` (the directory’s own name; the root unit takes the root directory’s name), `path`, the same counts, `primary` (the language with the most code, or `null`) and `languages`, one row per language with its counts and `codeShare` within the unit, most code first, and `linguistLanguages`, the same rows summed by `slug` |
+| `code-unit` | `code-unit:<group>/<path>`, such as `code-unit:npm/services/web` | `group`, `name` (the directory’s own name; the root unit takes the root directory’s name), `path`, the same counts, `primary` (the language with the most code, or `null`) and `languages`, one row per language with its counts and `codeShare` within the unit, most code first, and `linguistLanguages`, the same rows summed by `slug` |
 
-A file counts toward every unit that contains it, so a `repository` unit at `.` and a `service` unit both report the same service files. A literate language such as Markdown counts its prose as comments. Its fenced code blocks count as embedded code of their own language.
+A file counts toward every unit that contains it, so a `repository` unit at `.` and a `cargo` unit under it both report the crate’s files. A literate language such as Markdown counts its prose as comments. Its fenced code blocks count as embedded code of their own language.
 
 ## Fix a likely failure
 

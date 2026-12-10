@@ -14,7 +14,7 @@ kindGroups:
   - name: code
     title: Go code
     description: The Go source of the server, its packages and its tests.
-    kinds: [GoFile, GoPanicFile, StaticcheckFile]
+    kinds: [Language, Unit, GoFile, GoPanicFile, StaticcheckFile]
   - name: docs
     title: Repository and docs
     description: The repository's basics and its Markdown docs.
@@ -63,6 +63,21 @@ tracks:
       url: https://github.com/seikika/seikika/blob/main/experiments/openfga-spicedb-compare/README.md
     - title: Results
       url: https://github.com/seikika/seikika/blob/main/experiments/openfga-spicedb-compare/RESULTS.md
+
+# What each file is written in and what checks it (docs: operators/languages). Reports show the
+# share of each language and the files no profile covers; `seikika resolve` answers per path.
+languages:
+  root: checkout # fetch.sh clones OpenFGA here, beside this manifest
+  exclude: [{paths: ['**/testdata/**'], reason: inputs the Go tests read}]
+  units:
+    attach: {repository: {kind: Repository, id: repository:openfga/openfga}}
+  profiles:
+    Go:
+      tools:
+        - {tool: gofmt, role: formatter, mode: file}
+        - {tool: staticcheck, role: linter, mode: unit}
+        - {tool: go-test, role: tests, mode: unit}
+      standards: {viaLanguage: [go-file-size, go-panics, go-staticcheck]}
 
 connectors:
   - name: portal

@@ -3,11 +3,11 @@
 scorecards:
   - name: ${param:name}-languages
     title: Languages under AI review
-    kind: ReviewLanguage
+    kind: Language
     owner: ${param:owner}
     track: ${param:track}
     description: >-
-      Each language tokei counts is reviewable by Open Code Review, tests
+      Each language in the checkout is reviewable by Open Code Review, tests
       included and generated files left out, against a checklist for that
       language that keeps OCR's built-in rules and adds the project's own.
     rationale: >-
@@ -15,20 +15,23 @@ scorecards:
       checklist, gives a change in that language no review the team chose.
       Replacing OCR's built-in language checklist with a project one discards
       the language expertise it carries; merging keeps both.
+    # The facts are on the core's Language under `ocr`; a language tokei doesn't count has none
+    # and is not rated (D01M9G7X9HH856F7EC2M41ZZ1SE).
     appliesTo: >-
-      !entity.literate && entity.code >= ${param:minCode} && !(entity.language
-      in ${param:skipLanguages})
+      has(entity.ocr) && has(entity.ocr.code) && !entity.ocr.literate &&
+      entity.ocr.code >= ${param:minCode} && !(entity.id in
+      ${param:skipLanguages}.map(slug, 'language:' + slug))
     levels: [reviewed, checklisted, standardized]
     rules:
     - name: reviewable
       title: OCR reviews files in the language
       level: reviewed
-      check: entity.reportedFiles > 0 && size(entity.unreviewable) == 0
-      measure: size(entity.unreviewable)
+      check: entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0
+      measure: size(entity.ocr.unreviewable)
       evidence: >-
-        entity.reportedFiles == 0 ? ['OCR reported on none of the ' +
-        string(entity.files) + ' files; check that ocr runs in the checkout'] :
-        entity.unreviewable
+        entity.ocr.reportedFiles == 0 ? ['OCR reported on none of the ' +
+        string(entity.ocr.files) + ' files; check that ocr runs in the
+        checkout'] : entity.ocr.unreviewable
       fix: >-
         Add a glob for the extension to `include` in .opencodereview/rule.json,
         and a rule entry that gives the reviewer a checklist for it. When OCR
@@ -39,9 +42,9 @@ scorecards:
     - name: tests-reviewed
       title: Test files are reviewed
       level: reviewed
-      check: size(entity.skippedTests) == 0
-      measure: size(entity.skippedTests)
-      evidence: entity.skippedTests
+      check: size(entity.ocr.skippedTests) == 0
+      measure: size(entity.ocr.skippedTests)
+      evidence: entity.ocr.skippedTests
       fix: >-
         Add the test globs, such as `**/tests/**/*.rs`, to `include` in
         .opencodereview/rule.json.
@@ -52,9 +55,9 @@ scorecards:
     - name: generated-skipped
       title: Generated files are left out
       level: reviewed
-      check: size(entity.reviewedGenerated) == 0
-      measure: size(entity.reviewedGenerated)
-      evidence: entity.reviewedGenerated
+      check: size(entity.ocr.reviewedGenerated) == 0
+      measure: size(entity.ocr.reviewedGenerated)
+      evidence: entity.ocr.reviewedGenerated
       fix: >-
         Add the generated paths to `exclude` in .opencodereview/rule.json, or
         stop marking a hand-edited file linguist-generated in .gitattributes.
@@ -64,9 +67,9 @@ scorecards:
     - name: language-checklist
       title: A checklist for the language applies
       level: checklisted
-      check: size(entity.generic) == 0
-      measure: size(entity.generic)
-      evidence: entity.generic
+      check: size(entity.ocr.generic) == 0
+      measure: size(entity.ocr.generic)
+      evidence: entity.ocr.generic
       fix: >-
         Add a rule entry for the language's extensions in
         .opencodereview/rule.json, compiled from the scorecard and rubric that
@@ -77,9 +80,9 @@ scorecards:
     - name: keeps-system-rules
       title: Project rules merge with OCR's language checklist
       level: checklisted
-      check: size(entity.replaced) == 0
-      measure: size(entity.replaced)
-      evidence: entity.replaced
+      check: size(entity.ocr.replaced) == 0
+      measure: size(entity.ocr.replaced)
+      evidence: entity.ocr.replaced
       fix: >-
         Set `merge_system_rule: true` on the rule entry in
         .opencodereview/rule.json that matches these files.
@@ -90,9 +93,9 @@ scorecards:
     - name: project-standards
       title: The project's own standards reach every file
       level: standardized
-      check: size(entity.withoutProjectRule) == 0
-      measure: size(entity.withoutProjectRule)
-      evidence: entity.withoutProjectRule
+      check: size(entity.ocr.withoutProjectRule) == 0
+      measure: size(entity.ocr.withoutProjectRule)
+      evidence: entity.ocr.withoutProjectRule
       fix: >-
         Add a rule entry in .opencodereview/rule.json whose glob covers these
         files, with merge_system_rule set where OCR has a checklist for them.
