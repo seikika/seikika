@@ -36,21 +36,22 @@ async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
 }
 
 async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf>) -> String {
-    start_portal_task(edit, report_root, None).await
+    start_portal_task(&portal(), edit, report_root, None).await
 }
 
 async fn start_portal_task(
+    source_root: &Path,
     edit: impl FnOnce(&mut Value),
     report_root: Option<PathBuf>,
     guard: Option<&mut RunTestServer>,
 ) -> String {
-    let mut src = seikika_model::load::load(&portal()).unwrap();
+    let mut src = seikika_model::load::load(source_root).unwrap();
     without_installed_connectors(&mut src.document);
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty(), "{errors:?}");
     let store = Arc::new(SharedMem(Mutex::new(
-        seikika_store::load_fixtures(&portal()).unwrap(),
+        seikika_store::load_fixtures(source_root).unwrap(),
     )));
     let config = seikika_api::Config {
         debounce: Duration::from_millis(20),
@@ -148,6 +149,7 @@ async fn tools_list_describes_every_input() {
             "search",
             "get",
             "query",
+            "catalog_collection",
             "graph",
             "owner_of",
             "entity_view",
@@ -178,6 +180,132 @@ async fn tools_list_describes_every_input() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn named_collection_pages_and_scorecard_eligibility_over_tools_call() {
+    let root = portal().with_file_name("mixed-software-inventory");
+    let url = start_portal_task(&root, |_| {}, None, None).await;
+    let read_collection = |arguments: Value| {
+        ok(
+            &url,
+            json!({
+                "name": "catalog_collection", "arguments": arguments
+            }),
+        )
+    };
+    let (list, text) = read_collection(json!({})).await;
+    assert_eq!(list["collections"][0]["name"], "software");
+    assert_eq!(list["collections"][0]["count"], 3);
+    assert!(list["collections"][0].get("members").is_none());
+    assert!(
+        text.contains("Software inventory (software): 3 visible members"),
+        "{text}"
+    );
+    let (list_with_nulls, _) =
+        read_collection(json!({"name": null, "after": null, "limit": null, "snapshot": null}))
+            .await;
+    assert_eq!(list_with_nulls, list);
+
+    let (first, text) = read_collection(json!({"name": "software", "limit": 1})).await;
+    assert_eq!(
+        first["collection"]["members"],
+        json!(["library:payments-client"])
+    );
+    assert_eq!(first["next"], "library:payments-client");
+    assert!(
+        text.contains("Continue after library:payments-client"),
+        "{text}"
+    );
+    let (last, _) = read_collection(json!({
+       "name": "software", "after": first["next"], "snapshot": first["snapshot"]
+    }))
+    .await;
+    assert_eq!(
+        last["collection"]["members"],
+        json!(["service:payments-api", "workflow:release"])
+    );
+    assert_eq!(last["collection"]["count"], 3);
+    assert!(last["next"].is_null());
+    let (packages, _) = read_collection(json!({"name": "published"})).await;
+    assert_eq!(
+        packages["collection"]["members"],
+        first["collection"]["members"]
+    );
+
+    for (arguments, expected) in [
+        (
+            json!({"name": "software", "after": first["next"], "snapshot": "stale"}),
+            "snapshot-changed",
+        ),
+        (json!({"name": "software", "limit": 0}), "bad-limit"),
+        (json!({"name": "software", "limit": 1001}), "bad-limit"),
+        (
+            json!({"name": "software", "limit": -1}),
+            "invalid-arguments",
+        ),
+        (
+            json!({"name": "software", "limit": 65536}),
+            "invalid-arguments",
+        ),
+        (json!({"name": true}), "invalid-arguments"),
+        (
+            json!({"name": "software", "after": {}}),
+            "invalid-arguments",
+        ),
+        (
+            json!({"name": "software", "snapshot": []}),
+            "invalid-arguments",
+        ),
+        (
+            json!({"name": "software", "extra": true}),
+            "invalid-arguments",
+        ),
+        (json!(["software", null, 1, null]), "invalid-arguments"),
+        (json!({"limit": 4}), "invalid-arguments"),
+        (json!({"name": "unpublished"}), "not-found"),
+    ] {
+        let (value, text, error) = call(
+            &url,
+            json!({
+                "name": "catalog_collection", "arguments": arguments
+            }),
+        )
+        .await;
+        assert!(error, "{text}");
+        assert_eq!(value["code"], expected, "{value}");
+    }
+
+    for (entity, eligibility, outcome) in [
+        ("service:payments-api", "eligible", Some("pass")),
+        ("library:payments-client", "eligible", Some("unknown")),
+        ("workflow:release", "excluded", None),
+    ] {
+        let (value, text) = ok(
+            &url,
+            json!({
+                "name": "scorecard_report",
+                "arguments": {"scorecard": "source-location", "entity": entity}
+            }),
+        )
+        .await;
+        assert_eq!(value["eligibility"], eligibility, "{value}");
+        assert_eq!(value["trait"], "SourceLocated");
+        assert_eq!(
+            value["score"]["rules"]["source-declared"]["outcome"].as_str(),
+            outcome
+        );
+        assert!(text.contains(eligibility), "{text}");
+    }
+    let (value, _, error) = call(
+        &url,
+        json!({
+            "name": "scorecard_report", "arguments": {"entity": "workflow:release"}
+        }),
+    )
+    .await;
+    assert!(error);
+    assert_eq!(value["code"], "invalid-arguments");
 }
 
 #[tokio::test]
@@ -463,6 +591,7 @@ async fn campaign_and_pending_run_over_tools_call() {
         directory: seikika_api::actions::served_dir(&portal_name),
     };
     let url = start_portal_task(
+        &portal(),
         |doc| {
             doc["portal"]["name"] = json!(portal_name);
             doc["campaigns"] = json!([{"name": "ownership-drive", "title": "Ownership drive",

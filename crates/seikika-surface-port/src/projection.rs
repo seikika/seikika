@@ -265,7 +265,12 @@ fn cardinality(ids: Vec<Value>, many: bool) -> Value {
     if many {
         json!(ids)
     } else {
-        ids.into_iter().next().unwrap_or(Value::Null)
+        // A scalar projection can represent exactly one distinct target. Picking the first of
+        // several would publish a relationship that depends on enumeration order.
+        match ids.as_slice() {
+            [first, rest @ ..] if rest.iter().all(|id| id == first) => first.clone(),
+            _ => Value::Null,
+        }
     }
 }
 
@@ -295,5 +300,22 @@ fn native_entity_id(id: &str) -> String {
         id.into()
     } else {
         format!("seikika-hash:{}", hash(id))
+    }
+}
+
+#[cfg(test)]
+mod cardinality_tests {
+    use super::*;
+
+    #[test]
+    fn scalar_relation_exports_only_an_unambiguous_target() {
+        let a = json!("service:a");
+        let b = json!("service:b");
+        assert_eq!(cardinality(vec![], false), Value::Null);
+        assert_eq!(cardinality(vec![a.clone()], false), a);
+        assert_eq!(cardinality(vec![a.clone(), a.clone()], false), a);
+        assert_eq!(cardinality(vec![a.clone(), b.clone()], false), Value::Null);
+        assert_eq!(cardinality(vec![b.clone(), a.clone()], false), Value::Null);
+        assert_eq!(cardinality(vec![a.clone(), b.clone()], true), json!([a, b]));
     }
 }

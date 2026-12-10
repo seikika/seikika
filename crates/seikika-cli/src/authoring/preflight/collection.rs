@@ -226,7 +226,11 @@ fn related_kinds<'a>(m: &'a Manifest, direct: BTreeSet<&'a str>) -> BTreeSet<&'a
     for kind in &m.kinds {
         let name = kind.name.as_str();
         if direct.contains(name) {
-            related.extend(kind.relations.values().map(|relation| relation.to.as_str()));
+            related.extend(
+                kind.relations
+                    .values()
+                    .flat_map(|relation| relation.to.iter()),
+            );
             if kind.fields.values().any(|field| field.authority.is_some()) {
                 related.insert("Group");
             }
@@ -234,7 +238,8 @@ fn related_kinds<'a>(m: &'a Manifest, direct: BTreeSet<&'a str>) -> BTreeSet<&'a
         if kind
             .relations
             .values()
-            .any(|relation| direct.contains(relation.to.as_str()))
+            .flat_map(|relation| relation.to.iter())
+            .any(|target| direct.contains(target))
         {
             related.insert(name);
         }
@@ -255,7 +260,11 @@ fn dependencies<'a>(m: &'a Manifest, kinds: BTreeSet<&'a str>) -> BTreeSet<(&'a 
     let evidence = m
         .scorecards
         .iter()
-        .filter(|card| kinds.contains(card.kind.as_str()))
+        .filter(|card| {
+            m.kinds
+                .iter()
+                .any(|k| kinds.contains(k.name.as_str()) && card.targets_kind(k))
+        })
         .flat_map(|card| {
             card.rules
                 .iter()

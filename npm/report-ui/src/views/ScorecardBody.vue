@@ -4,6 +4,7 @@
  * failures, its entities with filters, and what each level needs. Its parent supplies the enclosing
  * element. With `catalogId`, the jump bar also leads to the scorecard's catalog details.
  */
+import { targetKinds, targetTitle } from "../lib/scorecard-target";
 import { hrefTo, currentRoute, replaceRoute } from "../lib/nav";
 import { computed, nextTick, ref, watch } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
@@ -144,7 +145,7 @@ const list = computed(() => {
     .sort((a, b) => order.value.indexOf(a[1].level) - order.value.indexOf(b[1].level) || offBy(b[1]) - offBy(a[1]) || a[0].localeCompare(b[0]));
   const sized = shown.some(pair => offBy(pair[1]) > 0);
   const outOfScope = rows.value.filter(pair => pair[1].level === "skipped").length;
-  const count = plural(shown.length, "entity", "entities") + (of === "failing" ? " failing a rule" : of === "passing" ? " passing every rule" : "") + (outOfScope && lf === "all" && of === "all" && !rf && !q ? " in scope, of " + kindCount(D.value, sc.value.kind, rows.value.length) : "") + ", lowest level first" + (sized ? ", then furthest off" : "");
+  const count = plural(shown.length, "entity", "entities") + (of === "failing" ? " failing a rule" : of === "passing" ? " passing every rule" : "") + (outOfScope && lf === "all" && of === "all" && !rf && !q ? " in scope, of " + (sc.value.trait ? plural(rows.value.length, "entity", "entities") : kindCount(D.value, sc.value.kind, rows.value.length)) : "") + ", lowest level first" + (sized ? ", then furthest off" : "");
   const facts = (pair: [string, Score]) => {
     const r = pair[1];
     const outs = Object.entries(r.rules || {});
@@ -271,7 +272,7 @@ const atTop = computed(() => scored.value.filter(pair => pair[1].level === topHe
 const split = computed(() => splitUnassessed(props.data, props.active, parts.value));
 const cardSource = computed(() => props.data.entitySources?.[props.active]?.source ?? "local");
 const subjectRubrics = computed(() => Object.entries(props.data.rubrics ?? {}).filter(([id, rubric]) =>
-  rubric.kind === sc.value.kind && (props.data.entitySources?.[id]?.source ?? "local") === cardSource.value));
+  targetKinds(sc.value).includes(rubric.kind) && (props.data.entitySources?.[id]?.source ?? "local") === cardSource.value));
 const whyLong = computed(() => String(sc.value.rationale || "").length > 260);
 const whyOpen = ref(false);
 
@@ -293,6 +294,15 @@ function toCatalog(event: MouseEvent, target: string) {
 </script>
 
 <template>
+  <nav class="jumpbar" aria-label="On this page">
+    <span class="sub">On this page:</span>
+    <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
+    <button class="link" @click="go(hFail)">{{ scored.length ? "Failures" : "Results" }}</button>
+    <!-- A scorecard's entity page offers this jump in its header. -->
+    <button v-if="!described" class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
+    <button class="link" @click="go(hNeeds)">What each level needs</button>
+    <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
+  </nav>
   <FederalStandards :data="data" :card="active" />
   <div class="sc-status">
     <MedalIcon :level="floorHere || (scored.length ? 'none' : 'not scored')" :size="44" />
@@ -316,19 +326,10 @@ function toCatalog(event: MouseEvent, target: string) {
             :style="p.hollow || p.unrun ? { '--seg': fill(p.level) } : { background: fill(p.level) }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.level + (p.hollow ? " not assessed" : p.unrun ? " ◌ provisional" : "") }}</template>
         </span>
         <span v-if="split.some(p => p.hollow)"><span class="dot hatch" :style="{ '--seg': fill('bronze') }"></span>hatched: not assessed</span>
-        <span v-if="split.some(p => p.unrun)"><span class="dot dots" :style="{ '--seg': fill('silver') }"></span>◌ dotted: provisional, checks not run</span>
+        <span v-if="split.some(p => p.unrun)"><span class="dot dots" :style="{ '--seg': fill('silver') }"></span>{{ sc.trait ? "◌ dotted: provisional, unknown outcomes" : "◌ dotted: provisional, checks not run" }}</span>
       </div>
     </div>
   </div>
-  <nav class="jumpbar" aria-label="On this page">
-    <span class="sub">On this page:</span>
-    <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
-    <button class="link" @click="go(hFail)">{{ scored.length ? "Failures" : "Results" }}</button>
-    <!-- A scorecard's entity page offers this jump in its header, where a phone shows it on entry. -->
-    <button v-if="!described" class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
-    <button class="link" @click="go(hNeeds)">What each level needs</button>
-    <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
-  </nav>
   <p v-if="!described" class="lede"><RichText :text="sc.description" :data="data" :self="active" /></p>
   <div v-if="subjectRubrics.length" class="sub">Assessments for this kind: <span v-for="([id, rubric], i) in subjectRubrics" :key="id">{{ i ? ", " : "" }}<a :href="hrefTo('rubric/' + enc(id))">{{ rubricTitle(rubric.name) }}</a></span></div>
   <div v-if="!described && (sc.rationale || (sc.links || []).length)" class="rationale">
@@ -337,7 +338,7 @@ function toCatalog(event: MouseEvent, target: string) {
     <button v-if="whyLong" class="link why-more" :aria-expanded="whyOpen ? 'true' : 'false'" @click="whyOpen = !whyOpen">{{ whyOpen ? "Show less" : "Read the full why" }}</button>
     <RefLinks :links="sc.links" />
   </div>
-  <div class="sub"><RoleMark v-if="roleHere" :role="roleHere" />{{ (roleHere ? " " : "") + "Rates every " + kindTitle(data, sc.kind).replace(/^[A-Z](?=[a-z]|$)/, c => c.toLowerCase()) + (owner ? " · owned by " + owner : "") }}<span
+  <div class="sub"><RoleMark v-if="roleHere" :role="roleHere" />{{ (roleHere ? " " : "") + (sc.trait ? "Rates entities implementing " + sc.trait + " (" + targetKinds(sc).map(k => kindTitle(data, k)).join(", ") + ")" : "Rates every " + kindTitle(data, sc.kind).replace(/^[A-Z](?=[a-z]|$)/, c => c.toLowerCase())) + (owner ? " · owned by " + owner : "") }}<span
     v-if="sc.track">{{ " · track " }}<a :href="hrefTo(trackPath(data, sc.track))">{{ trackTitle(data, sc.track) }}</a></span><BasisInline :counts="counts" /></div>
   <p v-if="roleHere === 'meta'" class="sub">Gold means well-formed, not that the work passed.</p>
   <p v-else-if="roleHere === 'standard'" class="sub">The level is about that work.</p>
@@ -345,7 +346,7 @@ function toCatalog(event: MouseEvent, target: string) {
   <BasisKey v-if="!onlyBasis" :counts="counts" />
   <h3 v-if="standNotes" ref="hStand" tabindex="-1">What holds it where it is</h3>
   <UnassessedNote :data="data" :card="active" :scored="scored.length" />
-  <p v-if="failCounts.provisional" class="sub" style="margin:6px 0 0"><b class="provisional">Provisional: </b>{{ plural(failCounts.provisional, "entity's level rests", "entities' levels rest") + " on checks not run in this build (drawn dotted in the bar above and the list below). " }}<span>They hold only if those checks pass.</span></p>
+  <p v-if="failCounts.provisional" class="sub" style="margin:6px 0 0"><b class="provisional">Provisional: </b>{{ plural(failCounts.provisional, "entity's level rests", "entities' levels rest") + (sc.trait ? " on checks with unknown outcomes" : " on checks not run in this build") + " (drawn dotted in the bar above and the list below). " }}<span>They hold only if those checks pass.</span></p>
   <div v-if="lever" style="margin-top:12px">
     <div class="next" style="margin:0 0 10px"><b>Biggest lever</b><span class="sub">{{ " (the rule that lifts the most entities a level)" }}</span><br><RuleLink :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules || {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " at " + lever.low + "; they need it for " + lever.up + ". " }}<RichText
       :text="((sc.rules || {})[lever.rule] || {}).fix" /><span v-if="lever.close" class="close-note"><br><b>Within reach: </b>{{ plural(lever.close, "entity is", "entities are") + " one rule from " + (lever.close === 1 ? "its" : "their") + " next level." }}</span></div>
@@ -358,9 +359,10 @@ function toCatalog(event: MouseEvent, target: string) {
       :style="{ flexGrow: grown ? f.share : 0, background: 'var(--fail)' }"></span><span :style="'flex-grow:' + (100 - f.share) + ';background:transparent'"></span></span><span class="fc">{{ f.n + " of " + scored.length }}<span class="sr"> fail it. Show them.</span></span></button>
   </div>
   <p v-else-if="!scored.length" class="empty">No entity is scored yet, so no rule has failed or passed.</p>
+  <p v-else-if="sc.trait && failCounts.unrunNames.length" class="empty">No failures observed. Some outcomes are unknown.</p>
   <p v-else class="empty good">{{ failCounts.unrunNames.length ? "✓ No rule fails on any entity; some checks were not run." : "✓ No rule fails on any entity." }}</p>
-  <p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">Not run in this build: </b><span v-for="(n, i) in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink :card="active" :rule="n" />{{ " " }}<BasisBadge
-    :basis="basisOf((sc.rules || {})[n])" mini="tip" />{{ " (" + failCounts.unrun[n] + " of " + scored.length + ")" }}</span>. A check that was not run is neither a pass nor a failure, so it is left out of the bars above and of which rule to fix first. Levels that need one are provisional: they hold only if it passes.</p>
+  <p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">{{ sc.trait ? "Unknown outcomes: " : "Not run in this build: " }}</b><span v-for="(n, i) in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink :card="active" :rule="n" />{{ " " }}<BasisBadge
+    :basis="basisOf((sc.rules || {})[n])" mini="tip" />{{ " (" + failCounts.unrun[n] + " of " + scored.length + ")" }}</span>{{ sc.trait ? ". Open the entity to check the available evidence." : ". A check that was not run is neither a pass nor a failure, so it is left out of the bars above and of which rule to fix first. Levels that need one are provisional: they hold only if it passes." }}</p>
   <h3 ref="hList" tabindex="-1" data-jump="entities">Entities</h3>
   <div v-if="rows.length" ref="filters" class="filters">
     <div v-for="s in segs" :key="s.label" class="seg" role="group" :aria-label="s.label"><button v-for="o in s.options" :key="o.value" :aria-pressed="s.current === o.value" @click="s.set(o.value); draw()">{{ o.label }}</button></div>
@@ -369,7 +371,7 @@ function toCatalog(event: MouseEvent, target: string) {
   <input v-if="rows.length" type="search" placeholder="Filter by entity or rule…" aria-label="Filter entities" v-model="search" @input="draw">
   <div>
     <template v-for="gen in [generation]" :key="gen">
-      <div v-if="!rows.length" class="empty">{{ "No " + kindTitle(data, sc.kind).toLowerCase() + " has been collected yet. Run " }}<code>seikika doctor</code> to see whether a connector for it is listed under <code>connectors:</code> in the portal's <code>seikika.yaml</code> and installed, then <code>seikika report</code> again.</div>
+      <div v-if="!rows.length" class="empty">{{ (sc.trait ? "No entities implementing " + targetTitle(data, sc) + " have been collected yet." : "No " + kindTitle(data, sc.kind).toLowerCase() + " has been collected yet.") + " Run " }}<code>seikika doctor</code> to see whether a connector for it is listed under <code>connectors:</code> in the portal's <code>seikika.yaml</code> and installed, then <code>seikika report</code> again.</div>
       <template v-else-if="!list.shown">
         <div class="empty">No entities match these filters.</div>
         <button class="link" @click="clearFilters">Clear filters</button>

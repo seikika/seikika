@@ -122,11 +122,13 @@ pub(crate) fn binding_visible(
         return true;
     }
     let binding = &assignment.binding;
-    let Some(card) = manifest
-        .scorecards
-        .iter()
-        .find(|sc| sc.name == binding.scorecard && Some(sc.kind.as_str()) == kind)
-    else {
+    let Some(card) = manifest.scorecards.iter().find(|sc| {
+        sc.name == binding.scorecard
+            && manifest
+                .kinds
+                .iter()
+                .any(|k| Some(k.name.as_str()) == kind && sc.targets_kind(k))
+    }) else {
         return false;
     };
     let Some(rule) = card.rules.iter().find(|r| r.name == binding.rule) else {

@@ -126,6 +126,7 @@ kinds:
         items: string
         description: Ids of the components and resources it depends on.
     relations:
+      dependsOn: {to: [Component, Resource], many: true}
       providesApi: {to: API, many: true}
       consumesApi: {to: API, many: true}
     sources: {default: [connector:*]}
@@ -159,6 +160,11 @@ kinds:
         r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
         policy.backstageAliases ? policy.backstageAliases[k] : k)}
       relations:
+        dependsOn: >-
+          record.relations.filter(r, r.type == 'dependsOn').map(r, (r.target.kind
+          == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+          r.target.slug)).map(k, k in policy.backstageAliases ?
+          policy.backstageAliases[k] : k)
         providesApi: >-
           record.relations.filter(r, r.type == 'providesApi').map(r,
           (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
@@ -254,6 +260,7 @@ kinds:
         type: list
         items: string
         description: Ids of the components and resources it depends on.
+    relations: {dependsOn: {to: [Component, Resource], many: true}}
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-resource'
@@ -279,6 +286,12 @@ kinds:
         (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
         ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)}
+      relations:
+        dependsOn: >-
+          record.relations.filter(r, r.type == 'dependsOn').map(r, (r.target.kind
+          == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+          r.target.slug)).map(k, k in policy.backstageAliases ?
+          policy.backstageAliases[k] : k)
 
   # Group and User are reserved (docs/design/reserved-kinds.md): these entries bind them, and
   # the core declares their fields. Teams stay per deployment: two companies' payments teams

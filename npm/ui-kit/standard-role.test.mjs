@@ -62,6 +62,9 @@ test("a report's own marks decide the role, and names decide only without them",
   assert.equal(scorecardRole({ kind: "Campaign", role: "standard" }), "standard");
   assert.equal(scorecardRole({ kind: "Program", role: "meta" }), "meta");
   assert.equal(scorecardRole({ kind: "Program", role: "meta", compare: {} }), null);
+  assert.equal(scorecardRole({ role: "standard" }), "standard");
+  assert.equal(scorecardRole({ role: "meta" }), "meta");
+  assert.equal(scorecardRole({ role: "meta", compare: {} }), null);
   const kinds = { Program: { model: "campaign" }, Track: { model: null }, Crate: { model: null }, Scorecard: {} };
   assert.equal(modelPart("Program", kinds), "campaign");
   assert.equal(kindRole("Program", kinds), "meta");

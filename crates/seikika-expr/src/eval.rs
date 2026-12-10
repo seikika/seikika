@@ -106,6 +106,18 @@ fn from_cel(v: &Value) -> Result<serde_json::Value, String> {
 #[derive(Clone, Copy)]
 pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
 
+impl Scope<'_> {
+    /// Evaluate with local variable bindings while retaining the caller's policy, functions
+    /// and other context. A local binding shadows its parent only for this call.
+    pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl FnOnce(&Scope<'_>) -> R) -> R {
+        let mut ctx = self.0.new_inner_scope();
+        for (name, value) in vars {
+            ctx.add_variable_from_value(*name, value.0.clone());
+        }
+        f(&Scope(&ctx))
+    }
+}
+
 /// A variable whose elements are converted only when an expression visits them (see
 /// [`crate::lazy_map`]).
 pub struct Lazy(pub(crate) Box<dyn cel::common::value::Val>);
@@ -207,11 +219,7 @@ impl Env {
     /// Bind `vars` in a child of this environment's scope, so its functions stay callable, and run
     /// `f` with it.
     pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl FnOnce(&Scope<'_>) -> R) -> R {
-        let mut ctx = self.0.new_inner_scope();
-        for (name, value) in vars {
-            ctx.add_variable_from_value(*name, value.0.clone());
-        }
-        f(&Scope(&ctx))
+        self.scope().with_vars(vars, f)
     }
 
     /// The scope to evaluate in.

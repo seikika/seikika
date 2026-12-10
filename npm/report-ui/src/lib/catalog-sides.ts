@@ -1,3 +1,4 @@
+import { targetKinds } from "./scorecard-target";
 import { computed, type ComputedRef } from "vue";
 import { kindRole } from "@seikika/ui/standard-role";
 import { idsOnSide, sideOf } from "./roles";
@@ -30,8 +31,7 @@ export function useCatalogSide(data: () => CatalogReport, side: () => Side) {
   const compared = computed(() => {
     const out: Record<string, boolean> = {};
     for (const n of Object.keys(data().comparisons || {})) {
-      const k = (data().scorecards?.[n] || {}).kind;
-      if (k) out[k] = true;
+      for (const kind of targetKinds(data().scorecards?.[n])) out[kind] = true;
     }
     return out;
   });

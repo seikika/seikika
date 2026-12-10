@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { canonicalDetailHash, catalogEntityPath, reportRoute } = await import("../src/lib/routes.ts");
+const { canonicalDetailHash, catalogEntityPath, parseHash, reportRoute } = await import("../src/lib/routes.ts");
 
 // A report whose Scorecard kind is drawn on the core's model template (reserved-kinds.md §5), and
 // one from before it, where scorecards keep their dedicated view.
@@ -53,4 +53,6 @@ test("a map has its own view on normal catalog and legacy model routes", () => {
   assert.deepEqual(reportRoute(data, route), route);
   const schema = "#catalog?view=map&focus=Scorecard";
   assert.equal(canonicalDetailHash(data, schema), schema);
+  assert.deepEqual(parseHash(schema).query, { view: "map", focus: "Scorecard" });
+  assert.deepEqual(parseHash("#catalog?collection=software&view=grid").query, { collection: "software", view: "grid" });
 });

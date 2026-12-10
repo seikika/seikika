@@ -121,7 +121,13 @@ impl Lookup<'_> {
             return;
         }
         let mut cards = std::collections::BTreeMap::new();
-        for card in self.m.scorecards.iter().filter(|c| c.kind == subject.kind) {
+        let kind = self.m.kinds.iter().find(|k| k.name == subject.kind);
+        for card in self
+            .m
+            .scorecards
+            .iter()
+            .filter(|c| kind.is_some_and(|k| c.targets_kind(k)))
+        {
             let score = subject
                 .observed
                 .and_then(|_| id.and_then(|id| self.d.scores.get(&card.name)?.get(id)));
@@ -263,7 +269,7 @@ impl Lookup<'_> {
         if let Some(guidance) = super::publish::index(self.m, c, self.portal_path) {
             row["guidance"] = guidance;
         }
-        row
+        seikika_api::report::with_scorecard_target(self.m, c, row)
     }
 }
 

@@ -199,6 +199,22 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
+    /// List named catalog collections or page through the visible entities in one collection.
+    Collection {
+        /// Collection name. Omit to list all collection definitions.
+        name: Option<String>,
+        /// Continue after this member ID.
+        #[arg(long, requires = "name")]
+        after: Option<String>,
+        /// Snapshot returned by the first read. A changed snapshot requires restarting pagination.
+        #[arg(long, requires = "name")]
+        snapshot: Option<String>,
+        /// Number of members per page, from 1 to 1000.
+        #[arg(long, requires = "name", value_parser = clap::value_parser!(u32).range(1..=1000))]
+        limit: Option<u32>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// Neighbours of an entity.
     Graph {
         /// Entity id.
@@ -247,6 +263,9 @@ enum Command {
     Scorecard {
         /// Scorecard name.
         name: Option<String>,
+        /// Explain whether this entity falls within the scorecard's scope.
+        #[arg(long, requires = "name", conflicts_with_all = ["rule", "outcome", "level"])]
+        entity: Option<String>,
         /// Only entities where this rule has --outcome (default fail).
         #[arg(long)]
         rule: Option<String>,
@@ -494,6 +513,7 @@ enum DescribeWhat {
 const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("get", "get"),
     ("query", "query"),
+    ("collection", "catalog_collection"),
     ("search", "search"),
     ("graph", "graph"),
     ("owner", "owner_of"),
@@ -705,6 +725,17 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
             json!({"kind": kind, "filter": filter, "fields": fields}),
         ),
         Command::Search { query, remote } => (remote, "search", json!({"query": query})),
+        Command::Collection {
+            name,
+            after,
+            snapshot,
+            limit,
+            remote,
+        } => (
+            remote,
+            "catalog_collection",
+            json!({"name": name, "after": after, "snapshot": snapshot, "limit": limit}),
+        ),
         Command::Graph {
             id,
             depth,
@@ -730,6 +761,7 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         Command::Score { id, remote } => (remote, "scorecard_status", json!({"id": id})),
         Command::Scorecard {
             name,
+            entity,
             rule,
             outcome,
             level,
@@ -737,7 +769,7 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         } => (
             remote,
             "scorecard_report",
-            json!({"scorecard": name, "rule": rule, "outcome": outcome, "level": level}),
+            json!({"scorecard": name, "entity": entity, "rule": rule, "outcome": outcome, "level": level}),
         ),
         Command::Campaign {
             name,

@@ -281,6 +281,7 @@ mod tests {
             "scorecard":"quality","rule":"tested","ruleDigest":rebellion::rule_digest(card,&card.rules[0])
         })).unwrap();
         let score = seikika_derive::Score {
+            scope_unknown: false,
             level: "bronze".into(),
             rules: Some(BTreeMap::from([("tested".into(), "pass".into())])),
             evidence: Default::default(),

@@ -53,13 +53,21 @@ const blockValue = (value: unknown) => record(value) && Object.keys(value).lengt
   && (record(value.params) || value.hidden === true || typeof value.error === "string");
 const edge = (value: unknown, endpoint: string) => record(value)
   && typeof value.relation === "string" && typeof value[endpoint] === "string";
+function scorecardTarget(value: Record<string, unknown>): boolean {
+  if (value.trait == null) {
+    return typeof value.kind === "string" && kindName.test(value.kind) && value.targetKinds == null;
+  }
+  return value.kind == null && typeof value.trait === "string" && kindName.test(value.trait)
+    && strings(value.targetKinds) && value.targetKinds.length > 0
+    && value.targetKinds.every(kind => kindName.test(kind));
+}
 
 function valid(data: unknown): data is ReportData {
   return record(data) && typeof data.portal === "string" && textFields(data, ["portalName"])
     && validMap(data.catalog, (value, kind) => kindName.test(kind) && strings(value))
     && validMap(data.scorecards, value => record(value)
       && textFields(value, ["title", "description", "rationale", "owner", "track", "appliesTo"])
-      && typeof value.kind === "string" && kindName.test(value.kind) && strings(value.levels) && value.levels.every(level)
+      && scorecardTarget(value) && strings(value.levels) && value.levels.every(level)
       && links(value.links) && validMap(value.rules, rule => record(rule)
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
@@ -71,6 +79,9 @@ function valid(data: unknown): data is ReportData {
     && optionalMap(data.pageTemplates, pageSpec)
     && (data.kindGroups == null || Array.isArray(data.kindGroups) && data.kindGroups.every(group => record(group)
       && typeof group.name === "string" && textFields(group, ["title", "description"]) && strings(group.kinds)))
+    && (data.collections == null || Array.isArray(data.collections) && data.collections.every(c => record(c)
+      && typeof c.name === "string" && typeof c.title === "string" && textFields(c, ["description"])
+      && strings(c.kinds) && strings(c.columns) && strings(c.members) && optionalMap(c.cardFacts, strings)))
     && optionalMap(data.tracks, value => record(value) && textFields(value, ["title", "owner", "description"]) && links(value.links))
     && optionalMap(data.campaigns, value => record(value)
       && textFields(value, ["title", "track", "owner", "description", "start", "end", "status"])
@@ -198,7 +209,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
     sources: map(), entitySources: map(), entityObservations: map(), entityRedirects: map(), comparisonSources: map(),
     repoRollupsByCard: map(), itemSources: map(), sourceKinds: map(),
-    actions: [], kindGroups: [], assessmentIds: [], metaDetails: map(),
+    actions: [], kindGroups: [], collections: [], assessmentIds: [], metaDetails: map(),
   };
   const sources = out.sources!;
   const entitySources = out.entitySources!;
@@ -301,6 +312,13 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
             .filter(([card]) => doc.scorecards[card] && !withheld?.has(card)).map(([card, result]) => [id(card), result])) };
         if (detail) out.entities![entity] = rewriteRelations(detail, entityId);
       }
+    }
+    for (const view of doc.collections ?? []) {
+      // A child's membership was evaluated by that publisher. Resolve aliases and source-qualified IDs
+      // before showing it beside the parent's collections, including those with the same local name.
+      const ids = [...new Set(view.members.map(entityId))];
+      const overrides = Object.fromEntries(entries(view.cardFacts ?? {}).map(([original, fields]) => [entityId(original), fields]));
+      out.collections!.push({ ...view, name: id(view.name), title: path.length ? withTitle(view, view.name, label(key)) : view.title, members: ids, cardFacts: overrides });
     }
     for (const group of doc.kindGroups ?? []) {
       const kinds = group.kinds.filter(kind => !grouped.has(kind) && out.catalog[kind]?.length);

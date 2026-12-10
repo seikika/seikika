@@ -22,6 +22,9 @@ pub struct Manifest {
     pub surfaces: Vec<Surface>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
+    /// Cross-kind field contracts declared by this portal or an included package.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub traits: Vec<EntityTrait>,
     #[serde(default)]
     pub scorecards: Vec<Scorecard>,
     /// Long-term focus programs that group scorecards and campaigns.
@@ -30,6 +33,9 @@ pub struct Manifest {
     /// Named groups of kinds, for readers: reports list the catalog group by group.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kind_groups: Vec<KindGroup>,
+    /// Named catalog views with overlapping membership and shared display columns.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collections: Vec<CatalogCollection>,
     /// Time-bound goals over existing scorecards (D01M7Y11G0YZT23W26Z9D3XW68Y).
     #[serde(default)]
     pub campaigns: Vec<Campaign>,
@@ -93,7 +99,11 @@ impl Manifest {
     /// A minimum level for new languages requires the reserved connector's inventory.
     pub fn requires_language_inventory(&self) -> bool {
         self.scorecards.iter().any(|card| {
-            card.kind == "Language"
+            (card.kind == "Language"
+                || self
+                    .kinds
+                    .iter()
+                    .any(|kind| kind.name == "Language" && card.targets_kind(kind)))
                 && card.ratchet.as_ref().is_some_and(|ratchet| {
                     ratchet["advisory"].as_bool() != Some(true)
                         && ratchet["newEntitiesAtLeast"].is_string()
@@ -602,6 +612,9 @@ pub struct Kind {
     pub title: Option<String>,
     /// What the kind is, for people and agents.
     pub description: Option<String>,
+    /// Named contracts implemented by this concrete kind.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub implements: Vec<String>,
     pub identity_from: Vec<String>,
     pub fields: BTreeMap<String, Field>,
     #[serde(default)]
@@ -614,6 +627,41 @@ pub struct Kind {
     /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<KindDisplay>,
+}
+
+/// A nominal contract over fields shared by multiple concrete entity kinds.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct EntityTrait {
+    /// Stable name used by implementers and scorecards.
+    pub name: String,
+    /// Meaning of this capability, rendered in schema introspection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Values an implementing kind can supply. Observations may still be absent.
+    pub fields: BTreeMap<String, TraitField>,
+}
+
+/// The read contract of one trait field, independent of how a concrete kind obtains it.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct TraitField {
+    /// Manifest field type, e.g. string, enum or ref.
+    #[serde(rename = "type")]
+    pub ty: String,
+    /// Meaning of this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Semantic unit of measurement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// Permitted enum values, compared without regard for order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub values: Option<Vec<String>>,
+    /// Item type for a list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<String>,
+    /// Target kind for a reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
 /// How a kind's entities are shown. Each named field must be a field of the kind.
@@ -716,6 +764,9 @@ impl DisplayFact {
 pub struct Field {
     #[serde(rename = "type")]
     pub ty: String,
+    /// Semantic unit used to check that values are comparable between trait implementers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
     pub values: Option<Vec<String>>,
     pub to: Option<String>,
     pub items: Option<String>,
@@ -748,14 +799,90 @@ pub struct Authority {
     pub path: String,
 }
 
-/// A relation to another kind and its unresolved-edge policy.
+/// The concrete kinds a named catalog relation can point to. Serialize a legacy scalar as a scalar.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum RelationTarget {
+    Kind(String),
+    Kinds(Vec<String>),
+}
+
+impl RelationTarget {
+    /// Allowed kinds in declaration order.
+    pub fn iter(&self) -> impl Iterator<Item = &str> {
+        let names = match self {
+            Self::Kind(kind) => std::slice::from_ref(kind),
+            Self::Kinds(kinds) => kinds.as_slice(),
+        };
+        names.iter().map(String::as_str)
+    }
+
+    /// Whether an entity with this concrete kind is a valid target.
+    pub fn contains(&self, kind: &str) -> bool {
+        self.iter().any(|name| name == kind)
+    }
+
+    /// A human-readable list for diagnostics and operator output.
+    pub fn label(&self) -> String {
+        self.iter().collect::<Vec<_>>().join(" or ")
+    }
+}
+
+/// A relation to its allowed target kinds and its unresolved-edge policy.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Relation {
-    pub to: String,
+    pub to: RelationTarget,
     #[serde(default)]
     pub many: bool,
+    /// Explicit bounds on the distinct counterparts observed at either endpoint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cardinality: Option<RelationCardinality>,
     /// `report` (default) or `ignore`: whether dropped edges (no such target) are a diagnostic.
     pub unresolved: Option<String>,
+}
+
+impl Relation {
+    /// Whether consumers present multiple outgoing targets. Explicit outgoing bounds take precedence.
+    pub fn is_many(&self) -> bool {
+        self.cardinality
+            .as_ref()
+            .and_then(|bounds| bounds.outgoing)
+            .map_or(self.many, |bound| !bound.at_most_one())
+    }
+}
+
+/// Per-declaration outgoing and incoming bounds. An omitted endpoint accepts any count.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RelationCardinality {
+    /// Checked once per entity of the relation's declaring kind.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outgoing: Option<RelationBound>,
+    /// Checked once per entity of any of the allowed target kinds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incoming: Option<RelationBound>,
+}
+
+/// The number of distinct, resolved counterparts required at one endpoint.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub enum RelationBound {
+    #[serde(rename = "0..1")]
+    AtMostOne,
+    #[serde(rename = "1..1")]
+    ExactlyOne,
+    #[serde(rename = "1..*")]
+    AtLeastOne,
+}
+
+impl RelationBound {
+    /// Whether the absence of an observed counterpart needs a diagnostic.
+    pub fn required(self) -> bool {
+        matches!(self, Self::ExactlyOne | Self::AtLeastOne)
+    }
+
+    /// Whether two distinct resolved counterparts conflict.
+    pub fn at_most_one(self) -> bool {
+        matches!(self, Self::AtMostOne | Self::ExactlyOne)
+    }
 }
 
 /// Source precedence for merging fields of an entity.
@@ -811,10 +938,15 @@ pub struct Scorecard {
     pub title: Option<String>,
     /// What the standard is and why: shown by reports and `describe`.
     pub description: Option<String>,
+    /// One concrete kind. Empty only when the manifest selects a trait.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub kind: String,
+    /// A declared cross-kind contract, mutually exclusive with kind.
+    #[serde(default, rename = "trait", skip_serializing_if = "Option::is_none")]
+    pub target_trait: Option<String>,
     /// `meta` when the scorecard rates the portal's standards though its kind holds the work, such
-    /// as whether every Language has a profile; `standard` for the reverse. Unset, the kind's role
-    /// decides (D01M9G81BV4VF2JAF993WB1PPG1).
+    /// as whether every Language has a profile, or `standard` for the reverse. When unset, the
+    /// targeted kinds' roles decide (D01M9G81BV4VF2JAF993WB1PPG1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<KindRole>,
     pub owner: String,
@@ -844,6 +976,30 @@ pub struct Scorecard {
     /// `{newEntitiesAtLeast: <level>}`: ratchet policy for entities new since the baseline.
     pub ratchet: Option<Value>,
     pub facets: Option<Value>,
+}
+
+impl Scorecard {
+    /// Who may see a scorecard's summary or details.
+    pub fn facet(&self, part: &str) -> &str {
+        self.facets
+            .as_ref()
+            .and_then(|facets| facets.get(part))
+            .and_then(Value::as_str)
+            .unwrap_or(if part == "summary" { "public" } else { "owner" })
+    }
+
+    /// Whether this concrete kind is eligible before evaluating the per-entity appliesTo.
+    pub fn targets_kind(&self, kind: &Kind) -> bool {
+        match &self.target_trait {
+            Some(name) => kind.implements.contains(name),
+            None => self.kind == kind.name,
+        }
+    }
+
+    /// Authored target name, for human-facing labels. See target_trait for the discriminator.
+    pub fn target_label(&self) -> &str {
+        self.target_trait.as_deref().unwrap_or(&self.kind)
+    }
 }
 
 /// Prose that can be rendered for people and agents alongside a scorecard.
@@ -937,6 +1093,54 @@ pub struct KindGroup {
     pub title: Option<String>,
     pub description: Option<String>,
     pub kinds: Vec<String>,
+}
+
+/// A named view of concrete assets. Name and kind are available on every row.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CatalogCollection {
+    pub name: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    #[serde(rename = "trait", default, skip_serializing_if = "Option::is_none")]
+    pub target_trait: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kinds: Vec<String>,
+    #[serde(default)]
+    pub columns: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cards: BTreeMap<String, CollectionCards>,
+    #[serde(rename = "where")]
+    pub predicate: Option<CollectionPredicate>,
+}
+
+impl CatalogCollection {
+    /// Resolve an explicit roster in declaration order, or expand the selected trait's implementers.
+    pub fn member_kinds<'a>(&'a self, manifest: &'a Manifest) -> Vec<&'a str> {
+        if let Some(name) = &self.target_trait {
+            manifest
+                .kinds
+                .iter()
+                .filter(|kind| kind.implements.contains(name))
+                .map(|kind| kind.name.as_str())
+                .collect()
+        } else {
+            self.kinds.iter().map(String::as_str).collect()
+        }
+    }
+}
+
+/// Choose card facts by a string field on an imported broad kind.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CollectionCards {
+    pub discriminator: String,
+    pub variants: BTreeMap<String, Vec<String>>,
+}
+
+/// Exact scalar matching on a common field. Missing observations never match.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CollectionPredicate {
+    pub field: String,
+    pub equals: Value,
 }
 
 /// One scorecard goal inside a campaign.

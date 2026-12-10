@@ -53,7 +53,17 @@ const LOCK_RETRY: std::time::Duration = std::time::Duration::from_millis(5);
 #[derive(Clone)]
 pub(super) struct FileLease {
     directory: PathBuf,
-    _lock: Arc<File>,
+    _lock: Arc<LockedRunFile>,
+}
+
+struct LockedRunFile(File);
+
+impl Drop for LockedRunFile {
+    fn drop(&mut self) {
+        // A spawning child can still hold a copy of the descriptor until exec. Unlock the
+        // file description explicitly when the last lease holder has finished with the run.
+        let _ = self.0.unlock();
+    }
 }
 
 impl FileLease {
@@ -65,16 +75,14 @@ impl FileLease {
             .truncate(false)
             .open(directory.join(format!(".{id}.lock")))
             .map_err(error)?;
-        // A child this process is spawning holds a copy of every descriptor until it execs, so a
-        // lease dropped during that window stays locked for a moment. Retry briefly rather than
-        // report a released run as busy.
+        // Give another worker time to finish a short transition before reporting the run as busy.
         let mut attempts = 1;
         loop {
             match lock.try_lock() {
                 Ok(()) => {
                     return Ok(Some(Self {
                         directory,
-                        _lock: Arc::new(lock),
+                        _lock: Arc::new(LockedRunFile(lock)),
                     }));
                 }
                 Err(std::fs::TryLockError::WouldBlock) if attempts < LOCK_ATTEMPTS => {
@@ -425,22 +433,39 @@ mod tests {
         let _permit = tokio::time::timeout(std::time::Duration::from_secs(5), publication.write())
             .await
             .unwrap();
-        // Another test can fork while the blocking writer still holds the descriptor. The
-        // inherited copy lasts until exec, even after the writer releases the publication guard.
-        tokio::time::timeout(std::time::Duration::from_secs(5), async {
-            while FileLease::acquire(tmp.path().to_owned(), "run_test")
+        assert!(
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
                 .unwrap()
-                .is_none()
-            {
-                tokio::time::sleep(LOCK_RETRY).await;
-            }
-        })
-        .await
-        .expect("the completed write should release its file lease");
+                .is_some()
+        );
         assert_eq!(
             fs::read_to_string(tmp.path().join("receipt")).unwrap(),
             "committed"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_last_lease_releases_the_lock_with_an_inherited_descriptor_open() {
+        let tmp = tempfile::tempdir().unwrap();
+        let lease = FileLease::acquire(tmp.path().to_owned(), "run_test")
+            .unwrap()
+            .unwrap();
+        let held_descriptor = lease._lock.0.try_clone().unwrap();
+        let writer = lease.clone();
+        drop(lease);
+        assert!(
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_none()
+        );
+        drop(writer);
+        assert!(
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_some()
+        );
+        drop(held_descriptor);
     }
 
     #[cfg(unix)]

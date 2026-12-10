@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { palette, teamTitle, type Result, type View } from '../../lib/federation';
+import { palette, teamTitle, type Result, type ScoreRow, type View } from '../../lib/federation';
 
 /** Every scorecard in a view, by owner and source, and the merged catalog scored by all of them. */
 const props = defineProps<{ result: Result; view: View }>();
 const color = computed(() => palette(props.result));
-const terms = computed(() => Object.keys(props.view.catalog).filter((t) => props.view.scores.some((s) => s.term === t)));
+const covers = (row: ScoreRow, term: string) => row.terms?.includes(term) ?? row.term === term;
+const terms = computed(() => Object.keys(props.view.catalog).filter((t) => props.view.scores.some((s) => covers(s, t))));
 const picked = ref('');
 const term = computed(() => (terms.value.includes(picked.value) ? picked.value : terms.value[0] ?? ''));
-const columns = computed(() => props.view.scores.filter((s) => s.term === term.value));
+const columns = computed(() => props.view.scores.filter((s) => covers(s, term.value)));
 const entities = computed(() => Object.keys(props.view.catalog[term.value] ?? {}));
 const segments = (s: (typeof props.view.scores)[number]) => {
   const named = ['bronze', 'silver', 'gold'];
@@ -27,7 +28,7 @@ const segments = (s: (typeof props.view.scores)[number]) => {
           <thead><tr><th scope="col">Scorecard</th><th scope="col">Owner</th><th scope="col">Run in</th><th scope="col">Scores</th><th scope="col">Meeting a level</th></tr></thead>
           <tbody>
             <tr v-for="s in view.scores" :key="s.source + s.scorecard">
-              <td><code>{{ s.scorecard }}</code><div class="fed-muted">on {{ s.term }}</div></td>
+              <td><code>{{ s.scorecard }}</code><div class="fed-muted">on {{ s.trait ? s.terms?.join(', ') : s.term }}</div></td>
               <td><span class="fed-chip" :data-c="color(s.owner)">{{ teamTitle(result, s.owner) }}</span></td>
               <td>{{ s.source }}</td>
               <td>

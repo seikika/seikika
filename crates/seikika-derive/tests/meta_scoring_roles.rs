@@ -4,7 +4,7 @@
 //! operator's own standards. A card on a kind that holds the work, such as `meta-language` on Language
 //! (`role: standard`, D01M9EKW8TNHM234TH7H35BRR3J), declares `role: meta` itself (D01M9G81BV4VF2JAF993WB1PPG1).
 
-use seikika_derive::model_kinds::{is_meta_card, meta_kinds};
+use seikika_derive::model_kinds::{is_meta_scorecard, meta_kinds};
 use std::path::Path;
 
 #[test]
@@ -17,8 +17,8 @@ fn every_meta_scoring_card_is_a_meta_standard() {
     let standards: Vec<_> = manifest
         .scorecards
         .iter()
-        .filter(|card| card.compare.is_none() && !is_meta_card(&meta, card))
-        .map(|card| format!("{} rates {}", card.name, card.kind))
+        .filter(|card| card.compare.is_none() && !is_meta_scorecard(&manifest, card, &meta))
+        .map(|card| format!("{} rates {}", card.name, card.target_label()))
         .collect();
     assert!(
         standards.is_empty(),

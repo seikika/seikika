@@ -17,7 +17,7 @@ import { unrunIn } from "../lib/bars";
 import { entitySourceKeys, sourceLabel } from "../lib/federation";
 import { currentRoute, liveQuery, replaceRoute } from "../lib/nav";
 import { enc } from "../lib/href";
-import { basisCounts } from "../lib/basis";
+import { catalogCell } from "../lib/catalog-cell";
 import { entityNamer } from "../lib/entity-relations";
 import { factText, factValue, fieldValue, kindDisplay, numericField, type ShownField } from "../lib/kind-display";
 import { kindNoun, kindTitle } from "../lib/kinds";
@@ -28,7 +28,6 @@ import { LOWEST, LOWEST_LEVELS, isLowestLevel, levelOf, queryWithLevel, withLeve
 import { hrefTo } from "../lib/nav";
 import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
-import { unassessedIn } from "../lib/tracks";
 import { fmt, plural } from "../lib/words";
 import { countsFor } from "../lib/roles";
 import type { CatalogReport } from "../types";
@@ -62,8 +61,6 @@ function pickSource(event: Event) {
   else params.delete("source");
   replaceRoute("catalog/" + enc(props.kind) + (params.size ? "?" + params : ""));
 }
-// An entity whose audit could not run has no level to show, only that it was not scored.
-const auditFailed = (id: string) => typeof D.value.entities?.[id]?.fields.auditError === "string";
 const inScope = (n: string, id: string) => Boolean(D.value.scores[n]?.[id] && D.value.scores[n][id].level !== "skipped");
 const cards = computed(() => Object.keys(D.value.scorecards || {})
   .filter(n => countsFor(D.value, props.kind, n) && all.value.some(id => inScope(n, id)))
@@ -74,17 +71,7 @@ const allUnrun = computed(() => Object.fromEntries(cards.value.map(n => {
 })));
 
 function cellsOf(id: string): CatalogCell[] {
-  return cards.value.map(n => {
-    const sc = D.value.scores[n]?.[id];
-    const level = sc && sc.level !== "skipped" && !auditFailed(id) ? sc.level : null;
-    return {
-      name: n, level, quiet: allUnrun.value[n],
-      unassessed: level ? unassessedIn(D.value, n, id) : false,
-      unrun: level ? unrunIn(D.value.scorecards[n], sc) : [],
-      sc: title(D.value, n),
-      judged: Boolean(basisCounts(D.value.scorecards[n]?.rules).judged),
-    };
-  });
+  return cards.value.map(n => catalogCell(D.value, n, id, allUnrun.value[n]));
 }
 // Furthest behind first, as on a scorecard page: rows at none, then rows below their top level.
 function rankOf(cells: CatalogCell[]) {

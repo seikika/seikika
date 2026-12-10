@@ -77,8 +77,12 @@ fn kinds_json(m: &Manifest) -> Value {
                     (n.clone(), o)
                 })
                 .collect();
-            json!({"name": k.name, "owner": k.owner, "fields": fields,
-                   "extensible": k.extensible.unwrap_or(true)})
+            let mut row = json!({"name": k.name, "owner": k.owner, "fields": fields,
+                   "extensible": k.extensible.unwrap_or(true)});
+            if !k.implements.is_empty() {
+                row["implements"] = json!(k.implements);
+            }
+            row
         })
         .collect()
 }
@@ -199,6 +203,9 @@ fn definitions_json(out: &mut Value, b: &Built, m: &Manifest) {
             .map_or(Value::Null, |c| c.package.clone().into())
     };
     out["kinds"] = kinds_json(m);
+    if !m.traits.is_empty() {
+        out["traits"] = json!(m.traits);
+    }
     if let Some(display) = &m.display {
         out["display"] = json!(display);
     }
@@ -224,8 +231,14 @@ fn definitions_json(out: &mut Value, b: &Built, m: &Manifest) {
                 .iter()
                 .map(|r| json!({"name": r.name, "level": r.level, "fix": r.fix}))
                 .collect();
-            json!({"name": c.name, "kind": c.kind, "owner": c.owner, "levels": c.levels,
-                   "title": c.title, "rules": rules, "package": package_of(2, &c.name)})
+            let mut row = json!({"name": c.name, "kind": c.target_label(), "owner": c.owner, "levels": c.levels,
+                   "title": c.title, "rules": rules, "package": package_of(2, &c.name)});
+            if let Some(target) = &c.target_trait {
+                row["trait"] = json!(target);
+                row["targetKinds"] = json!(m.kinds.iter().filter(|k| c.targets_kind(k))
+                    .map(|k| k.name.as_str()).collect::<BTreeSet<_>>());
+            }
+            row
         })
         .collect();
 }
@@ -448,7 +461,7 @@ impl<'a> Composer<'a> {
         let mut scores = Vec::new();
         for (source, m, d) in self.valid() {
             for card in &m.scorecards {
-                let (term, merged) = self.place(source, &card.kind);
+                let (term, merged) = self.place(source, card.target_label());
                 let results: Map<String, Value> = d
                     .scores
                     .get(&card.name)
@@ -456,7 +469,13 @@ impl<'a> Composer<'a> {
                     .flatten()
                     .map(|(id, sc)| {
                         (
-                            self.canonical(source, &card.kind, id),
+                            self.canonical(
+                                source,
+                                d.entities
+                                    .get(id)
+                                    .map_or(card.kind.as_str(), |e| e.kind.as_str()),
+                                id,
+                            ),
                             sc.level.clone().into(),
                         )
                     })
@@ -471,12 +490,23 @@ impl<'a> Composer<'a> {
                         .filter(|l| !skip.contains(&l.as_str().unwrap_or("")))
                         .count()
                 };
-                scores.push(json!({
+                let mut row = json!({
                     "source": label(source), "scorecard": card.name, "owner": card.owner,
-                    "kind": card.kind, "term": term, "merged": merged, "levels": card.levels,
+                    "kind": card.target_label(), "term": term, "merged": merged, "levels": card.levels,
                     "results": results, "byLevel": by_level,
                     "scored": count(&["skipped"]), "passing": count(&["skipped", "none"]),
-                }));
+                });
+                if let Some(name) = &card.target_trait {
+                    row["trait"] = json!(name);
+                    row["terms"] = json!(
+                        m.kinds
+                            .iter()
+                            .filter(|k| card.targets_kind(k))
+                            .map(|k| self.place(source, &k.name).0)
+                            .collect::<BTreeSet<_>>()
+                    );
+                }
+                scores.push(row);
             }
         }
         scores

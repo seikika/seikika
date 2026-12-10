@@ -317,10 +317,7 @@ pub fn local_view(m: &Manifest, d: &Derived, id: &str) -> Option<Value> {
         .collect();
     if let Some(kind) = m.kinds.iter().find(|k| k.name == e.kind) {
         for (name, f) in &kind.fields {
-            if f.ty == "ref"
-                && let Some(to) = e.fields.get(name).and_then(Value::as_str)
-                && d.entities.contains_key(to)
-            {
+            if let Some(to) = crate::reads::field_ref(d, kind, e, name, f) {
                 outbound.push(json!({"relation": name, "to": to}));
             }
         }

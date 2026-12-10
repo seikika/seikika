@@ -49,6 +49,12 @@ fn read_tools() -> Vec<Value> {
              "kind": {"type": "string", "description": "Entity kind to list, e.g. Repository"},
              "filter": {"type": "string", "description": "CEL expression over `entity` (its visible fields and `id`); keeps entities where it is true"},
              "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["kind"])}),
+        json!({"name": "catalog_collection", "description": "List named catalog collections, or read a collection's visible members with their concrete entity IDs. Use the last member and snapshot to continue.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({
+             "name": {"type":"string","description":"Collection name; omit to list the definitions and visible counts"},
+             "after": {"type":"string","description":"Continue after this member ID"},
+             "limit": {"type":"integer","minimum":1,"maximum":1000,"description":"Member IDs per page (default 100)"},
+             "snapshot": {"type":"string","description":"Snapshot returned by the first request; restart when it changes"}}), &[])}),
         json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner).", "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({"id": id,
              "relation": {"type": "string", "description": "Only edges with this relation name (default: all relations)"},
@@ -64,6 +70,7 @@ fn read_tools() -> Vec<Value> {
          "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({
              "scorecard": {"type": "string", "description": "Scorecard name (omit to list every scorecard with its level counts)"},
+             "entity": {"type": "string", "description": "Explain why a single entity is eligible or excluded; use without rule, outcome or level"},
              "rule": {"type": "string", "description": "Only entities where this rule has `outcome`"},
              "outcome": {"enum": ["fail", "pass", "unknown"], "description": "Outcome to match for `rule` (default fail)"},
              "level": {"type": "string", "description": "Only entities at this level, e.g. none, bronze, skipped"}}), &[])}),
@@ -311,10 +318,18 @@ async fn scorecard_report_call(
     a: &Value,
 ) -> (StatusCode, Value) {
     let card = arg(a, "scorecard");
+    if let Some(entity) = a.get("entity").filter(|value| !value.is_null())
+        && (card.is_empty() || entity.as_str().is_none_or(str::is_empty))
+    {
+        return (
+            StatusCode::BAD_REQUEST,
+            json!({"code": "invalid-arguments", "detail": "entity must be a nonempty ID and requires a scorecard name"}),
+        );
+    }
     if card.is_empty() {
         return call_rest(state, h, Method::GET, "/v1/scorecards".into(), None).await;
     }
-    let q: Vec<String> = ["rule", "outcome", "level"]
+    let q: Vec<String> = ["rule", "outcome", "level", "entity"]
         .iter()
         .filter(|k| !arg(a, k).is_empty())
         .map(|k| format!("{k}={}", enc(arg(a, k))))
@@ -327,6 +342,59 @@ async fn scorecard_report_call(
         None,
     )
     .await
+}
+
+fn collection_arg<'a>(a: &'a Value, key: &str) -> Result<Option<&'a str>, String> {
+    match a.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value)),
+        Some(_) => Err(format!("{key} must be a string")),
+    }
+}
+
+fn collection_uri(a: &Value) -> Result<String, String> {
+    const KEYS: [&str; 4] = ["name", "after", "limit", "snapshot"];
+    if a.is_null() {
+        return Ok("/v1/collections".into());
+    }
+    let fields = a
+        .as_object()
+        .ok_or("collection arguments must be an object")?;
+    if fields.keys().any(|key| !KEYS.contains(&key.as_str())) {
+        return Err("unknown collection argument".into());
+    }
+    let name = collection_arg(a, "name")?;
+    let after = collection_arg(a, "after")?;
+    let snapshot = collection_arg(a, "snapshot")?;
+    let limit = match fields.get("limit") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            value
+                .as_u64()
+                .and_then(|n| u16::try_from(n).ok())
+                .ok_or("limit must be an integer between 1 and 1000")?
+                .to_string(),
+        ),
+    };
+    let Some(name) = name else {
+        if after.is_some() || limit.is_some() || snapshot.is_some() {
+            return Err("pagination requires a collection name".into());
+        }
+        return Ok("/v1/collections".into());
+    };
+    if name.is_empty() {
+        return Err("collection name must not be empty".into());
+    }
+    let query = [
+        ("after", after),
+        ("snapshot", snapshot),
+        ("limit", limit.as_deref()),
+    ]
+    .into_iter()
+    .filter_map(|(key, value)| value.map(|value| format!("{key}={}", enc(value))))
+    .collect::<Vec<_>>()
+    .join("&");
+    Ok(format!("/v1/collections/{}?{query}", enc(name)))
 }
 
 async fn campaign_report_call(
@@ -375,6 +443,13 @@ async fn run_tool(
             }
             call_rest(state, h, Method::GET, uri, None).await
         }
+        "catalog_collection" => match collection_uri(a) {
+            Ok(uri) => call_rest(state, h, Method::GET, uri, None).await,
+            Err(detail) => (
+                StatusCode::BAD_REQUEST,
+                json!({"code": "invalid-arguments", "detail": detail}),
+            ),
+        },
         "scorecard_report" => scorecard_report_call(state, h, a).await,
         "campaign_report" => campaign_report_call(state, h, a).await,
         "query" => {
@@ -830,7 +905,61 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 }
             }
         }
+        "catalog_collection" => {
+            if let Some(defs) = v["collections"].as_array() {
+                for def in defs {
+                    let _ = writeln!(
+                        s,
+                        "- {} ({}): {} visible members",
+                        show(&def["title"]),
+                        show(&def["name"]),
+                        def["count"]
+                    );
+                }
+                if defs.is_empty() {
+                    s.push_str("No named collections.");
+                }
+            } else {
+                let c = &v["collection"];
+                let _ = writeln!(
+                    s,
+                    "## {} ({} visible members)",
+                    show(&c["title"]),
+                    c["count"]
+                );
+                for id in c["members"].as_array().into_iter().flatten() {
+                    let _ = writeln!(s, "- {}", show(id));
+                }
+                if let Some(next) = v["next"].as_str() {
+                    let _ = writeln!(
+                        s,
+                        "Continue after {next} at snapshot {}.",
+                        show(&v["snapshot"])
+                    );
+                }
+            }
+        }
         "campaign_report" => write_campaign_report(&mut s, v),
+        "scorecard_report" if v["eligibility"].is_string() => {
+            let _ = writeln!(
+                s,
+                "{} is {} for {}: {}.",
+                show(&v["entity"]),
+                show(&v["eligibility"]),
+                show(&v["scorecard"]),
+                show(&v["reason"])
+            );
+            if let Some(contract) = v["trait"].as_str() {
+                let _ = writeln!(
+                    s,
+                    "Target trait: {contract}. Subject kind: {}.",
+                    show(&v["subjectKind"])
+                );
+            }
+            if let Some(level) = v["score"].get("level") {
+                let _ = writeln!(s, "Level: {}.", show(level));
+            }
+        }
         "scorecard_report" if v.get("scorecards").is_some() => {
             for c in v["scorecards"].as_array().into_iter().flatten() {
                 let counts: Vec<String> = c["by_level"]
@@ -843,7 +972,10 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     s,
                     "- **{}** ({}; levels {}): {}",
                     c["name"].as_str().unwrap_or(""),
-                    c["kind"].as_str().unwrap_or(""),
+                    c["trait"]
+                        .as_str()
+                        .or_else(|| c["kind"].as_str())
+                        .unwrap_or(""),
                     c["levels"]
                         .as_array()
                         .map(|l| l

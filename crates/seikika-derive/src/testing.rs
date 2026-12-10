@@ -1,7 +1,7 @@
 //! `seikika test` for CEL expectation files (`tests/*.test.yaml`, docs/v1-spec.md §11.2): each
 //! `expect` is CEL with `entity(id)`, `score(scorecard, id)`, `campaign(name)` (its progress:
 //! `inScope`, `meeting`, `percent`, `measure`, …), `options(action, id)` and `orphans()`, and
-//! passes when it evaluates to `true`.
+//! passes when it evaluates to `true`. `diagnostics()` returns the snapshot's derive diagnostics.
 
 use crate::Derived;
 use seikika_expr::{Env, Expr};
@@ -115,6 +115,9 @@ fn env(d: Arc<Derived>, lookups: Option<Lookups>) -> Env {
             .and_then(json)
     })
     .expect("options is not a stdlib function");
+    let snapshot = d.clone();
+    env.function0("diagnostics", move || json(&snapshot.diagnostics))
+        .expect("diagnostics is not a stdlib function");
     let r = d;
     env.function0("orphans", move || json(&r.orphans))
         .expect("orphans is not a stdlib function");
@@ -212,4 +215,30 @@ pub fn run(
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod diagnostic_tests {
+    use super::*;
+    use crate::Diagnostic;
+
+    #[test]
+    fn a_fixture_can_gate_specific_reconciliation_findings() {
+        let snapshot = Derived {
+            diagnostics: vec![Diagnostic {
+                code: "relation.cardinality-conflict",
+                location: "relation Service.profile incoming profile:prod".into(),
+                message: "two services claim this profile".into(),
+            }],
+            ..Derived::default()
+        };
+        let environment = env(Arc::new(snapshot), None);
+        let expr = Expr::compile(
+            "diagnostics().exists(d, d.code == 'relation.cardinality-conflict' && d.location.endsWith('profile:prod'))",
+        ).unwrap();
+        assert_eq!(
+            expr.eval_in(&environment.scope()).unwrap().as_bool(),
+            Some(true)
+        );
+    }
 }

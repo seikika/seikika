@@ -2,7 +2,7 @@
 //! graph neighbourhoods, explanations (field provenance, ownership evidence, rule outcomes),
 //! action input options, and the composite page views.
 
-use crate::access::Caller;
+use crate::access::{Caller, Visibility, score_facet};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -13,6 +13,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+mod eligibility;
 
 type S = State<Arc<AppState>>;
 
@@ -129,6 +131,23 @@ async fn readable_relations(
     Ok((out_rel, in_rel))
 }
 
+/// Resolve an implicit scalar field edge. An explicit named relation owns its graph edges,
+/// even when a compatibility field preserves an unresolved or wrong-kind source value.
+pub(crate) fn field_ref<'a>(
+    derived: &'a seikika_derive::Derived,
+    kind: &seikika_model::manifest::Kind,
+    entity: &seikika_derive::Entity,
+    name: &str,
+    field: &seikika_model::manifest::Field,
+) -> Option<&'a str> {
+    if field.ty != "ref" || kind.relations.contains_key(name) {
+        return None;
+    }
+    let id = seikika_model::extend::get(&entity.fields, name)?.as_str()?;
+    let (id, target) = derived.entities.get_key_value(id)?;
+    (field.to.as_deref() == Some(target.kind.as_str())).then_some(id.as_str())
+}
+
 /// References stored on the source, including its applied owner.
 fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -136,10 +155,7 @@ fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
         && let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind)
     {
         for (name, f) in &kind.fields {
-            if f.ty == "ref"
-                && let Some(target) = e.fields.get(name).and_then(Value::as_str)
-                && p.derived.entities.contains_key(target)
-            {
+            if let Some(target) = field_ref(&p.derived, kind, e, name, f) {
                 out.push((name.clone(), target.to_owned()));
             }
         }
@@ -148,6 +164,7 @@ fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
             .get("ownership")
             .and_then(|o| o.get("owner"))
             .and_then(Value::as_str)
+            && !kind.relations.contains_key("ownedBy")
         {
             out.push(("ownedBy".into(), owner.to_owned()));
         }
@@ -170,10 +187,10 @@ fn incoming(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     for other in p.derived.entities.keys() {
         if other != id {
             out.extend(
-                // Declared relations targeting id are already present in its inbound map.
+                // Each source’s implicit field edges are disjoint from its declared relations.
                 field_edges(s, p, other)
                     .into_iter()
-                    .filter(|(rel, t)| t == id && !p.derived.entities[id].inbound.contains_key(rel))
+                    .filter(|(_, t)| t == id)
                     .map(|(rel, _)| (rel, other.clone())),
             );
         }
@@ -249,34 +266,67 @@ pub async fn graph(
         }
         frontier = next;
     }
-    let ids: Vec<&str> = seen.iter().map(String::as_str).collect();
     let vis = match visibilities(&s, &caller, &seen).await {
         Ok(v) => v,
         Err(r) => return r,
     };
-    let visible: BTreeSet<&str> = ids
+    edges.retain(|(from, relation, to)| {
+        p.derived.entities.contains_key(to)
+            && vis.get(to).is_some_and(|v| v.view)
+            && reads_field(&s, &p, &caller, &vis, from, relation)
+    });
+    let (reachable, readable_edges) = reachable_graph(&id, dir, depth, &edges);
+    let nodes: Vec<Value> = reachable
         .iter()
-        .filter(|i| vis.get(**i).is_some_and(|v| v.view))
-        .copied()
-        .collect();
-    let nodes: Vec<Value> = visible
-        .iter()
-        .map(|i| {
-            let e = &p.derived.entities[*i];
-            json!({"id": i, "kind": e.kind, "title": e.fields.get("title").or(e.fields.get("displayName")).or(e.fields.get("name"))})
+        .map(|id| {
+            let entity = &p.derived.entities[*id];
+            let titles = ["title", "displayName", "name"];
+            let fields = s.visible_fields(&p, &caller, id, vis[*id], Some(&titles));
+            let title = fields
+                .as_ref()
+                .and_then(|fields| titles.iter().find_map(|name| fields.get(*name)?.as_str()));
+            json!({"id": id, "kind": entity.kind, "title": title})
         })
         .collect();
-    let edges: Vec<Value> = edges
+    let edges: Vec<Value> = readable_edges
         .into_iter()
-        .filter(|(a, r, b)| {
-            visible.contains(a.as_str())
-                && visible.contains(b.as_str())
-                && reads_field(&s, &p, &caller, &vis, a, r)
-        })
         .map(|(a, r, b)| json!({"from": a, "relation": r, "to": b}))
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "root": id, "nodes": nodes, "edges": edges}))
         .into_response()
+}
+
+type GraphEdge = (String, String, String);
+
+/// A visible endpoint reached only through a protected edge must stay off the graph.
+fn reachable_graph<'a>(
+    root: &'a str,
+    direction: &str,
+    depth: usize,
+    edges: &'a BTreeSet<GraphEdge>,
+) -> (BTreeSet<&'a str>, BTreeSet<&'a GraphEdge>) {
+    let mut reached = BTreeSet::from([root]);
+    let mut frontier = reached.clone();
+    let mut readable = BTreeSet::new();
+    for _ in 0..depth {
+        let mut next = BTreeSet::new();
+        for edge @ (from, _, to) in edges {
+            let neighbor = match (
+                direction != "in" && frontier.contains(from.as_str()),
+                direction != "out" && frontier.contains(to.as_str()),
+            ) {
+                (true, _) => to.as_str(),
+                (_, true) => from.as_str(),
+                _ => continue,
+            };
+            readable.insert(edge);
+            if reached.insert(neighbor) {
+                next.insert(neighbor);
+            }
+        }
+        frontier = next;
+    }
+    (reached, readable)
 }
 
 /// Query of `GET /v1/entities/{id}/explain`: one field or one rule.
@@ -709,7 +759,7 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
     }
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
                 "teams": teams, "owned": items, "kinds": kinds,
-                "scorecards": s.manifest.scorecards.iter().map(|sc| json!({"name": sc.name, "kind": sc.kind})).collect::<Vec<_>>(),
+                "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()
 }
@@ -807,9 +857,9 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
         for r in &rows {
             *by_level.entry(level_name(&r.1)).or_default() += 1;
         }
-        out.push(json!({"name": sc.name, "kind": sc.kind, "owner": sc.owner, "levels": sc.levels,
+        out.push(crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind, "owner": sc.owner, "levels": sc.levels,
                         "rules": sc.rules.iter().map(|r| json!({"name": r.name, "level": r.level})).collect::<Vec<_>>(),
-                        "by_level": by_level}));
+                        "by_level": by_level})));
     }
     Json(json!({"snapshot": p.snapshot_id, "scorecards": out})).into_response()
 }
@@ -817,6 +867,8 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
 /// Query of `GET /v1/scorecards/{name}`: filters on one rule's outcome or on a level.
 #[derive(Deserialize)]
 pub struct ResultsQuery {
+    /// Explain whether this entity is eligible and why.
+    entity: Option<String>,
     /// Only entities where this rule has `outcome` (default `fail` when a rule is given).
     rule: Option<String>,
     outcome: Option<String>,
@@ -850,6 +902,16 @@ pub async fn scorecard_results(
             format!("no scorecard {name}"),
         );
     };
+    if let Some(id) = &q.entity {
+        if q.rule.is_some() || q.level.is_some() || q.outcome.is_some() {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                "invalid-filter",
+                "use entity separately from rule, outcome and level",
+            );
+        }
+        return eligibility::explain(&s, &p, &caller, sc, id).await;
+    }
     if let Some(r) = &q.rule
         && !sc.rules.iter().any(|x| &x.name == r)
     {
@@ -888,9 +950,9 @@ pub async fn scorecard_results(
         out.push(json!({"id": id, "level": card["level"],
                         "failing": if hidden { card["rules"].clone() } else { json!(failing) }}));
     }
-    Json(json!({"snapshot": p.snapshot_id, "scorecard": name, "kind": sc.kind, "levels": sc.levels,
+    Json(crate::report::with_scorecard_target(&s.manifest, sc, json!({"snapshot": p.snapshot_id, "scorecard": name, "kind": sc.kind, "levels": sc.levels,
                 "filter": {"rule": q.rule, "outcome": q.rule.as_ref().map(|_| want), "level": q.level},
-                "count": out.len(), "by_level": by_level, "entities": out}))
+                "count": out.len(), "by_level": by_level, "entities": out})))
     .into_response()
 }
 
@@ -968,7 +1030,7 @@ async fn campaign_row(
     let mut in_scope = 0usize;
     let mut entities = Vec::new();
     for (id, v) in ids.iter().zip(vis) {
-        if !v.view {
+        if !reads_campaign(&s.manifest, c, v, caller.admin) {
             continue;
         }
         in_scope += 1;
@@ -985,6 +1047,16 @@ async fn campaign_row(
     }
     let target = c.target_percent();
     let percent = (meeting * 100).checked_div(in_scope).unwrap_or(0) as u8;
+    let milestones = progress.map(|progress| {
+        let mut milestones = progress.milestones.clone();
+        if in_scope != progress.in_scope {
+            for milestone in &mut milestones {
+                milestone.met = in_scope > 0
+                    && 100 * meeting >= in_scope * usize::from(milestone.target_percent);
+            }
+        }
+        milestones
+    });
     Ok(json!({
         "name": c.name,
         "title": c.title,
@@ -1003,10 +1075,31 @@ async fn campaign_row(
         "inScope": in_scope,
         "meeting": meeting,
         "percent": percent,
-        "onTarget": percent >= target,
-        "milestones": progress.map(|pr| &pr.milestones),
+        "onTarget": in_scope > 0 && percent >= target,
+        "milestones": milestones,
         "entities": entities,
     }))
+}
+
+/// Whether campaign eligibility and each included gap may be disclosed for one entity.
+pub(crate) fn reads_campaign(
+    manifest: &seikika_model::Manifest,
+    campaign: &seikika_model::manifest::Campaign,
+    visibility: Visibility,
+    admin: bool,
+) -> bool {
+    visibility.view
+        && campaign.includes.iter().all(|include| {
+            manifest
+                .scorecards
+                .iter()
+                .find(|card| card.name == include.scorecard)
+                .is_some_and(|card| {
+                    visibility.allows_facet(admin, Some(score_facet(card, "summary")))
+                        && (include.rules.is_empty()
+                            || visibility.allows_facet(admin, Some(score_facet(card, "details"))))
+                })
+        })
 }
 
 /// The visible entities scored by `name`, with their shaped (facet-checked) scorecard.

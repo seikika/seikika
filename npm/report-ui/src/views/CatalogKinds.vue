@@ -8,6 +8,8 @@
  * first members with their weakest level, and the scorecards that rate it with the share at their top
  * level. A search also matches member names, and then a card lists the members it matched.
  */
+import { targetKinds } from "../lib/scorecard-target";
+import { share } from "../lib/summary";
 import { computed } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
@@ -59,8 +61,17 @@ const MATCHED = 12;
 const rated = computed(() => {
   const out: Record<string, { name: string; title: string; share: number; href: string }[]> = {};
   for (const r of props.summary.rows) {
-    if (r.compare || !r.scored || !r.sc.kind) continue;
-    (out[r.sc.kind] ??= []).push({ name: r.name, title: r.sc.title || r.name, share: r.topShare, href: hrefTo("scorecard/" + enc(r.name)) });
+    if (r.compare || !r.scored) continue;
+    for (const kind of targetKinds(r.sc)) {
+      let topShare = r.topShare;
+      if (r.sc.trait) {
+        const scores = D.value.scores[r.name] ?? {};
+        const levels = (D.value.catalog[kind] ?? []).map(id => scores[id]?.level).filter(level => level && level !== "skipped");
+        if (!levels.length) continue;
+        topShare = share(levels.filter(level => level === r.top).length, levels.length);
+      }
+      (out[kind] ??= []).push({ name: r.name, title: r.sc.title || r.name, share: topShare, href: hrefTo("scorecard/" + enc(r.name)) });
+    }
   }
   return out;
 });
@@ -155,7 +166,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>hatched: not assessed by an agent yet</span>
       <span v-if="states.includes('unrun')"><span class="dot dots" :style="'--seg:' + fill('silver')"></span>◌ dotted: provisional, checks not run in this build</span>
     </div>
-    <CollectionView v-model:layout="layout" v-model:query="query" noun="kinds" :shown="view.shown" :total="view.total" search-label="Search kinds and their entities">
+    <CollectionView v-model:layout="layout" v-model:query="query" noun="kinds" :shown="view.shown" :total="view.total" search-label="Search kinds or entities">
       <template #cards>
         <div v-for="g in view.groups" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span class="sub">{{ groupSub(g) }}</span></div>

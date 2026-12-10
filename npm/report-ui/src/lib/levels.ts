@@ -1,4 +1,5 @@
 import { kindRole, scorecardRole } from "@seikika/ui/standard-role";
+import { targetKinds } from "./scorecard-target";
 import type { ReportData } from "../types";
 /** The standard level names, in ladder order, plus skipped. */
 export const KNOWN = ["none", "bronze", "silver", "gold", "skipped"];
@@ -37,11 +38,15 @@ export function ownLevel(D: ReportData, kind, l, card?: string) {
   const both = roles.indexOf("meta") >= 0 && roles.indexOf("standard") >= 0;
   const side = kindRole(kind, D.kinds) === "meta" ? "meta" : "standard";
   if (both && card && D.scorecards?.[card] && (scorecardRole(D.scorecards[card]) === "meta" ? "meta" : "standard") !== side) return l;
+  const members = D.catalog?.[kind] ?? [];
   const cards = Object.keys(D.scorecards || {})
     .filter(function (n) {
-      return D.scorecards[n].kind === kind && !(D.comparisons || {})[n]
+      return targetKinds(D.scorecards[n]).includes(kind) && !(D.comparisons || {})[n]
         && (!both || (scorecardRole(D.scorecards[n]) === "meta" ? "meta" : "standard") === side)
-        && Object.values((D.scores || {})[n] || {}).some(function (s) { return s.level !== "skipped"; });
+        && members.some(id => {
+          const score = D.scores?.[n]?.[id];
+          return score && score.level !== "skipped";
+        });
     })
     .map(function (n) {
       return D.scorecards[n];

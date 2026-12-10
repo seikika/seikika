@@ -196,7 +196,7 @@ fn candidates(
                     },
                 );
             }
-            candidates.push(json!({"kind":kind.name,"scorecards":lookup.m.scorecards.iter().filter(|c|c.kind==kind.name).map(|c|&c.name).collect::<Vec<_>>(),"rubrics":lookup.m.rubrics.iter().filter(|r|r.kind==kind.name).map(|r|&r.name).collect::<Vec<_>>()}));
+            candidates.push(json!({"kind":kind.name,"scorecards":lookup.m.scorecards.iter().filter(|c|c.targets_kind(kind)).map(|c|&c.name).collect::<Vec<_>>(),"rubrics":lookup.m.rubrics.iter().filter(|r|r.kind==kind.name).map(|r|&r.name).collect::<Vec<_>>()}));
         }
     }
     candidates

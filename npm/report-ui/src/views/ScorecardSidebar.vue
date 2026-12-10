@@ -31,7 +31,7 @@ const topHidden = ref(true);
 const shown = computed(() => {
   const D = props.data;
   const q = query.value.toLowerCase();
-  const rows = ranked.value.filter(r => !q || r.name.toLowerCase().indexOf(q) >= 0 || title(D, r.name).toLowerCase().indexOf(q) >= 0 || (r.sc.kind || "").toLowerCase().indexOf(q) >= 0);
+  const rows = ranked.value.filter(r => !q || r.name.toLowerCase().indexOf(q) >= 0 || title(D, r.name).toLowerCase().indexOf(q) >= 0 || (r.sc.trait || r.sc.kind || "").toLowerCase().indexOf(q) >= 0);
   const nStd = rows.filter(r => !r.compare).length;
   return rows.map((r, i) => {
     const c = r.compare ? (D.comparisons || {})[r.name] || null : null;
@@ -107,7 +107,7 @@ onMounted(() => requestAnimationFrame(() => {
         <template v-for="item in shown" :key="item.row.name">
           <div v-if="item.head" class="rank-head">{{ item.head }}</div>
           <div v-if="item.compareHead" class="rank-head">{{ item.compareHead }}<a :href="hrefTo('compare')">the Compare tab →</a></div>
-          <a :href="hrefTo('scorecard/' + enc(item.row.name))" :title="item.row.name + ' · ' + item.row.sc.kind" :aria-current="item.row.name === active ? 'true' : undefined"><span><NowrapLast
+          <a :href="hrefTo('scorecard/' + enc(item.row.name))" :title="item.row.name + ' · ' + (item.row.sc.trait || item.row.sc.kind)" :aria-current="item.row.name === active ? 'true' : undefined"><span><NowrapLast
             v-if="item.marked.judged || item.marked.measured" :text="title(data, item.row.name)"><JudgedMark :data="data" :name="item.row.name" icon-only /></NowrapLast><template
             v-else>{{ title(data, item.row.name) }}</template></span><span :class="item.cls"><template v-if="item.capped"><LockIcon />{{ " caps the repository" }}</template><template v-else>{{ item.debt }}</template></span></a>
         </template>

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { launchChromium } from "./chromium.mjs";
 import { checkPortalFederation } from "./portal-federation.mjs";
 import { checkJudgmentProvenance } from "./portal-judgment-provenance.mjs";
+import { checkMixedCollections } from "./portal-collections.mjs";
 
 // Serve the same frontend built for the Rust server. Playwright supplies the report responses.
 const root = fileURLToPath(new URL("../../../crates/seikika-api/ui-dist", import.meta.url));
@@ -30,7 +31,8 @@ try {
   await checkPortalFederation(browser, "http://127.0.0.1:" + server.address().port);
   await checkEntityProvenance(browser, "http://127.0.0.1:" + server.address().port);
   await checkJudgmentProvenance(browser, "http://127.0.0.1:" + server.address().port);
-  console.log("Portal focus, federation and judgment provenance regressions passed");
+  await checkMixedCollections(browser, "http://127.0.0.1:" + server.address().port);
+  console.log("Portal focus, federation, judgment provenance and mixed collections passed");
 } finally {
   await browser?.close();
   server.close();

@@ -3,6 +3,7 @@
  * Every scorecard, grouped by track and weakest first, with a search over name, id, kind and basis
  * (`scorecardIndex`). Long groups show their weakest few; scorecards with every entity at the top fold.
  */
+import { targetTitle } from "../lib/scorecard-target";
 import { currentRoute, hrefTo, replaceRoute } from "../lib/nav";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -12,7 +13,6 @@ import MoverLine from "../components/MoverLine.vue";
 import RoleNote from "../components/RoleNote.vue";
 import { BASIS, basisCounts } from "../lib/basis";
 import { levelName, verifiedMover } from "../lib/campaigns";
-import { kindTitle } from "../lib/kinds";
 import { useGridView } from "@seikika/ui/grid-view";
 import { ONLY_LEVEL } from "../lib/levels";
 import { capsRepo, isTop, title } from "../lib/rings";
@@ -97,7 +97,7 @@ const shown = computed(() => {
   const hit = (r: Row) => {
     const basis: keyof typeof BASIS = basisCounts(r.sc.rules).judged ? "judged" : "measured";
     const basisWords = BASIS[basis].label.toLowerCase() + (basis === "judged" ? " judged by an agent assessed" : " measured deterministic mechanical");
-    return !q || r.name.toLowerCase().indexOf(q) >= 0 || title(D, r.name).toLowerCase().indexOf(q) >= 0 || kindTitle(D, r.sc.kind || "").toLowerCase().indexOf(q) >= 0 || basisWords.indexOf(q) >= 0;
+    return !q || r.name.toLowerCase().indexOf(q) >= 0 || title(D, r.name).toLowerCase().indexOf(q) >= 0 || targetTitle(D, r.sc).toLowerCase().indexOf(q) >= 0 || basisWords.indexOf(q) >= 0;
   };
   // Without a search, scorecards whose every entity is at the top level fold under one row, so the
   // work left leads each group. One that caps the repository stays out: its top level is the blocker.
@@ -178,7 +178,7 @@ const gridRows = computed(() => shown.value.flatMap(x => [...x.open, ...x.rest, 
   const counts = basisCounts(r.sc.rules);
   return {
     name: r.name, title: title(props.data, r.name), href: hrefTo("scorecard/" + enc(r.name)),
-    purpose: scPurpose(r.sc) || "", kind: kindTitle(props.data, r.sc.kind || ""), kindKey: r.sc.kind || "",
+    purpose: scPurpose(r.sc) || "", kind: targetTitle(props.data, r.sc), kindKey: r.sc.trait || r.sc.kind || "",
     kindHref: r.sc.kind && props.data.catalog?.[r.sc.kind] ? hrefTo(kindListPath(r.sc.kind, meta.value ? "meta" : undefined, props.data.kinds)) : undefined,
     track: r.sc.track ? trackTitle(props.data, r.sc.track) : "Not in a track", trackKey: r.sc.track || "",
     trackHref: r.sc.track && props.data.tracks?.[r.sc.track] ? hrefTo(trackPath(props.data, r.sc.track)) : undefined,

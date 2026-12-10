@@ -105,6 +105,11 @@
         "$ref": "#/$defs/surface"
       }
     },
+    "traits": {
+      "type": "array",
+      "description": "Named field contracts that concrete kinds can implement. A trait has no entity identity.",
+      "items": {"$ref": "#/$defs/entityTrait"}
+    },
     "kinds": {
       "type": "array",
       "items": {
@@ -146,6 +151,11 @@
       "items": {
         "$ref": "#/$defs/track"
       }
+    },
+    "collections": {
+      "type": "array",
+      "description": "Named, overlapping catalog views over concrete entity kinds.",
+      "items": {"$ref": "#/$defs/catalogCollection"}
     },
     "kindGroups": {
       "type": "array",
@@ -1041,6 +1051,11 @@
             "object"
           ]
         },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Semantic unit of measurement used for trait compatibility, e.g. milliseconds."
+        },
         "values": {
           "type": "array",
           "items": {
@@ -1165,6 +1180,60 @@
         }
       }
     },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to"],
+      "properties": {
+        "to": {
+          "description": "The allowed target kind or a nonempty set of allowed kinds. Derivation checks the resolved entity kind.",
+          "oneOf": [
+            {"$ref": "#/$defs/kindName"},
+            {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/kindName"}}
+          ]
+        },
+        "many": {"type": "boolean"},
+        "cardinality": {
+          "description": "Check distinct resolved links per source (outgoing) or per target (incoming) in this portal's reconciled snapshot. Omitting a side leaves it unrestricted. An outgoing bound also determines the relation's display multiplicity. A missing required link is reported as unobserved.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "outgoing": {"$ref": "#/$defs/relationBound"},
+            "incoming": {"$ref": "#/$defs/relationBound"}
+          }
+        },
+        "unresolved": {"enum": ["report", "ignore"], "description": "Missing targets are dropped. Report (default) lists a derive diagnostic; ignore silences missing targets for candidate relations. A target of a wrong kind always yields a diagnostic."}
+      }
+    },
+    "entityTrait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "fields"],
+      "properties": {
+        "name": {"$ref": "#/$defs/kindName"},
+        "description": {"type": "string"},
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"allOf": [{"$ref": "#/$defs/fieldName"}, {"not": {"const": "id"}}]},
+          "additionalProperties": {
+            "allOf": [
+              {"$ref": "#/$defs/field"},
+              {"if": {"properties": {"type": {"const": "list"}}}, "then": {"required": ["items"]}, "else": {"not": {"required": ["items"]}}},
+              {"if": {"required": ["to"]}, "then": {"properties": {"type": {"const": "ref"}}}},
+              {"if": {"required": ["values"]}, "then": {"properties": {"type": {"enum": ["enum", "string"]}, "values": {"minItems": 1, "uniqueItems": true}}}},
+              {"if": {"required": ["unit"]}, "then": {"properties": {"type": {"enum": ["integer", "number"]}}}}
+            ],
+            "propertyNames": {"enum": ["type", "description", "unit", "values", "items", "to"]}
+          }
+        }
+      }
+    },
+    "relationBound": {
+      "enum": ["0..1", "1..1", "1..*"],
+      "description": "Zero or one, exactly one, or at least one distinct resolved counterpart. Omit the endpoint to accept any count."
+    },
     "kindExtension": {
       "type": "object",
       "additionalProperties": false,
@@ -1182,7 +1251,7 @@
           "propertyNames": {"$ref": "#/$defs/fieldName"},
           "additionalProperties": {"$ref": "#/$defs/field"}
         },
-        "relations": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["to"], "properties": {"to": {"$ref": "#/$defs/kindName"}, "many": {"type": "boolean"}, "unresolved": {"enum": ["report", "ignore"], "description": "Edges whose target is no entity are dropped; `report` (default) lists them as a derive diagnostic, `ignore` is for candidate relations (e.g. every code span that might name a tool)."}}}},
+        "relations": {"type": "object", "additionalProperties": {"$ref": "#/$defs/relation"}},
         "sources": {
           "type": "object",
           "additionalProperties": false,
@@ -1247,6 +1316,12 @@
           "$ref": "#/$defs/entityRef",
           "description": "Who owns this kind's meaning: its identity and base fields. Other teams add fields with kindExtensions."
         },
+        "implements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/kindName"},
+          "description": "Traits this kind explicitly implements through its declared fields."
+        },
         "extensible": {
           "type": "boolean",
           "description": "false closes the kind to kindExtensions (default open)."
@@ -1285,28 +1360,7 @@
         },
         "relations": {
           "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "to"
-            ],
-            "properties": {
-              "to": {
-                "$ref": "#/$defs/kindName"
-              },
-              "many": {
-                "type": "boolean"
-              },
-              "unresolved": {
-                "enum": [
-                  "report",
-                  "ignore"
-                ],
-                "description": "Edges whose target is no entity are dropped; `report` (default) lists them as a derive diagnostic, `ignore` is for candidate relations (e.g. every code span that might name a tool)."
-              }
-            }
-          }
+          "additionalProperties": {"$ref": "#/$defs/relation"}
         },
         "sources": {
           "type": "object",
@@ -1418,9 +1472,9 @@
     "scorecard": {
       "type": "object",
       "additionalProperties": false,
+      "oneOf": [{"required": ["kind"]}, {"required": ["trait"]}],
       "required": [
         "name",
-        "kind",
         "owner",
         "levels",
         "rules"
@@ -1477,6 +1531,10 @@
           },
           "description": "Further reading behind it (decisions, design docs, outside sources)."
         },
+        "trait": {
+          "$ref": "#/$defs/kindName",
+          "description": "Score each entity of a kind explicitly implementing this trait; appliesTo can narrow eligibility."
+        },
         "kind": {
           "$ref": "#/$defs/kindName"
         },
@@ -1485,7 +1543,7 @@
             "standard",
             "meta"
           ],
-          "description": "meta when the scorecard rates the portal's standards though its kind holds the work, such as whether every Language has a profile; standard for the reverse. Unset, the kind's role decides: a reserved kind is meta unless the core declares it standard, and a portal's kind is what its role says."
+          "description": "meta when the scorecard rates the portal's standards though its target holds the work, such as whether every Language has a profile; standard for the reverse. When unset, a scorecard is meta if all its targeted kinds are meta. Reserved kinds are meta unless the core declares them standard."
         },
         "owner": {
           "$ref": "#/$defs/entityRef"
@@ -1695,6 +1753,40 @@
             "$ref": "#/$defs/link"
           },
           "description": "Further reading behind it (decisions, design docs, outside sources)."
+        }
+      }
+    },
+    "catalogCollection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "oneOf": [{"required":["kinds"]},{"required":["trait"]}],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "title": {"type": "string", "minLength": 1},
+        "description": {"type": "string"},
+        "trait": {"$ref": "#/$defs/kindName", "description": "Select every kind explicitly implementing this trait."},
+        "kinds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/kindName"}},
+        "columns": {"type": "array", "uniqueItems": true, "description": "Shared scalar fields in display order, after the entity name and concrete kind.", "items": {"$ref": "#/$defs/displayField"}},
+        "cards": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/kindName"},
+          "description": "Optional per-kind card facts selected by a string discriminator.",
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["discriminator", "variants"],
+            "properties": {
+              "discriminator": {"$ref": "#/$defs/displayField"},
+              "variants": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "array", "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/$defs/displayField"}}}
+            }
+          }
+        },
+        "where": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "equals"],
+          "properties": {
+            "field": {"$ref": "#/$defs/displayField"},
+            "equals": {"type": ["string", "number", "boolean"]}
+          }
         }
       }
     },

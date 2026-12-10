@@ -1330,6 +1330,15 @@ fn a_current_assessment_must_quote_what_is_there() {
             "  - name: thing-review\n    kind: Thing\n    requireQuotes: true\n",
         ),
     );
+    // Evidence is relative to the fixture checkout, regardless of its temporary directory's ancestors.
+    assert!(
+        Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(&dir)
+            .status()
+            .unwrap()
+            .success()
+    );
     std::fs::write(
         dir.join("notes.md"),
         "# Notes\n\nThe thing is\n  useful to everyone.\n",

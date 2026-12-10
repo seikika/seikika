@@ -52,22 +52,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/v1/actions/{name}/options/{input}",
             get(crate::reads::options),
         )
-        .route("/v1/views/home", get(crate::reads::view_home))
-        .route("/v1/views/report", get(crate::report::view))
-        .route(
-            "/v1/views/report/children/{key}",
-            get(crate::report::view_child),
-        )
-        .route("/v1/views/entity/{id}", get(crate::reads::view_entity))
-        .route(
-            "/v1/views/scorecard/{name}",
-            get(crate::reads::view_scorecard),
-        )
-        .route(
-            "/v1/views/campaign/{name}",
-            get(crate::reads::view_campaign),
-        )
-        .route("/v1/views/ops", get(crate::reads::view_ops))
+        .merge(view_routes())
         .route("/v1/scorecards", get(crate::reads::scorecards))
         .route(
             "/v1/scorecards/{name}",
@@ -99,6 +84,35 @@ pub fn router(state: Arc<AppState>) -> Router {
         .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
+}
+
+/// Read projections used by the portal, offline publication clients, and catalog readers.
+fn view_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/v1/views/home", get(crate::reads::view_home))
+        .route("/v1/views/report", get(crate::report::view))
+        .route(
+            "/v1/views/report/children/{key}",
+            get(crate::report::view_child),
+        )
+        .route("/v1/views/entity/{id}", get(crate::reads::view_entity))
+        .route(
+            "/v1/views/scorecard/{name}",
+            get(crate::reads::view_scorecard),
+        )
+        .route(
+            "/v1/views/campaign/{name}",
+            get(crate::reads::view_campaign),
+        )
+        .route("/v1/views/ops", get(crate::reads::view_ops))
+        .route(
+            "/v1/collections",
+            get(crate::report::collection_reads::list),
+        )
+        .route(
+            "/v1/collections/{name}",
+            get(crate::report::collection_reads::detail),
+        )
 }
 
 use crate::state::Revision;

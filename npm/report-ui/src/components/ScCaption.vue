@@ -15,7 +15,7 @@ const props = defineProps<{ data: ReportData; row: Row; split?: boolean }>();
 const view = computed(() => {
   const r = props.row;
   const D = props.data;
-  const fullKind = props.split && r.total === D.catalog[r.sc.kind]?.length;
+  const fullKind = props.split && r.sc.kind && r.total === D.catalog[r.sc.kind]?.length;
   const head = (r.sc.kind ? kindCount(D, r.sc.kind, r.total) + (fullKind ? scorecardSplit(D, r.sc.kind) : "") : plural(r.total, "entity", "entities")) + (r.total > r.scored ? ", " + fmt(r.total - r.scored) + " not in scope" : "");
   return {
     head: head + (r.scored ? " · " + r.topShare + "% at the top level (" + levelName(r.top || "top") + ")" : " · not scored yet"),

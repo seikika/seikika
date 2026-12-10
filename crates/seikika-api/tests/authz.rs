@@ -778,6 +778,78 @@ async fn a_filter_cannot_probe_a_hidden_facet() {
 }
 
 #[tokio::test]
+async fn collection_rosters_and_eligibility_respect_visibility() {
+    let Some(url) = start_with(None, |doc| {
+        doc["collections"] = json!([
+            {"name":"repositories","kinds":["Repository"],"columns":["title"]},
+            {"name":"alice-contact","kinds":["User"],
+             "where":{"field":"email","equals":"alice@acme.example"}}
+        ]);
+        let tuple = doc["authz"]["tuples"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|tuple| tuple["kind"] == "Repository")
+            .unwrap();
+        let original = tuple["emit"].as_str().unwrap();
+        tuple["emit"] = json!(format!(
+            "entity.id == 'repository:ledger' ? [] : ({original})"
+        ));
+        let card = doc["scorecards"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|card| card["name"] == "ownership")
+            .unwrap();
+        card["facets"] = json!({"summary": "operator", "details": "operator"});
+    })
+    .await
+    else {
+        return;
+    };
+
+    for (user, expected_contacts, eligibility) in
+        [("erin", 0, "restricted"), ("dave", 1, "eligible")]
+    {
+        let (code, list) = get(&format!("{url}/v1/collections"), user).await;
+        assert_eq!(code, 200, "{list}");
+        let (code, report) = get(&format!("{url}/v1/views/report?partial=true"), user).await;
+        assert_eq!(code, 200, "{report}");
+        for collection in list["collections"].as_array().unwrap() {
+            let name = collection["name"].as_str().unwrap();
+            let (code, detail) = get(&format!("{url}/v1/collections/{name}"), user).await;
+            assert_eq!(code, 200, "{detail}");
+            let offline_shape = report["collections"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|view| view["name"] == name)
+                .unwrap();
+            let members = detail["collection"]["members"].as_array().unwrap();
+            assert_eq!(members, offline_shape["members"].as_array().unwrap());
+            assert_eq!(collection["count"], members.len());
+            assert!(!members.contains(&json!("repository:ledger")), "{detail}");
+            if name == "alice-contact" {
+                assert_eq!(members.len(), expected_contacts, "{detail}");
+            }
+        }
+        let (status, detail) = get(
+            &format!("{url}/v1/scorecards/ownership?entity=repository:checkout-web"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 200, "{detail}");
+        assert_eq!(detail["eligibility"], eligibility, "{detail}");
+        let (status, denied) = get(
+            &format!("{url}/v1/scorecards/ownership?entity=repository:ledger"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 404, "{denied}");
+    }
+}
+
+#[tokio::test]
 async fn a_decision_never_outlives_its_snapshot() {
     let Some(url) = start().await else { return };
     let c = reqwest::Client::new();
@@ -1191,4 +1263,149 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
         .unwrap();
     assert_eq!(refused.status(), 403);
     assert!(!refused.text().await.unwrap().contains("group:security"));
+}
+
+/// Relation conflict evidence can contain private connector record IDs. The operator can trace
+/// both claims, while a caller with ordinary catalog access cannot read the diagnostic.
+#[tokio::test]
+async fn relation_conflict_evidence_is_limited_to_operators() {
+    let Some(state) = build_state(
+        None,
+        |manifest| {
+            let installation = manifest["kinds"]
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|kind| kind["name"] == "GitHubAppInstallation")
+                .unwrap();
+            installation["relations"]["installedOn"]["cardinality"] = json!({"incoming": "0..1"});
+        },
+        |_| {},
+    )
+    .await
+    else {
+        return;
+    };
+    let marker = "private-import-ticket-1742";
+    state
+        .store
+        .ingest(
+            "github",
+            &[json!({
+                "type": "record", "kind": "installation", "externalId": marker,
+                "data": {"id": 4414, "app_slug": "sketchy-bot", "repository_selection": "selected",
+                    "repositories": ["checkout-web"]}
+            })],
+        )
+        .await
+        .unwrap();
+    let url = listen(state).await;
+    let (code, ops) = get(&format!("{url}/v1/views/ops"), "dave").await;
+    assert_eq!(code, 200, "{ops}");
+    let diagnostic = ops["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| {
+            item["code"] == "relation.cardinality-conflict"
+                && item["location"]
+                    .as_str()
+                    .unwrap()
+                    .contains("repository:checkout-web")
+        })
+        .expect("two installations claim checkout-web");
+    let evidence = diagnostic["message"].as_str().unwrap();
+    for witness in [
+        "installation:4412",
+        "installation:4414",
+        "github:installation/4412",
+        marker,
+    ] {
+        assert!(evidence.contains(witness), "{evidence}");
+    }
+    let (code, forbidden) = get(&format!("{url}/v1/views/ops"), "erin").await;
+    assert_eq!(code, 403, "{forbidden}");
+    assert!(!forbidden.to_string().contains(marker));
+    for route in ["/v1/snapshot", "/v1/views/report?partial=true"] {
+        let (code, limited) = get(&format!("{url}{route}"), "erin").await;
+        assert_eq!(code, 200, "{route}: {limited}");
+        assert!(limited.get("diagnostics").is_none());
+        assert!(
+            !limited.to_string().contains(marker),
+            "exposed private origin at {route}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn private_trait_applicability_stays_private_across_score_and_campaign_reads() {
+    let Some(url) = start_with(None, |manifest| {
+        let repos = manifest["kinds"].as_array_mut().unwrap().iter_mut()
+            .find(|kind| kind["name"] == "Repository").unwrap();
+        repos["implements"] = json!(["ArchiveStatus"]);
+        repos["fields"]["archived"]["facet"] = json!("operator");
+        manifest["traits"] = json!([{"name":"ArchiveStatus","fields":{"archived":{"type":"boolean"}}}]);
+        manifest["scorecards"].as_array_mut().unwrap().push(json!({
+            "name":"archive-status","trait":"ArchiveStatus","owner":"group:platform","levels":["ready"],
+            "appliesTo":"!entity.archived",
+            "facets":{"summary":"operator","details":"operator"},
+            "rules":[{"name":"active","level":"ready","check":"!entity.archived"}],
+        }));
+        manifest["campaigns"] = json!([{
+            "name":"archive-campaign","owner":"group:platform","milestones":[{"name":"done","targetPercent":100}],
+            "includes":[{"scorecard":"archive-status","atLeast":"ready"}]
+        }]);
+    })
+    .await
+    else {
+        return;
+    };
+    for (id, state) in [
+        ("repository:payments-api", "eligible"),
+        ("repository:legacy-tool", "excluded"),
+    ] {
+        let (code, limited) = get(&format!("{url}/v1/entities/{id}/scorecards"), "erin").await;
+        assert_eq!(code, 200, "{limited}");
+        let score = &limited["scorecards"]["archive-status"];
+        assert_eq!(score["level"]["redacted"], true);
+        assert!(score.get("rules").is_none());
+        let route = format!("{url}/v1/scorecards/archive-status?entity={id}");
+        let (_, restricted) = get(&route, "erin").await;
+        assert_eq!(restricted["eligibility"], "restricted");
+        let (_, operator) = get(&route, "dave").await;
+        assert_eq!(operator["eligibility"], state);
+    }
+    let route = format!("{url}/v1/campaigns/archive-campaign");
+    let (code, limited) = get(&route, "erin").await;
+    assert_eq!(code, 200, "{limited}");
+    assert_eq!(limited["campaign"]["inScope"], 0);
+    assert_eq!(limited["campaign"]["entities"], json!([]));
+    assert_eq!(limited["campaign"]["milestones"][0]["met"], false);
+    let (_, operator) = get(&route, "dave").await;
+    assert_eq!(operator["campaign"]["inScope"], 4);
+    assert_eq!(operator["campaign"]["milestones"][0]["met"], true);
+}
+
+#[tokio::test]
+async fn graph_hides_endpoints_reached_only_by_a_protected_namespace_reference() {
+    let Some(url) = start_with(None, |manifest| {
+        manifest["kindExtensions"] = json!([{
+            "kind":"Repository","namespace":"internal","fields":{"peer":{"type":"ref","to":"Repository","facet":"operator"}},
+            "map":[{"from":"github/repository","id":"'repository:' + record.name",
+                "set":"record.name == 'payments-api' ? {'peer': 'repository:checkout-web'} : {}"}]
+        }]);
+    }).await else { return; };
+    for (root, direction) in [("payments-api", "out"), ("checkout-web", "in")] {
+        let route = format!(
+            "{url}/v1/entities/repository:{root}/graph?relation=internal.peer&direction={direction}&depth=3"
+        );
+        let (code, limited) = get(&route, "erin").await;
+        assert_eq!(code, 200, "{limited}");
+        assert_eq!(limited["nodes"].as_array().unwrap().len(), 1, "{limited}");
+        assert_eq!(limited["edges"], json!([]));
+        let (code, operator) = get(&route, "dave").await;
+        assert_eq!(code, 200, "{operator}");
+        assert_eq!(operator["nodes"].as_array().unwrap().len(), 2, "{operator}");
+        assert_eq!(operator["edges"].as_array().unwrap().len(), 1, "{operator}");
+    }
 }

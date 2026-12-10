@@ -24,8 +24,12 @@ export function schemaDeclarations(kinds: Record<string, Kind>): Declaration[] {
   const edges: Declaration[] = [];
   for (const [from, kind] of Object.entries(kinds)) {
     for (const [relation, target] of Object.entries(kind.relations ?? {})) {
-      if (target && typeof target.to === "string" && Object.hasOwn(kinds, target.to) && typeof target.many === "boolean") {
-        edges.push({ from, relation, to: target.to, many: target.many });
+      if (!target || typeof target.many !== "boolean") continue;
+      const destinations = Array.isArray(target.to) ? target.to : [target.to];
+      for (const to of new Set(destinations)) {
+        if (typeof to === "string" && Object.hasOwn(kinds, to)) {
+          edges.push({ from, relation, to, many: target.many });
+        }
       }
     }
   }

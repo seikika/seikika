@@ -63,23 +63,28 @@ impl Evidence {
     /// A rule's evidence, when the test portal tested this very rule on a card of the same scope.
     pub(crate) fn rule(
         &self,
+        m: &seikika_model::Manifest,
         sc: &seikika_model::manifest::Scorecard,
         r: &seikika_model::manifest::Rule,
     ) -> Option<&RuleEvidence> {
         self.rules
             .get(&(sc.name.clone(), r.name.clone()))
-            .filter(|e| e.hash == hash(r) && e.scope == card_scope(sc))
+            .filter(|e| e.hash == hash(r) && e.scope == card_scope(m, sc))
     }
 
     /// A scorecard's evidence, when the test portal tested the same scope, levels and rules. Its
     /// owner and track may differ: they don't change what the card rates or how. A different
     /// `appliesTo`, such as another `reviewScope`, rates other entities, so the credit lapses.
-    pub(crate) fn card(&self, sc: &seikika_model::manifest::Scorecard) -> Option<&CardEvidence> {
+    pub(crate) fn card(
+        &self,
+        m: &seikika_model::Manifest,
+        sc: &seikika_model::manifest::Scorecard,
+    ) -> Option<&CardEvidence> {
         let rules: BTreeMap<String, String> =
             sc.rules.iter().map(|r| (r.name.clone(), hash(r))).collect();
         self.cards
             .get(&sc.name)
-            .filter(|e| e.scope == card_scope(sc) && e.levels == sc.levels && e.rules == rules)
+            .filter(|e| e.scope == card_scope(m, sc) && e.levels == sc.levels && e.rules == rules)
     }
 
     /// A kind's evidence, when the test portal declares the same kind.
@@ -102,7 +107,17 @@ impl Evidence {
 
 /// What a scorecard rates: its kind and which of that kind's entities. Evidence holds only for
 /// the scope it was tested on.
-fn card_scope(sc: &seikika_model::manifest::Scorecard) -> String {
+fn card_scope(m: &seikika_model::Manifest, sc: &seikika_model::manifest::Scorecard) -> String {
+    if let Some(name) = &sc.target_trait {
+        let implementers: BTreeSet<_> = m
+            .kinds
+            .iter()
+            .filter(|k| sc.targets_kind(k))
+            .map(|k| &k.name)
+            .collect();
+        let contract = m.traits.iter().find(|t| t.name == *name);
+        return hash(&(name, contract, implementers, &sc.applies_to));
+    }
     hash(&(&sc.kind, &sc.applies_to))
 }
 
@@ -157,7 +172,7 @@ fn load(dir: &Path) -> Result<Evidence, String> {
         out.cards.insert(
             sc.name.clone(),
             CardEvidence {
-                scope: card_scope(sc),
+                scope: card_scope(m, sc),
                 levels: sc.levels.clone(),
                 rules: sc.rules.iter().map(|r| (r.name.clone(), hash(r))).collect(),
                 tested: cards.contains(&sc.name),
@@ -170,7 +185,7 @@ fn load(dir: &Path) -> Result<Evidence, String> {
                 key.clone(),
                 RuleEvidence {
                     hash: hash(r),
-                    scope: card_scope(sc),
+                    scope: card_scope(m, sc),
                     outcomes: pinned.get(&key).cloned().unwrap_or_default(),
                     fixture: fixture.get(&key).copied().unwrap_or_default(),
                 },

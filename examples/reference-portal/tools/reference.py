@@ -215,13 +215,20 @@ def run(manifest):
             e["provenance"][field] = "authority:codeowners"
 
     # 6. Relations (inbound), then computed fields.
+    def target_kinds(spec):
+        targets = spec["to"]
+        return targets if isinstance(targets, list) else [targets]
+
     for kind in manifest["kinds"]:
         for rel, rspec in kind.get("relations", {}).items():
             for e in entities.values():
-                if e["kind"] == rspec["to"]:
+                if e["kind"] in target_kinds(rspec):
                     e.setdefault("inbound", {})[rel] = []
-    for rel, src, target in sorted(edges):
+    for rel, src, target in sorted(set(edges)):
         if src in entities and target in entities:
+            spec = kinds[entities[src]["kind"]]["relations"][rel]
+            if entities[target]["kind"] not in target_kinds(spec):
+                continue
             entities[target].setdefault("inbound", {}).setdefault(rel, []).append(entities[src]["entity"])
     for eid, e in entities.items():
         for field, spec in kinds[e["kind"]]["fields"].items():
@@ -233,11 +240,18 @@ def run(manifest):
 
     # 7. Scorecards: pass | fail | unknown per rule; highest fully passing level.
     scores = {}
+    contracts = {t["name"]: set(t["fields"]) | {"id"} for t in manifest.get("traits", [])}
     for sc in manifest.get("scorecards", []):
         for eid, e in sorted(entities.items()):
-            if e["kind"] != sc["kind"]:
+            subject = e["entity"]
+            target_trait = sc.get("trait")
+            if target_trait is not None:
+                if target_trait not in kinds[e["kind"]].get("implements", []):
+                    continue
+                subject = {k: v for k, v in subject.items() if k in contracts[target_trait]}
+            elif e["kind"] != sc["kind"]:
                 continue
-            act = {"entity": e["entity"], "policy": policy}
+            act = {"entity": subject, "policy": policy}
             if not cel(sc.get("appliesTo", "true"), act):
                 scores.setdefault(sc["name"], {})[eid] = {"level": "skipped"}
                 continue

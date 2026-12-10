@@ -144,11 +144,13 @@ async fn a_tap_past_its_deadline_is_terminated_and_keeps_nothing() {
 }
 
 fn alive(pid: &str) -> bool {
-    std::process::Command::new("kill")
-        .args(["-0", pid])
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    let process = std::process::Command::new("ps")
+        .args(["-o", "stat=", "-p", pid])
+        .output()
+        .expect("ps reports whether the tap is still running");
+    // A container's init may leave an exited child as a zombie. It cannot run again.
+    let state = String::from_utf8_lossy(&process.stdout);
+    process.status.success() && !state.trim().is_empty() && !state.trim().starts_with('Z')
 }
 
 /// A tap that ignores SIGTERM gets SIGKILL after the grace period: no tap outlives its command

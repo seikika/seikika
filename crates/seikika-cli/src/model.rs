@@ -48,12 +48,17 @@ fn add(out: &mut Readers, m: &Manifest, kind: &str, cel: &str, who: String) {
 
 fn readers(m: &Manifest) -> Readers {
     let mut out = Readers::new();
-    for sc in &m.scorecards {
+    for (sc, kind) in m.scorecards.iter().flat_map(|sc| {
+        m.kinds
+            .iter()
+            .filter(move |k| sc.targets_kind(k))
+            .map(move |k| (sc, k))
+    }) {
         for r in &sc.rules {
             add(
                 &mut out,
                 m,
-                &sc.kind,
+                &kind.name,
                 &r.check,
                 format!("rule {}/{}", sc.name, r.name),
             );
@@ -61,7 +66,7 @@ fn readers(m: &Manifest) -> Readers {
                 add(
                     &mut out,
                     m,
-                    &sc.kind,
+                    &kind.name,
                     e,
                     format!("evidence {}/{}", sc.name, r.name),
                 );
@@ -70,14 +75,14 @@ fn readers(m: &Manifest) -> Readers {
                 add(
                     &mut out,
                     m,
-                    &sc.kind,
+                    &kind.name,
                     e,
                     format!("measure {}/{}", sc.name, r.name),
                 );
             }
         }
         if let Some(a) = &sc.applies_to {
-            add(&mut out, m, &sc.kind, a, format!("appliesTo {}", sc.name));
+            add(&mut out, m, &kind.name, a, format!("appliesTo {}", sc.name));
         }
     }
     for k in &m.kinds {
@@ -215,7 +220,7 @@ fn kind_record(
         .m
         .scorecards
         .iter()
-        .filter(|s| s.kind == k.name)
+        .filter(|s| s.targets_kind(k))
         .map(|s| &s.name)
         .collect();
     let related_in: Vec<String> = ctx
@@ -225,7 +230,7 @@ fn kind_record(
         .flat_map(|o| {
             o.relations
                 .iter()
-                .filter(|(_, r)| r.to == k.name)
+                .filter(|(_, r)| r.to.contains(&k.name))
                 .map(move |(n, _)| format!("{}.{n}", o.name))
         })
         .collect();
@@ -348,8 +353,8 @@ pub(crate) fn roll_up_agreement(
     let (rel, parent_kind) = kind
         .relations
         .iter()
-        .find(|(_, rel)| !rel.many)
-        .map(|(name, rel)| (name, rel.to.clone()))?;
+        .find(|(_, rel)| !rel.is_many())
+        .map(|(name, rel)| (name, &rel.to))?;
     let verdicts: BTreeMap<&str, &Value> = docs
         .iter()
         .filter(|doc| doc["rubric"] == r.name.as_str())
@@ -364,7 +369,11 @@ pub(crate) fn roll_up_agreement(
         })
     };
     let (mut pairs, mut agreeing) = (0u64, 0u64);
-    for parent in d.entities.values().filter(|e| e.kind == parent_kind) {
+    for parent in d
+        .entities
+        .values()
+        .filter(|e| parent_kind.contains(&e.kind))
+    {
         let children: Vec<&String> = parent
             .inbound
             .get(rel)
@@ -381,7 +390,10 @@ pub(crate) fn roll_up_agreement(
             agreeing += u64::from(seen.len() == 1);
         }
     }
-    Some((parent_kind, (pairs > 0).then(|| agreeing * 100 / pairs)))
+    Some((
+        parent_kind.label(),
+        (pairs > 0).then(|| agreeing * 100 / pairs),
+    ))
 }
 
 /// One line per rubric whose kind has a to-one parent, with how often siblings agree, for the
