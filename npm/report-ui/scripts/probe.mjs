@@ -202,6 +202,11 @@ const contracts = {
     assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
     await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
   },
+  "hosted-portal--action-run-verified": async (page) => {
+    await page.getByText("Target condition observed", { exact: true }).waitFor();
+    const headings = await page.locator(".action-run-view h3").allTextContents();
+    assert.deepEqual(headings.slice(0, 2), ["Verification evidence", "Requested changes"]);
+  },
   "hosted-portal--action-run-proposed": async (page) => {
     const proposal = page.getByRole("link", { name: "Open change proposal" });
     await proposal.waitFor();

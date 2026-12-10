@@ -286,7 +286,6 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <span v-if="linkStatus" role="status">{{ linkStatus }}</span>
       </div>
       <label v-if="shareUrl" class="report-field">Run link <input ref="shareField" :value="shareUrl" readonly /></label>
-      <section v-if="run.effects?.length"><h3>Requested changes</h3><ActionValues :value="run.effects" /></section>
       <section v-if="run.verification">
         <h3>Verification evidence</h3>
         <p v-if="verificationResult"><strong>{{ verificationResult }}</strong></p>
@@ -296,6 +295,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         </dl>
         <details><summary>Verification record</summary><ActionValues :value="run.verification" /></details>
       </section>
+      <section v-if="run.effects?.length"><h3>Requested changes</h3><ActionValues :value="run.effects" /></section>
       <details v-if="run.inputs && Object.keys(run.inputs).length"><summary>Submitted inputs</summary><ActionValues :value="run.inputs" /></details>
       <p v-if="reviewProblem" role="alert">{{ reviewProblem }}</p>
       <p v-if="reviewStatus" role="status">{{ reviewStatus }}</p>
