@@ -1,3 +1,4 @@
+import { kindRole, scorecardRole } from "@seikika/ui/standard-role";
 import type { ReportData } from "../types";
 /** The standard level names, in ladder order, plus skipped. */
 export var KNOWN = ["none", "bronze", "silver", "gold", "skipped"];
@@ -27,11 +28,20 @@ export function aliasLevels(D: ReportData) {
 }
 
 // Across scorecards, levels are compared on the standard ladder; where one scorecard alone rates a
-// kind, its own level names ("within-limit") are what a reader saw on that scorecard.
-export function ownLevel(D: ReportData, kind, l) {
+// kind, its own level names ("within-limit") are what a reader saw on that scorecard. A scorecard
+// that skips every entity of the kind rates none of them, so it does not count.
+// With both roles in the report, only the kind's own side counts, as in `countsFor`; a level read
+// from one of the other side's scorecards (`card`) keeps its own name.
+export function ownLevel(D: ReportData, kind, l, card?: string) {
+  var roles = Object.values(D.scorecards || {}).map(function (c) { return scorecardRole(c) === "meta" ? "meta" : "standard"; });
+  var both = roles.indexOf("meta") >= 0 && roles.indexOf("standard") >= 0;
+  var side = kindRole(kind, D.kinds) === "meta" ? "meta" : "standard";
+  if (both && card && D.scorecards?.[card] && (scorecardRole(D.scorecards[card]) === "meta" ? "meta" : "standard") !== side) return l;
   var cards = Object.keys(D.scorecards || {})
     .filter(function (n) {
-      return D.scorecards[n].kind === kind && !(D.comparisons || {})[n];
+      return D.scorecards[n].kind === kind && !(D.comparisons || {})[n]
+        && (!both || (scorecardRole(D.scorecards[n]) === "meta" ? "meta" : "standard") === side)
+        && Object.values((D.scores || {})[n] || {}).some(function (s) { return s.level !== "skipped"; });
     })
     .map(function (n) {
       return D.scorecards[n];

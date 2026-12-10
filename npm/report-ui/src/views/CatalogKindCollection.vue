@@ -30,6 +30,7 @@ import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
 import { unassessedIn } from "../lib/tracks";
 import { fmt, plural } from "../lib/words";
+import { countsFor } from "../lib/roles";
 import type { CatalogReport } from "../types";
 import CatalogKindCard from "./CatalogKindCard.vue";
 import type { CatalogCell, KindRow } from "./catalog-types";
@@ -65,7 +66,7 @@ function pickSource(event: Event) {
 const auditFailed = (id: string) => typeof D.value.entities?.[id]?.fields.auditError === "string";
 const inScope = (n: string, id: string) => Boolean(D.value.scores[n]?.[id] && D.value.scores[n][id].level !== "skipped");
 const cards = computed(() => Object.keys(D.value.scorecards || {})
-  .filter(n => all.value.some(id => inScope(n, id)))
+  .filter(n => countsFor(D.value, props.kind, n) && all.value.some(id => inScope(n, id)))
   .sort((a, b) => title(D.value, a).localeCompare(title(D.value, b))));
 const allUnrun = computed(() => Object.fromEntries(cards.value.map(n => {
   const scoped = all.value.filter(id => inScope(n, id));

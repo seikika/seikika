@@ -40,7 +40,7 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
     const source = entry.source ?? primary;
     const catalog = source && data.sources?.[source]?.repository ? data.sources[source].parent : source;
     const definition = ((catalog && data.sourceKinds?.[catalog]) || data.kinds)?.[kind];
-    const groups = new Map<string, { direction: RelationGroup["direction"]; relation: string; label: string; peers: Set<string> }>();
+    const groups = new Map<string, { direction: RelationGroup["direction"]; relation: string; named: boolean; label: string; peers: Set<string> }>();
     function add(direction: RelationGroup["direction"], relation: string, peer: string, from?: string) {
       const key = JSON.stringify(from === undefined ? [direction, relation] : [direction, relation, from]);
       const group = groups.get(key);
@@ -48,8 +48,14 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
         group.peers.add(peer);
         return;
       }
-      const label = relationLabel({ direction, relation }, labels);
-      if (label !== false) groups.set(key, { direction, relation, label: from ? label + " · " + kindTitle(data, from) : label, peers: new Set([peer]) });
+      // An inbound relation the page gives no words names the other kind's field, such as a
+      // reviewed file's `ocrLanguage`: it reads as that kind words it, and says whose it is.
+      const named = labels?.[direction === "incoming" ? `^${relation}` : relation] !== undefined;
+      const of = from ?? (direction === "incoming" && !named ? kindOf.get(peer) : undefined);
+      const label = direction === "incoming" && !named && of
+        ? relationLabel({ direction: "outgoing", relation }, data.kinds?.[of]?.display?.relations) || relationLabel({ direction, relation }, undefined)
+        : relationLabel({ direction, relation }, labels);
+      if (label !== false) groups.set(key, { direction, relation, named, label: of ? label + " · " + kindTitle(data, of) : label, peers: new Set([peer]) });
     }
     // Two kinds can name this entity through relations of the same name, such as a Unit's and
     // another kind's `primaryLanguage`: each kind gets its own group, titled with the kind.
@@ -58,7 +64,10 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
     for (const edge of incoming) sources.set(edge.relation, (sources.get(edge.relation) ?? new Set()).add(kindOf.get(edge.from) ?? ""));
     for (const edge of incoming) add("incoming", edge.relation, edge.from, (sources.get(edge.relation)?.size ?? 0) > 1 ? kindOf.get(edge.from) ?? "" : undefined);
     for (const edge of entry.detail?.relations?.out ?? []) add("outgoing", edge.relation, edge.to);
-    return { ...entry, groups: [...groups].map(([key, { direction, relation, label, peers }]): RelationGroup => {
+    // The relations the page names come first: they are what it is about, such as a language's
+    // units, ahead of a package's hundreds of reviewed files.
+    const ordered = [...groups].sort(([, a], [, b]) => Number(b.named) - Number(a.named));
+    return { ...entry, groups: ordered.map(([key, { direction, relation, label, peers }]): RelationGroup => {
       const single = direction === "outgoing" && peers.size === 1 && definition?.relations?.[relation]?.many !== true;
       const peer = [...peers];
       const names = relation === "ownedBy" ? [relation, "owner", "ownership.owner"] : [relation];

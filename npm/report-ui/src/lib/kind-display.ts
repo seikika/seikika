@@ -37,6 +37,22 @@ export function fieldLabel(name: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+/**
+ * A field's words on a kind's pages. An extension field such as `ocr.code` reads as its owner
+ * labelled it: the fact's label, or the field's words, after the namespace's label
+ * ("Reviewed by Open Code Review: Code"), so two extensions' `code` stay apart.
+ */
+export function kindFieldLabel(D: Pick<CatalogReport, "kinds">, kind: string, name: string): string {
+  const dot = name.indexOf(".");
+  if (dot < 0) return fieldLabel(name);
+  const namespace = D.kinds?.[kind]?.namespaces?.[name.slice(0, dot)];
+  if (!namespace) return fieldLabel(name);
+  const leaf = name.slice(dot + 1);
+  const fact = namespace.facts?.find(f => typeof f !== "string" && f.field === leaf);
+  const words = (fact && typeof fact !== "string" && fact.label) || fieldLabel(leaf);
+  return namespace.label ? namespace.label + ": " + words : words;
+}
+
 function inferType(values: unknown[]): string {
   const seen = values.find(value => value !== undefined && value !== null);
   if (typeof seen === "number") return Number.isInteger(seen) ? "integer" : "number";
@@ -75,7 +91,7 @@ export function kindDisplay(D: CatalogReport, kind: string): KindDisplay {
   const typeOf = (name: string) => declared[name]?.type
     ?? inferType(ids.map(id => fieldValue(D.entities?.[id]?.fields, name)));
   const shown = (name: string, featured: boolean, label?: string, unit?: string): ShownField => ({
-    field: name, label: label || fieldLabel(name), unit, type: typeOf(name),
+    field: name, label: label || kindFieldLabel(D, kind, name), unit, type: typeOf(name),
     description: declared[name]?.description ?? undefined, featured,
   });
   const facts = (def?.display?.facts ?? []).flatMap(fact => {

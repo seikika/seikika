@@ -144,6 +144,7 @@ kinds:
     relations: {ocrLanguage: {to: Language, many: false}}
     display:
       summary: path
+      relations: {ocrLanguage: Language}
       facts:
         - reviewed
         - {field: excluded, label: Skipped because}

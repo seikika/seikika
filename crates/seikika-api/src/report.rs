@@ -631,6 +631,13 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         if let Some(display) = &kind.display {
             def["display"] = json!(display);
         }
+        // Each extension's own words for its namespace, so readers label `ocr.code` as the owner
+        // chose rather than as a field named "Ocr code".
+        let namespaces: Map<String, Value> = m.kind_extensions.iter()
+            .filter(|ext| ext.kind == kind.name)
+            .filter_map(|ext| ext.display.as_ref().map(|display| (ext.namespace.clone(), json!(display))))
+            .collect();
+        if !namespaces.is_empty() { def["namespaces"] = json!(namespaces); }
         // Readers use the guide as it ships unless the kind's display keys change it; a reserved
         // kind's page is the `model` template with its own section's question.
         if kind.reserved || kind.display.as_ref().is_some_and(|d| d.shapes_page()) {
@@ -1716,6 +1723,24 @@ mod tests {
                 "type": "integer", "owner": "group:operators", "computedInputs": ["count"],
                 "definitionSource": {"file": "fragments/metrics.yaml", "package": "metrics", "version": "1.0.0"}
             })
+        );
+    }
+
+    #[test]
+    fn report_kind_metadata_carries_each_extensions_display() {
+        let manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [{"name": "Metric", "identityFrom": [], "fields": {}, "sources": {"default": []}}],
+            "kindExtensions": [
+                {"kind": "Metric", "namespace": "ci", "fields": {"coverage": {"type": "number"}},
+                    "display": {"label": "Tested in CI", "facts": [{"field": "coverage", "label": "Line coverage", "unit": "%"}]}},
+                {"kind": "Metric", "namespace": "bare", "fields": {"n": {"type": "integer"}}}
+            ]
+        })).unwrap();
+        assert_eq!(
+            kind_defs(&manifest)["Metric"]["namespaces"],
+            json!({"ci": {"label": "Tested in CI", "facts": [{"field": "coverage", "label": "Line coverage", "unit": "%"}]}})
         );
     }
 

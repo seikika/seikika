@@ -71,6 +71,11 @@ rates Language entities but asks whether the portal's profiles give each languag
 declares `role: meta`. Without a `role`, a scorecard takes its kind's
 ([D01M9G81BV4VF2JAF993WB1PPG1](../decisions/D01M9G81BV4VF2JAF993WB1PPG1.md)).
 
+Readers apply the same split to levels. An entity's level counts only the scorecards on its kind's
+side, wherever the report shows it: Rust's comes from the standards that rate it, not from
+`meta-language`. The Language list names the scorecards it sets aside. On Rust's page,
+`meta-language` keeps its chip, marked "Meta-standard" and listed last.
+
 ### 2.2 Open to extension, closed to destruction
 
 | Change | Allowed? | How, or the `validate` code |

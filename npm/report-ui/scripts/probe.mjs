@@ -84,7 +84,8 @@ const contracts = {
     await grid.getByRole("link", { name: "title", exact: true }).click();
     await body.locator('[data-block="fields"] .catalog-relation-field').getByRole("link", { name: "Product", exact: true }).waitFor();
     await page.evaluate(() => { location.hash = "entity/command%3Areport"; });
-    const docs = body.locator(".related-collection").filter({ hasText: "126 linked" });
+    // The docs that mention the command: matched by its heading, since the count follows the S4S fixture.
+    const docs = body.locator(".related-collection").filter({ has: page.locator("h6", { hasText: /mentions command/i }) });
     await docs.getByRole("searchbox").fill("AGENTS.md");
     await docs.getByRole("link", { name: "AGENTS.md: Working on Seikika", exact: true }).click();
     await body.locator(".related-compact").getByRole("link", { name: "report", exact: true }).waitFor();
@@ -379,12 +380,42 @@ const contracts = {
     await crates.locator(".kcard-n").getByText(/^1 of \d+$/).waitFor();
     assert.equal(await crates.locator(".kcard-m li").count(), 1);
   },
+  "pages-seikika-for-seikika--languages": async (page) => {
+    // The work's list: the language profile's own meta-standard rates Rust too, but sets no level here.
+    const body = page.locator("#report-body");
+    const rust = body.locator(".kind-card").filter({ has: page.getByRole("link", { name: "Rust", exact: true }) }).first();
+    await rust.getByText("Languages under AI review", { exact: false }).first().waitFor();
+    assert.equal(await rust.getByText("Programming language standards").count(), 0);
+    // It says so, under the bar, rather than leaving the reader to wonder where it went.
+    await body.locator(".set-aside").getByText(/meta-standards' side: Programming language standards/).waitFor();
+    // A kind with levels never also says nothing rates it.
+    assert.equal(await body.getByText("No scorecard rates this kind.").count(), 0);
+  },
+  "pages-seikika-for-seikika--language-rust": async (page) => {
+    const body = page.locator("#report-body");
+    // The meta-standard that rates Rust is marked as one and comes after the standards.
+    const chips = await body.locator(".lvchip-card").allInnerTexts();
+    const meta = chips.findIndex(c => c.startsWith("Meta-standard · "));
+    assert.ok(meta >= 0 && chips.slice(meta).every(c => c.startsWith("Meta-standard · ")), JSON.stringify(chips));
+    // Its level keeps the meta-standard's own word, not the standard's.
+    assert.match(await body.locator(".lvchip").filter({ hasText: "Meta-standard · " }).first().locator(".lvchip-level").innerText(), /^Bronze/i);
+    // Each extension's facts read in its owner's words, never as a machine name.
+    await body.getByText("Reviewed by Open Code Review: Reviewed files").first().waitFor();
+    await body.getByText("Lines, counted by tokei: Code lines").first().waitFor();
+    assert.equal(await body.locator("dt").filter({ hasText: /^(Ocr|Tokei) / }).count(), 0);
+    // The relation the page names comes before a package's hundreds of reviewed files.
+    const headings = await body.locator(".related-compact dt, .related-collection h6").allInnerTexts();
+    const units = headings.findIndex(h => h.startsWith("Mostly written in it"));
+    const files = headings.findIndex(h => h.startsWith("Language · Reviewed file"));
+    assert.ok(units >= 0 && files > units, JSON.stringify(headings));
+  },
   "pages-seikika-for-seikika--catalog-kind": async (page) => {
     // Cards lead with the facts the kind's display features, under each crate's levels.
     const card = page.locator(".kind-card").filter({ hasText: "seikika-cli" }).first();
     await card.getByText("Code", { exact: true }).waitFor();
     await card.getByText("Line coverage", { exact: true }).waitFor();
     assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
+    assert.equal(await page.locator("#report-body").getByText("No scorecard rates this kind.").count(), 0);
   },
   "pages-seikika-for-seikika--catalog-kind-grid": async (page) => {
     const grid = page.locator("#report-body");

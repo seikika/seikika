@@ -13,7 +13,7 @@ import { catalogEntityPath } from "./lib/routes";
 import { sourceLabel } from "./lib/federation";
 import type { RelationLabels } from "./lib/relation-labels";
 import { catalogObservations, relationshipObservations, relationshipPeerName, type RelationshipObservations } from "./lib/entity-relations";
-import { fieldLabel } from "./lib/kind-display";
+import { kindFieldLabel } from "./lib/kind-display";
 import { fieldTrace, isRedacted } from "./lib/field-provenance";
 import { fmt } from "./lib/words";
 
@@ -93,7 +93,7 @@ function fields(detail: ReportEntity, source?: string) {
   return entries.map(([name, value]) => {
     const meta = declared?.[name];
     const hint = featured.get(name);
-    const field = { field: name, label: hint?.label || fieldLabel(name), type: meta?.values?.length ? "enum" : meta?.type ?? typeof value,
+    const field = { field: name, label: hint?.label || kindFieldLabel({ kinds: ownKinds || props.data.kinds }, kind.value, name), type: meta?.values?.length ? "enum" : meta?.type ?? typeof value,
       description: meta?.description || undefined, unit: hint?.unit ?? undefined };
     const wide = Array.isArray(value) ? value.length > 5 || value.some(item => item && typeof item === "object")
       : Boolean(value && typeof value === "object" && !isRedacted(value)) || typeof value === "string" && value.length > 90;

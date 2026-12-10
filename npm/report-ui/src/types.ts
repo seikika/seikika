@@ -217,6 +217,8 @@ export interface Kind {
   page?: import("./entity-page/types").PageSpec | null;
   /** The fields its scorecards read, featured when its display names no facts (tier 0). */
   inferredFacts?: string[];
+  /** Each kind extension's display, by namespace: the label and facts its owner chose. */
+  namespaces?: Record<string, { label?: string | null; facts?: KindDisplayHints["facts"] }>;
 }
 
 /** One field of a kind as the manifest declares it. */
