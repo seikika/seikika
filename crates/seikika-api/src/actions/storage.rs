@@ -425,11 +425,18 @@ mod tests {
         let _permit = tokio::time::timeout(std::time::Duration::from_secs(5), publication.write())
             .await
             .unwrap();
-        assert!(
-            FileLease::acquire(tmp.path().to_owned(), "run_test")
+        // Another test can fork while the blocking writer still holds the descriptor. The
+        // inherited copy lasts until exec, even after the writer releases the publication guard.
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while FileLease::acquire(tmp.path().to_owned(), "run_test")
                 .unwrap()
-                .is_some()
-        );
+                .is_none()
+            {
+                tokio::time::sleep(LOCK_RETRY).await;
+            }
+        })
+        .await
+        .expect("the completed write should release its file lease");
         assert_eq!(
             fs::read_to_string(tmp.path().join("receipt")).unwrap(),
             "committed"
