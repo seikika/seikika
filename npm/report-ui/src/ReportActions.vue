@@ -30,6 +30,8 @@ const executionPreview = computed(() => {
 });
 const previewInvalidated = ref(false);
 const previewHeading = ref<HTMLElement>();
+const receiptHeading = ref<HTMLElement>();
+const requestProblem = ref<HTMLElement>();
 const approval = computed(() => {
   const value = preview.value?.approval;
   if (!value || typeof value !== "object" || !("required" in value) || typeof value.required !== "boolean") return null;
@@ -192,6 +194,8 @@ async function submit(dispatch: boolean) {
       run.value = { id: body.id, state: body.state ?? "unknown", error: body.error, pending_approvers: body.pending_approvers };
       result.value = "Action submitted.";
       preview.value = undefined;
+      await nextTick();
+      if (id === revision) receiptHeading.value?.focus();
     } else {
       preview.value = body;
       await nextTick();
@@ -204,6 +208,8 @@ async function submit(dispatch: boolean) {
       const uncertain = dispatch && requestSent && (responseStatus == null || responseStatus === 0 || responseStatus >= 500);
       if (uncertain) uncertainSubmission.value = true;
       error.value = uncertain ? detail + " The action may have been submitted. Contact your portal operator to check before trying again." : detail;
+      await nextTick();
+      if (id === revision) requestProblem.value?.focus();
     }
   } finally {
     if (id === revision) { busy.value = false; pending.value = null; }
@@ -276,7 +282,7 @@ async function checkRun() {
           </label>
           <label v-for="[name, input] in properties" :key="name" class="report-field">
             {{ input.title ?? name }}<template v-if="action.inputs?.required?.includes(name)"> (required)</template>
-            <select v-if="options(name, input)" v-model="inputs[name]">
+            <select v-if="options(name, input)" v-model="inputs[name]" :aria-required="action.inputs?.required?.includes(name) || undefined">
               <option value="">Select a value</option>
               <option v-for="option in options(name, input)" :key="String(option)" :value="String(option)">{{ option }}</option>
             </select>
@@ -284,9 +290,9 @@ async function checkRun() {
               <option value="">Not specified</option><option value="true">Yes</option><option value="false">No</option>
             </select>
             <input v-else-if="input.type === 'boolean'" v-model="inputs[name]" type="checkbox" />
-            <textarea v-else-if="input.type === 'array' || input.type === 'object'" v-model="inputs[name] as string"
+            <textarea v-else-if="input.type === 'array' || input.type === 'object'" v-model="inputs[name] as string" :aria-required="action.inputs?.required?.includes(name) || undefined"
               :placeholder="input.type === 'array' ? '[]' : '{}'" rows="3"></textarea>
-            <input v-else v-model="inputs[name]" :type="input.type === 'integer' || input.type === 'number' ? 'number' : 'text'"
+            <input v-else v-model="inputs[name]" :aria-required="action.inputs?.required?.includes(name) || undefined" :type="input.type === 'integer' || input.type === 'number' ? 'number' : 'text'"
               :step="input.type === 'integer' ? '1' : 'any'" />
             <small v-if="input.description" class="sub">{{ input.description }}</small>
           </label>
@@ -299,12 +305,12 @@ async function checkRun() {
           <p v-if="previewInvalidated" class="sub" role="status">Selection updated. Preview again to review the new request.</p>
           <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         </form>
-        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-if="error" ref="requestProblem" role="alert" tabindex="-1">{{ error }}</p>
         <p v-if="uncertainSubmission">
           <a :href="actionRunHref(undefined, action.target || target || entity)">Check recent runs for this target</a>
         </p>
         <div v-if="result || run" role="status">
-          <p v-if="result">{{ result }}</p>
+          <h4 v-if="result" ref="receiptHeading" tabindex="-1">{{ result }}</h4>
           <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
           <p v-if="run"><a :href="actionRunHref(run.id, entity)">Open run details</a></p>

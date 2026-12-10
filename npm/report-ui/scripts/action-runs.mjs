@@ -3,9 +3,21 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
+
+const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+
+async function checkActionAccessibility(page) {
+  await page.addScriptTag({ path: axe });
+  const violations = await page.evaluate(async () => {
+    const result = await window.axe.run(".report-actions");
+    return result.violations.filter(item => ["serious", "critical"].includes(item.impact)).map(item => item.id);
+  });
+  assert.deepEqual(violations, []);
+}
 
 const action = { name: "restore-release", description: "Restore the requested payments release.", kind: "Service",
   permission: "can_run_actions", approval: "['user:bob']",
@@ -70,7 +82,14 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.goto(origin + "/report/?as=ann&return_hint=local-only#actions?entity=service%3Apayments");
     await ann.getByRole("link", { name: /Payments · service:payments/ }).waitFor();
     assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
-    await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
+    const releaseInput = ann.getByLabel("Release (required)", { exact: false });
+    assert.equal(await releaseInput.getAttribute("aria-required"), "true");
+    const previewButton = ann.getByRole("button", { name: "Preview action" });
+    await previewButton.press("Enter");
+    const alert = ann.getByRole("alert").filter({ hasText: "Release is required." });
+    await alert.waitFor();
+    assert.ok(await alert.evaluate(element => document.activeElement === element));
+    await releaseInput.selectOption(release);
     const submit = ann.getByRole("button", { name: "Submit for approval" });
     assert.equal(await submit.count(), 0);
     await ann.getByRole("button", { name: "Preview action" }).click();
@@ -84,8 +103,11 @@ async function firstRequest(browser, origin, release = "v41") {
     assert.equal(await submit.count(), 0);
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
-    await submit.click();
-    await ann.getByRole("link", { name: "Open run details" }).click();
+    await submit.press("Enter");
+    const receipt = ann.getByRole("heading", { name: "Action submitted." });
+    await receipt.waitFor();
+    assert.ok(await receipt.evaluate(element => document.activeElement === element));
+    await ann.getByRole("link", { name: "Open run details" }).press("Enter");
     await ann.getByRole("heading", { name: "Run timeline" }).waitFor();
     const view = ann.getByRole("region", { name: action.name });
     await view.getByText("Awaiting approval", { exact: true }).first().waitFor();
@@ -106,6 +128,7 @@ async function firstRequest(browser, origin, release = "v41") {
     assert.equal(shared.hash, href);
     assert.equal(await view.getByRole("button", { name: "Approve", exact: true }).count(), 0);
     assert.ok(await ann.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await checkActionAccessibility(ann);
     await ann.getByRole("link", { name: "Run history" }).click();
     await ann.getByLabel("Status or requester").selectOption("awaiting_approval");
     await ann.getByLabel("Find runs").fill("unmatched");
@@ -125,6 +148,7 @@ async function reviewRun(browser, origin, href, choice) {
   try {
     await reviewer.goto(origin + "/report/?as=bob" + href);
     await reviewer.getByRole("heading", { name: "Review request" }).waitFor();
+    await checkActionAccessibility(reviewer);
     await reviewer.getByRole("button", { name: choice, exact: true }).click();
     await reviewer.getByLabel("Decision note (optional)").fill("Checked the requested release.");
     const confirm = choice === "Approve" ? "Confirm approval" : "Confirm rejection";

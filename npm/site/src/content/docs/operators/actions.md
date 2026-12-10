@@ -64,4 +64,10 @@ Expect five passing cases. They check who may approve, what happens with invalid
 
 When you add an action, include a case that checks the expected effect and cases for its most likely refusals. Start from the [example test file](https://github.com/seikika/seikika/blob/main/examples/federated-actions/minimal-repo/.seikika/tests/add-code-of-conduct.test.yaml). For a group approval case, set `members` in the test so the fixture can resolve who belongs to the group.
 
+## Check the action from the portal
+
+In a portal with **Run history**, use a disposable target and sign in with the same permissions as a requester. Find the action from **Actions** and open **Action configuration** to check the target kind, executor, required permission and approval policy. Preview it and compare the displayed target and effects with the intended change. For a federated action, check the preview from the parent that will receive the request.
+
+Exercise an eligible approver and a requester who cannot approve their own run. After the executor finishes, compare the run's verification evidence with the target. Publish an incomplete observation first when the condition depends on several facts. Check that the portal shows success only after all required facts are present.
+
 See [Test and run an action](/users/actions/) for request, approval, and recovery steps.
