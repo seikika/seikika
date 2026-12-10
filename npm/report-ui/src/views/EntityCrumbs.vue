@@ -17,9 +17,14 @@ const meta = computed(() => hasBothRoles(props.data) && kindRole(kind.value, pro
 // A standard's scorecard sits under the standards' scorecards, as the rail and its side list show it.
 const standardCard = computed(() => hasBothRoles(props.data) && modelPart(kind.value, props.data.kinds) === "scorecard"
   && roleForEntity(props.data as Parameters<typeof roleForEntity>[0], props.id) === "standard");
+// A language reads as Linguist names it, `C++` rather than its id's `c++`, as its heading does.
+const last = computed(() => {
+  const name = kind.value === "Language" ? props.data.entities?.[props.id]?.fields?.name : undefined;
+  return typeof name === "string" && name.trim() ? name : shortId(props.id);
+});
 </script>
 
 <template>
   <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + shortId(id) }}</nav>
-  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + shortId(id) }}</nav>
+  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
 </template>

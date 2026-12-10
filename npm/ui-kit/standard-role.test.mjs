@@ -62,6 +62,9 @@ test("a report's own marks decide the role, and names decide only without them",
   assert.equal(scorecardRole({ kind: "Campaign", role: "standard" }), "standard");
   assert.equal(scorecardRole({ kind: "Program", role: "meta" }), "meta");
   assert.equal(scorecardRole({ kind: "Program", role: "meta", compare: {} }), null);
+  assert.equal(scorecardRole({ role: "standard" }), "standard");
+  assert.equal(scorecardRole({ role: "meta" }), "meta");
+  assert.equal(scorecardRole({ role: "meta", compare: {} }), null);
   const kinds = { Program: { model: "campaign" }, Track: { model: null }, Crate: { model: null }, Scorecard: {} };
   assert.equal(modelPart("Program", kinds), "campaign");
   assert.equal(kindRole("Program", kinds), "meta");
@@ -91,4 +94,15 @@ test("the kinds the core declares in every portal are listed with the model", as
   const kinds = { Action: { model: null, reserved: true }, User: { model: null, reserved: true }, Group: { model: null, reserved: true }, Service: { model: null } };
   for (const kind of ["Action", "User", "Group"]) assert.equal(kindRole(kind, kinds), "meta");
   assert.equal(kindRole("Service", kinds), "standard");
+});
+
+test("a reserved kind the core marks standard describes the work", async () => {
+  const { kindRole } = await import("./src/standard-role.ts");
+  // Language and Unit (D01M9EKW8TNHM234TH7H35BRR3J).
+  const kinds = { Language: { model: null, reserved: true, role: "standard" }, Unit: { model: null, reserved: true, role: "standard" }, Action: { model: null, reserved: true } };
+  assert.equal(kindRole("Language", kinds), "standard");
+  assert.equal(kindRole("Unit", kinds), "standard");
+  assert.equal(kindRole("Action", kinds), "meta");
+  // A model kind stays meta whatever its role says.
+  assert.equal(kindRole("Scorecard", { Scorecard: { model: "scorecard", role: "standard" } }), "meta");
 });

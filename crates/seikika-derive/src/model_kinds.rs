@@ -7,6 +7,7 @@
 //! name, so no reader has to guess from what feeds a kind. Meta-standards are the scorecards that
 //! rate a model kind, and reports mark both.
 
+use seikika_model::manifest::Scorecard;
 use seikika_model::{KindRole, Manifest};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -96,11 +97,16 @@ pub fn model_families(m: &Manifest) -> BTreeMap<ModelPart, BTreeSet<&str>> {
 /// The kinds whose scorecards are meta-standards: every kind the core reserves (the model kinds,
 /// and `Action`, `User` and `Group`, which say who may act on the portal), and the kinds that
 /// declare `role: meta` because they hold records about the standards, such as a package's waivers
-/// or findings (D01M99MSSYG6AVHB0KMES4WRTK9).
+/// or findings (D01M99MSSYG6AVHB0KMES4WRTK9). A reserved kind the core declares `role: standard`,
+/// such as `Language` or `Unit`, describes the work and is not meta (D01M9EKW8TNHM234TH7H35BRR3J).
 pub fn meta_kinds(m: &Manifest) -> BTreeSet<&str> {
     m.kinds
         .iter()
-        .filter(|k| k.reserved || k.role == Some(KindRole::Meta))
+        .filter(|k| match k.role {
+            Some(KindRole::Meta) => true,
+            Some(KindRole::Standard) => false,
+            None => k.reserved,
+        })
         .map(|k| k.name.as_str())
         .collect()
 }
@@ -110,14 +116,20 @@ pub fn is_meta_kind(meta: &BTreeSet<&str>, kind: &str) -> bool {
     meta.contains(kind)
 }
 
-/// A shared standard belongs on the meta side only when every eligible kind is meta.
-pub fn is_meta_scorecard(
-    m: &Manifest,
-    scorecard: &seikika_model::manifest::Scorecard,
-    meta: &BTreeSet<&str>,
-) -> bool {
-    if scorecard.target_trait.is_none() {
-        return is_meta_kind(meta, &scorecard.kind);
+/// Whether a kind-scoped card is a meta-standard, honoring its explicit role.
+pub fn is_meta_card(meta: &BTreeSet<&str>, card: &Scorecard) -> bool {
+    match card.role {
+        Some(KindRole::Meta) => true,
+        Some(KindRole::Standard) => false,
+        None => is_meta_kind(meta, &card.kind),
+    }
+}
+
+/// An explicit scorecard role takes precedence. Otherwise a shared standard belongs on the meta
+/// side when every targeted kind is meta (D01M9G81BV4VF2JAF993WB1PPG1).
+pub fn is_meta_scorecard(m: &Manifest, scorecard: &Scorecard, meta: &BTreeSet<&str>) -> bool {
+    if scorecard.role.is_some() || scorecard.target_trait.is_none() {
+        return is_meta_card(meta, scorecard);
     }
     let mut targets = m
         .kinds
@@ -188,5 +200,88 @@ kinds:
         assert!(!is_meta_kind(&meta, "Page"));
         // Declaring a role doesn't make a kind part of the model: it has no model part.
         assert_eq!(model_kinds(&m).get("Waiver"), None);
+    }
+
+    #[test]
+    fn a_cards_own_role_wins_over_its_kinds() {
+        let m = manifest(
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: p, owner: group:a, seikika: '>=0.1'}
+kinds:
+  - {name: Waiver, role: meta, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Language, role: standard, identityFrom: [c], sources: {default: [c]}, fields: {}}
+scorecards:
+  - {name: profiles, kind: Language, role: meta, owner: group:a, levels: [ok], rules: []}
+  - {name: languages, kind: Language, owner: group:a, levels: [ok], rules: []}
+  - {name: waivers, kind: Waiver, role: standard, owner: group:a, levels: [ok], rules: []}
+  - {name: findings, kind: Waiver, owner: group:a, levels: [ok], rules: []}
+",
+        );
+        let meta = meta_kinds(&m);
+        let role = |name: &str| {
+            is_meta_scorecard(
+                &m,
+                m.scorecards.iter().find(|c| c.name == name).unwrap(),
+                &meta,
+            )
+        };
+        // Declared on the card: it rates the portal's profiles, not the code, or the reverse.
+        assert!(role("profiles"));
+        assert!(!role("waivers"));
+        // Undeclared: the kind decides.
+        assert!(!role("languages"));
+        assert!(role("findings"));
+    }
+
+    #[test]
+    fn role_overrides_and_traits_share_one_classification() {
+        let m = manifest(
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: p, owner: group:a, seikika: '>=0.1'}
+kinds:
+  - {name: Waiver, role: meta, implements: [Mixed, PortalRecord], identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Finding, role: meta, implements: [PortalRecord], identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Service, implements: [Mixed], identityFrom: [c], sources: {default: [c]}, fields: {}}
+scorecards:
+  - {name: mixed, trait: Mixed, owner: group:a, levels: [ok], rules: []}
+  - {name: enforced, trait: Mixed, role: meta, owner: group:a, levels: [ok], rules: []}
+  - {name: records, trait: PortalRecord, owner: group:a, levels: [ok], rules: []}
+  - {name: adopted, trait: PortalRecord, role: standard, owner: group:a, levels: [ok], rules: []}
+",
+        );
+        let meta = meta_kinds(&m);
+        let roles: Vec<_> = m
+            .scorecards
+            .iter()
+            .map(|card| is_meta_scorecard(&m, card, &meta))
+            .collect();
+        assert_eq!(roles, [false, true, true, false]);
+    }
+
+    #[test]
+    fn reserved_work_kinds_are_standards() {
+        // The core's own declarations: Language and Unit describe the work, the rest are meta.
+        let m: Manifest = serde_json::from_value(serde_json::json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "p", "owner": "group:a", "seikika": ">=0.1"},
+            "kinds": seikika_model::reserved::declarations(),
+        }))
+        .unwrap();
+        let meta = meta_kinds(&m);
+        assert!(!is_meta_kind(&meta, "Language"));
+        assert!(!is_meta_kind(&meta, "Unit"));
+        for kind in m
+            .kinds
+            .iter()
+            .filter(|k| k.reserved && !["Language", "Unit"].contains(&k.name.as_str()))
+        {
+            assert!(
+                is_meta_kind(&meta, &kind.name),
+                "{} is reserved and should stay meta",
+                kind.name
+            );
+        }
     }
 }

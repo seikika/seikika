@@ -7,10 +7,15 @@
  * The model kinds with a dedicated view show that view's body, under the page's own heading.
  */
 import { computed } from "vue";
+import Badge from "@seikika/ui/components/Badge.vue";
+import ShareBar from "@seikika/ui/components/ShareBar.vue";
+import { formatShare } from "@seikika/ui/share-bar";
 import AssessmentView from "../../AssessmentView.vue";
 import { hrefTo } from "../../lib/nav";
 import { catalogEntityPath, kindListPath } from "../../lib/routes";
-import { fmt } from "../../lib/words";
+import { languageMark, languageParts, languagesHref, type LanguageMark } from "../../lib/languages";
+import { title } from "../../lib/rings";
+import { fmt, plural } from "../../lib/words";
 import CampaignView from "../../views/CampaignView.vue";
 import RuleView from "../../views/RuleView.vue";
 import ScorecardBody from "../../views/ScorecardBody.vue";
@@ -28,6 +33,67 @@ const user = computed(() => props.ctx.kind === "User" ? userOwn(props.ctx) : und
 const kind = computed(() => props.ctx.kind === "Kind" ? kindOwn(props.ctx) : undefined);
 const field = computed(() => props.ctx.kind === "Field" ? fieldOwn(props.ctx) : undefined);
 const portal = computed(() => props.ctx.kind === "Portal" ? portalOwn(props.ctx) : undefined);
+// A language's profile in the words the Language list and the Overview use: yes, missing or not needed.
+const profileText = computed(() => {
+  const fields = f.value;
+  const missing = Number(fields.ungovernedFiles) || 0;
+  if (fields.profiled === true || fields.coverage === "yes") return "Yes: its profile names the tools and standards that check it";
+  if (fields.coverage === "missing" || missing > 0) return "Missing: " + plural(missing, "file") + (missing === 1 ? " needs one" : " need one") + ", since no policy covers " + (missing === 1 ? "it" : "them");
+  return "Not needed: every file is left out (excluded, generated or vendored)";
+});
+// The files no profile is expected to govern, and why. A left-out file either matches the portal's
+// `exclude` list or is generated or vendored with no dialect naming it, so the parts add up to the total.
+// generatedFiles and vendoredFiles count Linguist's classes, which also take in files the profile
+// checks, such as `.github/` workflows, so they cannot explain this count.
+const leftOutText = computed(() => {
+  const fields = f.value;
+  const total = Number(fields.leftOutFiles) || 0;
+  if (!total) return "";
+  const excluded = Math.min(Number(fields.excludedFiles) || 0, total);
+  const why = [[excluded, "excluded by the portal"], [total - excluded, "generated or vendored"]] as const;
+  return plural(total, "file") + ": " + why.filter(([n]) => n > 0).map(([n, word]) => fmt(n) + " " + word).join(", ");
+});
+// Linguist's classes, named as Linguist's so that they are not read as parts of the left-out count:
+// a file can be in more than one, a dialect can still check a generated file, and Linguist's vendored
+// paths such as `.github/` stay in policy. Which files are left out is the line above. Documentation
+// only keeps a file out of share, which the share line says, so it is not listed here.
+const classesText = computed(() => {
+  const fields = f.value;
+  const parts = [[fields.generatedFiles, "generated"], [fields.vendoredFiles, "vendored"]] as const;
+  const shown = parts.map(([n, word]) => [Number(n) || 0, word] as const).filter(([n]) => n > 0);
+  if (!shown.length) return "";
+  return shown.map(([n, word]) => fmt(n) + " " + word).join(", ") + ", as Linguist classes them"
+    + (shown.length > 1 ? "; a file can be both" : "")
+    // A record from before leftOutFiles says nothing about what is left out.
+    + (fields.leftOutFiles === undefined || fields.leftOutFiles === null ? ""
+      : Number(fields.leftOutFiles) > 0 ? ". Files left out, above, are counted by policy" : ". None is left out");
+});
+// A language's place in the whole, the tools its profile names, and the scorecards it is rated by.
+const language = computed(() => {
+  if (props.ctx.kind !== "Language") return undefined;
+  const fields = f.value;
+  const D = props.ctx.data;
+  const tokei = (fields.tokei ?? {}) as Record<string, unknown>;
+  const lines = typeof tokei.codeShare === "number" ? tokei.codeShare : typeof fields["tokei.codeShare"] === "number" ? fields["tokei.codeShare"] as number : undefined;
+  const tools = list(fields.tools).map(text => {
+    const m = /^(.+?) \((.+)\)$/.exec(text);
+    return { text, name: m ? m[1] : text, role: m ? m[2].split(",")[0].trim() : "", detail: m ? m[2] : undefined };
+  });
+  const standards = list(fields.standards).map(text => {
+    const m = /^via (language|unit): (.+)$/.exec(text);
+    const name = m?.[2];
+    return name && D.scorecards?.[name]
+      ? { text, label: title(D, name), via: m![1] === "language" ? "for the language" : "for its units", href: hrefTo("scorecard/" + encodeURIComponent(name)) }
+      : { text, label: text, via: "", href: undefined };
+  });
+  return {
+    label: str(fields.name) ?? props.ctx.id, share: typeof fields.share === "number" ? fields.share : 0,
+    parts: languageParts(D), all: languagesHref(D), lines, tools, standards,
+  };
+});
+const unitLanguages = computed(() => props.ctx.kind === "Unit"
+  ? list(f.value.languages).map(id => languageMark(props.ctx.data, id)).filter((m): m is LanguageMark => Boolean(m))
+  : []);
 const assessmentMode = computed(() => view.value?.mode === "rubric" || view.value?.mode === "assessment" ? view.value.mode : undefined);
 </script>
 
@@ -86,17 +152,21 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
       <p><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview or run it →</a></p>
     </template>
 
-    <template v-else-if="ctx.kind === 'Language'">
+    <template v-else-if="ctx.kind === 'Language' && language">
+      <ShareBar v-if="language.parts.length && language.share" :parts="language.parts" label="Share of the code by language" :max="8"
+        :emphasis="language.label" rest-label="Other languages" :rest-href="language.all" />
       <dl class="own-facts">
-        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ typeof f.share === "number" && f.share > 0 ? " · " + f.share + "% of the code" : "" }}</dd>
-        <template v-if="Number(f.generatedFiles) || Number(f.vendoredFiles) || Number(f.excludedFiles)"><dt>Left out</dt><dd>{{ [Number(f.generatedFiles) ? f.generatedFiles + " generated" : "", Number(f.vendoredFiles) ? f.vendoredFiles + " vendored" : "", Number(f.excludedFiles) ? f.excludedFiles + " excluded" : ""].filter(Boolean).join(", ") }}</dd></template>
-        <dt>Profile</dt><dd>{{ f.profiled ? "Yes" : "None" + (Number(f.ungovernedFiles) ? ": " + f.ungovernedFiles + " files that no policy covers" : "") }}</dd>
-        <template v-if="list(f.tools).length"><dt>Checked by</dt><dd><code v-for="(t, n) in list(f.tools)" :key="t">{{ (n ? ", " : "") + t }}</code></dd></template>
-        <template v-if="list(f.standards).length"><dt>Standards</dt><dd>{{ list(f.standards).join(", ") }}</dd></template>
+        <dt>Share of code</dt>
+        <dd>{{ language.share ? formatShare(language.share) + " of programming and markup bytes" : (["programming", "markup"].includes(str(f.type) ?? "") ? "Not counted: all its files are generated, vendored or documentation" : "Not counted: Linguist classes it as " + (str(f.type) ?? "neither programming nor markup") + ", and only programming and markup count") }}<template v-if="language.lines !== undefined">{{ " · " + formatShare(language.lines) + " of lines of code, as tokei counts them" }}</template></dd>
+        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ list(f.units).length ? " in " + list(f.units).length + (list(f.units).length === 1 ? " unit" : " units") : "" }}</dd>
+        <template v-if="leftOutText"><dt>Files left out</dt><dd>{{ leftOutText }}</dd></template>
+        <template v-if="classesText"><dt>Linguist marks</dt><dd>{{ classesText }}</dd></template>
+        <dt>Profile</dt><dd>{{ profileText }}</dd>
+        <template v-if="list(f.tools).length"><dt>Checked by</dt><dd class="own-tags"><span v-for="t in language.tools" :key="t.text" class="own-tag" :title="t.detail">{{ t.name }}<small v-if="t.role">{{ " " + t.role }}</small></span></dd></template>
+        <template v-if="language.standards.length"><dt>Standards</dt><dd class="own-tags"><template v-for="sc in language.standards" :key="sc.text"><a v-if="sc.href" :href="sc.href" class="own-tag">{{ sc.label }}<small>{{ " " + sc.via }}</small></a><span v-else class="own-tag">{{ sc.text }}</span></template></dd></template>
         <template v-if="list(f.dialects).length"><dt>Dialects</dt><dd>{{ list(f.dialects).join(", ") }}</dd></template>
         <template v-if="str(f.skill)"><dt>Agent skill</dt><dd><code>{{ f.skill }}</code></dd></template>
       </dl>
-      <p v-if="list(f.units).length" class="sub">Written in {{ list(f.units).length }} {{ list(f.units).length === 1 ? "unit" : "units" }}; see its relations.</p>
     </template>
 
     <template v-else-if="ctx.kind === 'Unit'">
@@ -105,7 +175,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <dt>Directory</dt><dd><code>{{ f.path }}</code>{{ str(f.manifest) && f.manifest !== f.path ? " · " : "" }}<code v-if="str(f.manifest) && f.manifest !== f.path">{{ f.manifest }}</code></dd>
         <template v-if="str(f.subject)"><dt>Is</dt><dd><a :href="hrefTo(catalogEntityPath(ctx.data, String(f.subject)))">{{ f.subject }}</a></dd></template>
         <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}</dd>
-        <template v-if="list(f.languages).length"><dt>Languages</dt><dd><a v-for="(l, n) in list(f.languages)" :key="l" :href="hrefTo(catalogEntityPath(ctx.data, l))">{{ (n ? ", " : "") + l.replace(/^language:/, "") }}</a></dd></template>
+        <template v-if="unitLanguages.length"><dt>Languages</dt><dd class="own-tags"><a v-for="l in unitLanguages" :key="l.id" :href="l.href" class="own-language"><Badge :swatch="l.color" :tone="l.id === f.primaryLanguage ? 'accent' : 'neutral'">{{ l.label + (l.id === f.primaryLanguage ? " · primary" : "") }}</Badge></a></dd></template>
       </dl>
     </template>
 
@@ -125,6 +195,11 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 .own-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
 .own-facts dt { color: var(--muted); }
 .own-facts dd { margin: 0; }
+.own-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.own-tag { display: inline-flex; align-items: center; gap: 0.3em; min-height: 24px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-tint); }
+.own-tag small { color: var(--muted); }
+.own-language { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; text-decoration: none; }
+.own-language:hover .sk-badge, .own-language:focus-visible .sk-badge { text-decoration: underline; }
 .own-values { border-collapse: collapse; margin-top: 8px; }
 .own-values th, .own-values td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
 .own-kinds { list-style: none; padding: 0; columns: 3 12rem; }

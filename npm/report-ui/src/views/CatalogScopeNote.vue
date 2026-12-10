@@ -4,11 +4,13 @@ import { targetKinds } from "../lib/scorecard-target";
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import { enc } from "../lib/href";
+import { countsFor } from "../lib/roles";
 import { fmt, plural } from "../lib/words";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; kind: string; n: number }>();
-const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(e => targetKinds(e[1]).includes(props.kind) && e[1].appliesTo));
+const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(([name, card]) =>
+  card.appliesTo && targetKinds(card).includes(props.kind) && countsFor(props.data, props.kind, name)));
 const who = computed(() => plural(props.n, "entity is", "entities are"));
 </script>
 

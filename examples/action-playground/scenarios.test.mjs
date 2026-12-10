@@ -197,3 +197,38 @@ test('standalone Git proposals keep their reviewed patch, destination and per-ru
     assert.deepEqual(outputs.files, [{ path: 'SECURITY.md', operation }]);
   }
 });
+
+test('restart preserves exactly the durable grants and external receipts at each approval boundary', () => {
+  for (const first of ['approve', 'carol']) {
+    const second = first === 'approve' ? 'carol' : 'approve';
+    const prepare = first === 'approve' ? 'prepare-carol' : 'prepare-bob';
+    const step = (state, op) => advance(rules, examples.rollback, state, op).state;
+    const preview = step(initial(), { event: 'preview', twoReviewers: true });
+    const partial = step(step(preview, 'submit'), first);
+    const staged = step(partial, prepare);
+    assert.equal(staged.run.state, 'approved');
+    assert.equal(staged.dispatches, 0);
+    const restarted = step(staged, 'crash');
+    assert.deepEqual(restarted.run, partial.run);
+    assert.equal(step(restarted, 'duplicate').rejection, 'token-used');
+    const active = step(restarted, second);
+    assert.equal(active.run.state, 'running');
+    const lost = step(active, 'crash');
+    assert.deepEqual(lost.run.events.map(e => e.state),
+      ['previewed', 'confirmed', 'awaiting_approval', 'approved', 'approved', 'failed']);
+    assert.match(lost.run.error, /effect is unknown/);
+    assert.equal(lost.dispatches, 1);
+    assert.deepEqual(step(lost, 'crash').run, lost.run);
+  }
+});
+
+test('confirmation retry after a crash reads only target changes actually published', () => {
+  const step = (state, event) => advance(rules, examples.rollback, state, event).state;
+  const changed = run('rollback', 'preview submit approve first');
+  const beforePublication = step(changed, 'crash');
+  assert.equal(step(beforePublication, 'duplicate').rejection, 'token-used');
+  const published = step(changed, { event: 'crash', snapshot: 'recovered-publication' });
+  assert.equal(step(published, 'duplicate').rejection, 'preview-stale');
+  assert.equal(published.run.snapshot, changed.run.snapshot);
+  assert.equal(published.dispatches, 1);
+});

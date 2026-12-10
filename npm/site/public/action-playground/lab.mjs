@@ -19,7 +19,7 @@ export const examples = {
     intent: 'Ask Bob to review a rollback. Observe both the requested release and a passing health check before declaring the service recovered.',
     change: revision => 'Restore release v' + (revision === 1 ? '41' : '40') + ' and verify health',
     fact: 'Requested release serving healthy traffic',
-    parts: ['Deployment reports requested release', 'Passing health sample matches requested release'], operations: ['Deploy requested release', 'Set health check passing'],
+    operations: ['Record deployment report', 'Record passing health sample'],
   },
 };
 
@@ -55,10 +55,15 @@ function describe(ex, before, next, event) {
     case 'cancel': return 'The requester cancelled the run.';
     case 'finish':
       if (next.run.verification?.on_base) return 'The base already contained the requested change. The executor created no proposal.';
-      return ex.git ? 'The executor opened a proposal. Its commit is still off main.' : 'The executor returned. The verifier read the target.';
+      return ex.git ? 'The executor opened a proposal. Its commit is still off main.' : 'The executor returned. The verifier checked the latest published snapshot.';
     case 'manual': return 'Another maintainer fixed main independently. The proposal is still unmerged.';
     case 'merge': return 'Bob reviewed and merged the proposed commit into main.';
-    case 'first': case 'second': return ex.parts[event === 'first' ? 0 : 1] + '. Refresh to observe the target.';
+    case 'first': case 'second':
+      if (ex.id === 'rollback') {
+        const report = event === 'first' ? 'Deployment reported ' + next.targetFacts.release : 'Health check passed for ' + next.targetFacts.healthy;
+        return report + '. Refresh evidence to publish the reports for verification.';
+      }
+      return ex.parts[event === 'first' ? 0 : 1] + '. Refresh to observe the target.';
     case 'refresh':
       if (ex.git && next.phase === 'proposed' && next.seen) return 'Finding cleared by an independent change. This proposal has no merge evidence.';
       if (next.run.verification?.held) return next.run.held_before ? 'The condition already held before dispatch.' : 'Fresh evidence confirms the requested change.';

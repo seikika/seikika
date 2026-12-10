@@ -76,3 +76,28 @@ records:
     scope:
     - crates/seikika-cli/src/report.rs
     - crates/seikika-model/src/validate.rs
+  - id: tokei-counts-land-on-units
+    name: tokei's counts land on the core's unit for the same directory
+    decision: D01M9G7X9HH856F7EC2M41ZZ1SE
+    decisionDoc: docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md
+    statement: >-
+      A tokei unit group names the core ecosystem it counts, so its line
+      counts land on the core's Unit under `tokei` and the languages package
+      declares no unit kind of its own.
+    basis: measured
+    check: packages/languages/tests/languages.test.yaml
+    scope:
+    - packages/languages/fragments/languages.yaml
+    - crates/seikika-connector-tokei/src/main.rs
+  - id: ocr-rates-the-core-language
+    name: skipLanguages names Linguist slugs, and a skipped language is not rated
+    decision: D01M9G7X9HH856F7EC2M41ZZ1SE
+    decisionDoc: docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md
+    statement: >-
+      Open Code Review's language scorecard rates the core's Language, with
+      its roll-ups under `ocr`, and skipLanguages names Linguist slugs.
+    basis: measured
+    check: packages/open-code-review/tests/standards.test.yaml
+    scope:
+    - packages/open-code-review/fragments/coverage.yaml
+    - packages/open-code-review/fragments/scorecards.yaml

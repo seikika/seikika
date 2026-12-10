@@ -14,9 +14,12 @@ include:
   - package: ..
     with:
       exclude: [vendor, services/*/fixtures]
+      # Each group names the ecosystem of the core's units it counts, so its counts land on them.
+      # `docs` is a directory the core has no unit for: its counts reach no entity.
       units:
-        - {group: service, globs: [services/*]}
-        - {group: library, globs: [libs/*]}
+        - {group: cargo, globs: [services/api]}
+        - {group: npm, globs: [services/web]}
+        - {group: python, globs: [libs/*]}
         - {group: docs, globs: [docs]}
         - {group: repository, globs: [.]}
 tests: [languages.test.yaml]

@@ -4,6 +4,7 @@ import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import { filterRows, type DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
+import { entityNamer } from "../lib/entity-relations";
 import { factText, factValue, fieldLabel, fieldValue } from "../lib/kind-display";
 import { kindTitle } from "../lib/kinds";
 import { useListLayout } from "../lib/list-layout";
@@ -37,10 +38,15 @@ const columns = computed<DataGridColumn<CollectionRow>[]>(() => [
     const definition = props.collection.kinds.map(k => definitions.value?.[k]?.fields?.[field]).find(Boolean);
     const type = definition?.type ?? "string";
     const spec = { field, label, type, unit: definition?.unit, featured: true };
+    const name = entityNamer(props.data);
+    const comparison = (row: CollectionRow) => {
+      const value = factValue(spec, fieldValue(row.fields, field));
+      return type === "ref" && typeof value === "string" && value ? name(value) || value : value;
+    };
     return { id: "f:" + field, header: label, type: type === "boolean" ? "boolean" : ["number", "integer"].includes(type) ? "number" : "text",
-      value: row => factText(spec, fieldValue(row.fields, field)), filterValue: row => factValue(spec, fieldValue(row.fields, field)),
+      value: row => factText(spec, fieldValue(row.fields, field), name), filterValue: comparison,
       sortValue: row => {
-        const value = factValue(spec, fieldValue(row.fields, field));
+        const value = comparison(row);
         return typeof value === "boolean" ? Number(value) : value;
       } };
   }),

@@ -596,8 +596,9 @@ pub struct Kind {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reserved: bool,
     /// `meta` when the kind holds records about the portal's standards rather than the work, such
-    /// as waivers or findings, so scorecards on it are meta-standards. Reserved kinds are
-    /// meta whatever this says (D01M99MSSYG6AVHB0KMES4WRTK9).
+    /// as waivers or findings, so scorecards on it are meta-standards (D01M99MSSYG6AVHB0KMES4WRTK9).
+    /// A reserved kind is meta unless the core declares it `standard`, as it does for `Language`
+    /// and `Unit`, which describe the work (D01M9EKW8TNHM234TH7H35BRR3J).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<KindRole>,
     /// Who owns the kind's meaning: its base fields and identity. Others extend it by namespace.
@@ -676,6 +677,10 @@ pub struct KindDisplay {
     /// The field a kind's grid groups by when a reader first opens it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_by: Option<String>,
+    /// The field cards and the grid sort by when a reader first opens them; a leading `-` sorts
+    /// largest first, such as `-share` for languages. Unset, they sort by name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort_by: Option<String>,
     /// The page template the kind's entities use (`guide` when unset).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
@@ -939,6 +944,11 @@ pub struct Scorecard {
     /// A declared cross-kind contract, mutually exclusive with kind.
     #[serde(default, rename = "trait", skip_serializing_if = "Option::is_none")]
     pub target_trait: Option<String>,
+    /// `meta` when the scorecard rates the portal's standards though its kind holds the work, such
+    /// as whether every Language has a profile, or `standard` for the reverse. When unset, the
+    /// targeted kinds' roles decide (D01M9G81BV4VF2JAF993WB1PPG1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<KindRole>,
     pub owner: String,
     /// Optional track this scorecard belongs to (`tracks[].name`).
     pub track: Option<String>,

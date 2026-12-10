@@ -11,13 +11,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import GridFilterBuilder from "@seikika/ui/components/GridFilterBuilder.vue";
-import { filterNeedsValue, filterRows, type DataGridColumn } from "@seikika/ui/data-grid";
+import { filterNeedsValue, filterRows, sortRows, type DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
 import { unrunIn } from "../lib/bars";
 import { entitySourceKeys, sourceLabel } from "../lib/federation";
 import { currentRoute, liveQuery, replaceRoute } from "../lib/nav";
 import { enc } from "../lib/href";
 import { catalogCell } from "../lib/catalog-cell";
+import { entityNamer } from "../lib/entity-relations";
 import { factText, factValue, fieldValue, kindDisplay, numericField, type ShownField } from "../lib/kind-display";
 import { kindNoun, kindTitle } from "../lib/kinds";
 import { fill, ownLevel } from "../lib/levels";
@@ -28,6 +29,7 @@ import { hrefTo } from "../lib/nav";
 import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
 import { fmt, plural } from "../lib/words";
+import { countsFor } from "../lib/roles";
 import type { CatalogReport } from "../types";
 import CatalogKindCard from "./CatalogKindCard.vue";
 import type { CatalogCell, KindRow } from "./catalog-types";
@@ -61,7 +63,7 @@ function pickSource(event: Event) {
 }
 const inScope = (n: string, id: string) => Boolean(D.value.scores[n]?.[id] && D.value.scores[n][id].level !== "skipped");
 const cards = computed(() => Object.keys(D.value.scorecards || {})
-  .filter(n => all.value.some(id => inScope(n, id)))
+  .filter(n => countsFor(D.value, props.kind, n) && all.value.some(id => inScope(n, id)))
   .sort((a, b) => title(D.value, a).localeCompare(title(D.value, b))));
 const allUnrun = computed(() => Object.fromEntries(cards.value.map(n => {
   const scoped = all.value.filter(id => inScope(n, id));
@@ -96,6 +98,11 @@ const rows = computed<KindRow[]>(() => all.value
   .sort((a, b) => b.rank - a.rank));
 
 const levelOrder = (n: string) => ["none", ...(D.value.scorecards[n]?.levels || [])];
+// A reference filters, sorts and groups by the name it shows, not the id behind it.
+const shownValue = (field: ShownField, row: KindRow) => {
+  const value = factValue(field, fieldValue(row.fields, field.field));
+  return field.type === "ref" && typeof value === "string" && value ? entityNamer(props.data)(value) || value : value;
+};
 const columns = computed<DataGridColumn<KindRow>[]>(() => [
   { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: 220, groupable: false, value: row => row.name, href: row => row.href, context: row => row.name === shortId(row.id) ? undefined : row.id },
   ...(sources.value.length > 1 ? [{
@@ -123,13 +130,14 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     id: "f:" + field.field, header: field.label, group: field.featured ? "Key facts" : "Fields", size: numericField(field) ? 120 : 180,
     visible: field.featured,
     type: numericField(field) ? "number" : field.type === "boolean" ? "boolean" : "text",
-    value: row => factText(field, fieldValue(row.fields, field.field)),
-    filterValue: row => factValue(field, fieldValue(row.fields, field.field)),
+    value: row => factText(field, fieldValue(row.fields, field.field), entityNamer(props.data)),
+    // A reference filters and sorts by the name it shows, not the id behind it.
+    filterValue: row => shownValue(field, row),
     sortValue: row => {
-      const value = factValue(field, fieldValue(row.fields, field.field));
+      const value = shownValue(field, row);
       return typeof value === "boolean" ? Number(value) : value === "" ? undefined : value;
     },
-    groupKey: row => String(factValue(field, fieldValue(row.fields, field.field)) ?? ""),
+    groupKey: row => String(shownValue(field, row) ?? ""),
     sortDescFirst: numericField(field),
   })),
 ]);
@@ -142,7 +150,7 @@ const view = useGridView(() => "seikika.grid.v1:kind:" + props.kind, () => ({
   pinned: ["name"],
   filters: [],
   match: "all",
-  sorting: [],
+  sorting: display.value.sortBy ? [{ id: "f:" + display.value.sortBy.field, desc: display.value.sortBy.desc }] : [],
 }));
 const { grouping, columnOrder, columnVisibility, pinned, filters, match, sorting } = view;
 
@@ -202,7 +210,8 @@ watch(() => props.route.query?.group === "repository" && sources.value.length > 
   grouping.value = ["source"];
   layout.value = "grid";
 }, { immediate: true });
-const filtered = computed(() => filterRows(searched.value, columns.value, filters.value, match.value));
+// Cards follow the grid's sort too, so a kind that sorts by a fact, such as languages by share, reads the same in both.
+const filtered = computed(() => sortRows(filterRows(searched.value, columns.value, filters.value, match.value), columns.value, sorting.value));
 const shown = computed(() => layout.value === "cards" ? filtered.value : searched.value);
 const activeFilters = computed(() => filters.value.filter(f => columns.value.some(c => c.id === f.column) && (!filterNeedsValue(f.op) || (f.value ?? "").trim() !== "")).length);
 

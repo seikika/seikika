@@ -2,6 +2,8 @@ import { collectionRole, kindRole, scorecardRole, type StandardRole } from "@sei
 import type { CatalogReport, ReportData } from "../types";
 import { assessmentIndex } from "./assessments";
 import { kindList } from "./routes";
+import { targetKinds } from "./scorecard-target";
+import { summarize, type Summary } from "./summary";
 import type { Route } from "./routes";
 
 /** Whether a report has both standards and meta-standards, so the two get separate pages. */
@@ -138,4 +140,47 @@ export function sideReport(D: CatalogReport, side: StandardRole): CatalogReport 
     catalog[kind] = idsOnSide(D, kind, side);
   }
   return { ...scoped, catalog };
+}
+
+/**
+ * The report's summary with each entity's level taken from its own side: a work entity's weakest
+ * level counts the standards only, and a model entity's the meta-standards. A meta-standard that
+ * rates a work entity, such as the language profile's own card on Rust, sets no level for it, so
+ * the Overview, the kind's list, its roster and the entity's header give one answer. Rows and check
+ * totals stay the whole report's.
+ */
+export function sidedSummary(D: CatalogReport): Summary {
+  const whole = summarize(D);
+  if (!hasBothRoles(D)) return whole;
+  const sides = { standard: summarize(roleScoped(D, "standard")), meta: summarize(roleScoped(D, "meta")) };
+  const worst: Summary["worst"] = {};
+  const worstState: Summary["worstState"] = new Map();
+  const top = new Set<string>();
+  for (const [kind, ids] of Object.entries(D.catalog || {})) {
+    const own = sides[sideOf(kindRole(kind, D.kinds))];
+    for (const id of ids) {
+      if (own.worst[id]) worst[id] = own.worst[id];
+      const state = own.worstState.get(id);
+      if (state) worstState.set(id, state);
+    }
+  }
+  for (const side of Object.values(sides)) for (const id of side.atTop) if (worst[id] && side === sides[sideOf(kindRole(whole.kindOf[id], D.kinds))]) top.add(id);
+  return { ...whole, worst, worstState, atTop: [...top] };
+}
+
+/**
+ * Whether a scorecard counts toward the levels of a kind's entities: with both roles in the report,
+ * only a scorecard on the kind's own side does. The other side's, such as a meta-standard on
+ * Language, is listed apart.
+ */
+export function countsFor(D: ReportData, kind: string, card: string): boolean {
+  if (!hasBothRoles(D)) return true;
+  return sideOf(scorecardRole(D.scorecards[card])) === sideOf(kindRole(kind, D.kinds));
+}
+
+/** The titles of the scorecards that rate a kind from the other side, which its levels leave out. */
+export function setAsideFor(D: ReportData, kind: string): string[] {
+  return Object.entries(D.scorecards || {})
+    .filter(([name, card]) => targetKinds(card).includes(kind) && !D.comparisons?.[name] && !countsFor(D, kind, name))
+    .map(([name, card]) => card.title || name);
 }

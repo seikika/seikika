@@ -5,6 +5,7 @@ import { catalogEntityPath } from "./routes";
 import { hrefTo } from "./nav";
 import { catalogCell } from "./catalog-cell";
 import { shortId, title } from "./rings";
+import { countsFor } from "./roles";
 
 /** A mixed roster keeps concrete kind, card facts and concrete detail address on each row. */
 export interface CollectionRow extends KindRow {
@@ -38,6 +39,7 @@ export function collectionRows(data: CatalogReport, collection: CatalogCollectio
   }
   for (const kind of collection.kinds) {
     const display = kindDisplay(scoped, kind);
+    const onSide = new Set(cards.filter(card => countsFor(data, kind, card)));
     for (const id of data.catalog[kind] ?? []) {
       if (!wanted.delete(id)) continue;
       const observation = data.entityObservations?.[id]?.find(item => item.source === source);
@@ -51,7 +53,7 @@ export function collectionRows(data: CatalogReport, collection: CatalogCollectio
         ?? { field, label: fieldLabel(field), type: definitions?.[kind]?.fields?.[field]?.type ?? "string", featured: true }) : display.facts;
       rows.push({
         kind, id, name: typeof name === "string" ? name : shortId(observation?.original ?? data.entitySources?.[id]?.original ?? id), facts,
-        href: hrefTo(catalogEntityPath(data, id)), fields, summary: typeof summary === "string" ? summary : "", cells: scores.get(id) ?? [], rank: 0,
+        href: hrefTo(catalogEntityPath(data, id)), fields, summary: typeof summary === "string" ? summary : "", cells: (scores.get(id) ?? []).filter(cell => onSide.has(cell.name)), rank: 0,
       });
     }
   }

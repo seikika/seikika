@@ -78,9 +78,9 @@ export const ROLE_ICON: Record<StandardRole, IconPart[]> = {
 
 /** Enough of a scorecard to tell a standard from a meta-standard. Comparisons are neither. */
 export interface ScorecardShape {
-  /** The catalog kind this scorecard rates. A missing kind has no role. */
+  /** The catalog kind this scorecard rates, when it has a concrete target. */
   kind?: string;
-  /** The role the report gives it, from the kind it rates. Older reports leave it out. */
+  /** The role the report gives it. Trait scorecards can specify it without a concrete kind. */
   role?: StandardRole | string | null;
   /** Set when the scorecard compares products. Those cards have no role. */
   compare?: unknown;
@@ -88,8 +88,9 @@ export interface ScorecardShape {
 
 /** The role of one scorecard. A comparison is neither a standard nor a meta-standard. */
 export function scorecardRole(card: ScorecardShape | undefined): StandardRole | null {
-  if (!card?.kind || card.compare) return null;
+  if (!card || card.compare) return null;
   if (card.role === "meta" || card.role === "standard") return card.role;
+  if (!card.kind) return null;
   return MODEL_KIND_NAMES[card.kind] ? "meta" : "standard";
 }
 
@@ -124,11 +125,16 @@ export const META_KINDS = META_SUBJECT_KINDS;
  * Whether a catalog kind is part of the portal's own model rather than the work. Pass the report's
  * `kinds` so its own marks decide; without them the kind's name does. The kinds the core declares in
  * every portal (`reserved`), such as actions, users and groups, are the platform's own and are listed
- * with the model, so an operator finds every tool of the platform in the meta-catalog.
+ * with the model, so an operator finds every tool of the platform in the meta-catalog. A reserved
+ * kind the core marks `role: "standard"`, such as `Language` or `Unit`, describes the work and is
+ * listed with it.
  */
 export function kindRole(kind: string | undefined, kinds?: ModelKinds): StandardRole | null {
   if (!kind) return null;
-  if (kinds?.[kind]?.role === "meta" || kinds?.[kind]?.reserved) return "meta";
+  const def = kinds?.[kind];
+  if (def?.role === "meta") return "meta";
+  if (def?.role === "standard") return modelPart(kind, kinds) ? "meta" : "standard";
+  if (def?.reserved) return "meta";
   return modelPart(kind, kinds) ? "meta" : "standard";
 }
 

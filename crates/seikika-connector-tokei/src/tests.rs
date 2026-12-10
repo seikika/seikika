@@ -220,11 +220,12 @@ fn lists_each_counted_file_with_its_language() {
     assert_eq!(
         alpha,
         json!({"path": "crates/alpha/src/lib.rs", "language": "rust", "name": "Rust",
-               "code": 3, "comments": 1, "blanks": 1, "lines": 5})
+               "slug": "rust", "code": 3, "comments": 1, "blanks": 1, "lines": 5})
     );
     // A Markdown file is Markdown, even with a Rust block embedded in it.
     let readme = snapshot.record(FILE, "source-file:README.md").unwrap();
     assert_eq!(readme["language"], "markdown");
+    assert_eq!(readme["slug"], "markdown");
     assert!(
         snapshot
             .record(FILE, "source-file:crates/alpha/fixtures/skip.rs")

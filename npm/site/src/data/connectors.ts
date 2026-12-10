@@ -432,16 +432,16 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Code inventory',
     runtime: 'in-image',
     headline: 'Lines of code per language and directory',
-    purpose: 'Count code, comment and blank lines per language with the tokei library, and break the counts down by the directories you name. The languages package turns them into Language and CodeUnit entities.',
+    purpose: 'Count code, comment and blank lines per language with the tokei library, and break the counts down by the directories you name. The languages package adds them to the portal’s Language and Unit entities.',
     useCases: [
       {
         title: 'Scope a toolchain change',
-        decision: 'A platform engineer opens a Language page to see which code units contain it and how many lines each holds, then decides which teams a linter or compiler upgrade affects.',
+        decision: 'A platform engineer opens a Language page to see which units are written in it and how many lines each holds, then decides which teams a linter or compiler upgrade affects.',
         evidence: 'packages/languages/tests/fixtures/tokei.ndjson',
       },
       {
         title: 'Choose standards by primary language',
-        decision: 'An operator reads each code unit’s primary language and its share of the unit’s code to decide which standards package or reviewer group a directory belongs to.',
+        decision: 'An operator reads each unit’s primary language and its line counts to decide which standards package or reviewer group a directory belongs to.',
         evidence: 'packages/languages/tests/languages.test.yaml',
       },
       {
@@ -454,16 +454,16 @@ export const connectors: Record<string, ConnectorProfile> = {
       ['Tokei', 'https://github.com/XAMPPRocky/tokei'],
       ['.gitignore patterns', 'https://git-scm.com/docs/gitignore'],
     ],
-    flow: ['Files under root', 'language + code-unit', 'Language and CodeUnit pages'],
+    flow: ['Files under root', 'language + code-unit', 'Language and Unit pages'],
     capabilities: [
-      ['Languages package', 'Map the records to Language and CodeUnit entities with relations between them.'],
+      ['Languages package', 'Add the counts to the portal’s Language entities, and to the Unit for each directory you name.'],
       ['Kind extensions', 'Relate a language’s units to your own kinds, such as services or crates, under your namespace.'],
     ],
     kinds: ['language', 'code-unit'],
     upstream: 'The tokei 15 library, linked into the binary; no tokei executable',
     sync: 'Counts the whole root on each resync, or refreshes named languages and units by ID.',
     story: 'Find which services a TypeScript upgrade touches',
-    caption: 'The web service’s code unit is mostly TypeScript: 57.1% of its 7 code lines across 2 files and 2 languages.',
+    caption: 'The web service’s unit is an npm package of 4 files, written mostly in TypeScript, with TSX beside it.',
     fixture: 'packages/languages/tests',
   },
   argocd: {
