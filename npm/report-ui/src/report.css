@@ -143,7 +143,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .scope-note details{display:inline}.scope-note summary{display:inline-flex;align-items:center;min-height:24px;cursor:pointer;color:var(--accent)}.scope-note details[open] div{margin-top:4px}
 .basis.tip{position:relative;cursor:help;line-height:22px}.basis.tip:hover::after,.basis.tip:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 4px);z-index:5;width:max-content;max-width:min(280px,70vw);padding:6px 9px;border-radius:8px;background:var(--fg);color:var(--bg);font-size:13px;font-weight:450;line-height:1.4;letter-spacing:0;text-transform:none;white-space:normal;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 abbr.gloss{position:relative;display:inline-block;min-height:24px;line-height:24px;vertical-align:bottom;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}abbr.gloss:hover::after,abbr.gloss:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 4px);z-index:5;width:max-content;max-width:min(280px,70vw);padding:6px 9px;border-radius:8px;background:var(--fg);color:var(--bg);font-size:13px;font-weight:450;line-height:1.4;white-space:normal;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.jumpbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:14px 0 0;padding:6px 10px;border-radius:8px;background:var(--tint);font-size:13px}.jumpbar button.link{min-height:24px}
+.jumpbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 14px;padding:6px 10px;border-radius:8px;background:var(--tint);font-size:13px}.jumpbar button.link{min-height:24px}
 .levels-need{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 4px;align-items:start}
 .need{padding:10px 12px;border-radius:10px;background:var(--tint);font-size:13px}
 .need .lvl{margin-bottom:6px}.lvl-top{text-transform:none;font-weight:500}.bicon{display:inline-flex;vertical-align:-1px;color:var(--muted)}.bicon.judged{color:var(--judged)}
@@ -472,7 +472,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
     .sk-shell-bar { --color-on-ink: var(--palette-neutral-900); background: var(--palette-neutral-0); }
     .sk-shell-bar-inner, .sk-shell[data-has-nav] .sk-shell-body { padding-inline: 0; }
     .sk-shell[data-has-nav] .sk-shell-body { display: block; padding-block: var(--space-3) 0; }
-    :is(.skip, .sk-shell-nav, .report-bar-actions, .sk-collection-search, .sk-view-switch) { display: none; }
+    :is(.skip, .sk-shell-nav, .report-bar-actions, .sk-collection-search, .sk-view-switch, .jumpbar) { display: none; }
     .sk-collection-status { margin-inline-start: 0; }
     .report-main section { box-shadow: none; }
     .report-main :is(.card, .hero, .kcard, .tile) { break-inside: avoid; }
