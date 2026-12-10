@@ -193,7 +193,7 @@ const delegatedRun = {
   events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }, ...reviewRun.events],
 };
 const proposedRun = {
-  ...reviewRun, id: "run:proposal", state: "dispatched", can_review: false,
+  ...reviewRun, id: "run:proposal", entity: "portal:payments", state: "dispatched", can_review: false,
   outputs: { workflow_run: "https://forge.example.test/platform/payments/actions/runs/412" },
   child: { id: "run:child-proposal", state: "proposed", outputs: {
     review: { url: "https://forge.example.test/platform/payments/pull/17" },
@@ -213,7 +213,7 @@ const verifiedRun = {
 export const ActionRunHistory = story("actions?view=runs", actionReport);
 export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
 export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
-export const ActionRunProposed = story("actions?run=run%3Aproposal", actionReport);
+export const ActionRunProposed = story("actions?run=run%3Aproposal&entity=service%3Acheckout", actionReport);
 export const ActionCancelDelegatedRun = {
   ...story("actions?run=run%3Adelegated", actionReport),
   play: async ({ canvasElement }) => {

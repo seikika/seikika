@@ -24,7 +24,7 @@ interface Run extends Execution {
   verification?: Verification;
   executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string;
 }
-const props = defineProps<{ request: ActionRequest; runId?: string; entity?: string; viewer?: string }>();
+const props = defineProps<{ request: ActionRequest; runId?: string; entity?: string; executionEntity?: string; viewer?: string }>();
 const run = ref<Run>();
 const runs = ref<Run[]>([]);
 const problem = ref("");
@@ -64,7 +64,8 @@ const reviewStart = ref<HTMLButtonElement>();
 const cancelStart = ref<HTMLButtonElement>();
 const confirmButton = ref<HTMLButtonElement>();
 let revision = 0;
-const historyHref = computed(() => actionRunHref(undefined, props.entity));
+const historyTarget = computed(() => props.executionEntity || props.entity);
+const historyHref = computed(() => actionRunHref(undefined, props.entity, props.entity ? run.value?.entity || historyTarget.value : undefined));
 const actionsHref = computed(() => hrefTo("actions" + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : "")));
 const stateNotes: Record<string, string> = {
   awaiting_approval: "The request is waiting for an approval decision.",
@@ -124,7 +125,7 @@ async function load(quiet = false) {
   background.value = quiet;
   try {
     const path = props.runId ? "/v1/runs/" + encodeURIComponent(props.runId)
-      : "/v1/runs" + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : "");
+      : "/v1/runs" + (historyTarget.value ? "?entity=" + encodeURIComponent(historyTarget.value) : "");
     const { status, body } = await props.request(path, { method: "GET" });
     if (current !== revision) return;
     const data = body as Run & { runs?: Run[]; detail?: string } | null;
@@ -160,7 +161,7 @@ async function load(quiet = false) {
 async function copyRunLink() {
   const runId = props.runId;
   if (!runId) return;
-  const url = new URL(actionRunHref(runId, props.entity), location.origin + location.pathname);
+  const url = new URL(actionRunHref(runId, props.entity, props.executionEntity), location.origin + location.pathname);
   try {
     await navigator.clipboard.writeText(url.href);
     if (runId !== props.runId) return;
@@ -232,7 +233,7 @@ async function submitReview() {
 }
 
 watch(() => props.entity, () => { stateFilter.value = "all"; search.value = ""; });
-watch([() => props.runId, () => props.entity, () => props.request], () => {
+watch([() => props.runId, () => props.entity, () => props.executionEntity, () => props.request], () => {
   liveUpdateError.value = "";
   linkStatus.value = "";
   shareUrl.value = "";
@@ -342,8 +343,8 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
       </section>
     </template>
     <template v-else-if="!runId && !problem && !loading">
-      <p v-if="entity">Target · {{ entity }}</p>
-      <p v-if="!runs.length">No visible runs{{ entity ? ' for this target' : '' }}.</p>
+      <p v-if="historyTarget">Run target · {{ historyTarget }}</p>
+      <p v-if="!runs.length">No visible runs{{ historyTarget ? ' for this target' : '' }}.</p>
       <template v-else>
         <div class="action-history-filters">
           <label class="report-field">Find runs <input v-model="search" type="search" placeholder="Action, target or run ID" /></label>
@@ -360,7 +361,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <p v-if="!filteredRuns.length" role="status">No runs match these filters.</p>
         <ul v-else class="action-run-list">
           <li v-for="item in filteredRuns.slice(0, visibleCount)" :key="item.id">
-            <a :href="actionRunHref(item.id, entity)"><strong>{{ item.action }}</strong> · {{ item.entity }}</a>
+            <a :href="actionRunHref(item.id, entity, executionEntity)"><strong>{{ item.action }}</strong> · {{ item.entity }}</a>
             <span :data-state="item.state" class="action-state-pill">{{ readable(item.state) }}</span>
             <small v-if="item.started || item.requested_by">
               <time v-if="item.started" :datetime="item.started" :title="item.started">{{ timeLabel(item.started) }}</time>

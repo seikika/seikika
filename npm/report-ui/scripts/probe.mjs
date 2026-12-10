@@ -213,6 +213,8 @@ const contracts = {
     assert.equal(await proposal.getAttribute("href"), "https://forge.example.test/platform/payments/pull/17");
     assert.equal(await page.getByRole("link", { name: "Open workflow run" }).count(), 1);
     assert.equal(await page.getByRole("link", { name: "Open pipeline" }).count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Run history" }).getAttribute("href"), "#actions?view=runs&entity=service%3Acheckout&run_target=portal%3Apayments");
+    assert.equal(await page.getByRole("link", { name: "Available actions" }).getAttribute("href"), "#actions?entity=service%3Acheckout");
   },
   "hosted-portal--action-cancel-delegated-run": async (page) => {
     await page.getByRole("button", { name: "Confirm cancellation" }).waitFor();

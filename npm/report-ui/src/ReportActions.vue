@@ -55,6 +55,7 @@ const matchedActions = computed(() => {
 });
 const chosenInResults = computed(() => matchedActions.value.some(({ index }) => index === chosen.value));
 const live = computed(() => Boolean(props.request && action.value && !action.value.previewOnly));
+const historyTarget = computed(() => props.entity && live.value ? action.value?.target ?? props.entity : props.entity);
 const properties = computed(() => Object.entries(action.value?.inputs?.properties ?? {}));
 
 watch(() => props.entity, () => { actionSearch.value = ""; });
@@ -240,7 +241,7 @@ async function checkRun() {
 <template>
   <section class="report-actions">
     <header class="action-heading"><h2>Actions</h2>
-      <a v-if="request" :href="actionRunHref(undefined, entity)">Run history</a>
+      <a v-if="request" :href="actionRunHref(undefined, entity, historyTarget)">Run history</a>
     </header>
     <div v-if="entity" class="action-target-bar">
       <p>Target <a :href="hrefTo('entity/' + encodeURIComponent(entity))">{{ label(entity) }}</a></p>
@@ -307,13 +308,13 @@ async function checkRun() {
         </form>
         <p v-if="error" ref="requestProblem" role="alert" tabindex="-1">{{ error }}</p>
         <p v-if="uncertainSubmission">
-          <a :href="actionRunHref(undefined, action.target || target || entity)">Check recent runs for this target</a>
+          <a :href="actionRunHref(undefined, entity || target, action.target || target)">Check recent runs for this target</a>
         </p>
         <div v-if="result || run" role="status">
           <h4 v-if="result" ref="receiptHeading" tabindex="-1">{{ result }}</h4>
           <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
-          <p v-if="run"><a :href="actionRunHref(run.id, entity)">Open run details</a></p>
+          <p v-if="run"><a :href="actionRunHref(run.id, entity, historyTarget)">Open run details</a></p>
           <p v-if="run?.error">Run detail: {{ run.error }}</p>
         </div>
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>

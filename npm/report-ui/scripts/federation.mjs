@@ -275,6 +275,24 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.close();
   }
+  const handoff = await browser.newPage();
+  try {
+    const record = { id: "run-forwarded", action: "review-workflow", entity: "portal:alpha", state: "proposed" };
+    await handoff.route("**/v1/runs/run-forwarded", route => route.fulfill({ json: record }));
+    await handoff.route("**/v1/runs?*", route => {
+      assert.equal(new URL(route.request().url()).searchParams.get("entity"), record.entity);
+      return route.fulfill({ json: { runs: [record] } });
+    });
+    const scope = "@alpha/workflow:ci";
+    await handoff.goto(live + "/report/?as=fixture#actions?" + new URLSearchParams({ entity: scope, run: record.id }));
+    await handoff.getByText("Run metadata", { exact: true }).waitFor();
+    await handoff.getByRole("link", { name: "Run history" }).click();
+    await handoff.getByRole("link", { name: "review-workflow · portal:alpha" }).click();
+    await handoff.getByText("Run metadata", { exact: true }).waitFor();
+    await handoff.getByRole("link", { name: "Available actions" }).click();
+    await handoff.getByRole("link", { name: "All actions", exact: true }).waitFor();
+    assert.equal(new URLSearchParams(new URL(handoff.url()).hash.split("?")[1]).get("entity"), scope);
+  } finally { await handoff.close(); }
   await checkPortalActionRuns(browser, binary);
   const page = await browser.newPage();
   page.setDefaultTimeout(15_000);
