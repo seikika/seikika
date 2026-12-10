@@ -913,10 +913,17 @@ kinds:
           Null when none of its bytes count, as for data and prose.
       generatedFiles:
         type: integer
-        description: Its files Linguist or .gitattributes marks generated.
+        description: >-
+          Its files Linguist or .gitattributes marks generated. A file can also be
+          vendored, and a dialect can still check it, so this is not the count of
+          files left out.
       vendoredFiles:
         type: integer
-        description: Its files Linguist or .gitattributes marks vendored.
+        description: >-
+          Its files Linguist or .gitattributes marks vendored, such as .github/. A
+          file can also be generated. Linguist's vendored paths do not leave a
+          file out on their own; .gitattributes vendoring does, unless a dialect
+          names the file. So this is not the count of files left out.
       documentationFiles:
         type: integer
         description: Its files Linguist or .gitattributes marks documentation.
