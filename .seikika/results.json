@@ -9250,7 +9250,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 906
+          "lines-covered": 904
         },
         "level": "bronze"
       },
