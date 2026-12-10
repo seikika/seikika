@@ -673,7 +673,7 @@ onUnmounted(() => {
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>
           <ActionRunView v-else-if="actionsMode && requestAction && (route.query?.view === 'runs' || route.query?.run)"
-            :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" />
+            :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" :viewer="data.viewer" />
           <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
               <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>

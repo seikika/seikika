@@ -89,7 +89,9 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
-      if (url.pathname === "/v1/runs/run%3Ademo") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] });
+      if (url.pathname === "/v1/runs/run%3Ademo") return json(reviewRun);
+      if (url.pathname === "/v1/runs/run%3Averified") return json(verifiedRun);
+      if (url.pathname === "/v1/runs") return json({ runs: [reviewRun, verifiedRun] });
       if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
       if (url.pathname === "/v1/rebellion") return json({
         assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
@@ -176,6 +178,24 @@ const actionReport = {
       required: ["reason"],
     } }],
 };
+const reviewRun = {
+  id: "run:demo", entity: id, action: "request-review", state: "awaiting_approval", requested_by: "user:sam",
+  pending_approvers: ["group:payments"], can_review: true, started: "2026-11-25T12:00:00Z",
+  effects: [{ target: "Checkout", destination: "Payments team" }],
+  inputs: { reason: "Review the service before launch." },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "awaiting_approval" }],
+};
+const verifiedRun = {
+  ...reviewRun, id: "run:verified", state: "succeeded", can_review: false, requested_by: "user:alex",
+  verification: { held: true, held_before: false, postcondition: "entity.reviewRecorded", snapshot },
+  events: [
+    { at: "2026-11-25T12:00:00Z", state: "executor_succeeded" },
+    { at: "2026-11-25T12:01:00Z", state: "succeeded" },
+  ],
+};
+export const ActionRunHistory = story("actions?view=runs", actionReport);
+export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
+export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
 export const RequestReview = story("actions", actionReport);
 export const ActionPreview = {
   ...RequestReview,

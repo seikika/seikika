@@ -379,7 +379,15 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-heading, .action-run-view nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
 .action-run-view { overflow-wrap: anywhere; }
 .action-run-view nav { justify-content: flex-start; }
-.action-state { font-weight: 700; }
+.action-outcome { margin-bottom: 1rem; padding: .85rem 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
+.action-outcome p { margin: 0; }
+.action-outcome p + p { margin-top: .5rem; }
+.action-state-pill { display: inline-block; justify-self: start; border: 1px solid var(--line); border-radius: 1rem; padding: .2rem .55rem; font-weight: 650; }
+.action-state-pill[data-state="succeeded"] { color: var(--pass); border-color: currentcolor; }
+.action-state-pill:is([data-state="failed"], [data-state="unverified"], [data-state="timed_out"]) { color: var(--fail); border-color: currentcolor; }
+.action-history-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; align-items: start; }
+.action-share { align-items: center; flex-wrap: wrap; }
+@media (max-width: 560px) { .action-history-filters { grid-template-columns: 1fr; gap: 0; } }
 .action-description { max-width: 68ch; }
 .action-config { margin-block: 0 1rem; }
 .action-preview { margin-top: 1rem; padding: 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; overflow-wrap: anywhere; }

@@ -8,7 +8,8 @@ import { join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
 
 const action = { name: "restore-release", description: "Restore the requested payments release.", kind: "Service",
-  permission: "can_run_actions", approval: "['user:bob']", unverified: true,
+  permission: "can_run_actions", approval: "['user:bob']",
+  expect: { postcondition: "entity.release == inputs.release && entity.healthy == inputs.release", within: "30s" },
   inputs: { type: "object", required: ["release"], properties: {
     release: { type: "string", title: "Release", enum: ["v41", "v40"] },
   } },
@@ -18,8 +19,8 @@ const action = { name: "restore-release", description: "Restore the requested pa
 const manifest = { apiVersion: "seikika.com/v1alpha1",
   portal: { name: "payments", owner: "group:platform", seikika: "0.2" },
   connectors: [{ name: "records", package: "fixture", runtime: "remote", records: ["service"] }],
-  kinds: [{ name: "Service", identityFrom: ["connector:records"], fields: { title: { type: "string" } },
-    sources: { default: ["connector:records"] }, map: [{ from: "records/service", id: "record.id", set: "{'title': record.title}" }] }],
+  kinds: [{ name: "Service", identityFrom: ["connector:records"], fields: { title: { type: "string" }, release: { type: "string" }, healthy: { type: "string" } },
+    sources: { default: ["connector:records"] }, map: [{ from: "records/service", id: "record.id", set: "record" }] }],
   actions: [action],
 };
 
@@ -31,10 +32,27 @@ async function localPort() {
   return port;
 }
 
+async function publish(origin, release, healthy) {
+  const headers = { "content-type": "application/json", "x-seikika-user": "ann", "x-seikika-connector": "records" };
+  const record = { type: "record", kind: "service", externalId: "service:payments",
+    data: { id: "service:payments", title: "Payments", release, healthy } };
+  const result = await fetch(origin + "/v1/ingest", { method: "POST", headers, body: JSON.stringify([record]) });
+  assert.equal(result.status, 202);
+  const { input_version: version } = await result.json();
+  const observed = await fetch(origin + "/v1/entities/service:payments?min_snapshot=" + version, { headers });
+  assert.equal(observed.status, 200);
+  const { fields } = await observed.json();
+  assert.equal(fields.release, release);
+  assert.equal(fields.healthy, healthy);
+  const snapshot = observed.headers.get("x-seikika-snapshot");
+  assert.ok(snapshot, "entity response identifies its publication");
+  return snapshot;
+}
+
 async function firstRequest(browser, origin, release = "v41") {
   const ann = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    await ann.goto(origin + "/report/?as=ann#actions?entity=service%3Apayments");
+    await ann.goto(origin + "/report/?as=ann&return_hint=local-only#actions?entity=service%3Apayments");
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     const submit = ann.getByRole("button", { name: "Submit for approval" });
     assert.equal(await submit.count(), 0);
@@ -42,6 +60,8 @@ async function firstRequest(browser, origin, release = "v41") {
     const preview = ann.getByRole("heading", { name: "Review request" });
     await ann.getByText("Approvers: user:bob", { exact: true }).waitFor();
     assert.ok(await preview.evaluate(element => document.activeElement === element));
+    await ann.getByRole("heading", { name: "What the portal will verify" }).waitFor();
+    await ann.getByText("entity.release == inputs.release && entity.healthy == inputs.release", { exact: true }).waitFor();
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release === "v41" ? "v40" : "v41");
     await ann.getByText("Selection updated. Preview again to review the new request.").waitFor();
     assert.equal(await submit.count(), 0);
@@ -59,10 +79,21 @@ async function firstRequest(browser, origin, release = "v41") {
     assert.ok(runId?.startsWith("run_"));
     assert.equal(new URLSearchParams(href.split("?")[1]).get("entity"), "service:payments");
     await ann.reload();
+    await view.getByText("Run metadata", { exact: true }).click();
     await view.getByText(runId, { exact: true }).waitFor();
+    await ann.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await view.getByRole("button", { name: "Copy run link" }).click();
+    await view.getByText("Run link copied.").waitFor();
+    const shared = new URL(await ann.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(shared.search, "");
+    assert.equal(shared.hash, href);
     assert.equal(await view.getByRole("button", { name: "Approve", exact: true }).count(), 0);
     assert.ok(await ann.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await ann.getByRole("link", { name: "Run history" }).click();
+    await ann.getByLabel("Status or requester").selectOption("awaiting_approval");
+    await ann.getByLabel("Find runs").fill("unmatched");
+    await ann.getByText("No runs match these filters.").waitFor();
+    await ann.getByLabel("Find runs").fill(runId);
     await ann.locator(".action-run-list a").and(ann.locator(`a[href="${href}"]`)).click();
     assert.equal(new URL(ann.url()).hash, href);
     return href;
@@ -82,7 +113,19 @@ async function reviewRun(browser, origin, href, choice) {
     const confirm = choice === "Approve" ? "Confirm approval" : "Confirm rejection";
     await reviewer.getByRole("button", { name: confirm }).click();
     await reviewer.getByText(choice === "Approve" ? "Approval recorded." : "Rejection recorded.", { exact: true }).waitFor();
-    await reviewer.locator(".action-state").filter({ hasText: choice === "Approve" ? /Unverified/ : /Rejected/ }).waitFor();
+    if (choice === "Approve") {
+      const incomplete = await publish(origin, "v42", "v41");
+      const id = new URLSearchParams(href.split("?")[1]).get("run");
+      const reload = reviewer.waitForResponse(response => new URL(response.url()).pathname === "/v1/runs/" + id && response.ok());
+      await reviewer.getByRole("button", { name: "Refresh run" }).click();
+      assert.notEqual((await (await reload).json()).state, "succeeded");
+      const complete = await publish(origin, "v41", "v41");
+      assert.notEqual(incomplete, complete);
+      await reviewer.getByText("Target condition observed", { exact: true }).waitFor();
+      const observed = reviewer.locator("dt").filter({ hasText: /^Observed snapshot$/ }).locator("xpath=following-sibling::dd[1]");
+      await observed.getByText(complete, { exact: true }).waitFor();
+    }
+    await reviewer.locator(".action-state").filter({ hasText: choice === "Approve" ? /^Succeeded$/ : /^Rejected$/ }).waitFor();
     assert.equal(await reviewer.getByRole("heading", { name: "Review request" }).count(), 0);
   } catch (error) {
     console.error(await reviewer.locator(".action-run-view").innerText());
@@ -100,21 +143,15 @@ export async function checkPortalActionRuns(browser, binary) {
     const env = { ...process.env, SEIKIKA_STATE_DIR: join(work, "state"), SEIKIKA_AUTH_MODE: "dev", SEIKIKA_CONNECTORS: "off" };
     delete env.DATABASE_URL;
     server = spawn(resolve(binary), ["serve", ".", "--listen", "127.0.0.1:" + port], { cwd: work, env, stdio: "inherit" });
-    const headers = { "content-type": "application/json", "x-seikika-user": "ann", "x-seikika-connector": "records" };
     for (let i = 0; i < 150; i++) {
       if (server.exitCode != null) throw new Error("Portal exited during startup");
       if (await fetch(origin + "/readyz").then(r => r.ok).catch(() => false)) break;
       await new Promise(ok => setTimeout(ok, 100));
     }
-    const record = { type: "record", kind: "service", externalId: "service:payments",
-      data: { id: "service:payments", title: "Payments" } };
-    const result = await fetch(origin + "/v1/ingest", { method: "POST", headers, body: JSON.stringify([record]) });
-    assert.equal(result.status, 202);
-    const { input_version: version } = await result.json();
-    assert.equal((await fetch(origin + "/v1/entities/service:payments?min_snapshot=" + version, { headers })).status, 200);
+    await publish(origin, "v42", "v42");
     await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
     await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
-    console.log("Portal action submission, durable handoff, run history, approval and rejection passed.");
+    console.log("Portal action submission, durable handoff, run history, approval, observed verification and rejection passed.");
   } finally {
     if (server?.pid && server.exitCode == null && server.signalCode == null) {
       await new Promise(ok => { server.once("exit", ok); server.kill(); });
