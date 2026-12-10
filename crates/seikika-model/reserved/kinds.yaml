@@ -867,9 +867,12 @@ kinds:
       facts:
         - {field: share, label: Share of code, unit: '%'}
         - files
-        - {field: coverage, label: Covered by}
-        - {field: ungovernedFiles, label: Uncovered files, better: lower}
-      groupBy: type
+        - {field: coverage, label: Profile}
+        - field: ungovernedFiles
+          label: Files needing a profile
+          better: lower
+        - {field: leftOutFiles, label: Files left out}
+      groupBy: coverage
       sortBy: -share
       relations: {^primaryLanguage: Mostly written in it}
     description: >-
@@ -928,13 +931,19 @@ kinds:
         description: >-
           Its files that are neither excluded nor generated or vendored, when it
           has no profile: the files no policy says anything about.
+      leftOutFiles:
+        type: integer
+        description: >-
+          Its files left out of policy, because no profile is expected to govern
+          them: those an exclude entry matches, and generated or `.gitattributes`
+          vendored files that no dialect names. Linguist's vendored paths, such as
+          .github/, are not left out.
       coverage:
         type: string
-        values: [profile, none, left out]
+        values: [yes, missing, not needed]
         description: >-
-          What covers its files: its profile; none, when some of its files have no
-          policy at all; or left out, when every one is excluded, generated or
-          vendored.
+          Whether it has the profile it needs: yes; missing, when some of its
+          files have no policy at all; or not needed, when every file is left out.
       dialects: {type: list, items: string, description: Its profile's dialect names.}
       tools:
         type: list
@@ -966,10 +975,11 @@ kinds:
         'generatedFiles': record.generatedFiles, 'vendoredFiles':
         record.vendoredFiles, 'documentationFiles': record.documentationFiles,
         'excludedFiles': record.excludedFiles, 'profiled': record.profiled,
-        'ungovernedFiles': record.ungovernedFiles, 'coverage': record.coverage,
-        'dialects': record.dialects, 'tools': record.tools, 'standards':
-        record.standards, 'skill': record.skill, 'checklists':
-        record.checklists, 'units': record.units}
+        'ungovernedFiles': record.ungovernedFiles, 'leftOutFiles':
+        record.leftOutFiles, 'coverage': record.coverage, 'dialects':
+        record.dialects, 'tools': record.tools, 'standards': record.standards,
+        'skill': record.skill, 'checklists': record.checklists, 'units':
+        record.units}
     reserved: true
   - name: Unit
     title: Unit

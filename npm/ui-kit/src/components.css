@@ -68,9 +68,10 @@
 }
 
 /* ---------- Swatch and share bar ---------- */
-/* A category's own colour, such as a language's. A hairline keeps pale colours visible on both themes. */
+/* A category's own colour, such as a language's. A hairline keeps pale colours visible on both themes.
+   It is a rounded square, so a round dot always means a level. */
 .sk-swatch {
-  display: inline-block; flex: none; width: 0.7em; height: 0.7em; border-radius: 50%;
+  display: inline-block; flex: none; width: 0.7em; height: 0.7em; border-radius: calc(var(--radius-sm) / 2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fg) 40%, transparent); vertical-align: baseline;
 }
 .sk-sharebar { display: grid; gap: var(--space-2); }

@@ -110,7 +110,7 @@ The desktop-first frame for the portal and the report: an ink brand bar, a navig
 
 ### `@seikika/ui/components/Badge.vue`
 
-A short label for a state or a category. The word carries the meaning and the tone only reinforces it. `tone` is `neutral` (the default), `accent`, `success`, `danger`, `warning`, `judged` or `brand`. Keep `brand` for product moments, never a status. `variant` is `soft` (the default), `outline`, or `count`, a compact pill for a number beside a navigation item. `swatch` puts a category's own colour, such as a language's, before the label; only `#RGB` and `#RRGGBB` are drawn.
+A short label for a state or a category. The word carries the meaning and the tone only reinforces it. `tone` is `neutral` (the default), `accent`, `success`, `danger`, `warning`, `judged` or `brand`. Keep `brand` for product moments, never a status. `variant` is `soft` (the default), `outline`, or `count`, a compact pill for a number beside a navigation item. `swatch` puts a category's own colour, such as a language's, before the label as a rounded square, since a round dot means a level; only `#RGB` and `#RRGGBB` are drawn.
 
 | Slot | Content |
 |---|---|

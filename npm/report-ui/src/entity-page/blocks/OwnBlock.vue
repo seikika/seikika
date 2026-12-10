@@ -15,7 +15,7 @@ import { hrefTo } from "../../lib/nav";
 import { catalogEntityPath, kindListPath } from "../../lib/routes";
 import { languageMark, languageParts, languagesHref, type LanguageMark } from "../../lib/languages";
 import { title } from "../../lib/rings";
-import { fmt } from "../../lib/words";
+import { fmt, plural } from "../../lib/words";
 import CampaignView from "../../views/CampaignView.vue";
 import RuleView from "../../views/RuleView.vue";
 import ScorecardBody from "../../views/ScorecardBody.vue";
@@ -33,6 +33,26 @@ const user = computed(() => props.ctx.kind === "User" ? userOwn(props.ctx) : und
 const kind = computed(() => props.ctx.kind === "Kind" ? kindOwn(props.ctx) : undefined);
 const field = computed(() => props.ctx.kind === "Field" ? fieldOwn(props.ctx) : undefined);
 const portal = computed(() => props.ctx.kind === "Portal" ? portalOwn(props.ctx) : undefined);
+// A language's profile in the words the Language list and the Overview use: yes, missing or not needed.
+const profileText = computed(() => {
+  const fields = f.value;
+  const missing = Number(fields.ungovernedFiles) || 0;
+  if (fields.profiled === true || fields.coverage === "yes") return "Yes: its profile names the tools and standards that check it";
+  if (fields.coverage === "missing" || missing > 0) return "Missing: " + plural(missing, "file") + (missing === 1 ? " needs one" : " need one") + ", since no policy covers " + (missing === 1 ? "it" : "them");
+  return "Not needed: every file is left out (excluded, generated or vendored)";
+});
+// The files no profile is expected to govern, and why. A left-out file either matches the portal's
+// `exclude` list or is generated or vendored with no dialect naming it, so the parts add up to the total.
+// generatedFiles and vendoredFiles count Linguist's classes, which also take in files the profile
+// checks, such as `.github/` workflows, so they cannot explain this count.
+const leftOutText = computed(() => {
+  const fields = f.value;
+  const total = Number(fields.leftOutFiles) || 0;
+  if (!total) return "";
+  const excluded = Math.min(Number(fields.excludedFiles) || 0, total);
+  const why = [[excluded, "excluded by the portal"], [total - excluded, "generated or vendored"]] as const;
+  return plural(total, "file") + ": " + why.filter(([n]) => n > 0).map(([n, word]) => fmt(n) + " " + word).join(", ");
+});
 // A language's place in the whole, the tools its profile names, and the scorecards it is rated by.
 const language = computed(() => {
   if (props.ctx.kind !== "Language") return undefined;
@@ -124,8 +144,8 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <dt>Share of code</dt>
         <dd>{{ language.share ? formatShare(language.share) + " of programming and markup bytes" : (["programming", "markup"].includes(str(f.type) ?? "") ? "Not counted: all its files are generated, vendored or documentation" : "Not counted: Linguist classes it as " + (str(f.type) ?? "neither programming nor markup") + ", and only programming and markup count") }}<template v-if="language.lines !== undefined">{{ " · " + formatShare(language.lines) + " of lines of code, as tokei counts them" }}</template></dd>
         <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ list(f.units).length ? " in " + list(f.units).length + (list(f.units).length === 1 ? " unit" : " units") : "" }}</dd>
-        <template v-if="Number(f.generatedFiles) || Number(f.vendoredFiles) || Number(f.excludedFiles)"><dt>Left out</dt><dd>{{ [Number(f.generatedFiles) ? f.generatedFiles + " generated" : "", Number(f.vendoredFiles) ? f.vendoredFiles + " vendored" : "", Number(f.excludedFiles) ? f.excludedFiles + " excluded" : ""].filter(Boolean).join(", ") }}</dd></template>
-        <dt>Profile</dt><dd>{{ f.profiled ? "Yes: its profile names the tools and standards that check it" : f.coverage === "left out" || !Number(f.ungovernedFiles) ? "None needed: every file is excluded, generated or vendored" : "None: " + fmt(Number(f.ungovernedFiles)) + (Number(f.ungovernedFiles) === 1 ? " file that no policy covers" : " files that no policy covers") }}</dd>
+        <template v-if="leftOutText"><dt>Files left out</dt><dd>{{ leftOutText }}</dd></template>
+        <dt>Profile</dt><dd>{{ profileText }}</dd>
         <template v-if="list(f.tools).length"><dt>Checked by</dt><dd class="own-tags"><span v-for="t in language.tools" :key="t.text" class="own-tag" :title="t.detail">{{ t.name }}<small v-if="t.role">{{ " " + t.role }}</small></span></dd></template>
         <template v-if="language.standards.length"><dt>Standards</dt><dd class="own-tags"><template v-for="sc in language.standards" :key="sc.text"><a v-if="sc.href" :href="sc.href" class="own-tag">{{ sc.label }}<small>{{ " " + sc.via }}</small></a><span v-else class="own-tag">{{ sc.text }}</span></template></dd></template>
         <template v-if="list(f.dialects).length"><dt>Dialects</dt><dd>{{ list(f.dialects).join(", ") }}</dd></template>
@@ -160,7 +180,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 .own-facts dt { color: var(--muted); }
 .own-facts dd { margin: 0; }
 .own-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.own-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-tint); }
+.own-tag { display: inline-flex; align-items: center; gap: 0.3em; min-height: 24px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-tint); }
 .own-tag small { color: var(--muted); }
 .own-language { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; text-decoration: none; }
 .own-language:hover .sk-badge, .own-language:focus-visible .sk-badge { text-decoration: underline; }

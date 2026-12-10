@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * What the code is written in, on the home page: the share of each language, as GitHub's language
- * bar counts it, how much of it the portal's profiles cover, and the languages whose files no
- * profile or exclusion covers, with the same counts as the Language list. Left out of a portal whose
+ * bar counts it, how much of it the portal's profiles cover, and every language whose profile is
+ * missing, with the same counts as the Language list. Left out of a portal whose
  * manifest has no `languages` section (D01M9CRSW2S96VQCG91H9CDSGZN).
  */
 import { computed } from "vue";
@@ -11,13 +11,18 @@ import ShareBar from "@seikika/ui/components/ShareBar.vue";
 import { formatShare } from "@seikika/ui/share-bar";
 import { languageMark, languageParts, languagesHref, type LanguageMark } from "../lib/languages";
 import { fmt, plural } from "../lib/words";
+import { hrefTo } from "../lib/nav";
+import { kindListPath } from "../lib/routes";
 import type { CatalogReport } from "../types";
 
 const props = defineProps<{ data: CatalogReport }>();
 const parts = computed(() => languageParts(props.data));
 const total = computed(() => (props.data.catalog.Language ?? []).length);
 const all = computed(() => languagesHref(props.data));
-// Languages with files no policy says anything about, most files first.
+// Every language whose profile is missing is named, up to a page's worth; past that, the grid groups them.
+const SHOWN = 30;
+const grouped = computed(() => hrefTo(kindListPath("Language", undefined, props.data.kinds) + "?view=grid"));
+// Languages whose profile is missing: files no policy says anything about, most files first.
 const uncovered = computed(() => (props.data.catalog.Language ?? [])
   .map(id => ({ mark: languageMark(props.data, id), fields: props.data.entities?.[id]?.fields ?? {} }))
   .filter((l): l is { mark: LanguageMark; fields: Record<string, unknown> } => Boolean(l.mark) && l.fields.profiled !== true && Number(l.fields.ungovernedFiles) > 0)
@@ -28,10 +33,10 @@ const profiledIds = computed(() => (props.data.catalog.Language ?? []).filter(id
 const profiled = computed(() => profiledIds.value.length);
 // The share of the code in a language with a profile: what the portal already checks.
 const covered = computed(() => Math.min(100, Math.round(profiledIds.value.reduce((n, id) => n + (languageMark(props.data, id)?.share ?? 0), 0) * 10) / 10));
-// Languages with no profile and nothing to cover: every file excluded, generated or vendored.
-const leftOut = computed(() => (props.data.catalog.Language ?? []).filter(id => {
+// Languages that need no profile: every file is left out (excluded, generated or vendored).
+const notNeeded = computed(() => (props.data.catalog.Language ?? []).filter(id => {
   const f = props.data.entities?.[id]?.fields ?? {};
-  return f.coverage === "left out" || (f.coverage === undefined && f.profiled === false && Number(f.ungovernedFiles) === 0);
+  return f.coverage === "not needed" || (f.coverage === undefined && f.profiled === false && Number(f.ungovernedFiles) === 0);
 }).length);
 const fileCount = (l: { files: number; all: number }) => l.all > l.files ? fmt(l.files) + " of " + plural(l.all, "file") : plural(l.files, "file");
 </script>
@@ -47,14 +52,14 @@ const fileCount = (l: { files: number; all: number }) => l.all > l.files ? fmt(l
     </p>
     <p v-else class="ov-languages-covered"><b>No language has a profile yet.</b> A profile names the tools and standards that check a language.</p>
     <p v-if="uncovered.length" class="ov-languages-gap">
-      <b>{{ "Still uncovered: " + plural(uncoveredFiles, "file") + " in " + plural(uncovered.length, "language") + "." }}</b>
-      {{ " Generated, vendored and excluded files are not counted" + (leftOut ? "; " + plural(leftOut, "language") + (leftOut === 1 ? " has" : " have") + " no other files, so " + (leftOut === 1 ? "it needs" : "they need") + " no profile." : ".") }}
+      <b>{{ "Profile missing: " + plural(uncoveredFiles, "file") + " in " + plural(uncovered.length, "language") + (uncoveredFiles === 1 ? " needs one." : " need one.") }}</b>
+      {{ " Files left out (excluded, generated or vendored) need none" + (notNeeded ? "; " + plural(notNeeded, "language") + (notNeeded === 1 ? " has" : " have") + " only such files, so a profile is not needed." : ".") }}
     </p>
-    <ul v-if="uncovered.length" class="ov-languages-list" aria-label="Languages no profile covers">
-      <li v-for="l in uncovered.slice(0, 12)" :key="l.id"><Badge :swatch="l.color"><a :href="l.href">{{ l.label }}</a>{{ " · " + fileCount(l) }}</Badge></li>
-      <li v-if="uncovered.length > 12"><a :href="all">{{ fmt(uncovered.length - 12) + " more →" }}</a></li>
+    <ul v-if="uncovered.length" class="ov-languages-list" aria-label="Languages whose profile is missing">
+      <li v-for="l in uncovered.slice(0, SHOWN)" :key="l.id"><Badge :swatch="l.color"><a :href="l.href">{{ l.label }}</a>{{ " · " + fileCount(l) }}</Badge></li>
+      <li v-if="uncovered.length > SHOWN"><a :href="grouped">{{ fmt(uncovered.length - SHOWN) + " more in the Language grid →" }}</a></li>
     </ul>
-    <p v-else-if="profiled" class="ov-languages-gap">Every language with files in the checkout has a profile, or is excluded with a reason.</p>
+    <p v-else-if="profiled" class="ov-languages-gap">No profile is missing: every language has one, or has only files left out (excluded, generated or vendored).</p>
   </section>
 </template>
 

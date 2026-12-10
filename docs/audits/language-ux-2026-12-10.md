@@ -2,7 +2,7 @@
 
 Language and Unit became core kinds in D01M9CRSW2S96VQCG91H9CDSGZN, but the report showed them as meta-catalog entries with raw ids. This pass makes what the code is written in a first-class answer in the report: the share of each language on the Overview, Language and Unit beside the code they describe, and a crate's languages and tools on its own page. The procedure is [design-audit](../../plugins/seikika-operator/skills/design-audit/SKILL.md), and the rubric is [references/rubric.md](../../plugins/seikika-operator/skills/design-audit/references/rubric.md). Each round's panel was three fresh auditors who saw only the screenshots, `metrics.json`, the tasks and the rubric. The implementer scored nothing.
 
-**Result.** Every auditor in rounds 2 and 3 succeeded at all five tasks. In the baseline, the task asking which languages no profile covers failed for all three auditors, and the other four were partial. Eight medians rose: answer first went from 1 to 3, and data integrity from 1 to 3. None fell below the baseline. The story probes pass and no route has a serious axe node. Three severity-3 findings stay open, all in the model rather than the page, as [Findings left open](#findings-left-open) says.
+**Result.** Round 5 passed: every auditor succeeded at all five tasks, no median is below the baseline, and no auditor raised a severity-3 or severity-4 finding. In the baseline, the task asking which languages no profile covers failed for all three auditors, and the other four were partial. Nine medians rose: answer first went from 1 to 3, data integrity from 1 to 3, and hierarchy from 2 to 3. The story probes pass and no route has a serious axe node. Rounds 1 and 4 failed and were fixed; the severity-2 findings that remain are in [Findings left open](#findings-left-open).
 
 ## Scope
 
@@ -27,60 +27,64 @@ Language and Unit became core kinds in D01M9CRSW2S96VQCG91H9CDSGZN, but the repo
 
 Each cell lists the three auditors' scores and then the median, in bold. A round passes when the probes pass, no severity-3 or severity-4 finding is open, and no targeted median falls.
 
-| Dimension | Baseline (A/B/C) | Round 1 (D/E/F) | Round 2 (G/H/I) | Round 3 (J/K/L) | Median change |
-|---|---|---|---|---|---|
-| U1 Answer first | 1 1 1 → **1** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
-| U2 Reader's language | 2 2 2 → **2** | 2 2 2 → **2** | 3 3 3 → **3** | 2 2 3 → **2** | 2 → 2 |
-| U3 Recognition over recall | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 2 → 3 |
-| U4 Hierarchy and scent | 2 2 2 → **2** | 2 3 3 → **3** | 3 2 2 → **2** | 2 2 3 → **2** | 2 → 2 |
-| U5 Data integrity | 1 1 2 → **1** | 3 2 2 → **2** | 2 3 3 → **3** | 3 2 3 → **3** | 1 → 3 |
-| U6 Consistency | 1 1 1 → **1** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 1 → 2 |
-| U7 Wayfinding and control | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
-| U8 Honest states | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 3 2 2 → **2** | 2 → 2 |
-| U9 Accessibility | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
-| U10 Density and responsiveness | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 → 2 |
-| J1 Visceral | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
-| J2 Behavioral | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 → 2 |
-| J3 Reflective | 2 3 3 → **3** | 2 3 2 → **2** | 2 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
-| J4 Voice | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| Dimension | Baseline (A/B/C) | Round 1 (D/E/F) | Round 2 (G/H/I) | Round 3 (J/K/L) | Round 4 (M/N/O) | Round 5 (P/Q/R) | Median change |
+|---|---|---|---|---|---|---|---|
+| U1 Answer first | 1 1 1 → **1** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
+| U2 Reader's language | 2 2 2 → **2** | 2 2 2 → **2** | 3 3 3 → **3** | 2 2 3 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| U3 Recognition over recall | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 2 → 3 |
+| U4 Hierarchy and scent | 2 2 2 → **2** | 2 3 3 → **3** | 3 2 2 → **2** | 2 2 3 → **2** | 2 2 3 → **2** | 3 3 2 → **3** | 2 → 3 |
+| U5 Data integrity | 1 1 2 → **1** | 3 2 2 → **2** | 2 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
+| U6 Consistency | 1 1 1 → **1** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 1 → 2 |
+| U7 Wayfinding and control | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| U8 Honest states | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 3 2 2 → **2** | 2 3 2 → **2** | 3 2 2 → **2** | 2 → 2 |
+| U9 Accessibility | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
+| U10 Density and responsiveness | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 3 → **2** | 2 → 2 |
+| J1 Visceral | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| J2 Behavioral | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 → 2 |
+| J3 Reflective | 2 3 3 → **3** | 2 3 2 → **2** | 2 3 3 → **3** | 3 3 3 → **3** | 3 2 2 → **2** | 3 3 3 → **3** | 3 → 3 |
+| J4 Voice | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
 
 | Round | Verdict |
 |---|---|
 | Round 1 | **Failed.** J3 fell from 3 to 2: the language section led with debt ("No profile covers 356 files"). Six severity-3 findings were open. |
 | Round 2 | Medians passed: none fell and eight rose. Seven severity-3 findings were open, four of them caused by the model. |
 | Round 3 | Medians passed against the baseline. U2 and U4 dipped against round 2 but not below the baseline. Three severity-3 findings are open, all in the model. |
+| Round 4 | **Failed.** J3 fell from 3 to 2: the cards said "Covered by none" beside partial counts, and the Overview hid 10 of the 22 languages without a profile behind "10 more". Five severity-3 findings were open: four on coverage wording and the hidden languages, one in the model. |
+| Round 5 | **Passed.** No median is below the baseline, nine are above it, and no auditor raised a severity-3 or severity-4 finding. All three succeeded at every task. |
 
 ### Task outcomes
 
-| Task | Baseline | Round 1 | Round 2 | Round 3 |
-|---|---|---|---|---|
-| T1 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 |
-| T2 | **Fail ×3** | Partial ×1, success with untrusted counts ×2 | Success ×3, with effort ×1 | Success ×3, with effort ×2 |
-| T3 | Partial ×1, success with effort ×2 | Success ×1, with effort ×2 | Success ×3 | Success ×3 |
-| T4 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 |
-| T5 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 |
+| Task | Baseline | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+|---|---|---|---|---|---|---|
+| T1 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T2 | **Fail ×3** | Partial ×1, success with untrusted counts ×2 | Success ×3, with effort ×1 | Success ×3, with effort ×2 | Success ×2, partial ×1 | Success ×3 |
+| T3 | Partial ×1, success with effort ×2 | Success ×1, with effort ×2 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T4 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T5 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
 
-In round 3, T1 and T5 take no clicks from the landing view, T4 takes 1 or 2, and T3 takes 2 or 3.
+In round 5, T1, T2 and T5 take no clicks from the landing view, T4 takes 1 or 2, and T3 takes 2 or 3. In round 4, the partial T2 had to rebuild 10 hidden languages from the cards.
 
 ## Metrics
 
-These are the `metrics.json` summaries for the baseline and the final code. No route has a serious axe node or a mobile overflow, before or after; every route has one moderate `region` finding, as on `main`.
+These are the `metrics.json` summaries for the baseline and round 5. No route has a serious axe node or a mobile overflow, before or after; every route has one moderate `region` finding, as on `main`.
 
 | Route | Page height | Targets under 24px | Words above the fold |
 |---|---|---|---|
-| S4S overview | 11,774 → 12,450 | 1 → 1 | 346 → 366 |
-| S4S catalog | 6,454 → 6,721 | 0 → 0 | 346 → 364 |
-| S4S Language list | 3,767 → 3,767 | 2 → 2 | 204 → 214 |
-| S4S Unit list | 4,296 → 4,482 | 0 → 0 | 203 → 201 |
-| S4S language:rust | 10,649 → 13,054 | 9 → 11 | 215 → 219 |
-| S4S unit seikika-languages | 1,652 → 1,606 | 1 → 1 | 231 → 246 |
-| S4S crate seikika-languages | 5,641 → 5,724 | 2 → 2 | 367 → 379 |
-| OpenFGA overview | 6,078 → 6,735 | 0 → 0 | 233 → 294 |
-| OpenFGA catalog | 3,030 → 3,200 | 0 → 0 | 233 → 283 |
-| OpenFGA Language list | new: 1,805 | 1 | 207 |
-| OpenFGA language:go | new: 2,618 | 1 | 199 |
+| S4S overview | 11,774 → 12,163 | 1 → 1 | 346 → 375 |
+| S4S catalog | 6,454 → 6,744 | 0 → 0 | 346 → 346 |
+| S4S Language list | 3,767 → 4,734 | 2 → 2 | 204 → 230 |
+| S4S Unit list | 4,296 → 4,482 | 0 → 0 | 203 → 202 |
+| S4S language:rust | 10,649 → 13,122 | 9 → 11 | 215 → 209 |
+| S4S unit seikika-languages | 1,652 → 1,606 | 1 → 1 | 231 → 247 |
+| S4S crate seikika-languages | 5,641 → 5,752 | 2 → 2 | 367 → 380 |
+| OpenFGA overview | 6,078 → 6,789 | 0 → 0 | 233 → 306 |
+| OpenFGA catalog | 3,030 → 3,481 | 0 → 0 | 233 → 281 |
+| OpenFGA Language list | new: 2,191 | 1 | 228 |
+| OpenFGA language:go | new: 2,581 | 1 | 193 |
 
-Round 3's capture showed more small targets: 16 on the Rust page, 10 on the unit page and 8 on the crate page. These were the new language badges, legend links and standard links. They now meet the 24px minimum. The Rust page's two extra are the data grid's column-resize buttons, on the relation table that the split by kind adds. The Rust page is longer because of the share bar and that split table; see [Findings left open](#findings-left-open).
+Round 3's capture showed more small targets: 16 on the Rust page, 10 on the unit page and 8 on the crate page. These were the new language badges, legend links and standard links. They now meet the 24px minimum. The Rust page's two extra are the data grid's column-resize buttons, on the relation table that the split by kind adds. The Rust page is longer because of the share bar and that split table; see [Findings left open](#findings-left-open). The Language lists grew in round 5 because each card gains a "Files left out" count.
+
+The story probes run against the committed report-ui fixtures, which predate this change and drift from a fresh render in ways this change did not cause; regenerating them is [#647](https://github.com/seikika/seikika/issues/647).
 
 ## What each round changed
 
@@ -102,19 +106,26 @@ Round 3's capture showed more small targets: 16 on the Rust page, 10 on the unit
 | 3 | The share bar folds every remaining part into "14 other languages 5.3%", and `formatShare` writes hundredths below 0.1% | The legend summed to 99.8%; Shell read 0.1% in one place and 0.05% in another (severity 3) |
 | 3 | The crate header reads "Its Rust profile names …", not "Checked by", so it no longer claims that coverage ran | It contradicted "Not in scope: Rust crate line coverage" (severity 3) |
 | 3 | S4S labels the crate side of `usedByCrate` "Languages, as tokei counts them" | "Used by crate: Markdown, Rust, TOML" was backwards (severity 3) |
-| Final | Language links, legend links and standard links are at least 24px | The increase in small targets above |
+| 3 | Language links, legend links and standard links are at least 24px | The increase in small targets in round 3's capture |
+| 4 | Language swatches are rounded squares (`.sk-swatch`), so a round dot always means a level | Dots meant a level in some views and a language colour in others; Rust's colour is close to bronze (severity 3) |
+| 5 | `coverage` reads `yes`, `missing` or `not needed`, and a `leftOutFiles` field counts files left out of policy: matched by an `exclude` entry, or generated or `.gitattributes`-vendored with no dialect naming them. Cards show "Profile", "Files needing a profile" and "Files left out", and the grid groups by profile | "Covered by none" beside 37 of 99 files; "left out" undefined; three words for one state (severity 3, all three round-4 auditors) |
+| 5 | The Overview lists every language whose profile is missing (up to 30) and links the Language grid grouped by profile; its sentences use the cards' words | The Overview hid 10 of 22 languages, including all the code ones, behind "10 more" (severity 3) |
+| 5 | The language page says in words why the profile is or is not needed, and why files are left out | "Profiled yes" and "Registered no" were unexplained |
+| 5 | Tool chips keep a gap between the tool and its role | "rustfmtformatter" (severity 2) |
+| Final | The language page splits the files left out into those an `exclude` entry matches and those generated or vendored, so the parts add up; Linguist's generated and vendored counts, which also take in files the profile checks, such as `.github/` workflows, no longer explain it. The Overview's link past 30 languages reads "N more in the Language grid", since a saved grid view can change its grouping | Round 5: "13 files: 13 generated, 10 vendored" (P1, Q7, R2, severity 2), and the code review that followed: YAML would have read "23 files: 1 generated, 39 vendored, 22 excluded". Checked in the final capture, not by a panel |
 
 ## Findings left open
 
+No severity-3 or severity-4 finding is open. These severity-2 findings and below remain after round 5.
+
 | Finding | Severity | Why it stays open |
 |---|---|---|
-| The Rust page lists the same crates in up to five relation tables, and is about 13,000px long. S4S has both Unit (102) and Code unit (78), and both "Language" and "Reviewed language" (33, tokei's names) | 3, all three panels | S4S runs the tokei languages package (D01M92F2SKX621PH8DS7DBGBWTM) beside the core's units. That package owns CodeUnit and S4S's `usedBy*` relations. Retiring them in favour of the core's Unit is a change to the package and to S4S's tests, with its own decision. OpenFGA, which has only the core kinds, has no duplication: its Go page is 2,618px. |
-| The npm workspace root `seikika-ui-workspace` and the cargo root both own every file (6,201), so `seikika-ux` appears twice in the Unit list | 3, one auditor (K1) | Whether a workspace root that is only a list of members is a unit is a model question for D01M9CRSW2S96VQCG91H9CDSGZN. The unit carries `workspaceRoot: true`, so a later page can fold such units. |
-| Dots mean a level in some views and a language's colour in others; Rust's colour is close to bronze | 3, one auditor (round 3) | Not fixed after the last panel, because a change made then would not be audited. The proposed follow-up: draw language swatches as rounded squares so that only levels are round. |
-| "Covered by none" beside "Uncovered files 37" of 99 does not say where the other 62 went | 2–3, round 3 | The field descriptions explain it on hover. Adding a left-out count to each card is the next step. |
-| Mobile tabs clip at "C…"; the "Code" crumb is not a link | 1 | Unrelated to languages; it is the same on `main`. |
-| "Cards show the grid's first visible fields…" reads as robotic | 1 | Unrelated to languages; it is the same on `main`. |
-| The Rust page shows a second share (37.3% of lines) that the Overview does not | 2 | Both are labelled on the language page. The Overview keeps one measure, GitHub's. |
+| The Rust page lists the same crates in several relation tables, one of them headed "Languages" because it is CodeUnit's `languages` relation seen from the other side, and is about 13,000px long. S4S has both Unit (102) and Code unit (78), and both "Language" and "Reviewed language" (33, tokei's names such as "BASH"); the Language list says no scorecard rates it while the Rust page lists "Languages under AI review" | 2, all three round-5 auditors (3 for one in round 4) | S4S runs the tokei languages package (D01M92F2SKX621PH8DS7DBGBWTM) beside the core's units. That package owns CodeUnit and S4S's `usedBy*` relations. Retiring them in favour of the core's Unit is a change to the package and to S4S's tests, with its own decision. A label for the heading cannot wait for it: the core's Language cannot name a package's relation, and a kind extension cannot label relations. OpenFGA, which has only the core kinds, has no duplication: its Go page is 2,581px. |
+| The npm workspace root `seikika-ui-workspace` and the cargo root both own every file, so `seikika-ux` appears twice, and the npm root's primary language is Rust | 2 | Whether a workspace root that is only a list of members is a unit is a model question for D01M9CRSW2S96VQCG91H9CDSGZN. The unit carries `workspaceRoot: true`, so a later page can fold such units. |
+| The Rust page shows a second share (37.4% of lines) that the Overview does not, and does not say whether Rust is also the largest by lines | 2 | Both are labelled on the language page. The Overview keeps one measure, GitHub's. |
+| Cards show "—" for share without saying why, and "left out" does not always match it: CEL has all 12 files left out but a 0.01% share, and Svelte has none left out but no share. "Profiles cover 99.8% of the code" counts bytes, beside a count of files | 2 | Two rules meet here. Share follows Linguist, which drops generated, vendored and documentation files; "left out" follows the profile's own exclusions. The language page says which applies ("Not counted: …"); the card has no room. Naming the two apart is the next step. |
+| The repository's level appears about 7,000px down the S4S Overview | 2 | Unrelated to languages; the language card was put above an inventory that is the same on `main`. |
+| Mobile tabs clip at "C…"; the "Code" crumb is not a link; "Cards show the grid's first visible fields…" reads as robotic | 1 | Unrelated to languages; the same on `main`. |
 
 ## Joy
 
@@ -122,6 +133,7 @@ Round 3's capture showed more small targets: 16 on the Rust page, 10 on the unit
 |---|---|
 | A language bar like GitHub's on the landing view | Taken. Every round-2 and round-3 auditor named it as the Overview's identity. |
 | Lead with coverage, then the gap ("Profiles cover 99.8%…") | Taken in round 2. J3 returned to 3. |
-| One language chip everywhere: dot, name, link | Taken for headers, units, chips and reference fields |
+| One language chip everywhere: swatch, name, link | Taken for headers, units, chips and reference fields |
 | A toolchain strip with live per-crate status (rustfmt ✓, clippy ? …) | Declined for now. It needs each tool's result per unit, which the profile does not record. |
 | A "Code in Rust" table, one row per crate | Waits on retiring S4S's CodeUnit (above) |
+| A profile meter that names the next win ("Next: profile Diff, 97 files") | Not yet. Round 5's auditors ranked it first; the Overview already lists the missing languages by file count, largest first. |

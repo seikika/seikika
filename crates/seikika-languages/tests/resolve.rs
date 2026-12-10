@@ -361,7 +361,8 @@ fn records_describe_every_language_and_unit() {
     assert_eq!(rust["files"], 3);
     assert_eq!(rust["excludedFiles"], 1);
     assert_eq!(rust["profiled"], true);
-    assert_eq!(rust["coverage"], "profile");
+    assert_eq!(rust["coverage"], "yes");
+    assert_eq!(rust["leftOutFiles"], 1, "its excluded file is left out");
     assert_eq!(rust["skill"], "edit-rust");
     assert_eq!(
         rust["share"], 100.0,

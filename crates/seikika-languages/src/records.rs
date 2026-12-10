@@ -19,6 +19,9 @@ struct LanguageTally {
     documentation: u64,
     excluded: u64,
     ungoverned: u64,
+    /// Files an `exclude` entry matches, or generated or `.gitattributes`-vendored with no dialect
+    /// naming them: no profile is expected to govern them.
+    left_out: u64,
     /// unit id → bytes
     units: BTreeMap<String, u64>,
 }
@@ -71,6 +74,7 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         t.excluded += u64::from(res.status == Status::Excluded);
         // An ambiguous file has no profile either: no policy says what checks it.
         t.ungoverned += u64::from(matches!(res.status, Status::Unprofiled | Status::Ambiguous));
+        t.left_out += u64::from(matches!(res.status, Status::Excluded | Status::Ignored));
         if class.detectable {
             t.detectable_bytes += bytes;
             detectable_total += bytes;
@@ -123,15 +127,16 @@ fn share(part: u64, whole: u64) -> Option<f64> {
     })
 }
 
-/// What covers a language's files: its `profile`, `none` when some file has no policy at all, or
-/// `left out` when every file is excluded, generated or vendored.
+/// Whether a language has the profile it needs: `yes`; `missing` when some of its files have no
+/// policy at all; or `not needed` when every file is left out (matched by an `exclude` entry, or
+/// generated or `.gitattributes`-vendored with no dialect naming it).
 fn coverage(profiled: bool, ungoverned: u64) -> &'static str {
     if profiled {
-        "profile"
+        "yes"
     } else if ungoverned > 0 {
-        "none"
+        "missing"
     } else {
-        "left out"
+        "not needed"
     }
 }
 
@@ -182,6 +187,7 @@ fn language_record(r: &Resolver, name: &str, t: &LanguageTally, detectable_total
         "excludedFiles": t.excluded,
         "profiled": profile.is_some(),
         "ungovernedFiles": t.ungoverned,
+        "leftOutFiles": t.left_out,
         "coverage": coverage(profile.is_some(), t.ungoverned),
         "dialects": profile.map(|p| p.dialects.keys().cloned().collect::<Vec<_>>()).unwrap_or_default(),
         "tools": tools,
