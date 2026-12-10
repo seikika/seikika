@@ -9,6 +9,8 @@ use seikika_model::languages::{language_id, slug};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+const STANDARD_GAP_SAMPLE_LIMIT: usize = 5;
+
 #[derive(Default)]
 struct LanguageTally {
     files: u64,
@@ -19,6 +21,9 @@ struct LanguageTally {
     documentation: u64,
     excluded: u64,
     ungoverned: u64,
+    standard_scope: u64,
+    without_standards: u64,
+    standard_gap_examples: Vec<String>,
     /// unit id → bytes
     units: BTreeMap<String, u64>,
 }
@@ -70,6 +75,15 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         t.documentation += u64::from(class.documentation);
         t.excluded += u64::from(res.status == Status::Excluded);
         t.ungoverned += u64::from(res.status == Status::Unprofiled);
+        if matches!(res.status, Status::Profiled | Status::Unprofiled) {
+            t.standard_scope += 1;
+            if res.standards.is_empty() {
+                t.without_standards += 1;
+                if t.standard_gap_examples.len() < STANDARD_GAP_SAMPLE_LIMIT {
+                    t.standard_gap_examples.push(path.clone());
+                }
+            }
+        }
         if class.detectable {
             t.detectable_bytes += bytes;
             detectable_total += bytes;
@@ -163,6 +177,9 @@ fn language_record(r: &Resolver, name: &str, t: &LanguageTally, detectable_total
         "excludedFiles": t.excluded,
         "profiled": profile.is_some(),
         "ungovernedFiles": t.ungoverned,
+        "standardScopeFiles": t.standard_scope,
+        "filesWithoutStandards": t.without_standards,
+        "standardGapExamples": t.standard_gap_examples,
         "dialects": profile.map(|p| p.dialects.keys().cloned().collect::<Vec<_>>()).unwrap_or_default(),
         "tools": tools,
         "standards": standards,

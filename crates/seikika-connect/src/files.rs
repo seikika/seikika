@@ -50,13 +50,13 @@ pub fn glob(pattern: &str) -> Result<Regex, String> {
 
 /// Lists sorted, `/`-separated paths relative to `root`, omitting [`SKIP_DIRS`].
 ///
-/// In a Git checkout, includes tracked files and unignored untracked files. If Git is unavailable
-/// or lists no existing files after filtering, falls back to a disk walk with no Git ignore rules.
+/// In a Git checkout, includes tracked files and unignored untracked files. Outside Git or when
+/// Git is unavailable, falls back to a disk walk with no Git ignore rules.
 /// The fallback skips entries it cannot read.
 pub fn walk(root: &Path) -> Vec<String> {
     match git_files(root) {
-        Some(out) if !out.is_empty() => out,
-        _ => walk_disk(root),
+        Some(out) => out,
+        None => walk_disk(root),
     }
 }
 
@@ -155,6 +155,7 @@ mod tests {
         };
         if git(&["init", "-q"]) && git(&["add", "AGENTS.md", ".gitignore"]) {
             assert_eq!(walk(&dir), [".gitignore", "AGENTS.md", "new.md"]);
+            assert!(walk(&dir.join("checkout")).is_empty());
         }
         std::fs::remove_dir_all(&dir).unwrap();
     }

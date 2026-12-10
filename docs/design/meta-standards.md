@@ -387,6 +387,57 @@ pass example (a crate hash) conflicts with the `crate-design` finding. It fails 
 hash doesn't cover. Both wait for the next edit of the rubric, which will stale its eight
 assessments.
 
+### 3.14 Language
+
+| Id | Statement | Why | Check | Codified as | Status |
+|---|---|---|---|---|---|
+| L1 | Every maintained file in a detected programming language MUST have an explicit standards assignment | Contributors and agents need repository-specific guidance even for a language used by one script | Count eligible files whose effective language profile and matching dialects name no scorecard | `meta-language/has-standards`, bronze | Built, advisory by default |
+
+The reserved `Language` kind gets its inventory from the same
+[file resolver](./file-resolution.md) that answers `seikika resolve PATH` and
+`seikika skills preflight PATH`. The denominator includes every detected
+programming language with a profiled or unprofiled file, regardless of file count or
+percentage of the checkout. Explicit exclusions and files the resolver ignores
+are outside that denominator. A dialect can bring an otherwise ignored file back
+into scope under the resolver's existing rules. Ambiguous paths can be
+resolved through `languages.prefer` or `.gitattributes`.
+
+The rule uses the scorecards declared by each file's effective `standards.viaLanguage`
+and `standards.viaUnit` policy. An empty profile, tool list, review checklist, or skill
+gives no scorecard assignment. A dialect contributes its declaration only for
+paths it matches. Portal validation checks the scorecard references. The coverage
+rule measures the declaration; the linked scorecards and
+[`tools coverage` report join](./standards-coverage.md) supply conformance evidence.
+
+The meta-scoring package's configured owner owns the card. To adopt it, enable
+`languages: {}` or configure language profiles in the checkout's portal and
+include `meta-scoring`. On a report, inspect `meta-language` for each affected
+language's gap count and example paths. Use `seikika resolve PATH --portal .seikika`
+to inspect the file's policy and `seikika tools coverage --path PATH` to find
+native check candidates. Give each assignment an appropriate scorecard that the
+team can run or assess. Then regenerate the report.
+
+The self portal enforced the rule after closing the advisory pilot's gaps
+([decision](../decisions/D01M9EMC19BJJWKMAD4QSF8HJ4G.md)).
+After reviewing their starting gaps, operators can set
+`languageStandardsAdvisory: false` on the package include
+and establish a report baseline. The ratchet then requires bronze for new
+languages in scope and compares regressions for existing ones. A portal with
+an enforced minimum on new languages must declare `languages` and supply a
+language inventory to the report gate, even if the checkout contains no
+programming files. The resolver requires an existing checkout directory and
+refreshes language records even with `--cache`, because roots and includes
+can live outside the Git checkout. Upgrade the CLI with the package to get
+the new coverage fields. Older language records preserve unknown coverage
+until refreshed.
+
+Use a baseline for a language root outside the Git worktree. Revision
+comparisons need a root that can be checked out at the selected commit.
+
+[Decision](../decisions/D01M9EGWTJ8WVY136PHK1P7PXTR.md) ·
+[Inventory decision](../decisions/D01M9ESC8B24WJQB8BK270MJV42.md) ·
+[Research and pilot](../research-log/2026-12-09-standards-for-every-detected-programming-language.md)
+
 ## 4. How Seikika ships it
 
 ### 4.1 One package, three families of cards

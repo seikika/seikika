@@ -58,15 +58,18 @@ pub fn checkout_root(portal_dir: &Path, root: Option<&str>) -> PathBuf {
     if let Some(root) = root {
         return portal_dir.join(root);
     }
+    git_root(portal_dir).unwrap_or_else(|| outside_git(portal_dir))
+}
+
+fn git_root(dir: &Path) -> Option<PathBuf> {
     std::process::Command::new("git")
         .arg("-C")
-        .arg(portal_dir)
+        .arg(dir)
         .args(["rev-parse", "--show-toplevel"])
         .output()
         .ok()
         .filter(|o| o.status.success())
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
-        .unwrap_or_else(|| outside_git(portal_dir))
 }
 
 /// The checkout outside git: the directory a `.seikika` portal sits in (the usual layout), else

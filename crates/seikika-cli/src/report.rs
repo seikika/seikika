@@ -147,7 +147,10 @@ fn resync_one(
         kinds: &c.records,
         cwd,
     };
-    let key = reuse.map(|(_, state)| cache::key(&run, state));
+    // The language resolver can read a root or a policy include outside this checkout.
+    let key = reuse
+        .filter(|_| c.name != seikika_model::reserved::LANGUAGES)
+        .map(|(_, state)| cache::key(&run, state));
     if let (Some((dir, _)), Some(key)) = (reuse, &key)
         && let Some(batch) = cache::load(dir, key)
     {
@@ -1152,6 +1155,31 @@ fn git(dir: &std::path::Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
+fn check_revision_language_root(
+    m: &seikika_model::Manifest,
+    portal: &std::path::Path,
+    worktree: &std::path::Path,
+) -> Result<(), String> {
+    if !m.requires_language_inventory() {
+        return Ok(());
+    }
+    let configured = m.languages.as_ref().and_then(|l| l.root.as_deref());
+    let checkout = seikika_languages::checkout_root(portal, configured);
+    let actual = checkout
+        .canonicalize()
+        .map_err(|e| format!("language root {}: {e}", checkout.display()))?;
+    let tree = worktree
+        .canonicalize()
+        .map_err(|e| format!("worktree {}: {e}", worktree.display()))?;
+    if !actual.starts_with(tree) {
+        return Err(format!(
+            "language root {} is outside the Git worktree; use a report baseline to compare external sources",
+            actual.display()
+        ));
+    }
+    Ok(())
+}
+
 /// The portal's facts at another commit: the repository checked out at `rev` in a temporary
 /// worktree, and the portal run there from the same relative directory.
 pub fn live_at(
@@ -1195,7 +1223,12 @@ pub fn live_at(
     let result = std::env::set_current_dir(tree.join(&prefix))
         .map_err(|e| format!("{}: {e}", tree.display()))
         .and_then(|()| live(&portal, fixtures, skip))
-        .map(|(_, m, d)| (m, d));
+        .and_then(|(root, m, d)| {
+            if !fixtures {
+                check_revision_language_root(&m, &root, &tree)?;
+            }
+            Ok((m, d))
+        });
     let _ = std::env::set_current_dir(&here);
     let _ = git(
         &top,
@@ -1446,6 +1479,33 @@ pub(crate) fn offline_snapshot(
     Ok(report)
 }
 
+fn check_gate_language_inventory(
+    o: &Options,
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+) -> Result<(), String> {
+    if (o.baseline.is_none() && o.against.is_none()) || !m.requires_language_inventory() {
+        return Ok(());
+    }
+    // Even an empty scan emits its repository unit.
+    if !d.entities.contains_key("unit:repository/.") {
+        let source = if o.fixtures {
+            "include the repository unit in the seikika-languages fixtures"
+        } else {
+            "run the report with the seikika-languages connector enabled"
+        };
+        return Err(format!(
+            "language inventory is required for this ratchet; {source}"
+        ));
+    }
+    if o.against.is_some() && !o.fixtures {
+        let top = git(root, &["rev-parse", "--show-toplevel"])?;
+        check_revision_language_root(m, root, std::path::Path::new(&top))?;
+    }
+    Ok(())
+}
+
 fn gate_verdict(
     o: &Options,
     root: &std::path::Path,
@@ -1454,6 +1514,7 @@ fn gate_verdict(
     now: &Value,
     decisions: &LocalDecisions,
 ) -> Result<Verdict, String> {
+    check_gate_language_inventory(o, root, m, d)?;
     let holds = decisions.holds(m);
     let coverage = coverage::evaluate(root, m, d);
     let advisory = advisory(m);
@@ -1698,6 +1759,56 @@ fn decisions_md(body: &mut String, local: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_language_inventory_does_not_reuse_a_checkout_cache_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let reuse = (root.join("cache"), "same checkout".to_owned());
+        let program = root.join("missing-connector").display().to_string();
+        let name = seikika_model::reserved::LANGUAGES;
+        let connector: seikika_model::manifest::Connector = serde_json::from_value(json!({
+            "name": name, "package": program, "runtime": "in-image",
+            "records": ["language", "unit"]
+        }))
+        .unwrap();
+        let config = seikika_api::connectors::resolve_config(name, &Value::Null);
+        let run = cache::Run {
+            name,
+            program: &program,
+            config: &config,
+            kinds: &connector.records,
+            cwd: Some(root),
+        };
+        let key = cache::key(&run, &reuse.1);
+        cache::store(&reuse.0, &key, &[]);
+        assert!(cache::load(&reuse.0, &key).is_some());
+        // Attempt a real resync even though this cache entry could have satisfied it.
+        let error = resync_one(&connector, Some(&reuse), root, Some(root)).unwrap_err();
+        assert!(error.contains("missing-connector"), "{error}");
+    }
+
+    #[test]
+    fn a_revision_language_root_must_belong_to_the_worktree_being_scored() {
+        let dir = tempfile::tempdir().unwrap();
+        let worktree = dir.path().join("worktree");
+        let portal = worktree.join(".seikika");
+        std::fs::create_dir_all(&portal).unwrap();
+        let mut manifest: seikika_model::Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "test", "owner": "group:owners", "seikika": ">=0.1"},
+            "scorecards": [{
+                "name": "coverage", "kind": "Language", "owner": "group:owners",
+                "levels": ["bronze"], "rules": [], "ratchet": {"newEntitiesAtLeast": "bronze"}
+            }],
+            "languages": {"root": ".."}
+        }))
+        .unwrap();
+        check_revision_language_root(&manifest, &portal, &worktree).unwrap();
+        manifest.languages.as_mut().unwrap().root = Some("../..".into());
+        let error = check_revision_language_root(&manifest, &portal, &worktree).unwrap_err();
+        assert!(error.contains("outside the Git worktree"), "{error}");
+    }
 
     #[test]
     fn a_slow_connector_notice_names_the_connectors_and_the_skip_that_leaves_them_out() {

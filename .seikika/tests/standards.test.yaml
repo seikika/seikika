@@ -2101,6 +2101,30 @@ assert:
       'edit-seikika-rust' && 'clippy (linter, unit)' in
       entity('language:rust').tools && entity('language:yaml').dialects ==
       ['github-workflow', 'seikika-assessments', 'seikika-definitions']
+  - name: the report scores our maintained programming language assignments
+    expect: >-
+      score('meta-language', 'language:rust').rules['has-standards'] == 'pass'
+      && score('meta-language', 'language:go').rules['has-standards'] ==
+      'pass'
+  - name: maintained language evidence covers the whole Go fixture
+    expect: >-
+      score('maintainer-language-checks', 'language:go').level == 'bronze' &&
+      score('maintainer-language-checks',
+      'language:go').rules['checks-every-file'] == 'pass' &&
+      score('maintainer-language-checks', 'language:go').rules['checks-pass']
+      == 'pass'
+  - name: partial inventory and a failing check both block language coverage
+    expect: >-
+      score('maintainer-language-checks', 'language:openfga').level == 'none'
+      && score('maintainer-language-checks',
+      'language:openfga').rules['checks-every-file'] == 'fail' &&
+      score('maintainer-language-checks',
+      'language:openfga').rules['checks-pass'] == 'fail' &&
+      score('maintainer-language-checks',
+      'language:openfga').evidence['checks-every-file'] == ['2 eligible files,
+      1 checked'] && score('maintainer-language-checks',
+      'language:openfga').evidence['checks-pass'] ==
+      ['examples/demo/model.fga: invalid model']
   - name: a unit names the portal entity it is and the unit that holds it
     expect: >-
       entity('unit:cargo/crates/seikika-derive').subject ==

@@ -40,3 +40,39 @@ records:
     scope:
     - crates/seikika-model/src/reserved.rs
     - crates/seikika-model/reserved/kinds.yaml
+  - id: language-standards-use-file-policy
+    name: language_standard_gaps_use_each_files_effective_policy
+    decision: D01M9EGWTJ8WVY136PHK1P7PXTR
+    decisionDoc: docs/decisions/D01M9EGWTJ8WVY136PHK1P7PXTR.md
+    statement: >-
+      Language coverage uses scorecard declarations from each file's effective
+      policy. A tool or a dialect that only reaches other files cannot fill a
+      standards gap.
+    basis: measured
+    check: crates/seikika-languages/tests/resolve.rs
+    scope:
+    - crates/seikika-languages/src/records.rs
+    - packages/meta-scoring/fragments/languages.yaml
+  - id: maintained-language-evidence-covers-inventory
+    name: partial inventory and a failing check both block language coverage
+    decision: D01M9EMC19BJJWKMAD4QSF8HJ4G
+    decisionDoc: docs/decisions/D01M9EMC19BJJWKMAD4QSF8HJ4G.md
+    statement: >-
+      A language check cannot pass on a partial inventory or with a finding
+      from the tool that checked the source.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards/language-checks.yaml, scripts/language-checks.py]
+  - id: language-ratchets-require-inventory
+    name: a_language_ratchet_requires_configured_and_collected_inventory
+    decision: D01M9ESC8B24WJQB8BK270MJV42
+    decisionDoc: docs/decisions/D01M9ESC8B24WJQB8BK270MJV42.md
+    statement: >-
+      A Language scorecard with an enforced minimum for new entities needs
+      configured and collected inventory. A checkout without programming files
+      can still establish a baseline after its scan.
+    basis: measured
+    check: crates/seikika-cli/tests/resolve.rs
+    scope:
+    - crates/seikika-cli/src/report.rs
+    - crates/seikika-model/src/validate.rs

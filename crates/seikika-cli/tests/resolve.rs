@@ -152,6 +152,77 @@ fn records_are_the_language_and_unit_records_the_core_connector_sends() {
 }
 
 #[test]
+fn a_language_ratchet_requires_configured_and_collected_inventory() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let manifest = r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: langs, owner: group:owners, seikika: '>=0.1'}
+scorecards:
+  - name: language-coverage
+    kind: Language
+    owner: group:owners
+    levels: [bronze]
+    ratchet: {advisory: false, newEntitiesAtLeast: bronze}
+    rules:
+      - {name: covered, level: bronze, check: "entity.filesWithoutStandards == 0"}
+"#;
+    let file = root.join("seikika.yaml");
+    fs::write(&file, manifest).unwrap();
+    let invalid = seikika(root, &["validate", "."]);
+    assert_eq!(invalid.status.code(), Some(1), "{invalid:?}");
+    assert!(String::from_utf8_lossy(&invalid.stdout).contains("languages.inventory"));
+
+    fs::write(&file, manifest.replace("advisory: false", "advisory: true")).unwrap();
+    let advisory = seikika(root, &["validate", "."]);
+    assert!(advisory.status.success(), "{advisory:?}");
+
+    fs::write(&file, format!("{manifest}languages: {{}}\n")).unwrap();
+    let baseline = root.join("results.json");
+    let gate = ["report", ".", "--baseline", "results.json", "--update"];
+    let skipped = seikika(
+        root,
+        &[
+            &gate[..],
+            &["--skip", "seikika,seikika-assessments,seikika-languages"],
+        ]
+        .concat(),
+    );
+    assert_eq!(skipped.status.code(), Some(2), "{skipped:?}");
+    assert!(String::from_utf8_lossy(&skipped.stderr).contains("language inventory is required"));
+    assert!(!baseline.exists());
+
+    // A checkout without programming files can still establish a baseline.
+    let records = seikika(root, &["resolve", "--records", "--portal", "."]);
+    assert!(records.status.success(), "{records:?}");
+    fs::create_dir(root.join("fixtures")).unwrap();
+    fs::write(
+        root.join("fixtures/seikika-languages.ndjson"),
+        records.stdout,
+    )
+    .unwrap();
+    let scanned = seikika(root, &[&gate[..], &["--fixtures"]].concat());
+    assert!(scanned.status.success(), "{scanned:?}");
+    assert!(baseline.exists());
+}
+
+#[test]
+fn resolution_rejects_missing_and_non_directory_checkout_roots() {
+    let dir = checkout();
+    let root = dir.path();
+    for invalid in ["missing", "README.md"] {
+        let manifest =
+            MANIFEST.replace("languages:\n", &format!("languages:\n  root: {invalid}\n"));
+        fs::write(root.join("seikika.yaml"), manifest).unwrap();
+        for subject in ["--records", "src/lib.rs"] {
+            let out = seikika(root, &["resolve", subject, "--portal", "."]);
+            assert_eq!(out.status.code(), Some(2), "{out:?}");
+            assert!(String::from_utf8_lossy(&out.stderr).contains("check languages.root"));
+        }
+    }
+}
+
+#[test]
 fn preflight_starts_with_the_resolution_and_reaches_the_unit_subject() {
     let dir = checkout();
     let out = json(&seikika(
@@ -211,4 +282,118 @@ fn preflight_reports_a_path_resolution_cannot_place_instead_of_failing() {
     ));
     let error = out["resolution"]["error"].as_str().unwrap();
     assert!(error.contains("outside the checkout"), "{error}");
+}
+
+#[test]
+fn component_preflight_and_inventory_use_imported_policy_and_inherited_attributes() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = Command::new("git")
+        .current_dir(root)
+        .args(["init", "-q"])
+        .output()
+        .unwrap();
+    assert!(git.status.success(), "{git:?}");
+    for (path, text) in [
+        (
+            ".gitattributes",
+            "products/leaf/*.asset linguist-language=Python\nproducts/leaf/generated.py linguist-generated\n",
+        ),
+        (
+            "products/leaf/.gitattributes",
+            "local.asset linguist-language=Go\n",
+        ),
+        ("products/leaf/input.asset", "print(1)\n"),
+        ("products/leaf/local.asset", "package local\n"),
+        ("products/leaf/generated.py", "print(0)\n"),
+        (
+            "products/sibling/index.js",
+            "export const sibling = true;\n",
+        ),
+        (
+            "shared/seikika-package.yaml",
+            r"
+apiVersion: seikika.com/package/v0
+name: shared-language-standards
+version: 1.0.0
+fragments: [python.yaml]
+",
+        ),
+        (
+            "shared/python.yaml",
+            r"
+languages:
+  profiles:
+    Python:
+      standards: {viaLanguage: [shared-python]}
+scorecards:
+  - name: shared-python
+    kind: Language
+    owner: group:owners
+    levels: [bronze]
+    rules:
+      - {name: profiled, level: bronze, check: entity.profiled}
+",
+        ),
+        (
+            "products/leaf/.seikika/seikika.yaml",
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: leaf, owner: group:owners, seikika: '0.9'}
+include: [{package: ../../../shared}]
+languages:
+  root: ..
+  profiles:
+    Python:
+      dialects:
+        input:
+          paths: [input.asset]
+          tools: [{tool: ruff, role: linter, mode: file}]
+",
+        ),
+    ] {
+        let full = root.join(path);
+        fs::create_dir_all(full.parent().unwrap()).unwrap();
+        fs::write(full, text).unwrap();
+    }
+    let portal = "products/leaf/.seikika";
+    let preflight = json(&seikika(
+        root,
+        &[
+            "skills",
+            "preflight",
+            "products/leaf/input.asset",
+            "--portal",
+            portal,
+        ],
+    ));
+    let resolved = &preflight["resolution"];
+    assert_eq!(resolved["language"], "Python");
+    assert_eq!(resolved["dialects"], serde_json::json!(["input"]));
+    assert_eq!(resolved["standards"][0]["scorecard"], "shared-python");
+    assert!(
+        preflight["scorecards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["name"] == "shared-python" && row["entity"] == "language:python")
+    );
+
+    let output = seikika(root, &["resolve", "--records", "--portal", portal]);
+    assert!(output.status.success(), "{output:?}");
+    let records: Vec<Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let find = |id: &str| records.iter().find(|record| record["externalId"] == id);
+    let python = &find("language:python").unwrap()["data"];
+    assert_eq!(python["standardScopeFiles"], 1);
+    assert_eq!(python["filesWithoutStandards"], 0);
+    assert_eq!(python["generatedFiles"], 1);
+    assert_eq!(
+        find("language:go").unwrap()["data"]["filesWithoutStandards"],
+        1
+    );
+    assert!(find("language:javascript").is_none());
 }

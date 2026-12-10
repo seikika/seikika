@@ -57,6 +57,12 @@ for tool in "$@"; do
       current && continue
       fetch fga
       ;;
+    gofmt)
+      url=https://go.dev/dl/go1.27.4.linux-amd64.tar.gz
+      sha=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+      current && continue
+      fetch go/bin/gofmt 2
+      ;;
     scorecard)
       url=https://github.com/ossf/scorecard/releases/download/v5.7.0/scorecard_5.7.0_linux_amd64.tar.gz
       sha=3b08ec0a8681806c3e744ec9210742a502c7d66f06f25523b70f7128738235d3

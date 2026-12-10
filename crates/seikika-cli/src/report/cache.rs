@@ -5,7 +5,8 @@
 //! config, record kinds, working directory), `PATH`, and the checkout's content: the `HEAD` tree,
 //! the diff against it (staged and unstaged), and the bytes of every untracked file Git does not
 //! ignore. So a second report on an unchanged checkout, say a gate then its Markdown, reuses each
-//! result, and any edit runs every connector again. Files Git ignores, tool versions behind the
+//! cacheable result, and any edit runs every connector again. The language inventory can read
+//! outside the checkout and is collected fresh. Files Git ignores, tool versions behind the
 //! same `PATH`, and the network are outside the key: the cache is opt-in and for a local loop,
 //! never for CI's gate.
 

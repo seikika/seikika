@@ -14,6 +14,21 @@
       "rule": ".opencodereview/rules/edit-seikika-shell.md"
     },
     {
+      "path": "experiments/security-ab/data/{a1,a3}/scorecard/run",
+      "rule": ".opencodereview/rules/edit-seikika-shell.md",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.{go,py,js,cjs,mjs,jsx,ts,cts,mts,tsx,fga,openfga,pl,jq,Dockerfile,Containerfile}",
+      "rule": ".opencodereview/rules/maintained-languages.md",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/{Dockerfile,Dockerfile.*,Containerfile,Containerfile.*,justfile,Justfile,.justfile}",
+      "rule": ".opencodereview/rules/maintained-languages.md",
+      "merge_system_rule": true
+    },
+    {
       "path": "npm/site/src/content/docs/**/*.{md,mdx}",
       "rule": ".opencodereview/rules/write-seikika-docs.md"
     }
@@ -28,6 +43,7 @@
     "**/*_test.py",
     "**/*.test.{ts,mts}",
     "**/*.jq",
+    "**/*.{fga,openfga}",
     "**/*.pp",
     "**/*.tpl",
     "**/*.Dockerfile",
@@ -37,6 +53,7 @@
     ".seikika/results.json",
     ".seikika/maintained-python.json",
     "npm/site/src/data/cli-catalog.fingerprint.json",
-    "crates/seikika-api/ui-dist/**"
+    "crates/seikika-api/ui-dist/**",
+    "experiments/graphify-ab/harness/graphifyignore.openfga"
   ]
 }

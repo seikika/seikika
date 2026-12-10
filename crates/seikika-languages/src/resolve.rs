@@ -73,10 +73,22 @@ pub struct Resolver {
     units: Option<Vec<Unit>>,
 }
 
+fn check_root(root: &Path) -> Result<(), String> {
+    if root.is_dir() {
+        Ok(())
+    } else {
+        Err(format!(
+            "language checkout root {} must be an existing directory; check languages.root",
+            root.display()
+        ))
+    }
+}
+
 impl Resolver {
     /// A resolver that finds units per path, reading only the manifests above it: the fastest
     /// start for a few paths, such as preflight's one.
     pub fn new(root: &Path, cfg: Languages) -> Result<Self, String> {
+        check_root(root)?;
         Ok(Resolver {
             root: root.to_path_buf(),
             policy: Policy::new(cfg)?,
@@ -88,6 +100,7 @@ impl Resolver {
     /// A resolver with every unit of the checkout found up front from `files`, for resolving the
     /// whole checkout.
     pub fn with_files(root: &Path, cfg: Languages, files: &[String]) -> Result<Self, String> {
+        check_root(root)?;
         let units = units::discover(root, files, &cfg.units)?;
         Ok(Resolver {
             root: root.to_path_buf(),

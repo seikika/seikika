@@ -123,6 +123,23 @@ subject. `validate` checks the ecosystem, the kind and the template (`languages.
 refuses a `units.manifests` key that shadows a built-in ecosystem. Preflight looks the subject up
 like any collected entity, labelled *via unit*.
 
+### 4.3 Scope a component portal
+
+In a Git monorepo, set `languages.root: ..` on a component manifest under
+`.seikika/` to inventory that component directory. The default language root
+is the Git work tree. A parent that owns code directly can exclude child-owned
+paths in its own language policy. A grouping portal can publish its children's
+language scores without enabling language inventory itself. The resolved path
+and policy globs use the component's language root. Linguist attributes inherit
+from Git ancestors, and an inventory with only ignored files stays empty.
+
+Each component can include a shared package that declares both language
+profiles and the scorecards they name. It can add a local dialect under an
+imported profile. The usual include conflict rules apply to duplicate keys.
+Tree reports preserve scores by component source path. Run the ratchet with
+each component's own baseline to gate its local scores.
+[Component portals](./component-portals.md)
+
 ## 5. Profiles
 
 ```yaml
@@ -171,8 +188,11 @@ Linguist or `.gitattributes`, or vendored by `.gitattributes`, and no dialect na
 `unprofiled` (a language with no profile), `ambiguous` and `unknown`. Linguist's own `vendored`
 paths stay a flag on the file and don't change its status, because they take in `.github/` and
 `.vscode/`. `everyFile` tools reach a file whatever its status; only their own `skip` leaves it
-out. A `Language`'s `ungovernedFiles` counts its unprofiled files, which is where the
-new-language gate will read.
+out. A `Language`'s `ungovernedFiles` counts its unprofiled files. For standards coverage,
+`standardScopeFiles` counts profiled and unprofiled files, `filesWithoutStandards` counts those
+whose effective policy names no scorecard, and `standardGapExamples` shows up to five paths.
+The meta-scoring package uses these facts for
+[`meta-language`](./meta-standards.md#314-language).
 
 ## 6. Where it shows
 
@@ -191,10 +211,11 @@ table of 23 such as `BASH` → `Shell`). A language tokei counts that resolution
 as code embedded in Markdown, reaches no entity, because an extension cannot create one. The
 package's `CodeUnit` stays as its directory breakdown.
 
-Not moved yet, and follow-ups of the decision: Open Code Review's `ReviewLanguage` (to become
-`ocr.*` on `Language`), `.seikika/coverage.json` `fileTypeReviews` (to become the
-`ungovernedFiles` gate), `capabilities.json`, the tool catalog's applicability defaults, the
+Follow-ups of the decision include Open Code Review's `ReviewLanguage` (to become
+`ocr.*` on `Language`), `capabilities.json`, the tool catalog's applicability defaults, the
 workspace connector's Cargo and npm discovery, the `.seikika/edit-*` recipes and `consumerChecks`.
+The file-type review in `.seikika/coverage.json` still covers new file types, including formats
+outside the programming-language scorecard's scope.
 
 ## 8. The Linguist fork
 
