@@ -10,10 +10,9 @@
 //! **Done means observed:** a run with `expect` succeeds only when its postcondition holds over
 //! facts re-read after the executor finished (P9). Without `expect` it ends `unverified`.
 
-use crate::executor::{Context, Executor, Outcome, Rechecked};
+use crate::executor::{Context, Executor, Rechecked};
 use seikika_connect::hub::rfc3339;
 use seikika_model::manifest::{Action, Expect};
-use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -28,6 +27,11 @@ pub fn now_secs() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs()
+}
+
+/// Timestamp a native lifecycle event using the server clock.
+pub fn timestamp() -> String {
+    rfc3339(now_secs())
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -120,25 +124,7 @@ fn token_for(c: &Confirmed<'_>, issued: u64, nonce: &str) -> String {
     format!("ct_{issued}_{nonce}_{}", &h[..24])
 }
 
-/// Why a token does not confirm this preview.
-#[derive(Debug, PartialEq, Eq)]
-pub enum TokenError {
-    Malformed,
-    Expired,
-    Stale,
-}
-
-impl std::fmt::Display for TokenError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            TokenError::Malformed => "confirm token is malformed: pass the token a preview returned",
-            TokenError::Expired => "confirm token expired (tokens last 10 minutes): preview again",
-            TokenError::Stale => {
-                "preview_stale: the inputs, effects or facts changed since that preview; preview again and confirm the new token"
-            }
-        })
-    }
-}
+pub use crate::decision::TokenError;
 
 /// When `token` was issued, if it is shaped like a confirm token.
 pub fn token_issued(token: &str) -> Option<u64> {
@@ -158,16 +144,7 @@ fn token_parts(token: &str) -> Option<(u64, &str)> {
 /// Check `token` against the preview as it is now (P10), for the same person and entity.
 pub fn check_token(token: &str, c: &Confirmed<'_>) -> Result<(), TokenError> {
     let (issued, nonce) = token_parts(token).ok_or(TokenError::Malformed)?;
-    let now = now_secs();
-    match crate::decision::token_time(issued, now) {
-        crate::decision::TokenTime::Future => return Err(TokenError::Malformed),
-        crate::decision::TokenTime::Expired => return Err(TokenError::Expired),
-        crate::decision::TokenTime::Valid => {}
-    }
-    if token_for(c, issued, nonce) != token {
-        return Err(TokenError::Stale);
-    }
-    Ok(())
+    crate::decision::confirm(issued, now_secs(), || token_for(c, issued, nonce) == token)
 }
 
 /// How long a run with no postcondition waits on a review or a workflow before it times out.
@@ -187,188 +164,22 @@ pub fn parse_within(s: &str) -> Duration {
     })
 }
 
-/// One timestamped lifecycle event, optionally attributed to a person and accompanied by a note.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct Event {
-    pub at: String,
-    pub state: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-}
-
-/// Approval requirements and decisions recorded for a run.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct Approval {
-    pub required: bool,
-    pub approvers: Vec<Value>,
-    /// The people who approved, in order.
-    #[serde(default)]
-    pub approved_by: Vec<String>,
-    /// Which approver entry each approval met.
-    #[serde(default)]
-    pub satisfied: Vec<Satisfied>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rejected_by: Option<String>,
-}
-
-/// One approval: the approver entry it met (`user:ann|user:bob`, `group:sre`) and who gave it.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct Satisfied {
-    pub approver: String,
-    pub by: String,
-}
-
-/// One run: its request, every state it passed through, and what was observed at the end.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct Run {
-    pub id: String,
-    pub action: String,
-    pub action_version: String,
-    pub entity: String,
-    pub inputs: Map<String, Value>,
-    pub requested_by: String,
-    /// `cli`, `api`, `mcp`, or `parent:<run id>` for a federated dispatch.
-    pub via: String,
-    pub portal: String,
-    pub executor: String,
-    pub snapshot: String,
-    pub effects: Vec<Value>,
-    pub approval: Approval,
-    pub state: String,
-    pub events: Vec<Event>,
-    pub outputs: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub verification: Option<Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub child: Option<Value>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub progress: Vec<Value>,
-    /// Epoch seconds by which verification must succeed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub deadline: Option<u64>,
-    /// The postcondition already held when the run was previewed, so observing it later does not
-    /// show this run's effect.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub held_before: bool,
-}
-
-/// States in which a run has finished and cannot accept another approval.
-pub const TERMINAL: &[&str] = &[
-    "succeeded",
-    "failed",
-    "timed_out",
-    "unverified",
-    "cancelled",
-    "rejected",
-];
+pub use crate::machine::{Approval, Event, Run, Satisfied, TERMINAL, Work};
 
 impl Run {
-    /// Return whether the run is in a terminal state.
-    pub fn is_terminal(&self) -> bool {
-        TERMINAL.contains(&self.state.as_str())
-    }
-
-    /// Change the run state and append the corresponding event.
-    pub fn set(&mut self, state: &str, by: Option<&str>, note: Option<String>) {
-        self.state = state.into();
-        self.events.push(Event {
-            at: rfc3339(now_secs()),
-            state: state.into(),
-            by: by.map(str::to_owned),
-            note,
-        });
-    }
-
-    /// Record an error and transition the run to `failed`.
+    /// Record a host error using the current time.
     pub fn fail(&mut self, error: impl Into<String>) {
-        let e = error.into();
-        self.error = Some(e.clone());
-        self.set("failed", None, Some(e));
+        self.fail_at(&rfc3339(now_secs()), error);
     }
 
-    /// Records a refused approval or rejection in the run's events without changing its state,
-    /// and returns the reason. A run that has ended records nothing more.
+    /// Record a refused decision using the current time.
     pub fn refuse(&mut self, who: &str, why: String) -> String {
-        if !self.is_terminal() {
-            self.events.push(Event {
-                at: rfc3339(now_secs()),
-                state: "approval_refused".into(),
-                by: Some(who.into()),
-                note: Some(why.clone()),
-            });
-        }
-        why
+        self.refuse_at(&rfc3339(now_secs()), who, why)
     }
 
-    /// Record an approval; `true` once every approver has approved. Approvers are groups, users,
-    /// or `a|b|…`, satisfied by any one of them; `member_of` says whether `who` is in a group.
-    /// Each person approves once, so two approver entries take two people; principals compare
-    /// without regard to case. A refusal is recorded in the events. The final approval moves
-    /// the run to `approved` using the same event that records the approver.
+    /// Satisfy an approval using the authenticated principal and group memberships.
     pub fn approve(&mut self, who: &str, member_of: impl Fn(&str) -> bool) -> Result<bool, String> {
-        if self.state != "awaiting_approval" {
-            return Err(format!(
-                "run {} is {}, not awaiting_approval",
-                self.id, self.state
-            ));
-        }
-        if !who.starts_with("user:") || who.len() == "user:".len() {
-            return Err(self.refuse(
-                who,
-                format!("{who} is not a person; only a user:<id> approves"),
-            ));
-        }
-        let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
-        if same(who, &self.requested_by) {
-            return Err(self.refuse(who, "a requester cannot approve their own run".into()));
-        }
-        if self.approval.approved_by.iter().any(|w| same(w, who)) {
-            let why = format!(
-                "{who} has already approved run {}; another approver must approve the rest",
-                self.id
-            );
-            return Err(self.refuse(who, why));
-        }
-        let pending: Vec<String> = self.pending_approvers();
-        let Some(which) = pending.iter().find(|a| {
-            same(a, who) || member_of(a) || a.split('|').any(|p| same(p, who) || member_of(p))
-        }) else {
-            let why = format!("{who} is not one of the pending approvers {pending:?}");
-            return Err(self.refuse(who, why));
-        };
-        let which = which.clone();
-        self.approval.approved_by.push(who.into());
-        self.approval.satisfied.push(Satisfied {
-            approver: which.clone(),
-            by: who.into(),
-        });
-        let done = self.pending_approvers().is_empty();
-        if done {
-            self.set("approved", Some(who), Some(which));
-        } else {
-            self.events.push(Event {
-                at: rfc3339(now_secs()),
-                state: "approved".into(),
-                by: Some(who.into()),
-                note: Some(which),
-            });
-        }
-        Ok(done)
-    }
-
-    /// Return the approver entries not yet satisfied, in their configured order.
-    pub fn pending_approvers(&self) -> Vec<String> {
-        self.approval
-            .approvers
-            .iter()
-            .filter_map(Value::as_str)
-            .filter(|a| !self.approval.satisfied.iter().any(|x| x.approver == *a))
-            .map(str::to_owned)
-            .collect()
+        self.approve_at(&rfc3339(now_secs()), who, member_of)
     }
 }
 
@@ -481,16 +292,7 @@ pub fn postcondition_holds(
     policies: &Map<String, Value>,
     outputs: &Value,
 ) -> Result<bool, String> {
-    match crate::check::eval(
-        &expect.postcondition,
-        entity,
-        inputs,
-        policies,
-        Some(outputs),
-    )? {
-        Value::Bool(b) => Ok(b),
-        other => Err(format!("postcondition is not a boolean: {other}")),
-    }
+    crate::condition::holds(&expect.postcondition, entity, inputs, policies, outputs)
 }
 
 /// Verify until the postcondition holds or `deadline` passes, polling every `every`. With
@@ -503,64 +305,50 @@ pub fn verify(
     every: Duration,
     wait: bool,
 ) {
-    if run.state != "verifying" {
-        run.set("verifying", None, None);
-    }
-    let deadline = run
-        .deadline
-        .unwrap_or_else(|| now_secs() + parse_within(&expect.within).as_secs());
-    run.deadline = Some(deadline);
     let started = Instant::now();
     loop {
-        let (entity, snapshot) = match obs.observe(run, expect) {
-            Ok(x) => x,
-            Err(e) => {
-                run.fail(format!("verification could not read facts: {e}"));
-                return;
-            }
-        };
-        use crate::decision::{Observation, observation};
-        match postcondition_holds(expect, &entity, &run.inputs, policies, &run.outputs)
-            .map(|holds| observation(run.held_before, holds))
-        {
-            Ok(result @ (Observation::Verified | Observation::HeldBefore)) => {
-                run.verification =
-                    Some(json!({"postcondition": expect.postcondition, "held": true,
-                    "snapshot": snapshot, "after_secs": started.elapsed().as_secs(),
-                    "held_before": run.held_before}));
-                if result == Observation::HeldBefore {
-                    run.set(
-                        "unverified",
-                        None,
-                        Some("the postcondition already held before the run, so observing it does not show the run's effect".into()),
-                    );
-                } else {
-                    run.set("succeeded", None, None);
-                }
-                return;
-            }
-            Ok(Observation::Waiting) => {
-                run.verification =
-                    Some(json!({"postcondition": expect.postcondition, "held": false,
-                    "snapshot": snapshot}));
-            }
-            Err(e) => {
-                run.fail(format!("postcondition failed to evaluate: {e}"));
-                return;
-            }
-        }
-        if !wait {
-            return;
-        }
-        if now_secs() >= deadline {
-            run.fail(format!(
-                "postcondition not met within {}: {}",
-                expect.within, expect.postcondition
-            ));
+        if read_sample(run, expect, policies, obs, started, None) != Work::Observe || !wait {
             return;
         }
         std::thread::sleep(every);
     }
+}
+
+// Clock and CEL are host inputs. The same machine applies each sample, including a negative
+// observation at a deadline or a poll of a proposal whose effect is still absent.
+fn read_sample(
+    run: &mut Run,
+    expect: &Expect,
+    policies: &Map<String, Value>,
+    obs: &mut dyn Observer,
+    started: Instant,
+    previous: Option<&crate::machine::Checkpoint>,
+) -> Work {
+    let now = now_secs();
+    run.begin_verification(&rfc3339(now));
+    run.deadline
+        .get_or_insert_with(|| now + parse_within(&expect.within).as_secs());
+    let (entity, snapshot) = match obs.observe(run, expect) {
+        Ok(facts) => facts,
+        Err(e) => {
+            run.fail(format!("verification could not read facts: {e}"));
+            return Work::Wait;
+        }
+    };
+    let holds = postcondition_holds(expect, &entity, &run.inputs, policies, &run.outputs);
+    let now = now_secs();
+    run.sample(
+        &rfc3339(now),
+        now,
+        crate::machine::Sample {
+            condition: &expect.postcondition,
+            within: &expect.within,
+            snapshot: &snapshot,
+            holds,
+            elapsed: started.elapsed().as_secs(),
+        },
+        previous,
+    )
 }
 
 /// Dispatch a confirmed, approved run and carry it as far as it can go now: to a terminal state,
@@ -574,50 +362,16 @@ pub fn execute(
     obs: &mut dyn Observer,
     every: Duration,
 ) {
-    run.set("dispatched", None, None);
-    run.set("running", None, None);
-    let Outcome {
-        status,
-        outputs,
-        error,
-        progress,
-        child,
-    } = exec.run(ctx, &run.effects);
-    run.outputs = outputs;
-    run.progress = progress;
-    // A child portal verified its own run: the parent records what the child observed.
-    if let Some(c) = &child
-        && status == "succeeded"
-    {
-        let state = c.get("state").and_then(Value::as_str).unwrap_or("");
-        run.verification = Some(json!({"by": "child portal", "child_run": c.get("id"),
-            "child": c.get("verification")}));
-        run.child = child.clone();
-        run.set("executor_succeeded", None, None);
-        run.set(
-            if state == "succeeded" {
-                "succeeded"
-            } else {
-                "unverified"
-            },
-            None,
-            None,
-        );
+    if run.dispatch(&rfc3339(now_secs())) != Work::Execute {
         return;
     }
-    run.child = child;
-    match status.as_str() {
-        "failed" => {
-            run.fail(error.unwrap_or_else(|| "the executor failed".into()));
-            return;
-        }
-        "proposed" | "dispatched" | "awaiting_approval" => {
-            run.set(&status, None, error);
-            let within = expect.map_or(UNOBSERVED_WITHIN, |e| e.within.as_str());
-            run.deadline = Some(now_secs() + parse_within(within).as_secs());
-            return;
-        }
-        _ => run.set("executor_succeeded", None, None),
+    let outcome = exec.run(ctx, &run.effects);
+    let within = expect.map_or(UNOBSERVED_WITHIN, |e| e.within.as_str());
+    let now = now_secs();
+    if run.executor_finished(&rfc3339(now), outcome, now + parse_within(within).as_secs())
+        != Work::CheckTarget
+    {
+        return;
     }
     if run.outputs["landed"] == true && !on_base(run, &ctx.cwd) {
         return;
@@ -635,12 +389,7 @@ fn already_on_base(run: &mut Run, cwd: &std::path::Path) -> bool {
         run.fail(e);
         return false;
     }
-    let base = run.outputs["base"].as_str().unwrap_or("the base");
-    run.verification = Some(
-        json!({"by": "base", "base": base, "commit": run.outputs["at"],
-        "files": [], "checked": format!("fetched {base}: it already has what the change writes, \
-            so nothing was committed")}),
-    );
+    run.unchanged_base();
     true
 }
 
@@ -687,28 +436,16 @@ fn done(
     every: Duration,
 ) {
     let on_base = run.verification.take();
-    match expect {
-        None if on_base.is_some() => {
-            run.verification = on_base;
-            run.set("succeeded", None, None);
-        }
-        None => unobserved(run),
-        Some(e) => {
+    if run.after_execution(&rfc3339(now_secs()), expect.is_some(), on_base.is_some())
+        == Work::Observe
+    {
+        if let Some(e) = expect {
             verify(run, e, policies, obs, every, true);
-            if let (Some(b), Some(Value::Object(v))) = (on_base, run.verification.as_mut()) {
-                v.insert("on_base".into(), b);
-            }
+            run.retain_base(on_base);
         }
+    } else {
+        run.verification = on_base;
     }
-}
-
-/// No postcondition and not a change: nothing observes the effect, so the run is `unverified`.
-fn unobserved(run: &mut Run) {
-    run.set(
-        "unverified",
-        None,
-        Some("the action declares no postcondition (expect)".into()),
-    );
 }
 
 /// Re-check a run that is waiting on the world: a `proposed` change (merged yet?), a `dispatched`
@@ -726,37 +463,27 @@ pub fn recheck(
         return false;
     }
     let before = run.state.clone();
-    let events = run.events.len();
+    let checkpoint = run.checkpoint();
     if exec.recheck(run, expect.is_some(), cwd) == Rechecked::Done {
         return run.state != before;
     }
     let Some(expect) = expect else {
         if run.state == "executor_succeeded" {
-            unobserved(run);
+            run.after_execution(&rfc3339(now_secs()), false, false);
         }
         return run.state != before;
     };
     if run.state == "dispatched" {
         return run.state != before;
     }
-    verify(run, expect, policies, obs, Duration::from_secs(0), false);
-    if run.state == "verifying" {
-        if run.deadline.is_some_and(|dl| now_secs() >= dl) {
-            let merged = if run.executor == "change" {
-                " (the change is merged, but the facts this portal reads never showed its effect)"
-            } else {
-                ""
-            };
-            run.fail(format!(
-                "postcondition not met within {}{merged}: {}",
-                expect.within, expect.postcondition
-            ));
-        } else if before != "executor_succeeded" {
-            // Still waiting: keep the run as it was, without a `verifying` event per look.
-            run.state = before.clone();
-            run.events.truncate(events);
-        }
-    }
+    read_sample(
+        run,
+        expect,
+        policies,
+        obs,
+        Instant::now(),
+        Some(&checkpoint),
+    );
     run.state != before
 }
 

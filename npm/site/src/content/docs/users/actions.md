@@ -10,7 +10,7 @@ A self-service action lets you request a change defined by a portal, such as pro
 ## Try the action playground
 
 Use the simulated requester, reviewer and executor to follow a change from preview to observation.
-Advance the clock or change the effect before approval to see what the run records.
+The journal comes from the same Rust lifecycle as the server. In the Git example, clear the finding independently and check whether the proposal earned credit. In the rollback example, change the effect before Bob approves and inspect the dispatch count.
 
 <iframe title="Interactive self-service action playground" src="../../action-playground/index.html" loading="lazy" width="100%" height="740"></iframe>
 

@@ -1,0 +1,25 @@
+[package]
+name = "seikika-action-playground"
+description = "In-memory action host for the user guide, running Seikika's production lifecycle."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["alloc"] }
+seikika-exec.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Only the three named WebAssembly ABI exports need link-visible symbols.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

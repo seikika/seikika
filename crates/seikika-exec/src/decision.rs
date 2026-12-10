@@ -65,3 +65,33 @@ pub fn observation(held_before: bool, holds_now: bool) -> Observation {
         (false, true) => Observation::Verified,
     }
 }
+
+/// Why a token does not confirm this preview.
+#[derive(Debug, PartialEq, Eq)]
+pub enum TokenError {
+    Malformed,
+    Expired,
+    Stale,
+}
+
+impl std::fmt::Display for TokenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            TokenError::Malformed => "confirm token is malformed: pass the token a preview returned",
+            TokenError::Expired => "confirm token expired (tokens last 10 minutes): preview again",
+            TokenError::Stale => {
+                "preview_stale: the inputs, effects or facts changed since that preview; preview again and confirm the new token"
+            }
+        })
+    }
+}
+
+/// Validate token time before checking its binding to the current request and effects.
+pub fn confirm(issued: u64, now: u64, matches: impl FnOnce() -> bool) -> Result<(), TokenError> {
+    match token_time(issued, now) {
+        TokenTime::Future => Err(TokenError::Malformed),
+        TokenTime::Expired => Err(TokenError::Expired),
+        TokenTime::Valid if !matches() => Err(TokenError::Stale),
+        TokenTime::Valid => Ok(()),
+    }
+}

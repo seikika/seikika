@@ -73,23 +73,10 @@ pub fn served_dir(portal: &str) -> std::path::PathBuf {
 /// A run cut off by a restart while its executor was working: what it did is unknown, so it is
 /// failed with that said, rather than left `running` forever or started again.
 fn interrupted(r: &mut Run) -> bool {
-    if ![
-        "previewed",
-        "confirmed",
-        "approved",
-        "dispatched",
-        "running",
-    ]
-    .contains(&r.state.as_str())
-        || (r.state == "dispatched" && seikika_model::executors::detached(&r.executor))
-    {
-        return false;
-    }
-    r.fail(format!(
-        "the server stopped while the run was {}; its effect is unknown, so check {} before running it again",
-        r.state, r.entity
-    ));
-    true
+    r.interrupted(
+        &lifecycle::timestamp(),
+        seikika_model::executors::detached(&r.executor),
+    )
 }
 
 /// Recover abandoned dispatches under the same lease used for execution.
@@ -710,16 +697,7 @@ pub async fn create_run(
         &s.manifest.portal.name,
         &snapshot.snapshot_id,
     );
-    if !p.approvers.is_empty() && !p.reviewed {
-        run.set(
-            "awaiting_approval",
-            None,
-            Some(format!(
-                "needs approval by {}",
-                run.pending_approvers().join(", ")
-            )),
-        );
-    }
+    let work = run.admit(&lifecycle::timestamp(), p.reviewed);
     match lease
         .admit(&token, &run, snapshot.permission_generation, &guard)
         .await
@@ -728,7 +706,7 @@ pub async fn create_run(
         Ok(false) => return token_used(),
         Err(e) => return unavailable(e),
     }
-    if run.state != "awaiting_approval" {
+    if work == lifecycle::Work::Dispatch {
         start(&s, p, run.clone(), None, lease);
     }
     (StatusCode::ACCEPTED, Json(run_doc(&run))).into_response()
@@ -964,23 +942,7 @@ fn decide(
     member: &[String],
     note: Option<&String>,
 ) -> Result<bool, String> {
-    if reject {
-        if run.state != "awaiting_approval" || member.is_empty() {
-            let why = format!("{user} cannot reject run {}", run.id);
-            return Err(run.refuse(user, why));
-        }
-        run.approval.rejected_by = Some(user.to_owned());
-        run.set("rejected", Some(user), note.cloned());
-        return Ok(false);
-    }
-    let done = run.approve(user, |g| member.iter().any(|m| m == g))?;
-    if let (Some(n), Some(e)) = (note, run.events.last_mut()) {
-        e.note = Some(match e.note.take() {
-            Some(slot) => format!("as {slot}: {n}"),
-            None => n.clone(),
-        });
-    }
-    Ok(done)
+    run.decide(&lifecycle::timestamp(), reject, user, member, note)
 }
 
 /// The pending approvers (users, or groups) the caller counts as. Without an authorization model
@@ -1050,13 +1012,13 @@ async fn start_approved(
     }
     // The approvers approved a definition and its effects; if either changed since, their
     // approval is not for this run.
-    if !seikika_exec::decision::approval_matches(
-        (&run.action_version, &run.effects, &run.approval.approvers),
-        (&p.version, &p.preview.effects, &p.approvers),
-    ) {
-        run.fail(
-            "preview_stale: the action, its effects, or its approvers changed after it was approved; preview and request it again",
-        );
+    if run.release_approved(
+        &lifecycle::timestamp(),
+        &p.version,
+        &p.preview.effects,
+        &p.approvers,
+    ) != lifecycle::Work::Dispatch
+    {
         if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
             return unavailable(e);
         }
@@ -1104,7 +1066,7 @@ pub async fn cancel(
             "only the requester can cancel a run",
         );
     }
-    if !["awaiting_approval", "proposed", "dispatched"].contains(&run.state.as_str()) {
+    if !run.cancellable() {
         return problem(
             StatusCode::CONFLICT,
             "not-cancellable",
@@ -1115,13 +1077,7 @@ pub async fn cancel(
         return synchronizing();
     };
     let dispatched = (run.state == "dispatched").then(|| run.clone());
-    run.set(
-        "cancelled",
-        Some(&caller.user),
-        dispatched
-            .as_ref()
-            .map(|_| "external cancellation requested; outcome unknown".into()),
-    );
+    run.cancel(&lifecycle::timestamp(), &caller.user);
     if let Err(e) = lease.save_authorized(&run, &snapshot, &guard).await {
         return unavailable(e);
     }

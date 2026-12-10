@@ -34,11 +34,26 @@ export async function checkActionPlayground(browser, url) {
     ]) {
       await select.selectOption(id);
       await click('Preview as requester'); await click('Submit request');
-      if (id !== 'database') await click('Approve as Bob');
+      if (id === 'rollback') await click('Approve as Bob');
       await click('Finish executor job'); await click(partial); await click('Refresh evidence');
       await assertRun(id === 'fix' ? 'Proposed' : 'Verifying');
       await click(complete); await click('Refresh evidence'); await assertRun('Succeeded · verified');
     }
+    // Reopening the request must retain the cancelled run's history, while Git's base persists.
+    await select.selectOption('fix');
+    for (const action of ['Preview as requester', 'Submit request', 'Finish executor job',
+      'Merge proposed commit', 'Cancel as requester', 'Preview as requester']) await click(action);
+    assert.match(await frame.locator('#previous').innerText(), /Attempt 1 .*proposed → cancelled/);
+    await click('Submit request'); await click('Finish executor job');
+    await assertRun('Unverified');
+    assert.match(await frame.locator('#journal').innerText(), /Attempt 2 .*executor_succeeded → verifying → unverified/);
+    assert.match(await frame.locator('#facts').innerText(), /Base already contained the requested change/);
+
+    await select.selectOption('rollback');
+    for (const action of ['Preview as requester', 'Submit request', 'Try requester approval', 'Change proposed effect',
+      'Approve as Bob']) await click(action);
+    await assertRun('Failed');
+    assert.match(await frame.locator('#journal').innerText(), /approval_refused .*approved .*failed/);
     await frame.addScriptTag({path: axe});
     const findings = await frame.evaluate(async () => (await window.axe.run(document)).violations
       .filter(v => ['critical', 'serious'].includes(v.impact)).map(v => v.id));
