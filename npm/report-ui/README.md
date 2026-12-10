@@ -21,24 +21,7 @@ Build or start your site and open `/report`. You should see the catalog and scor
 
 ## Add a logo and brand color
 
-In a Seikika build that supports `portal.branding`, add either or both settings under the existing `portal` key in `seikika.yaml`. Use a portal title that names your organization so readers can identify it in the heading as well as the logo.
-
-```yaml
-portal:
-  name: example
-  title: Example engineering standards
-  owner: group:platform
-  seikika: "0.9"
-  branding:
-    logo: assets/logo.png
-    color: "#635BFF"
-```
-
-Save a PNG or WebP for a light background inside the portal directory. The logo may be up to 256 KiB and 2048 pixels in either dimension. Paths resolve from the portal directory. Quote the six-digit hex color so YAML reads the leading `#` as part of the value.
-
-From the portal directory, run `seikika validate .`, then run `seikika report . -o html --out preview.html` and open `preview.html`. Check the logo and the color of the header rule and current-view marker in light and dark mode. Seikika adjusts the two accents for contrast. If validation flags the logo, check its path, file type and size.
-
-The hosted portal reads the same settings on startup. Regenerate the snapshot for Astro or a standalone report when the artwork changes. The snapshot carries the logo bytes, so the report can display them offline. Selecting a federated source keeps the viewing portal's identity. Remove a setting to restore its Seikika default, or remove the `branding` block to restore both defaults. For an existing hosted Postgres portal, use the normal policy replacement flow when deploying a changed manifest. [Roll out a shared policy](https://seikika.com/operators/access/#roll-out-a-shared-policy-on-postgres)
+The report uses the logo and color in `portal.branding` from the manifest that generated `report.json`. Follow the [branding setup guide](https://seikika.com/operators/branding/) for supported Seikika versions, image preparation, preview and reset. Regenerate the web snapshot and rebuild the Astro site to publish a branding change.
 
 ## API reference
 

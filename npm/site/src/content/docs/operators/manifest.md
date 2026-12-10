@@ -31,6 +31,7 @@ kinds:
 | Field | Purpose | Where to see it |
 |---|---|---|
 | `apiVersion`, `portal` | Set the manifest format and identify the portal and its owner. `portal.seikika` records the intended major and minor version. | Minimum manifest above |
+| `portal.branding` | Set an optional logo and accent color for the portal and generated reports. | [Brand a portal or report](/operators/branding/) |
 | `include`, `tools` | Reuse fragments or packages and pin the tools that supply facts. | [Publish a standard](/authors/) |
 | `connectors` | Name the records to collect and how the connector runs. | [Connector directory](/connectors/) |
 | `kinds` | Define entity fields and map connector records to catalog identities and relationships. | [The catalog](/concepts/catalog/) |

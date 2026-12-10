@@ -7,6 +7,8 @@ sidebar:
 
 Use the hosted demo to browse public repositories. Use the local fixture to investigate a disputed ownership claim and find out why a repository falls short of its next scorecard level.
 
+To preview your own logo and color, follow [Brand a portal or report](/operators/branding/).
+
 ## Try the hosted demo
 
 [Open the hosted demo](https://demo.seikika.com/) and select **Catalog** to browse public repositories, workflows, and standards. Open **Public scorecards** for the scorecard definitions and rule evidence when the portal publishes them. **Operations** requires an approved Cloudflare account and portal admin access.

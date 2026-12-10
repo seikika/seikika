@@ -29,6 +29,7 @@ For a first rollout, choose the deliverable your team needs. A CI gate gives a r
 | Define a self-service action | [Define a self-service action](/operators/actions/) |
 | Offer actions from several repositories | [Federate repository actions](/operators/federate-actions/) |
 | Publish a snapshot with no portal server | [Generate and host a static report](/operators/publish/) |
+| Add your organization's logo and color | [Brand a portal or report](/operators/branding/) |
 | Track a rollout or update a standard | [Track progress and change a standard](/operators/standards/) |
 | Collect a human or agent judgment | [Assess a catalog entity](/operators/assessments/) |
 

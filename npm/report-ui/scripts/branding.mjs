@@ -108,6 +108,25 @@ async function checkShell(page, example, scheme) {
     };
   });
   assert.deepEqual(rendering.image, [example.width, example.height, "contain"]);
+  if (example.file === examples.github.file) {
+    const visibleRows = await page.locator(".report-logo img").evaluate(image => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      context.drawImage(image, 0, 0, image.naturalWidth * scale, image.naturalHeight * scale);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let rows = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        const start = y * canvas.width * 4;
+        const row = data.subarray(start, start + canvas.width * 4);
+        if (row.some((channel, index) => index % 4 === 3 && channel > 127)) rows++;
+      }
+      return rows;
+    });
+    assert(visibleRows >= 12, "the GitHub wordmark has visible lettering at header size");
+  }
   assert.equal(rendering.overflow, 0);
   assert(contrast(rendering.rule, rendering.bar) >= 3, "header rule contrast");
   assert(contrast(rendering.marker, rendering.selected) >= 3, "current-view contrast on the selected row");
@@ -121,7 +140,8 @@ async function checkShell(page, example, scheme) {
 let browser;
 try {
   browser = await launchChromium();
-  for (const example of Object.values(examples)) {
+  const padded = { ...examples.github, file: "github-padded.png", width: 160, height: 160 };
+  for (const example of [...Object.values(examples), padded]) {
     manifest.portal.title = `${example.name} engineering standards`;
     manifest.portal.branding = { color: example.color, logo: example.file };
     const file = join(temp, example.file);

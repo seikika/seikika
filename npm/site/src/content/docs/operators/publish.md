@@ -18,6 +18,8 @@ seikika report examples/repo-portal-starter --fixtures -o html --out "$report_di
 
 Open `index.html` from that directory in your browser. Select **Catalog** to browse the sample repositories and **Scorecards** to see checks and evidence. The file includes the code and data it needs. You can open it offline or upload it as an artifact.
 
+To include your organization's logo and accent, [set the branding in the portal manifest](/operators/branding/) before generating the HTML.
+
 For your own repo portal, run from your repository root. Use its manifest directory in place of `examples/repo-portal-starter` and omit `--fixtures` to score the checkout. Install the connector binaries and pinned tools the manifest requires. Review the snapshot before sharing it. The report has no per-viewer access checks, and the embedded data can include catalog values and rule evidence. Use sample data or export only information approved for the audience.
 
 ## Host the report on GitHub Pages
@@ -32,6 +34,7 @@ your default is different. Review which facts the manifest collects before enabl
    To upgrade, change the commit SHA and `seikika-version` together. The setup action installs
    the CLI with the workspace, assessments, federation, runner and tokei connectors. If your
    portal needs other connectors or tools, install them in the build job before scoring.
+   For a branded report, use a release that meets the [branding version requirement](/operators/branding/#choose-a-compatible-seikika-build) for both action pins and `seikika-version`.
 
 ```yaml
 name: Publish standards report
