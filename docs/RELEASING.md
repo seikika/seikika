@@ -531,7 +531,8 @@ Mise installs each app from the platform-specific cargo-dist archive. An operato
 CLI and the `seikika-connector-<name>` binaries named by the portal's `builtin:<name>` packages.
 The [install guide](../npm/site/src/content/docs/start/install.mdx) shows the CLI and optional connector
 entries. The [starter config](../examples/repo-portal-starter/mise.example.toml) pins the CLI,
-workspace connector, and runner connector together.
+its Workspace, Runner, and Assessments connectors, and `seikika-meta-signals` to the same release.
+The default `meta-scoring` package selected by `seikika init` runs `seikika-meta-signals`.
 
 When updating the recommended operator version, update the starter pins and the matching
 examples in the public docs. Every portal also runs the core's reserved `seikika-assessments`
@@ -539,15 +540,15 @@ connector, split from the workspace connector by
 [workspace-debundling.md](design/workspace-debundling.md), so a pin past 0.6.0 also needs
 `seikika-connector-assessments` in the starter config and in `APPS` in `scripts/check-mise.py`.
 After cargo-dist announces a stable release, it calls the
-[mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the CLI and
-both connectors on Linux using the starter config, checks connector discovery and the
-report baseline, and resolves the release assets for all five targets with `mise lock`.
+[mise workflow](../.github/workflows/mise.yml) for that tag. The workflow installs the starter
+tools on Linux, checks connector discovery, runs onboarding and checks the report baseline.
+It resolves the release assets for all five targets with `mise lock`.
 The weekly workflow run repeats the install for the version pinned in the starter.
 
 To repeat the check locally for a published tag, run the following from the repository root.
 
 ```sh
-mise exec -- python3 scripts/check-mise.py release v0.7.0
+mise exec -- python3 scripts/check-mise.py release v0.10.0
 ```
 
 `scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
@@ -556,7 +557,7 @@ mise exec -- python3 scripts/check-mise.py release v0.7.0
 `.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
 `actions/report/install.sh`).
 
-In CI, set `seikika-version: "0.7.0"` on `seikika/seikika/actions/report` so the action
+In CI, set `seikika-version: "0.10.0"` on `seikika/seikika/actions/report` so the action
 downloads checksum-verified binaries instead of compiling.
 
 ## Public vs private (required for external consumers)
@@ -574,9 +575,9 @@ GitHub App token) with `contents: read` on `seikika/seikika`, stored as a secret
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: seikika/seikika/actions/report@v0.7.0
+- uses: seikika/seikika/actions/report@v0.10.0
   with:
-    seikika-version: "0.7.0"
+    seikika-version: "0.10.0"
   env:
     GH_TOKEN: ${{ secrets.SEIKIKA_READ_TOKEN }}   # install.sh / gh release download
 ```
