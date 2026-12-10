@@ -733,15 +733,22 @@ fn run_summary(r: &Run) -> Value {
 
 /// Use the same field boundary for reads, verification and approvals.
 async fn run_response(s: &Arc<AppState>, caller: &crate::access::Caller, run: &Run) -> Response {
-    let detail = if caller.admin || caller.user == run.requested_by {
-        true
-    } else {
-        match s.visibility(caller, &[&run.entity]).await {
-            Ok(visibility) => visibility.first().is_some_and(|v| v.view && v.details),
-            Err(response) => return response,
-        }
-    };
-    private_run_json(if detail {
+    match run_for_viewer(s, caller, run).await {
+        Ok(doc) => private_run_json(doc),
+        Err(response) => response,
+    }
+}
+
+async fn run_for_viewer(
+    s: &Arc<AppState>,
+    caller: &crate::access::Caller,
+    run: &Run,
+) -> Result<Value, Response> {
+    if caller.admin || caller.user == run.requested_by {
+        return Ok(run_doc(run));
+    }
+    let visibility = s.visibility(caller, &[&run.entity]).await?;
+    Ok(if visibility.first().is_some_and(|v| v.view && v.details) {
         run_doc(run)
     } else {
         run_summary(run)
@@ -826,10 +833,42 @@ pub async fn get_run(
         Ok(c) => c,
         Err(r) => return r,
     };
-    match visible_run(&s, &caller, &id).await {
-        Ok(r) => run_response(&s, &caller, &r).await,
-        Err(r) => r,
+    let run = match visible_run(&s, &caller, &id).await {
+        Ok(run) => run,
+        Err(response) => return response,
+    };
+    let mut doc = match run_for_viewer(&s, &caller, &run).await {
+        Ok(doc) => doc,
+        Err(response) => return response,
+    };
+    if doc.get("effects").is_some() {
+        if run.state == "awaiting_approval" {
+            doc["can_review"] = json!(can_review(&s, &caller, &run).await);
+        }
+        if run.cancellable() && can_cancel(&caller, &run) && claim_only(&s, &caller).is_none() {
+            doc["can_cancel"] = json!(true);
+        }
     }
+    private_run_json(doc)
+}
+
+fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {
+    run.requested_by == caller.user || caller.admin
+}
+
+async fn can_review(s: &AppState, caller: &crate::access::Caller, run: &Run) -> bool {
+    interactive(s, caller)
+        && claim_only(s, caller).is_none()
+        && caller.user.starts_with("user:")
+        && !caller.user.eq_ignore_ascii_case(&run.requested_by)
+        && !run
+            .approval
+            .approved_by
+            .iter()
+            .any(|user| user.eq_ignore_ascii_case(&caller.user))
+        && memberships(s, caller, run)
+            .await
+            .is_ok_and(|member| !member.is_empty())
 }
 
 /// Body of `POST /v1/runs/{id}/approvals`.
@@ -1059,7 +1098,7 @@ pub async fn cancel(
         Ok(pair) => pair,
         Err(r) => return r,
     };
-    if run.requested_by != caller.user && !caller.admin {
+    if !can_cancel(&caller, &run) {
         return problem(
             StatusCode::FORBIDDEN,
             "forbidden",

@@ -36,11 +36,21 @@ git -C "$practice_dir" -c user.name='Seikika example' \
 
 The test runs approved and refused requests in scratch copies. Look for passing cases for an approved change, invalid input, refused approvers, and a rejected Git push. The example leaves the practice repository's commit unchanged. Delete the practice directory when you finish.
 
-## Request an action on a portal
+## Request an action in the portal
+
+In a portal with **Run history** under **Actions**, open **Actions** or use the action link on the target's catalog page. Choose an action and target, fill in the inputs, and select **Preview action**. Check the requested changes, approvers, and verification condition before submitting. If you change the selection or inputs, get a fresh preview.
+
+After submission, select **Open run details** on the receipt. Use **Copy run link** to share the same record with an approver. **Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access. When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
+
+If submission returns an uncertain result, check **Run history** for an admitted run before repeating the request. If a run stopped while its effect was unknown, compare its requested changes and run ID with the target system's own records.
+
+<a id="request-an-action-on-a-portal"></a>
+
+## Request an action from the CLI
 
 1. Ask the portal operator which actions are available and which identities can request them. Use `seikika run` from a portal checkout to list its actions. For a served portal, add `--url` and authenticate on each call.
 2. Preview the selected action with `seikika run ACTION --entity ENTITY -i KEY=VALUE`. Replace the uppercase names with the action name, target entity ID, and required input. Read what the action would change, any blockers, and who must approve.
-3. Use the same command with `--confirm` and the preview's confirm token when you are ready to request the change. Preview again if the token expires or the underlying change makes the preview stale. A served portal accepts each token once.
+3. Use the same command with `--confirm` and the preview's confirm token when you are ready to request the change. If you already submitted the request, check its run and the target's records before previewing again. A served portal accepts each token once.
 4. Save the run ID and check it with `seikika run --verify RUN_ID`. Use the same portal and authentication as the request.
 
 | State | What to check |
@@ -55,7 +65,7 @@ The test runs approved and refused requests in scratch copies. Look for passing 
 
 Check the requester, inputs, and proposed effects on the parent that holds the run. The requester cannot approve their own run. In a local practice parent, Bob can inspect, approve, or reject a request with `seikika run --verify RUN_ID --as bob`, `seikika run --approve RUN_ID --as bob --wait`, or `seikika run --reject RUN_ID --as bob`. Replace `RUN_ID` with the request's ID. For a complete local exercise with the expected results, see [Federate repository actions](/operators/federate-actions/).
 
-On a shared server, approval requires a signed-in person whose identity qualifies for the action. The HTTP approval route requires interactive authentication. Personal access tokens and MCP sessions cannot approve. Ask your operator how to sign in and review requests. Dedicated approval pages in the built-in UI remain planned.
+On a shared server, sign in as a person who qualifies for the action. In a portal with **Run history**, open the run link and look for **Review request**. Check the requester, target, and requested changes, then select **Approve** or **Reject** and confirm your decision. The last required approval can start the action. The HTTP approval route requires interactive authentication. Use the portal sign-in provided by your operator.
 
 A proposed Git change can exit with status 0 while it waits for a merge. A dispatched workflow can also exit with status 0 while it runs. For scripts, read the state in `-o json` and check the run again until you have the result you need.
 

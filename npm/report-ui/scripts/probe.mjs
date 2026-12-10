@@ -237,19 +237,38 @@ const contracts = {
     assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
     await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
   },
+  "hosted-portal--action-run-verified": async (page) => {
+    await page.getByText("Target condition observed", { exact: true }).waitFor();
+    const headings = await page.locator(".action-run-view h3").allTextContents();
+    assert.deepEqual(headings.slice(0, 2), ["Verification evidence", "Requested changes"]);
+  },
+  "hosted-portal--action-run-proposed": async (page) => {
+    const proposal = page.getByRole("link", { name: "Open change proposal" });
+    await proposal.waitFor();
+    assert.equal(await proposal.getAttribute("href"), "https://forge.example.test/platform/payments/pull/17");
+    assert.equal(await page.getByRole("link", { name: "Open workflow run" }).count(), 1);
+    assert.equal(await page.getByRole("link", { name: "Open pipeline" }).count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Run history" }).getAttribute("href"), "#actions?view=runs&entity=service%3Acheckout&run_target=portal%3Apayments");
+    assert.equal(await page.getByRole("link", { name: "Available actions" }).getAttribute("href"), "#actions?entity=service%3Acheckout");
+  },
+  "hosted-portal--action-cancel-delegated-run": async (page) => {
+    await page.getByRole("button", { name: "Confirm cancellation" }).waitFor();
+    await page.getByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.").waitFor();
+  },
   "hosted-portal--action-dispatch-uncertain": async (page) => {
     await page.getByLabel("Reason").fill("Review before launch");
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByText("Awaiting approval from group:payments.").waitFor();
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
+    await page.getByRole("link", { name: "Check recent runs for this target" }).waitFor();
     assert.equal(await page.getByText("run:demo", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Check run status" }).count(), 0);
-    assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Submit for approval" }).count(), 0);
   },
   "hosted-portal--scoped-search-changed": async (page) => {
     await page.getByText("Search results changed", { exact: true }).waitFor();

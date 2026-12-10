@@ -89,7 +89,11 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
-      if (url.pathname === "/v1/runs/run%3Ademo") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] });
+      if (url.pathname === "/v1/runs/run%3Ademo") return json(reviewRun);
+      if (url.pathname === "/v1/runs/run%3Aproposal") return json(proposedRun);
+      if (url.pathname === "/v1/runs/run%3Adelegated") return json(delegatedRun);
+      if (url.pathname === "/v1/runs/run%3Averified") return json(verifiedRun);
+      if (url.pathname === "/v1/runs") return json({ runs: [reviewRun, verifiedRun] });
       if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
       if (url.pathname === "/v1/rebellion") return json({
         assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
@@ -176,6 +180,48 @@ const actionReport = {
       required: ["reason"],
     } }],
 };
+const reviewRun = {
+  id: "run:demo", entity: id, action: "request-review", state: "awaiting_approval", requested_by: "user:sam",
+  pending_approvers: ["group:payments"], can_review: true, started: "2026-11-25T12:00:00Z",
+  effects: [{ target: "Checkout", destination: "Payments team" }],
+  inputs: { reason: "Review the service before launch." },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "awaiting_approval" }],
+};
+const delegatedRun = {
+  ...reviewRun, id: "run:delegated", requested_by: "user:alex", can_review: false, can_cancel: true,
+  child: { id: "run:child", state: "awaiting_approval" },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }, ...reviewRun.events],
+};
+const proposedRun = {
+  ...reviewRun, id: "run:proposal", entity: "portal:payments", state: "dispatched", can_review: false,
+  outputs: { workflow_run: "https://forge.example.test/platform/payments/actions/runs/412" },
+  child: { id: "run:child-proposal", state: "proposed", outputs: {
+    review: { url: "https://forge.example.test/platform/payments/pull/17" },
+    workflow_run: "https://forge.example.test/platform/payments/actions/runs/412",
+    pipeline: "javascript:void(0)",
+  } },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }],
+};
+const verifiedRun = {
+  ...reviewRun, id: "run:verified", state: "succeeded", can_review: false, requested_by: "user:alex",
+  verification: { held: true, held_before: false, postcondition: "entity.reviewRecorded", snapshot },
+  events: [
+    { at: "2026-11-25T12:00:00Z", state: "executor_succeeded" },
+    { at: "2026-11-25T12:01:00Z", state: "succeeded" },
+  ],
+};
+export const ActionRunHistory = story("actions?view=runs", actionReport);
+export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
+export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
+export const ActionRunProposed = story("actions?run=run%3Aproposal&entity=service%3Acheckout", actionReport);
+export const ActionCancelDelegatedRun = {
+  ...story("actions?run=run%3Adelegated", actionReport),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Cancel run" }));
+    await canvas.findByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.");
+  },
+};
 export const RequestReview = story("actions", actionReport);
 export const ActionPreview = {
   ...RequestReview,
@@ -193,7 +239,7 @@ export const ActionAwaitingApproval = {
     await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
     await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
     await canvas.findByText("Approval required");
-    await userEvent.click(canvas.getByRole("button", { name: "Dispatch action" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Submit for approval" }));
     await canvas.findByText(/Awaiting approval from group:payments/);
   },
 };

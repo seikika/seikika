@@ -1182,6 +1182,10 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
             .to_string()
             .replace("portal:acme", &format!("portal:{portal}"));
         doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+        doc["authz"]["tuples"][0]["static"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"user": "user:dave", "relation": "member", "object": "group:security"}));
     })
     .await
     else {
@@ -1210,6 +1214,13 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
     for (user, detail) in [("erin", false), ("bob", true), ("dave", true)] {
         let (code, record) = get(&endpoint, user).await;
         assert_eq!(code, 200);
+        if detail {
+            assert_eq!(record["can_review"], user == "dave");
+            assert_eq!(record["can_cancel"], true);
+        } else {
+            assert!(record.get("can_review").is_none());
+            assert!(record.get("can_cancel").is_none());
+        }
         let verified: Value = client
             .post(format!("{endpoint}/verify"))
             .header("x-seikika-user", user)
@@ -1240,6 +1251,8 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
             .find(|r| r["id"] == id)
             .unwrap();
         assert_eq!(item.get("pending_approvers").is_some(), detail);
+        assert!(item.get("can_review").is_none());
+        assert!(item.get("can_cancel").is_none());
     }
     let refused = client
         .post(format!("{endpoint}/approvals"))

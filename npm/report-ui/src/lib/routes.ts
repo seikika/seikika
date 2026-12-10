@@ -11,6 +11,8 @@ export interface Query extends AssessmentFilters {
   outcome?: string;
   rule?: string;
   entity?: string;
+  run?: string;
+  run_target?: string;
   group?: string;
   source?: string;
   scope?: string;
@@ -39,7 +41,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);

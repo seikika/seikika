@@ -24,6 +24,7 @@ import { tracksSorted } from "./lib/tracks";
 import { fmt, plural } from "./lib/words";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
+import ActionRunView from "./ActionRunView.vue";
 import FederationExplorer from "./FederationExplorer.vue";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
 import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
@@ -664,6 +665,8 @@ onUnmounted(() => {
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>
+          <ActionRunView v-else-if="actionsMode && requestAction && (route.query?.view === 'runs' || route.query?.run)"
+            :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" :execution-entity="route.query?.run_target" :viewer="data.viewer" />
           <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
               <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>
