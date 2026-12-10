@@ -344,27 +344,38 @@ async fn scorecard_report_call(
     .await
 }
 
-#[derive(serde::Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-struct CatalogCollectionArgs {
-    name: Option<String>,
-    after: Option<String>,
-    limit: Option<u16>,
-    snapshot: Option<String>,
+fn collection_arg<'a>(a: &'a Value, key: &str) -> Result<Option<&'a str>, String> {
+    match a.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value)),
+        Some(_) => Err(format!("{key} must be a string")),
+    }
 }
 
 fn collection_uri(a: &Value) -> Result<String, String> {
-    let args: CatalogCollectionArgs = if a.is_null() {
-        CatalogCollectionArgs::default()
-    } else {
-        serde_json::from_value(a.clone()).map_err(|e| e.to_string())?
+    const KEYS: [&str; 4] = ["name", "after", "limit", "snapshot"];
+    if a.is_null() {
+        return Ok("/v1/collections".into());
+    }
+    let fields = a
+        .as_object()
+        .ok_or("collection arguments must be an object")?;
+    if fields.keys().any(|key| !KEYS.contains(&key.as_str())) {
+        return Err("unknown collection argument".into());
+    }
+    let name = collection_arg(a, "name")?;
+    let after = collection_arg(a, "after")?;
+    let snapshot = collection_arg(a, "snapshot")?;
+    let limit = match fields.get("limit") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            value
+                .as_u64()
+                .and_then(|n| u16::try_from(n).ok())
+                .ok_or("limit must be an integer between 1 and 1000")?
+                .to_string(),
+        ),
     };
-    let CatalogCollectionArgs {
-        name,
-        after,
-        limit,
-        snapshot,
-    } = args;
     let Some(name) = name else {
         if after.is_some() || limit.is_some() || snapshot.is_some() {
             return Err("pagination requires a collection name".into());
@@ -374,13 +385,16 @@ fn collection_uri(a: &Value) -> Result<String, String> {
     if name.is_empty() {
         return Err("collection name must not be empty".into());
     }
-    let limit = limit.map(|value| value.to_string());
-    let query = [("after", after), ("snapshot", snapshot), ("limit", limit)]
-        .into_iter()
-        .filter_map(|(key, value)| value.map(|value| format!("{key}={}", enc(&value))))
-        .collect::<Vec<_>>()
-        .join("&");
-    Ok(format!("/v1/collections/{}?{query}", enc(&name)))
+    let query = [
+        ("after", after),
+        ("snapshot", snapshot),
+        ("limit", limit.as_deref()),
+    ]
+    .into_iter()
+    .filter_map(|(key, value)| value.map(|value| format!("{key}={}", enc(value))))
+    .collect::<Vec<_>>()
+    .join("&");
+    Ok(format!("/v1/collections/{}?{query}", enc(name)))
 }
 
 async fn campaign_report_call(

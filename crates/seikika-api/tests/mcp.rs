@@ -202,6 +202,10 @@ async fn named_collection_pages_and_scorecard_eligibility_over_tools_call() {
         text.contains("Software inventory (software): 3 visible members"),
         "{text}"
     );
+    let (list_with_nulls, _) =
+        read_collection(json!({"name": null, "after": null, "limit": null, "snapshot": null}))
+            .await;
+    assert_eq!(list_with_nulls, list);
 
     let (first, text) = read_collection(json!({"name": "software", "limit": 1})).await;
     assert_eq!(
@@ -235,11 +239,29 @@ async fn named_collection_pages_and_scorecard_eligibility_over_tools_call() {
             "snapshot-changed",
         ),
         (json!({"name": "software", "limit": 0}), "bad-limit"),
+        (json!({"name": "software", "limit": 1001}), "bad-limit"),
         (
             json!({"name": "software", "limit": -1}),
             "invalid-arguments",
         ),
+        (
+            json!({"name": "software", "limit": 65536}),
+            "invalid-arguments",
+        ),
         (json!({"name": true}), "invalid-arguments"),
+        (
+            json!({"name": "software", "after": {}}),
+            "invalid-arguments",
+        ),
+        (
+            json!({"name": "software", "snapshot": []}),
+            "invalid-arguments",
+        ),
+        (
+            json!({"name": "software", "extra": true}),
+            "invalid-arguments",
+        ),
+        (json!(["software", null, 1, null]), "invalid-arguments"),
         (json!({"limit": 4}), "invalid-arguments"),
         (json!({"name": "unpublished"}), "not-found"),
     ] {
