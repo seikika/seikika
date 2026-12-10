@@ -177,7 +177,7 @@ const scoredBy = computed(() => {
         <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
-      <EntityLanguages :data="data" :id="entity.id" :kind="entity.kind" />
+      <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">

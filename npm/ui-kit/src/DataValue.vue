@@ -16,7 +16,7 @@ interface Props {
   /** Opt into catalog field formatting for the outer value. */
   field?: { type?: string; unit?: string };
 }
-const props = withDefaults(defineProps<Props>(), { limit: 12, tables: false, field: undefined });
+const props = withDefaults(defineProps<Props>(), { entityName: undefined, limit: 12, tables: false, field: undefined });
 type Row = Record<string, unknown>;
 const scalar = (v: unknown) => v == null || ["string", "number", "boolean"].includes(typeof v);
 const record = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v) && !(v as { redacted?: unknown }).redacted;
