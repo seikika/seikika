@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkPortalActionRuns } from "./action-runs.mjs";
 import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
@@ -268,6 +269,7 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.close();
   }
+  await checkPortalActionRuns(browser, binary);
   const page = await browser.newPage();
   page.setDefaultTimeout(15_000);
   const ids = Array.from({ length: 51 }, (_, index) => "repo:" + index);

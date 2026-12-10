@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import type { ActionRequest } from "./action-request";
+import { actionRunHref, type ActionRequest } from "./action-request";
 import type { ActionInput, ReportAction, ReportData } from "./types";
 import { sourceLabel } from "./lib/federation";
 
@@ -184,7 +184,9 @@ async function checkRun() {
 
 <template>
   <section class="report-actions">
-    <h2>Actions</h2>
+    <header class="action-heading"><h2>Actions</h2>
+      <a v-if="request" :href="actionRunHref(undefined, entity)">Run history</a>
+    </header>
     <p v-if="!actions.length" class="sub">No actions are available for this selection.</p>
     <template v-else>
       <label class="report-field">Action
@@ -234,6 +236,7 @@ async function checkRun() {
           <p v-if="result">{{ result }}</p>
           <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
+          <p v-if="run"><a :href="actionRunHref(run.id, entity)">Open run details</a></p>
           <p v-if="run?.error">Run detail: {{ run.error }}</p>
         </div>
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
