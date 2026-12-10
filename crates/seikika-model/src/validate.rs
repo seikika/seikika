@@ -672,16 +672,19 @@ impl Checker {
         self.relation_labels(m, ki, k);
     }
 
-    /// Each relation label names a relation the kind has, or (`^name`) one another kind points at it.
+    /// Each relation label names a relation the kind has, or (`^name`) one another kind points at it
+    /// with, a relation or a `ref` field to it, which links the two the same way.
     fn relation_labels(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
         let Some(d) = &k.display else { return };
         let at = |key: &str| format!("/kinds/{ki}/display/{key}");
         for key in d.relations.keys() {
             let known = match key.strip_prefix('^') {
-                Some(r) => m
-                    .kinds
-                    .iter()
-                    .any(|o| o.relations.get(r).is_some_and(|rel| rel.to == k.name)),
+                Some(r) => m.kinds.iter().any(|o| {
+                    o.relations.get(r).is_some_and(|rel| rel.to == k.name)
+                        || o.fields
+                            .get(r)
+                            .is_some_and(|f| f.ty == "ref" && f.to.as_deref() == Some(&k.name))
+                }),
                 None => k.relations.contains_key(key),
             };
             if !known {
@@ -920,6 +923,11 @@ impl Checker {
                 d.group_by
                     .iter()
                     .map(|f| ("groupBy".to_string(), f.as_str())),
+            )
+            .chain(
+                d.sort_by
+                    .iter()
+                    .map(|f| ("sortBy".to_string(), f.strip_prefix('-').unwrap_or(f))),
             )
             .chain(
                 d.facts

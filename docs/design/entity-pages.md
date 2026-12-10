@@ -402,6 +402,13 @@ display:
 The viewing portal's packages count, as well as the sources'. Kumo's `dashboard` gets the CTO
 office's Service display even though Kumo doesn't include the catalog package.
 
+A repository report carries each extension's `display` under the kind's `namespaces`, so its
+fields read in the owner's words wherever they are listed: `ocr.reviewedFiles` is "Reviewed by
+Open Code Review: Reviewed files", the fact's label after the namespace's, and a field without a
+fact label falls back to its own words after the namespace's label. On a page, an inbound relation
+the page gives no words reads as the linking kind's own `display.relations` words it, with that
+kind's title, after the relations the page names.
+
 ### 8.3 What the pressure test found, and what changed
 
 Each example was rendered twice: on the crate-era prototype engine and on the revised one.

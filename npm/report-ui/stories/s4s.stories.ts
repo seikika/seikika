@@ -62,6 +62,10 @@ const ejected: CatalogExtension = {
   },
 };
 export const EntityEjected = page(s4s, r.entity, [ejected]);
+// The work's languages: their list counts only the standards' levels, and the Rust page names
+// each extension's facts in its owner's words. The probe checks both.
+export const Languages = page(s4s, "catalog/Language");
+export const LanguageRust = page(s4s, "entity/" + encodeURIComponent("language:rust"));
 export const Campaigns = page(s4s, r.campaigns);
 export const Campaign = page(s4s, r.campaign);
 export const Scorecards = page(s4s, r.scorecards);

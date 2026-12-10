@@ -5,6 +5,7 @@ import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
 
 export interface Query extends AssessmentFilters {
+  focus?: string;
   level?: string;
   outcome?: string;
   rule?: string;
@@ -39,7 +40,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "focus"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);
@@ -187,6 +188,11 @@ export function kindListPath(kind: string, role?: string, kinds?: ModelKinds): s
 
 /** Give old catalog detail links the same address as links from the report sections. */
 export function canonicalDetailHash(data: CatalogReport, hash: string): string {
+  const requested = parseHash(hash);
+  if (["catalog", "entity"].includes(requested.mode) && requested.query?.view === "map") {
+    const id = requested.mode === "entity" && requested.id && data.entityRedirects?.[requested.id];
+    return id ? "#entity/" + enc(id) + hash.slice(hash.indexOf("?")) : hash;
+  }
   if (!data.publicCatalog && hash.startsWith("#catalog/")) {
     const query = hash.indexOf("?");
     const kind = decodeURIComponent(hash.slice(9, query < 0 ? undefined : query));
@@ -217,6 +223,7 @@ export function reportRoute(data: CatalogReport, route: Route): Route {
     const id = legacy && `repository:${data.organization.toLowerCase()}/${legacy[1]}`;
     if (id && data.catalog.Repository?.includes(id)) route = { ...route, id };
   }
+  if (route.mode === "entity" && route.query?.view === "map") return route;
   if (route.mode === "tracks" && route.name) route = { ...route, name: trackByPath(data, route.name) };
   if (route.mode === "scorecard" && route.name && data.comparisons?.[route.name]) route = { ...route, mode: "compare" };
   if (route.mode === "entity" && route.id && data.metaDetails[route.id]) {
@@ -247,7 +254,7 @@ export function missingTarget(D: ReportData, route: Route) {
   }
   if (route.mode === "campaign" && !(D.campaigns || {})[route.name || ""]) return "No campaign is named “" + route.name + "”.";
   if (route.mode === "compare" && route.name && !(D.comparisons || {})[route.name]) return "No comparison is named “" + route.name + "”.";
-  if (route.mode === "catalog" && route.kind && !(D.catalog || {})[route.kind]) return "No kind is named “" + route.kind + "”.";
+  if (route.mode === "catalog" && route.kind && route.query?.view !== "map" && !(D.catalog || {})[route.kind]) return "No kind is named “" + route.kind + "”.";
   if (route.mode === "entity") {
     var known = Object.values(D.catalog || {}).some(function (ids) {
       return ids.indexOf(route.id || "") >= 0;

@@ -4,12 +4,15 @@
 # Authorizer (seikika test); A3/A4 facet shaping; A10 action authorization; PAT authentication;
 # a membership removal enforced within 60 s; OpenFGA never stored a tuple.
 # Usage: SEIKIKA_OPENFGA_BIN=/path/to/openfga scripts/m3-acceptance.sh
+# PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m3}
-PORT=${PGPORT:-54341}
+# A fixed port in the ephemeral range can already be taken on a shared runner (#649), so the kernel
+# picks a free one unless PGPORT names it.
+PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}
 [ -x "$PGBIN/initdb" ] || {
   echo "no initdb in $PGBIN: install PostgreSQL 16 (e.g. the PGDG apt repository) or set PGBIN" >&2
   exit 2

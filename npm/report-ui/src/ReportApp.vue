@@ -27,7 +27,7 @@ import ReportActions from "./ReportActions.vue";
 import ActionRunView from "./ActionRunView.vue";
 import FederationExplorer from "./FederationExplorer.vue";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
-import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, sideReport, trackRole } from "./lib/roles";
+import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
 import { kindRole, modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
@@ -139,9 +139,13 @@ watch(data, data => {
   ruleTitles(data);
   registerIds(Object.values(data.catalog ?? {}).flat());
 }, { immediate: true, flush: "sync" });
-const summary = computed(() => summarize(data.value));
+// Each entity's level counts the scorecards on its own side (D01M9G81BV4VF2JAF993WB1PPG1).
+const summary = computed(() => sidedSummary(data.value));
 const route = computed(() => {
-  const value = requested.value;
+  const requestedRoute = requested.value;
+  const value = requestedRoute.query?.view === "map"
+    ? { ...requestedRoute, query: { ...requestedRoute.query, scope: scope.value } }
+    : requestedRoute;
   if (!data.value.publicCatalog) return reportRoute(data.value, value);
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };

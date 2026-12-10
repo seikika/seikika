@@ -12,6 +12,8 @@ test("every link the report writes in path mode has a page, and the page reads b
     const data = fixture(name);
     const pages = reportPaths(data);
     const paths = new Set(pages.map(page => page.path));
+    // pagePath switches the routing mode back to hash, so these are listed before path mode starts.
+    const unserved = reportRoutes(data).filter(route => pagePath(route) === null);
     configureRouting({ mode: "path", base: "/report" });
     try {
       for (const { path, route } of pages) {
@@ -20,10 +22,19 @@ test("every link the report writes in path mode has a page, and the page reads b
         const read = routeOfUrl(new URL(href, "https://seikika.com"));
         assert.equal(decoded(read ?? ""), decoded(route), href);
       }
+      // No static file can serve an id with `?`, `#`, `%`, a backslash, a space or a control character, or with
+      // a `.` or `..` segment, such as a finding's `crate:x#rule` or a workspace root's `unit:repository/.`;
+      // a link to one opens inside the report.
+      for (const route of unserved) {
+        const id = decoded(route);
+        const unsafe = /[?#%\\\s]|\/\.\.?(\/|$)/.test(id) || [...id].some(ch => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f);
+        assert.ok(unsafe, name + ": " + route + " has no page, though a static file could serve it");
+        assert.equal(decoded(routeOfUrl(new URL(hrefTo(route), "https://seikika.com")) ?? ""), decoded(route), route);
+      }
     } finally {
       configureRouting({ mode: "hash" });
     }
-    assert.equal(paths.size, reportRoutes(data).length, name + ": every route of the fixtures has a page");
+    assert.equal(paths.size, reportRoutes(data).length - unserved.length, name + ": no two routes share a page");
   }
 });
 
@@ -44,6 +55,23 @@ test("an id no static file can serve has no page", () => {
   assert.equal(pagePath("entity/" + encodeURIComponent("doc:docs/plan.md")), "entity/doc:docs/plan.md");
   assert.equal(pagePath("scorecard/" + encodeURIComponent("@benchmark-authoring/benchmark-authoring")), "scorecard/@benchmark-authoring/benchmark-authoring");
   assert.equal(pagePath("overview"), "");
+});
+
+test("a link to an id with no page still opens it inside the report", () => {
+  configureRouting({ mode: "path", base: "/report" });
+  try {
+    for (const id of ["unit:repository/.", "doc:a/../b", "finding:crate-design/crate:seikika-api#small-contract", "doc:a b.md"]) {
+      const route = "entity/" + encodeURIComponent(id);
+      const read = routeOfUrl(new URL(hrefTo(route), "https://seikika.com"));
+      assert.equal(decoded(read ?? ""), decoded(route), id);
+    }
+    const rule = "rule/" + encodeURIComponent("card") + "/" + encodeURIComponent("a/./b");
+    assert.equal(decoded(routeOfUrl(new URL(hrefTo(rule), "https://seikika.com")) ?? ""), decoded(rule));
+  } finally {
+    configureRouting({ mode: "hash" });
+  }
+  assert.equal(pagePath("entity/" + encodeURIComponent("unit:repository/.")), null);
+  assert.equal(pagePath("entity/" + encodeURIComponent("unit:cargo/crates/seikika-cli")), "entity/unit:cargo/crates/seikika-cli");
 });
 
 test("a track's address is its title's slug unless another track claims it", () => {

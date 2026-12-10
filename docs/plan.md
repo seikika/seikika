@@ -479,7 +479,7 @@ Every capability is declared once (kind, scorecard, action, view, query) and pro
 
 | | API | MCP | CLI | UI |
 |---|---|---|---|---|
-| Catalog | `GET /v1/entities?filter=<CEL>&fields=…` | `search`, `get`, `query`, `graph` | `seikika get/query/graph` | Catalog table, entity page, graph explorer |
+| Catalog | `GET /v1/entities?filter=<CEL>&fields=…` | `search`, `get`, `query`, `graph` | `seikika get/query/graph` | Catalog table, entity page, [schema and entity maps](design/catalog-maps/opportunities.md) |
 | Scorecards | `GET /v1/scorecards/{id}/results` | `scorecard_status`, `explain` | `seikika score …` | Dashboards, entity tab |
 | Actions | `POST /v1/actions/{id}/runs` | `list_actions`, `describe_action`, `run_action`, `get_run` | `seikika run …` | JSON-Schema forms, run log |
 | Knowledge | `GET /v1/context/{ref}`, `/v1/docs/…` | `context`, `read_doc`; resources; prompts | `seikika context …` | Docs reader, search |
@@ -716,7 +716,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Action runs** | Preview → confirm (token-bound, single-use) → dispatch → verify. A run succeeds only when CEL postconditions hold after a scoped refresh. Executor contract and fidelity tiers (in-image, HTTP, GitHub Actions, webhook). Built with federation (D01M86BY3YQX3SA1W99QXF1QA1H) | [action-runs.md](./design/action-runs.md) |
 | **TypeScript builder** | Typed library that prints the canonical manifest; round-trips the reference portal; catches common mistakes at compile time | [typescript-builder.md](./design/typescript-builder.md) |
 | **Observability** | `seikika-telemetry` owns OTel/Prometheus bootstrap, `service.name`, the SemVer metric catalog and the `tracing` log bridge; `/metrics` scrape retained; S4S `maintainer-observability` ratchet (D01M81ADN8C10EA1Z1VNRY3A5JZ) | [observability.md](./design/observability.md) |
-| **Language statistics** | tokei, linked as a library into `seikika-connector-tokei`, counts code, comments and blanks per language and per operator-named directory. The `languages` package maps the counts to `Language` and `CodeUnit` entities, and a portal relates them to its own kinds with kind extensions (D01M92F2SKX621PH8DS7DBGBWTM). | [language-statistics.md](./design/language-statistics.md) |
+| **Language statistics** | tokei, linked as a library into `seikika-connector-tokei`, counts code, comments and blanks per language and per operator-named directory. The `languages` package adds the counts to the core's `Language` and `Unit` entities (D01M92F2SKX621PH8DS7DBGBWTM, D01M9G7X9HH856F7EC2M41ZZ1SE). | [language-statistics.md](./design/language-statistics.md) |
 | **Service catalog** | Git declares services and environments. Cloudflare rollout history, opt-in Cron Trigger schedules and Grafana metric observations join by explicit runtime and telemetry identities (D01M8FXW9XRMTM2EPQZEZ49HH9F). | [service-catalog.md](./design/service-catalog.md) |
 | **Minimal UI** | Built-in read-mostly pages (home, search, catalog, entity, scorecard, action, runs, approvals, ops); composite view endpoints; form-renderable input subset | [minimal-ui.md](./design/minimal-ui.md) |
 | **Action-created entities** | Action scopes (`create`/`day2`/`delete`/`global`), action-sourced fragments, TTL lifecycles with expiry automations, pending overlays for PR-based changes, bulk-edit PRs | [action-entities.md](./design/action-entities.md) |

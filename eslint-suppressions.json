@@ -146,11 +146,6 @@
       "count": 7
     }
   },
-  "npm/report-ui/src/lib/levels.ts": {
-    "no-var": {
-      "count": 12
-    }
-  },
   "npm/report-ui/src/lib/rings.ts": {
     "no-var": {
       "count": 28

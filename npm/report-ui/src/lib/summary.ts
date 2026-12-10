@@ -98,7 +98,9 @@ export function summarize(D: ReportData) {
       if (s.level === "skipped") return;
       var cur = byEntity[id];
       var rank = order.indexOf(s.level);
-      var norm = ["none", "bronze", "silver", "gold"].indexOf(s.level) >= 0 ? s.level : rank <= 0 ? "none" : "gold";
+      // A scorecard's own level names rank like the standard level at the same height from the top
+      // (`known`): an Open Code Review "checklisted" is silver, not gold.
+      var norm = ["none", "bronze", "silver", "gold"].indexOf(s.level) >= 0 ? s.level : rank <= 0 ? "none" : known(s.level) || "gold";
       if (!cur || ["none", "bronze", "silver", "gold"].indexOf(norm) < ["none", "bronze", "silver", "gold"].indexOf(cur)) byEntity[id] = norm;
       if (s.level !== (r.sc.levels || []).slice(-1)[0]) shortOfTop.add(id);
       var st = unassessed.has(id) ? "hollow" : unrunIn(r.sc, s).length ? "unrun" : "";
