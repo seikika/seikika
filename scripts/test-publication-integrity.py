@@ -183,20 +183,21 @@ class PublicationIntegrity(unittest.TestCase):
         ]
         self.env["npm_config_registry"] = self.url
         self.env["APPROVED_PACKAGES"] = "ui astro-report"
-        for name in ("ui", "astro-report"):
+        for name in ("ui", "astro-report", "connector"):
             self.tarball(name, b"module.exports = 1")
         tools = self.work / "scripts/release"
         tools.mkdir(parents=True)
         (self.work / ".changeset").mkdir()
-        for folder, name in [("ui-kit", "ui"), ("report-ui", "astro-report")]:
-            local = self.work / "npm" / folder
+        for folder, name in [("npm/ui-kit", "ui"), ("npm/report-ui", "astro-report"),
+                             ("extensions/connectors/node", "connector")]:
+            local = self.work / folder
             local.mkdir(parents=True)
             (local / "package.json").write_text(json.dumps({"name": "@seikika/"+name, "version":"1.0.0"}))
         for name in ["impact", "prerequisites", "publication", "publish-npm"]:
             shutil.copy(ROOT / f"scripts/release/{name}.ts", tools)
         shutil.copy(ROOT / ".changeset/config.json", self.work / ".changeset/config.json")
         (self.work / ".changeset/release-plan.json").write_text(json.dumps({
-            "artifacts": ["@seikika/ui", "@seikika/astro-report"],
+            "artifacts": ["@seikika/ui", "@seikika/astro-report", "@seikika/connector"],
             "prerequisites": [{"from": "@seikika/ui", "to": "@seikika/astro-report"}],
         }))
         reviewed = self.work / "npm/ui-kit/package.json"
@@ -230,6 +231,10 @@ class PublicationIntegrity(unittest.TestCase):
         self.assertEqual(len(self.registry.uploads), 2)
         self.env["APPROVED_PACKAGES"] = "astro-report"
         self.command(command)
+        self.env["APPROVED_PACKAGES"] = "connector"
+        self.command(command)
+        self.command(command)
+        self.assertEqual(self.registry.uploads.count("@seikika/connector"), 1)
 
     def test_crates_partial_index_collision_yank_and_final_verification(self):
         shutil.copyfile(ROOT / "rust-toolchain.toml", self.work / "rust-toolchain.toml")

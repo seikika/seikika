@@ -16,7 +16,7 @@ check_pins = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(check_pins)
 SITES = [
     "mise.toml", "package.json", "dist-workspace.toml", "scripts/ci-tools.sh",
-    "scripts/requirements-yamark.txt", "scripts/requirements-report.txt", "ruff.toml",
+    "scripts/requirements-publish.txt", "scripts/requirements-yamark.txt", "scripts/requirements-report.txt", "ruff.toml",
     "examples/reference-portal/tools/requirements.txt", ".github/actions/mise-tasks/action.yml",
     ".github/actions/install-dist/action.yml", ".github/workflows/release.yml", ".github/workflows/ci.yml",
 ]

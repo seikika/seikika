@@ -72,7 +72,7 @@ esac
         self.git("add", ".")
         self.git("commit", "-m", subject)
 
-    def manifests(self, cargo="0.2.1", ui="0.1.2", report="0.1.2"):
+    def manifests(self, cargo="0.2.1", ui="0.1.2", report="0.1.2", connector="0.1.0", python="0.1.0"):
         (self.root / "Cargo.toml").write_text(
             f'[workspace.package]\nversion = "{cargo}"\n'
         )
@@ -85,6 +85,36 @@ esac
             path.write_text(
                 json.dumps({"name": "@seikika/" + name, "version": version})
             )
+
+        sdk = self.root / "extensions/connectors"
+        (sdk / "node").mkdir(parents=True, exist_ok=True)
+        (sdk / "python").mkdir(exist_ok=True)
+        (sdk / "node/package.json").write_text(json.dumps({"name": "@seikika/connector", "version": connector}))
+        (sdk / "python/pyproject.toml").write_text(f'[project]\nname = "seikika-connector"\nversion = "{python}"\n')
+
+    def test_connector_sdk_release(self):
+        plan = self.root / ".changeset/release-plan.json"
+        project = "seikika-connector"
+        plan.write_text(json.dumps({
+            "publishers": {project: "pypi"}, "artifacts": [project], "prerequisites": [],
+            "identities": {project: {"name": project, "version": "0.2.0", "kind": "pypi"}},
+        }))
+        self.merge(connector="0.2.0", python="0.2.0")
+        self.assertEqual(self.gate("npm-preflight"), {"selected": "connector"})
+        self.assertEqual(self.gate("npm")["selected"], "connector")
+        self.assertEqual(self.gate("pypi")["selected"], "seikika-connector")
+        self.assertEqual(self.gate("portable")["publish"], "false")
+
+    def test_python_dispatch_is_rehearsal_only(self):
+        self.merge(python="0.2.0")
+        self.env["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.event.write_text(json.dumps({"inputs": {"publish": "true"}}))
+        self.assertEqual(self.gate("pypi"), dict(selected="seikika-connector", publish="false", tag=""))
+        self.assertFalse(self.calls.exists())
+
+    def test_python_publication_requires_reviewed_plan(self):
+        self.merge(python="0.2.0")
+        self.assertEqual(self.gate("pypi", False), {})
 
     def merge(self, mode="--no-ff", consume=True, extra_commit=False, **versions):
         base = self.git("rev-parse", "main")
@@ -178,7 +208,7 @@ esac
         self.event.write_text('{"inputs":{"publish":"false"}}')
         self.assertEqual(
             self.gate("npm"),
-            {"selected": "ui astro-report", "publish": "false", "tag": ""},
+            {"selected": "ui astro-report connector", "publish": "false", "tag": ""},
         )
         self.event.write_text('{"inputs":{"publish":"true"}}')
         self.assertEqual(

@@ -212,3 +212,27 @@ fn a_shared_kind_names_the_portal_missing_its_connector() {
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn connector_fixture_distinguishes_a_lone_surrogate_from_a_valid_pair() {
+    // Python and JavaScript can hold a lone surrogate in a string. A JSON encoder
+    // can escape it on the wire even though the host cannot ingest that record.
+    let portal = tempfile::tempdir().unwrap();
+    let fixtures = portal.path().join("fixtures");
+    std::fs::create_dir(&fixtures).unwrap();
+    let bad = r#"{"type":"record","kind":"item","externalId":"item:a","data":{"title":"\ud800"}}"#;
+    let good =
+        r#"{"type":"record","kind":"item","externalId":"item:b","data":{"title":"\ud83d\ude80"}}"#;
+    std::fs::write(
+        fixtures.join("example.ndjson"),
+        format!("{bad}\n\n{good}\n"),
+    )
+    .unwrap();
+
+    let (frames, errors) = seikika_model::messages::validate_fixtures(portal.path(), None);
+    assert_eq!(frames, 2);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].code, "fixture.json");
+    assert_eq!(errors[0].file, "fixtures/example.ndjson");
+    assert_eq!(errors[0].path, ":1");
+}

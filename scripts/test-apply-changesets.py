@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -174,6 +175,50 @@ def test_live_repo_includes_resolve() -> None:
         assert "testdata" not in path, (name, path)
 
 
+def test_connector_sdks_release_from_their_manifests():
+    """Apply independent bumps in an isolated copy of the two package manifests."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        intent = root / ".changeset"
+        intent.mkdir()
+        projects = {
+            "@seikika/connector": {"kind": "npm", "path": "extensions/connectors/node/package.json"},
+            "seikika-connector": {"kind": "pypi", "path": "extensions/connectors/python/pyproject.toml"},
+        }
+        (intent / "config.json").write_text(json.dumps({
+            "registry": projects, "releaseGraph": {"edges": [], "checkHostedOrder": True},
+        }))
+        for entry in projects.values():
+            dest = root / entry["path"]
+            dest.parent.mkdir(parents=True)
+            shutil.copyfile(REPO_ROOT / entry["path"], dest)
+        (intent / "sdk.md").write_text('---\n"@seikika/connector": minor\n"seikika-connector": patch\n---\n\nSDK fixture\n')
+        before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        run_apply(root, "--dry-run")
+        assert before == {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        run_apply(root)
+        plan = json.loads((intent / "release-plan.json").read_text())
+        for name, data in projects.items():
+            path = root / data["path"]
+            if data["kind"] == "npm":
+                version = json.loads(path.read_text())["version"]
+                major, minor, _ = map(int, json.loads(before[path])["version"].split("."))
+                assert version == f"{major}.{minor + 1}.0"
+            else:
+                pyproject = tomllib.loads(path.read_text())
+                version = pyproject["project"]["version"]
+                original = tomllib.loads(before[path].decode())
+                major, minor, patch = map(int, original["project"]["version"].split("."))
+                assert version == f"{major}.{minor}.{patch + 1}"
+                original["project"]["version"] = version
+                assert original == pyproject
+            assert plan["publishers"][name] == data["kind"]
+            assert plan["identities"][name] == {"name": name, "kind": data["kind"], "version": version}
+            assert "SDK fixture" in path.with_name("CHANGELOG.md").read_text()
+        assert not (intent / "sdk.md").exists()
+        assert "No pending" in run_apply(root).stdout
+
+
 def test_unknown_changeset_name_errors() -> None:
     src = FIXTURES / "dynamic-includes"
     with tempfile.TemporaryDirectory() as tmp:
@@ -205,6 +250,8 @@ def main() -> int:
     print("ok: fixture-isolation")
     test_live_repo_includes_resolve()
     print("ok: live-repo-includes")
+    test_connector_sdks_release_from_their_manifests()
+    print("ok: independent connector releases")
     test_unknown_changeset_name_errors()
     print("ok: unknown-name")
     return 0

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const catalog = join(root, "npm/site/src/data/npm-packages.json");
-const entries = globSync("npm/*/package.json", { cwd: root }).flatMap(manifest => {
+const entries = globSync(["npm/*/package.json", "extensions/connectors/node/package.json"], { cwd: root }).flatMap(manifest => {
   const pkg = JSON.parse(readFileSync(join(root, manifest), "utf8"));
   if (pkg.private) return [];
   if (pkg.publishConfig?.access !== "public" || !pkg.version || !pkg.description || !pkg.exports) {

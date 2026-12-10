@@ -1,9 +1,15 @@
 ---
-import { channel, stable } from '../lib/release';
+import { channel, releaseContains, stable } from '../lib/release';
 import { releaseProvides, requirements } from '../lib/doc-availability.mjs';
 
-const { requires } = Astro.props;
+interface Props {
+  requires?: string[];
+  /** Source-distributed SDK features that must exist at the Stable release revision. */
+  sourceFiles?: string[];
+}
+
+const { requires, sourceFiles = [] } = Astro.props;
 const keys = requirements(Astro.locals.starlightRoute.entry.id, requires);
 ---
 
-{(channel === 'next' || releaseProvides(stable, keys)) && <slot />}
+{(channel === 'next' || (releaseProvides(stable, keys) && sourceFiles.every(releaseContains))) && <slot />}

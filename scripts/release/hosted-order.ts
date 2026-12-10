@@ -19,8 +19,8 @@ export function hostedOrder(
     [...stages.keys()].map((name) => [name, "portable"]),
   );
   for (const [name, e] of registry) {
-    owners.set(name, e.kind === "npm" ? "npm" : "portable");
-    if (e.kind !== "npm") stages.set(name, e.kind === "cargo-crate" ? 0 : 1);
+    owners.set(name, e.kind === "npm" || e.kind === "pypi" ? e.kind : "portable");
+    if (owners.get(name) === "portable") stages.set(name, e.kind === "cargo-crate" ? 0 : 1);
   }
   function cargoOrders(from: string, to: string) {
     const seen = new Set([from]);

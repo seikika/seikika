@@ -15,7 +15,8 @@ Packages run regenerates its branch from main and can replace manual edits on th
 Releasable paths include:
 
 - Rust crates / connectors (`crates/`, root `Cargo.toml`)
-- Public npm packages in the release registry (currently `@seikika/ui` and `@seikika/astro-report`)
+- Public npm packages in the release registry (`@seikika/connector`, `@seikika/ui` and `@seikika/astro-report`)
+- Python connector SDK in `extensions/connectors/python/` (`seikika-connector`)
 - Seikika packages (`packages/*/`)
 - `actions/*/`
 - Root changelog-worthy behaviour consumers depend on
@@ -39,7 +40,8 @@ Short summary for consumers — becomes a changelog bullet.
 | `seikika` | Explicit in `config.json` → `registry` | `Cargo.toml` `[workspace.package].version` |
 | `<package>` (e.g. `pnpm-expo`, `file-size`) | Discovered by `includes` glob `packages/*/seikika-package.yaml`; name = YAML `name:` | that package's `seikika-package.yaml` `version:` |
 | `actions/<dir>` (e.g. `actions/report`) | Discovered by `includes` glob `actions/*/action.yml` | same git tag as `seikika` (lockstep; no separate Action semver file yet) |
-| `@seikika/ui`, `@seikika/astro-report` | Configured `npm` includes read the `name` in each public `package.json` | Each manifest has its own version and adjacent changelog |
+| `seikika-connector` | Explicit `pypi` entry in the registry | Independent static `[project].version` in `pyproject.toml` and an adjacent changelog |
+| `@seikika/connector`, `@seikika/ui`, `@seikika/astro-report` | Configured `npm` includes read the `name` in each public `package.json` | Each manifest has its own version and adjacent changelog |
 | `seikika-operator` | Explicit `registry` entry | Requests a portable tag bump. The operator plugin manifest keeps its own pre-release version. |
 
 New packages under `packages/<name>/seikika-package.yaml` and new Actions under
@@ -80,7 +82,7 @@ supported lockfiles, private apps and differences from upstream Changesets.
 1. Contributors merge feature PRs **with** `.changeset/*.md` files (versions on `main` stay unchanged).
 2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages** PR that runs `node scripts/release/apply.ts`.
 3. Keep the PR open to collect more changes. Merge it when the versions and changelog are ready to release.
-4. After green CI on the merged SHA, the protected publishers release the changed npm packages and/or crates.
+4. After green CI on the merged SHA, the protected publishers release the changed npm packages, Python distributions or crates.
    A portable release also runs the image rehearsal and registry smoke, tags the merge and builds the binaries and image.
    See [Releasing Seikika](../docs/RELEASING.md) for setup and retry instructions.
 

@@ -5220,6 +5220,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/publish-pypi.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/release-retrospectives.yml": {
         "level": "bronze",
         "unknown": [
@@ -5339,6 +5349,9 @@
         "level": "gold"
       },
       "workflow:.github/workflows/publish-npm.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/workflows/publish-pypi.yml": {
         "level": "gold"
       },
       "workflow:.github/workflows/release-retrospectives.yml": {
@@ -5464,6 +5477,12 @@
         ]
       },
       "workflow:.github/workflows/publish-npm.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/publish-pypi.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -9231,7 +9250,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 908
+          "lines-covered": 904
         },
         "level": "bronze"
       },
@@ -10705,6 +10724,12 @@
         "level": "gold"
       },
       "task:mise:test:connector-registrations": {
+        "level": "gold"
+      },
+      "task:mise:test:connector-sdk-units": {
+        "level": "gold"
+      },
+      "task:mise:test:connector-sdks": {
         "level": "gold"
       },
       "task:mise:test:coverage-records": {

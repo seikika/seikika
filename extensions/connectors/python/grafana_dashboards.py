@@ -1,16 +1,15 @@
 """Read one configured Grafana dashboard using the Seikika connector SDK."""
 
 import json
-import os
 import re
 from http.client import HTTPConnection, HTTPSConnection
 from urllib.parse import urlsplit
 
-from seikika_connector import ConnectorError, RecordKind, serve
+from seikika_connector import ConnectorError, RecordKind, read_config, serve
 
 
 def main():
-    config = json.loads(os.environ["SEIKIKA_CONNECTOR_CONFIG"])
+    config = read_config()
     uid = config["uid"]
     base = urlsplit(config["url"])
     if (
@@ -36,7 +35,9 @@ def main():
                 return None
             if response.status != 200:
                 raise ConnectorError(
-                    "upstream", f"Grafana returned HTTP {response.status}"
+                    "upstream",
+                    f"Grafana returned HTTP {response.status}",
+                    retry_after=5 if response.status == 503 else None,
                 )
             dashboard = json.load(response)["dashboard"]
             if dashboard.get("uid") != uid or not isinstance(

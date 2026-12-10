@@ -126,6 +126,9 @@ def check_files(pins):
     found = re.search(r"^yamark==(\S+)", pins.read("scripts/requirements-yamark.txt"), re.M)
     pins.expect("scripts/requirements-yamark.txt", "pypi:yamark", found.group(1) if found else "nothing")
 
+    publish_pin = re.search(r"^uv==(\S+)", pins.read("scripts/requirements-publish.txt"), re.M)
+    pins.expect("scripts/requirements-publish.txt", "uv", publish_pin.group(1) if publish_pin else "nothing")
+
     # ruff refuses to run at any other version than the config's required-version (#491).
     required = tomllib.loads(pins.read("ruff.toml") or "").get("required-version", "nothing")
     pins.expect("ruff.toml (required-version)", "ruff", required.removeprefix("=="))

@@ -1,6 +1,8 @@
 # Backend connector verification
 
-The release-candidate branch is `feature/backend-connector-wire-v1-hardening` on `main` at `89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c` (PR #186). It includes the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183) at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`. The implementation and qualification tests are at `7bafff68035c9b1973d4ef8c82e8b48e7c965a9a`. The original branch and its earlier results were preserved at `b0525d0ea74361622775ae58c48c58ede9a77435` (base `bb56539c`). Both rounds ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
+For the registry distributions, run `mise run test:connector-sdks` after building the CLI, its in-image connectors and the JavaScript workspace. Install the Python dependencies from `examples/reference-portal/tools/requirements.txt` to validate output against the message schemas. The test builds a wheel from the sdist, packs the npm tarball, installs both into temporary projects, and runs the package examples against the current host. [Release-candidate results](../../docs/research-log/2026-12-10-connector-sdk-release-candidates-as-installed-packages.md)
+
+The earlier release-candidate branch was `feature/backend-connector-wire-v1-hardening` on `main` at `89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c` (PR #186). It includes the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183) at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`. The implementation and qualification tests are at `7bafff68035c9b1973d4ef8c82e8b48e7c965a9a`. The original branch and its earlier results were preserved at `b0525d0ea74361622775ae58c48c58ede9a77435` (base `bb56539c`). Both rounds ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
 
 ## Production qualification on the PR #186 base
 

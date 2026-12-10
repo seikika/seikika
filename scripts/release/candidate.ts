@@ -29,8 +29,8 @@ export function candidateRecord(
         name,
         version,
         kind:
-          entry.kind === "npm"
-            ? "npm"
+          entry.kind === "npm" || entry.kind === "pypi"
+            ? entry.kind
             : entry.kind === "cargo-crate"
               ? "crate"
               : "tag",
