@@ -26,28 +26,27 @@ assert:
       entity('language:csv').name == 'CSV' &&
       !has(entity('language:csv').tokei.code) &&
       entity('language:csv').tokei.commentRatio == null
-  - name: A language counts the code units it appears in
+  - name: A language counts the unit directories tokei finds it in
     expect: >-
       entity('language:rust').tokei.unitCount == 2 &&
       entity('language:markdown').tokei.unitCount == 2 &&
       !entity('language:rust').tokei.inaccurate
-  - name: A code unit names its primary language and per-language rows
+  - name: tokei's counts land on the core's unit for the same directory
     expect: >-
-      entity('code-unit:service/services/web').primary == 'typescript' &&
-      entity('code-unit:service/services/web').languageCount == 2 &&
-      entity('code-unit:service/services/web').languages == ['typescript',
-      'tsx'] && entity('code-unit:service/services/web').primaryShare == 57.1
-      && entity('code-unit:service/services/web').code == 7
-  - name: A unit with no code has no primary language
+      entity('unit:npm/services/web').tokei.code == 7 &&
+      entity('unit:npm/services/web').tokei.lines ==
+      entity('unit:npm/services/web').tokei.code +
+      entity('unit:npm/services/web').tokei.comments +
+      entity('unit:npm/services/web').tokei.blanks &&
+      entity('unit:repository/.').tokei.code > 0
+  - name: A unit keeps Linguist's file count and primary language, not tokei's
     expect: >-
-      entity('code-unit:docs/docs').primary == '' &&
-      entity('code-unit:docs/docs').primaryShare == 0.0 &&
-      entity('code-unit:docs/docs').comments == 7
-  - name: The root unit takes the root directory's name and counts every file
-    expect: >-
-      entity('code-unit:repository/.').name == 'sample' &&
-      entity('code-unit:repository/.').files == 8 &&
-      entity('code-unit:repository/.').primary == 'rust'
+      entity('unit:repository/.').files == 9 &&
+      entity('unit:npm/services/web').primaryLanguage == 'language:typescript'
+  - name: >-
+      A directory the core has no unit for reaches no entity, and is the only
+      orphan
+    expect: orphans() == ['unit:docs/docs']
   - name: tokei's counts sit beside the core's own facts on the reserved Language
     expect: >-
       entity('language:rust').type == 'programming' &&
@@ -57,7 +56,4 @@ assert:
   - name: tokei languages that share a Linguist language are summed into it
     expect: >-
       entity('language:shell').tokei.files == 2 &&
-      entity('language:shell').tokei.code == 4 &&
-      entity('code-unit:repository/.').languages.filter(l, l ==
-      'shell').size() == 1
-  - {name: Every record becomes an entity, expect: 'orphans() == []'}
+      entity('language:shell').tokei.code == 4

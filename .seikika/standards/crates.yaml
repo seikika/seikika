@@ -25,7 +25,6 @@ kinds:
         ^dependsOn: Used by
         ^mentionsCrate: Mentioned in
         ^assessesCrate: Assessed in
-        ^usedByCrate: Languages, as tokei counts them
       # Tier 2 (entity-pages.md §4): a section the guide template lacks, with values the core
       # evaluates per crate. Each function links to its line on GitHub.
       page:

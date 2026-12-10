@@ -1224,22 +1224,22 @@ Scorecard `meta-waiver` over `Waiver` entities, owned by group:maintainers. `sei
 
 ## Languages under AI review
 
-Each language tokei counts is reviewable by Open Code Review, tests included and generated files left out, against a checklist for that language that keeps OCR's built-in rules and adds the project's own.
+Each language in the checkout is reviewable by Open Code Review, tests included and generated files left out, against a checklist for that language that keeps OCR's built-in rules and adds the project's own.
 
 **Why:** An AI reviewer that skips a language, or reviews it against a generic checklist, gives a change in that language no review the team chose. Replacing OCR's built-in language checklist with a project one discards the language expertise it carries; merging keeps both.
 
-Scorecard `maintainer-review-languages` over `ReviewLanguage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+Scorecard `maintainer-review-languages` over `Language` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
-Applies when `!entity.literate && entity.code >= 1 && !(entity.language in ["svg"])`.
+Applies when `has(entity.ocr) && has(entity.ocr.code) && !entity.ocr.literate && entity.ocr.code >= 1 && !(entity.id in ["svg"].map(slug, 'language:' + slug))`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `reviewable` | reviewed | measured | `entity.reportedFiles > 0 && size(entity.unreviewable) == 0` | OCR drops files whose extension it does not support before the review starts, so a change in the language gets no review at all. | Add a glob for the extension to `include` in .opencodereview/rule.json, and a rule entry that gives the reviewer a checklist for it. When OCR reported on no file, run review-coverage.py and fix the error it prints. |
-| `tests-reviewed` | reviewed | measured | `size(entity.skippedTests) == 0` | OCR's default exclusions skip most test files, so a weakened assertion or a deleted case passes review unseen. Tests are the code that decides whether the rest is right. | Add the test globs, such as `**/tests/**/*.rs`, to `include` in .opencodereview/rule.json. |
-| `generated-skipped` | reviewed | measured | `size(entity.reviewedGenerated) == 0` | Comments on generated output cannot be acted on in that file, and they spend the reviewer's attention away from the source that produced it. | Add the generated paths to `exclude` in .opencodereview/rule.json, or stop marking a hand-edited file linguist-generated in .gitattributes. |
-| `language-checklist` | checklisted | measured | `size(entity.generic) == 0` | OCR's generic checklist asks about SQL injection and XSS for every file it has no rule for, which misses the risks particular to the language. | Add a rule entry for the language's extensions in .opencodereview/rule.json, compiled from the scorecard and rubric that cover the language. |
-| `keeps-system-rules` | checklisted | measured | `size(entity.replaced) == 0` | A project rule without merge_system_rule replaces OCR's built-in checklist for the language, and with it the language's known defects that the team did not restate. | Set `merge_system_rule: true` on the rule entry in .opencodereview/rule.json that matches these files. |
-| `project-standards` | standardized | measured | `size(entity.withoutProjectRule) == 0` | A reviewer grounded in the project's documented standards flags what the team agreed on, not only what any project in the language might get wrong. | Add a rule entry in .opencodereview/rule.json whose glob covers these files, with merge_system_rule set where OCR has a checklist for them. |
+| `reviewable` | reviewed | measured | `entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0` | OCR drops files whose extension it does not support before the review starts, so a change in the language gets no review at all. | Add a glob for the extension to `include` in .opencodereview/rule.json, and a rule entry that gives the reviewer a checklist for it. When OCR reported on no file, run review-coverage.py and fix the error it prints. |
+| `tests-reviewed` | reviewed | measured | `size(entity.ocr.skippedTests) == 0` | OCR's default exclusions skip most test files, so a weakened assertion or a deleted case passes review unseen. Tests are the code that decides whether the rest is right. | Add the test globs, such as `**/tests/**/*.rs`, to `include` in .opencodereview/rule.json. |
+| `generated-skipped` | reviewed | measured | `size(entity.ocr.reviewedGenerated) == 0` | Comments on generated output cannot be acted on in that file, and they spend the reviewer's attention away from the source that produced it. | Add the generated paths to `exclude` in .opencodereview/rule.json, or stop marking a hand-edited file linguist-generated in .gitattributes. |
+| `language-checklist` | checklisted | measured | `size(entity.ocr.generic) == 0` | OCR's generic checklist asks about SQL injection and XSS for every file it has no rule for, which misses the risks particular to the language. | Add a rule entry for the language's extensions in .opencodereview/rule.json, compiled from the scorecard and rubric that cover the language. |
+| `keeps-system-rules` | checklisted | measured | `size(entity.ocr.replaced) == 0` | A project rule without merge_system_rule replaces OCR's built-in checklist for the language, and with it the language's known defects that the team did not restate. | Set `merge_system_rule: true` on the rule entry in .opencodereview/rule.json that matches these files. |
+| `project-standards` | standardized | measured | `size(entity.ocr.withoutProjectRule) == 0` | A reviewer grounded in the project's documented standards flags what the team agreed on, not only what any project in the language might get wrong. | Add a rule entry in .opencodereview/rule.json whose glob covers these files, with merge_system_rule set where OCR has a checklist for them. |
 
 ## Project review rules take effect
 
@@ -1482,7 +1482,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `track`: `"standards"`
 - `../packages/languages`
-  - `units`: `[{"globs":["crates/*"],"group":"crate"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm-package"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/*"],"group":"plugin"},{"globs":["."],"group":"repository"}]`
+  - `units`: `[{"globs":["crates/*"],"group":"cargo"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/seikika-operator"],"group":"agent-plugin"},{"globs":["."],"group":"repository"}]`
 - `../packages/open-code-review`
   - `exclude`: `["experiments/*/data/","experiments/*/results/","packages/*/tests/repository/"]`
   - `name`: `"maintainer-review"`

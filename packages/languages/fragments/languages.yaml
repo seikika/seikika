@@ -1,4 +1,4 @@
-# Languages: tokei's counts on each reserved Language, and per code unit when `units` is set. The
+# Languages: tokei's counts on each reserved Language, and on each reserved Unit its `units` match. The
 # connector links the tokei library (crates/seikika-connector-tokei); no tokei executable is
 # needed. The core feeds Language itself when the portal has a `languages` section
 # (D01M9CRSW2S96VQCG91H9CDSGZN), so a portal including this package needs one, even `languages: {}`.
@@ -34,7 +34,7 @@ kindExtensions:
         - {field: code, label: Code lines}
         - {field: codeShare, label: Code share, unit: '%'}
         - {field: comments, label: Comment lines}
-        - {field: unitCount, label: Code units}
+        - {field: unitCount, label: Units counted}
     fields:
       name:
         type: string
@@ -89,8 +89,8 @@ kindExtensions:
       unitCount:
         type: integer
         description: >-
-          Code units with at least one file in this language; the units are listed
-          as relations on the page.
+          Directories the `units` globs match with at least one file in this
+          language, as tokei counts them.
     map:
     - from: tokei/language
       id: "'language:' + record.slug"
@@ -110,80 +110,33 @@ kindExtensions:
         record.linguistTotals.inaccurate, 'unitCount':
         record.linguistTotals.unitCount}
 
-kinds:
-  - name: CodeUnit
-    title: Code unit
-    description: >-
-      A directory matched by the languages package's `units` globs, such as a
-      service, library or crate, with its line counts by language.
+  # tokei's counts per directory on the core's Unit (D01M9G7X9HH856F7EC2M41ZZ1SE). A `units` group
+  # names the ecosystem of the units it counts, such as cargo, npm or a portal ecosystem, and
+  # `repository` for `.`, so `code-unit:<group>/<path>` lands on `unit:<group>/<path>`. A directory
+  # with no such Unit reaches no entity. tokei's file count and primary language are left off:
+  # the Unit has Linguist's, and two answers to one question disagree.
+  - kind: Unit
+    namespace: tokei
     owner: ${param:owner}
-    identityFrom: [connector:tokei]
-    relations:
-      languages: {to: Language, many: true}
-      primaryLanguage: {to: Language, many: false}
+    description: >-
+      tokei's line counts across the unit's files: code, comments and blanks,
+      when the languages package's `units` globs match its directory.
     display:
-      summary: path
+      label: Lines, counted by tokei
       facts:
         - {field: code, label: Code lines}
-        - {field: primary, label: Primary language}
-        - {field: primaryShare, label: Primary share, unit: '%'}
-        - files
-        - {field: languageCount, label: Languages}
-      groupBy: group
-      relations: {languages: Written in, primaryLanguage: Mostly written in}
+        - {field: comments, label: Comment lines}
+        - {field: blanks, label: Blank lines}
     fields:
-      group:
-        type: string
-        description: The unit group whose globs matched the directory, such as service.
-      name:
-        type: string
-        description: The directory's own name; the root unit takes the root directory's name.
-      path:
-        type: string
-        description: The directory, relative to the counted root (`.` is the root).
-      files:
-        type: integer
-        description: Counted files in the directory and below.
-      code: {type: integer, description: Lines of code in those files.}
+      code: {type: integer, description: "Lines of code in the unit's files."}
       comments: {type: integer, description: Comment lines in those files.}
       blanks: {type: integer, description: Blank lines in those files.}
       lines:
         type: integer
         description: 'All lines in those files: code, comments and blanks.'
-      primary:
-        type: string
-        description: >-
-          The id slug of the language with the most code lines here, such as rust;
-          empty when no file has code.
-      primaryShare:
-        type: number
-        description: >-
-          The primary language's code lines as a percentage of the unit's code, to
-          one decimal place.
-      languages:
-        type: list
-        items: string
-        description: >-
-          The id slugs of the languages with files here, most code first. The
-          connector's record also carries each one's counts within the unit.
-      languageCount:
-        type: integer
-        description: Languages with at least one file in the unit.
-        computed: entity.languages.size()
-    sources: {default: [connector:tokei]}
     map:
     - from: tokei/code-unit
-      id: "'code-unit:' + record.group + '/' + record.path"
+      id: "'unit:' + record.group + '/' + record.path"
       set: >-
-        {'group': record.group, 'name': record.name, 'path': record.path,
-        'files': record.files, 'code': record.code, 'comments': record.comments,
-        'blanks': record.blanks, 'lines': record.lines, 'primary':
-        record.primary == null ? '' : record.linguistLanguages[0].slug,
-        'primaryShare': record.primary == null ? 0.0 :
-        record.linguistLanguages[0].codeShare, 'languages':
-        record.linguistLanguages.map(l, l.slug)}
-      relations:
-        languages: record.linguistLanguages.map(l, 'language:' + l.slug)
-        primaryLanguage: >-
-          record.primary == null ? [] : ['language:' +
-          record.linguistLanguages[0].slug]
+        {'code': record.code, 'comments': record.comments, 'blanks':
+        record.blanks, 'lines': record.lines}

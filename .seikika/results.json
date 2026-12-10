@@ -9010,127 +9010,117 @@
       }
     },
     "maintainer-review-languages": {
-      "review-language:astro": {
+      "language:astro": {
         "failing": {
           "project-standards": 1
         },
         "level": "checklisted"
       },
-      "review-language:bicep": {
+      "language:bicep": {
         "failing": {
           "project-standards": 1
         },
         "level": "checklisted"
       },
-      "review-language:css": {
+      "language:css": {
         "failing": {
           "language-checklist": 1,
           "project-standards": 1
         },
         "level": "reviewed"
       },
-      "review-language:dockerfile": {
+      "language:dockerfile": {
         "level": "standardized"
       },
-      "review-language:go": {
+      "language:go": {
         "level": "standardized"
       },
-      "review-language:hcl": {
+      "language:hcl": {
         "failing": {
           "project-standards": 2
         },
         "level": "checklisted"
       },
-      "review-language:html": {
+      "language:html": {
         "failing": {
           "language-checklist": 1,
           "project-standards": 1
         },
         "level": "reviewed"
       },
-      "review-language:javascript": {
+      "language:javascript": {
         "level": "standardized"
       },
-      "review-language:jq": {
+      "language:jq": {
         "level": "standardized"
       },
-      "review-language:json": {
+      "language:json": {
         "failing": {
           "project-standards": 2
         },
         "level": "checklisted"
       },
-      "review-language:jsx": {
-        "level": "standardized"
-      },
-      "review-language:openpolicyagent": {
+      "language:open-policy-agent": {
         "failing": {
           "project-standards": 2
         },
         "level": "checklisted"
       },
-      "review-language:pan": {
+      "language:perl": {
+        "level": "standardized"
+      },
+      "language:puppet": {
         "failing": {
           "language-checklist": 1,
           "project-standards": 1
         },
         "level": "reviewed"
       },
-      "review-language:perl": {
+      "language:python": {
         "level": "standardized"
       },
-      "review-language:puppet": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
-      },
-      "review-language:python": {
-        "level": "standardized"
-      },
-      "review-language:ruby": {
+      "language:ruby": {
         "failing": {
           "project-standards": 1
         },
         "level": "checklisted"
       },
-      "review-language:rust": {
+      "language:rust": {
         "level": "standardized"
       },
-      "review-language:sh": {
+      "language:shell": {
         "level": "standardized"
       },
-      "review-language:sql": {
+      "language:sql": {
         "failing": {
           "project-standards": 1
         },
         "level": "checklisted"
       },
-      "review-language:svelte": {
+      "language:svelte": {
         "failing": {
           "language-checklist": 1,
           "project-standards": 1
         },
         "level": "reviewed"
       },
-      "review-language:toml": {
+      "language:toml": {
         "failing": {
           "project-standards": 1
         },
         "level": "checklisted"
       },
-      "review-language:typescript": {
+      "language:typescript": {
         "level": "standardized"
       },
-      "review-language:vue": {
+      "language:vue": {
         "failing": {
           "language-checklist": 1,
           "project-standards": 1
         },
         "level": "reviewed"
       },
-      "review-language:yaml": {
+      "language:yaml": {
         "failing": {
           "project-standards": 1
         },
@@ -11840,45 +11830,6 @@
       "field:seikika/Benchmark.unknownLayers": {
         "level": "gold"
       },
-      "field:seikika/CodeUnit.blanks": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.code": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.comments": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.files": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.group": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.languageCount": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.languages": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.lines": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.name": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.path": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.primary": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.primaryShare": {
-        "level": "gold"
-      },
-      "field:seikika/CodeUnit.s4s.measures": {
-        "level": "gold"
-      },
       "field:seikika/Command.about": {
         "failing": {
           "described": 1
@@ -12571,16 +12522,40 @@
       "field:seikika/Language.maintainerChecks.findings": {
         "level": "gold"
       },
-      "field:seikika/Language.s4s.crates": {
+      "field:seikika/Language.ocr.code": {
         "level": "gold"
       },
-      "field:seikika/Language.s4s.npmPackages": {
+      "field:seikika/Language.ocr.files": {
         "level": "gold"
       },
-      "field:seikika/Language.s4s.plugins": {
+      "field:seikika/Language.ocr.generic": {
         "level": "gold"
       },
-      "field:seikika/Language.s4s.standardPackages": {
+      "field:seikika/Language.ocr.literate": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.name": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.replaced": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.reportedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.reviewedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.reviewedGenerated": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.skippedTests": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.unreviewable": {
+        "level": "gold"
+      },
+      "field:seikika/Language.ocr.withoutProjectRule": {
         "level": "gold"
       },
       "field:seikika/Language.tokei.blanks": {
@@ -13316,45 +13291,6 @@
       "field:seikika/ReviewFile.test": {
         "level": "gold"
       },
-      "field:seikika/ReviewLanguage.code": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.files": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.generic": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.language": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.literate": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.name": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.replaced": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.reportedFiles": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.reviewedFiles": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.reviewedGenerated": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.skippedTests": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.unreviewable": {
-        "level": "gold"
-      },
-      "field:seikika/ReviewLanguage.withoutProjectRule": {
-        "level": "gold"
-      },
       "field:seikika/ReviewRule.bytes": {
         "level": "gold"
       },
@@ -13997,6 +13933,18 @@
       "field:seikika/TestingContract.title": {
         "level": "gold"
       },
+      "field:seikika/Unit.tokei.blanks": {
+        "level": "gold"
+      },
+      "field:seikika/Unit.tokei.code": {
+        "level": "gold"
+      },
+      "field:seikika/Unit.tokei.comments": {
+        "level": "gold"
+      },
+      "field:seikika/Unit.tokei.lines": {
+        "level": "gold"
+      },
       "field:seikika/Waiver.category": {
         "level": "gold"
       },
@@ -14196,9 +14144,6 @@
       "kind:seikika/Benchmark": {
         "level": "gold"
       },
-      "kind:seikika/CodeUnit": {
-        "level": "gold"
-      },
       "kind:seikika/Command": {
         "failing": {
           "fields-described": 9
@@ -14305,9 +14250,6 @@
         "level": "gold"
       },
       "kind:seikika/ReviewFile": {
-        "level": "gold"
-      },
-      "kind:seikika/ReviewLanguage": {
         "level": "gold"
       },
       "kind:seikika/ReviewRule": {

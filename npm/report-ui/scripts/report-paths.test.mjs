@@ -60,7 +60,7 @@ test("an id no static file can serve has no page", () => {
 test("a link to an id with no page still opens it inside the report", () => {
   configureRouting({ mode: "path", base: "/report" });
   try {
-    for (const id of ["unit:repository/.", "code-unit:repository/.", "doc:a/../b", "finding:crate-design/crate:seikika-api#small-contract", "doc:a b.md"]) {
+    for (const id of ["unit:repository/.", "doc:a/../b", "finding:crate-design/crate:seikika-api#small-contract", "doc:a b.md"]) {
       const route = "entity/" + encodeURIComponent(id);
       const read = routeOfUrl(new URL(hrefTo(route), "https://seikika.com"));
       assert.equal(decoded(read ?? ""), decoded(route), id);
