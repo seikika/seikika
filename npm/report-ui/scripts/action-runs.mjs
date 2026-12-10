@@ -36,9 +36,18 @@ async function firstRequest(browser, origin, release = "v41") {
   try {
     await ann.goto(origin + "/report/?as=ann#actions?entity=service%3Apayments");
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
+    const submit = ann.getByRole("button", { name: "Submit for approval" });
+    assert.equal(await submit.count(), 0);
     await ann.getByRole("button", { name: "Preview action" }).click();
+    const preview = ann.getByRole("heading", { name: "Review request" });
     await ann.getByText("Approvers: user:bob", { exact: true }).waitFor();
-    await ann.getByRole("button", { name: "Dispatch action" }).click();
+    assert.ok(await preview.evaluate(element => document.activeElement === element));
+    await ann.getByLabel("Release (required)", { exact: false }).selectOption(release === "v41" ? "v40" : "v41");
+    await ann.getByText("Selection updated. Preview again to review the new request.").waitFor();
+    assert.equal(await submit.count(), 0);
+    await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
+    await ann.getByRole("button", { name: "Preview action" }).click();
+    await submit.click();
     await ann.getByRole("link", { name: "Open run details" }).click();
     await ann.getByRole("heading", { name: "Run timeline" }).waitFor();
     const view = ann.getByRole("region", { name: action.name });

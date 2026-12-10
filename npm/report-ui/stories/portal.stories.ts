@@ -193,7 +193,7 @@ export const ActionAwaitingApproval = {
     await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
     await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
     await canvas.findByText("Approval required");
-    await userEvent.click(canvas.getByRole("button", { name: "Dispatch action" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Submit for approval" }));
     await canvas.findByText(/Awaiting approval from group:payments/);
   },
 };

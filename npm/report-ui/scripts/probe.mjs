@@ -206,15 +206,16 @@ const contracts = {
     await page.getByLabel("Reason").fill("Review before launch");
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByText("Awaiting approval from group:payments.").waitFor();
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
+    await page.getByRole("link", { name: "Check recent runs for this target" }).waitFor();
     assert.equal(await page.getByText("run:demo", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Check run status" }).count(), 0);
-    assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Submit for approval" }).count(), 0);
   },
   "hosted-portal--scoped-search-changed": async (page) => {
     await page.getByText("Search results changed", { exact: true }).waitFor();
