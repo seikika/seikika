@@ -69,24 +69,28 @@ pub(super) fn index(m: &Manifest, card: &Scorecard, portal: &Path) -> Option<Val
     let mut preflight = vec!["seikika", "skills", "preflight"];
     preflight.extend_from_slice(subject);
     preflight.extend_from_slice(&["--portal", portal_arg.as_ref()]);
-    Some(json!({
-        "format": "seikika-standard-guidance/v1",
-        "id": guide.id,
-        "source": guide.source,
-        "sourceDigest": digest(guide),
-        "bindingDigest": digest(&(card, rubric)),
-        "scorecard": card.name,
-        "owner": card.owner,
-        "kind": card.kind,
-        "description": guide.description,
-        "selector": card.applies_to,
-        "rules": card.rules,
-        "rubric": rubric,
-        "referenceAnchor": format!("guidance-for-{}", card.name),
-        "referenceCommand": render("reference"),
-        "skillCommand": render("skill"),
-        "preflightCommand": preflight,
-    }))
+    Some(seikika_api::report::with_scorecard_target(
+        m,
+        card,
+        json!({
+            "format": "seikika-standard-guidance/v1",
+            "id": guide.id,
+            "source": guide.source,
+            "sourceDigest": digest(guide),
+            "bindingDigest": digest(&(card, rubric)),
+            "scorecard": card.name,
+            "owner": card.owner,
+            "kind": card.kind,
+            "description": guide.description,
+            "selector": card.applies_to,
+            "rules": card.rules,
+            "rubric": rubric,
+            "referenceAnchor": format!("guidance-for-{}", card.name),
+            "referenceCommand": render("reference"),
+            "skillCommand": render("skill"),
+            "preflightCommand": preflight,
+        }),
+    ))
 }
 
 /// The same package prose appears in the standalone reference and the portal's STANDARD.md.

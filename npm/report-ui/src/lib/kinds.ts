@@ -3,6 +3,7 @@ import { catalogKindsSorted } from "./summary";
 import { fmt, plural } from "./words";
 import { kindTitle } from "./kind-title";
 import { kindRole, modelPart } from "@seikika/ui/standard-role";
+import { targetKinds } from "./scorecard-target";
 import { hasBothRoles } from "./roles";
 export { kindTitle } from "./kind-title";
 
@@ -90,5 +91,5 @@ export function unusedMetaKinds(D: ReportData): string[] {
 
 /** Whether any scorecard rates `kind`. A kind none rates has no levels to show, so pages leave them out. */
 export function kindRated(D: Pick<ReportData, "scorecards">, kind: string | undefined): boolean {
-  return Boolean(kind) && Object.values(D.scorecards || {}).some(card => card?.kind === kind);
+  return kind !== undefined && Object.values(D.scorecards || {}).some(card => targetKinds(card).includes(kind));
 }

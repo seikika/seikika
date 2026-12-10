@@ -2,6 +2,7 @@ import { collectionRole, kindRole, scorecardRole, type StandardRole } from "@sei
 import type { CatalogReport, ReportData } from "../types";
 import { assessmentIndex } from "./assessments";
 import { kindList } from "./routes";
+import { targetKinds } from "./scorecard-target";
 import { summarize, type Summary } from "./summary";
 import type { Route } from "./routes";
 
@@ -180,6 +181,6 @@ export function countsFor(D: ReportData, kind: string, card: string): boolean {
 /** The titles of the scorecards that rate a kind from the other side, which its levels leave out. */
 export function setAsideFor(D: ReportData, kind: string): string[] {
   return Object.entries(D.scorecards || {})
-    .filter(([name, card]) => card.kind === kind && !D.comparisons?.[name] && !countsFor(D, kind, name))
+    .filter(([name, card]) => targetKinds(card).includes(kind) && !D.comparisons?.[name] && !countsFor(D, kind, name))
     .map(([name, card]) => card.title || name);
 }

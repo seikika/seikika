@@ -1,3 +1,4 @@
+import { targetKinds } from "./scorecard-target";
 import type { ReportData } from "../types";
 import { levelOrder, tallyLevels, unrunIn } from "./bars";
 import { basisOf } from "./basis";
@@ -64,8 +65,9 @@ export function campaignNamesSorted(D: ReportData) {
 export function scoredKinds(D: ReportData) {
   var set = {};
   Object.keys(D.scorecards || {}).forEach(function (name) {
-    var k = D.scorecards[name].kind;
-    if (k && !isComparative(D, name)) set[k] = true;
+    if (!isComparative(D, name)) {
+      for (const kind of targetKinds(D.scorecards[name])) set[kind] = true;
+    }
   });
   return set;
 }

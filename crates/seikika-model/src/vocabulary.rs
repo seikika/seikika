@@ -891,6 +891,114 @@ mod tests {
     }
 
     #[test]
+    fn composition_re_roots_child_aliases_and_reports_bad_declarations() {
+        let fields = json!({
+            "custodian": {"type": "ref", "to": "Group"},
+            "labels": {"type": "list", "items": "string"}
+        });
+        let root = portal(
+            json!([kind("Service", "group:catalog", fields.clone())]),
+            json!([]),
+        );
+        let child = portal(json!([kind("Workload", "group:apps", fields)]), json!([]));
+        let participants = [
+            Participant {
+                source: String::new(),
+                manifest: &root,
+            },
+            Participant {
+                source: "apps".into(),
+                manifest: &child,
+            },
+        ];
+        let service = TermDecl {
+            meaning: "shared".into(),
+            steward: Some("group:catalog".into()),
+            ..TermDecl::default()
+        };
+        let own = BTreeMap::from([
+            ("Service".into(), service),
+            ("Unused".into(), decl("unknown")),
+        ]);
+        let child_terms = BTreeMap::from([
+            (
+                "Service".into(),
+                TermDecl {
+                    meaning: "shared".into(),
+                    steward: Some("group:apps".into()),
+                    aliases: BTreeMap::from([(String::new(), "Workload".into())]),
+                    ..TermDecl::default()
+                },
+            ),
+            (
+                "Lost".into(),
+                TermDecl {
+                    meaning: "shared".into(),
+                    aliases: BTreeMap::from([(String::new(), "Deleted".into())]),
+                    ..TermDecl::default()
+                },
+            ),
+        ]);
+
+        let view = compose(
+            &participants,
+            &own,
+            &[("apps".into(), &child_terms)],
+            true,
+            false,
+        );
+        let merged = view.term_of("apps", "Workload").unwrap();
+        assert_eq!(merged.name, "Service");
+        assert!(merged.merged());
+        assert_eq!(merged.steward.as_deref(), Some("group:catalog"));
+        assert_eq!(merged.uses[0].fields["custodian"], "ref<Group>");
+        assert_eq!(merged.uses[0].fields["labels"], "list<string>");
+        assert_eq!(
+            view.errors()
+                .map(|finding| finding.code)
+                .collect::<Vec<_>>(),
+            ["term.alias", "term.meaning"]
+        );
+        assert!(view.findings.iter().any(|finding| {
+            finding.code == "term.overrides" && finding.sources == ["", "apps"]
+        }));
+    }
+
+    #[test]
+    fn a_published_extension_field_cannot_change_type_under_one_owner() {
+        let with_coverage = |ty: &str| {
+            portal(
+                json!([kind("Service", "group:catalog", json!({}))]),
+                json!([{"kind": "Service", "namespace": "ci", "owner": "group:ci",
+                        "fields": {"coverage": {"type": ty}}}]),
+            )
+        };
+        let old = with_coverage("number");
+        let new = with_coverage("string");
+        let view = analyse(
+            &[
+                Participant {
+                    source: "old".into(),
+                    manifest: &old,
+                },
+                Participant {
+                    source: "new".into(),
+                    manifest: &new,
+                },
+            ],
+            &BTreeMap::new(),
+            true,
+        );
+        let [finding] = view.findings.as_slice() else {
+            panic!("expected one incompatible field: {:?}", view.findings);
+        };
+        assert_eq!(finding.code, "namespace.breaking");
+        assert_eq!(finding.severity, Severity::Error);
+        assert_eq!(finding.sources, ["old", "new"]);
+        assert!(finding.message.contains("Service.ci.coverage"));
+    }
+
+    #[test]
     fn one_unowned_definition_in_many_portals_is_inherited() {
         let a = portal(
             json!([{"name": "SizedFile", "identityFrom": ["native"],
@@ -930,6 +1038,11 @@ mod tests {
         let v = analyse(&ps, &BTreeMap::new(), false);
         assert_eq!(v.findings[0].code, "term.near");
         assert_eq!(fold_name("Policies"), "policy");
+        let decided = BTreeMap::from([
+            ("Component".into(), decl("distinct")),
+            ("Components".into(), decl("distinct")),
+        ]);
+        assert!(analyse(&ps, &decided, true).findings.is_empty());
     }
 
     #[test]

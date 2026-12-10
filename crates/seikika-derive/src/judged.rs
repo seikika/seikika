@@ -24,7 +24,13 @@ pub fn judged_rules(m: &Manifest) -> BTreeSet<(String, String)> {
     }
     for sc in &m.scorecards {
         for r in &sc.rules {
-            if reads_judgement(m, &assessed, &sc.kind, &r.check, &mut BTreeSet::new()) {
+            if m.kinds
+                .iter()
+                .filter(|kind| sc.targets_kind(kind))
+                .any(|kind| {
+                    reads_judgement(m, &assessed, &kind.name, &r.check, &mut BTreeSet::new())
+                })
+            {
                 out.insert((sc.name.clone(), r.name.clone()));
             }
         }
@@ -52,12 +58,11 @@ fn reads_judgement(
             .iter()
             .filter(|s| assessed.contains(s.name.as_str()))
             .flat_map(|s| &s.relations)
-            .any(|(name, rel)| rel.to == kind && a.selects.contains(name))
+            .any(|(name, rel)| rel.to.contains(kind) && a.selects.contains(name))
     };
-    let outbound = k
-        .relations
-        .iter()
-        .any(|(name, rel)| assessed.contains(rel.to.as_str()) && a.fields.contains(name));
+    let outbound = k.relations.iter().any(|(name, rel)| {
+        rel.to.iter().any(|kind| assessed.contains(kind)) && a.fields.contains(name)
+    });
     if inbound || outbound {
         return true;
     }

@@ -92,6 +92,9 @@ input[type=search]{width:100%;margin:10px 0;padding:9px 12px;border:1px solid va
 a.card,.track,a.kind,a.tile,a.factor,a.erow,a.row,.rung a,.box a,.rank a,.fail-row,.seg button,.modes button,details.ent>summary,.chip-filter{transition:background-color .15s,border-color .15s,color .15s,transform .15s,box-shadow .15s}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .view>*{animation:enter .3s cubic-bezier(.2,.7,.2,1) both}.view>:nth-child(2){animation-delay:.04s}.view>:nth-child(3){animation-delay:.08s}.view>:nth-child(n+4){animation-delay:.12s}
+/* Keep collection controls at their final contrast while the collection enters. */
+@keyframes enter-collection{from{transform:translateY(8px)}to{transform:none}}
+.view>#catalog-collection{animation-name:enter-collection}
 .seg button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);font-weight:650}
 details.ent{border-top:1px solid var(--line)}
 details.ent>summary{cursor:pointer;display:grid;grid-template-columns:112px minmax(min(14rem,100%),1fr) auto;gap:12px;align-items:center;padding:10px 6px;list-style:none;border-radius:8px}

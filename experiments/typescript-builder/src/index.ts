@@ -39,12 +39,12 @@ export function connector<const N extends string, const R extends string>(
 }
 
 // ------------------------------------------------------------------------------------------ kinds
-export type Field =
+export type Field = (
   | { type: "string" | "boolean" | "integer" | "number" | "object"; facet?: string; computed?: Cel }
   | { type: "enum"; values: readonly string[]; facet?: string }
   | { type: "ref"; to: string; facet?: string }
   | { type: "list"; items: string; facet?: string; computed?: Cel }
-  | { type: "object"; authority: CodeownersAuthority };
+  | { type: "object"; authority: CodeownersAuthority }) & { unit?: string };
 
 /** CODEOWNERS teams (`@acme/payments`) match the reserved Group whose externalIds hold `github:acme/payments`. */
 export interface CodeownersAuthority {
@@ -73,10 +73,25 @@ export interface MapRule<Fs extends string> {
   _fields?: Fs;
 }
 
+/** A bound applies to each distinct counterpart in a reconciled snapshot. */
+export type RelationBound = "0..1" | "1..1" | "1..*";
+
+type RelationCardinality =
+  | { outgoing: RelationBound; incoming?: RelationBound }
+  | { outgoing?: RelationBound; incoming: RelationBound };
+
+export interface RelationSpec {
+  to: string | readonly [string, ...string[]];
+  many?: boolean;
+  unresolved?: "ignore" | "report";
+  cardinality?: RelationCardinality;
+}
+
 export interface KindSpec<F extends Record<string, Field>, Rel extends string = never> {
+  implements?: readonly string[];
   identityFrom: readonly SourceId[];
   fields: F;
-  relations?: Record<Rel, { to: string; many?: boolean }>;
+  relations?: Record<Rel, RelationSpec>;
   sources: { default: readonly SourceId[]; fields?: Partial<Record<keyof F & string, readonly SourceId[]>> };
   writeBack?: Partial<Record<string, string>>;
   map?: readonly MapRule<keyof F & string>[];
@@ -115,8 +130,20 @@ export function bind<const N extends keyof Reserved>(
 
 // ------------------------------------------------------------------------------------- scorecards
 export interface Link { title: string; url: string }
-export interface ScorecardSpec<L extends string> {
-  kind: Kind<string, any>;
+/** A named read contract. Each implementing kind supplies its own concrete fields. */
+export interface EntityTrait {
+  name: string;
+  description?: string;
+  fields: Record<string, {
+    type: Field["type"]; unit?: string; description?: string;
+    values?: readonly string[]; items?: string; to?: string;
+  }>;
+}
+
+export type ScorecardSpec<L extends string> = (
+  | { kind: Kind<string, any>; trait?: never }
+  | { trait: EntityTrait; kind?: never }
+) & {
   rationale?: string;
   links?: readonly Link[];
   owner: string;
@@ -164,6 +191,7 @@ export interface PortalSpec {
   policies?: Record<string, unknown>;
   connectors: Connector<string, string>[];
   kinds: Kind<string, any>[];
+  traits?: readonly EntityTrait[];
   scorecards?: ReturnType<typeof scorecard>[];
   authz?: { model: string; tests?: string[];
             tuples: ({ static: { user: string; relation: string; object: string }[] } | { kind: Kind<string, any>; emit: Cel })[] };
@@ -186,7 +214,8 @@ export function toManifest(p: PortalSpec): Record<string, unknown> {
     policies: p.policies,
     connectors: p.connectors.map((c) => ({ name: c.name, ...c.spec })),
     kinds: p.kinds.map((k) => ({ name: k.name, ...k.spec })),
-    scorecards: p.scorecards?.map((s) => ({ name: s.name, ...s.spec, kind: s.spec.kind.name })),
+    traits: p.traits,
+    scorecards: p.scorecards?.map((s) => ({ name: s.name, ...s.spec, kind: s.spec.kind?.name, trait: s.spec.trait?.name })),
     authz: p.authz && {
       ...p.authz,
       tuples: p.authz.tuples.map((t) => ("kind" in t ? { kind: t.kind.name, emit: t.emit } : t)),

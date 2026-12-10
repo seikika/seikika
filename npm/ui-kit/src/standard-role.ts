@@ -78,9 +78,9 @@ export const ROLE_ICON: Record<StandardRole, IconPart[]> = {
 
 /** Enough of a scorecard to tell a standard from a meta-standard. Comparisons are neither. */
 export interface ScorecardShape {
-  /** The catalog kind this scorecard rates. A missing kind has no role. */
+  /** The catalog kind this scorecard rates, when it has a concrete target. */
   kind?: string;
-  /** The role the report gives it, from the kind it rates. Older reports leave it out. */
+  /** The role the report gives it. Trait scorecards can specify it without a concrete kind. */
   role?: StandardRole | string | null;
   /** Set when the scorecard compares products. Those cards have no role. */
   compare?: unknown;
@@ -88,8 +88,9 @@ export interface ScorecardShape {
 
 /** The role of one scorecard. A comparison is neither a standard nor a meta-standard. */
 export function scorecardRole(card: ScorecardShape | undefined): StandardRole | null {
-  if (!card?.kind || card.compare) return null;
+  if (!card || card.compare) return null;
   if (card.role === "meta" || card.role === "standard") return card.role;
+  if (!card.kind) return null;
   return MODEL_KIND_NAMES[card.kind] ? "meta" : "standard";
 }
 

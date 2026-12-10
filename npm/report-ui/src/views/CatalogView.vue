@@ -21,6 +21,7 @@ import { levelPath } from "../lib/level-filter";
 import type { Summary } from "../lib/summary";
 import { andList, fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
+import NamedCollectionView from "./NamedCollectionView.vue";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
 import CatalogKinds from "./CatalogKinds.vue";
 import CatalogScopeNote from "./CatalogScopeNote.vue";
@@ -29,6 +30,8 @@ import SchemaMap from "./SchemaMap.vue";
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
+const collectionName = computed(() => !props.route.kind && props.route.query?.collection || undefined);
+const collection = computed(() => props.data.collections?.find(view => view.name === collectionName.value));
 const selected = computed(() => props.route.kind && catalog.value[props.route.kind] ? props.route.kind : null);
 // A kind the report declares but holds no entity of, such as a reserved kind not used yet.
 const unused = computed(() => !selected.value && props.route.kind && D.value.kinds?.[props.route.kind] ? props.route.kind : null);
@@ -45,6 +48,7 @@ function levelHref(level: string) {
   const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level);
   return path.includes("level=") ? hrefTo(path) : undefined;
 }
+const collectionHref = (name: string) => hrefTo("catalog?" + new URLSearchParams({ collection: name }));
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
 const schemaHref = computed(() => {
   const params = new URLSearchParams({ view: "map" });
@@ -95,8 +99,17 @@ const kind = computed(() => {
 
 <template>
   <SchemaMap v-if="route.query?.view === 'map'" :data="data" :route="route" />
+  <NamedCollectionView v-else-if="collection" :key="collection.name" :data="data" :route="route" :collection="collection" />
+  <section v-else-if="collectionName"><nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('catalog')">Catalog</a></nav>
+    <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{ collectionName }}”.</p>
+  </section>
   <template v-else>
   <p class="catalog-schema-link"><a :href="schemaHref">Schema map</a></p>
+  <nav v-if="!selected && !unused && data.collections?.length" class="catalog-collections" aria-label="Collections">
+    <h2>Collections</h2><ul>
+      <li v-for="view in data.collections" :key="view.name"><a :href="collectionHref(view.name)">{{ view.title }}</a></li>
+    </ul>
+  </nav>
   <section v-if="!kindTotal"><div class="empty">Catalog is empty in this report.</div></section>
   <section v-else-if="unused" id="kind-list" data-focus="">
     <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a></nav>
@@ -136,3 +149,8 @@ const kind = computed(() => {
   </div>
   </template>
 </template>
+
+
+<style scoped>
+.catalog-collections ul { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; list-style: none; padding: 0; }
+</style>

@@ -59,16 +59,17 @@ fn nested_rubrics(m: &Manifest) -> Vec<String> {
         let Some(kind) = m.kinds.iter().find(|k| k.name == r.kind) else {
             continue;
         };
-        for (rel, to) in kind.relations.iter().filter(|(_, to)| !to.many) {
-            if let Some(parent) = judged.get(to.to.as_str())
-                && to.to != r.kind
-            {
+        for (rel, to) in kind.relations.iter().filter(|(_, to)| !to.is_many()) {
+            for target in to.to.iter().filter(|target| *target != r.kind) {
+                let Some(parent) = judged.get(target) else {
+                    continue;
+                };
                 out.push(format!(
                     "{} on {}, under {} on {} ({rel})",
                     r.name,
                     r.kind,
                     parent.join(" and "),
-                    to.to
+                    target
                 ));
             }
         }
@@ -83,12 +84,15 @@ fn nested_rubrics(m: &Manifest) -> Vec<String> {
 fn shape(m: &Manifest) -> Value {
     json!({
         "kinds": m.kinds.iter().map(|k| json!([k.name,
-            k.relations.iter().map(|(n, r)| json!([n, r.to, r.many])).collect::<Vec<_>>()])).collect::<Vec<_>>(),
+            k.relations.iter().map(|(n, r)| match &r.cardinality {
+                Some(bounds) => json!([n, r.to, r.is_many(), bounds]),
+                None => json!([n, r.to, r.many]),
+            }).collect::<Vec<_>>()])).collect::<Vec<_>>(),
         "tracks": m.tracks.iter().map(|t| json!([t.name,
             t.links.iter().map(|l| &l.url).collect::<Vec<_>>()])).collect::<Vec<_>>(),
         "campaigns": m.campaigns.iter().map(|c| json!([c.name, c.track, c.start, c.end, c.draft, c.status]))
             .collect::<Vec<_>>(),
-        "scorecards": m.scorecards.iter().map(|s| json!([s.name, s.kind, s.track])).collect::<Vec<_>>(),
+        "scorecards": m.scorecards.iter().map(|s| json!([s.name, s.target_trait.as_ref().map_or_else(|| json!(s.kind), |t| json!({"trait": t, "kinds": m.kinds.iter().filter(|k| s.targets_kind(k)).map(|k| &k.name).collect::<BTreeSet<_>>()})), s.track])).collect::<Vec<_>>(),
         "rubrics": m.rubrics.iter().map(|r| json!([r.name, r.kind,
             r.criteria.iter().map(|c| &c.name).collect::<Vec<_>>()])).collect::<Vec<_>>(),
         // The reason and the exit are what the root's assessor judges, so editing them is due.
@@ -243,8 +247,10 @@ fn judged_parents(m: &Manifest) -> Vec<String> {
             let parents: Vec<String> = k
                 .relations
                 .iter()
-                .filter(|(_, r)| !r.many && r.to != k.name)
-                .map(|(n, r)| format!("{} ({n})", r.to))
+                .filter(|(_, r)| !r.is_many())
+                .flat_map(|(n, r)| r.to.iter().map(move |target| (n, target)))
+                .filter(|(_, target)| *target != k.name)
+                .map(|(n, target)| format!("{target} ({n})"))
                 .collect();
             if parents.is_empty() {
                 format!("{}: no parent", k.name)
@@ -309,7 +315,12 @@ fn portal_record(
     counts.insert("portal", 1);
     counts.insert("assessment", tallies.values().map(|t| t.0).sum());
     let kinds = family_kinds(m);
-    let scored: BTreeSet<&str> = m.scorecards.iter().map(|s| s.kind.as_str()).collect();
+    let scored: BTreeSet<&str> = m
+        .kinds
+        .iter()
+        .filter(|k| m.scorecards.iter().any(|s| s.targets_kind(k)))
+        .map(|k| k.name.as_str())
+        .collect();
     let judged: BTreeSet<&str> = m.rubrics.iter().map(|r| r.kind.as_str()).collect();
     let covered = |family: &str, by: &BTreeSet<&str>| -> bool {
         kinds

@@ -27,13 +27,29 @@ pub(super) fn publish(m: &Manifest, children: &[Value], report: &mut Value) {
             .iter()
             .filter(|kind| {
                 standard.kinds.contains(&kind.name)
-                    || cards.values().any(|card| card["kind"] == kind.name)
+                    || m.scorecards
+                        .iter()
+                        .any(|card| cards.contains_key(&card.name) && card.targets_kind(kind))
             })
             .map(|kind| (kind.name.clone(), base_kind(m, kind)))
             .collect();
         // A federation may acquire facts differently. The digest covers the shared vocabulary
         // and resolved scoring policy, keeping acquisition and portal configuration out of it.
-        let definitions = json!({"kinds": kinds, "scorecards": cards});
+        let mut definitions = json!({"kinds": kinds, "scorecards": cards});
+        let traits: Map<_, _> = m
+            .traits
+            .iter()
+            .filter(|t| {
+                m.scorecards.iter().any(|c| {
+                    standard.scorecards.contains(&c.name)
+                        && c.target_trait.as_ref() == Some(&t.name)
+                })
+            })
+            .map(|t| (t.name.clone(), json!(t)))
+            .collect();
+        if !traits.is_empty() {
+            definitions["traits"] = Value::Object(traits);
+        }
         let digest = Sha256::digest(serde_json::to_vec(&definitions).expect("JSON definitions"));
         let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
         standards.insert(id.clone(), json!({

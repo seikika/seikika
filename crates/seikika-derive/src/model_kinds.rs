@@ -116,14 +116,27 @@ pub fn is_meta_kind(meta: &BTreeSet<&str>, kind: &str) -> bool {
     meta.contains(kind)
 }
 
-/// Whether `card` is a meta-standard: its own `role` when it declares one, such as a card on
-/// Language that asks whether each language has standards, else its kind's (D01M9G81BV4VF2JAF993WB1PPG1).
+/// Whether a kind-scoped card is a meta-standard, honoring its explicit role.
 pub fn is_meta_card(meta: &BTreeSet<&str>, card: &Scorecard) -> bool {
     match card.role {
         Some(KindRole::Meta) => true,
         Some(KindRole::Standard) => false,
         None => is_meta_kind(meta, &card.kind),
     }
+}
+
+/// An explicit scorecard role takes precedence. Otherwise a shared standard belongs on the meta
+/// side when every targeted kind is meta (D01M9G81BV4VF2JAF993WB1PPG1).
+pub fn is_meta_scorecard(m: &Manifest, scorecard: &Scorecard, meta: &BTreeSet<&str>) -> bool {
+    if scorecard.role.is_some() || scorecard.target_trait.is_none() {
+        return is_meta_card(meta, scorecard);
+    }
+    let mut targets = m
+        .kinds
+        .iter()
+        .filter(|kind| scorecard.targets_kind(kind))
+        .peekable();
+    targets.peek().is_some() && targets.all(|kind| is_meta_kind(meta, &kind.name))
 }
 
 #[cfg(test)]
@@ -206,14 +219,45 @@ scorecards:
 ",
         );
         let meta = meta_kinds(&m);
-        let role =
-            |name: &str| is_meta_card(&meta, m.scorecards.iter().find(|c| c.name == name).unwrap());
+        let role = |name: &str| {
+            is_meta_scorecard(
+                &m,
+                m.scorecards.iter().find(|c| c.name == name).unwrap(),
+                &meta,
+            )
+        };
         // Declared on the card: it rates the portal's profiles, not the code, or the reverse.
         assert!(role("profiles"));
         assert!(!role("waivers"));
         // Undeclared: the kind decides.
         assert!(!role("languages"));
         assert!(role("findings"));
+    }
+
+    #[test]
+    fn role_overrides_and_traits_share_one_classification() {
+        let m = manifest(
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: p, owner: group:a, seikika: '>=0.1'}
+kinds:
+  - {name: Waiver, role: meta, implements: [Mixed, PortalRecord], identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Finding, role: meta, implements: [PortalRecord], identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Service, implements: [Mixed], identityFrom: [c], sources: {default: [c]}, fields: {}}
+scorecards:
+  - {name: mixed, trait: Mixed, owner: group:a, levels: [ok], rules: []}
+  - {name: enforced, trait: Mixed, role: meta, owner: group:a, levels: [ok], rules: []}
+  - {name: records, trait: PortalRecord, owner: group:a, levels: [ok], rules: []}
+  - {name: adopted, trait: PortalRecord, role: standard, owner: group:a, levels: [ok], rules: []}
+",
+        );
+        let meta = meta_kinds(&m);
+        let roles: Vec<_> = m
+            .scorecards
+            .iter()
+            .map(|card| is_meta_scorecard(&m, card, &meta))
+            .collect();
+        assert_eq!(roles, [false, true, true, false]);
     }
 
     #[test]

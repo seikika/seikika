@@ -82,8 +82,13 @@ pub fn shell_arg(text: &str) -> String {
 pub fn write_rule_guidance(out: &mut String, card: &Scorecard) {
     writeln!(
         out,
-        "Entity kind {}. Scorecard owner {}.",
-        inline_code(&card.kind),
+        "Entity {} {}. Scorecard owner {}.",
+        if card.target_trait.is_some() {
+            "trait"
+        } else {
+            "kind"
+        },
+        inline_code(card.target_label()),
         inline_code(&card.owner)
     )
     .unwrap();

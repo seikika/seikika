@@ -1,0 +1,25 @@
+name: mixed-software-inventory
+assert:
+  - name: The service and library retain their own identifying facts
+    expect: >-
+      entity('service:payments-api').replicas == 3 &&
+      entity('library:payments-client').registry == 'npm' &&
+      entity('library:payments-client').version == '1.2.0'
+  - name: The unscored workflow retains its trigger
+    expect: entity('workflow:release').trigger == 'tag push'
+  - name: One source-location rule evaluates a service and a library
+    expect: >-
+      score('source-location',
+      'service:payments-api').rules['source-declared'] == 'pass' &&
+      score('source-location',
+      'library:payments-client').rules['source-declared'] == 'unknown'
+  - name: A dependency can point to a library or a datastore
+    expect: >-
+      entity('library:payments-client').consumers == ['service:payments-api']
+      && entity('datastore:ledger').consumers == ['service:payments-api']
+  - name: >-
+      The registry's independent identifier resolves to the service that
+      claims it
+    expect: entity('registration:prod-17').claimants == ['service:payments-api']
+  - name: The fixture derives without diagnostics
+    expect: diagnostics().size() == 0

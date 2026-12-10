@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkInventoryExport } from "./portal-collections.mjs";
 import { checkPublicGuides } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
@@ -18,12 +19,13 @@ const docs = resolve(root, "npm/site/dist");
 const fixture = resolve(root, "examples/reference-portal");
 const id = "repository:payments-api";
 const temp = await mkdtemp(join(tmpdir(), "seikika-ui-smoke-"));
+const exports = new Map([["/offline-artifact", "index.html"], ["/offline-inventory", "mixed-inventory.html"]]);
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const site = createServer(async (request, response) => {
   const pathname = new URL(request.url, "http://localhost").pathname;
   if (pathname === "/favicon.ico") return response.writeHead(204).end();
-  const offline = pathname === "/offline-artifact";
-  const file = offline ? join(temp, "index.html") :
+  const offline = exports.get(pathname);
+  const file = offline ? join(temp, offline) :
     resolve(docs, "." + decodeURIComponent(pathname), ...(pathname.endsWith("/") ? ["index.html"] : []));
   if (!offline && !file.startsWith(docs + sep)) return response.writeHead(404).end();
   try {
@@ -65,6 +67,9 @@ try {
   assert.match(await response.text(), /Owner: group:payments/);
 
   browser = await launchChromium();
+  const inventory = join(temp, exports.get("/offline-inventory"));
+  execFileSync(seikika, ["report", join(root, "examples/mixed-software-inventory"), "--fixtures", "-o", "html", "--out", inventory]);
+  await checkInventoryExport(browser, new URL("/offline-inventory", docsOrigin));
   const page = await browser.newPage();
   page.setDefaultTimeout(10_000);
   const errors = [];
@@ -182,6 +187,9 @@ try {
   }
   await page.getByRole("main").getByRole("link", { name: "MCP tools", exact: true }).click();
   const toolIndex = page.getByRole("navigation", { name: "Built-in tools" });
+  await toolIndex.waitFor();
+  // Compare the workspace CLI against Next. Stable advertises the released CLI's tools.
+  await page.goto(new URL("reference/mcp/", nextOrigin).href);
   await toolIndex.waitFor();
   const advertisedTools = execFileSync(seikika, ["describe"], { encoding: "utf8" }).trim().split("\n")
     .map(line => JSON.parse(line)).filter(record => record.kind === "mcp-tool").map(record => record.data.name).sort();

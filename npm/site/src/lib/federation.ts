@@ -7,7 +7,7 @@ export interface NamespaceUse { owner?: string; fields: Record<string, string> }
 export interface TermUse { source: string; kind: string; owner?: string; fields: Record<string, string>; namespaces: Record<string, NamespaceUse> }
 export interface Term { meaning: string; steward?: string | null; uses: TermUse[]; sources: string[] }
 export interface ScoreRow {
-  source: string; scorecard: string; owner: string; kind: string; term: string; merged: boolean;
+  source: string; scorecard: string; owner: string; kind: string; term: string; trait?: string; terms?: string[]; merged: boolean;
   levels: string[]; results: Record<string, string>; byLevel: Record<string, number>; scored: number; passing: number;
 }
 export interface View {

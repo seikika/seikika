@@ -8,6 +8,8 @@
  * first members with their weakest level, and the scorecards that rate it with the share at their top
  * level. A search also matches member names, and then a card lists the members it matched.
  */
+import { targetKinds } from "../lib/scorecard-target";
+import { share } from "../lib/summary";
 import { computed } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
@@ -59,8 +61,17 @@ const MATCHED = 12;
 const rated = computed(() => {
   const out: Record<string, { name: string; title: string; share: number; href: string }[]> = {};
   for (const r of props.summary.rows) {
-    if (r.compare || !r.scored || !r.sc.kind) continue;
-    (out[r.sc.kind] ??= []).push({ name: r.name, title: r.sc.title || r.name, share: r.topShare, href: hrefTo("scorecard/" + enc(r.name)) });
+    if (r.compare || !r.scored) continue;
+    for (const kind of targetKinds(r.sc)) {
+      let topShare = r.topShare;
+      if (r.sc.trait) {
+        const scores = D.value.scores[r.name] ?? {};
+        const levels = (D.value.catalog[kind] ?? []).map(id => scores[id]?.level).filter(level => level && level !== "skipped");
+        if (!levels.length) continue;
+        topShare = share(levels.filter(level => level === r.top).length, levels.length);
+      }
+      (out[kind] ??= []).push({ name: r.name, title: r.sc.title || r.name, share: topShare, href: hrefTo("scorecard/" + enc(r.name)) });
+    }
   }
   return out;
 });

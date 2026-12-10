@@ -49,11 +49,7 @@ impl Visibility {
 }
 
 pub(crate) fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
-    card.facets
-        .as_ref()
-        .and_then(|f| f.get(part))
-        .and_then(Value::as_str)
-        .unwrap_or(if part == "summary" { "public" } else { "owner" })
+    card.facet(part)
 }
 
 impl AppState {
@@ -360,6 +356,37 @@ pub(crate) fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
     }
 }
 
+/// Extension declarations use dotted names while observations live under a namespace object.
+/// Apply each child field's own visibility and keep its public siblings available.
+pub(crate) fn protect_extension_fields(
+    fields: &mut serde_json::Map<String, Value>,
+    definitions: &std::collections::BTreeMap<String, seikika_model::manifest::Field>,
+    visible: impl Fn(&str) -> bool,
+    mask: impl Fn(&str) -> Option<Value>,
+) {
+    for (name, definition) in definitions {
+        let Some(facet) = definition.facet.as_deref() else {
+            continue;
+        };
+        let Some(needs) = facet_needs(Some(facet)) else {
+            continue;
+        };
+        let Some((namespace, child)) = name.split_once('.') else {
+            continue;
+        };
+        let Some(values) = fields.get_mut(namespace).and_then(Value::as_object_mut) else {
+            continue;
+        };
+        if !visible(facet) && values.contains_key(child) {
+            if let Some(marker) = mask(needs) {
+                values.insert(child.into(), marker);
+            } else {
+                values.remove(child);
+            }
+        }
+    }
+}
+
 impl AppState {
     /// An entity as `caller` may see it (fields with hidden facets replaced by markers).
     pub fn shape_entity(
@@ -419,6 +446,12 @@ impl AppState {
                 },
             );
         }
+        protect_extension_fields(
+            &mut out,
+            &kind.fields,
+            |facet| vis.allows_facet(caller.admin, Some(facet)),
+            |needs| Some(redacted(&p.derived, id, needs)),
+        );
         Some(out)
     }
 
@@ -436,7 +469,8 @@ impl AppState {
                 continue;
             };
             let summary = score_facet(sc, "summary");
-            let level = if vis.allows_facet(caller.admin, Some(summary)) {
+            let show_summary = vis.allows_facet(caller.admin, Some(summary));
+            let level = if show_summary {
                 json!(score.level)
             } else {
                 redacted(
@@ -450,6 +484,12 @@ impl AppState {
                 )
             };
             let mut card = json!({"level": level});
+            if sc.target_trait.is_some() && !show_summary {
+                // An empty rules map on skipped subjects would reveal a protected applicability
+                // decision through the presence of the rules key.
+                out.insert(sc.name.clone(), card);
+                continue;
+            }
             if let Some(rules) = &score.rules {
                 let details = score_facet(sc, "details");
                 card["rules"] = if vis.allows_facet(caller.admin, Some(details)) {

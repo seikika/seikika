@@ -332,6 +332,60 @@ mod tests {
     }
 
     #[test]
+    fn reports_use_stable_transport_names_and_parse_public_audiences() {
+        for (yaml, transport, name) in [
+            ("path: source.json", Transport::Path, "path"),
+            (
+                "git: public-reports\npath: source.json",
+                Transport::Git,
+                "git",
+            ),
+            ("url: https://reports.example", Transport::Url, "url"),
+            ("command: [read-report]", Transport::Command, "command"),
+        ] {
+            assert_eq!(Transport::of(&source(yaml)), Some(transport));
+            assert_eq!(transport.name(), name);
+        }
+        for yaml in [
+            "path: reports.json\npublic: true",
+            "path: reports.json\naudience: public",
+            "path: reports.json\npublic: true\naudience: public",
+        ] {
+            assert_eq!(Audience::of(&source(yaml)), Ok(Audience::Public));
+        }
+    }
+
+    #[test]
+    fn source_options_are_tied_to_their_transport_and_report_the_right_path() {
+        let invalid_source = source("path: ../source.json\nref: main\nenv: [REPORT_TOKEN]");
+        let problems = check("org/backend", &invalid_source);
+        let labels = problems
+            .iter()
+            .map(|(code, path, _)| (*code, path.as_str()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            labels,
+            [
+                ("path", "/federation/reportSources/org~1backend/path"),
+                ("source.ref", "/federation/reportSources/org~1backend/ref"),
+                ("source.env", "/federation/reportSources/org~1backend/env"),
+            ]
+        );
+
+        let digest = format!("sha256:{}", "0".repeat(64));
+        assert_eq!(
+            codes(&format!("url: https://reports.example\ndigest: {digest}")),
+            ["source.digest"]
+        );
+        assert!(codes(&format!("path: reports.json\ndigest: {digest}")).is_empty());
+        assert_eq!(
+            codes("command: ['']\nenv: [invalid-name]"),
+            ["source.command", "source.env"]
+        );
+        assert_eq!(codes("url: ftp://reports.example"), ["source.url"]);
+    }
+
+    #[test]
     fn mixed_or_missing_transports_are_refused() {
         for yaml in [
             "public: true",

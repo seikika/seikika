@@ -1,7 +1,11 @@
 //! `seikika validate` (docs/v1-spec.md §5): schema, cross-references, form subset, CEL, files and
 //! fixtures. The cross-reference and form-subset checks mirror
-//! `examples/reference-portal/tools/validate.py`; the CEL, duplicate-name, relation-target,
+//! `examples/reference-portal/tools/validate.py`; the CEL, duplicate-name,
 //! authority and file checks are additional.
+
+mod collections;
+
+mod traits;
 
 use crate::diagnostics::{Diagnostic, Report};
 use crate::load::{self, LoadError, Source};
@@ -76,7 +80,7 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
             continue;
         }
         for (si, sc) in m.scorecards.iter().enumerate() {
-            if sc.kind != k.name {
+            if !sc.targets_kind(k) {
                 continue;
             }
             for (ri, r) in sc.rules.iter().enumerate() {
@@ -680,10 +684,13 @@ impl Checker {
         for key in d.relations.keys() {
             let known = match key.strip_prefix('^') {
                 Some(r) => m.kinds.iter().any(|o| {
-                    o.relations.get(r).is_some_and(|rel| rel.to == k.name)
-                        || o.fields
-                            .get(r)
-                            .is_some_and(|f| f.ty == "ref" && f.to.as_deref() == Some(&k.name))
+                    if let Some(relation) = o.relations.get(r) {
+                        relation.to.contains(&k.name)
+                    } else {
+                        o.fields.get(r).is_some_and(|field| {
+                            field.ty == "ref" && field.to.as_deref() == Some(&k.name)
+                        })
+                    }
                 }),
                 None => k.relations.contains_key(key),
             };
@@ -1175,6 +1182,7 @@ impl Checker {
             "/connectors",
             m.connectors.iter().map(|c| c.name.as_str()),
         );
+        self.traits(m, &kinds);
         self.kind_collisions(m);
         self.scorecard_collisions(m);
         self.duplicates("track", "/tracks", m.tracks.iter().map(|t| t.name.as_str()));
@@ -1305,13 +1313,13 @@ impl Checker {
                 }
             }
             for (rel, r) in &k.relations {
-                if !kinds.contains_key(r.to.as_str()) {
+                for target in r.to.iter().filter(|target| !kinds.contains_key(target)) {
                     self.push(
                         "xref.kind",
                         format!("/kinds/{ki}/relations/{rel}"),
                         format!(
                             "kind {}: relation {rel} targets unknown kind {}",
-                            k.name, r.to
+                            k.name, target
                         ),
                     );
                 }
@@ -1350,6 +1358,7 @@ impl Checker {
 
         self.rubrics(m, &kinds);
         self.kind_groups(m, &kinds);
+        self.collections(m, &kinds);
         let tracks: BTreeSet<&str> = m.tracks.iter().map(|t| t.name.as_str()).collect();
         let scorecards: BTreeMap<&str, &crate::manifest::Scorecard> =
             m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
@@ -1368,6 +1377,11 @@ impl Checker {
                     }
                 }
                 if let Some(rubric) = &guide.rubric
+                    && s.target_trait.is_some()
+                {
+                    self.push("xref.guidance.rubric", format!("/scorecards/{si}/guidance/rubric"),
+                        format!("{} targets a trait; rubric {rubric} is kind-specific. Attach rubric guidance to its concrete kind's scorecard", s.name));
+                } else if let Some(rubric) = &guide.rubric
                     && !m
                         .rubrics
                         .iter()
@@ -1380,7 +1394,7 @@ impl Checker {
                     );
                 }
             }
-            if !kinds.contains_key(s.kind.as_str()) {
+            if s.target_trait.is_none() && !kinds.contains_key(s.kind.as_str()) {
                 self.push(
                     "xref.kind",
                     format!("/scorecards/{si}/kind"),
@@ -2480,13 +2494,18 @@ impl Checker {
     /// typo (`ci.covrage`) or an extension nobody included never reports itself.
     fn entity_reads(&mut self, m: &Manifest) {
         for (ptr, expr, kind) in entity_expressions(m) {
-            let Some(k) = m.kinds.iter().find(|k| k.name == kind) else {
-                continue;
-            };
             let Ok(analysis) = seikika_expr::analysis::analyse(expr) else {
                 continue;
             };
-            for message in undeclared_reads(k, &analysis) {
+            let messages = if let Some(k) = m.kinds.iter().find(|k| k.name == kind) {
+                undeclared_reads(k, &analysis)
+            } else if let Some(contract) = m.traits.iter().find(|t| t.name == kind) {
+                self.trait_visibility(m, contract, &ptr, &analysis);
+                traits::undeclared(contract, &analysis)
+            } else {
+                continue;
+            };
+            for message in messages {
                 self.push("cel.field", ptr.clone(), message);
             }
         }
@@ -2516,18 +2535,18 @@ fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
     }
     for (si, s) in m.scorecards.iter().enumerate() {
         if let Some(e) = &s.applies_to {
-            reads.push((format!("/scorecards/{si}/appliesTo"), e, &s.kind));
+            reads.push((format!("/scorecards/{si}/appliesTo"), e, s.target_label()));
         }
         for (ri, r) in s.rules.iter().enumerate() {
             let at = |name: &str| format!("/scorecards/{si}/rules/{ri}/{name}");
-            reads.push((at("check"), &r.check, &s.kind));
+            reads.push((at("check"), &r.check, s.target_label()));
             for (name, e) in [
                 ("evidence", &r.evidence),
                 ("measure", &r.measure),
                 ("value", &r.value),
             ] {
                 if let Some(e) = e {
-                    reads.push((at(name), e, &s.kind));
+                    reads.push((at(name), e, s.target_label()));
                 }
             }
         }

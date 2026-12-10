@@ -18,6 +18,16 @@ test("declarations keep direction and multiplicity and stay in one published mod
   assert.deepEqual(schemaDeclarations({ Legacy: {} }), []);
 });
 
+test("a bounded relation links each visible target kind in the published model", () => {
+  assert.deepEqual(schemaDeclarations({
+    Service: { relations: { dependsOn: { to: ["Service", "Library", "Withheld"], many: true } } },
+    Library: {},
+  }), [
+    { from: "Service", relation: "dependsOn", to: "Library", many: true },
+    { from: "Service", relation: "dependsOn", to: "Service", many: true },
+  ]);
+});
+
 test("repository scope uses the nearest publication and local scope excludes children", () => {
   const data = {
     sources: {
