@@ -372,6 +372,86 @@
       },
       "relations": {}
     },
+    "Language": {
+      "fields": {
+        "bytes": {
+          "type": "integer"
+        },
+        "checklists": {
+          "items": "string",
+          "type": "list"
+        },
+        "color": {
+          "type": "string"
+        },
+        "dialects": {
+          "items": "string",
+          "type": "list"
+        },
+        "documentationFiles": {
+          "type": "integer"
+        },
+        "excludedFiles": {
+          "type": "integer"
+        },
+        "files": {
+          "type": "integer"
+        },
+        "filesWithoutStandards": {
+          "type": "integer"
+        },
+        "generatedFiles": {
+          "type": "integer"
+        },
+        "group": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "profiled": {
+          "type": "boolean"
+        },
+        "registered": {
+          "type": "boolean"
+        },
+        "share": {
+          "type": "number"
+        },
+        "skill": {
+          "type": "string"
+        },
+        "standardGapExamples": {
+          "items": "string",
+          "type": "list"
+        },
+        "standardScopeFiles": {
+          "type": "integer"
+        },
+        "standards": {
+          "items": "string",
+          "type": "list"
+        },
+        "tools": {
+          "items": "string",
+          "type": "list"
+        },
+        "type": {
+          "type": "string"
+        },
+        "ungovernedFiles": {
+          "type": "integer"
+        },
+        "units": {
+          "items": "string",
+          "type": "list"
+        },
+        "vendoredFiles": {
+          "type": "integer"
+        }
+      },
+      "relations": {}
+    },
     "Portal": {
       "fields": {
         "actions": {
@@ -747,6 +827,45 @@
       },
       "relations": {}
     },
+    "Unit": {
+      "fields": {
+        "bytes": {
+          "type": "integer"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "files": {
+          "type": "integer"
+        },
+        "languages": {
+          "items": "string",
+          "type": "list"
+        },
+        "manifest": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "ref"
+        },
+        "path": {
+          "type": "string"
+        },
+        "primaryLanguage": {
+          "type": "ref"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "workspaceRoot": {
+          "type": "boolean"
+        }
+      },
+      "relations": {}
+    },
     "User": {
       "fields": {
         "email": {
@@ -763,5 +882,5 @@
       "relations": {}
     }
   },
-  "release": "v0.9.0"
+  "release": "v0.10.0"
 }
