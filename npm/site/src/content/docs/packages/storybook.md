@@ -14,7 +14,7 @@ You need the [published Seikika CLI](/start/install/) and the [Workspace connect
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/storybook@v0.9.0
+  - package: github:seikika/seikika/packages/storybook@v0.10.0
 connectors:
   - name: workspace
     package: builtin:workspace
@@ -29,4 +29,4 @@ The scorecard checks for the accessibility addon by default. Set `requireA11yAdd
 
 ## Verify the setup
 
-From the checkout root, run `seikika report .seikika --all` and look for the `storybook-catalog` scorecard. Open one project and confirm that its config path and story count match the checkout. If the project is absent, check the `storybooks` glob. These checks read source files and CI definitions. Run your Storybook build and story tests in CI to verify the project itself. [Scorecard reference](https://github.com/seikika/seikika/blob/v0.9.0/packages/storybook/README.md) · [Test portal](https://github.com/seikika/seikika/tree/v0.9.0/packages/storybook/tests)
+From the checkout root, run `seikika report .seikika --all` and look for the `storybook-catalog` scorecard. Open one project and confirm that its config path and story count match the checkout. If the project is absent, check the `storybooks` glob. These checks read source files and CI definitions. Run your Storybook build and story tests in CI to verify the project itself. [Scorecard reference](https://github.com/seikika/seikika/blob/v0.10.0/packages/storybook/README.md) · [Test portal](https://github.com/seikika/seikika/tree/v0.10.0/packages/storybook/tests)

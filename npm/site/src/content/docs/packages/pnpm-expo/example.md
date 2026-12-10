@@ -10,7 +10,7 @@ A mobile maintainer is deciding which build configuration to keep in a monorepo.
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/pnpm-expo/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `expo-app:apps/legacy` in the ca
 
 Choose the intended configuration with the app owner, remove the competing source and rerun the workspace checks.
 
-[Package overview](/packages/pnpm-expo/) · [Parameter reference](/packages/pnpm-expo/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/pnpm-expo/tests)
+[Package overview](/packages/pnpm-expo/) · [Parameter reference](/packages/pnpm-expo/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/pnpm-expo/tests)

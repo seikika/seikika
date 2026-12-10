@@ -11,9 +11,9 @@ The Python, JavaScript, and Go SDKs implement the v1 stdio contract for pull con
 
 | Runtime | Entry point and lookup result | Source reference |
 | --- | --- | --- |
-| Python 3.10+ | `seikika_connector.serve` accepts a dictionary of `RecordKind` readers. Return `None` for a missing ID. | [Python module and install options](https://github.com/seikika/seikika/tree/v0.9.0/extensions/connectors/python) |
-| Node.js 22+ (ES modules) | `serve(source)` accepts iterable or async iterable scans. Return `null` for a missing ID. The TypeScript walkthrough uses Node 22.18+. | [Public types and signatures](https://github.com/seikika/seikika/blob/v0.9.0/extensions/connectors/node/index.d.mts) |
-| Go 1.21+ | `connector.Serve` accepts a `Source`. Pass the callback's context to upstream requests. Return `nil, nil` for a missing ID. | [Go module and consumer example](https://github.com/seikika/seikika/tree/v0.9.0/extensions/connectors/go) |
+| Python 3.10+ | `seikika_connector.serve` accepts a dictionary of `RecordKind` readers. Return `None` for a missing ID. | [Python module and install options](https://github.com/seikika/seikika/tree/v0.10.0/extensions/connectors/python) |
+| Node.js 22+ (ES modules) | `serve(source)` accepts iterable or async iterable scans. Return `null` for a missing ID. The TypeScript walkthrough uses Node 22.18+. | [Public types and signatures](https://github.com/seikika/seikika/blob/v0.10.0/extensions/connectors/node/index.d.mts) |
+| Go 1.21+ | `connector.Serve` accepts a `Source`. Pass the callback's context to upstream requests. Return `nil, nil` for a missing ID. | [Go module and consumer example](https://github.com/seikika/seikika/tree/v0.10.0/extensions/connectors/go) |
 
 The SDK version controls the library in your executable. The `version` you pass to `serve` identifies the connector you distribute. When upgrading a copied SDK, install the dependency in the environment the portal will launch and test there. [Install a release from PyPI or npm](/authors/connector-quickstart/#switch-to-a-registry-release)
 
@@ -29,7 +29,7 @@ For the exact interface in an installed Python distribution, run `python -m pydo
 
 Use a stable external ID with a source prefix, such as `inventory:alpha`. Keep record data representable as JSON. The command and record sizes, deadline rules, stdout framing and failure messages are specified in the [stdio protocol](/reference/connector-protocol/).
 
-For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.9.0/docs/design/connector-control.md).
+For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.10.0/docs/design/connector-control.md).
 
 ## Rust and UI packages
 

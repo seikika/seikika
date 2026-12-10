@@ -14,7 +14,7 @@ You need a Git checkout with tracked files, the [published Seikika CLI](/start/i
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/openssf-scorecard@v0.9.0
+  - package: github:seikika/seikika/packages/openssf-scorecard@v0.10.0
 ```
 
 The default connector and scorecard name is `openssf`. Use the `command` parameter if you want to select a subset of the checks. Keep its JSON output format so the connector can parse it.

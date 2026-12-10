@@ -10,7 +10,7 @@ A maintainer reviews a module that already exceeds the team’s 800-line limit. 
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/file-size/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `module-size:src/big.rs` in the 
 
 Use the 270-line excess to scope the split. After the change, check the campaign again to see whether the team reduced the total.
 
-[Package overview](/packages/file-size/) · [Parameter reference](/packages/file-size/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/file-size/tests)
+[Package overview](/packages/file-size/) · [Parameter reference](/packages/file-size/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/file-size/tests)

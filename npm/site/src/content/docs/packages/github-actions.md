@@ -16,7 +16,7 @@ Replace `acme` and `payments` with your GitHub organization and repository. Set 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/github-actions@v0.9.0
+  - package: github:seikika/seikika/packages/github-actions@v0.10.0
     with: {githubOrg: acme, githubRepo: payments}
 connectors:
   - name: workspace
@@ -32,4 +32,4 @@ connectors:
 
 From the checkout root, run `seikika report .seikika --skip github-actions` to check workflows without fetching live run history. Look for `ci-security` and `action-deps` and open the score for a known workflow or action. Run `seikika report .seikika` with the GitHub credential to see run-based checks in `ci-reliability` and `ci-speed`.
 
-If workflow entities are missing, check the workspace globs. If a lint check is unknown, run `seikika doctor .seikika` and install the pinned tools. [Parameter reference](/packages/github-actions/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.9.0/packages/github-actions/tests)
+If workflow entities are missing, check the workspace globs. If a lint check is unknown, run `seikika doctor .seikika` and install the pinned tools. [Parameter reference](/packages/github-actions/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.10.0/packages/github-actions/tests)

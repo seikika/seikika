@@ -10,7 +10,7 @@ Acme’s identity team plans a breaking change to the `identity` API. Acme acqui
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records, which the Backstage connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records, which the Backstage connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
 
 ```sh
 seikika test packages/backstage/tests
@@ -27,4 +27,4 @@ Open the generated report in a browser and find `api:acme/identity` in the catal
 
 Before changing the API, contact the owner of `component:initech/tps-reports`, `group:initech/tps`. Its **Every field** section also links to the component’s page in Initech’s Backstage. Without the alias, the consumer would point at Initech’s stub, and Acme’s API would list no consumer from Initech.
 
-[Package overview](/packages/backstage/) · [Parameter reference](/packages/backstage/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/backstage/tests)
+[Package overview](/packages/backstage/) · [Parameter reference](/packages/backstage/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/backstage/tests)

@@ -10,7 +10,7 @@ A service owner sees a burning checkout objective and wants to know whether the 
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/sre/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `sre-readiness:checkout@producti
 
 Use the readiness results to review preparation. For the incident, refresh the live health source and follow the service’s burn-rate playbook.
 
-[Package overview](/packages/sre/) · [Parameter reference](/packages/sre/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/sre/tests)
+[Package overview](/packages/sre/) · [Parameter reference](/packages/sre/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/sre/tests)
