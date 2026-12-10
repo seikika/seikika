@@ -293,6 +293,15 @@ function toCatalog(event: MouseEvent, target: string) {
 </script>
 
 <template>
+  <nav class="jumpbar" aria-label="On this page">
+    <span class="sub">On this page:</span>
+    <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
+    <button class="link" @click="go(hFail)">{{ scored.length ? "Failures" : "Results" }}</button>
+    <!-- A scorecard's entity page offers this jump in its header. -->
+    <button v-if="!described" class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
+    <button class="link" @click="go(hNeeds)">What each level needs</button>
+    <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
+  </nav>
   <FederalStandards :data="data" :card="active" />
   <div class="sc-status">
     <MedalIcon :level="floorHere || (scored.length ? 'none' : 'not scored')" :size="44" />
@@ -320,15 +329,6 @@ function toCatalog(event: MouseEvent, target: string) {
       </div>
     </div>
   </div>
-  <nav class="jumpbar" aria-label="On this page">
-    <span class="sub">On this page:</span>
-    <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
-    <button class="link" @click="go(hFail)">{{ scored.length ? "Failures" : "Results" }}</button>
-    <!-- A scorecard's entity page offers this jump in its header, where a phone shows it on entry. -->
-    <button v-if="!described" class="link" @click="go(hList)">{{ "Filter entities (" + fmt(scored.length) + ")" }}</button>
-    <button class="link" @click="go(hNeeds)">What each level needs</button>
-    <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
-  </nav>
   <p v-if="!described" class="lede"><RichText :text="sc.description" :data="data" :self="active" /></p>
   <div v-if="subjectRubrics.length" class="sub">Assessments for this kind: <span v-for="([id, rubric], i) in subjectRubrics" :key="id">{{ i ? ", " : "" }}<a :href="hrefTo('rubric/' + enc(id))">{{ rubricTitle(rubric.name) }}</a></span></div>
   <div v-if="!described && (sc.rationale || (sc.links || []).length)" class="rationale">

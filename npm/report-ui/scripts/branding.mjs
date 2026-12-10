@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -137,6 +137,29 @@ async function checkShell(page, example, scheme) {
   assert.deepEqual(rendering.semantic, scheme === "dark" ? dark : light);
 }
 
+async function checkNarrowNavigation(page) {
+  const nav = page.getByRole("navigation", { name: "Report sections" });
+  await nav.getByRole("tab", { name: /^Scorecards/ }).waitFor();
+  await nav.getByRole("tab", { name: "Assessments", exact: true }).waitFor();
+  const tabs = await nav.getByRole("tab").evaluateAll(items => items.map(tab => {
+    const box = tab.getBoundingClientRect();
+    return [tab.textContent.trim(), box.left, box.right, box.height];
+  }));
+  assert(tabs.every(([, left, right, height]) => left >= 0 && right <= 320 && height >= 40),
+    `all tabs fit and have usable targets at 320px: ${JSON.stringify(tabs)}`);
+  const overview = nav.getByRole("tab", { name: "Overview", selected: true });
+  await overview.press("ArrowDown");
+  await overview.press("ArrowRight");
+  const catalog = nav.getByRole("tab", { name: /^Catalog/, selected: true });
+  await catalog.waitFor();
+  await catalog.press("End");
+  const assessments = nav.getByRole("tab", { name: "Assessments", selected: true });
+  await assessments.waitFor();
+  assert(await assessments.evaluate(tab => document.activeElement === tab), "keyboard navigation moves focus to the active view");
+  await assessments.press("Home");
+  await overview.waitFor();
+}
+
 let browser;
 try {
   browser = await launchChromium();
@@ -195,6 +218,43 @@ try {
       assert.deepEqual(unexpected, []);
       await context.close();
     }
+  }
+
+  const starter = join(temp, "repo-portal-starter");
+  await cp(join(root, "examples/repo-portal-starter"), starter, { recursive: true });
+  const starterManifest = join(starter, "seikika.yaml");
+  const starterText = await readFile(starterManifest, "utf8");
+  await copyFile(new URL(examples.github.file, fixtures), join(starter, examples.github.file));
+  await writeFile(starterManifest, starterText.replace("  title: Repository standards", [
+    "  title: GitHub engineering standards", "  branding:", "    logo: github.png", '    color: "#000000"',
+  ].join("\n")));
+  run("report", starter, "--fixtures", "-o", "html", "--out", reportPath);
+  const narrowContext = await browser.newContext({ offline: true, viewport: { width: 320, height: 760 }, colorScheme: "dark" });
+  try {
+    const { page } = await openOffline(narrowContext, reportPath);
+    await checkShell(page, examples.github, "dark");
+    await checkNarrowNavigation(page);
+    const inventory = page.getByRole("heading", { name: "Inventory", exact: true });
+    await inventory.waitFor();
+    const repository = page.locator(".kcard").filter({ has: page.getByRole("link", { name: "Repository", exact: true }) });
+    const doc = page.locator(".kcard").filter({ has: page.getByRole("link", { name: "Doc", exact: true }) });
+    const repositoryLevels = repository.locator(".kmix");
+    const docLevels = doc.locator(".kmix");
+    const screenRepository = await repositoryLevels.innerText();
+    const screenDoc = await docLevels.innerText();
+    assert.match(screenRepository, /1 none.*1 bronze.*2 silver/);
+    assert.match(screenDoc, /1 none.*1 bronze/);
+    await page.emulateMedia({ media: "print" });
+    await page.getByRole("navigation", { name: "Report sections" }).waitFor({ state: "hidden" });
+    await page.getByRole("searchbox", { name: "Search kinds or entities" }).waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Grid" }).waitFor({ state: "hidden" });
+    await repositoryLevels.waitFor();
+    await docLevels.waitFor();
+    assert.equal(await repositoryLevels.innerText(), screenRepository, "print retains the Repository level counts");
+    assert.equal(await docLevels.innerText(), screenDoc, "print retains the Doc level counts");
+    assert.equal(await repository.locator(".bar").evaluate(bar => getComputedStyle(bar).printColorAdjust), "exact");
+  } finally {
+    await narrowContext.close();
   }
 
   const finalHtml = await readFile(copiedPath, "utf8");

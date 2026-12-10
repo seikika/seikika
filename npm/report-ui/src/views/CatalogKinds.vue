@@ -155,7 +155,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>hatched: not assessed by an agent yet</span>
       <span v-if="states.includes('unrun')"><span class="dot dots" :style="'--seg:' + fill('silver')"></span>◌ dotted: provisional, checks not run in this build</span>
     </div>
-    <CollectionView v-model:layout="layout" v-model:query="query" noun="kinds" :shown="view.shown" :total="view.total" search-label="Search kinds and their entities">
+    <CollectionView v-model:layout="layout" v-model:query="query" noun="kinds" :shown="view.shown" :total="view.total" search-label="Search kinds or entities">
       <template #cards>
         <div v-for="g in view.groups" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span class="sub">{{ groupSub(g) }}</span></div>

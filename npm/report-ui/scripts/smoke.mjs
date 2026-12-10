@@ -335,15 +335,19 @@ try {
   await debtJump.click();
   await page.waitForFunction(name => document.activeElement?.textContent?.includes(name) &&
     document.activeElement.tagName === "H3", debtTrack);
-  await page.goto(story("pages-seikika-for-seikika--scorecard"));
-  const filterJump = page.getByRole("button", { name: /Filter entities/ });
-  await filterJump.waitFor();
-  assert(await filterJump.evaluate(button => {
-    const { top, bottom } = button.getBoundingClientRect();
-    return top >= 0 && bottom <= window.innerHeight;
-  }), "The filters shortcut must be visible on entry at mobile width.");
-  await filterJump.click();
-  await page.waitForFunction(() => document.activeElement?.textContent === "Entities");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(story("pages-seikika-for-seikika--scorecard"));
+    const filterJump = page.getByRole("button", { name: /Filter entities/ });
+    await filterJump.waitFor();
+    assert(await filterJump.evaluate(async button => {
+      await document.fonts.ready;
+      const { top, bottom } = button.getBoundingClientRect();
+      return top >= 0 && bottom <= window.innerHeight;
+    }), `The filters shortcut must be visible on entry at ${width}px.`);
+    await filterJump.click();
+    await page.waitForFunction(() => document.activeElement?.textContent === "Entities");
+  }
   assert.deepEqual(errors, []);
   console.log("Hosted portal, offline report, Pages report, Storybook, reference navigation, CLI and MCP references, and npm, connector, and package directories passed.");
 } finally {
