@@ -31,11 +31,11 @@ async function localPort() {
   return port;
 }
 
-async function firstRequest(browser, origin) {
+async function firstRequest(browser, origin, release = "v41") {
   const ann = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await ann.goto(origin + "/report/?as=ann#actions?entity=service%3Apayments");
-    await ann.getByLabel("Release (required)", { exact: false }).selectOption("v41");
+    await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
     await ann.getByText("Approvers: user:bob", { exact: true }).waitFor();
     await ann.getByRole("button", { name: "Dispatch action" }).click();
@@ -44,22 +44,41 @@ async function firstRequest(browser, origin) {
     const view = ann.getByRole("region", { name: action.name });
     await view.getByText("Awaiting approval", { exact: true }).first().waitFor();
     await view.locator("section").filter({ has: ann.getByRole("heading", { name: "Requested changes", exact: true }) })
-      .getByText("v41", { exact: true }).waitFor();
+      .getByText(release, { exact: true }).waitFor();
     const href = new URL(ann.url()).hash;
     const runId = new URLSearchParams(href.split("?")[1]).get("run");
     assert.ok(runId?.startsWith("run_"));
     assert.equal(new URLSearchParams(href.split("?")[1]).get("entity"), "service:payments");
     await ann.reload();
     await view.getByText(runId, { exact: true }).waitFor();
+    assert.equal(await view.getByRole("button", { name: "Approve", exact: true }).count(), 0);
     assert.ok(await ann.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await ann.getByRole("link", { name: "Run history" }).click();
-    await ann.getByRole("link", { name: /restore-release.*service:payments/ }).click();
+    await ann.locator(".action-run-list a").and(ann.locator(`a[href="${href}"]`)).click();
     assert.equal(new URL(ann.url()).hash, href);
     return href;
   } catch (error) {
     console.error(await ann.locator("body").innerText());
     throw error;
   } finally { await ann.close(); }
+}
+
+async function reviewRun(browser, origin, href, choice) {
+  const reviewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    await reviewer.goto(origin + "/report/?as=bob" + href);
+    await reviewer.getByRole("heading", { name: "Review request" }).waitFor();
+    await reviewer.getByRole("button", { name: choice, exact: true }).click();
+    await reviewer.getByLabel("Decision note (optional)").fill("Checked the requested release.");
+    const confirm = choice === "Approve" ? "Confirm approval" : "Confirm rejection";
+    await reviewer.getByRole("button", { name: confirm }).click();
+    await reviewer.getByText(choice === "Approve" ? "Approval recorded." : "Rejection recorded.", { exact: true }).waitFor();
+    await reviewer.locator(".action-state").filter({ hasText: choice === "Approve" ? /Unverified/ : /Rejected/ }).waitFor();
+    assert.equal(await reviewer.getByRole("heading", { name: "Review request" }).count(), 0);
+  } catch (error) {
+    console.error(await reviewer.locator(".action-run-view").innerText());
+    throw error;
+  } finally { await reviewer.close(); }
 }
 
 export async function checkPortalActionRuns(browser, binary) {
@@ -84,8 +103,9 @@ export async function checkPortalActionRuns(browser, binary) {
     assert.equal(result.status, 202);
     const { input_version: version } = await result.json();
     assert.equal((await fetch(origin + "/v1/entities/service:payments?min_snapshot=" + version, { headers })).status, 200);
-    await firstRequest(browser, origin);
-    console.log("Portal action submission, durable handoff and run history passed.");
+    await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
+    await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
+    console.log("Portal action submission, durable handoff, run history, approval and rejection passed.");
   } finally {
     if (server?.pid && server.exitCode == null && server.signalCode == null) {
       await new Promise(ok => { server.once("exit", ok); server.kill(); });
