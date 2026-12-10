@@ -53,6 +53,21 @@ const leftOutText = computed(() => {
   const why = [[excluded, "excluded by the portal"], [total - excluded, "generated or vendored"]] as const;
   return plural(total, "file") + ": " + why.filter(([n]) => n > 0).map(([n, word]) => fmt(n) + " " + word).join(", ");
 });
+// Linguist's classes, named as Linguist's so that they are not read as parts of the left-out count:
+// a file can be in more than one, a dialect can still check a generated file, and Linguist's vendored
+// paths such as `.github/` stay in policy. Which files are left out is the line above. Documentation
+// only keeps a file out of share, which the share line says, so it is not listed here.
+const classesText = computed(() => {
+  const fields = f.value;
+  const parts = [[fields.generatedFiles, "generated"], [fields.vendoredFiles, "vendored"]] as const;
+  const shown = parts.map(([n, word]) => [Number(n) || 0, word] as const).filter(([n]) => n > 0);
+  if (!shown.length) return "";
+  return shown.map(([n, word]) => fmt(n) + " " + word).join(", ") + ", as Linguist classes them"
+    + (shown.length > 1 ? "; a file can be both" : "")
+    // A record from before leftOutFiles says nothing about what is left out.
+    + (fields.leftOutFiles === undefined || fields.leftOutFiles === null ? ""
+      : Number(fields.leftOutFiles) > 0 ? ". Files left out, above, are counted by policy" : ". None is left out");
+});
 // A language's place in the whole, the tools its profile names, and the scorecards it is rated by.
 const language = computed(() => {
   if (props.ctx.kind !== "Language") return undefined;
@@ -145,6 +160,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <dd>{{ language.share ? formatShare(language.share) + " of programming and markup bytes" : (["programming", "markup"].includes(str(f.type) ?? "") ? "Not counted: all its files are generated, vendored or documentation" : "Not counted: Linguist classes it as " + (str(f.type) ?? "neither programming nor markup") + ", and only programming and markup count") }}<template v-if="language.lines !== undefined">{{ " · " + formatShare(language.lines) + " of lines of code, as tokei counts them" }}</template></dd>
         <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ list(f.units).length ? " in " + list(f.units).length + (list(f.units).length === 1 ? " unit" : " units") : "" }}</dd>
         <template v-if="leftOutText"><dt>Files left out</dt><dd>{{ leftOutText }}</dd></template>
+        <template v-if="classesText"><dt>Linguist marks</dt><dd>{{ classesText }}</dd></template>
         <dt>Profile</dt><dd>{{ profileText }}</dd>
         <template v-if="list(f.tools).length"><dt>Checked by</dt><dd class="own-tags"><span v-for="t in language.tools" :key="t.text" class="own-tag" :title="t.detail">{{ t.name }}<small v-if="t.role">{{ " " + t.role }}</small></span></dd></template>
         <template v-if="language.standards.length"><dt>Standards</dt><dd class="own-tags"><template v-for="sc in language.standards" :key="sc.text"><a v-if="sc.href" :href="sc.href" class="own-tag">{{ sc.label }}<small>{{ " " + sc.via }}</small></a><span v-else class="own-tag">{{ sc.text }}</span></template></dd></template>

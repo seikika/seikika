@@ -7,6 +7,13 @@ const runIds = new Set(allRuns);
 const crate = "assessment:crate-design/crate:seikika-expr";
 const review = "assessment:assessment-quality/" + crate;
 const latest = allRuns.toSorted((a, b) => String(data.entities[b].fields.at).localeCompare(String(data.entities[a].fields.at))).slice(0, 12);
+for (const id of [crate, review]) {
+  if (!data.entities[id]) {
+    process.stderr.write(`assessment-fixture: the report has no ${id}, which the assessment stories read\n`);
+    // Exit 3 says only this: fixtures.sh keeps the last good subset for it, and fails on any other exit.
+    process.exit(3);
+  }
+}
 const runs = new Set([...latest, crate, review]);
 const items = new Set(Object.keys(data.rubrics));
 for (const id of runs) {

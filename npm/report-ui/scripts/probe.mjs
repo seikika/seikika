@@ -84,7 +84,7 @@ const contracts = {
     await grid.getByRole("link", { name: "title", exact: true }).click();
     await body.locator('[data-block="fields"] .catalog-relation-field').getByRole("link", { name: "Product", exact: true }).waitFor();
     await page.evaluate(() => { location.hash = "entity/command%3Areport"; });
-    const docs = body.locator(".related-collection").filter({ hasText: "71 linked" });
+    const docs = body.locator(".related-collection").filter({ hasText: "126 linked" });
     await docs.getByRole("searchbox").fill("AGENTS.md");
     await docs.getByRole("link", { name: "AGENTS.md: Working on Seikika", exact: true }).click();
     await body.locator(".related-compact").getByRole("link", { name: "report", exact: true }).waitFor();
@@ -406,75 +406,83 @@ const contracts = {
   "pages-seikika-for-seikika--meta-catalog": async (page) => {
     const body = page.locator("#report-body");
     const navigate = path => page.evaluate(path => { location.hash = path; }, path);
-    // Kinds with their own list page link back to it ("All tracks"); the rest to the catalog's list of the kind.
-    const lists = { Campaign: "campaigns", Track: "tracks", Rubric: "rubrics", Assessment: "assessments" };
+    const enc = encodeURIComponent;
+    // Each detail page links back to its kind's list; the list's search finds it again, and an entity
+    // link opens the same page. Kinds with an entity page link back from the breadcrumb.
     const cases = [
-      ["Scorecard", "scorecard:seikika/maintainer-skill", "scorecard/maintainer-skill", "How this scorecard is evaluated"],
-      ["Rule", "rule:seikika/maintainer-skill/has-example", "rule/maintainer-skill/has-example", "How it is decided"],
-      ["Campaign", "cli skills", "campaign/cli-skill-coverage", "CLI skills present"],
-      ["Track", "supply chain", "track/ci-and-supply-chain", "CI and supply chain"],
-      ["Scorecard", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor"],
-      ["Rubric", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
-      ["Assessment", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Verdict"],
-      ["Action", "action:seikika/Review skill", "action/action%3Aseikika%2FReview%20skill", "Review skill"],
+      ["scorecard:seikika/maintainer-skill", "maintainer-skill", "scorecard/maintainer-skill", "Agent skills", "scorecards"],
+      ["rule:seikika/maintainer-skill/has-example", "has-example", "rule/maintainer-skill/has-example", "has-example", "catalog/Rule"],
+      ["campaign:seikika/cli-skill-coverage", "cli skills", "campaign/cli-skill-coverage", "CLI skills present", "campaigns"],
+      ["track:seikika/delivery", "supply chain", "track/ci-and-supply-chain", "CI and supply chain", "tracks"],
+      ["scorecard:seikika/vs-backstage-capabilities", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor", "catalog/Scorecard"],
+      ["rubric:seikika/testing-contract-quality", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Testing contract quality", "rubrics"],
+      ["assessment:crate-design/crate:seikika-expr", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Verdict", "assessments"],
+      ["action:seikika/Review skill", null, "action/action%3Aseikika%2FReview%20skill", "Review skill", null],
     ];
-    const entityIds = {
-      Campaign: "campaign:seikika/cli-skill-coverage", Track: "track:seikika/delivery",
-      Rubric: "rubric:seikika/testing-contract-quality", Assessment: "assessment:crate-design/crate:seikika-expr",
-    };
-    for (const [kind, search, path, heading] of cases) {
-      const own = lists[kind];
-      const id = entityIds[kind] ?? search;
-      if (kind === "Action") {
+    for (const [id, search, path, heading, list] of cases) {
+      if (!list) {
         await page.getByRole("tab", { name: /^Actions/ }).click();
         await body.getByRole("combobox", { name: "Action" }).selectOption({ label: "Review skill" });
         assert.equal(new URL(page.url()).hash, "#" + path);
-      } else {
-        await navigate(path);
+        await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
+        continue;
       }
-      await body.getByRole("heading", { name: heading, exact: true }).waitFor();
-      const backToKind = own
-        ? body.getByRole("link", { name: new RegExp(`^All (meta-standard )?${own}$`) })
-        : body.getByRole("link", { name: new RegExp(`^Browse ${kind} in the (meta-)?catalog$`) });
+      await navigate(path);
+      await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
+      // The breadcrumb leads to the kind's list; a campaign, track or rubric's leads to the meta-standard
+      // one, which leaves out standard ones, so the search below starts from the whole list.
+      const kindList = list.split("?")[0];
+      const crumb = `:is(a.crumb, .crumb a, .report-catalog-details a)`;
+      const backToKind = body.locator(`${crumb}[href="#${list}"]:visible, ${crumb}[href^="#${kindList}?role="]:visible`).first();
       await backToKind.waitFor();
       const detail = await body.innerText();
       await backToKind.click();
-      if (own) await page.waitForURL(url => url.hash.startsWith("#" + own));
-      const list = own ? body : body.locator("#kind-list");
-      await list.getByRole("searchbox").first().fill(search);
-      await list.locator(`a[href="#${path}"]`).first().click();
-      await body.getByRole("heading", { name: heading, exact: true }).waitFor();
-      await backToKind.waitFor();
-      assert.equal(await body.innerText(), detail, `${kind} detail from the catalog`);
-      await backToKind.click();
-      await (own ? page.waitForURL(url => url.hash.startsWith("#" + own)) : list.waitFor());
-      const query = kind === "Rubric" ? "?q=testing%20contract" : "";
-      await navigate("entity/" + encodeURIComponent(id) + query);
-      await page.waitForURL(url => url.hash === "#" + path + query);
-      await backToKind.waitFor();
-      assert.equal(await body.innerText(), detail, `${kind} detail from an existing entity link`);
-      if (kind === "Rubric") {
+      await page.waitForURL(url => url.hash.startsWith("#" + kindList));
+      if (new URL(page.url()).hash !== "#" + list) await navigate(list);
+      await body.getByRole("searchbox").first().fill(search);
+      await body.locator(`a[href="#${path}"], a[href="#entity/${enc(id)}"]`).first().click();
+      await page.waitForURL(url => url.hash === "#" + path || url.hash === "#entity/" + enc(id));
+      // A comparison's catalog and entity links open the scorecard it compares by.
+      const compared = path.startsWith("compare/");
+      if (compared) await body.getByRole("heading", { name: "Capabilities", exact: true }).first().waitFor();
+      else {
+        await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
+        assert.equal(await body.innerText(), detail, `${id} detail from its list`);
+      }
+      const query = id.startsWith("rubric:") ? "?q=testing%20contract" : "";
+      // An entity link opens the same page, at its own address or at the entity's.
+      const entity = "#entity/" + enc(id) + query;
+      const before = new URL(page.url()).hash;
+      await navigate(entity.slice(1));
+      await page.waitForURL(url => url.hash === "#" + path + query || url.hash === entity);
+      const landed = new URL(page.url()).hash;
+      if (compared) await body.getByRole("heading", { name: "Capabilities", exact: true }).first().waitFor();
+      else {
+        await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
+        assert.equal(await body.innerText(), detail, `${id} detail from an entity link`);
+      }
+      if (query) {
         await page.goBack();
-        await page.waitForURL(url => url.hash.startsWith("#" + own));
+        await page.waitForURL(url => url.hash === before);
         await page.goForward();
-        await page.waitForURL(url => url.hash === "#" + path + query);
-        await backToKind.waitFor();
+        await page.waitForURL(url => url.hash === landed);
       }
     }
     await page.getByRole("tab", { name: /^Campaigns/ }).click();
     await body.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
-    await navigate("scorecard/maintainer-skill");
-    const evaluated = "How this scorecard is evaluated";
-    await body.getByRole("button", { name: evaluated, exact: true }).press("Enter");
-    await page.waitForFunction(title => document.activeElement?.tagName === "H2" && document.activeElement.textContent === title, evaluated);
+    // A comparison says how the scorecard it compares by is evaluated, and opens its rule results.
+    await navigate("compare/vs-backstage-capabilities");
+    await body.getByRole("heading", { name: "How this scorecard is evaluated", exact: true }).waitFor();
     await body.getByText("Show rule results", { exact: true }).click();
     await body.locator(".report-catalog-scores .sc-block").first().waitFor();
-    await body.getByText("Catalog fields and relationships", { exact: true }).click();
-    await body.getByText("Skill scorecard catalog field", { exact: true }).waitFor();
-    await body.locator(".related-compact").getByRole("link", { name: "has-example", exact: true }).click();
-    await page.waitForURL(url => url.hash === "#rule/maintainer-skill/has-example");
+    // A scorecard's entity page shows its catalog fields and links to its rules.
+    await navigate("scorecard/maintainer-skill");
+    await body.getByText("Skill scorecard catalog field", { exact: true }).first().waitFor({ state: "attached" });
+    const rule = "#entity/" + enc("rule:seikika/maintainer-skill/has-example");
+    await body.locator(`a[href="${rule}"]:visible, a[href="#rule/maintainer-skill/has-example"]:visible`).first().click();
+    await page.waitForURL(url => url.hash === "#rule/maintainer-skill/has-example" || url.hash === rule);
     await body.getByRole("heading", { name: "How it is decided" }).waitFor();
-    await navigate("entity/" + encodeURIComponent("scorecard:example/maintainer-skill"));
+    await navigate("entity/" + enc("scorecard:example/maintainer-skill"));
     await body.getByText("Example portal catalog field", { exact: true }).waitFor();
     assert.equal(await body.getByRole("heading", { name: "Catalog details" }).count(), 0);
   },

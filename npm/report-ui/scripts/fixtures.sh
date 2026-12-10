@@ -28,7 +28,9 @@ mkdir -p "$out"
 TOOLS="${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}"
 scripts/ci-tools.sh "$TOOLS" actionlint scorecard staticcheck >/dev/null
 export PATH="$TOOLS:${HOME}/.local/bin:$PATH"
-"$seikika_bin" tools install .seikika >/dev/null
+# Only when a pin is missing: installing ruff needs mise to reach its version index, which a
+# sandbox may block, and the doctor checks the same pins either way.
+"$seikika_bin" doctor .seikika >/dev/null 2>&1 || "$seikika_bin" tools install .seikika >/dev/null
 
 examples/openfga-portal/fetch.sh >/dev/null
 "$seikika_bin" doctor .seikika >/dev/null
@@ -74,4 +76,12 @@ for name in s4s openfga openfga-unmeasured starter starter-empty starter-meta; d
     "$tmp/$name/report.json" "$out/$name.json"
   echo "$out/$name.json"
 done
-node npm/report-ui/scripts/assessment-fixture.mjs "$tmp/s4s/report.json" > "$out/s4s-assessments.json"
+# The assessment stories need a run and its independent review. When the report has none, the last
+# good subset stays, and the script says why.
+status=0
+node npm/report-ui/scripts/assessment-fixture.mjs "$tmp/s4s/report.json" > "$tmp/s4s-assessments.json" || status=$?
+case "$status" in
+  0) mv "$tmp/s4s-assessments.json" "$out/s4s-assessments.json" && echo "$out/s4s-assessments.json" ;;
+  3) echo "fixtures.sh: kept $out/s4s-assessments.json" >&2 ;;
+  *) exit "$status" ;;
+esac

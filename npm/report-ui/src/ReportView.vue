@@ -19,6 +19,7 @@ import { summarize, type Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
 import HomeInventory from "./views/HomeInventory.vue";
+import OverviewStatusLine from "./views/OverviewStatusLine.vue";
 import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
@@ -251,7 +252,9 @@ const scoredBy = computed(() => {
     </MetaCatalogDetails>
   </div>
   <div v-else-if="overview" class="view report-overview">
-    <HomeInventory :data="data" :summary="summary" :route="route" />
+    <HomeInventory :data="data" :summary="summary" :route="route">
+      <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
+    </HomeInventory>
     <OverviewLead :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />
