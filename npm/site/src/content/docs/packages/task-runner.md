@@ -44,7 +44,7 @@ that must have a task under `stages`.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/task-runner@v0.9.0
+  - package: github:seikika/seikika/packages/task-runner@v0.10.0
     with:
       stages: [maintainer:test, operator:validate]
 ```
@@ -61,7 +61,7 @@ tags = ["seikika:operator:validate"]
 
 To see what the package reads, run its adapter alone from your checkout root.
 Set `SEIKIKA` to a clone of the Seikika source at the release you pin, such as
-`v0.9.0`. The adapter prints one NDJSON record per task and one per runner configuration:
+`v0.10.0`. The adapter prints one NDJSON record per task and one per runner configuration:
 
 ```sh
 python3 "$SEIKIKA/packages/task-runner/list-tasks.py" . --stage operator:validate

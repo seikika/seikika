@@ -10,7 +10,7 @@ A design-system maintainer wants CI to reject accessibility violations. They fir
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/storybook/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `storybook:apps/legacy` in the c
 
 Add the missing configuration and CI execution, then run the actual stories and inspect the accessibility results.
 
-[Package overview](/packages/storybook/) · [Parameter reference](/packages/storybook/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/storybook/tests)
+[Package overview](/packages/storybook/) · [Parameter reference](/packages/storybook/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/storybook/tests)

@@ -10,7 +10,7 @@ An on-call engineer needs to know whether a batch Worker has a configured trigge
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.10.0 and run these commands from the root of a clone of the [v0.10.0 source](https://github.com/seikika/seikika/tree/v0.10.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/service-catalog/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `service:checkout` in the catalo
 
 Compare the observed schedule with the intended cadence and check its timestamp. Check invocation history separately if the incident concerns whether a job ran.
 
-[Package overview](/packages/service-catalog/) · [Parameter reference](/packages/service-catalog/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/service-catalog/tests)
+[Package overview](/packages/service-catalog/) · [Parameter reference](/packages/service-catalog/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/service-catalog/tests)

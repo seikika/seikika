@@ -14,7 +14,7 @@ You need the [published Seikika CLI](/start/install/) and the [Workspace connect
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/pattern-count@v0.9.0
+  - package: github:seikika/seikika/packages/pattern-count@v0.10.0
     with:
       files: ["src/**/*.ts"]
       pattern: '\bconsole\.(log|debug)\('
@@ -27,4 +27,4 @@ The package uses Rust regular expression syntax. You can add `exclude` globs for
 
 From the checkout root, run `seikika report .seikika -o failures`. The `pattern-count` scorecard reports failing files with matching line numbers and the fix you set. In a disposable checkout, add one matching line and check that the report lists it. Save a baseline to catch new matches in CI.
 
-If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](/packages/pattern-count/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.9.0/packages/pattern-count/tests)
+If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](/packages/pattern-count/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.10.0/packages/pattern-count/tests)

@@ -14,7 +14,7 @@ You need the [published Seikika CLI](/start/install/) with the [Runner](/connect
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/open-code-review@v0.9.0
+  - package: github:seikika/seikika/packages/open-code-review@v0.10.0
     with:
       exclude: [vendor/]
       skipLanguages: [json]
