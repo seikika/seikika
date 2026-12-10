@@ -5,3 +5,5 @@ dist/
 public/federation/*.wasm
 public/connectors/*.wasm
 public/standards/*.wasm
+
+public/action-playground/*.wasm

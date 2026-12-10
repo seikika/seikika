@@ -10,7 +10,7 @@ A Python maintainer wants to fix an active lint finding while respecting the tea
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.8.0 and run these commands from the root of a clone of the [v0.8.0 source](https://github.com/seikika/seikika/tree/v0.8.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/sarif/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `py-lint:app/messy.py` in the ca
 
 Remove the unused import and rerun Ruff with the same scope. Review the suppression policy separately if the team intends to count suppressed results.
 
-[Package overview](/packages/sarif/) · [Parameter reference](/packages/sarif/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.8.0/packages/sarif/tests)
+[Package overview](/packages/sarif/) · [Parameter reference](/packages/sarif/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/sarif/tests)

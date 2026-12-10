@@ -8,6 +8,7 @@ node = "24"
 # Keep in sync with packageManager in package.json and the tool pins used in CI.
 pnpm = "11.25.0"
 python = "3.13"
+go = "1.27.4"
 uv = "0.13.9"
 "pypi:yamark" = "0.6.1"
 openfga = "1.22.1"
@@ -402,6 +403,11 @@ run = [
 ]
 tags = ["seikika:maintainer:release"]
 
+[tasks."test:release:npm-selection"]
+description = "Test which tarballs and registry versions an npm candidate installs"
+run = "node --test scripts/test-npm-release-selection.mjs"
+tags = ["seikika:maintainer:release"]
+
 [tasks."check:tool-coverage"]
 description = "Fail when a change introduces a file type with no reviewed tooling in .seikika/coverage.json"
 depends = ["build:rust"]
@@ -777,6 +783,16 @@ description = "Install the published CLI and starter connectors through mise (pa
 run = "python3 scripts/check-mise.py release"
 tags = ["seikika:maintainer:release"]
 
+[tasks."check:npm-candidate-plan"]
+description = "Select npm versions advanced by the Version Packages PR merge commit"
+run = "node scripts/release/merged.ts npm-preflight"
+tags = ["seikika:maintainer:release"]
+
+[tasks."check:npm-packed"]
+description = "Build a clean Astro project from a tarball directory and the selected npm packages"
+run = "node scripts/check-npm-release.mjs packed"
+tags = ["seikika:maintainer:release"]
+
 [tasks."check:npm-release"]
 description = "Verify published npm packages in a clean Astro project (pass the UI and report versions)"
 run = "node scripts/check-npm-release.mjs registry"
@@ -807,7 +823,11 @@ tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:docs-simulators"]
 description = "Test the docs site's islands and simulators in a browser (after build:docs)"
-run = ["node npm/site/scripts/check-islands.mjs", "node npm/report-ui/scripts/docs-simulators.mjs"]
+run = [
+  "node npm/site/scripts/check-islands.mjs",
+  "node npm/report-ui/scripts/docs-simulators.mjs",
+  "python3 examples/action-playground/live-replay.py",
+]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."report:organization"]

@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkActionPlayground } from "./action-playground.mjs";
 import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
@@ -336,6 +337,11 @@ await check("CLI reference filters commands", "start/cli/", async page => {
   await search.fill("");
 });
 
+if (!only.length || only.some(name => "action playground".includes(name))) {
+  for (const path of ["users/actions/", "next/users/actions/"]) {
+    await checkActionPlayground(browser, origin + path);
+  }
+}
 await browser.close();
 site.close();
 if (failures.length) {

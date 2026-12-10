@@ -205,7 +205,7 @@ fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
                 def["compare"] = json!(c);
             } else {
                 // A meta-standard rates part of the portal's own model; a standard rates the work.
-                let meta = model_kinds::is_meta_kind(&meta_kinds, &sc.kind);
+                let meta = model_kinds::is_meta_card(&meta_kinds, sc);
                 def["role"] = json!(if meta { "meta" } else { "standard" });
             }
             if let Some(a) = &sc.applies_to {

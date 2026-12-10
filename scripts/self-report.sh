@@ -42,7 +42,7 @@ if [[ "${1:-}" == --setup-only && "${2:-}" == --print-env ]]; then
   print_env=true
   exec 3>&1 1>&2
 fi
-bash scripts/ci-tools.sh "$tools" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr
+bash scripts/ci-tools.sh "$tools" actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr fga gofmt
 tools=$(cd -- "$tools" && pwd)
 # Kept when it exists: a caller may already run this venv's python3 (stage.sh after --setup-only).
 [[ -x "$tools/python/bin/python3" ]] || python3 -m venv --system-site-packages "$tools/python"

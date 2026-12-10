@@ -24,18 +24,20 @@ node scripts/retrospectives/audit.mts
 seikika assess brief release:seikika/seikika/271 --portal .seikika/release-retrospectives
 ```
 
-1. Inspect the merge and publication runs. Candidate minutes span PR creation to merge and include human approval. Publication minutes span merge to the latest observed terminal run for that SHA. Reruns count repeat attempts of those runs. Unobserved lanes, separate recovery dispatches and manual repairs require operator evidence. Missing or running workflows leave publication time unknown when no terminal snapshot is available.
+1. Inspect the merge and publication runs. Candidate minutes span PR creation to merge and include human approval. The audit follows Rust and GitHub Release recovery dispatches back to their original runs. It also links the Pages dispatch to the tagged or recovered release and checks that it deployed the same revision. Verified distribution measures merge to the public image and installer checks, or to the registry smoke for an npm-only release. A mixed release reports its npm check separately. Stable docs measure merge to the linked Pages deploy. A lane stays unknown until its check succeeds. A later Version Packages merge has its own record, even if it repairs an earlier release. The audit keeps the original measurement for older archives and counts reruns from the linked GitHub records. Manual repairs without a recorded link still need operator evidence.
 2. Record the assessor, UTC date, verdicts and reasons in the file named by the brief. Include an owner and link for a proposed change, or say why the current practice should continue. Mention the previous action in the next retrospective.
-3. Preserve the reviewed measurements so workflow retention cannot erase the evidence. Copy the matching record's revision and observed workflow runs into the archive, then commit it with the assessment through a reviewed PR. For #271 the command is below. Freeze a snapshot only after checking expected lanes and documenting any failure or missing evidence. If a later recovery changes the conclusion, remove the archived snapshot locally, reconcile, document the recovery and review the updated evidence in a PR.
+3. Preserve the reviewed measurements so workflow retention cannot erase the evidence. Copy the matching record's revision, lane selection and observed workflow runs into the archive, then commit it with the assessment through a reviewed PR. Replace 566 in the command with the PR you reviewed. Freeze a snapshot only after checking expected lanes and documenting any failure or missing evidence. If a later recovery changes the conclusion, remove the archived snapshot locally, reconcile, document the recovery and review the updated evidence in a PR.
 
 ```sh
-jq 'select(.data.id == "seikika/seikika/271") | .data | {revision,runs: .delivery.runs}' \
-  .seikika/release-retrospectives/attempts.ndjson > .seikika/release-retrospectives/archive/271.json
+jq 'select(.data.id == "seikika/seikika/566") | .data |
+    {revision, runs: .delivery.runs} +
+    (if .delivery.lanes then {lanes: .delivery.lanes} else {} end)' \
+  .seikika/release-retrospectives/attempts.ndjson > .seikika/release-retrospectives/archive/566.json
 node scripts/retrospectives/github.mts
 node scripts/retrospectives/audit.mts
 ```
 
-The maintainer group owns each review. The deadline is the end of the second Monday–Friday UTC day after observed publication finishes. For unknown or in-progress publication use the merge as a provisional starting point so a broken release remains visible. The audit names missing reviews immediately and exits unsuccessfully once overdue. Completing one late clears the outstanding work and retains the late outcome. Missing inventory, invalid evidence and collection errors also fail the audit.
+The maintainer group owns each review. The deadline is the end of the second Monday–Friday UTC day after the last observed publication or linked docs run finishes. For unknown or in-progress publication use the merge as a provisional starting point so a broken release remains visible. The audit names missing reviews immediately and exits unsuccessfully once overdue. Completing one late clears the outstanding work and retains the late outcome. Missing inventory, invalid evidence and collection errors also fail the audit.
 
 After three releases, maintainers should compare on-time coverage with candidate time, publication time, interventions and recurring repairs. Keep or revise the questions and review window in a PR. Use the first three accounts to decide whether the standard helped change release practice. Approval wait and active operator effort are different measurements.
 

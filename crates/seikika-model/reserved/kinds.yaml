@@ -951,6 +951,18 @@ kinds:
         description: >-
           Whether it has the profile it needs: yes; missing, when some of its
           files have no policy at all; or not needed, when every file is left out.
+      standardScopeFiles:
+        type: integer
+        description: Its files eligible for a language profile under the resolver's policy.
+      filesWithoutStandards:
+        type: integer
+        description: >-
+          Eligible files whose profile and matching dialects declare no
+          scorecards.
+      standardGapExamples:
+        type: list
+        items: string
+        description: Up to five checkout-relative paths without declared scorecards.
       dialects: {type: list, items: string, description: Its profile's dialect names.}
       tools:
         type: list
@@ -983,10 +995,15 @@ kinds:
         record.vendoredFiles, 'documentationFiles': record.documentationFiles,
         'excludedFiles': record.excludedFiles, 'profiled': record.profiled,
         'ungovernedFiles': record.ungovernedFiles, 'leftOutFiles':
-        record.leftOutFiles, 'coverage': record.coverage, 'dialects':
-        record.dialects, 'tools': record.tools, 'standards': record.standards,
-        'skill': record.skill, 'checklists': record.checklists, 'units':
-        record.units}
+        has(record.leftOutFiles) ? record.leftOutFiles : null, 'coverage':
+        has(record.coverage) ? record.coverage : null, 'standardScopeFiles':
+        has(record.standardScopeFiles) ? record.standardScopeFiles : null,
+        'filesWithoutStandards': has(record.filesWithoutStandards) ?
+        record.filesWithoutStandards : null, 'standardGapExamples':
+        has(record.standardGapExamples) ? record.standardGapExamples : null,
+        'dialects': record.dialects, 'tools': record.tools, 'standards':
+        record.standards, 'skill': record.skill, 'checklists':
+        record.checklists, 'units': record.units}
     reserved: true
   - name: Unit
     title: Unit

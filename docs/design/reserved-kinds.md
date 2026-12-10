@@ -66,6 +66,11 @@ A reserved kind is meta unless the core declares it `role: standard`. `Language`
 because they describe the work: reports list them in the work's catalog and on the overview, and a
 scorecard on either is a standard ([D01M9EKW8TNHM234TH7H35BRR3J](../decisions/D01M9EKW8TNHM234TH7H35BRR3J.md)).
 
+A scorecard can declare its own `role` when it rates the other side of its kind. `meta-language`
+rates Language entities but asks whether the portal's profiles give each language standards, so it
+declares `role: meta`. Without a `role`, a scorecard takes its kind's
+([D01M9G81BV4VF2JAF993WB1PPG1](../decisions/D01M9G81BV4VF2JAF993WB1PPG1.md)).
+
 ### 2.2 Open to extension, closed to destruction
 
 | Change | Allowed? | How, or the `validate` code |

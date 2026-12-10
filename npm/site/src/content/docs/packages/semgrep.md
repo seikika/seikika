@@ -14,7 +14,7 @@ You need the [published Seikika CLI](/start/install/), the [Runner connector](/c
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/semgrep@v0.8.0
+  - package: github:seikika/seikika/packages/semgrep@v0.9.0
     with:
       config: .semgrep/rules
       target: src
@@ -26,4 +26,4 @@ The package accepts one config path and one target. Use the [SARIF package](/pac
 
 Run `seikika report .seikika -o failures` from the checkout root. Look for findings on the `semgrep` scorecard. A file without findings can disappear from the report when Semgrep emits no results for it.
 
-If an expected finding is missing, run Semgrep with the configured rules and target. Check the rule's own path filters. Moving a rule file can change the finding names held by your baseline, so review that diff when moving rules. [Parameter reference](/packages/semgrep/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.8.0/packages/semgrep/tests)
+If an expected finding is missing, run Semgrep with the configured rules and target. Check the rule's own path filters. Moving a rule file can change the finding names held by your baseline, so review that diff when moving rules. [Parameter reference](/packages/semgrep/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.9.0/packages/semgrep/tests)

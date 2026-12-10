@@ -17,8 +17,10 @@ STARTER = ROOT / "examples/repo-portal-starter"
 REPOSITORY = "seikika/seikika"
 APPS = {
     "seikika": "seikika-cli",
+    "seikika-connector-assessments": "seikika-connector-assessments",
     "seikika-connector-runner": "seikika-connector-runner",
     "seikika-connector-workspace": "seikika-connector-workspace",
+    "seikika-meta-signals": "seikika-meta-signals",
 }
 FIRST_BOOTSTRAP_RELEASE = (0, 3)
 TARGETS = {

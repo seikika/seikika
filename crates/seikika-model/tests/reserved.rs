@@ -38,6 +38,32 @@ fn a_bare_portal_has_the_model_kinds_and_their_connectors() {
 }
 
 #[test]
+fn enforcing_a_minimum_for_new_languages_requires_a_languages_section() {
+    let cards = r#"
+scorecards:
+  - name: language-coverage
+    kind: Language
+    owner: group:a
+    levels: [bronze]
+    ratchet: {advisory: false, newEntitiesAtLeast: bronze}
+    rules:
+      - {name: covered, level: bronze, check: "entity.filesWithoutStandards == 0"}
+"#;
+    let enforced = portal("language-minimum", cards);
+    let report = seikika_model::validate_portal(&enforced).unwrap();
+    let errors: Vec<_> = report.errors.iter().map(|d| d.code).collect();
+    assert_eq!(errors, ["languages.inventory"], "{report:#?}");
+
+    let advisory = portal("language-advisory", &cards.replace("false", "true"));
+    let report = seikika_model::validate_portal(&advisory).unwrap();
+    assert!(report.ok(), "{report:#?}");
+
+    let configured = portal("language-inventory", &format!("{cards}languages: {{}}\n"));
+    let report = seikika_model::validate_portal(&configured).unwrap();
+    assert!(report.ok(), "{report:#?}");
+}
+
+#[test]
 fn declaring_a_reserved_kind_is_refused() {
     let dir = portal(
         "redeclared",

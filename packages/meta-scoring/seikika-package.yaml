@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: meta-scoring
-version: 0.9.0
+version: 0.10.0
 description: >-
   Score a portal's catalog definitions, rule fixtures and assessment
   evidence.
@@ -19,6 +19,12 @@ parameters:
     description: >-
       CEL predicate selecting the rule, scorecard and rubric entities the
       operator is responsible for reviewing.
+  languageStandardsAdvisory:
+    type: boolean
+    default: true
+    description: >-
+      Report language standards gaps without gating. Set false to ratchet
+      regressions and require bronze for new programming languages.
   fieldBudget:
     type: integer
     default: 30

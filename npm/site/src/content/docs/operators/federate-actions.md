@@ -32,7 +32,7 @@ Create the parent manifest. The child key `service` gives the action its target 
 mkdir org
 cat > org/seikika.yaml <<'MANIFEST'
 apiVersion: seikika.com/v1alpha1
-portal: {name: org, owner: 'group:platform', seikika: "0.8"}
+portal: {name: org, owner: 'group:platform', seikika: "0.9"}
 federation:
   children:
     - {git: ../service.git, branch: main, key: service}

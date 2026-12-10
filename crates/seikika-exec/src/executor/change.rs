@@ -121,18 +121,15 @@ impl Executor for Change {
         if run.state != "proposed" {
             return Rechecked::Verify;
         }
+        let now = now_secs();
         match merged(cwd, run) {
-            Ok(true) if !expects => {
-                run.verification = Some(json!({"by": "base", "merged": true,
-                    "base": run.outputs["base"], "commit": run.outputs["commit"]}));
-                run.set("succeeded", None, None);
+            Ok(merged)
+                if run.merge_observed(&rfc3339(now), now, merged, expects)
+                    == crate::machine::Work::Observe =>
+            {
+                return Rechecked::Verify;
             }
-            Ok(true) => return Rechecked::Verify,
-            Ok(false) => {
-                if run.deadline.is_some_and(|dl| now_secs() >= dl) {
-                    run.fail("the proposed change was not merged before the deadline");
-                }
-            }
+            Ok(_) => {}
             Err(e) => run
                 .progress
                 .push(json!({"at": rfc3339(now_secs()), "note": e})),

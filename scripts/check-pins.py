@@ -34,6 +34,7 @@ CI_TOOLS = {
     "actionlint": "aqua:rhysd/actionlint",
     "cargo-mutants": "github:sourcefrog/cargo-mutants",
     "fga": "github:openfga/cli",
+    "gofmt": "go",
     "scorecard": "scorecard",
     "osv-scanner": "osv-scanner",
     "shellcheck": "aqua:koalaman/shellcheck",
@@ -103,7 +104,7 @@ def check_ci_tools(pins):
         # A release download or tag (`/download/v1.2.3/`), or an npm tarball (`/-/name-1.2.3.tgz`).
         found = re.search(r"/(?:download|tags)/v?(\d+(?:\.\d+)+)(?=[/\s]|$)", body, re.M) or re.search(
             r"/-/[\w.-]+?-(\d+(?:\.\d+)+)\.tgz", body
-        )
+        ) or re.search(r"/dl/go(\d+(?:\.\d+)+)\.linux-", body)
         if not found:
             pins.problems.append(f"{path}: no release version in the {name} case")
             continue
@@ -111,6 +112,10 @@ def check_ci_tools(pins):
 
 
 def check_files(pins):
+    workflow = ".github/workflows/ci.yml"
+    go = re.search(r"\bgo-version:\s*(\d+(?:\.\d+)+)", pins.read(workflow))
+    pins.expect(workflow, "go", go.group(1) if go else "nothing")
+
     action = ".github/actions/mise-tasks/action.yml"
     found = re.search(r"^\s+version:\s*(\S+)", pins.read(action), re.M)
     pins.expect(action, "min_version", found.group(1) if found else "nothing")

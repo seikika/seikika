@@ -16,6 +16,8 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from action_playground_acceptance import exercise_playground
+
 
 def wait(condition, message):
     deadline = time.monotonic() + 20
@@ -79,7 +81,9 @@ def write_portal(work):
 
 
 @contextmanager
-def server(binary, database, work, name):
+def server(binary, database, work, name, *, environ=None):
+    if environ is None:
+        environ = os.environ
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         address = "127.0.0.1:" + str(sock.getsockname()[1])
@@ -87,7 +91,7 @@ def server(binary, database, work, name):
     with (work / (name + ".log")).open("w+") as log:
         proc = subprocess.Popen([binary, "serve", ".", "--listen", address], cwd=work,
                                 start_new_session=True, stdout=log, stderr=log,
-                                env={**{k: v for k, v in os.environ.items() if k != "DATABASE_URL"},
+                                env={**{k: v for k, v in environ.items() if k != "DATABASE_URL"},
                                      **({"DATABASE_URL": database} if database else {}),
                                      "SEIKIKA_AUTH_MODE": "dev", "SEIKIKA_CONNECTORS": "off",
                                      "SEIKIKA_STATE_DIR": str(work / name)})
@@ -194,6 +198,8 @@ def exercise(binary, database, work):
                                         database, "-c", statement], text=True).strip()
 
     assert sql("SELECT to_regclass('seikika.runs') IS NULL") == "t", "use a fresh database"
+    with tempfile.TemporaryDirectory(prefix="seikika-playground-") as directory:
+        exercise_playground(binary, Path(directory), sql, server, expect, request, wait)
     write_portal(work)
     base = "/v1/actions/mark"
     inputs = {"entity": "repo:sample", "inputs": {}}

@@ -7,6 +7,7 @@
 //! name, so no reader has to guess from what feeds a kind. Meta-standards are the scorecards that
 //! rate a model kind, and reports mark both.
 
+use seikika_model::manifest::Scorecard;
 use seikika_model::{KindRole, Manifest};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -115,6 +116,16 @@ pub fn is_meta_kind(meta: &BTreeSet<&str>, kind: &str) -> bool {
     meta.contains(kind)
 }
 
+/// Whether `card` is a meta-standard: its own `role` when it declares one, such as a card on
+/// Language that asks whether each language has standards, else its kind's (D01M9G81BV4VF2JAF993WB1PPG1).
+pub fn is_meta_card(meta: &BTreeSet<&str>, card: &Scorecard) -> bool {
+    match card.role {
+        Some(KindRole::Meta) => true,
+        Some(KindRole::Standard) => false,
+        None => is_meta_kind(meta, &card.kind),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,6 +187,33 @@ kinds:
         assert!(!is_meta_kind(&meta, "Page"));
         // Declaring a role doesn't make a kind part of the model: it has no model part.
         assert_eq!(model_kinds(&m).get("Waiver"), None);
+    }
+
+    #[test]
+    fn a_cards_own_role_wins_over_its_kinds() {
+        let m = manifest(
+            r"
+apiVersion: seikika.com/v1alpha1
+portal: {name: p, owner: group:a, seikika: '>=0.1'}
+kinds:
+  - {name: Waiver, role: meta, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Language, role: standard, identityFrom: [c], sources: {default: [c]}, fields: {}}
+scorecards:
+  - {name: profiles, kind: Language, role: meta, owner: group:a, levels: [ok], rules: []}
+  - {name: languages, kind: Language, owner: group:a, levels: [ok], rules: []}
+  - {name: waivers, kind: Waiver, role: standard, owner: group:a, levels: [ok], rules: []}
+  - {name: findings, kind: Waiver, owner: group:a, levels: [ok], rules: []}
+",
+        );
+        let meta = meta_kinds(&m);
+        let role =
+            |name: &str| is_meta_card(&meta, m.scorecards.iter().find(|c| c.name == name).unwrap());
+        // Declared on the card: it rates the portal's profiles, not the code, or the reverse.
+        assert!(role("profiles"));
+        assert!(!role("waivers"));
+        // Undeclared: the kind decides.
+        assert!(!role("languages"));
+        assert!(role("findings"));
     }
 
     #[test]

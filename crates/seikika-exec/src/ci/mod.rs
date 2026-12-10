@@ -206,9 +206,8 @@ impl Ci {
                     child_proposal(run, &child, clone);
                 }
             }
-            Ok(None) if ok => run.set(
-                "unverified",
-                None,
+            Ok(None) if ok => run.delegated_result(
+                &crate::run::timestamp(), false, None,
                 Some(format!(
                     "the {noun} succeeded, but {missing}, so the child's own verification is unknown"
                 )),
@@ -279,7 +278,7 @@ impl Executor for Ci {
                     run.fail(format!("the {noun} concluded {concluded}"));
                     return Rechecked::Done;
                 }
-                run.set("executor_succeeded", None, t.url.clone());
+                run.external_finished(&crate::run::timestamp(), t.url.clone());
                 Rechecked::Verify
             }
             Ok(t) => {
@@ -320,9 +319,9 @@ fn child_record(run: &mut Run, v: Value, pipeline: Option<&str>) {
     let error = v["error"].as_str().unwrap_or("").to_owned();
     match state.as_str() {
         "succeeded" | "unverified" => {
-            run.verification = Some(json!({"by": "child pipeline", "child_run": v["id"],
+            let evidence = Some(json!({"by": "child pipeline", "child_run": v["id"],
                 "pipeline": pipeline, "child": v["verification"]}));
-            run.set(&state, None, None);
+            run.delegated_result(&crate::run::timestamp(), state == "succeeded", evidence, None);
         }
         "proposed" => {
             let review = v["outputs"]["review"]["url"]
@@ -352,10 +351,10 @@ fn child_proposal(run: &mut Run, child: &Value, clone: &Path) {
     };
     match crate::executor::merged(clone, &record) {
         Ok(true) => {
-            run.verification = Some(json!({"by": "parent", "merged": true,
+            let evidence = Some(json!({"by": "parent", "merged": true,
                 "child_run": record.id, "base": record.outputs["base"],
                 "commit": record.outputs["commit"], "review": record.outputs["review"]}));
-            run.set("succeeded", None, None);
+            run.delegated_result(&crate::run::timestamp(), true, evidence, None);
         }
         Ok(false) => {
             if run.deadline.is_some_and(|dl| now_secs() >= dl) {

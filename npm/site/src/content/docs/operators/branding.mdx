@@ -1,0 +1,91 @@
+---
+title: Brand a portal or report
+description: Add a logo and brand color to your Seikika portal and standalone reports, then preview and reset them.
+sidebar:
+  order: 11
+---
+
+import { releaseContains } from '../../../lib/release';
+import githubHeader from '../../../assets/branding/github-report-header.png';
+import { Image } from 'astro:assets';
+
+Set your organization's logo and brand color once in `seikika.yaml`. The live portal and reports generated from that manifest use the same settings. You can set either field on its own.
+
+## Choose a compatible Seikika build
+
+For a published CLI, `portal.branding` requires Seikika v0.10.0 or later. Run `seikika --version` to check your install.
+
+{releaseContains('crates/seikika-model/src/branding.rs') ? (
+  <p>Follow <a href="/start/install/">Install Seikika</a> to upgrade an older release.</p>
+) : (
+  <p>To try branding while the current release is older than v0.10.0, <a href="/start/install/#build-from-source">build Seikika from the repository’s main branch</a>. A source build may report the previous release version.</p>
+)}
+
+## Add the logo and color
+
+Save a PNG or WebP inside the portal directory, next to `seikika.yaml` or in a subdirectory such as `assets/`. Use artwork for a light background. The file can be up to 256 KiB, with a maximum width and height of 2048 pixels.
+
+Trim transparent space around a wordmark so the letters stay readable when the header scales the image down. A compact symbol works well in a square canvas. In this capture from a standalone report, the GitHub fixture uses a tightly cropped PNG at the size readers see in the header.
+
+<Image src={githubHeader} alt="Standalone report header with a readable GitHub wordmark beside the GitHub engineering standards title." />
+
+Add `branding` under the existing `portal` key. Keep your existing `portal.seikika` value, which records the manifest's intended version. Use a title that includes your organization's name. Quote the six-digit hex color so YAML reads the `#` as part of the value.
+
+```yaml
+portal:
+  title: Example engineering standards
+  branding:
+    logo: assets/logo.png
+    color: "#635BFF"
+```
+
+## Preview and check the result
+
+Run these commands from your repository root. Set `portal_dir` to the directory containing `seikika.yaml`.
+
+```bash
+portal_dir=.seikika
+seikika validate "$portal_dir"
+seikika report "$portal_dir" -o html --out preview.html
+```
+
+If validation flags the logo, check that its path is relative to the portal directory and that the file meets the format and size limits. If validation flags the color as null, put quotes around the hex value.
+
+Open `preview.html` in a browser. Check the logo and title, the thin line under the header, and the marker for the selected view in light and dark mode. The two accents may use adjusted shades for contrast. The HTML includes the logo bytes, so you can move the report and open it offline.
+
+### Practice with sample data
+
+From a Seikika source checkout, copy the starter portal and one branding fixture to a temporary directory. The commands use a shell with `seikika` on `PATH`.
+
+```bash
+practice=$(mktemp -d)
+cp -R examples/repo-portal-starter "$practice/portal"
+mkdir "$practice/portal/assets"
+cp npm/report-ui/fixtures/branding/stripe.png "$practice/portal/assets/logo.png"
+```
+
+Edit `$practice/portal/seikika.yaml` to set the title to `Stripe engineering standards` and add `branding` with the two fields shown above. To try Spotify or GitHub, use the file name and color in the fixture directory's `examples.json` and update the logo path to match the file you copied.
+
+```bash
+seikika validate "$practice/portal"
+seikika report "$practice/portal" --fixtures -o html --out "$practice/preview.html"
+```
+
+Open `$practice/preview.html`. To see the same settings in a live portal, start a loopback server with the sample data.
+
+```bash
+SEIKIKA_STATE_DIR="$practice/state" seikika serve "$practice/portal" \
+  --fixtures --listen 127.0.0.1:8080
+```
+
+Open [the local preview as Alice](http://127.0.0.1:8080/?as=alice). If that port is in use, choose another loopback port and change the browser address to match. Stop the server with **Ctrl+C** when you are done.
+
+The live portal can refresh its catalog after loading the sample data. Check the header and selected-view marker on both surfaces.
+
+## Deploy, change or reset branding
+
+The live portal reads branding on startup. Reload the manifest through your usual deployment process after changing the settings or replacing an image. For a shared Postgres portal, follow the [policy replacement procedure](/operators/access/#roll-out-a-shared-policy-on-postgres). A federated view keeps the viewing portal's branding.
+
+Regenerate reports after changing the settings. Copies of an older report keep the branding they were exported with.
+
+Remove `logo` or `color` to restore its default. Remove the `branding` block to reset both. If you customized `portal.title`, edit that field separately to reset the title. Restart or redeploy the portal and regenerate reports to see the reset.

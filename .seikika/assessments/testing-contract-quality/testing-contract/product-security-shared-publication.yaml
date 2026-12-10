@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 25a2a1a4c929
+subjectHash: ddc7a0c88bdd
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-08
+at: 2026-12-10
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -45,3 +45,4 @@ contributors:
   - Codex release 0.5 assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
+  - Codex v0.10.0 release assessor

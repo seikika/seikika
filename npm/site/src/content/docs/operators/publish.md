@@ -18,6 +18,8 @@ seikika report examples/repo-portal-starter --fixtures -o html --out "$report_di
 
 Open `index.html` from that directory in your browser. Select **Catalog** to browse the sample repositories and **Scorecards** to see checks and evidence. The file includes the code and data it needs. You can open it offline or upload it as an artifact.
 
+To include your organization's logo and accent, [set the branding in the portal manifest](/operators/branding/) before generating the HTML.
+
 For your own repo portal, run from your repository root. Use its manifest directory in place of `examples/repo-portal-starter` and omit `--fixtures` to score the checkout. Install the connector binaries and pinned tools the manifest requires. Review the snapshot before sharing it. The report has no per-viewer access checks, and the embedded data can include catalog values and rule evidence. Use sample data or export only information approved for the audience.
 
 ## Host the report on GitHub Pages
@@ -28,10 +30,11 @@ your default is different. Review which facts the manifest collects before enabl
 
 1. In the repository, open **Settings**, then **Pages**. Set the publishing source to **GitHub Actions**. A repository admin or maintainer can set the source. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 2. Save the workflow as `.github/workflows/seikika-pages.yml`. It pins both Seikika actions to
-   the commit of the [v0.8.0 release](https://github.com/seikika/seikika/releases/tag/v0.8.0).
+   the commit of the [v0.9.0 release](https://github.com/seikika/seikika/releases/tag/v0.9.0).
    To upgrade, change the commit SHA and `seikika-version` together. The setup action installs
    the CLI with the workspace, assessments, federation, runner and tokei connectors. If your
    portal needs other connectors or tools, install them in the build job before scoring.
+   For a branded report, use a release that meets the [branding version requirement](/operators/branding/#choose-a-compatible-seikika-build) for both action pins and `seikika-version`.
 
 ```yaml
 name: Publish standards report
@@ -50,12 +53,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@a1724d2e586906fd97d4e2a020723e80946e169a # v0.8.0
+      - uses: seikika/seikika/actions/setup@2d6760b2037a861b8fd427b2dcd3dcdf97d70234 # v0.9.0
         with:
-          seikika-version: "0.8.0"
+          seikika-version: "0.9.0"
       - name: Build the portal
         id: portal
-        uses: seikika/seikika/actions/build-portal@a1724d2e586906fd97d4e2a020723e80946e169a # v0.8.0
+        uses: seikika/seikika/actions/build-portal@2d6760b2037a861b8fd427b2dcd3dcdf97d70234 # v0.9.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}

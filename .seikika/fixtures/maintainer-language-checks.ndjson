@@ -1,0 +1,2 @@
+{"type":"record","kind":"language-check","externalId":"language:go","data":{"languageId":"language:go","checkedFiles":1,"findings":[]}}
+{"type":"record","kind":"language-check","externalId":"language:openfga","data":{"languageId":"language:openfga","checkedFiles":1,"findings":["examples/demo/model.fga: invalid model"]}}

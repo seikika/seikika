@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-github
 rubric: crate-design
-subjectHash: 0d42c68cc951
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-08
+subjectHash: 7bf32cf65617
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -33,10 +33,13 @@ verdicts:
       crates/seikika-connector-github/src/runs.rs checks the aggregation of
       cancelled runs and reruns. crates/seikika-connector-github/src/main.rs
       checks that repository, installation and app records are advertised only
-      when inventory is configured.
+      when inventory is configured. The new inventory tests in
+      crates/seikika-connector-github/src/main.rs require opt-in snapshot
+      capability, stable identity and display fields.
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 contributors:
   - Codex
   - Codex release crate and stage assessor
   - cursor-assessor-19
   - Codex v0.8.0 release assessor
+  - Codex v0.10.0 release assessor

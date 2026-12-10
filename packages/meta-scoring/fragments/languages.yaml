@@ -1,0 +1,48 @@
+scorecards:
+  - name: meta-language
+    title: Programming language standards
+    kind: Language
+    # It rates whether the portal's profiles assign standards, not the code, though Language holds
+    # the work (D01M9G81BV4VF2JAF993WB1PPG1).
+    role: meta
+    owner: ${param:owner}
+    track: ${param:track}
+    description: >-
+      Every maintained file in a detected programming language has an explicit
+      standards assignment through its profile or a matching dialect.
+    rationale: >-
+      People and agents need to know which repository standards govern the
+      code they write, including scripts and languages with only one file. A
+      tool inventory can help owners choose how to check a standard.
+    links:
+    - title: Language standards coverage
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md#314-language
+    appliesTo: >-
+      entity.type == 'programming' && (!has(entity.standardScopeFiles) ||
+      entity.standardScopeFiles == null || entity.standardScopeFiles > 0)
+    levels: [bronze]
+    ratchet:
+      advisory: ${param:languageStandardsAdvisory}
+      newEntitiesAtLeast: bronze
+    rules:
+    - name: has-standards
+      level: bronze
+      check: >-
+        has(entity.filesWithoutStandards) && entity.filesWithoutStandards !=
+        null ? entity.filesWithoutStandards == 0 : null
+      measure: entity.filesWithoutStandards
+      evidence: >-
+        [string(entity.filesWithoutStandards) + ' of ' +
+        string(entity.standardScopeFiles) + ' eligible files lack declared
+        standards'] + (has(entity.standardGapExamples) &&
+        entity.standardGapExamples != null ? entity.standardGapExamples : [])
+      fix: >-
+        Resolve an example path with `seikika resolve PATH --portal .seikika`.
+        In `languages.profiles`, add a scorecard under `standards.viaLanguage`
+        or `standards.viaUnit` on the language or on a dialect whose paths match
+        the affected files. Consult `seikika tools coverage --path PATH` for
+        candidate tools and rerun the report after saving the assignment.
+      rationale: >-
+        Checking each file's effective declaration exposes partial dialect
+        coverage and profiles that contain only tool suggestions.
+    facets: {summary: public, details: public}

@@ -263,8 +263,7 @@ impl Prepared {
             deadline: None,
             held_before: self.held_before,
         };
-        r.set("previewed", Some(by), None);
-        r.set("confirmed", Some(by), None);
+        r.confirm(&run::timestamp());
         r
     }
 

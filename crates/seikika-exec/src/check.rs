@@ -95,29 +95,7 @@ pub fn validate_inputs(
     errors
 }
 
-/// Evaluate a CEL expression over `entity`, `inputs`, `policy` and, after a run, `outputs`.
-pub fn eval(
-    src: &str,
-    entity: &Value,
-    inputs: &Map<String, Value>,
-    policies: &Map<String, Value>,
-    outputs: Option<&Value>,
-) -> Result<Value, String> {
-    let e = Expr::compile(src)?;
-    let entity = ExprValue::from_json(entity);
-    let inputs = ExprValue::from_json(&Value::Object(inputs.clone()));
-    let policy = ExprValue::from_json(&Value::Object(policies.clone()));
-    let outputs = ExprValue::from_json(outputs.unwrap_or(&Value::Object(Map::new())));
-    with_vars(
-        &[
-            ("entity", &entity),
-            ("inputs", &inputs),
-            ("policy", &policy),
-            ("outputs", &outputs),
-        ],
-        |ctx| e.json_in(ctx),
-    )
-}
+pub use crate::condition::eval;
 
 /// The whole Seikika layer for one action, entity and inputs. `Err` when the entity is missing or
 /// of the wrong kind.

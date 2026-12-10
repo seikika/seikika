@@ -169,3 +169,16 @@ records:
     - crates/seikika-model/reserved/kinds.yaml
     - crates/seikika-derive/src/model_kinds.rs
     - crates/seikika-api/src/report.rs
+  - id: a-cards-own-role-wins
+    name: a_cards_own_role_wins_over_its_kinds
+    decision: D01M9G81BV4VF2JAF993WB1PPG1
+    decisionDoc: docs/decisions/D01M9G81BV4VF2JAF993WB1PPG1.md
+    statement: >-
+      A scorecard that declares a role takes it; one that declares none takes
+      its kind's.
+    basis: measured
+    check: crates/seikika-derive/src/model_kinds.rs
+    scope:
+    - crates/seikika-model/src/manifest.rs
+    - crates/seikika-derive/src/model_kinds.rs
+    - packages/meta-scoring/fragments/languages.yaml

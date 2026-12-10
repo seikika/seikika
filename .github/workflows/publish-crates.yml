@@ -1,4 +1,5 @@
 name: Publish Rust crates
+run-name: ${{ inputs.resume_run && inputs.publish && format('Resume Rust publication run {0}', inputs.resume_run) || '' }}
 
 on:
   push: {branches: [main], paths: [Cargo.toml]}

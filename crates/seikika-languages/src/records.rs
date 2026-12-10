@@ -1,13 +1,15 @@
 //! The whole checkout as connector records: one `language` record per language its files are
 //! written in and one `unit` record per unit, which the reserved `Language` and `Unit` kinds map.
 
-use crate::classify::classify;
+use crate::classify::{Classification, classify};
 use crate::resolve::{Resolver, Status};
 use crate::units::{self, Unit};
 use crate::{adapter as lx, read_head};
 use seikika_model::languages::{language_id, slug};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+
+const STANDARD_GAP_SAMPLE_LIMIT: usize = 5;
 
 #[derive(Default)]
 struct LanguageTally {
@@ -22,8 +24,43 @@ struct LanguageTally {
     /// Files an `exclude` entry matches, or generated or `.gitattributes`-vendored with no dialect
     /// naming them: no profile is expected to govern them.
     left_out: u64,
+    standard_scope: u64,
+    without_standards: u64,
+    standard_gap_examples: Vec<String>,
     /// unit id → bytes
     units: BTreeMap<String, u64>,
+}
+
+impl LanguageTally {
+    /// Counts one file of the language: its classes, its policy status and whether any standard
+    /// applies to it.
+    fn add(
+        &mut self,
+        path: &str,
+        bytes: u64,
+        class: &Classification,
+        status: Status,
+        unstandardized: bool,
+    ) {
+        self.files += 1;
+        self.bytes += bytes;
+        self.generated += u64::from(class.generated);
+        self.vendored += u64::from(class.vendored);
+        self.documentation += u64::from(class.documentation);
+        self.excluded += u64::from(status == Status::Excluded);
+        // An ambiguous file has no profile either: no policy says what checks it.
+        self.ungoverned += u64::from(matches!(status, Status::Unprofiled | Status::Ambiguous));
+        self.left_out += u64::from(matches!(status, Status::Excluded | Status::Ignored));
+        if matches!(status, Status::Profiled | Status::Unprofiled) {
+            self.standard_scope += 1;
+            if unstandardized {
+                self.without_standards += 1;
+                if self.standard_gap_examples.len() < STANDARD_GAP_SAMPLE_LIMIT {
+                    self.standard_gap_examples.push(path.to_owned());
+                }
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -66,15 +103,7 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         };
         let res = r.answer(path, true, class.clone(), all);
         let t = langs.entry(language.clone()).or_default();
-        t.files += 1;
-        t.bytes += bytes;
-        t.generated += u64::from(class.generated);
-        t.vendored += u64::from(class.vendored);
-        t.documentation += u64::from(class.documentation);
-        t.excluded += u64::from(res.status == Status::Excluded);
-        // An ambiguous file has no profile either: no policy says what checks it.
-        t.ungoverned += u64::from(matches!(res.status, Status::Unprofiled | Status::Ambiguous));
-        t.left_out += u64::from(matches!(res.status, Status::Excluded | Status::Ignored));
+        t.add(path, bytes, &class, res.status, res.standards.is_empty());
         if class.detectable {
             t.detectable_bytes += bytes;
             detectable_total += bytes;
@@ -189,6 +218,9 @@ fn language_record(r: &Resolver, name: &str, t: &LanguageTally, detectable_total
         "ungovernedFiles": t.ungoverned,
         "leftOutFiles": t.left_out,
         "coverage": coverage(profile.is_some(), t.ungoverned),
+        "standardScopeFiles": t.standard_scope,
+        "filesWithoutStandards": t.without_standards,
+        "standardGapExamples": t.standard_gap_examples,
         "dialects": profile.map(|p| p.dialects.keys().cloned().collect::<Vec<_>>()).unwrap_or_default(),
         "tools": tools,
         "standards": standards,

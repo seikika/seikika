@@ -1862,6 +1862,13 @@ impl Checker {
     /// or the registry's, every scorecard it names exists, and attach templates fill from a unit.
     fn languages(&mut self, m: &Manifest) {
         let Some(cfg) = &m.languages else {
+            if m.requires_language_inventory() {
+                self.push(
+                    "languages.inventory",
+                    "/languages".into(),
+                    "a Language scorecard ratchets new entities; add languages: {} to collect the language inventory".into(),
+                );
+            }
             return;
         };
         self.language_registry(cfg);

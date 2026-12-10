@@ -1480,6 +1480,13 @@
         "kind": {
           "$ref": "#/$defs/kindName"
         },
+        "role": {
+          "enum": [
+            "standard",
+            "meta"
+          ],
+          "description": "meta when the scorecard rates the portal's standards though its kind holds the work, such as whether every Language has a profile; standard for the reverse. Unset, the kind's role decides: a reserved kind is meta unless the core declares it standard, and a portal's kind is what its role says."
+        },
         "owner": {
           "$ref": "#/$defs/entityRef"
         },

@@ -90,6 +90,17 @@ pub struct FieldOrigin {
 }
 
 impl Manifest {
+    /// A minimum level for new languages requires the reserved connector's inventory.
+    pub fn requires_language_inventory(&self) -> bool {
+        self.scorecards.iter().any(|card| {
+            card.kind == "Language"
+                && card.ratchet.as_ref().is_some_and(|ratchet| {
+                    ratchet["advisory"].as_bool() != Some(true)
+                        && ratchet["newEntitiesAtLeast"].is_string()
+                })
+        })
+    }
+
     /// Where kind `ki`'s map rule `ri` was written, for diagnostics, and whether it is an
     /// expansion of a wildcard rule after the first, whose expressions were already checked
     /// (D01M96RQE7Z3Y49AQTJZNDGBAZ7). A kind's own rule is at its authored index; a rule folded in
@@ -801,6 +812,11 @@ pub struct Scorecard {
     /// What the standard is and why: shown by reports and `describe`.
     pub description: Option<String>,
     pub kind: String,
+    /// `meta` when the scorecard rates the portal's standards though its kind holds the work, such
+    /// as whether every Language has a profile; `standard` for the reverse. Unset, the kind's role
+    /// decides (D01M9G81BV4VF2JAF993WB1PPG1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<KindRole>,
     pub owner: String,
     /// Optional track this scorecard belongs to (`tracks[].name`).
     pub track: Option<String>,

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 1e9b5a8d4e13
+subjectHash: 47147855a117
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -12,7 +12,8 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
-at: 2026-12-09
+  - Codex v0.10.0 release assessor
+at: 2026-12-10
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -62,5 +63,7 @@ verdicts:
       crates/seikika-connect-core/src/hub.rs now checks remote replies against
       both dispatched and newly opened command scopes. The reconciliation
       failure test verifies that storage errors fail the command without
-      advancing its cursor.
+      advancing its cursor. The Git walk test in
+      crates/seikika-connect/src/files.rs now requires an ignored subdirectory
+      to stay empty, even when Git finds no eligible files there.
     revision: 1

@@ -95,9 +95,14 @@ impl Executor for Federated {
                 let state = v["state"].as_str().unwrap_or("failed").to_owned();
                 match state.as_str() {
                     "succeeded" | "unverified" => {
-                        run.verification = Some(json!({"by": "child portal",
+                        let evidence = Some(json!({"by": "child portal",
                             "child_run": v["id"], "child": v["verification"]}));
-                        run.set(&state, None, None);
+                        run.delegated_result(
+                            &crate::run::timestamp(),
+                            state == "succeeded",
+                            evidence,
+                            None,
+                        );
                     }
                     "failed" | "timed_out" | "cancelled" | "rejected" => run.fail(format!(
                         "child run {state}: {}",
