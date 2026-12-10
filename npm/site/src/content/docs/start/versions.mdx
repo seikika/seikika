@@ -17,6 +17,18 @@ Stable covers published capabilities. Next describes the current source and has 
 | 0.1 releases | The release tag's README and `toolbox` assets. These releases predate the Seikika command and manifest rename. |
 | Planned | Design documents describe work such as live remote planning and a generated portal client. Check [what Seikika supports](/concepts/capabilities/) for available workflows and proposed features. |
 
+## Upgrade a 0.9 portal to 0.10
+
+Choose the checks that match your portal. The [0.10.0 release notes](https://github.com/seikika/seikika/blob/v0.10.0/CHANGELOG.md#0100) list the changes shipped in the binary.
+
+| If you use | What to verify |
+|---|---|
+| Language counts or file standards | Add `languages: {}` and migrate the tokei package and count fields together. Resolve a file you maintain, then check its language, owning units and assigned standards. [Migrate tokei counts](/packages/languages/) · [Find gaps in standards](/operators/languages/) |
+| A repository starter | The wizard selects meta-scoring by default. Install the matching `seikika-meta-signals` executable. To omit packages, enter `none` at the package prompt. [Install the starter tools](/start/install/) |
+| A service or repository catalog | Replay the inventory fixtures to check which team owns a service and how a forge’s numeric repository ID maps to its current path. [Service inventory](/packages/service-inventory/example/) · [Repository catalog](/packages/repository-catalog/example/) |
+| A shared portal | Check database trust, connector credentials and the run details visible to each role in staging. [Deployment upgrade checks](/operators/deploy/#upgrade-a-shared-portal-to-0100) |
+| A branded portal or offline report | Export a fixture report and check the title, logo and navigation color in both themes. [Branding exercise](/operators/branding/) |
+
 ## Change a release pin with mise
 
 In your portal repository's mise config, set `version` for the CLI and each Seikika

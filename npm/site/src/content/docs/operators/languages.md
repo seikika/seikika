@@ -15,15 +15,25 @@ The answer comes from the manifest and the checkout alone, so it takes milliseco
 
 ## Find programming languages without standards
 
-Include [meta-scoring](/packages/meta-scoring/) and add `languages: {}` to your
-manifest to start with an inventory. If you already have a `languages` section,
-use your existing configuration. Run a report from your checkout root.
+From the checkout root, open `.seikika/seikika.yaml`. The published 0.10.0 CLI's
+`seikika init --yes` selects an older meta-scoring revision that lacks this
+rule. Replace the existing meta-scoring package pin with the one below,
+preserving any `with` settings and other includes. Add `languages: {}` if the
+manifest has no language configuration. Install the starter tools, including
+`seikika-meta-signals`, using the [repository setup](/start/install/#install-for-a-repo-portal).
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/meta-scoring@v0.10.0
+languages: {}
+```
 
 ```sh
+seikika install .seikika
 seikika report .seikika -o failures
 ```
 
-Look for `meta-language/has-standards`. Its evidence gives the number of eligible
+Look for entries with `scorecard: meta-language` and `rule: has-standards`. The evidence gives the number of eligible
 files without a standards assignment and up to five example paths. Resolve one
 of those paths to see its profile and units. For tool suggestions, run
 `seikika tools coverage --path PATH`, replacing `PATH` with the example path.
@@ -45,7 +55,7 @@ Run this from the root of a clone of [the Seikika repository](https://github.com
 seikika resolve crates/seikika-cli/src/main.rs --portal .seikika
 ```
 
-The command prints one JSON object per path. These are the fields that answer the three questions, abridged from the output for that file:
+The command prints a JSON object with a `paths` array. Each input path has one entry. The Rust file’s entry includes these fields.
 
 ```json
 {
@@ -66,7 +76,9 @@ The command prints one JSON object per path. These are the fields that answer th
 }
 ```
 
-A check whose `measured` is `now` runs on the file alone, so run it before you hand the change over. The other checks run on the whole unit or repository, and their results come from the last full report. `seikika skills preflight PATH` begins its answer with the same `resolution` block. Without `--portal`, the command still finds the language and the units, and lists no checks.
+A file check has `measured: now` because you can run it on that file alone. For unit and repository checks, use the last full report. `resolve` lists the configured checks. Run the tool to see whether the file passes. The `resolution` field in `seikika skills preflight PATH` contains the same information.
+
+By default, `resolve` reads `.seikika` in the current directory. Use `--portal` to select another manifest. In a checkout without a manifest, you still get the language and units, with an empty checks list.
 
 The `status` field tells you how far the portal's policy reaches the file:
 
@@ -109,7 +121,7 @@ languages:
     - {paths: [docs/audits/**], reason: recorded audit data}
 ```
 
-`viaUnit` standards rate the project that owns the file, and `viaLanguage` standards apply because of what the file is. Run `seikika validate` after each change. It rejects a profile for a language Linguist does not know, and a standard that is not one of the portal's scorecards.
+`viaUnit` standards rate the project that owns the file, and `viaLanguage` standards apply because of what the file is. From the checkout root, run `seikika validate .seikika` after each change. It rejects a profile for a language Linguist does not know, and a standard that is not one of the portal's scorecards.
 
 ## Connect units to your own entities
 

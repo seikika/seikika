@@ -9,8 +9,13 @@ A self-service action lets you request a change defined by a portal, such as pro
 
 ## Try the action playground
 
-Use the simulated requester, reviewer and executor to follow a change from preview to observation.
-The journal comes from the same Rust lifecycle as the server. In the Git example, clear the finding independently and check whether the proposal earned credit. In the rollback example, change the effect before Bob approves and inspect the dispatch count.
+The playground simulates the requester, reviewer, executor and target in your browser. Its run history uses the same Rust lifecycle as the server. To see what counts as evidence that a proposal fixed a finding, try **Fix a missing security policy**.
+
+1. Select **Preview as requester**, **Submit request**, then **Finish executor job**. The run reads **Proposed** because the commit is still on a branch.
+2. Select **Fix main independently**, then **Refresh evidence**. The finding clears, but the run stays **Proposed**. Its commit still needs to reach the main branch.
+3. Select **Merge proposed commit**, then **Refresh evidence**. The run reads **Succeeded · verified** and the change evidence shows the merge.
+
+For an approval failure, switch to **Roll back an unhealthy release**. Preview and submit, then select **Change proposed effect** before **Approve as Bob**. Compare **Current effect** with **Submitted effect**. The run fails with zero executor dispatches. Preview again to request the revised rollback.
 
 <iframe title="Interactive self-service action playground" src="../../action-playground/index.html" loading="lazy" width="100%" height="740"></iframe>
 

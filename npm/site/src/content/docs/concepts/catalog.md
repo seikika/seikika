@@ -20,3 +20,9 @@ The repo starter includes a README that links to a missing runbook. Follow one f
 Connectors collect facts. [The manifest](/operators/manifest/) defines what the portal does with those facts, including rules and relationships. A portal can also map a repository's ownership claim to a team, then show whether other records support the claim. [Explore a portal](/start/portal/) walks through that example.
 
 Each page on this site becomes a `SitePage` entity in Seikika's own catalog. You can see its results in [this repository's report](/demo/report/). See the [glossary](/concepts/glossary/) for more terms.
+
+## Follow a relationship
+
+On an entity page, a single outgoing relationship can appear as a linked field. For example, a GitLab project's **Namespace** field opens the group that contains it. The group lists the project under **Related entities → Incoming**. [Follow the GitLab fixture](/connectors/gitlab/example/)
+
+For a larger collection, open the [report command in Seikika's published catalog](/report/#entity/command%3Areport). Under **Related entities → Incoming**, find **Mentions command**. Enter `AGENTS.md` in that table’s **Search related entities** box and open the matching document. Each table searches its own relationship. Clear the search to browse all the linked documents again.

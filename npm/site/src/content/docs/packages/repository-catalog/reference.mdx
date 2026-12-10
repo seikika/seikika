@@ -9,4 +9,12 @@ tableOfContents: false
 
 import PackageParameters from '../../../../components/PackageParameters.astro';
 
-<PackageParameters slug="repository-catalog" />
+The example include uses a GitLab connector named `forge`.
+
+<PackageParameters slug="repository-catalog" exampleParameters="{connector: forge, instance: gitlab.com}" />
+
+For a GitHub connector named `forge`, replace the `with` line in the include above with this one.
+
+```yaml
+    with: {connector: forge, instance: github.com, record: repository-inventory}
+```

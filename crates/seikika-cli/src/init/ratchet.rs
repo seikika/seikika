@@ -20,10 +20,10 @@ jobs:
         with:
           persist-credentials: false
       # Install the existing check's pinned tools here if it needs them.
-      - uses: seikika/seikika/actions/setup@2d6760b2037a861b8fd427b2dcd3dcdf97d70234 # v0.9.0
+      - uses: seikika/seikika/actions/setup@bf6a1b658bb91f241ffe30c7c5f962ba90cd28e6 # v0.10.0
         with:
-          seikika-version: "0.9.0"
-      - uses: seikika/seikika/actions/ratchet@2d6760b2037a861b8fd427b2dcd3dcdf97d70234 # v0.9.0
+          seikika-version: "0.10.0"
+      - uses: seikika/seikika/actions/ratchet@bf6a1b658bb91f241ffe30c7c5f962ba90cd28e6 # v0.10.0
 "#;
 
 const CONNECTOR: &str = r#"
@@ -75,7 +75,7 @@ pub(super) fn create(path: &Path, input: &str) -> Result<(), Box<dyn std::error:
         );
     }
     let mut draft = Draft::new(json!(DEFAULT_NAME), json!(DEFAULT_OWNER));
-    draft.portal["seikika"] = json!("0.9");
+    draft.portal["seikika"] = json!("0.10");
     draft.add_connector(
         &serde_norway::from_str(CONNECTOR)?,
         [("/jobs/0/command".to_owned(), command)]
@@ -98,7 +98,7 @@ pub(super) fn create(path: &Path, input: &str) -> Result<(), Box<dyn std::error:
 
 fn print_steps(manifest: &Path) {
     println!("Created {} and {WORKFLOW_PATH}", manifest.display());
-    println!("Use Seikika 0.9.0 locally to match CI. Put these binaries on PATH:");
+    println!("Use Seikika 0.10.0 locally to match CI. Put these binaries on PATH:");
     println!("  seikika, seikika-connector-runner, seikika-connector-assessments");
     println!("  https://seikika.com/start/install/");
     println!("Install your check's tools locally and in the workflow before the ratchet step.");

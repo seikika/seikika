@@ -37,7 +37,7 @@ connectors:
 ```
 
 1. On the portal server, set `SEIKIKA_CONNECTOR_TOKENS` to include `idp=<ingest-token>`. Replace the placeholder with a secret. Set `SEIKIKA_CONNECTOR_TOKEN` in the SCIM process to the same secret. The connector uses this token when it sends records to the portal.
-2. Set `SEIKIKA_SCIM_TOKEN` in the SCIM process to a separate secret. Give that value to your identity provider as its provisioning bearer token. Keep both values in the service's secret configuration.
+2. Set `SEIKIKA_SCIM_TOKEN` in the SCIM process to a separate secret. Give that value to your identity provider as its provisioning bearer token. When upgrading to 0.10.0, provision this credential before restarting the shared connector, including when an HTTPS proxy forwards requests to a loopback listener. Keep both secrets in the service's secret configuration.
 3. Start the connector. The example assumes the portal is on the same host at port 8080. Set `--seikika` to the URL the connector can reach. The `--connector` value must match the manifest name.
 
 ```bash
@@ -66,6 +66,7 @@ SCIM is push-only. The provider sends changes and deletes, so resync and refresh
 
 ## Troubleshoot provisioning
 
+- If the connector stops at startup with `set SEIKIKA_SCIM_TOKEN`, check that the process received a nonempty value with no surrounding whitespace. A shared installation needs the credential even if the proxy already authenticates the provider.
 - If the provider gets `401`, check the bearer token it sends against `SEIKIKA_SCIM_TOKEN`.
 - If the provider gets `502`, check the connector's reachability to the portal, its connector name, and the ingest token on both processes.
 - If a group arrives without members, check that its member IDs refer to users the current connector process has received.

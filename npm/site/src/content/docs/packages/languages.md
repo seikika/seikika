@@ -1,20 +1,21 @@
 ---
 title: Languages
-description: Add Language and CodeUnit entities with real line counts from tokei, for any repository layout.
+description: Add tokei line counts to languages and see which services or directories contain each language.
 sidebar:
   label: Overview
   order: 1
 ---
 
-Include the languages package to add a `Language` entity for every language in your code, with tokei’s counts of files, code, comment and blank lines and each language’s share of all code. Name the directories that matter to you as units, and each one becomes a `CodeUnit` with its primary language and a relation to every language it contains. The [tokei connector](/connectors/tokei/) links the tokei library, so no tokei install is needed. [Pin and install a package](/packages/#pin-and-install)
+Use the languages package to see how much code each language contributes and which services contain it. Seikika resolves files using GitHub Linguist’s language names. The package adds tokei’s line counts to each matching `Language` entity. A directory you select becomes a `CodeUnit` with its primary language and a link to each language it contains. [File resolution](/operators/languages/)
 
 ## Configure the units
 
-Add the package to your portal manifest. Every parameter is optional. Without `units` you get Language entities only. Each unit group pairs a name with the directory globs of one layout: `services/*` for services, `crates/*` for a Rust workspace, `packages/*` for a JavaScript monorepo, or `.` for the whole checkout.
+In `.seikika/seikika.yaml`, add a `languages` section to enable file resolution. Keep any existing profiles. Add the following package to `include`. The `units` parameter selects directories for per-project counts. Omit it if you only need totals by language.
 
 ```yaml
+languages: {}
 include:
-  - package: github:seikika/seikika/packages/languages@v0.9.0
+  - package: github:seikika/seikika/packages/languages@v0.10.0
     with:
       exclude: [vendor, services/*/fixtures]
       units:
@@ -23,11 +24,18 @@ include:
         - {group: repository, globs: [.]}
 ```
 
-Install the `seikika-connector-tokei` binary from the same release as the CLI. [Install the connector](/start/install/#install-a-connector). [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
+Install `seikika-connector-tokei` 0.10.0 alongside the 0.10.0 CLI and its starter connectors. The connector includes the tokei library. From the checkout root, install the package and generate a report. [Install a connector](/start/install/#install-a-connector)
+
+```sh
+seikika install .seikika
+seikika report .seikika -o html --out languages-report.html
+```
+
+Open the report and select **Catalog → Language**. Open a language and look for **Tokei code** under **Every field**. If the language has no tokei counts, check the connector’s filters and whether tokei recognizes its files. [Parameter reference](/packages/languages/reference/) · [Connector settings](/connectors/tokei/reference/)
 
 ## Connect languages to your kinds
 
-The package does not define your kinds, so each `language` record carries its per-unit counts. Relate languages to your own kinds with a kind extension under your namespace. Its map rules add relations to existing Language entities and never create new ones:
+If your portal already defines a `Service` kind with IDs such as `service:web`, add this extension to link each language to its services. The `slug` identifies the Linguist language. The list in `linguistTotals.units` includes all services counted under that slug.
 
 ```yaml
 kindExtensions:
@@ -37,18 +45,21 @@ kindExtensions:
     relations: {usedByService: {to: Service, many: true, unresolved: ignore}}
     map:
     - from: tokei/language
-      id: "'language:' + record.id"
+      id: "'language:' + record.slug"
       set: "{}"
       relations:
-        usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"
+        usedByService: >-
+          record.linguistTotals.units.filter(u, u.group == 'service')
+            .map(u, 'service:' + u.name)
 ```
 
 ## Upgrade to 0.10
 
-From Seikika 0.10, every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
+In 0.10, Seikika creates the `Language` entities when the manifest includes a `languages` section. The languages package adds tokei’s counts to those entities. [Resolve files to languages and owners](/operators/languages/)
 
-1. Add `languages: {}` to the manifest that includes the package.
-2. Read each count under `tokei`: `entity.tokei.code` where you read `entity.code`.
-3. Key a kind extension’s map by `'language:' + record.slug` instead of `record.id`, and read `record.linguistTotals` instead of the record’s own counts. The slug is the language’s Linguist name in lower case, such as `shell` for tokei’s `BASH`; `linguistTotals` sums every tokei language with that slug.
+1. Upgrade the CLI and tokei connector to 0.10.0 and change the languages package pin to `v0.10.0`. Add `languages: {}` if your portal has no language configuration.
+2. Update scorecards and views that read tokei counts. For example, change `entity.code` to `entity.tokei.code`. The core’s `entity.files` counts files identified by the resolver. Use `entity.tokei.files` for tokei’s file count.
+3. Update language extensions to use `'language:' + record.slug` and to read counts and units from `record.linguistTotals`. For example, tokei’s `BASH` and `Shell` share the slug `shell`. Their counts appear together on `language:shell`.
+4. Run `seikika install .seikika` to refresh the lockfile. Generate the HTML report above and check a language your team maintains.
 
 Seikika’s own portal relates languages to its crates, connectors, npm manifests, standard packages and plugins this way. [Seikika for Seikika’s extensions](https://github.com/seikika/seikika/blob/main/.seikika/standards/languages.yaml) · [Package source](https://github.com/seikika/seikika/tree/main/packages/languages)
