@@ -58,6 +58,40 @@ const namespaces = (page) => page.locator(".namespace-card").evaluateAll(nodes =
 const portals = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(n => n.dataset.portal));
 const federationPages = JSON.parse(readFileSync(new URL("../fixtures/federation-pages.json", import.meta.url), "utf8"));
 const contracts = {
+  "pages-catalog-maps--installation-schema": async (page) => {
+    const map = page.locator(".schema-map");
+    const outgoing = map.locator(".outgoing");
+    await outgoing.getByText("installedOn", { exact: false }).waitFor();
+    await outgoing.getByText(/Many targets allowed per/).waitFor();
+    await outgoing.getByRole("link", { name: "Repository", exact: true }).click();
+    await map.locator(".incoming").getByText("installedOn", { exact: false }).waitFor();
+    await map.getByRole("link", { name: "Explore all kinds and declarations" }).click();
+    const search = map.getByRole("searchbox");
+    await search.fill("absent-kind");
+    await map.getByText("No kinds match your search.").waitFor();
+    await search.fill("installedOn");
+    await map.locator(".declarations").getByText("installedOn").waitFor();
+    await search.fill("");
+    await map.locator(".kind-index").getByRole("link", { name: "Repository", exact: true }).waitFor();
+    assert.equal(await map.locator(".kind-index a").count(), 2, "clearing search restores both declared kinds");
+  },
+  "pages-catalog-maps--workflow-relationships": async (page) => {
+    const map = page.locator(".connections");
+    const search = map.getByRole("searchbox");
+    await search.fill("absent-connection");
+    await map.getByRole("button", { name: "Clear search" }).click();
+    const action = map.locator(".outgoing").getByRole("link", { name: /auth0\/auth0-ai-pr-analyzer-gh-action/ });
+    const origin = page.url();
+    await action.click();
+    const workflow = map.locator(".incoming").getByRole("link", { name: /Claude Code PR Review/ });
+    await workflow.waitFor();
+    await page.goBack();
+    await action.waitFor();
+    assert.equal(page.url(), origin, "Back restores the starting map");
+    await map.getByRole("link", { name: "Open record" }).click();
+    await page.locator("#report-body").getByRole("heading", { name: "Claude Code PR Review", exact: true }).first().waitFor();
+    assert.doesNotMatch(page.url(), /view=map/, "opening the record leaves map mode");
+  },
   "pages-seikika-for-seikika--entity": async (page) => {
     await journey(["what", "good", "better", "hotspots", "relate", "code"], [])(page);
     // A tier 2 table: values the core evaluated, each function linked to its line.

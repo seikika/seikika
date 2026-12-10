@@ -7511,6 +7511,9 @@
       "doc:docs/audits/catalog-grid-screens-2026-12-02.md": {
         "level": "silver"
       },
+      "doc:docs/audits/catalog-maps-2026-12-10.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/connector-directory.md": {
         "level": "silver"
       },
@@ -7607,6 +7610,24 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/validation.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/after-review-a.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/after-review-b.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/after-review-c.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/before-review-a.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/before-review-b.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/catalog-maps-2026-12-10/before-review-c.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
@@ -7695,6 +7716,27 @@
         "level": "silver"
       },
       "doc:docs/design/campaigns.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/README.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/catalogs.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/entities.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/libraries.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/opportunities.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/review.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/catalog-maps/schema.md": {
         "level": "silver"
       },
       "doc:docs/design/cli-skills.md": {

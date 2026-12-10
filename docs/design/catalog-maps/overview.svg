@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="842" viewBox="0 0 1000 842" role="img" aria-labelledby="title desc">
+<title id="title">Whole-model canvas</title><desc id="desc">A schema canvas and an entity canvas. Arrows connect Deployment to Service, and Service to Team and Runbook.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#2a5885" stroke-width="1.5"/></marker></defs>
+<rect x="0" y="0" width="1000" height="842" rx="0" fill="#f5f2e9" stroke="none"/>
+<rect x="28" y="18" width="26" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="28" y="25" width="17" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="28" y="32" width="26" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="49" y="25" width="5" height="4" rx="0" fill="#b93825" stroke="none"/>
+<text x="64" y="34" font-family="system-ui,sans-serif" font-size="20" fill="#1e211e" font-weight="650" text-anchor="start">Seikika</text>
+<text x="972" y="33" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="end">Whole-model canvas</text>
+<rect x="24" y="58" width="952" height="355" rx="8" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="48" y="90" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="start">Catalog  /  Kinds</text>
+<text x="48" y="128" font-family="system-ui,sans-serif" font-size="29" fill="#1e211e" font-weight="650" text-anchor="start">Schema map</text>
+<text x="951" y="124" font-family="system-ui,sans-serif" font-size="14" fill="#56584f" font-weight="400" text-anchor="end">All declared kinds</text>
+<path d="M48 146 L952 146" stroke="#b8b3a6" fill="none"/>
+<path d="M48 361 L952 361" stroke="#b8b3a6" fill="none"/>
+<text x="48" y="393" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">Service · ownedBy allows up to one Team for each Service</text>
+<rect x="48" y="258" width="155" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="62" y="285" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Deployment</text>
+<text x="62" y="308" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">environment · region</text>
+<rect x="371" y="253" width="159" height="66" rx="5" fill="#e9eff5" stroke="#2a5885"/>
+<rect x="371" y="253" width="4" height="66" rx="2" fill="#2a5885" stroke="none"/>
+<text x="385" y="280" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Service</text>
+<text x="385" y="303" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">name · lifecycle</text>
+<rect x="371" y="169" width="159" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="385" y="196" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Team</text>
+<text x="385" y="219" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">name · contact</text>
+<rect x="789" y="253" width="154" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="803" y="280" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Runbook</text>
+<text x="803" y="303" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">title · URL</text>
+<rect x="789" y="169" width="154" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="803" y="196" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Cost center</text>
+<text x="803" y="219" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">name · budget</text>
+<path d="M203 291 H370" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="286" y="278" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">deploys</text>
+<text x="286" y="313" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">up to one</text>
+<path d="M455 253 V236" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="347" y="186" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="end">ownedBy</text>
+<text x="347" y="207" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="end">up to one</text>
+<path d="M350 198 L361 198" stroke="#b8b3a6" fill="none"/>
+<path d="M361 198 L361 244" stroke="#b8b3a6" fill="none"/>
+<path d="M361 244 L451 244" stroke="#b8b3a6" fill="none"/>
+<path d="M530 286 H788" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="659" y="274" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">uses</text>
+<text x="659" y="309" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">many allowed</text>
+<path d="M530 202 H788" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="659" y="190" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">billedTo</text>
+<text x="659" y="224" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">up to one</text>
+<rect x="24" y="438" width="952" height="355" rx="8" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="48" y="470" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="start">Catalog  /  Entities</text>
+<text x="48" y="508" font-family="system-ui,sans-serif" font-size="29" fill="#1e211e" font-weight="650" text-anchor="start">Entity map</text>
+<text x="951" y="504" font-family="system-ui,sans-serif" font-size="14" fill="#56584f" font-weight="400" text-anchor="end">All connections · 8 runbooks grouped</text>
+<path d="M48 526 L952 526" stroke="#b8b3a6" fill="none"/>
+<path d="M48 741 L952 741" stroke="#b8b3a6" fill="none"/>
+<text x="48" y="773" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">Checkout API · Select Platform to inspect its connections</text>
+<rect x="48" y="638" width="155" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="62" y="665" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Production</text>
+<text x="62" y="688" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">Deployment</text>
+<rect x="371" y="633" width="159" height="66" rx="5" fill="#e9eff5" stroke="#2a5885"/>
+<rect x="371" y="633" width="4" height="66" rx="2" fill="#2a5885" stroke="none"/>
+<text x="385" y="660" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Checkout API</text>
+<text x="385" y="683" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">Service</text>
+<rect x="371" y="549" width="159" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="385" y="576" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Platform</text>
+<text x="385" y="599" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">Team</text>
+<rect x="789" y="633" width="154" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="803" y="660" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Runbooks × 8</text>
+<text x="803" y="683" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">8 connected records</text>
+<rect x="789" y="549" width="154" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="803" y="576" font-family="system-ui,sans-serif" font-size="18" fill="#1e211e" font-weight="650" text-anchor="start">Engineering</text>
+<text x="803" y="599" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">Cost center</text>
+<path d="M203 671 H370" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="286" y="658" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">deploys</text>
+<text x="286" y="693" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">observed</text>
+<path d="M455 633 V616" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="347" y="566" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="end">ownedBy</text>
+<text x="347" y="587" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="end">observed</text>
+<path d="M350 578 L361 578" stroke="#b8b3a6" fill="none"/>
+<path d="M361 578 L361 624" stroke="#b8b3a6" fill="none"/>
+<path d="M361 624 L451 624" stroke="#b8b3a6" fill="none"/>
+<path d="M530 666 H788" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="659" y="654" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">uses</text>
+<text x="659" y="689" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">observed</text>
+<path d="M530 582 H788" fill="none" stroke="#2a5885" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="659" y="570" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">billedTo</text>
+<text x="659" y="604" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="middle">observed</text>
+<text x="28" y="824" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">Illustrative catalog</text>
+<text x="972" y="824" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="end">Schema above  /  Entity navigation below</text>
+</svg>

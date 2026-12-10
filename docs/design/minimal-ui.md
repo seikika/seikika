@@ -45,7 +45,9 @@ Planning it exposed four API needs that v1-spec lacked:
 | `/approvals` | **Approvals** | Approvers | `GET /v1/approvals?mine=true` | Approve or reject with a comment (D57) |
 | `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, orphans, held deletes) | Trigger resync; open diagnostics |
 
-**Not in the minimal UI (v1):** graph explorer, docs reader, dashboards (users build them over MCP,
+The catalog includes a [schema map and direct entity connections](catalog-maps/opportunities.md) (D01M9G59GF9TW9PFK0HERD6EFZ1). Both read the current snapshot.
+
+**Deferred in the minimal UI (v1):** general graph querying, docs reader, dashboards (users build them over MCP,
 D19), editing git- or connector-sourced fields (an explanation and a link to the source instead), and
 admin configuration of any kind (D2).
 

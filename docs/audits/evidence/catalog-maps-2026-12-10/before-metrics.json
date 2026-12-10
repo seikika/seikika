@@ -1,0 +1,44 @@
+{
+  "pages-catalog-maps--installation-schema": {
+    "monoShare": 0.073,
+    "distinctFontSizes": 6,
+    "distinctHues": 3,
+    "foldWords": 86,
+    "headings": 3,
+    "interactive": 16,
+    "smallTargets": 0,
+    "svg": 5,
+    "pageHeight": 800,
+    "mobileOverflow": 0,
+    "axeSeriousNodes": 0,
+    "axe": "region:moderatex1"
+  },
+  "pages-catalog-maps--workflow-relationships": {
+    "monoShare": 0.095,
+    "distinctFontSizes": 11,
+    "distinctHues": 6,
+    "foldWords": 276,
+    "headings": 8,
+    "interactive": 143,
+    "smallTargets": 1,
+    "svg": 59,
+    "pageHeight": 4690,
+    "mobileOverflow": 0,
+    "axeSeriousNodes": 0,
+    "axe": "region:moderatex1"
+  },
+  "pages-catalog-maps--action-relationships": {
+    "monoShare": 0.082,
+    "distinctFontSizes": 11,
+    "distinctHues": 6,
+    "foldWords": 252,
+    "headings": 7,
+    "interactive": 81,
+    "smallTargets": 1,
+    "svg": 20,
+    "pageHeight": 2939,
+    "mobileOverflow": 0,
+    "axeSeriousNodes": 0,
+    "axe": "region:moderatex1"
+  }
+}
