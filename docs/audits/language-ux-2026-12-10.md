@@ -2,7 +2,7 @@
 
 Language and Unit became core kinds in D01M9CRSW2S96VQCG91H9CDSGZN, but the report showed them as meta-catalog entries with raw ids. This pass makes what the code is written in a first-class answer in the report: the share of each language on the Overview, Language and Unit beside the code they describe, and a crate's languages and tools on its own page. The procedure is [design-audit](../../plugins/seikika-operator/skills/design-audit/SKILL.md), and the rubric is [references/rubric.md](../../plugins/seikika-operator/skills/design-audit/references/rubric.md). Each round's panel was three fresh auditors who saw only the screenshots, `metrics.json`, the tasks and the rubric. The implementer scored nothing.
 
-**Result.** Round 5 passed: every auditor succeeded at all five tasks, no median is below the baseline, and no auditor raised a severity-3 or severity-4 finding. In the baseline, the task asking which languages no profile covers failed for all three auditors, and the other four were partial. Nine medians rose: answer first went from 1 to 3, data integrity from 1 to 3, and hierarchy from 2 to 3. The story probes pass and no route has a serious axe node. Rounds 1 and 4 failed and were fixed; the severity-2 findings that remain are in [Findings left open](#findings-left-open).
+**Result.** Rounds 5 and 6 passed, round 6 on the final code: every auditor succeeded at all five tasks, no median is below the baseline, and no auditor raised a severity-3 or severity-4 finding. In the baseline, the task asking which languages no profile covers failed for all three auditors, and the other four were partial. Ten medians rose: answer first went from 1 to 3, data integrity from 1 to 3, and hierarchy and density from 2 to 3. The story probes pass and no route has a serious axe node. Rounds 1 and 4 failed and were fixed; the severity-2 findings that remain are in [Findings left open](#findings-left-open).
 
 ## Scope
 
@@ -13,7 +13,7 @@ Language and Unit became core kinds in D01M9CRSW2S96VQCG91H9CDSGZN, but the repo
 | Portals | Seikika for Seikika (S4S, 45 languages, 102 units) and the OpenFGA example (16 languages, 2 units), which gains a `languages:` section here |
 | Routes | S4S: `#overview`, `#catalog`, `#catalog/Language`, `#catalog/Unit`, `#entity/language:rust`, `#entity/unit:cargo/crates/seikika-languages`, `#entity/crate:seikika-languages`. OpenFGA: `#overview`, `#catalog`, plus `#catalog/Language` and `#entity/language:go` after the change |
 | Viewports | 1280×800 and 390×844, light and dark, plus a full desktop page |
-| Probes | `pnpm storybook:probe`: 190 stories × 4 views, 760 passed, before each panel and on the final code |
+| Probes | `pnpm storybook:probe` before each panel and on the final code: 190 stories × 4 views (760) through round 3, 193 × 4 (772) from round 4 |
 
 | Task | Reader | Question |
 |---|---|---|
@@ -27,22 +27,22 @@ Language and Unit became core kinds in D01M9CRSW2S96VQCG91H9CDSGZN, but the repo
 
 Each cell lists the three auditors' scores and then the median, in bold. A round passes when the probes pass, no severity-3 or severity-4 finding is open, and no targeted median falls.
 
-| Dimension | Baseline (A/B/C) | Round 1 (D/E/F) | Round 2 (G/H/I) | Round 3 (J/K/L) | Round 4 (M/N/O) | Round 5 (P/Q/R) | Median change |
-|---|---|---|---|---|---|---|---|
-| U1 Answer first | 1 1 1 → **1** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
-| U2 Reader's language | 2 2 2 → **2** | 2 2 2 → **2** | 3 3 3 → **3** | 2 2 3 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
-| U3 Recognition over recall | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 2 → 3 |
-| U4 Hierarchy and scent | 2 2 2 → **2** | 2 3 3 → **3** | 3 2 2 → **2** | 2 2 3 → **2** | 2 2 3 → **2** | 3 3 2 → **3** | 2 → 3 |
-| U5 Data integrity | 1 1 2 → **1** | 3 2 2 → **2** | 2 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
-| U6 Consistency | 1 1 1 → **1** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 1 → 2 |
-| U7 Wayfinding and control | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
-| U8 Honest states | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 3 2 2 → **2** | 2 3 2 → **2** | 3 2 2 → **2** | 2 → 2 |
-| U9 Accessibility | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
-| U10 Density and responsiveness | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 3 → **2** | 2 → 2 |
-| J1 Visceral | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
-| J2 Behavioral | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 → 2 |
-| J3 Reflective | 2 3 3 → **3** | 2 3 2 → **2** | 2 3 3 → **3** | 3 3 3 → **3** | 3 2 2 → **2** | 3 3 3 → **3** | 3 → 3 |
-| J4 Voice | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| Dimension | Baseline (A/B/C) | Round 1 (D/E/F) | Round 2 (G/H/I) | Round 3 (J/K/L) | Round 4 (M/N/O) | Round 5 (P/Q/R) | Round 6 (S/T/U) | Median change |
+|---|---|---|---|---|---|---|---|---|
+| U1 Answer first | 1 1 1 → **1** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
+| U2 Reader's language | 2 2 2 → **2** | 2 2 2 → **2** | 3 3 3 → **3** | 2 2 3 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| U3 Recognition over recall | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| U4 Hierarchy and scent | 2 2 2 → **2** | 2 3 3 → **3** | 3 2 2 → **2** | 2 2 3 → **2** | 2 2 3 → **2** | 3 3 2 → **3** | 3 3 2 → **3** | 2 → 3 |
+| U5 Data integrity | 1 1 2 → **1** | 3 2 2 → **2** | 2 3 3 → **3** | 3 2 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 1 → 3 |
+| U6 Consistency | 1 1 1 → **1** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 1 → 2 |
+| U7 Wayfinding and control | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| U8 Honest states | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 3 2 2 → **2** | 2 3 2 → **2** | 3 2 2 → **2** | 2 3 2 → **2** | 2 → 2 |
+| U9 Accessibility | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
+| U10 Density and responsiveness | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 3 → **2** | 3 3 2 → **3** | 2 → 3 |
+| J1 Visceral | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
+| J2 Behavioral | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 2 2 → **2** | 2 → 2 |
+| J3 Reflective | 2 3 3 → **3** | 2 3 2 → **2** | 2 3 3 → **3** | 3 3 3 → **3** | 3 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 → 3 |
+| J4 Voice | 2 2 2 → **2** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 3 3 3 → **3** | 2 → 3 |
 
 | Round | Verdict |
 |---|---|
@@ -51,22 +51,23 @@ Each cell lists the three auditors' scores and then the median, in bold. A round
 | Round 3 | Medians passed against the baseline. U2 and U4 dipped against round 2 but not below the baseline. Three severity-3 findings are open, all in the model. |
 | Round 4 | **Failed.** J3 fell from 3 to 2: the cards said "Covered by none" beside partial counts, and the Overview hid 10 of the 22 languages without a profile behind "10 more". Five severity-3 findings were open: four on coverage wording and the hidden languages, one in the model. |
 | Round 5 | **Passed.** No median is below the baseline, nine are above it, and no auditor raised a severity-3 or severity-4 finding. All three succeeded at every task. |
+| Round 6 | **Passed**, on the final code after the code review's fixes. No median fell; ten are above the baseline, with density rising to 3. No auditor raised a severity-3 or severity-4 finding, and all three succeeded at every task. |
 
 ### Task outcomes
 
-| Task | Baseline | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
-|---|---|---|---|---|---|---|
-| T1 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
-| T2 | **Fail ×3** | Partial ×1, success with untrusted counts ×2 | Success ×3, with effort ×1 | Success ×3, with effort ×2 | Success ×2, partial ×1 | Success ×3 |
-| T3 | Partial ×1, success with effort ×2 | Success ×1, with effort ×2 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
-| T4 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
-| T5 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| Task | Baseline | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
+|---|---|---|---|---|---|---|---|
+| T1 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T2 | **Fail ×3** | Partial ×1, success with untrusted counts ×2 | Success ×3, with effort ×1 | Success ×3, with effort ×2 | Success ×2, partial ×1 | Success ×3 | Success ×3 |
+| T3 | Partial ×1, success with effort ×2 | Success ×1, with effort ×2 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T4 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
+| T5 | Partial ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 | Success ×3 |
 
-In round 5, T1, T2 and T5 take no clicks from the landing view, T4 takes 1 or 2, and T3 takes 2 or 3. In round 4, the partial T2 had to rebuild 10 hidden languages from the cards.
+In rounds 5 and 6, T1, T2 and T5 take no clicks from the landing view, T4 takes 1 or 2, and T3 takes 2 or 3. In round 4, the partial T2 had to rebuild 10 hidden languages from the cards.
 
 ## Metrics
 
-These are the `metrics.json` summaries for the baseline and round 5. No route has a serious axe node or a mobile overflow, before or after; every route has one moderate `region` finding, as on `main`.
+These are the `metrics.json` summaries for the baseline and round 6, which match round 5. No route has a serious axe node or a mobile overflow, before or after; every route has one moderate `region` finding, as on `main`.
 
 | Route | Page height | Targets under 24px | Words above the fold |
 |---|---|---|---|
@@ -112,18 +113,20 @@ The story probes run against the committed report-ui fixtures, which predate thi
 | 5 | The Overview lists every language whose profile is missing (up to 30) and links the Language grid grouped by profile; its sentences use the cards' words | The Overview hid 10 of 22 languages, including all the code ones, behind "10 more" (severity 3) |
 | 5 | The language page says in words why the profile is or is not needed, and why files are left out | "Profiled yes" and "Registered no" were unexplained |
 | 5 | Tool chips keep a gap between the tool and its role | "rustfmtformatter" (severity 2) |
-| Final | The language page splits the files left out into those an `exclude` entry matches and those generated or vendored, so the parts add up; Linguist's generated and vendored counts, which also take in files the profile checks, such as `.github/` workflows, no longer explain it. The Overview's link past 30 languages reads "N more in the Language grid", since a saved grid view can change its grouping | Round 5: "13 files: 13 generated, 10 vendored" (P1, Q7, R2, severity 2), and the code review that followed: YAML would have read "23 files: 1 generated, 39 vendored, 22 excluded". Checked in the final capture, not by a panel |
+| Final | The language page splits the files left out into those an `exclude` entry matches and those generated or vendored, so the parts add up; Linguist's generated and vendored counts, which also take in files the profile checks, such as `.github/` workflows, no longer explain it. The Overview's link past 30 languages reads "N more in the Language grid", since a saved grid view can change its grouping | Round 5: "13 files: 13 generated, 10 vendored" (P1, Q7, R2, severity 2), and the code review that followed: YAML would have read "23 files: 1 generated, 39 vendored, 22 excluded". Scored by round 6 |
 
 ## Findings left open
 
-No severity-3 or severity-4 finding is open. These severity-2 findings and below remain after round 5.
+No severity-3 or severity-4 finding is open. These severity-2 findings and below remain after round 6.
 
 | Finding | Severity | Why it stays open |
 |---|---|---|
 | The Rust page lists the same crates in several relation tables, one of them headed "Languages" because it is CodeUnit's `languages` relation seen from the other side, and is about 13,000px long. S4S has both Unit (102) and Code unit (78), and both "Language" and "Reviewed language" (33, tokei's names such as "BASH"); the Language list says no scorecard rates it while the Rust page lists "Languages under AI review" | 2, all three round-5 auditors (3 for one in round 4) | S4S runs the tokei languages package (D01M92F2SKX621PH8DS7DBGBWTM) beside the core's units. That package owns CodeUnit and S4S's `usedBy*` relations. Retiring them in favour of the core's Unit is a change to the package and to S4S's tests, with its own decision. A label for the heading cannot wait for it: the core's Language cannot name a package's relation, and a kind extension cannot label relations. OpenFGA, which has only the core kinds, has no duplication: its Go page is 2,581px. |
 | The npm workspace root `seikika-ui-workspace` and the cargo root both own every file, so `seikika-ux` appears twice, and the npm root's primary language is Rust | 2 | Whether a workspace root that is only a list of members is a unit is a model question for D01M9CRSW2S96VQCG91H9CDSGZN. The unit carries `workspaceRoot: true`, so a later page can fold such units. |
 | The Rust page shows a second share (37.4% of lines) that the Overview does not, and does not say whether Rust is also the largest by lines | 2 | Both are labelled on the language page. The Overview keeps one measure, GitHub's. |
-| Cards show "—" for share without saying why, and "left out" does not always match it: CEL has all 12 files left out but a 0.01% share, and Svelte has none left out but no share. "Profiles cover 99.8% of the code" counts bytes, beside a count of files | 2 | Two rules meet here. Share follows Linguist, which drops generated, vendored and documentation files; "left out" follows the profile's own exclusions. The language page says which applies ("Not counted: …"); the card has no room. Naming the two apart is the next step. |
+| Cards show "—" for share without saying why, and "left out" does not always match it: CEL has all 12 files left out but a 0.01% share, and Svelte has none left out but no share. "Profiles cover 99.8% of the code" counts bytes, beside a count of files | 2 | Two rules meet here. Share follows Linguist, which drops generated, vendored and documentation files; "left out" follows policy status: an `exclude` entry matches the file, or it is generated or `.gitattributes`-vendored with no dialect naming it. The language page says which applies ("Not counted: …"); the card has no room. Naming the two apart is the next step. |
+| The Go page reads "13 files: 13 generated or vendored" above fields that say Generated 13 and Vendored 10 (all three round-6 auditors) | 2 | The fields are Linguist's classes, which a file can be both of and which also take in files the profile checks; the left-out line counts files by their policy status, so its parts add up. Labelling the fields as Linguist's is the next step. |
+| Python and TypeScript, and Vue and Shell, are close in the share bar's Linguist colours | 2 | The colours are GitHub's, so readers recognise them; every segment has a labelled legend entry. |
 | The repository's level appears about 7,000px down the S4S Overview | 2 | Unrelated to languages; the language card was put above an inventory that is the same on `main`. |
 | Mobile tabs clip at "C…"; the "Code" crumb is not a link; "Cards show the grid's first visible fields…" reads as robotic | 1 | Unrelated to languages; the same on `main`. |
 
