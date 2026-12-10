@@ -2,6 +2,7 @@
 # M5 exit criteria (docs/design/federated-actions.md §7): self-service actions at the repo level
 # and through a federating org portal, on a local org of git repositories. No network, no
 # Postgres: the CLI path (`seikika run`) and the server path (`seikika serve`, REST and MCP).
+# Includes the local staging-transfer recovery rehearsal (Python 3.11+, curl and SQLite).
 # Usage: scripts/m5-acceptance.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -480,4 +481,6 @@ OUT=$(run "$WORK/gitorg" --approve "$RID" --as erin --wait) || fail "erin, in gr
 [ "$(echo "$OUT" | field "['state']")" = succeeded ] || fail "approved by a nested member: $OUT"
 git --git-dir "$WORK/hosts/mini.git" log -1 --format=%B main | grep -q "Approved-By: user:erin" || fail "no Approved-By trailer for erin"
 echo "   add-code-of-conduct needing group:security: dave (the requester) and carol (not a member) refused; erin, a member through group:leads, approved and it landed"
+echo "12. reconcile a committed transfer after the executor response is lost"
+python3 examples/action-playground/operator-recovery.py --binary "$BIN/seikika"
 echo "M5 acceptance: all checks passed"

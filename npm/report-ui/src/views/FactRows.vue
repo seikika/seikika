@@ -8,6 +8,7 @@
 import { computed } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import Distribution from "@seikika/ui/components/Distribution.vue";
+import { entityNamer } from "../lib/entity-relations";
 import { factText, fieldValue, kindDisplay } from "../lib/kind-display";
 import { kindNoun } from "../lib/kinds";
 import { factPeers } from "../lib/peers";
@@ -27,7 +28,7 @@ const rows = computed(() => {
     const peers = redacted ? null : factPeers(D, props.id, props.kind, fact, plural.value, p => p === props.id ? raw : fieldValue(D.entities?.[p]?.fields, fact.field));
     const better = peers?.better;
     return {
-      ...fact, redacted, text: factText(fact, raw), peers,
+      ...fact, redacted, text: factText(fact, raw, entityNamer(D)), peers,
       direction: better ? (better === "lower" ? "↓ lower is better" : "↑ higher is better") : "",
       directionWhy: peers?.betterFrom === "declared" ? "The kind's display says which way this fact improves." : better ? "Read from the scorecard checks on this fact." : "",
       chips: (peers?.thresholds ?? []).map(t => ({ ...t, text: `${t.level} ${OPS[t.op]} ${t.at.toLocaleString("en")}${fact.unit === "%" ? "%" : ""}`,

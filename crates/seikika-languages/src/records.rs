@@ -1,7 +1,7 @@
 //! The whole checkout as connector records: one `language` record per language its files are
 //! written in and one `unit` record per unit, which the reserved `Language` and `Unit` kinds map.
 
-use crate::classify::classify;
+use crate::classify::{Classification, classify};
 use crate::resolve::{Resolver, Status};
 use crate::units::{self, Unit};
 use crate::{adapter as lx, read_head};
@@ -21,11 +21,46 @@ struct LanguageTally {
     documentation: u64,
     excluded: u64,
     ungoverned: u64,
+    /// Files an `exclude` entry matches, or generated or `.gitattributes`-vendored with no dialect
+    /// naming them: no profile is expected to govern them.
+    left_out: u64,
     standard_scope: u64,
     without_standards: u64,
     standard_gap_examples: Vec<String>,
     /// unit id → bytes
     units: BTreeMap<String, u64>,
+}
+
+impl LanguageTally {
+    /// Counts one file of the language: its classes, its policy status and whether any standard
+    /// applies to it.
+    fn add(
+        &mut self,
+        path: &str,
+        bytes: u64,
+        class: &Classification,
+        status: Status,
+        unstandardized: bool,
+    ) {
+        self.files += 1;
+        self.bytes += bytes;
+        self.generated += u64::from(class.generated);
+        self.vendored += u64::from(class.vendored);
+        self.documentation += u64::from(class.documentation);
+        self.excluded += u64::from(status == Status::Excluded);
+        // An ambiguous file has no profile either: no policy says what checks it.
+        self.ungoverned += u64::from(matches!(status, Status::Unprofiled | Status::Ambiguous));
+        self.left_out += u64::from(matches!(status, Status::Excluded | Status::Ignored));
+        if matches!(status, Status::Profiled | Status::Unprofiled) {
+            self.standard_scope += 1;
+            if unstandardized {
+                self.without_standards += 1;
+                if self.standard_gap_examples.len() < STANDARD_GAP_SAMPLE_LIMIT {
+                    self.standard_gap_examples.push(path.to_owned());
+                }
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -68,22 +103,7 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         };
         let res = r.answer(path, true, class.clone(), all);
         let t = langs.entry(language.clone()).or_default();
-        t.files += 1;
-        t.bytes += bytes;
-        t.generated += u64::from(class.generated);
-        t.vendored += u64::from(class.vendored);
-        t.documentation += u64::from(class.documentation);
-        t.excluded += u64::from(res.status == Status::Excluded);
-        t.ungoverned += u64::from(res.status == Status::Unprofiled);
-        if matches!(res.status, Status::Profiled | Status::Unprofiled) {
-            t.standard_scope += 1;
-            if res.standards.is_empty() {
-                t.without_standards += 1;
-                if t.standard_gap_examples.len() < STANDARD_GAP_SAMPLE_LIMIT {
-                    t.standard_gap_examples.push(path.clone());
-                }
-            }
-        }
+        t.add(path, bytes, &class, res.status, res.standards.is_empty());
         if class.detectable {
             t.detectable_bytes += bytes;
             detectable_total += bytes;
@@ -118,15 +138,34 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
     out
 }
 
-/// The tenth-of-a-percent share of `part` in `whole`.
-fn share(part: u64, whole: u64) -> f64 {
-    if whole == 0 {
-        0.0
+/// The share of `part` in `whole`, to a tenth of a percent, or to a hundredth below 0.1% so that
+/// a language that counts never reads as none; 0.01 is the least. None when `part` is 0: the
+/// language does not count toward the share.
+fn share(part: u64, whole: u64) -> Option<f64> {
+    if part == 0 || whole == 0 {
+        return None;
+    }
+    // Bytes in a checkout stay far below 2^52, so the conversion is exact.
+    #[allow(clippy::cast_precision_loss)]
+    let percent = part as f64 * 100.0 / whole as f64;
+    let tenths = (percent * 10.0).round() / 10.0;
+    Some(if tenths > 0.0 {
+        tenths
     } else {
-        // Bytes in a checkout stay far below 2^52, so the conversion is exact.
-        #[allow(clippy::cast_precision_loss)]
-        let ratio = part as f64 * 1000.0 / whole as f64;
-        ratio.round() / 10.0
+        ((percent * 100.0).round() / 100.0).max(0.01)
+    })
+}
+
+/// Whether a language has the profile it needs: `yes`; `missing` when some of its files have no
+/// policy at all; or `not needed` when every file is left out (matched by an `exclude` entry, or
+/// generated or `.gitattributes`-vendored with no dialect naming it).
+fn coverage(profiled: bool, ungoverned: u64) -> &'static str {
+    if profiled {
+        "yes"
+    } else if ungoverned > 0 {
+        "missing"
+    } else {
+        "not needed"
     }
 }
 
@@ -177,6 +216,8 @@ fn language_record(r: &Resolver, name: &str, t: &LanguageTally, detectable_total
         "excludedFiles": t.excluded,
         "profiled": profile.is_some(),
         "ungovernedFiles": t.ungoverned,
+        "leftOutFiles": t.left_out,
+        "coverage": coverage(profile.is_some(), t.ungoverned),
         "standardScopeFiles": t.standard_scope,
         "filesWithoutStandards": t.without_standards,
         "standardGapExamples": t.standard_gap_examples,
@@ -214,4 +255,19 @@ fn unit_record(r: &Resolver, u: &Unit, all: &[Unit], t: &UnitTally) -> Value {
         "languages": by_bytes(&bytes),
         "primaryLanguage": primary,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::share;
+
+    #[test]
+    fn a_language_that_counts_never_reads_as_none() {
+        assert_eq!(share(0, 1000), None, "no counted bytes: not counted");
+        assert_eq!(share(5, 0), None);
+        assert_eq!(share(542, 1000), Some(54.2));
+        assert_eq!(share(3, 10_000), Some(0.03), "below 0.1%, to a hundredth");
+        assert_eq!(share(1, 10_000_000), Some(0.01), "0.01 is the least");
+        assert_eq!(share(1000, 1000), Some(100.0));
+    }
 }

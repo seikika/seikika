@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { kindFieldLabel } from "../src/lib/kind-display.ts";
+
+const kinds = {
+  Language: {
+    title: "Language", fields: {},
+    namespaces: {
+      ocr: { label: "Reviewed by Open Code Review", facts: [{ field: "reviewedFiles", label: "Reviewed files" }] },
+      tokei: { label: "Lines, counted by tokei", facts: [{ field: "code", label: "Code lines" }] },
+    },
+  },
+};
+
+test("an extension field reads as its owner labelled the namespace and the fact", () => {
+  const D = { kinds };
+  assert.equal(kindFieldLabel(D, "Language", "ocr.reviewedFiles"), "Reviewed by Open Code Review: Reviewed files");
+  assert.equal(kindFieldLabel(D, "Language", "ocr.code"), "Reviewed by Open Code Review: Code");
+  assert.equal(kindFieldLabel(D, "Language", "tokei.code"), "Lines, counted by tokei: Code lines");
+  // Without a display for the namespace, or for a plain field, the field's own words stand.
+  assert.equal(kindFieldLabel(D, "Language", "ci.coverage"), "Ci coverage");
+  assert.equal(kindFieldLabel(D, "Language", "ungovernedFiles"), "Ungoverned files");
+});

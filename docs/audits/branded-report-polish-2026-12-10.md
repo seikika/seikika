@@ -66,7 +66,8 @@ The final pagination check kept the status heading and its explanation together 
   returned to Overview. Enter opened and closed the Meta-standards group. The production branding
   probe also checks the published report workflow with the approved logos and print level counts.
   [Production probe](../../npm/report-ui/scripts/branding.mjs) · [Storybook probe](../../npm/report-ui/scripts/probe.mjs)
-- The Pages check caught the scorecard’s “Filter entities” shortcut below the first screen.
-  The in-page links now sit before the scorecard status and are omitted in print. The published
-  smoke test checks that the shortcut is visible on entry at 320 and 390 px and moves focus to
-  Entities when activated. [Published UI smoke test](../../npm/report-ui/scripts/smoke.mjs)
+- The Pages check caught the scorecard’s “Filter entities” shortcut below the first screen. The
+  shortcut appears in the header on scorecard entity pages. Standalone scorecard views place the
+  in-page links before the status. Both omit these controls in print. The published smoke test
+  checks shortcut visibility on entry at 320 and 390 px and focus on Entities after activation.
+  [Published UI smoke test](../../npm/report-ui/scripts/smoke.mjs)

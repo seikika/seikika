@@ -14,6 +14,14 @@ renders it next to Seikika for Seikika, so a report change that only works for o
 | `docs` | README, CODEOWNERS, licence; Markdown links that resolve | [standards/repo.yaml](standards/repo.yaml) (the starter's standards) |
 | `vs-spicedb` | OpenFGA against SpiceDB on six factors | [standards/vs-spicedb.yaml](standards/vs-spicedb.yaml), records in [comparisons/](comparisons) |
 
+Its `languages:` section turns on the core's Language and Unit kinds
+([D01M9CRSW2S96VQCG91H9CDSGZN](../../docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md)) for the
+checkout: `root: checkout` points the resolver at OpenFGA rather than at this repository, the Go
+tests' `testdata/` is excluded with a reason, both units attach to the repository, and a Go profile
+names gofmt, staticcheck and `go test` and this portal's Go standards. The report then opens with
+what OpenFGA is written in, and design review sees a portal with one dominant language next to
+Seikika for Seikika's many.
+
 The comparison is a pre-registered experiment: the factors, bars and method are in
 [experiments/openfga-spicedb-compare](../../experiments/openfga-spicedb-compare/README.md), and
 its harness writes `comparisons/*.yaml`. Do not edit those records by hand; rerun the harness.

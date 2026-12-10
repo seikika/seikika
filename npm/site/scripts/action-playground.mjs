@@ -10,3 +10,4 @@ copyFileSync(resolve(root, process.env.CARGO_TARGET_DIR ?? 'target',
   'wasm32-unknown-unknown/wasm/seikika_action_playground.wasm'),
   resolve(root,'npm/site/public/action-playground/rules.wasm'));
 execFileSync(process.execPath, ['examples/action-playground/scenarios.test.mjs'], {cwd:root,stdio:'inherit'});
+execFileSync(process.execPath, ['examples/action-playground/check-rollback-model.mjs'], {cwd:root,stdio:'inherit'});

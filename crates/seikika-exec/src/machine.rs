@@ -580,7 +580,13 @@ impl Run {
         {
             return false;
         }
-        self.fail_at(at,format!("the server stopped while the run was {}; its effect is unknown, so check {} before running it again",self.state,self.entity));
+        self.fail_at(
+            at,
+            format!(
+                "the server stopped while the run was {} and its effect is unknown. Before requesting a new run, look up run ID {} in the receiver's records. Compare any receipt and the current state of {} with the effects listed on this run. If the evidence is inconclusive, ask the target owner to reconcile it.",
+                self.state, self.id, self.entity
+            ),
+        );
         true
     }
 }

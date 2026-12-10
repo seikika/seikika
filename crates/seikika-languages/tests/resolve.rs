@@ -409,6 +409,8 @@ fn records_describe_every_language_and_unit() {
     assert_eq!(rust["files"], 3);
     assert_eq!(rust["excludedFiles"], 1);
     assert_eq!(rust["profiled"], true);
+    assert_eq!(rust["coverage"], "yes");
+    assert_eq!(rust["leftOutFiles"], 1, "its excluded file is left out");
     assert_eq!(rust["skill"], "edit-rust");
     assert_eq!(
         rust["share"], 100.0,
@@ -416,6 +418,10 @@ fn records_describe_every_language_and_unit() {
     );
     let yaml = record(&out, "language:yaml");
     assert_eq!(yaml["dialects"], serde_json::json!(["github-workflow"]));
+    assert!(
+        yaml["share"].is_null(),
+        "data does not count toward the share, so it has none rather than 0%"
+    );
     let core = record(&out, "unit:cargo/crates/core");
     assert_eq!(core["subject"], "crate:acme-core");
     assert_eq!(core["parent"], "unit:cargo/.");

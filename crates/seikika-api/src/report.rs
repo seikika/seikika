@@ -205,7 +205,7 @@ fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
                 def["compare"] = json!(c);
             } else {
                 // A meta-standard rates part of the portal's own model; a standard rates the work.
-                let meta = model_kinds::is_meta_kind(&meta_kinds, &sc.kind);
+                let meta = model_kinds::is_meta_card(&meta_kinds, sc);
                 def["role"] = json!(if meta { "meta" } else { "standard" });
             }
             if let Some(a) = &sc.applies_to {
@@ -631,6 +631,13 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         if let Some(display) = &kind.display {
             def["display"] = json!(display);
         }
+        // Each extension's own words for its namespace, so readers label `ocr.code` as the owner
+        // chose rather than as a field named "Ocr code".
+        let namespaces: Map<String, Value> = m.kind_extensions.iter()
+            .filter(|ext| ext.kind == kind.name)
+            .filter_map(|ext| ext.display.as_ref().map(|display| (ext.namespace.clone(), json!(display))))
+            .collect();
+        if !namespaces.is_empty() { def["namespaces"] = json!(namespaces); }
         // Readers use the guide as it ships unless the kind's display keys change it; a reserved
         // kind's page is the `model` template with its own section's question.
         if kind.reserved || kind.display.as_ref().is_some_and(|d| d.shapes_page()) {
@@ -644,9 +651,13 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         // the model with the meta-standards, and a missing key marks a report from before this.
         def["model"] = json!(model.get(kind.name.as_str()).map(|part| part.as_str()));
         // A kind that holds records about the standards without being part of the model, such as a
-        // package's waivers, says so; readers put it with the meta-standards too.
-        if kind.role == Some(seikika_model::KindRole::Meta) {
-            def["role"] = json!("meta");
+        // package's waivers, says so; readers put it with the meta-standards too. A reserved kind
+        // that describes the work, such as Language, says so too, or readers would list it as meta
+        // (D01M9EKW8TNHM234TH7H35BRR3J).
+        match kind.role {
+            Some(seikika_model::KindRole::Meta) => def["role"] = json!("meta"),
+            Some(seikika_model::KindRole::Standard) if kind.reserved => def["role"] = json!("standard"),
+            _ => {}
         }
         (kind.name.clone(), def)
     }).collect()
@@ -1716,6 +1727,24 @@ mod tests {
     }
 
     #[test]
+    fn report_kind_metadata_carries_each_extensions_display() {
+        let manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [{"name": "Metric", "identityFrom": [], "fields": {}, "sources": {"default": []}}],
+            "kindExtensions": [
+                {"kind": "Metric", "namespace": "ci", "fields": {"coverage": {"type": "number"}},
+                    "display": {"label": "Tested in CI", "facts": [{"field": "coverage", "label": "Line coverage", "unit": "%"}]}},
+                {"kind": "Metric", "namespace": "bare", "fields": {"n": {"type": "integer"}}}
+            ]
+        })).unwrap();
+        assert_eq!(
+            kind_defs(&manifest)["Metric"]["namespaces"],
+            json!({"ci": {"label": "Tested in CI", "facts": [{"field": "coverage", "label": "Line coverage", "unit": "%"}]}})
+        );
+    }
+
+    #[test]
     fn report_kind_metadata_carries_outgoing_relation_cardinality() {
         let manifest: Manifest = serde_json::from_value(json!({
             "apiVersion": "seikika.com/v1alpha1",
@@ -1747,12 +1776,18 @@ mod tests {
         // A package's kind that holds records about the standards (D01M99MSSYG6AVHB0KMES4WRTK9).
         let mut waiver = kind("Waiver", false);
         waiver["role"] = json!("meta");
+        // A reserved kind that describes the work (D01M9EKW8TNHM234TH7H35BRR3J), and a portal's
+        // own kind that claims the role without being reserved.
+        let mut language = kind("Language", true);
+        language["role"] = json!("standard");
+        let mut team = kind("Team", false);
+        team["role"] = json!("standard");
         let mut compare = card("vs", "Campaign");
         compare["compare"] = json!({"subject": "x", "peers": ["y"]});
         let manifest: Manifest = serde_json::from_value(json!({
             "apiVersion": "seikika.com/v1alpha1",
             "portal": {"name": "p", "owner": "group:a", "seikika": "0.2"},
-            "kinds": [kind("Scorecard", true), kind("Campaign", true), kind("Service", false), waiver],
+            "kinds": [kind("Scorecard", true), kind("Campaign", true), kind("Service", false), waiver, language, team],
             "scorecards": [card("program-quality", "Campaign"), card("service", "Service"), card("waivers", "Waiver"), compare],
         }))
         .unwrap();
@@ -1773,6 +1808,8 @@ mod tests {
         assert_eq!(report["scorecards"]["service"]["role"], "standard");
         assert_eq!(report["kinds"]["Waiver"]["role"], "meta");
         assert!(report["kinds"]["Service"].get("role").is_none());
+        assert_eq!(report["kinds"]["Language"]["role"], "standard");
+        assert!(report["kinds"]["Team"].get("role").is_none());
         assert_eq!(report["scorecards"]["waivers"]["role"], "meta");
         // A comparison is neither role.
         assert!(

@@ -114,8 +114,8 @@ try {
   page.on("request", recordRequest);
   await page.goto(offlineUrl + "#entity/" + encodeURIComponent(id));
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
-  // The owner claim and the ownership record both link the group.
-  await page.locator("dl").getByRole("link", { name: "group:payments", exact: true }).first().waitFor();
+  // The owner claim and the ownership record both link the group, by its name, with its id as the title.
+  await page.locator('dl a[title="group:payments"]', { hasText: /^Payments$/ }).first().waitFor();
   assert.deepEqual(await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id)), liveTabs);
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();

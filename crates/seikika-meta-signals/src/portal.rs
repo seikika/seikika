@@ -109,7 +109,7 @@ fn meta_cards(m: &Manifest) -> BTreeSet<&str> {
     let meta = seikika_derive::model_kinds::meta_kinds(m);
     m.scorecards
         .iter()
-        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&meta, &s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_card(&meta, s))
         .map(|s| s.name.as_str())
         .collect()
 }

@@ -28,7 +28,7 @@ OCR how it would apply it.
 
 | Scorecard          | Kind             | Level        | Rule                      | Fails when                                                                  |
 | ------------------ | ---------------- | ------------ | ------------------------- | --------------------------------------------------------------------------- |
-| `<name>-languages` | `ReviewLanguage` | reviewed     | `reviewable`              | OCR skips files in the language for an unsupported extension                |
+| `<name>-languages` | `Language`       | reviewed     | `reviewable`              | OCR skips files in the language for an unsupported extension                |
 |                    |                  |              | `tests-reviewed`          | OCR's default exclusions skip test files, such as `**/tests/**/*.rs`        |
 |                    |                  |              | `generated-skipped`       | OCR reviews a file `.gitattributes` marks `linguist-generated`              |
 |                    |                  | checklisted  | `language-checklist`      | A reviewed file gets only OCR's generic checklist                           |
@@ -84,6 +84,7 @@ package. The fitting needs `python3`, `git` and `ocr` 1.14.9 on PATH;
 tokei is linked into Seikika.
 
 ```yaml
+languages: {}
 include:
   - package: github:seikika/seikika/packages/open-code-review@<ref>
     with: {exclude: [experiments/, vendor/], skipLanguages: [json]}
@@ -93,8 +94,12 @@ Run `seikika install .seikika`, install OCR with
 `seikika tools config .seikika --for mise` or
 `npm i -g @alibaba-group/open-code-review@1.14.9`, then
 `seikika doctor .seikika` and `seikika report .seikika --all`. The
-report shows one `ReviewLanguage` per language and one `ReviewRule` per
-entry in `rule.json`. Set `name` to a distinct value when you include
+report rates each of the core's `Language` entities, with OCR's
+coverage under `ocr`, and shows one `ReviewRule` per entry in
+`rule.json`. The portal needs a `languages` section, even
+`languages: {}`, so the core creates the languages; `skipLanguages`
+names their Linguist slugs, such as `shell` or `svg`
+([D01M9G7X9HH856F7EC2M41ZZ1SE](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)). Set `name` to a distinct value when you include
 the package more than once, and `track` and `owner` to place the
 scorecards in your portal.
 

@@ -3,11 +3,12 @@
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import { enc } from "../lib/href";
+import { countsFor } from "../lib/roles";
 import { fmt, plural } from "../lib/words";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; kind: string; n: number }>();
-const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(e => e[1].kind === props.kind && e[1].appliesTo));
+const scoped = computed(() => Object.entries(props.data.scorecards || {}).filter(e => e[1].kind === props.kind && e[1].appliesTo && countsFor(props.data, props.kind, e[0])));
 const who = computed(() => plural(props.n, "entity is", "entities are"));
 </script>
 

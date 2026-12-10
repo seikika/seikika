@@ -98,3 +98,14 @@ test("pick lists come from the rows, or from the level order, and give up when l
   assert.equal(filterChoices(crates, columns[0], 2), undefined);
   assert.equal(filterChoices(crates, columns[1]), undefined);
 });
+
+test("cards beside the grid follow its sort, values first and ties in order", async () => {
+  const { sortRows } = await import("./src/data-grid.ts");
+  const rows = [{ n: "Go", s: 4 }, { n: "JSON", s: undefined }, { n: "Rust", s: 70 }, { n: "Shell", s: 4 }];
+  const columns = [{ id: "name", header: "Name", value: r => r.n }, { id: "f:share", header: "Share", value: r => String(r.s), sortValue: r => r.s }];
+  assert.deepEqual(sortRows(rows, columns, [{ id: "f:share", desc: true }]).map(r => r.n), ["Rust", "Go", "Shell", "JSON"]);
+  assert.deepEqual(sortRows(rows, columns, [{ id: "f:share" }]).map(r => r.n), ["Go", "Shell", "Rust", "JSON"]);
+  assert.deepEqual(sortRows(rows, columns, [{ id: "name", desc: true }]).map(r => r.n), ["Shell", "Rust", "JSON", "Go"]);
+  // An unknown column leaves the order as it was.
+  assert.deepEqual(sortRows(rows, columns, [{ id: "gone" }]), rows);
+});

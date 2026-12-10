@@ -19,7 +19,7 @@ optional:
 | `exclude` | `.gitignore`-style patterns relative to `root`, skipped as well as `.gitignore`, `.ignore` and `.tokeignore` |
 | `hidden`, `noIgnore`, `treatDocStringsAsComments` | tokei's options of the same names |
 | `types` | tokei language names to count, such as `["Rust", "TypeScript"]` |
-| `units` | `[{group, globs}]`: directories to break the counts down by, such as `{group: crate, globs: ["crates/*"]}` |
+| `units` | `[{group, globs}]`: directories to break the counts down by, such as `{group: cargo, globs: ["crates/*"]}`. The languages package lands each on the core's `unit:<group>/<path>`, so name the group after the ecosystem |
 | `files` | `true` to also offer `source-file` records. Default `false` |
 
 It emits three record kinds:
@@ -34,15 +34,17 @@ It emits three record kinds:
   totals, so a portal keyed by slug gets the sum whichever record it reads last.
 - `code-unit` (`code-unit:<group>/<path>`): one per unit directory with counted files, with its
   totals, `primary` language and per-language `languages` rows, plus `linguistLanguages`: the
-  same rows summed by `slug`, most code first. Offered only with `units`.
+  same rows summed by `slug`, most code first. Offered only with `units`. The languages package
+  adds its line counts to the core's `unit:<group>/<path>` (D01M9G7X9HH856F7EC2M41ZZ1SE).
 - `source-file` (`source-file:<path>`): one per counted file, as `tokei --files` lists them, with
-  its `language` id, the language's `name`, and the file's `code`, `comments`, `blanks` and `lines`.
+  its `language` id, the language's `name` and `slug`, and the file's `code`, `comments`, `blanks`
+  and `lines`.
   Offered only with `files: true`. The connector advertises only the kinds its configuration
   offers, so a manifest declares only the kinds it maps.
 
 ```sh
 seikika connector drive --kinds language,code-unit \
-  --config '{"units":[{"group":"crate","globs":["crates/*"]}]}' -- seikika-connector-tokei
+  --config '{"units":[{"group":"cargo","globs":["crates/*"]}]}' -- seikika-connector-tokei
 ```
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)

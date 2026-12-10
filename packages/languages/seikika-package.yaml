@@ -1,17 +1,16 @@
-# A Seikika package (D89): the Language and CodeUnit kinds, counted by tokei through the
+# A Seikika package (D89): tokei's counts on the core's Language and Unit, through the
 # builtin:tokei connector (crates/seikika-connector-tokei).
 apiVersion: seikika.com/package/v0
 name: languages
 version: 0.10.0
 description: >-
-  Language entities with real line counts from tokei, and optional code
-  units that break the counts down by directory, for any repository
-  layout.
+  Real line counts from tokei on the core's Language entities, and on the
+  core's Units for the directories you name, for any repository layout.
 parameters:
   owner:
     type: string
     default: group:maintainers
-    description: Who owns the meaning of the Language and CodeUnit kinds.
+    description: Who owns the meaning of the tokei fields on Language and Unit.
   root:
     type: string
     default: .
@@ -30,8 +29,10 @@ parameters:
     default: []
     description: >-
       Directories to break the counts down by, as {group, globs} entries, e.g.
-      [{group: service, globs: ["services/*"]}]. Each matching directory with
-      counted files becomes a CodeUnit. `*` matches within one path segment,
+      [{group: cargo, globs: ["services/*"]}]. The group names the ecosystem
+      of the core's units in those directories, such as cargo, npm or
+      repository, so the counts land on unit:<group>/<path>; a directory with
+      no such Unit reaches no entity. `*` matches within one path segment,
       `**` across segments, and `.` is root itself.
   types:
     type: array
