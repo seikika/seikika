@@ -1,17 +1,18 @@
 // Exercise actions through the compiled portal with independent browser identities.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
 
-const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 async function checkActionAccessibility(page) {
-  await page.addScriptTag({ path: axe });
+  // DevTools evaluates the test harness without changing the portal's Content Security Policy.
+  await page.evaluate(axe);
   const violations = await page.evaluate(async () => {
     const result = await window.axe.run(".report-actions");
     return result.violations.filter(item => ["serious", "critical"].includes(item.impact)).map(item => item.id);

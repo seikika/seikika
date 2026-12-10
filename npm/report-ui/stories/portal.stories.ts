@@ -90,6 +90,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
       if (url.pathname === "/v1/runs/run%3Ademo") return json(reviewRun);
+      if (url.pathname === "/v1/runs/run%3Aproposal") return json(proposedRun);
       if (url.pathname === "/v1/runs/run%3Adelegated") return json(delegatedRun);
       if (url.pathname === "/v1/runs/run%3Averified") return json(verifiedRun);
       if (url.pathname === "/v1/runs") return json({ runs: [reviewRun, verifiedRun] });
@@ -191,6 +192,16 @@ const delegatedRun = {
   child: { id: "run:child", state: "awaiting_approval" },
   events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }, ...reviewRun.events],
 };
+const proposedRun = {
+  ...reviewRun, id: "run:proposal", state: "dispatched", can_review: false,
+  outputs: { workflow_run: "https://forge.example.test/platform/payments/actions/runs/412" },
+  child: { id: "run:child-proposal", state: "proposed", outputs: {
+    review: { url: "https://forge.example.test/platform/payments/pull/17" },
+    workflow_run: "https://forge.example.test/platform/payments/actions/runs/412",
+    pipeline: "javascript:void(0)",
+  } },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }],
+};
 const verifiedRun = {
   ...reviewRun, id: "run:verified", state: "succeeded", can_review: false, requested_by: "user:alex",
   verification: { held: true, held_before: false, postcondition: "entity.reviewRecorded", snapshot },
@@ -202,6 +213,7 @@ const verifiedRun = {
 export const ActionRunHistory = story("actions?view=runs", actionReport);
 export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
 export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
+export const ActionRunProposed = story("actions?run=run%3Aproposal", actionReport);
 export const ActionCancelDelegatedRun = {
   ...story("actions?run=run%3Adelegated", actionReport),
   play: async ({ canvasElement }) => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { safeWebHref } from "@seikika/ui/entity";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import { hrefTo } from "./lib/nav";
 import ActionValues from "./ActionValues.vue";
@@ -10,13 +11,18 @@ interface Verification {
   child?: Verification | null;
   [key: string]: unknown;
 }
-interface Run {
+interface Execution {
+  id?: unknown;
+  outputs?: Record<string, unknown> & { review?: { url?: unknown } | null };
+  child?: Execution | null;
+}
+interface Run extends Execution {
   id: string; action: string; entity: string; state: string; started?: string;
   can_review?: boolean; can_cancel?: boolean;
   requested_by?: string; pending_approvers?: string[]; error?: string;
   events?: Entry[]; inputs?: Record<string, unknown>; effects?: unknown[];
-  verification?: Verification; outputs?: Record<string, unknown>;
-  executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string; child?: unknown;
+  verification?: Verification;
+  executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string;
 }
 const props = defineProps<{ request: ActionRequest; runId?: string; entity?: string; viewer?: string }>();
 const run = ref<Run>();
@@ -63,12 +69,32 @@ const actionsHref = computed(() => hrefTo("actions" + (props.entity ? "?entity="
 const stateNotes: Record<string, string> = {
   awaiting_approval: "The request is waiting for an approval decision.",
   approved: "Approval is complete. Waiting for the executor or the verification result.",
+  dispatched: "The executor accepted the dispatch. Check its status and return here for verification.",
   proposed: "The executor proposed a change. Review its merge and verification evidence before closing the run.",
   verifying: "The executor finished. The portal is checking the target condition.",
   unverified: "The portal has no evidence that this run produced the requested effect.",
 };
 const waitingForFirstDispatch = computed(() => run.value?.state === "awaiting_approval"
   && !run.value.child && !run.value.events?.some(event => event.state === "dispatched" || event.state === "running"));
+const externalLinks = computed(() => {
+  const seen = new Set<string>();
+  const links: { label: string; href: string }[] = [];
+  for (let execution: Execution | null | undefined = run.value; execution; execution = execution.child) {
+    const outputs = execution.outputs;
+    for (const [label, value] of [
+      ["Open change proposal", outputs?.review?.url],
+      ["Open workflow run", outputs?.workflow_run],
+      ["Open pipeline", outputs?.pipeline],
+    ] as const) {
+      const href = safeWebHref(value);
+      if (href && !seen.has(href)) {
+        links.push({ label, href });
+        seen.add(href);
+      }
+    }
+  }
+  return links;
+});
 const verification = computed(() => {
   let evidence = run.value?.verification;
   while (evidence?.child) evidence = evidence.child;
@@ -247,6 +273,9 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <p v-if="stateNotes[run.state]">{{ stateNotes[run.state] }}</p>
       </div>
       <p v-if="run.error" role="status">{{ run.error }}</p>
+      <ul v-if="externalLinks.length" class="report-filters action-external-links" aria-label="External run evidence">
+        <li v-for="link in externalLinks" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
+      </ul>
       <dl class="action-facts">
         <dt>Target</dt><dd>{{ run.entity }}</dd>
         <template v-if="run.requested_by"><dt>Requested by</dt><dd>{{ run.requested_by }}</dd></template>
@@ -302,6 +331,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
           <template v-if="run.via"><dt>Submitted via</dt><dd>{{ run.via }}</dd></template>
           <template v-if="run.executor"><dt>Executor</dt><dd>{{ run.executor }}</dd></template>
           <template v-if="run.snapshot"><dt>Preview snapshot</dt><dd><code>{{ run.snapshot }}</code></dd></template>
+          <template v-if="typeof run.child?.id === 'string'"><dt>Child run ID</dt><dd><code>{{ run.child.id }}</code></dd></template>
         </dl>
       </details>
       <section v-if="run.events?.length"><h3>Run timeline</h3>

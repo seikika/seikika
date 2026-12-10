@@ -202,6 +202,17 @@ const contracts = {
     assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
     await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
   },
+  "hosted-portal--action-run-proposed": async (page) => {
+    const proposal = page.getByRole("link", { name: "Open change proposal" });
+    await proposal.waitFor();
+    assert.equal(await proposal.getAttribute("href"), "https://forge.example.test/platform/payments/pull/17");
+    assert.equal(await page.getByRole("link", { name: "Open workflow run" }).count(), 1);
+    assert.equal(await page.getByRole("link", { name: "Open pipeline" }).count(), 0);
+  },
+  "hosted-portal--action-cancel-delegated-run": async (page) => {
+    await page.getByRole("button", { name: "Confirm cancellation" }).waitFor();
+    await page.getByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.").waitFor();
+  },
   "hosted-portal--action-dispatch-uncertain": async (page) => {
     await page.getByLabel("Reason").fill("Review before launch");
     await page.getByRole("button", { name: "Preview action" }).click();
