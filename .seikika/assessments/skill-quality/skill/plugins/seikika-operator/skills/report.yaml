@@ -3,7 +3,7 @@ entity: skill:plugins/seikika-operator/skills/report
 rubric: skill-quality
 subjectHash: f84a5c03d5e7
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
 at: 2026-12-10
 verdicts:
   - criterion: routes-precisely
@@ -38,10 +38,7 @@ verdicts:
       --out, --verdict, --against, --accept and --keep-campaigns. `-o
       standard` is handled in crates/seikika-cli/src/report.rs, and
       scripts/regen-site-report.sh exists. The steps run in order: compare,
-      read the diff, then update, then refresh the page. The new
-      --preview-update flag has an executable case in
-      crates/seikika-cli/tests/ratchet.rs that compares a proposed update
-      without modifying the baseline.
+      read the diff, then update, then refresh the page.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 15

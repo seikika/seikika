@@ -32,9 +32,10 @@ verdicts:
   - criterion: judges-at-the-root
     verdict: pass
     reason: >-
-      The projected portal brief lists no nested rubrics. Stage judgments stay
-      on individual SdlcStage subjects linked by stageOf, where findings can
-      identify the responsible stage.
+      The projected portal brief lists no nested rubrics.
+      .seikika/sdlc/stages/maintainer.yaml defines individual stages. Each
+      judgment names its stage as the subject, and stageOf links that stage to
+      its layer.
     revision: 1
   - criterion: worth-its-cost
     verdict: pass
