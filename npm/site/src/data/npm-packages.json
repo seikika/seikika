@@ -6,6 +6,12 @@
     "registry": "https://www.npmjs.com/package/@seikika/astro-report"
   },
   {
+    "name": "@seikika/connector",
+    "description": "Write Seikika v1 stdio pull connectors in JavaScript or TypeScript.",
+    "source": "extensions/connectors/node",
+    "registry": "https://www.npmjs.com/package/@seikika/connector"
+  },
+  {
     "name": "@seikika/ui",
     "description": "Vue design system, entity pages, and scorecard components for Seikika Astro portals.",
     "source": "npm/ui-kit",

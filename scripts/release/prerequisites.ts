@@ -1,6 +1,6 @@
 // Read-only evidence adapters for release identities hosted by this repository.
 export type Identity = {
-  kind: "npm" | "crate" | "tag" | "archives";
+  kind: "pypi" | "npm" | "crate" | "tag" | "archives";
   name: string;
   version: string;
 };
@@ -19,6 +19,7 @@ export async function available(identity: Identity, request: Fetch = fetch) {
   const urls = {
     npm:
       "https://registry.npmjs.org/" + encodeURIComponent(name) + "/" + version,
+    pypi: "https://pypi.org/pypi/" + encodeURIComponent(name) + "/" + version + "/json",
     crate:
       "https://crates.io/api/v1/crates/" +
       encodeURIComponent(name) +
@@ -43,6 +44,13 @@ export async function available(identity: Identity, request: Fetch = fetch) {
         item.name === name &&
         item.version === version &&
         /^sha512-[A-Za-z0-9+/]+=*$/.test(item.dist?.integrity ?? "");
+      break;
+    case "pypi":
+      valid =
+        item.info?.name === name && item.info.version === version &&
+        Array.isArray(item.urls) && ["sdist", "bdist_wheel"].every(type =>
+          item.urls.some((file: { packagetype: string; yanked: boolean; digests?: { sha256?: string } }) =>
+            file.packagetype === type && file.yanked === false && /^[0-9a-f]{64}$/.test(file.digests?.sha256 ?? "")));
       break;
     case "crate":
       valid =

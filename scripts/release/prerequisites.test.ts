@@ -11,6 +11,8 @@ test("remote adapters distinguish an unavailable exact version from conflicting 
   const sha = "1".repeat(64);
   for (const [kind, item] of Object.entries({
     npm: { name: "p", version: "1.0.0", dist: { integrity: "sha512-YQ==" } },
+    pypi: { info: { name: "p", version: "1.0.0" }, urls: ["sdist", "bdist_wheel"].map(packagetype =>
+      ({packagetype, yanked: false, digests: {sha256: sha}})) },
     crate: {
       version: { crate: "p", num: "1.0.0", yanked: false, checksum: sha },
     },

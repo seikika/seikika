@@ -15,7 +15,7 @@
     },
     {
       "kind": "npm",
-      "globs": ["npm/ui-kit/package.json", "npm/report-ui/package.json"],
+      "globs": ["npm/ui-kit/package.json", "npm/report-ui/package.json", "extensions/connectors/node/package.json"],
       "description": "Public npm manifests; versions are independent of the Cargo tag."
     },
     {
@@ -36,6 +36,11 @@
       "path": "Cargo.toml",
       "changelog": "CHANGELOG.md",
       "description": "All distable binaries (workspace.package.version); cargo-dist publishes on tag"
+    },
+    "seikika-connector": {
+      "kind": "pypi",
+      "path": "extensions/connectors/python/pyproject.toml",
+      "description": "Python connector SDK with an independent PyPI version."
     },
     "seikika-operator": {
       "kind": "plugin",

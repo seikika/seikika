@@ -11,7 +11,16 @@ on:
         description: Published version of @seikika/astro-report
         type: string
         required: true
+      connector-version:
+        description: Published version of @seikika/connector
+        type: string
+        required: false
   workflow_dispatch:
+    inputs:
+      connector-version:
+        description: Also check this published @seikika/connector version or latest
+        type: string
+        required: false
   pull_request:
     paths:
       - .github/workflows/npm-registry-smoke.yml
@@ -40,4 +49,8 @@ jobs:
         env:
           UI_VERSION: ${{ inputs.ui-version || 'latest' }}
           REPORT_VERSION: ${{ inputs.report-version || 'latest' }}
-        run: mise run check:npm-release -- "$UI_VERSION" "$REPORT_VERSION"
+          CONNECTOR_VERSION: ${{ inputs.connector-version }}
+        run: |
+          versions=("$UI_VERSION" "$REPORT_VERSION")
+          if [[ -n "$CONNECTOR_VERSION" ]]; then versions+=("$CONNECTOR_VERSION"); fi
+          mise run check:npm-release -- "${versions[@]}"

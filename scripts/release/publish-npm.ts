@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { available, waitForAvailability } from "./prerequisites.ts";
 import type { Identity } from "./prerequisites.ts";
@@ -12,7 +12,12 @@ import type { Publication } from "./publication.ts";
 const { values } = parseArgs({ options: { registry: { type: "string" } } });
 if (!values.registry) throw Error("expected registry");
 const registry = new URL(values.registry);
-const allowed = ["ui", "astro-report"];
+const manifests: Record<string, string> = {
+  ui: "npm/ui-kit/package.json",
+  "astro-report": "npm/report-ui/package.json",
+  connector: "extensions/connectors/node/package.json",
+};
+const allowed = Object.keys(manifests);
 const selected = new Set(
   (process.env.APPROVED_PACKAGES ?? "")
     .split(/\s+/)
@@ -43,10 +48,7 @@ for (const short of allowed) {
   );
   if (manifest.name !== name || !/^\d+\.\d+\.\d+$/.test(manifest.version))
     throw Error("unexpected package manifest: " + file);
-  const folder = short === "ui" ? "ui-kit" : "report-ui";
-  const reviewed = JSON.parse(
-    readFileSync(join("npm", folder, "package.json"), "utf8"),
-  );
+  const reviewed = JSON.parse(readFileSync(manifests[short], "utf8"));
   if (reviewed.name !== name || manifest.version !== reviewed.version)
     throw Error(
       "packed version differs from the reviewed manifest for " + name,
@@ -55,6 +57,7 @@ for (const short of allowed) {
     "sha512-" +
     createHash("sha512").update(readFileSync(file)).digest("base64");
   packages.set(name, { file, version: manifest.version, digest });
+  if (short === "connector" && !selected.has(name)) continue;
   appendFileSync(
     process.env.GITHUB_OUTPUT!,
     short + "-version=" + manifest.version + "\n",

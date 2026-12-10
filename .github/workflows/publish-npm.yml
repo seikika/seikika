@@ -3,7 +3,10 @@ name: Publish npm packages
 on:
   push:
     branches: [main]
-    paths: [npm/ui-kit/package.json, npm/report-ui/package.json]
+    paths:
+      - npm/ui-kit/package.json
+      - npm/report-ui/package.json
+      - extensions/connectors/node/package.json
   workflow_dispatch:
     inputs:
       publish:
@@ -48,8 +51,8 @@ jobs:
       - run: pnpm check
       - name: Pack public packages
         run: >-
-          pnpm --filter @seikika/ui --filter @seikika/astro-report pack
-          --pack-destination "$RUNNER_TEMP/npm-packages"
+          pnpm --filter @seikika/ui --filter @seikika/astro-report --filter
+          @seikika/connector pack --pack-destination "$RUNNER_TEMP/npm-packages"
       - name: Test the publication in a clean Astro project
         env:
           APPROVED_PACKAGES: ${{ needs.gate.outputs.publish == 'true' && needs.gate.outputs.selected || '' }}
@@ -72,6 +75,7 @@ jobs:
     outputs:
       ui-version: ${{ steps.upload.outputs.ui-version }}
       report-version: ${{ steps.upload.outputs.astro-report-version }}
+      connector-version: ${{ steps.upload.outputs.connector-version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,6 +86,7 @@ jobs:
             .changeset
             npm/ui-kit
             npm/report-ui
+            extensions/connectors/node
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24, package-manager-cache: false}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -101,3 +106,4 @@ jobs:
     with:
       ui-version: ${{ needs.publish.outputs.ui-version }}
       report-version: ${{ needs.publish.outputs.report-version }}
+      connector-version: ${{ needs.publish.outputs.connector-version }}

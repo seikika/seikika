@@ -14,9 +14,9 @@ import { assembleReleasePlan } from "@changesets/assemble-release-plan";
 import { applyReleasePlan } from "@changesets/apply-release-plan";
 import { validateConfig } from "@changesets/config";
 import type { NewChangeset, Packages, PackageJSON } from "@changesets/types";
-import { checkedPath, json, loadRegistry, manifest, read } from "./registry.ts";
+import { checkedPath, json, loadRegistry, manifest, pythonProject, read } from "./registry.ts";
 import type { Settings } from "./registry.ts";
-import { cargoEdit, cargoVersion, yamlEdit } from "./portable.ts";
+import { cargoEdit, cargoVersion, pythonEdit, yamlEdit } from "./portable.ts";
 import { fields, packageLockEdit, validateRanges } from "./npm-lock.ts";
 import type { NpmPackage } from "./npm-lock.ts";
 import { impactPlan, raise, rank } from "./impact.ts";
@@ -114,7 +114,7 @@ async function main() {
   };
   const units = new Map<string, string | null>();
   for (const [name, { kind }] of registry)
-    units.set(name, kind === "npm" ? name : "seikika");
+    units.set(name, kind === "npm" || kind === "pypi" ? name : "seikika");
   for (const name of [
     ...(graph.inputs ?? []),
     ...Object.keys(graph.outputs ?? {}),
@@ -141,9 +141,9 @@ async function main() {
         throw Error(c.id + ": author a patch, minor or major change");
       raise(direct, release.name, release.type);
       if (unit === null) continue;
-      if (unit !== "seikika" || registry.get(unit)?.kind === "npm")
-        npmRequested = true;
-      else {
+      const kind = registry.get(release.name)!.kind;
+      if (kind === "npm") npmRequested = true;
+      if (kind !== "npm" && kind !== "pypi") {
         portable = true;
         release.name = "seikika";
       }
@@ -168,9 +168,8 @@ async function main() {
       .map((names) => [
         ...new Set(
           names.map((name) => {
-            const entry = registry.get(name);
-            if (!entry) throw Error("unknown fixed/linked package " + name);
-            return entry.kind === "npm" ? name : "seikika";
+            if (!registry.has(name)) throw Error("unknown fixed/linked package " + name);
+            return units.get(name)!;
           }),
         ),
       ])
@@ -216,6 +215,10 @@ async function main() {
       destinations.set(pkg.name, { dir, log });
     }
     for (const [name, { kind, path }] of registry) {
+      if (kind === "pypi") {
+        const pkg = pythonProject(read(path));
+        stagePackage(pkg, json(pkg), join(dirname(path), "CHANGELOG.md"));
+      }
       if (kind !== "npm") continue;
       const original = manifest(path);
       if (
@@ -396,6 +399,10 @@ async function main() {
         pkg.updated = manifest(file);
         if (read(pkg.path) !== read(file)) edit(pkg.path, read(file));
         if (type !== "none") console.log(name + " -> " + newVersion);
+      } else if (registry.get(name)?.kind === "pypi") {
+        const path = registry.get(name)!.path;
+        edit(path, pythonEdit(read(path), newVersion));
+        console.log(name + " -> " + newVersion);
       } else if (group) {
         edit(group.path, cargoEdit(read(group.path), newVersion));
         for (const [name, { kind, path }] of registry) {

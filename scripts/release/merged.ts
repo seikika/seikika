@@ -6,13 +6,14 @@ import semver from "semver";
 import { cargoVersion } from "./portable.ts";
 import { externalPrerequisites } from "./prerequisites.ts";
 import type { Candidate } from "./prerequisites.ts";
-import { stable } from "./registry.ts";
+import { pythonProject, stable } from "./registry.ts";
 
 const repository = "seikika/seikika";
 const branch = "changeset-release/version-packages";
 const npm = {
   ui: "npm/ui-kit/package.json",
   "astro-report": "npm/report-ui/package.json",
+  connector: "extensions/connectors/node/package.json",
 };
 const command = (program: string, ...args: string[]) =>
   execFileSync(program, args, { encoding: "utf8" }).trim();
@@ -35,6 +36,12 @@ function versions(rev: string) {
       throw Error("unexpected package in " + path);
     result[name] = stable(pkg.version);
   }
+  const project = pythonProject(
+    git("show", rev + ":extensions/connectors/python/pyproject.toml"),
+  );
+  if (project.name !== "seikika-connector")
+    throw Error("unexpected Python project");
+  result[project.name] = project.version;
   return result;
 }
 
@@ -214,17 +221,18 @@ async function main() {
     appendFileSync(env.GITHUB_OUTPUT!, "selected=" + selected.join(" ") + "\n");
     return;
   }
-  if (lane !== "npm" && lane !== "portable")
-    throw Error("expected npm, portable or portable-preflight");
+  if (lane !== "npm" && lane !== "pypi" && lane !== "portable")
+    throw Error("expected npm, npm-preflight, pypi, portable or portable-preflight");
   if (
     env.GITHUB_REPOSITORY !== repository ||
     env.GITHUB_REF !== "refs/heads/main"
   )
     throw Error("release gate requires the canonical repository on main");
-  let selected = lane === "npm" ? Object.keys(npm) : ["portable"];
+  let selected = { npm: Object.keys(npm), pypi: ["seikika-connector"], portable: ["portable"] }[lane];
   let tag = "";
   let approvedSource = "HEAD";
-  let publish = event.inputs?.publish === "true";
+  // A manual Python dispatch builds artifacts. Only an approved main push uploads them.
+  let publish = lane !== "pypi" && event.inputs?.publish === "true";
   if (
     env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
     event.inputs?.resume_run
@@ -244,24 +252,26 @@ async function main() {
     publish = selected.length > 0;
     if (publish) await waitForCi(sha);
   }
-  if (
-    publish &&
-    lane === "portable" &&
-    git(
-      "ls-tree",
-      "--name-only",
-      approvedSource,
-      ".changeset/release-plan.json",
-    )
-  ) {
+  const planPath = ".changeset/release-plan.json";
+  const reviewedPython = lane === "pypi" && env.GITHUB_EVENT_NAME === "push";
+  if (publish && (reviewedPython ||
+      (lane === "portable" && git("ls-tree", "--name-only", approvedSource, planPath)))) {
     const candidate: Candidate & { publishers: Record<string, string> } =
-      JSON.parse(git("show", approvedSource + ":.changeset/release-plan.json"));
-    const portable = new Set(
+      JSON.parse(git("show", approvedSource + ":" + planPath));
+    const local = new Set(
       Object.keys(candidate.publishers).filter(
-        (name) => candidate.publishers[name] === "portable",
+        (name) => candidate.publishers[name] === lane,
       ),
     );
-    await externalPrerequisites(candidate, portable, portable);
+    if (reviewedPython) {
+      const [name] = selected;
+      const identity = candidate.identities[name];
+      if (!candidate.artifacts.includes(name) || !local.has(name) ||
+          identity?.kind !== "pypi" || identity.name !== name ||
+          identity.version !== versions(approvedSource)[name])
+        throw Error("Python project differs from the reviewed release plan");
+    }
+    await externalPrerequisites(candidate, local, local);
   }
   appendFileSync(
     env.GITHUB_OUTPUT!,

@@ -1,19 +1,23 @@
 ---
 title: Public npm packages
-description: Shared Vue components and the Astro report integration in the Seikika workspace.
+description: Find the Seikika connector SDK, shared Vue components, and Astro report integration for Node projects.
 ---
 
 import NpmPackageCatalog from '../../../components/NpmPackageCatalog.vue';
 import packages from '../../../data/npm-packages.json';
+import { channel, releaseContains } from '../../../lib/release';
 
-Choose `@seikika/ui` when you are building a Vue view over catalog data. Choose `@seikika/astro-report` when you already have a report snapshot and want to publish it with Astro. Check the README for the version you install.
+export const catalog = channel === 'next' || releaseContains('extensions/connectors/node/init.mjs')
+  ? packages : packages.filter(pkg => pkg.name !== '@seikika/connector');
 
-<NpmPackageCatalog packages={packages} />
+To collect records over stdio, follow the [connector SDK walkthrough](/authors/connector-quickstart/). Choose `@seikika/ui` when you are building a Vue view over catalog data. Choose `@seikika/astro-report` when you already have a report snapshot and want to publish it with Astro. Check the README for the version you install.
 
-The package references cover public imports, options, props, and slots. [Vue component reference](https://github.com/seikika/seikika/tree/main/npm/ui-kit#api-reference), [Astro report integration reference](https://github.com/seikika/seikika/tree/main/npm/report-ui#api-reference)
+<NpmPackageCatalog packages={catalog} />
+
+Each registry entry lists the published versions. You can also build from the linked source while waiting for the first release. The package references cover public imports and configuration. [Vue component reference](https://github.com/seikika/seikika/tree/main/npm/ui-kit#api-reference), [Astro report integration reference](https://github.com/seikika/seikika/tree/main/npm/report-ui#api-reference)
 
 Browse examples of the shared components in [Storybook](/storybook/).
 
-Find the Rust connector SDK and release-matched package references in [SDK reference](/reference/sdks/).
+Find Python, JavaScript, Go, and Rust connector interfaces in [SDK reference](/reference/sdks/).
 
 To add scorecards to a portal manifest, choose a [standards package](/packages/).

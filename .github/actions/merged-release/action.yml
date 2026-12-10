@@ -2,7 +2,7 @@ name: Select approved release
 description: >-
   Select changed versions from a merged Version Packages PR after its main
   CI passes.
-inputs: {lane: {description: npm or portable, required: true}}
+inputs: {lane: {description: "npm, pypi or portable", required: true}}
 outputs:
   sha: {description: Approved recovery revision, value: "${{ steps.gate.outputs.sha }}"}
   selected: {description: Approved package names, value: "${{ steps.gate.outputs.selected }}"}

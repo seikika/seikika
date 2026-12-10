@@ -3,6 +3,7 @@
   "portal": "seikika",
   "fileTypeReviewExclude": ["experiments/**"],
   "fileTypeReviews": {
+    ".typed": "The Python connector SDK ships an empty PEP 561 py.typed marker for its inline types. The installed-artifact suite checks the marker inside the import package built from the sdist, alongside the public callbacks exercised by connector test.",
     ".py": "Maintainers run Ruff through maintainer-python for non-experiment Python. The coverage policy declares that scope and the score report supplies per-file outcomes.",
     ".css": "Maintainers run pnpm lint:files through pnpm check in CI for standalone Git-inventory stylesheets. Embedded styles need separate dialect review.",
     ".go": "The connector SDK and catalog fixture use the cross-language protocol tests in extensions/connectors/tests/check.py. The Go job enforces gofmt, go vet and go test. Experimental modules are outside the maintained tooling review.",

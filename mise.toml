@@ -370,6 +370,21 @@ arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-w
 run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
 tags = ["seikika:package-author:test"]
 
+[tasks."test:connector-sdk-units"]
+description = "Test Python and JavaScript connector readers and starters on the active runtimes"
+env = { PYTHONPATH = "{{config_root}}/extensions/connectors/python" }
+run = [
+  "python3 -m unittest discover -s extensions/connectors/python/tests",
+  "node --test extensions/connectors/node/index.test.mjs",
+]
+tags = ["seikika:package-author:test"]
+
+[tasks."test:connector-sdks"]
+description = "Test installed Python and JavaScript SDK distributions against the host"
+depends = ["test:connector-sdk-units"]
+run = "python3 extensions/connectors/tests/installed.py"
+tags = ["seikika:package-author:test"]
+
 [tasks."test:connector-registrations"]
 description = "Check that every in-image connector instance in a portal advertises only its declared record kinds"
 usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
@@ -794,7 +809,7 @@ run = "node scripts/check-npm-release.mjs packed"
 tags = ["seikika:maintainer:release"]
 
 [tasks."check:npm-release"]
-description = "Verify published npm packages in a clean Astro project (pass the UI and report versions)"
+description = "Verify published npm packages in a clean Astro project (pass UI, report, and optionally connector versions)"
 run = "node scripts/check-npm-release.mjs registry"
 tags = ["seikika:maintainer:release"]
 

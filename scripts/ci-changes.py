@@ -140,6 +140,7 @@ JOBS = {
     "otel-testbed": [Crates("seikika-cli", "seikika-connector-gitlab")]
     + EMBEDDED_UI
     + ["experiments/otel-testbed/**"],
+    "connector-sdk-runtime-floors": ["extensions/connectors/python/**", "extensions/connectors/node/**"],
     "go-sdk": ["extensions/connectors/go/**", "extensions/connectors/tests/**"],
     "github-connector": [Crates("seikika-connector-github")]
     + ["scripts/github-emulate/**"],
@@ -189,6 +190,7 @@ JOBS = {
     + RUST
     + [
         ".seikika/assessment-pr.json",
+        "extensions/connectors/node/package.json",
         "scripts/assessment-pr.py",
         "scripts/check-browser-waits*",
         "scripts/check-coupling*",

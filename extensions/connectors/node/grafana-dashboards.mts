@@ -1,17 +1,9 @@
-import { ConnectorError, serve, type Data } from './index.mjs';
-
-function readConfig() {
-  try {
-    return JSON.parse(process.env.SEIKIKA_CONNECTOR_CONFIG ?? '{}');
-  } catch {
-    throw new Error('invalid SEIKIKA_CONNECTOR_CONFIG');
-  }
-}
+import { ConnectorError, readConfig, serve, type Data } from '@seikika/connector';
 
 const config = readConfig();
 if (typeof config?.url !== 'string' || !URL.canParse(config.url)) throw new Error('expected a Grafana base URL');
 const base = new URL(config.url);
-const uid: string = config.uid;
+const uid = config.uid;
 if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password ||
     base.search || base.hash || typeof uid !== 'string' || !/^[a-zA-Z0-9_-]{1,40}$/.test(uid)) {
   throw new Error('expected a Grafana base URL and dashboard UID');
@@ -25,7 +17,8 @@ async function lookup(id: string): Promise<Data | null> {
   if (response.status !== 200) {
     await response.body?.cancel();
     if (response.status === 404) return null;
-    throw new ConnectorError('upstream', 'Grafana returned HTTP ' + response.status);
+    const retry = response.status === 503 ? { retryAfter: 5 } : undefined;
+    throw new ConnectorError('upstream', 'Grafana returned HTTP ' + response.status, retry);
   }
   const { dashboard } = await response.json();
   if (dashboard?.uid !== uid || typeof dashboard.title !== 'string') {

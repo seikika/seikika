@@ -1,6 +1,6 @@
 import { parse as toml } from "smol-toml";
 import { isScalar, parseDocument } from "yaml";
-import { stable } from "./registry.ts";
+import { pythonProject, stable } from "./registry.ts";
 
 type Workspace = {
   package: { version: string };
@@ -71,5 +71,16 @@ export function yamlEdit(text: string, version: string) {
   const edited = text.slice(0, start) + version + text.slice(end);
   if (parseDocument(edited).get("version") !== version)
     throw Error("cannot update package YAML");
+  return edited;
+}
+
+/** Preserve adjacent TOML comments and backend configuration when versioning a PEP 621 project. */
+export function pythonEdit(text: string, version: string) {
+  const section = /(^\[project\][^\n]*\n)([\s\S]*?)(?=^[ \t]*\[|(?![\s\S]))/m;
+  const edited = text.replace(section, (_, header, body: string) =>
+    header + body.replace(/^([ \t]*version\s*=\s*)(["'])[^"'\n]+\2/m,
+      (_line, prefix, quote) => prefix + quote + version + quote));
+  if (pythonProject(edited).version !== version)
+    throw Error("cannot update static [project] version");
   return edited;
 }

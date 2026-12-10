@@ -22,6 +22,7 @@ jobs:
     outputs:
       crates-archives: ${{ steps.select.outputs.crates-archives }}
       otel-testbed: ${{ steps.select.outputs.otel-testbed }}
+      connector-sdk-runtime-floors: ${{ steps.select.outputs.connector-sdk-runtime-floors }}
       go-sdk: ${{ steps.select.outputs.go-sdk }}
       github-connector: ${{ steps.select.outputs.github-connector }}
       acceptance: ${{ steps.select.outputs.acceptance }}
@@ -185,6 +186,12 @@ jobs:
       - name: The workspace binaries in target/debug, as job `rust` builds them
         run: cargo build --locked
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: >-
+          Connector SDK distributions pass the protocol and host conformance
+          suites
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps -r scripts/requirements-publish.txt
+          mise run test:connector-sdks
       - name: Portable and npm release planning and workflow rehearsals
         run: |
           mise run test:release:planning
@@ -445,6 +452,21 @@ jobs:
         run: |
           mise run test:otel
           OTEL_TESTBED_PROTOCOL=http/protobuf mise run test:otel
+  connector-sdk-runtime-floors:
+    needs: changes
+    if: ${{ needs.changes.outputs.connector-sdk-runtime-floors != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.10"}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: 22.0.0}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint rejects $/
+      - name: Test the oldest supported Python and JavaScript runtimes
+        run: mise run test:connector-sdk-units
   go-sdk:
     needs: changes
     if: ${{ needs.changes.outputs.go-sdk != 'false' }}
@@ -856,8 +878,8 @@ jobs:
           done
       - name: Pack the public npm packages
         run: >-
-          pnpm --filter @seikika/ui --filter @seikika/astro-report pack
-          --pack-destination "$RUNNER_TEMP"
+          pnpm --filter @seikika/ui --filter @seikika/astro-report --filter
+          @seikika/connector pack --pack-destination "$RUNNER_TEMP"
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
@@ -963,7 +985,7 @@ jobs:
           APPROVED_PACKAGES: ${{ steps.release.outputs.selected }}
         run: |
           pnpm install --frozen-lockfile
-          pnpm --filter @seikika/ui --filter @seikika/astro-report pack --pack-destination "$RUNNER_TEMP/npm-packages"
+          pnpm --filter @seikika/ui --filter @seikika/astro-report --filter @seikika/connector pack --pack-destination "$RUNNER_TEMP/npm-packages"
           read -r -a selection <<< "$APPROVED_PACKAGES"
           mise run check:npm-packed -- "$RUNNER_TEMP/npm-packages" "${selection[@]}"
   merge-readiness:
@@ -976,6 +998,7 @@ jobs:
       - rust-workspace
       - crates-archives
       - otel-testbed
+      - connector-sdk-runtime-floors
       - go-sdk
       - github-connector
       - acceptance

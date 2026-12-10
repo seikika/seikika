@@ -21,6 +21,7 @@ import { parse as toml } from "smol-toml";
 import semver from "semver";
 
 export type Kind =
+  | "pypi"
   | "npm"
   | "cargo-crate"
   | "cargo-workspace"
@@ -70,6 +71,13 @@ export function stable(version: string) {
   return version;
 }
 
+export function pythonProject(text: string) {
+  const project = toml(text).project as { name?: string; version?: string };
+  if (!project?.name || !project.version)
+    throw Error("expected static [project] name and version in pyproject.toml");
+  return { name: project.name, version: stable(project.version) };
+}
+
 export function loadRegistry(root: string, config: Settings): Registry {
   const entries: Registry = new Map();
   const paths = new Set<string>();
@@ -80,6 +88,7 @@ export function loadRegistry(root: string, config: Settings): Registry {
       !name ||
       ![
         "npm",
+        "pypi",
         "cargo-workspace",
         "cargo-crate",
         "seikika-package",
@@ -98,6 +107,8 @@ export function loadRegistry(root: string, config: Settings): Registry {
         throw Error(file + " must declare public package " + name);
       stable(pkg.version);
     }
+    if (kind === "pypi" && (basename(path) !== "pyproject.toml" || pythonProject(read(path)).name !== name))
+      throw Error(file + " must declare Python project " + name);
     if (kind === "cargo-crate") {
       const pkg = toml(read(path)).package as {
         name: string;

@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const packages = ["@seikika/ui", "@seikika/astro-report"];
+const packages = ["@seikika/ui", "@seikika/astro-report", "@seikika/connector"];
 const registry = "https://registry.npmjs.org";
 const provenanceType = "https://slsa.dev/provenance/v1";
 
@@ -33,12 +33,16 @@ function checkProvenance(npm, installed) {
 const [mode, ...args] = process.argv.slice(2);
 const selection = mode === "packed" ? args.slice(1).map(name => `@seikika/${name}`) : [];
 const packed = mode === "packed" && args.length >= 1 && selection.every(name => packages.includes(name));
-const published = mode === "registry" && args.length === 2 &&
+const published = mode === "registry" && (args.length === 2 || args.length === 3) &&
   args.every(version => version === "latest" || /^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$/.test(version));
-assert(packed || published, "Usage: check-npm-release.mjs packed <tarball-dir> [ui] [astro-report] | registry <ui-version|latest> <astro-report-version|latest>");
+assert(packed || published, "Usage: check-npm-release.mjs packed <tarball-dir> [ui] [astro-report] [connector] | registry <ui-version|latest> <astro-report-version|latest> [connector-version|latest]");
 
-const versions = packed ? ["ui-kit", "report-ui"].map(folder =>
-  JSON.parse(readFileSync(new URL(`../npm/${folder}/package.json`, import.meta.url), "utf8")).version
+// The SDK ships independently. Existing UI releases and their registry smoke also
+// work before the first SDK version is available from npm.
+if ((published && args.length === 2) ||
+    (packed && selection.length && !selection.includes("@seikika/connector"))) packages.pop();
+const versions = packed ? ["npm/ui-kit", "npm/report-ui", "extensions/connectors/node"].slice(0, packages.length).map(folder =>
+  JSON.parse(readFileSync(new URL(`../${folder}/package.json`, import.meta.url), "utf8")).version
 ) : args;
 const specs = packages.map((name, index) => {
   if (packed && (selection.length === 0 || selection.includes(name))) {
@@ -76,6 +80,10 @@ try {
     );
     return [name, version];
   }));
+  if (packages.includes("@seikika/connector")) {
+    execFileSync(process.execPath, ["--input-type=module", "-e",
+      'import {serve} from "@seikika/connector"; import assert from "node:assert/strict"; assert.equal(typeof serve, "function");'], options);
+  }
   if (published) checkProvenance(npm, installed);
 
   mkdirSync(join(work, "src/pages"), { recursive: true });

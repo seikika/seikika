@@ -8,7 +8,7 @@ Contributors add release intent in `.changeset/*.md`. Node 24 runs
 `scripts/release/apply.ts` directly. The published Changesets reader, release planner
 and applicator calculate npm versions, dependent releases and changelogs. Seikika
 projects its portable names onto one private package for planning, then applies that
-version to Cargo and the package YAML. The two npm packages have independent versions.
+version to Cargo and the package YAML. The public npm packages and the Python connector SDK have independent versions.
 
 The registry in `.changeset/config.json` lists special cases (`seikika`, plugins) and
 **`includes` globs** for `packages/*/seikika-package.yaml` and `actions/*/action.yml`,
@@ -24,15 +24,16 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
    collect more changes. **Merge
    it into main when you want those versions released.** The next changeset starts
    the next PR. Closing the PR with pending intent schedules regeneration.
-3. The two publishing workflows verify that GitHub associates the pushed SHA with
+3. The publishing workflows verify that GitHub associates the pushed SHA with
    that merged, same-repository PR, and wait for green main CI on the exact SHA.
    Existing environment protection rules still apply. Follow the matching runs:
 
 | Versions changed by the reviewed merge | Automatic release |
 |---|---|
-| Public npm manifest | Pack both tarballs and rehearse the approved selection. Upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
+| Public npm manifest | Pack the public tarballs and rehearse the approved selection. Upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
+| Python SDK manifest | Build the sdist and wheel, install the wheel in a clean environment, publish the tested files to PyPI, and install the exact registry version. |
 | Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
-| Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
+| Multiple lanes | Each affected lane runs against the same commit. Track each run through its final smoke checks. |
 
 ### Upgrading a portal from 0.5 to 0.6
 
@@ -83,8 +84,7 @@ starts. Leave the PR open during this check. Closing the reserved PR without mer
 requests a new main-branch run. Only the main writer references the environment and
 uses the short-lived installation token. A missing App credential fails the writer.
 
-The npm and crates.io publishers keep their existing OIDC trust and separate,
-main-only `npm-publish` and `crates-io-publish` environments.
+The OIDC publishers use separate main-only environments named `npm-publish`, `pypi-publish` and `crates-io-publish`.
 [GitHub environment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
 · [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
 
@@ -141,7 +141,7 @@ branch alone. The release owner can inspect it before deciding its disposition.
 
 ### npm release planning
 
-The `npm` include lists the two public manifests consumed by the publish workflow.
+The `npm` include lists the public npm manifests consumed by the publish workflow.
 In another checkout use `{"kind":"npm","globs":["modules/*/package.json"]}` for a
 directory of public workspaces, or register an individual `npm` manifest by name and
 path. Keep private apps outside these globs. The same CLI accepts `--root PATH` for
@@ -150,6 +150,7 @@ Register every public dependent that should get an automatic release.
 
 | Release input | Candidate behavior |
 |---|---|
+| Python SDK name | Changesets bumps the static `[project].version` of the registered `pyproject.toml` and writes its adjacent changelog. Use a stable three-part version. |
 | Public npm name | Apply its highest requested bump to its own stable `X.Y.Z` and add a section to its adjacent `CHANGELOG.md`. |
 | Portable name | Apply the highest portable bump to Cargo and all package YAML. The CLI, connectors and Actions ship on that tag. Naming `seikika-operator` also requests a portable release. Its `plugin.json` version is maintained separately. |
 | Both names | Plan both sets of edits before consuming any intent. An npm major alone cannot raise the Cargo version. |
@@ -169,7 +170,7 @@ custom changelog scripts are outside the supported contract. Source archives and
 can run without Git history, so changelogs do not require commit links. The legacy
 `python3 scripts/apply-changesets.py` entry point delegates to the same Node command.
 For a new public package, opt into planning and separately update the publish allowlist and trust
-configuration described under [Public frontend packages](#public-frontend-packages).
+configuration described under [Public npm packages](#public-npm-packages).
 
 
 ### Cross-ecosystem release graph
@@ -494,11 +495,31 @@ The docs build uses `https://seikika.com/` as its canonical URL. In the
 Verify the domain in the organization's Pages settings and point its apex DNS records
 at GitHub Pages. See the [GitHub Pages custom-domain instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
 
-## Public frontend packages
+## Python connector SDK
 
-The [npm package catalog](../npm/site/src/content/docs/authors/npm.mdx) lists the two packages
+Add `"seikika-connector": patch` (or `minor` or `major`) to a changeset. Add `"@seikika/connector"` too when both runtimes change. Review each SDK manifest and changelog in the generated Version Packages PR.
+
+Before the first PyPI release, a project owner registers a pending Trusted Publisher for project `seikika-connector` using repository `seikika/seikika`, workflow `publish-pypi.yml`, and environment `pypi-publish`. Restrict that GitHub environment to `main`. For an existing project, add the same publisher in its Publishing settings. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+
+Manually dispatch **Publish Python connector SDK** to rehearse the build and download `python-distributions`. On an approved version bump, the build job produces a source archive and a wheel from that archive and tests the installed wheel. The protected job downloads those files, obtains a short-lived OIDC credential and uploads them using the pinned uv release. The registry smoke job installs that exact version in a fresh environment. Retry failed jobs on the original run to reuse the tested files. uv checks existing filenames and hashes before uploading missing files.
+
+To rehearse the build locally, start with an empty output directory.
+
+```sh
+out=$(mktemp -d)
+uv build --out-dir "$out" extensions/connectors/python
+uv publish --dry-run --trusted-publishing never "$out"/*
+```
+
+## Public npm packages
+
+The [npm package catalog](../npm/site/src/content/docs/authors/npm.mdx) lists the packages
 distributed from the PNPM workspace. Their versions live in their package manifests.
-The frontend CI job checks the catalog and packs the same files a registry release ships.
+### Public frontend packages
+
+The UI kit and Astro report integration share a consumer test. The frontend CI job checks the catalog, packs both packages and builds a report using their public imports.
+
+### Publish a reviewed npm version
 
 The Version Packages PR selects npm versions that advance against its merge base
 and uses the clean Astro rehearsal below before merge. A report-only release uses
@@ -507,7 +528,7 @@ the candidate report tarball and the exact published UI version. The
 portable-only candidates.
 
 A Version Packages merge starts **Publish npm packages** for changed manifest versions.
-A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow
+A manual dispatch from `main` with `publish=true` selects all three manifest versions. The workflow
 checks and packs the workspace with pnpm, then installs the release in a clean Astro project.
 It uses tarballs for the packages selected for publication and exact registry versions for
 unchanged packages. It publishes the UI before the Astro integration using
@@ -519,22 +540,22 @@ and download the `npm-packages` artifact. See [the publishing decision](decision
 
 For the first version of a new package name, publish the tarball from the pack job with
 `npm publish <tarball> --access public --ignore-scripts` while signed in as an npm maintainer.
-Publish `@seikika/ui` before `@seikika/astro-report`. For each package, add a GitHub Actions
+For the connector SDK, bootstrap the **0.1.0** tarball from a verification-only dispatch on main before merging its first Version Packages PR. Configure the trusted publisher so the planned **0.2.0** release can carry signed provenance. Publish `@seikika/ui` before `@seikika/astro-report`. For each package, add a GitHub Actions
 trusted publisher with organization `seikika`, repository `seikika`, workflow filename
 `publish-npm.yml`, and environment `npm-publish`. Enable direct publishing. With npm's CLI,
 run the following for each package while signed in as its maintainer.
 
 ```bash
+npm trust github @seikika/connector --repo seikika/seikika --file publish-npm.yml --env npm-publish --allow-publish
 npm trust github @seikika/ui --repo seikika/seikika --file publish-npm.yml --env npm-publish --allow-publish
 npm trust github @seikika/astro-report --repo seikika/seikika --file publish-npm.yml --env npm-publish --allow-publish
 ```
 
-**npm registry smoke tests** runs every Monday and on manual dispatch against both
-packages' `latest` tags. It uses a fresh install to detect registry, dependency, and build
+**npm registry smoke tests** checks the UI and report packages every Monday. Publishing the connector SDK adds its exact version to the registry smoke. A manual dispatch can also supply its version or `latest`. It uses a fresh install to detect registry, dependency, and build
 regressions. Use Node 24 and npm 11 to repeat the published package check locally.
 
 ```sh
-node scripts/check-npm-release.mjs registry latest latest
+node scripts/check-npm-release.mjs registry latest latest latest
 ```
 
 The `npm-publish` environment permits only the `main` branch. Publish a new version through

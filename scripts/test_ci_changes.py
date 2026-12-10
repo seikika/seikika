@@ -357,6 +357,9 @@ class ThisRepository(unittest.TestCase):
         self.assertIn("ui", selected)
         self.assertNotIn("embedded-ui-portability", selected)
 
+    def test_connector_manifest_runs_the_ui_package_checks(self):
+        self.assertIn("ui", self.select("extensions/connectors/node/package.json"))
+
     def test_the_embedded_ui_action_runs_on_windows_and_macos(self):
         self.assertIn(
             "embedded-ui-portability",
