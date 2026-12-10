@@ -32,7 +32,7 @@ seikika init
 
 Press Enter at each prompt to keep the defaults. The wizard writes `.seikika/seikika.yaml` with the Workspace connector and a Markdown link check. When the package prompt shows `[meta-scoring]`, pressing Enter also adds checks for the portal’s own standards. Enter `none` at that prompt to skip packages. Use `seikika init --yes` to accept the defaults in a script. [Meta-scoring package](/packages/meta-scoring/)
 
-For your own portal, pick connectors and packages by number or name. The wizard asks for settings such as the GitHub organization or the files to check. Follow the printed connector guides to install binaries and set any required credentials. If you selected a standards package, run the `seikika install` command the wizard prints to fetch it and write `seikika.lock`. [Connector directory](/connectors/) · [Standards package directory](/packages/)
+For your own portal, pick connectors and packages by number or name. The wizard asks for settings such as the GitHub organization or the files to check. Follow the printed connector guides to install binaries and set any required credentials. The default `meta-scoring` package also needs `seikika-meta-signals`, included in the starter configuration. If you selected a standards package, run the `seikika install` command the wizard prints to fetch it and write `seikika.lock`. [Connector directory](/connectors/) · [Standards package directory](/packages/)
 
 ## 2. Check the setup and record a baseline
 
@@ -46,7 +46,7 @@ seikika validate .seikika
 seikika report .seikika --baseline .seikika/results.json --update
 ```
 
-`validate` checks the manifest. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot start a connector, run `seikika doctor .seikika` to see which binary is missing. [Install a connector](/start/install/#install-a-connector)
+`validate` checks the manifest. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot start a connector, run `seikika doctor .seikika` to see which binary is missing. If the report prints `cannot run seikika-meta-signals`, install that helper from the starter configuration and rerun the report. [Install the starter tools](/start/install/#install-for-a-repo-portal) · [Install a connector](/start/install/#install-a-connector)
 
 ## 3. Break a link and catch the regression
 

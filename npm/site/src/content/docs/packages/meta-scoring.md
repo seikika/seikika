@@ -14,7 +14,7 @@ review evidence behind its scorecards.
 
 You need the [published Seikika CLI](/start/install/) with the Workspace and Runner connectors, and the
 `seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
-`v0.8.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+`v0.10.0` to include the language standards check. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
 seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika

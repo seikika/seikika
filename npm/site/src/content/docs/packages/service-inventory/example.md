@@ -6,14 +6,14 @@ sidebar:
   order: 3
 ---
 
-A responder needs to find the team responsible for Checkout. From the source checkout used by the package reference, run the tests and generate an offline report. [Parameter reference](/packages/service-inventory/reference/)
+A responder needs to find the team responsible for Checkout. Install the CLI and open the root of the Seikika source checkout at the revision in the package reference. Run the tests and generate an offline report from the sample data. [Install Seikika](/start/install/) · [Package source pin](/packages/service-inventory/reference/)
 
 ```sh
 seikika test packages/service-inventory/tests
 seikika report packages/service-inventory/tests --fixtures -o html --out report.html
 ```
 
-Open `report.html` and select `service:checkout` under Service. Under **What is it?**, the fixture shows `group:payments` as the accountable team and `production` as the lifecycle. Confirm the team against the declaration before assigning incident work.
+Open `report.html` and select **Checkout** under **Service**. The detail page shows its stable ID, `service:checkout`. Under **What is it?**, the **Accountable team** is `group:payments` and the **Lifecycle** is `production`. The **Owner platform (portal owner)** label identifies the portal owner. Confirm the accountable team in `packages/service-inventory/tests/catalog/services.yaml` before assigning incident work.
 
 ![Checkout shows the Payments owner and the production lifecycle.](/packages/screens/service-inventory.png)
 

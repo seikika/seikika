@@ -14,16 +14,16 @@ The operator includes the [languages package](/packages/languages/) and names th
 
 ## Read the result
 
-From a Seikika source checkout, replay the package’s fixture. The fixture is the connector’s own output for a small sample monorepo, so the replay needs no checkout of that sample. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
+With the 0.10.0 CLI, replay the package fixture from the root of a [v0.10.0 source checkout](https://github.com/seikika/seikika/tree/v0.10.0). The fixture is the connector’s own output for a small sample monorepo, so the replay needs no checkout of that sample. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
 
 ```sh
 seikika report packages/languages/tests --fixtures -o html --out languages-report.html
 ```
 
-Open **Catalog → Language → typescript**. Under **How does it relate to the rest?**, **Code units mostly in it** lists one service: `code-unit:service/services/web`. Follow it.
+Open **Catalog → Language → TypeScript**. Under **How does it relate to the rest?**, find **Incoming → Languages**. Follow **web** and check that the page has the ID `code-unit:service/services/web`. This code unit represents the service directory you selected with `services/*`.
 
 ![The web service's code unit: 7 code lines in 2 files, primary language typescript at a 57.1% share, 2 languages.](/connectors/screens/tokei.png)
 
 The web service is mostly TypeScript, 57.1% of its code, and its other language is TSX. The API service and the shared library don’t appear, so the upgrade touches one service. Plan it with the web service’s owner. If a unit showed TypeScript at a small share, check whether those files are build scripts before you include the unit.
 
-[Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/languages/tests) · [tokei](https://github.com/XAMPPRocky/tokei) · [Connector overview](/connectors/tokei/)
+[Fixture and assertions](https://github.com/seikika/seikika/tree/v0.10.0/packages/languages/tests) · [tokei](https://github.com/XAMPPRocky/tokei) · [Connector overview](/connectors/tokei/)

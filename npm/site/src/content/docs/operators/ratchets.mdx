@@ -64,7 +64,7 @@ The check now exits `0`. In a real pull request, commit the baseline with the fi
 
 ## Start with a check you already run
 
-Use a build whose `seikika init --help` lists `--ratchet-sarif`. From your repository root, pass the command your team already uses to produce Static Analysis Results Interchange Format (SARIF) on standard output. Pass the executable and arguments as a JSON array. For example, if your repository uses Ruff, run the following.
+With Seikika 0.10.0, run `seikika init --ratchet-sarif` from your repository root. Pass the command your team already uses to produce Static Analysis Results Interchange Format (SARIF) on standard output. Pass the executable and arguments as a JSON array. For example, if your repository uses Ruff, run the following.
 
 ```bash
 seikika init --ratchet-sarif '["ruff","check","--output-format=sarif"]'
@@ -72,7 +72,7 @@ seikika init --ratchet-sarif '["ruff","check","--output-format=sarif"]'
 
 Seikika writes `.seikika/seikika.yaml` and `.github/workflows/seikika-ratchet.yml` in the checkout. If either file already exists, use the existing files and add a SARIF scorecard to your portal. [Configure a SARIF scorecard](/packages/sarif/)
 
-1. Install the CLI and connector versions that `init` prints. The generated workflow pins Seikika 0.9.0 for count-based enforcement. Use the same version locally and in the job. If your default branch differs from `main`, update the workflow's push filter. [Install Seikika](/start/install/)
+1. The published 0.10.0 wizard generates a workflow with an older CLI pin. If it specifies 0.9.0, set the workflow's `seikika-version` to `"0.10.0"`. Put the 0.10.0 CLI, Runner connector and Assessments connector on your local `PATH`. If your default branch differs from `main`, update the workflow's push filter. [Install Seikika](/start/install/)
 2. Install your check's tool locally and in the generated workflow before the ratchet step. For the Ruff example, this workflow step uses the same Ruff version as the example replay. For a check that writes a report to disk, pass a reader such as `'["cat","lint.sarif"]'` and generate the report before the ratchet in both environments.
 
    ```yaml
@@ -83,13 +83,15 @@ Seikika writes `.seikika/seikika.yaml` and `.github/workflows/seikika-ratchet.ym
      run: python3 -m pip install ruff==0.14.0
    ```
 
-3. From the repository root, record the starting point. Review the findings, then commit the manifest, baseline, and workflow together.
+3. From the repository root, read the findings in the Markdown report. Preview the baseline diff, then save it when the findings match what the team expects.
 
    ```bash
+   seikika report .seikika -o md
+   seikika report .seikika --baseline .seikika/results.json --preview-update
    seikika report .seikika --baseline .seikika/results.json --update
    ```
 
-4. Try a pull request with an extra finding. The job should fail and name it in the summary. Fix the finding. When the job passes against the reviewed baseline, you can make it a required check. [Configure pull request checks](/operators/ci/)
+4. Commit the manifest, baseline and workflow together. Try a pull request with an extra finding. The job should fail and name it in the summary. Fix the finding. When the job passes against the reviewed baseline, you can make it a required check. [Configure pull request checks](/operators/ci/)
 
 ## Choose what to enforce
 

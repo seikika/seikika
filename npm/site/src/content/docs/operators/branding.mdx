@@ -55,7 +55,16 @@ Open `preview.html` in a browser. Check the logo and title, the thin line under 
 
 ### Practice with sample data
 
-From a Seikika source checkout, copy the starter portal and one branding fixture to a temporary directory. The commands use a shell with `seikika` on `PATH`.
+The practice files come from the Seikika source. If you installed a released CLI, run these commands in a Bash shell with `seikika` on `PATH` to get the files for your version. If you already have the matching checkout, start at its root and skip the clone.
+
+```bash
+tag=v$(seikika --version | cut -d ' ' -f 2)
+source_dir=$(mktemp -d)
+git clone --depth 1 --branch "$tag" https://github.com/seikika/seikika.git "$source_dir"
+cd "$source_dir"
+```
+
+Copy the starter portal and the Stripe logo into a temporary directory.
 
 ```bash
 practice=$(mktemp -d)
@@ -71,7 +80,9 @@ seikika validate "$practice/portal"
 seikika report "$practice/portal" --fixtures -o html --out "$practice/preview.html"
 ```
 
-Open `$practice/preview.html`. To see the same settings in a live portal, start a loopback server with the sample data.
+Open `$practice/preview.html` and check for the Stripe logo beside the title. To try the contrast adjustment, set `color: "#000000"`, regenerate the report, and reload it. In light mode the selected view has a black marker and the dark header has a gray line. Switch your system to dark mode and the marker turns gray too.
+
+To see the same settings in a live portal, start a loopback server with the sample data.
 
 ```bash
 SEIKIKA_STATE_DIR="$practice/state" seikika serve "$practice/portal" \

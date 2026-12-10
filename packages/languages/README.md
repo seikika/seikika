@@ -77,7 +77,9 @@ kindExtensions:
       id: "'language:' + record.slug"
       set: "{}"
       relations:
-        usedByService: "record.units.filter(u, u.group == 'service').map(u, 'service:' + u.name)"
+        usedByService: >-
+          record.linguistTotals.units.filter(u, u.group == 'service')
+            .map(u, 'service:' + u.name)
 ```
 
 Seikika for Seikika does this to link languages to its crates, npm manifests and standard

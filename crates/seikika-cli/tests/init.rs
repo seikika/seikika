@@ -93,6 +93,7 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     for name in ["runner", "assessments", "workspace"] {
         assert!(output.contains(&format!("seikika-connector-{name}")));
     }
+    assert!(output.contains("seikika-meta-signals"));
     assert!(output.contains("seikika install .seikika"));
     let path = temp.0.join(".seikika/seikika.yaml");
     let contents = fs::read_to_string(&path).unwrap();
@@ -197,7 +198,8 @@ fn init_can_start_empty_and_cancel_without_writing() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("setup canceled"));
     assert!(!temp.0.join("canceled").exists());
 
-    temp.ok(&["init", "blank"], "\n\nnone\nnone\n");
+    let output = temp.ok(&["init", "blank"], "\n\nnone\nnone\n");
+    assert!(!output.contains("seikika-meta-signals"));
     temp.ok(&["validate", "blank"], "");
     let manifest = temp.0.join("blank/seikika.yaml");
     assert!(

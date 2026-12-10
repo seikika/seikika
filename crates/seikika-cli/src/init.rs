@@ -465,6 +465,12 @@ fn next_steps(
             )?;
         }
     }
+    if packages.contains(&"meta-scoring") {
+        writeln!(
+            output,
+            "Install seikika-meta-signals from the same release for the meta-scoring package."
+        )?;
+    }
     let arg = shell_path(path);
     if !packages.is_empty() {
         writeln!(
