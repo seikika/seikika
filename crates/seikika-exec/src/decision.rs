@@ -80,7 +80,7 @@ impl std::fmt::Display for TokenError {
             TokenError::Malformed => "confirm token is malformed: pass the token a preview returned",
             TokenError::Expired => "confirm token expired (tokens last 10 minutes): preview again",
             TokenError::Stale => {
-                "preview_stale: the inputs, effects or facts changed since that preview; preview again and confirm the new token"
+                "preview_stale: the inputs, effects or facts changed since that preview. If you already requested this change, check the earlier run and the receiver's records first. Review a fresh preview if the change is still needed."
             }
         })
     }

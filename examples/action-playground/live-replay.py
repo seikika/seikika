@@ -50,7 +50,7 @@ def execute(binary, case, postgres=None):
         target = Target(work, example)
         environ = recovery_histories.local_pg_env() if postgres else None
         with target.serve(), recovery_histories.case_database(postgres) as database:
-            target.manifest(two_reviewers="boundary" in case)
+            target.manifest(two_reviewers="boundary" in case or case.get("model", False))
             with ExitStack() as processes:
                 def restart():
                     # Closing this context SIGKILLs our process group and waits for its exit.
@@ -64,7 +64,12 @@ def drive(portal, target, case, restart):
     action = "/v1/actions/" + target.example
     checkpoints, admitted = [], set()
     publication = publish(portal, target)
+    swap_reviewers = False
     for event in case["events"]:
+        if event == "preview":
+            swap_reviewers = False
+        if swap_reviewers:
+            event = {"approve": "carol", "carol": "approve"}.get(event, event)
         path = "/v1/runs/" + accepted["id"] if accepted else ""
         status, response = None, {}
         preview_effects, concurrent = None, []
@@ -103,13 +108,18 @@ def drive(portal, target, case, restart):
                 nonlocal portal
                 assert target.plan_entered.wait(5), "final reviewer never reached re-preparation"
                 assert len(api.expect(original, path, 200)["approval"]["approved_by"]) == 1
-                assert not target.receipts
+                assert all(receipt["run"] != accepted["id"] for receipt in target.receipts), target.receipts
                 portal = restart()
 
             try:
                 concurrent = recovery_histories.approve_together(api.request, original, path, event, interrupt)
             finally:
                 target.plan_release.set()
+            if case.get("model"):
+                # A real race can choose the opposite winner to the BFS representative.
+                # Rename the two symmetric reviewers for subsequent calls on this run.
+                ack, = (call["actor"] for call in concurrent if call.get("http") == 200)
+                swap_reviewers = ack != ("bob" if event == "cut-bob-first" else "carol")
             publication = publish(portal, target)
         elif event.startswith("race-"):
             concurrent = recovery_histories.approve_together(api.request, portal, path, event)
@@ -140,7 +150,7 @@ def drive(portal, target, case, restart):
         else:
             raise ValueError(event)
 
-        if event in ("submit", "approve") and response.get("state") in ("confirmed", "approved"):
+        if event in ("submit", "approve", "carol") and response.get("state") in ("confirmed", "approved"):
             assert target.received.wait(8), (event, response)
         if event == "fail" or event == "finish" and (target.example == "fix" or accepted.get("held_before")):
             api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed"),
@@ -150,8 +160,11 @@ def drive(portal, target, case, restart):
             # The command runner holds its lease while verifying. Its journal becomes visible
             # on terminal save. At its final checkpoint require that save, then correlate earlier
             # buffered events with this run ID and the actual executor receipt.
-            if event == "refresh" and target.example != "fix" and (
-                len(checkpoints) == len(case["events"]) - 1 or "boundary" in case
+            model_still_verifying = case.get("model") and (
+                publication["facts"]["release"] != target.release or publication["facts"]["healthy"] != target.release
+            )
+            if event == "refresh" and target.example != "fix" and not model_still_verifying and (
+                len(checkpoints) == len(case["events"]) - 1 or "boundary" in case or case.get("model")
             ):
                 api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed"),
                          "native command did not store its final journal")
@@ -167,22 +180,32 @@ def drive(portal, target, case, restart):
     journals = {rid: api.expect(portal, "/v1/runs/" + rid, 200) for rid in admitted}
     if "boundary" in case:
         recovery_histories.check_outcome(case, checkpoints, journals)
-    return {**case, "checkpoints": checkpoints, "runs": journals}
+    return {**case, "events": [cp["event"] for cp in checkpoints], "checkpoints": checkpoints, "runs": journals}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/debug/seikika")
     parser.add_argument("--postgres", metavar="LOCAL_ADMIN_URL", help="create a temporary database per history via psql")
-    parser.add_argument("--recovery-only", action="store_true", help="run just the generated crash/race/retry matrix")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--model-history", metavar="JSON_EVENTS", help="replay a single shortest model counterexample on both hosts")
+    group.add_argument("--model-only", action="store_true", help="run shortest BFS witnesses for the two-reviewer contract")
+    group.add_argument("--recovery-only", action="store_true", help="run just the generated crash/race/retry matrix")
     parser.add_argument("--slow", action="store_true", help="include the authentic 601-second expiry history")
     parser.add_argument("--case", action="append", help="limit to a named history (repeatable)")
     parser.add_argument("--record", type=Path, help="save native evidence as JSON")
     args = parser.parse_args()
     # Like the M5 acceptance suite, use only the disposable repository's Git configuration.
     os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    histories = [] if args.recovery_only else json.loads((HERE / "histories.json").read_text())
-    histories.extend(recovery_histories.histories())
+    model_only = args.model_only or args.model_history is not None
+    histories = [] if args.recovery_only or model_only else json.loads((HERE / "histories.json").read_text())
+    if not model_only:
+        histories.extend(recovery_histories.histories())
+    if not args.recovery_only:
+        model = ["node", HERE / "check-rollback-model.mjs", "--histories"]
+        if args.model_history is not None:
+            model += ["--replay", args.model_history]
+        histories.extend(json.loads(subprocess.check_output(model)))
     histories = [h for h in histories if (args.slow or "wait" not in h["events"])
                  and (not args.case or h["name"] in args.case)]
     assert histories, "no histories selected"

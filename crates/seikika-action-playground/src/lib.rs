@@ -76,6 +76,7 @@ struct Lab {
     reviewed: u32,
     preview_facts: Value,
     catalog: Value,
+    last_verifier_read: Option<Value>,
     first: u32,
     second: u32,
     live: bool,
@@ -117,14 +118,18 @@ impl Lab {
         }
     }
 
-    fn publish(&mut self, ex: Example) {
-        self.catalog = match ex {
+    fn target_facts(&self, ex: Example) -> Value {
+        match ex {
             Example::Fix => json!({"hasPolicy":self.live}),
             Example::Database => json!({"bound": self.first != 0 && self.second == self.first}),
             Example::Rollback => {
                 json!({"release":Self::release(self.first),"healthy":Self::release(self.second)})
             }
-        };
+        }
+    }
+
+    fn publish(&mut self, ex: Example) {
+        self.catalog = self.target_facts(ex);
         self.snapshot += 1;
     }
 
@@ -359,6 +364,8 @@ impl Lab {
             .publication
             .clone()
             .unwrap_or_else(|| self.snapshot.to_string());
+        self.last_verifier_read =
+            Some(json!({"snapshot":snapshot,"at":self.now,"facts":self.catalog}));
         run.sample(
             at,
             self.now,
@@ -380,6 +387,7 @@ impl Lab {
         self.expired = false;
         self.reviewed = self.revision;
         self.run = None;
+        self.last_verifier_read = None;
         self.publish(ex);
         self.preview_facts = self.catalog.clone();
         self.seen = self.holds(ex).unwrap_or(false);
@@ -545,6 +553,10 @@ fn respond(bytes: &[u8]) -> Vec<u8> {
         state.worker_checkpoint = None;
     }
     let mut view = serde_json::to_value(&state).expect("serializable run");
+    view["targetFacts"] = state.target_facts(example);
+    if matches!(example, Example::Rollback) {
+        view["requestedRelease"] = json!(Lab::release(state.revision));
+    }
     view["phase"] = json!(state.phase());
     view["commands"] = json!(state.commands(example));
     serde_json::to_vec(&view).expect("serializable view")

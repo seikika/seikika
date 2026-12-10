@@ -25,19 +25,32 @@ export async function checkActionPlayground(browser, url) {
     }
     const select = frame.getByLabel('Example', { exact: true });
     const click = label => frame.getByRole('button', {name: label, exact: true}).click();
-    const assertRun = async text => assert.equal(await frame.locator('dt').filter({hasText: /^Run$/})
-      .locator('xpath=following-sibling::dd[1]').innerText(), text);
+    const fact = label => frame.getByText(label, {exact: true}).locator('xpath=following-sibling::dd[1]').innerText();
+    const assertRun = async text => assert.equal(await fact('Run'), text);
     for (const [id, partial, complete] of [
       ['fix', 'Fix main independently', 'Merge proposed commit'],
       ['database', 'Create database', 'Bind workload'],
-      ['rollback', 'Set health check passing', 'Deploy requested release'],
+      ['rollback', 'Record passing health sample for v41', 'Record deployment report for v41'],
     ]) {
       await select.selectOption(id);
       await click('Preview as requester'); await click('Submit request');
       if (id === 'rollback') await click('Approve as Bob');
-      await click('Finish executor job'); await click(partial); await click('Refresh evidence');
+      if (id === 'rollback') assert.equal(await fact('Last verifier read'), 'No verifier read yet');
+      await click('Finish executor job'); await click(partial);
+      if (id === 'rollback') {
+        assert.equal(await fact('Latest passing health sample'), 'v41');
+        assert.equal(await fact('Last verifier read'), 'Snapshot 1 at 0s simulated · deployed v42 · passing health v42');
+      }
+      await click('Refresh evidence');
       await assertRun(id === 'fix' ? 'Proposed' : 'Verifying');
-      await click(complete); await click('Refresh evidence'); await assertRun('Succeeded · verified');
+      await click(complete);
+      if (id === 'rollback') {
+        assert.equal(await fact('Latest deployment report'), 'v41');
+        assert.equal(await fact('Last verifier read'), 'Snapshot 2 at 0s simulated · deployed v42 · passing health v41');
+        assert.equal(await fact('Executor dispatches across attempts'), '1');
+      }
+      await click('Refresh evidence'); await assertRun('Succeeded · verified');
+      if (id === 'rollback') assert.equal(await fact('Last verifier read'), 'Snapshot 3 at 0s simulated · deployed v41 · passing health v41');
     }
     // Reopening the request must retain the cancelled run's history, while Git's base persists.
     await select.selectOption('fix');
@@ -54,6 +67,8 @@ export async function checkActionPlayground(browser, url) {
       'Approve as Bob']) await click(action);
     await assertRun('Failed');
     assert.match(await frame.locator('#journal').innerText(), /approval_refused .*approved .*failed/);
+    for (const action of ['Preview as requester', 'Submit request', 'Approve as Bob', 'Record deployment report for v40']) await click(action);
+    assert.equal(await fact('Latest deployment report'), 'v40');
     await frame.addScriptTag({path: axe});
     const findings = await frame.evaluate(async () => (await window.axe.run(document)).violations
       .filter(v => ['critical', 'serious'].includes(v.impact)).map(v => v.id));
