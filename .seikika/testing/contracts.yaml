@@ -213,14 +213,19 @@
   contract: >-
     A changeset identifies its source. Native and cross-ecosystem
     dependencies determine the required releases, verification work and
-    publication order. Preview and apply agree; invalid graphs leave every
-    input intact.
+    publication order. Preview and apply agree, and invalid graphs leave
+    every input intact. The Version Packages PR rehearses the npm selection
+    with the exact public versions of unchanged packages.
   specification: docs/RELEASING.md
   implementation:
   - scripts/release/apply.ts
   - scripts/release/impact.ts
   - scripts/release/publication.ts
-  tests: [scripts/test-npm-changesets.py, scripts/test-version-packages.py]
+  - scripts/check-npm-release.mjs
+  tests:
+  - scripts/test-npm-changesets.py
+  - scripts/test-version-packages.py
+  - scripts/test-npm-release-selection.mjs
   fixtures:
   - .changeset/config.json
   - scripts/release/impact.test.ts
@@ -230,11 +235,16 @@
 - id: release-host-recovery
   title: Resume an interrupted publication
   contract: >-
-    Retry from the approved source and original inventory. Matching uploads
-    are reused and missing files are uploaded. Conflicting digests stop the
-    release before publication completes.
+    Retry from the approved source and original inventory. Wait for new
+    drafts and pause after a rate limit. Recheck recorded digests before
+    reusing files or uploading missing ones. Conflicting digests stop
+    publication. After recovered installer success, build Stable docs for
+    the same release revision.
   specification: docs/RELEASING.md
-  implementation: [scripts/release/dist-host.ts, .github/workflows/release.yml]
+  implementation:
+  - scripts/release/dist-host.ts
+  - .github/workflows/release.yml
+  - .github/workflows/pages.yml
   tests:
   - scripts/release/dist-host.test.ts
   - scripts/test-publication-integrity.py

@@ -114,13 +114,18 @@ export function audit(today = new Date().toISOString().slice(0, 10)) {
         overdue ||= state === "overdue";
       }
       const delivery = attempt.delivery;
+      const elapsed = (value: number | null) =>
+        value === null ? "unknown" : value + " min";
       const measurements =
         " | candidate " +
         delivery.candidateMinutes +
-        " min | observed publication " +
-        (delivery.observedPublicationMinutes === null
-          ? "unknown"
-          : delivery.observedPublicationMinutes + " min") +
+        " min" +
+        (delivery.lanes
+          ? " | verified distribution " + elapsed(delivery.distributionMinutes) +
+            (delivery.lanes.portable && delivery.lanes.npm
+              ? " | npm verified " + elapsed(delivery.npmMinutes) : "") +
+            (delivery.lanes.portable ? " | Stable docs " + elapsed(delivery.docsMinutes) : "")
+          : " | observed publication " + elapsed(delivery.observedPublicationMinutes)) +
         " | observed reruns " +
         delivery.reruns;
       const open = judgments

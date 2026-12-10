@@ -18,7 +18,10 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 
 1. Merge a feature PR with a changeset. GitHub opens **Version Packages** or updates
    the existing PR with the accumulated versions, changelogs and lockfiles.
-2. Review the diff and checks. Leave the PR open to collect more changes. **Merge
+2. Review the diff and checks. For npm version changes, the required merge check
+   includes a clean Astro build with the candidate tarballs and any unchanged
+   dependencies installed at their exact public versions. Leave the PR open to
+   collect more changes. **Merge
    it into main when you want those versions released.** The next changeset starts
    the next PR. Closing the PR with pending intent schedules regeneration.
 3. The two publishing workflows verify that GitHub associates the pushed SHA with
@@ -27,7 +30,7 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 
 | Versions changed by the reviewed merge | Automatic release |
 |---|---|
-| Public npm manifest | Pack and test both tarballs, upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
+| Public npm manifest | Pack both tarballs and rehearse the approved selection. Upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
 | Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
 | Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
@@ -293,10 +296,17 @@ If a tagged **Release** run built every target and failed at **Create GitHub Rel
 dispatch **Release** from `main` with `resume_run` set to that run ID. Keep the original
 tag and workflow artifacts. The recovery checks that the tag still identifies the
 build commit and that the root Cargo manifest is unchanged. It downloads the original
-artifacts, checks the cargo-dist manifest, and uploads any missing assets to the draft.
-It compares GitHub’s SHA-256 digest for every asset before publishing. A conflicting
-asset stops the run for investigation. After publication the workflow builds the image
-and exercises the released installers using the original source revision.
+artifacts and checks the cargo-dist manifest. It waits for a newly created draft to
+appear, then uploads missing assets in batches. On a GitHub upload rate limit it
+waits before reading the draft again and retries only missing assets. After the
+retry budget is exhausted, wait the reported cooldown before rerunning the
+recovery job. It compares GitHub's SHA-256
+digest for every asset. A conflicting digest stops publication.
+
+The same run builds the image and tests the installers from the original revision.
+Installer success dispatches the Stable Pages build on main with that release
+revision and run ID. The Pages build checks that the requested revision is the
+Stable edition before deploying.
 
 ## Verify public container access
 
@@ -490,6 +500,12 @@ The [npm package catalog](../npm/site/src/content/docs/authors/npm.mdx) lists th
 distributed from the PNPM workspace. Their versions live in their package manifests.
 The frontend CI job checks the catalog and packs the same files a registry release ships.
 
+The Version Packages PR selects npm versions that advance against its merge base
+and uses the clean Astro rehearsal below before merge. A report-only release uses
+the candidate report tarball and the exact published UI version. The
+`npm-candidate` job is part of `merge-readiness` and skips packing for
+portable-only candidates.
+
 A Version Packages merge starts **Publish npm packages** for changed manifest versions.
 A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow
 checks and packs the workspace with pnpm, then installs the release in a clean Astro project.
@@ -615,7 +631,7 @@ The maintainer release stage includes a retrospective for every merged Version P
 
 ## Publish Stable and Next documentation
 
-The Pages workflow builds both channels from the same checkout. Stable keeps the public documentation routes. Next uses `/next/`, its own Pagefind index, and `noindex`. A successful Release workflow starts a Pages build. The scheduled Pages build also discovers releases published outside that workflow. A failed inventory lookup or build leaves the previous Pages deployment available.
+The Pages workflow builds both channels from the same checkout. Stable keeps the public documentation routes. Next uses `/next/`, its own Pagefind index, and `noindex`. Successful installer checks start a Pages build for both a normal and a recovered release. The scheduled Pages build also discovers releases published outside that workflow. A failed inventory lookup or build leaves the previous Pages deployment available.
 
 Stable reads the newest published, non-prerelease GitHub release that contains the starter CLI and connectors. A binary counts when every supported platform has an uploaded archive and checksum. A git-distributed standards package counts when its manifest exists at the released tree. The documentation installs the published CLI to generate the CLI and MCP reference, and reads package parameters and schema links at that release's commit. Next uses the checkout's CLI and commit for its references.
 

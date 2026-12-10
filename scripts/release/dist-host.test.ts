@@ -135,7 +135,7 @@ esac
   refused(producer, /Command failed: git diff --quiet/);
 });
 
-test("resume a partial upload, check every recorded asset, publish once", (t) => {
+test("wait for a new draft, resume interrupted and rate-limited uploads, publish once", (t) => {
   const tmp = mkdtempSync(join(tmpdir(), "dist-host-test-"));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const assets = join(tmp, "assets");
@@ -172,6 +172,10 @@ test("resume a partial upload, check every recorded asset, publish once", (t) =>
     state,
     JSON.stringify({
       draft: true,
+      created: false,
+      creates: 0,
+      releaseReadLag: 1,
+      rateLimit: false,
       uploads: [],
       assets: [],
       publishes: 0,
@@ -183,30 +187,46 @@ test("resume a partial upload, check every recorded asset, publish once", (t) =>
     `#!/usr/bin/env node
 const fs=require("node:fs"),crypto=require("node:crypto"),path=require("node:path");
 const args=process.argv.slice(2), s=JSON.parse(fs.readFileSync(process.env.STATE)), save=()=>fs.writeFileSync(process.env.STATE,JSON.stringify(s));
-if(args[0]==="api") {
-  if(args.some(x=>x.includes("/git/ref/tags/"))) console.log(JSON.stringify({object:{type:"commit",sha:process.env.RELEASE_SHA}}));
-  else if(args.some(x=>x.includes("/assets?"))) s.assets.forEach(a=>console.log(JSON.stringify(a)));
-  else console.log(JSON.stringify({id:123,tag_name:"v0.3.0",draft:s.draft,prerelease:false,name:"0.3.0",body:"release notes"}));
-} else if(args[0]+" "+args[1]==="release upload") {
-  for(const f of args.filter(x=>x.startsWith(process.env.ASSETS+"/"))){
-    const name=path.basename(f);
-    if(s.uploads.includes(name))process.exit(9);
-    s.uploads.push(name);s.assets.push({name,state:"uploaded",digest:"sha256:"+crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex")});
-    if(s.interrupt){s.interrupt=false;save();process.exit(1);}
+if(args[0]==="api" && args.includes("POST")){
+  const file=args[args.indexOf("--input")+1];
+  const url=new URL(args[args.indexOf("POST")+1]);
+  const name=path.basename(file);
+  if (url.origin!=="https://uploads.github.com" || url.searchParams.get("name")!==name) process.exit(8);
+  if(s.uploads.includes(name))process.exit(9);
+  s.uploads.push(name);s.assets.push({name,state:"uploaded",digest:"sha256:"+crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")});
+  if(s.interrupt){s.interrupt=false;save();process.exit(1);}
+  if(s.rateLimit){
+    s.rateLimit=false;save();
+    console.log("HTTP/2.0 403 Forbidden\\nRetry-After: 137\\n");
+    console.error("HTTP 403: You have exceeded a secondary rate limit.");process.exit(1);
   }
   save();
-} else if(args[0]+" "+args[1]==="release edit"){s.draft=false;s.publishes++;save();}
+} else if(args[0]==="api") {
+  if(args.some(x=>x.includes("/git/ref/tags/"))) console.log(JSON.stringify({object:{type:"commit",sha:process.env.RELEASE_SHA}}));
+  else if(args.some(x=>x.includes("/assets?"))) s.assets.forEach(a=>console.log(JSON.stringify(a)));
+  else if(s.created) {
+    if(s.releaseReadLag){s.releaseReadLag--;save();process.exit(0);}
+    console.log(JSON.stringify({id:123,tag_name:"v0.3.0",draft:s.draft,prerelease:false,name:"0.3.0",body:"release notes",upload_url:"https://uploads.github.com/repos/seikika/seikika/releases/123/assets{?name,label}"}));
+  }
+} else if(args[0]+" "+args[1]==="release create") {s.created=true;s.creates++;save();}
+else if(args[0]+" "+args[1]==="release edit"){s.draft=false;s.publishes++;save();}
 else process.exit(2);
 `,
     { mode: 0o755 },
   );
-  const script = fileURLToPath(new URL("./dist-host.ts", import.meta.url));
+  const pauses = join(tmp, "pauses");
   const execute = () =>
-    execFileSync(process.execPath, [script, "publish", assets], {
+    execFileSync(process.execPath, ["--input-type=module", "-e", `
+      import { appendFileSync } from "node:fs";
+      import { publish } from ${JSON.stringify(new URL("./dist-host.ts", import.meta.url).href)};
+      await publish(process.env.ASSETS, process.env.RELEASE_TAG, process.env.RELEASE_SHA,
+        async ms => appendFileSync(process.env.PAUSES, ms + "\\n"));
+    `], {
       env: {
         ...process.env,
         PATH: tmp + ":" + process.env.PATH,
         STATE: state,
+        PAUSES: pauses,
         ASSETS: assets,
         RELEASE_TAG: tag,
         RELEASE_SHA: sha,
@@ -215,11 +235,18 @@ else process.exit(2);
       stdio: "pipe",
     });
   assert.throws(execute);
-  assert.equal(JSON.parse(readFileSync(state, "utf8")).draft, true);
+  const interrupted = JSON.parse(readFileSync(state, "utf8"));
+  assert.equal(interrupted.draft, true);
+  assert.equal(interrupted.uploads.length, 1);
+  assert.equal(interrupted.creates, 1);
+  assert.equal(readFileSync(pauses, "utf8").trim(), "500");
+  writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true }));
   execute();
   execute();
   const done = JSON.parse(readFileSync(state, "utf8"));
   assert.equal(done.draft, false);
   assert.equal(done.publishes, 1);
   assert.equal(done.uploads.length, 3);
+  assert.equal(done.creates, 1);
+  assert.match(readFileSync(pauses, "utf8"), /137000/);
 });

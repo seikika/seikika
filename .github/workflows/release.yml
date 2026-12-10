@@ -14,6 +14,7 @@
 # title/body based on your changelogs.
 
 name: Release
+run-name: ${{ inputs.resume_run && format('Resume GitHub Release run {0}', inputs.resume_run) || github.ref_name }}
 # Top-level read-only for OpenSSF Token-Permissions (cargo-dist#2320). Jobs that
 # create/upload GitHub Releases declare contents: write below. Kept via
 # allow-dirty = ["ci"] in dist-workspace.toml so `dist generate` won't wipe it.
@@ -418,11 +419,16 @@ jobs:
       "contents": "read"
 
   refresh-docs:
-    needs: custom-mise
+    needs: [custom-mise, recover-host]
+    if: ${{ !cancelled() && needs.custom-mise.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {actions: write}
     steps:
       - name: Refresh Stable documentation after the published install passes
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.recover-host.outputs.sha || github.sha }}
+        run: >-
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          -f release_run="$GITHUB_RUN_ID" -f release_sha="$RELEASE_SHA"

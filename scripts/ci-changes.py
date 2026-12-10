@@ -58,8 +58,9 @@ EVERY_JOB = ["scripts/ci-changes.py"]
 # Jobs of ci.yml that decide which others run, or judge them: a change to either runs everything.
 CONTROL_JOBS = {"changes", "merge-readiness"}
 
-# Jobs of ci.yml that score or test the whole repository, so every change runs them.
-ALWAYS = {"rust", "rust-rehearsals", "rust-self-portal", "rust-workspace"}
+# Jobs of ci.yml independent of path selection. npm-candidate applies only to
+# the release PR identity declared in its own event gate.
+ALWAYS = {"rust", "rust-rehearsals", "rust-self-portal", "rust-workspace", "npm-candidate"}
 
 # The Rust workspace, as `cargo build` reads it.
 RUST_ROOT = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/**"]

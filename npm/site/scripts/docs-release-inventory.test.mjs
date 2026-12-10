@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from 'node:test';
 import { introducedIn, miseConfig, platforms, releaseProvides, requirements, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
-import { releasedBinaries } from './docs-release-inventory.mjs';
+import { checkStableEdition, releasedBinaries } from './docs-release-inventory.mjs';
 import { prepareNextOutput } from "./prepare-next-output.mjs";
 
 const port = ['seikika-connector-port', 'seikika-surface-port'];
@@ -30,6 +30,16 @@ test('Stable selects a complete starter release in numeric version order', () =>
   assert.throws(() => stableRelease({ releases: [partialStarter] }), /No complete published release/);
   assert.match(miseConfig(released), /seikika = \{ version = "0.9.0", matching = "seikika-cli-" \}/);
   assert.throws(() => miseConfig(incomplete, port), /does not contain/);
+});
+
+test('a linked Pages dispatch builds the requested Stable revision', () => {
+  const revision = 'a'.repeat(40);
+  const inventory = { releases: [...all.releases.slice(0, 2), { ...complete, revision }] };
+  assert.doesNotThrow(() => checkStableEdition(inventory));
+  assert.doesNotThrow(() => checkStableEdition(inventory, '123', revision));
+  assert.throws(() => checkStableEdition(inventory, '123', 'b'.repeat(40)), /released revision/);
+  assert.throws(() => checkStableEdition(inventory, '123', ''), /run ID and revision/);
+  assert.throws(() => checkStableEdition(inventory, '', revision), /run ID and revision/);
 });
 
 test('a binary is published only when archives and checksums exist for the supported platforms', () => {

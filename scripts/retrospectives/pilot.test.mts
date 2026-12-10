@@ -63,6 +63,101 @@ test("cohort and delivery evidence use the authorized source and revision", () =
   assert.deepEqual(observation(pr, []), []);
 });
 
+test("recovery and Stable docs follow the approved revision across main changes", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "release-retro-linked-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const tagged = {
+    ...run, id: 101, html_url: run.html_url.replace(/102$/, "101"),
+    path: ".github/workflows/release.yml", head_branch: "v0.9.0",
+    event: "workflow_dispatch", run_attempt: 1, updated_at: "2026-12-01T17:50:00Z",
+  };
+  const dispatched = {
+    ...tagged, head_sha: "b".repeat(40), head_branch: "main",
+    head_repository: { full_name: repository }, created_at: "2026-12-01T17:51:00Z",
+    conclusion: "success", display_title: "Resume GitHub Release run 101",
+    id: 201, html_url: tagged.html_url.replace(/101$/, "201"),
+    updated_at: "2026-12-01T18:15:00Z", run_attempt: 2,
+  };
+  const docs = {
+    ...dispatched, path: ".github/workflows/pages.yml", id: 301,
+    html_url: tagged.html_url.replace(/101$/, "301"),
+    display_title: "Stable docs for release run 201 at " + pr.merge_commit_sha,
+    updated_at: "2026-12-01T18:26:00Z", created_at: "2026-12-01T18:15:00Z",
+    run_attempt: 1,
+  };
+  type Job = { name: string; completed_at: string | null; conclusion: string | null };
+  const job = (name: string, completed_at: string): Job => ({ name, completed_at, conclusion: "success" });
+  const jobs = (id: number) => id === 201 ? [
+    job("custom-image / image", "2026-12-01T18:15:00Z"),
+    job("custom-mise / mise smoke", "2026-12-01T18:13:00Z"),
+    job("custom-mise / Consumer actions smoke (ubuntu-latest)", "2026-12-01T18:13:12Z"),
+    job("custom-mise / Consumer actions smoke (ubuntu-24.04-arm)", "2026-12-01T18:13:59Z"),
+  ] : id === 301 ? [job("deploy", "2026-12-01T18:26:00Z")] : [];
+  const measure = (dispatches: Parameters<typeof observation>[2], checks = jobs) => {
+    const runs = observation(pr, [tagged], dispatches, checks);
+    collect([pr], () => ({ runs, lanes: { portable: true, npm: false } }), dir);
+    return JSON.parse(readFileSync(join(dir, "attempts.ndjson"), "utf8")).data.delivery;
+  };
+  const delivery = measure([docs, dispatched]);
+  assert.equal(delivery.candidateMinutes, 963);
+  assert.equal(delivery.distributionMinutes, 124);
+  assert.equal(delivery.docsMinutes, 135);
+  assert.equal(delivery.reruns, 1);
+  assert.deepEqual(delivery.runs.map((r: { sourceRun?: number }) => r.sourceRun), [undefined, 101, 201]);
+
+  for (const wrong of [
+    { ...docs, display_title: docs.display_title.replace(pr.merge_commit_sha, "f".repeat(40)) },
+    { ...docs, display_title: "Stable docs for release run 123 at " + pr.merge_commit_sha },
+    { ...docs, head_repository: { full_name: "fork/seikika" } },
+    { ...docs, status: "completed", conclusion: "failure", id: 302,
+      html_url: tagged.html_url.replace(/101$/, "302") },
+  ]) {
+    const result = measure([dispatched, wrong]);
+    assert.equal(result.distributionMinutes, 124);
+    assert.equal(result.docsMinutes, null);
+  }
+  const withoutImage = measure([docs, dispatched], id =>
+    jobs(id).filter(check => check.name !== "custom-image / image"));
+  assert.equal(withoutImage.distributionMinutes, null);
+  assert.equal(withoutImage.docsMinutes, 135);
+  const pendingImage = measure([docs, { ...dispatched, status: "in_progress", conclusion: null,
+    updated_at: "2026-12-01T18:04:00Z" }], id =>
+    jobs(id).map(check => check.name === "custom-image / image"
+      ? { ...check, conclusion: null, completed_at: null } : check));
+  assert.equal(pendingImage.distributionMinutes, null);
+  assert.equal(pendingImage.docsMinutes, 135);
+  const slowImage = measure([docs, { ...dispatched, updated_at: "2026-12-01T18:42:00Z" }], id =>
+    jobs(id).map(check => check.name === "custom-image / image"
+      ? { ...check, completed_at: "2026-12-01T18:42:00Z" } : check));
+  assert.equal(slowImage.distributionMinutes, 151);
+  assert.equal(slowImage.docsMinutes, 135);
+  const unrelated = measure([docs, { ...dispatched, path: ".github/workflows/publish-crates.yml" }]);
+  assert.equal(unrelated.distributionMinutes, null);
+  assert.equal(unrelated.docsMinutes, null);
+
+  mkdirSync(join(dir, "archive"));
+  const archive = join(dir, "archive/271.json");
+  for (const workflow of [".github/workflows/publish-crates.yml", run.path]) {
+    const forged = structuredClone(delivery.runs);
+    forged[0].workflow = workflow;
+    writeFileSync(archive, JSON.stringify({
+      revision: pr.merge_commit_sha,
+      runs: forged,
+      lanes: delivery.lanes,
+    }));
+    assert.throws(() => collect([pr], () => [], dir), /Invalid publication run/);
+  }
+  const forged = structuredClone(delivery.runs);
+  forged[0].workflow = ".github/workflows/publish-crates.yml";
+  forged[1].workflow = forged[0].workflow;
+  writeFileSync(archive, JSON.stringify({
+    revision: pr.merge_commit_sha,
+    runs: forged,
+    lanes: delivery.lanes,
+  }));
+  assert.throws(() => collect([pr], () => [], dir), /Invalid publication run/);
+});
+
 test("the installed CLI names a completely omitted release review and distinguishes late, stale and lost evidence", () => {
   const root = mkdtempSync(join(tmpdir(), "release-retro-consumer-"));
   const dir = join(root, portal);

@@ -143,6 +143,17 @@ esac
         self.env["GITHUB_SHA"] = self.git("rev-parse", "HEAD^")
         self.assertEqual(self.gate("npm", False), {})
 
+    def test_report_only_candidate_uses_the_post_merge_npm_selection(self):
+        self.merge(report="0.1.3")
+        self.assertEqual(self.gate("npm-preflight"), {"selected": "astro-report"})
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.gate("npm")["selected"], "astro-report")
+
+    def test_portable_only_candidate_skips_npm_packing(self):
+        self.merge(cargo="0.3.0")
+        self.assertEqual(self.gate("npm-preflight"), {"selected": ""})
+        self.assertFalse(self.calls.exists())
+
     def test_npm_only_squash_and_wrong_pr(self):
         self.merge("--squash", report="0.1.3")
         self.assertEqual(self.gate("npm")["selected"], "astro-report")

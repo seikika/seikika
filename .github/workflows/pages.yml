@@ -1,9 +1,19 @@
 name: pages
+run-name: ${{ inputs.release_run && format('Stable docs for release run {0} at {1}', inputs.release_run, inputs.release_sha) || '' }}
 
 on:
   push: {branches: [main]}
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_run:
+        description: Release workflow run that verified the installers
+        type: string
+        required: false
+      release_sha:
+        description: Released commit that must appear in Stable
+        type: string
+        required: false
   schedule: [{cron: 23 9 * * *}]
 
 permissions: {contents: read}
@@ -102,6 +112,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
+          RELEASE_RUN: ${{ inputs.release_run }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
         run: mise run docs:release-inventory
       - name: Build docs and Storybook
         run: mise run build:docs
