@@ -206,6 +206,19 @@ impl Derived {
     }
 }
 
+/// Bind catalog fields directly. Going through `entity_json` copies the entire
+/// JSON tree before the CEL conversion, which already copies the values it needs.
+fn entity_value(id: &str, entity: &Entity) -> ExprValue {
+    let fields = entity
+        .fields
+        .iter()
+        .map(|(name, value)| (name.clone(), ExprValue::from_json(value)));
+    ExprValue::map(fields.chain(std::iter::once((
+        "id".into(),
+        ExprValue::from_json(&Value::String(id.into())),
+    ))))
+}
+
 /// Compiled expressions for one manifest.
 struct Pipeline<'m> {
     m: &'m Manifest,
@@ -216,9 +229,8 @@ struct Pipeline<'m> {
     contracts: HashMap<&'m str, &'m seikika_model::manifest::EntityTrait>,
 }
 
-/// A mapped record: (entity id, field values, relation edges as (relation, target)).
-/// A mapped record: its entity id, its field values, and its relation edges as (name, target).
-type Mapped<'a> = (String, Map<String, Value>, Vec<(&'a str, String)>);
+/// A mapped record: its entity id, field values, and relation edges as (slot, target).
+type Mapped = (String, Map<String, Value>, Vec<(usize, String)>);
 
 type Fragments = BTreeMap<String, BTreeMap<String, Map<String, Value>>>;
 
@@ -298,10 +310,11 @@ impl<'m> Pipeline<'m> {
         };
         let kinds: BTreeMap<&str, &Kind> =
             self.m.kinds.iter().map(|k| (k.name.as_str(), k)).collect();
+        let relation_plan = relations::Plan::new(&kinds);
 
         // 1. Map raw records to fragments per source, plus relation edges.
         let mut fragments: Fragments = BTreeMap::new();
-        let mut kind_of: HashMap<String, String> = HashMap::new();
+        let mut kind_of: HashMap<String, &Kind> = HashMap::new();
         // An extension's rules decorate entities and never create them, even when they read an
         // identity source. For a kind with extensions, record which of its own rules' sources saw
         // each entity; a kind without extensions keeps the plain check, at no cost.
@@ -318,11 +331,18 @@ impl<'m> Pipeline<'m> {
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         let mut edges = Vec::new();
         for (ki, kind) in self.m.kinds.iter().enumerate() {
+            let merged_kind = kinds[kind.name.as_str()];
+            let slots = &relation_plan.by_kind[kind.name.as_str()];
             for (ri, rule) in kind.map.iter().enumerate() {
                 // Where the rule was written: a wildcard rule's expansions share it.
                 let at = self.m.map_rule_at(ki, ri).0;
                 let (conn, rkind) = rule.from_parts();
                 let source = rule.source_label();
+                let relation_maps: Vec<_> = rule
+                    .relations
+                    .iter()
+                    .map(|(name, expression)| (name, expression, slots.get(name.as_str()).copied()))
+                    .collect();
                 let recs: Vec<&seikika_store::Record> = inputs
                     .records
                     .iter()
@@ -369,13 +389,17 @@ impl<'m> Pipeline<'m> {
                                     }
                                 };
                                 let mut rels = Vec::new();
-                                for (rel, e) in &rule.relations {
+                                for (rel, e, slot) in &relation_maps {
                                     match self.json_in(e, ctx)? {
                                         Value::Array(ts) => {
-                                            rels.extend(ts.into_iter().filter_map(|t| match t {
-                                                Value::String(t) => Some((rel.as_str(), t)),
-                                                _ => None,
-                                            }))
+                                            if let Some(slot) = slot {
+                                                rels.extend(ts.into_iter().filter_map(
+                                                    |t| match t {
+                                                        Value::String(t) => Some((*slot, t)),
+                                                        _ => None,
+                                                    },
+                                                ));
+                                            }
                                         }
                                         other => {
                                             return Err(format!(
@@ -418,7 +442,7 @@ impl<'m> Pipeline<'m> {
                             if rule.namespace.is_some() {
                                 ids_decorated.push(id.clone());
                             }
-                            kind_of.insert(id.clone(), kind.name.clone());
+                            kind_of.insert(id.clone(), merged_kind);
                             if rule.namespace.is_none() && extended.contains(kind.name.as_str()) {
                                 let sources = identified.entry(id.clone()).or_default();
                                 if !sources.contains(&source) {
@@ -438,7 +462,7 @@ impl<'m> Pipeline<'m> {
                             frag.extend(values.into_iter().filter(|(_, v)| !v.is_null()));
                             if !rels.is_empty() {
                                 edges.push(relations::Observation {
-                                    kind,
+                                    kind: kind.name.as_str(),
                                     source: id,
                                     record: rec,
                                     targets: rels,
@@ -475,11 +499,7 @@ impl<'m> Pipeline<'m> {
         let merged: Vec<(String, Merged)> = fragments
             .into_par_iter()
             .map(|(id, mut by_source)| {
-                let Some(kind) = kind_of
-                    .get(&id)
-                    .and_then(|k| kinds.get(k.as_str()))
-                    .copied()
-                else {
+                let Some(&kind) = kind_of.get(&id) else {
                     return (id, None);
                 };
                 let checked = extended.contains(kind.name.as_str());
@@ -586,6 +606,7 @@ impl<'m> Pipeline<'m> {
             }
         }
         let claims = relations::resolve(
+            &relation_plan,
             &edges,
             &d.entities,
             &index,
@@ -607,7 +628,7 @@ impl<'m> Pipeline<'m> {
         //    and policy.
         let base: Vec<ExprValue> = ids
             .par_iter()
-            .map(|id| ExprValue::from_json(&d.entity_json(id).unwrap()))
+            .map(|id| entity_value(id, &d.entities[id]))
             .collect();
         let computed: Vec<(usize, String, Result<Value, String>)> = ids
             .par_iter()
@@ -686,7 +707,8 @@ impl<'m> Pipeline<'m> {
         // Index declared selectors once: a portal with one card per kind stays linear
         // as its catalog grows, and a shared card is assigned only to explicit implementers.
         let mut cards_by_target: HashMap<&str, Vec<_>> = HashMap::new();
-        for card in &self.m.scorecards {
+        // A scorecard that reads `cards` runs after every other score exists.
+        for card in self.m.scorecards.iter().filter(|card| !reads_cards(card)) {
             cards_by_target
                 .entry(card.target_label())
                 .or_default()
@@ -739,13 +761,14 @@ impl<'m> Pipeline<'m> {
         let outs: Vec<EntityOut> = ids
             .par_iter()
             .filter_map(|id| {
-                let p = &per_kind[d.entities[id].kind.as_str()];
+                let entity = &d.entities[id];
+                let p = &per_kind[entity.kind.as_str()];
                 if p.scorecards.is_empty() && p.emits.is_empty() && p.options.is_empty() {
                     return None;
                 }
-                let entity = ExprValue::from_json(&d.entity_json(id).unwrap());
+                let value = entity_value(id, entity);
                 Some(with_vars(
-                    &[("entity", &entity), ("policy", &self.policy)],
+                    &[("entity", &value), ("policy", &self.policy)],
                     |ctx| {
                         let mut out = EntityOut {
                             id: id.clone(),
@@ -755,14 +778,8 @@ impl<'m> Pipeline<'m> {
                             diagnostics: vec![],
                         };
                         for sc in &p.scorecards {
-                            // A scorecard that reads `cards` runs after every other score exists.
-                            if reads_cards(sc) {
-                                continue;
-                            }
-                            out.scores.push((
-                                sc.name.clone(),
-                                self.score_entity(sc, id, &d.entities[id], ctx),
-                            ));
+                            out.scores
+                                .push((sc.name.clone(), self.score_entity(sc, id, entity, ctx)));
                         }
                         for emit in &p.emits {
                             match self.json_in(emit, ctx) {
@@ -1099,24 +1116,19 @@ impl<'m> Pipeline<'m> {
             .map(|(id, _)| id.clone())
             .collect();
         for id in ids {
-            let kind = d.entities[&id].kind.clone();
-            let entity = ExprValue::from_json(&d.entity_json(&id).unwrap());
-            let cards = watched_constituents(&d.entities[&id], &summaries, &constituents);
+            let entity = &d.entities[&id];
+            let value = entity_value(&id, entity);
+            let cards = watched_constituents(entity, &summaries, &constituents);
             let scores: Vec<(String, Score)> = with_vars(
                 &[
-                    ("entity", &entity),
+                    ("entity", &value),
                     ("policy", &self.policy),
                     ("cards", &cards),
                 ],
                 |ctx| {
-                    by_kind[kind.as_str()]
+                    by_kind[entity.kind.as_str()]
                         .iter()
-                        .map(|sc| {
-                            (
-                                sc.name.clone(),
-                                self.score_entity(sc, &id, &d.entities[&id], ctx),
-                            )
-                        })
+                        .map(|sc| (sc.name.clone(), self.score_entity(sc, &id, entity, ctx)))
                         .collect()
                 },
             );
