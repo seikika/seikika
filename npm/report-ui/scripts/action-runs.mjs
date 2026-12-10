@@ -91,6 +91,7 @@ async function firstRequest(browser, origin, release = "v41") {
     await alert.waitFor();
     assert.ok(await alert.evaluate(element => document.activeElement === element));
     await releaseInput.selectOption(release);
+    await alert.waitFor({ state: "hidden" });
     const submit = ann.getByRole("button", { name: "Submit for approval" });
     assert.equal(await submit.count(), 0);
     await ann.getByRole("button", { name: "Preview action" }).click();
