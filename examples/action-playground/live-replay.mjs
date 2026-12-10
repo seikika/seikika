@@ -12,6 +12,8 @@ function journal(run) {
     assert.ok(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(at) && Number.isFinite(instant) && instant >= previous,
       `invalid or decreasing event timestamp ${at}`);
     previous = instant;
+    // Each host allocates its own run ID. A refusal must still cite this run.
+    if (event.note?.includes(run.id)) event.note = event.note.replaceAll(run.id, '<this run>');
     return event;
   });
 }
@@ -80,13 +82,38 @@ function compare(caseData, states) {
   let gitPreview;
   const pushed = [];
   for (const [index, checkpoint] of caseData.checkpoints.entries()) {
-    const { event, publication, receipts, run, rejection, world } = checkpoint;
+    const { event, publication, receipts, run, rejection, world, concurrent } = checkpoint;
     try {
       const s = states[index];
       if (checkpoint.http !== null) {
         assert.equal(checkpoint.http >= 400, Boolean(s.rejection), 'HTTP accepted or rejected the event');
       }
-      assert.equal(s.rejection, rejection, 'API problem code');
+      if (concurrent?.length) {
+        const first = concurrent.map(call => call.retries[0]?.interval ?? call.interval);
+        assert.ok(first[0][0] < first[1][1] && first[1][0] < first[0][1], 'initial approval requests overlap');
+        const [earlier, later] = s.order.map(actor => concurrent.find(call => call.actor === actor));
+        assert.ok(earlier.interval[0] <= later.interval[1], 'serialization respects completed-before-started calls');
+        for (const { actor, http, response, transport, retries } of concurrent) {
+          const result = s.calls[actor];
+          const peer = concurrent.find(call => call.actor !== actor);
+          for (const retry of retries) {
+            assert.equal(retry.http, 409);
+            assert.equal(retry.code, result.contention, 'browser rejected a held review lease');
+            assert.ok(retry.interval[0] <= peer.interval[1] && peer.interval[0] <= retry.interval[1],
+              'transient lease conflict overlaps the competing approval request');
+          }
+          assert.equal(result.transport, transport, actor + ' approval transport');
+          if (transport) continue;
+          const expectedStatus = { 'not-an-approver': 403, 'run-busy': 409 }[result.rejection] ?? 200;
+          assert.equal(http, expectedStatus, actor + ' approval HTTP status');
+          assert.equal(result.rejection, response.code ?? null, actor + ' approval problem code');
+          if (http === 200) {
+            assert.deepEqual(result.saved.approval, response.approval, actor + ' approval receipt');
+            assert.equal(result.saved.state, response.state);
+            assert.deepEqual(journal(result.saved), journal(response));
+          }
+        }
+      } else assert.equal(s.rejection, rejection, 'API problem code');
       if (s.dispatches > previousDispatches) dispatchIds.push(s.run.id);
       previousDispatches = s.dispatches;
       assert.equal(s.dispatches, receipts.length, 'observed external job count');
@@ -142,8 +169,16 @@ function compare(caseData, states) {
       // its journal, compare the visible prefix AND correlate all additional browser events
       // with the immutable journal that the same server run eventually persisted.
       assert.deepEqual(simulated.slice(0, visible.length), visible, 'visible native journal');
-      assert.deepEqual(simulated, complete.slice(0, simulated.length), 'event order against final native journal');
       const buffered = ['approved', 'confirmed'].includes(run.state) && receipts.some(r => r.run === run.id);
+      const interrupted = buffered && finalRun.error?.includes('its effect is unknown')
+        && caseData.checkpoints.slice(index + 1).some(cp => cp.event === 'crash' && cp.run?.id === run.id);
+      if (interrupted) {
+        assert.deepEqual(journal(s.workerCheckpoint), visible, 'durable worker checkpoint before SIGKILL');
+        assert.deepEqual(simulated.slice(visible.length).map(e => e.state), ['dispatched', 'running'],
+          'volatile work witnessed by the external receipt');
+      } else {
+        assert.deepEqual(simulated, complete.slice(0, simulated.length), 'event order against final native journal');
+      }
       if (!buffered || index === caseData.checkpoints.length - 1) {
         assert.deepEqual(simulated, visible, 'complete journal');
         assert.equal(s.run.state, run.state, 'run state');
@@ -176,7 +211,7 @@ function compare(caseData, states) {
       throw new Error(`${caseData.name}, event ${index + 1} (${event}): ${error.message}`, { cause: error });
     }
   }
-  console.log(`PASS ${caseData.name}: ${caseData.events.join(' → ')}`);
+
 }
 
 let data = '';
@@ -189,7 +224,8 @@ try {
   for (const c of cases) {
     const inputs = c.checkpoints.map(({ event, publication, world, previewEffects, run }) => {
       const input = { event };
-      if (['preview', 'finish', 'refresh'].includes(event)) input.snapshot = publication.snapshot;
+      if (event === 'preview' && c.boundary) input.twoReviewers = true;
+      if (['preview', 'finish', 'refresh', 'crash'].includes(event) || event.startsWith('cut-')) input.snapshot = publication.snapshot;
       if (event === 'preview' && c.example === 'fix') {
         input.gitPatch = previewEffects.find(effect => effect.resource === 'file:SECURITY.md')?.diff;
       }
@@ -202,13 +238,49 @@ try {
     const states = await page.evaluate(async ({ id, inputs }) => {
       const { advance, examples, initial } = await import('./lab.mjs');
       const { instance } = await WebAssembly.instantiateStreaming(fetch('./rules.wasm'));
-      let state = initial();
-      return inputs.map(input => {
-        state = advance(instance.exports, examples[id], state, input).state;
-        return state;
-      });
+      // HTTP calls overlap. Try both serial orders independently of server responses.
+      let paths = [[]];
+      const step = (state, input) => advance(instance.exports, examples[id], state, input).state;
+      for (const input of inputs) {
+        paths = paths.flatMap(path => {
+          const before = path.at(-1) ?? initial();
+          const cut = input.event.startsWith('cut-');
+          if (!cut && !input.event.startsWith('race-')) return [[...path, step(before, input)]];
+          return [['bob', 'carol'], ['carol', 'bob']].map(order => {
+            let state = before;
+            const calls = {};
+            for (const actor of order) {
+              const review = actor === 'bob' ? 'approve' : 'carol';
+              const busy = step(state, { event: review, reviewLeaseHeld: true });
+              if (JSON.stringify(busy.run) !== JSON.stringify(state.run) || busy.dispatches !== state.dispatches) {
+                throw new Error('lease contention changed the run');
+              }
+              if (cut && actor === order[1]) {
+                const preparing = step(state, { event: 'prepare-' + actor });
+                if (preparing.run.state !== 'approved' || preparing.dispatches !== state.dispatches) {
+                  throw new Error('final approval must be in preparation when interrupted');
+                }
+                state = step(preparing, { event: 'crash', snapshot: input.snapshot });
+                calls[actor] = { transport: 'connection-lost', contention: busy.rejection };
+                continue;
+              }
+              state = step(state, { event: review });
+              calls[actor] = { rejection: state.rejection, contention: busy.rejection, saved: state.workerCheckpoint ?? state.run };
+            }
+            return [...path, { ...state, calls, order }];
+          });
+        });
+      }
+      return paths;
     }, { id: c.example, inputs });
-    compare(c, states);
+    // A single ordering must explain every response AND the remainder of this history.
+    const errors = [];
+    const matched = states.some(path => {
+      try { compare(c, path); return true; }
+      catch (err) { errors.push(err.message); return false; }
+    });
+    assert.ok(matched, [...new Set(errors)].join('\n'));
+    console.log(`PASS ${c.name}: ${c.events.join(' → ')}`);
   }
 } finally {
   await browser.close();

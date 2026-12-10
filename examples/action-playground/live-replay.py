@@ -6,6 +6,7 @@ on the real 10-minute token lifetime. Optional --record writes the actual HTTP o
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
@@ -18,6 +19,7 @@ from tempfile import TemporaryDirectory
 import threading
 import time
 
+import recovery_histories
 from replay_workload import Target
 
 HERE = Path(__file__).resolve().parent
@@ -40,19 +42,24 @@ def publish(portal, target):
     return {"entity": target.entity, "snapshot": snapshot, "facts": facts, "requestedRelease": target.release}
 
 
-def execute(binary, case):
+def execute(binary, case, postgres=None):
     example = case["example"]
     with TemporaryDirectory(prefix="seikika-live-replay-") as directory:
         work = Path(directory) / "checkout"
         work.mkdir()
         target = Target(work, example)
-        with target.serve():
-            target.manifest()
-            with api.server(binary, None, work, "portal") as portal:
-                return drive(portal, target, case)
+        environ = recovery_histories.local_pg_env() if postgres else None
+        with target.serve(), recovery_histories.case_database(postgres) as database:
+            target.manifest(two_reviewers="boundary" in case)
+            with ExitStack() as processes:
+                def restart():
+                    # Closing this context SIGKILLs our process group and waits for its exit.
+                    processes.close()
+                    return processes.enter_context(api.server(binary, database, work, "portal", environ=environ))
+                return drive(restart(), target, case, restart)
 
 
-def drive(portal, target, case):
+def drive(portal, target, case, restart):
     accepted, token, submission = None, None, None
     action = "/v1/actions/" + target.example
     checkpoints, admitted = [], set()
@@ -60,7 +67,7 @@ def drive(portal, target, case):
     for event in case["events"]:
         path = "/v1/runs/" + accepted["id"] if accepted else ""
         status, response = None, {}
-        preview_effects = None
+        preview_effects, concurrent = None, []
         inputs = {"entity": target.entity, "inputs": {"release": target.release} if target.example == "rollback" else {}}
         if event == "preview":
             accepted = None
@@ -83,10 +90,34 @@ def drive(portal, target, case):
                 accepted = response
                 assert accepted["id"] not in admitted, "a new confirmation reused a run ID"
                 admitted.add(accepted["id"])
-        elif event in ("approve", "self", "reject"):
+        elif event == "crash":
+            portal = restart()
+            # The external records connector publishes its facts to the replacement portal.
+            publication = publish(portal, target)
+        elif event.startswith("cut-"):
+            target.plan_entered.clear()
+            target.plan_release.clear()
+            original = portal
+
+            def interrupt():
+                nonlocal portal
+                assert target.plan_entered.wait(5), "final reviewer never reached re-preparation"
+                assert len(api.expect(original, path, 200)["approval"]["approved_by"]) == 1
+                assert not target.receipts
+                portal = restart()
+
+            try:
+                concurrent = recovery_histories.approve_together(api.request, original, path, event, interrupt)
+            finally:
+                target.plan_release.set()
+            publication = publish(portal, target)
+        elif event.startswith("race-"):
+            concurrent = recovery_histories.approve_together(api.request, portal, path, event)
+            assert target.received.wait(8), concurrent
+        elif event in ("approve", "carol", "self", "reject"):
             status, response = api.request(portal, path + "/approvals",
                                            {"decision": "reject" if event == "reject" else "approve"},
-                                           user="ann" if event == "self" else "bob")
+                                           user={"self": "ann", "carol": "carol"}.get(event, "bob"))
         elif event == "cancel":
             status, response = api.request(portal, path + "/cancel", {})
         elif event in ("first", "second", "manual", "merge", "edit"):
@@ -119,7 +150,9 @@ def drive(portal, target, case):
             # The command runner holds its lease while verifying. Its journal becomes visible
             # on terminal save. At its final checkpoint require that save, then correlate earlier
             # buffered events with this run ID and the actual executor receipt.
-            if len(checkpoints) == len(case["events"]) - 1 and event == "refresh" and target.example != "fix":
+            if event == "refresh" and target.example != "fix" and (
+                len(checkpoints) == len(case["events"]) - 1 or "boundary" in case
+            ):
                 api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed"),
                          "native command did not store its final journal")
             current = api.expect(portal, path, 200)
@@ -130,28 +163,33 @@ def drive(portal, target, case):
         assert all(receipt["run"] in admitted for receipt in target.receipts), target.receipts
         checkpoints.append({"event": event, "http": status, "rejection": response.get("code"),
                             "run": current, "receipts": list(target.receipts), "publication": publication,
-                            "world": target.inspect(current), "previewEffects": preview_effects})
+                            "world": target.inspect(current), "previewEffects": preview_effects, "concurrent": concurrent})
     journals = {rid: api.expect(portal, "/v1/runs/" + rid, 200) for rid in admitted}
+    if "boundary" in case:
+        recovery_histories.check_outcome(case, checkpoints, journals)
     return {**case, "checkpoints": checkpoints, "runs": journals}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/debug/seikika")
+    parser.add_argument("--postgres", metavar="LOCAL_ADMIN_URL", help="create a temporary database per history via psql")
+    parser.add_argument("--recovery-only", action="store_true", help="run just the generated crash/race/retry matrix")
     parser.add_argument("--slow", action="store_true", help="include the authentic 601-second expiry history")
     parser.add_argument("--case", action="append", help="limit to a named history (repeatable)")
     parser.add_argument("--record", type=Path, help="save native evidence as JSON")
     args = parser.parse_args()
     # Like the M5 acceptance suite, use only the disposable repository's Git configuration.
     os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    histories = json.loads((HERE / "histories.json").read_text())
+    histories = [] if args.recovery_only else json.loads((HERE / "histories.json").read_text())
+    histories.extend(recovery_histories.histories())
     histories = [h for h in histories if (args.slow or "wait" not in h["events"])
                  and (not args.case or h["name"] in args.case)]
     assert histories, "no histories selected"
     # Slow histories spend most of their time waiting on deliberately real wall clocks.
     histories.sort(key=lambda h: ("wait" not in h["events"], "timeout" not in h["events"]))
     with ThreadPoolExecutor(3) as pool:
-        traces = list(pool.map(lambda h: execute(args.binary.resolve(), h), histories))
+        traces = list(pool.map(lambda h: execute(args.binary.resolve(), h, args.postgres), histories))
     data = json.dumps(traces)
     if args.record:
         args.record.write_text(data)

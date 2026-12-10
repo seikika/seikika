@@ -26,9 +26,11 @@ impl Example {
             Self::Rollback => "rollback",
         }
     }
-    fn reviewers(self) -> Vec<Value> {
+    fn reviewers(self, two_reviewers: bool) -> Vec<Value> {
         if matches!(self, Self::Database) {
             vec![]
+        } else if two_reviewers {
+            vec![json!("user:bob"), json!("user:carol")]
         } else {
             vec![json!("user:bob")]
         }
@@ -59,6 +61,9 @@ impl Example {
 struct Lab {
     run: Option<Run>,
     attempts: u32,
+    // Last durable run while a review or execution holds the native lease.
+    worker_checkpoint: Option<Run>,
+    two_reviewers: bool,
     base_revision: Option<u32>,
     base_commit: Option<String>,
     base: Option<String>,
@@ -203,7 +208,7 @@ impl Lab {
         }
         self.spent = true;
         self.attempts += 1;
-        let reviewers = ex.reviewers();
+        let reviewers = ex.reviewers(self.two_reviewers);
         let mut run = Run {
             id: format!("run_lab_{}", self.attempts),
             action: ex.name().into(),
@@ -242,16 +247,25 @@ impl Lab {
     }
 
     fn perform(&mut self, work: Work, at: &str) {
-        if work == Work::Dispatch && self.run.as_mut().unwrap().dispatch(at) == Work::Execute {
-            self.dispatches += 1;
+        if work == Work::Dispatch {
+            let run = self.run.as_mut().expect("admitted run");
+            let checkpoint = run.clone();
+            if run.dispatch(at) == Work::Execute {
+                self.worker_checkpoint = Some(checkpoint);
+                self.dispatches += 1;
+            }
         }
     }
 
     fn review(&mut self, ex: Example, at: &str, op: &str) -> Result<(), &'static str> {
         let effects = self.effects(ex);
         let run = self.run.as_mut().ok_or("not-found")?;
+        // The final grant is still volatile while the server re-prepares the approved action.
+        let last_save = matches!(op, "prepare-bob" | "prepare-carol").then(|| run.clone());
         let (who, member) = if op == "self" {
             ("user:ann", vec![])
+        } else if matches!(op, "carol" | "prepare-carol") {
+            ("user:carol", vec!["user:carol".into()])
         } else {
             ("user:bob", vec!["user:bob".into()])
         };
@@ -259,7 +273,11 @@ impl Lab {
             .decide(at, op == "reject", who, &member, None)
             .map_err(|_| "not-an-approver")?
         {
-            let work = run.release_approved(at, "v1", &effects, &ex.reviewers());
+            if let Some(saved) = last_save {
+                self.worker_checkpoint = Some(saved);
+                return Ok(());
+            }
+            let work = run.release_approved(at, "v1", &effects, &ex.reviewers(self.two_reviewers));
             self.perform(work, at);
         }
         Ok(())
@@ -356,37 +374,56 @@ impl Lab {
         Ok(())
     }
 
-    fn apply(&mut self, ex: Example, op: &str, commit: Option<&str>) -> Result<(), &'static str> {
+    fn preview(&mut self, ex: Example) {
+        self.issued = Some(self.now);
+        self.spent = false;
+        self.expired = false;
+        self.reviewed = self.revision;
+        self.run = None;
+        self.publish(ex);
+        self.preview_facts = self.catalog.clone();
+        self.seen = self.holds(ex).unwrap_or(false);
+        self.seen_revision = self.revision;
+        self.merged = false;
+        self.independent = false;
+    }
+
+    fn recover(&mut self, at: &str) {
+        if let Some(saved) = self.worker_checkpoint.take() {
+            self.run = Some(saved);
+        }
+        if let Some(run) = &mut self.run {
+            run.interrupted(at, false);
+        }
+    }
+
+    fn apply(
+        &mut self,
+        ex: Example,
+        op: &str,
+        commit: Option<&str>,
+        review_lease_held: bool,
+    ) -> Result<(), &'static str> {
         // The synthetic clock supplies event labels; eligibility and resulting events come from Run.
         let at = timestamp(self.now);
-        if matches!(op, "approve" | "self" | "reject" | "cancel")
-            && matches!(self.phase(), "running" | "verifying")
+        if matches!(op, "approve" | "carol" | "self" | "reject" | "cancel")
+            && (review_lease_held || matches!(self.phase(), "running" | "verifying"))
         {
             return Err("run-busy");
         }
         match op {
+            "crash" => self.recover(&at),
             "reset" => {
                 *self = Self::default();
                 self.revision = 1;
                 self.seen_revision = 1;
             }
-            "preview" => {
-                self.issued = Some(self.now);
-                self.spent = false;
-                self.expired = false;
-                self.reviewed = self.revision;
-                self.run = None;
-                self.publish(ex);
-                self.preview_facts = self.catalog.clone();
-                self.seen = self.holds(ex).unwrap_or(false);
-                self.seen_revision = self.revision;
-                self.run = None;
-                self.merged = false;
-                self.independent = false;
-            }
+            "preview" => self.preview(ex),
             "wait" => self.now += 601,
             "submit" | "duplicate" => return self.submit(ex, &at),
-            "approve" | "self" | "reject" => return self.review(ex, &at, op),
+            "approve" | "carol" | "prepare-bob" | "prepare-carol" | "self" | "reject" => {
+                return self.review(ex, &at, op);
+            }
             "cancel" => {
                 if !self
                     .run
@@ -454,6 +491,9 @@ struct Input {
     base_matches: Option<bool>,
     git_patch: Option<String>,
     proposal_commit: Option<String>,
+    two_reviewers: Option<bool>,
+    #[serde(default)]
+    review_lease_held: bool,
 }
 
 fn respond(bytes: &[u8]) -> Vec<u8> {
@@ -467,6 +507,8 @@ fn respond(bytes: &[u8]) -> Vec<u8> {
         base_matches,
         git_patch,
         proposal_commit,
+        two_reviewers,
+        review_lease_held,
     } = serde_json::from_slice(bytes).expect("playground input");
     if state.revision == 0 {
         state.revision = 1;
@@ -483,12 +525,25 @@ fn respond(bytes: &[u8]) -> Vec<u8> {
     }
     if event == "preview" {
         state.git_patch = git_patch;
+        state.two_reviewers = two_reviewers.unwrap_or(false);
+    }
+    // A restarted records connector can publish changes made while the worker was lost.
+    if event == "crash" && snapshot.is_some() {
+        state.publish(example);
     }
     state.publication = snapshot.or(state.publication.take());
     state.rejection = state
-        .apply(example, &event, proposal_commit.as_deref())
+        .apply(
+            example,
+            &event,
+            proposal_commit.as_deref(),
+            review_lease_held,
+        )
         .err()
         .map(str::to_owned);
+    if !matches!(state.phase(), "approved" | "running" | "verifying") {
+        state.worker_checkpoint = None;
+    }
     let mut view = serde_json::to_value(&state).expect("serializable run");
     view["phase"] = json!(state.phase());
     view["commands"] = json!(state.commands(example));

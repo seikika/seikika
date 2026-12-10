@@ -22,6 +22,9 @@ class Target:
         self.receipts = []
         self.received = threading.Event()
         self.finish = threading.Event()
+        self.plan_entered = threading.Event()
+        self.plan_release = threading.Event()
+        self.plan_release.set()
         self.fail = False
         self.origin = work.parent / "origin.git"
         self.db = work.parent / "development.sqlite"
@@ -139,6 +142,10 @@ class Target:
 
             def do_GET(self):
                 if self.path == "/plan":
+                    workload.plan_entered.set()
+                    if not workload.plan_release.wait(10):
+                        self.send_error(504)
+                        return
                     resource = ({"resource": "payments", "target": workload.release} if workload.example == "rollback"
                                 else {"resource": "checkout", "operation": "bind", "class": "small"})
                     response = json.dumps([resource])
@@ -151,7 +158,11 @@ class Target:
                     return
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(response.encode())
+                try:
+                    self.wfile.write(response.encode())
+                except (BrokenPipeError, ConnectionResetError):
+                    # The crash history intentionally kills the waiting preview process.
+                    pass
 
             def log_message(self, *_args):
                 pass
@@ -167,7 +178,7 @@ class Target:
                 srv.shutdown()
                 thread.join()
 
-    def manifest(self):
+    def manifest(self, two_reviewers=False):
         git_change = self.example == "fix"
         kind = "Repo" if git_change else "Service"
         name = "payments" if self.example == "rollback" else "checkout"
@@ -204,6 +215,6 @@ class Target:
             "actions": [{"name": self.example, "kind": kind, "description": "Replay " + self.example,
                          "inputs": inputs, "executor": executor,
                          "expect": {"postcondition": condition, "within": "30s"},
-                         **({"approval": "['user:bob']"} if self.example != "database" else {})}],
+                         **({"approval": "['user:bob', 'user:carol']" if two_reviewers else "['user:bob']"} if self.example != "database" else {})}],
         }
         (self.work / "seikika.yaml").write_text(json.dumps(manifest))
