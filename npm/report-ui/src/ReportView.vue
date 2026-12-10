@@ -12,7 +12,7 @@ import type { BlockContext } from "./entity-page/types";
 import { peekCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
 import { kindRated, kindTitle } from "./lib/kinds";
-import { plural } from "./lib/words";
+import { fmt, plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import { summarize, type Summary } from "./lib/summary";
@@ -135,6 +135,22 @@ function showSourceFields() {
   heading.focus({ preventScroll: true });
   heading.scrollIntoView({ block: "start" });
 }
+/**
+ * A scorecard's entity page shows the scorecard's view in its own section, well below the fold on
+ * a phone, so the header offers the jump to its entity filters: how many it scores, and a way there.
+ */
+const scorecardScored = computed(() => {
+  const detail = entity.value ? props.data.metaDetails?.[entity.value.id] : undefined;
+  if (!pageSpec.value || detail?.kind !== "Scorecard") return undefined;
+  return Object.values(props.data.scores[detail.name] ?? {}).filter(row => row.level !== "skipped").length;
+});
+function showScorecardEntities() {
+  const heading = facts.value?.querySelector<HTMLElement>('[data-jump="entities"]');
+  if (!heading) return;
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  heading.scrollIntoView({ block: "start", behavior });
+  heading.focus({ preventScroll: true });
+}
 const offer = computed(() => entity.value && props.data.actions?.some(item => item.entities.includes(entity.value!.id)));
 const service = computed(() => {
   const item = entity.value;
@@ -174,6 +190,7 @@ const scoredBy = computed(() => {
       <code v-if="displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
+      <button v-if="scorecardScored !== undefined" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
       <div class="sub">{{ kindTitle(data, entity.kind) }}
         <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
