@@ -6,9 +6,11 @@ seikika = "github:seikika/seikika"
 seikika-connector-assessments = "github:seikika/seikika"
 seikika-connector-runner = "github:seikika/seikika"
 seikika-connector-workspace = "github:seikika/seikika"
+seikika-meta-signals = "github:seikika/seikika"
 
 [tools]
-seikika = { version = "0.7.0", matching = "seikika-cli-" }
-seikika-connector-assessments = { version = "0.7.0", matching = "seikika-connector-assessments-" }
-seikika-connector-runner = { version = "0.7.0", matching = "seikika-connector-runner-" }
-seikika-connector-workspace = { version = "0.7.0", matching = "seikika-connector-workspace-" }
+seikika = { version = "0.10.0", matching = "seikika-cli-" }
+seikika-connector-assessments = { version = "0.10.0", matching = "seikika-connector-assessments-" }
+seikika-connector-runner = { version = "0.10.0", matching = "seikika-connector-runner-" }
+seikika-connector-workspace = { version = "0.10.0", matching = "seikika-connector-workspace-" }
+seikika-meta-signals = { version = "0.10.0", matching = "seikika-meta-signals-" }
