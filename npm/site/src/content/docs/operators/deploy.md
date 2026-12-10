@@ -11,7 +11,7 @@ To apply your organization's branding, [add a logo and brand color](/operators/b
 
 ## Prepare the deployment
 
-1. Choose a [release or source revision](/start/versions/) and pin it. For a container, start from the release image, such as `ghcr.io/seikika/seikika:0.8.0`, and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.8.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.
+1. Choose a [release or source revision](/start/versions/) and pin it. For a container, start from the release image, such as `ghcr.io/seikika/seikika:0.9.0`, and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.9.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.
 2. Provision Postgres. Use a database for this portal and store its connection URL as a secret. Configure transport security for the database. If OpenFGA needs a different connection URL, set `SEIKIKA_OPENFGA_DATASTORE_URI`.
 3. Configure [authentication and authorization](/operators/access/) and [connector secrets](/operators/secrets/). Keep the service behind HTTPS and limit access to internal endpoints such as `/metrics`. Set `SEIKIKA_CONNECTOR_CONFINEMENT=required` on a host with Landlock if the deployment depends on connector confinement.
 4. Run `seikika validate PATH_TO_PORTAL`, `seikika test PATH_TO_PORTAL`, and `seikika doctor PATH_TO_PORTAL`. Replace `PATH_TO_PORTAL` with the directory that holds the manifest.

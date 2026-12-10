@@ -10,7 +10,7 @@ A maintainer gets a red shell check. They need to determine whether reformatting
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.8.0 and run these commands from the root of a clone of the [v0.8.0 source](https://github.com/seikika/seikika/tree/v0.8.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/shell/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `shell:scripts/lint.sh` in the c
 
 Separate declaration and assignment in the first script. Run the recorded shfmt command on the second, then run the project’s behavior tests.
 
-[Package overview](/packages/shell/) · [Parameter reference](/packages/shell/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.8.0/packages/shell/tests)
+[Package overview](/packages/shell/) · [Parameter reference](/packages/shell/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/shell/tests)
