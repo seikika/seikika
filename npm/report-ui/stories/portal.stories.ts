@@ -90,6 +90,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
       if (url.pathname === "/v1/runs/run%3Ademo") return json(reviewRun);
+      if (url.pathname === "/v1/runs/run%3Adelegated") return json(delegatedRun);
       if (url.pathname === "/v1/runs/run%3Averified") return json(verifiedRun);
       if (url.pathname === "/v1/runs") return json({ runs: [reviewRun, verifiedRun] });
       if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
@@ -185,6 +186,11 @@ const reviewRun = {
   inputs: { reason: "Review the service before launch." },
   events: [{ at: "2026-11-25T12:00:00Z", state: "awaiting_approval" }],
 };
+const delegatedRun = {
+  ...reviewRun, id: "run:delegated", requested_by: "user:alex", can_review: false, can_cancel: true,
+  child: { id: "run:child", state: "awaiting_approval" },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "dispatched" }, ...reviewRun.events],
+};
 const verifiedRun = {
   ...reviewRun, id: "run:verified", state: "succeeded", can_review: false, requested_by: "user:alex",
   verification: { held: true, held_before: false, postcondition: "entity.reviewRecorded", snapshot },
@@ -196,6 +202,14 @@ const verifiedRun = {
 export const ActionRunHistory = story("actions?view=runs", actionReport);
 export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
 export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
+export const ActionCancelDelegatedRun = {
+  ...story("actions?run=run%3Adelegated", actionReport),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Cancel run" }));
+    await canvas.findByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.");
+  },
+};
 export const RequestReview = story("actions", actionReport);
 export const ActionPreview = {
   ...RequestReview,

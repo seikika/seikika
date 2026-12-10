@@ -11,7 +11,7 @@ const action = { name: "restore-release", description: "Restore the requested pa
   permission: "can_run_actions", approval: "['user:bob']",
   expect: { postcondition: "entity.release == inputs.release && entity.healthy == inputs.release", within: "30s" },
   inputs: { type: "object", required: ["release"], properties: {
-    release: { type: "string", title: "Release", enum: ["v41", "v40"] },
+    release: { type: "string", title: "Release", enum: ["v41", "v40", "v39"] },
   } },
   executor: { type: "command", preview: true,
     run: `if [ "$SEIKIKA_PHASE" = preview ]; then printf '[{"resource":"payments","target":"%s"}]\\n' "$SEIKIKA_INPUT_RELEASE"; else printf 'accepted'; fi` },
@@ -150,6 +150,30 @@ async function reviewRun(browser, origin, href, choice) {
   } finally { await reviewer.close(); }
 }
 
+async function withdrawRun(browser, origin, href) {
+  const ann = await browser.newPage();
+  const bob = await browser.newPage();
+  try {
+    await bob.goto(origin + "/report/?as=bob" + href);
+    await bob.getByRole("button", { name: "Approve", exact: true }).click();
+    await bob.getByLabel("Decision note (optional)").fill("Review in progress");
+    await ann.goto(origin + "/report/?as=ann" + href);
+    await ann.getByRole("button", { name: "Cancel run" }).click();
+    await ann.getByText("Cancelling withdraws this request from approval.").waitFor();
+    await ann.getByRole("button", { name: "Confirm cancellation" }).click();
+    await ann.getByText("Cancellation recorded.", { exact: true }).waitFor();
+    await ann.locator(".action-state").filter({ hasText: /^Cancelled$/ }).waitFor();
+    await bob.getByRole("button", { name: "Refresh run" }).click();
+    await bob.locator(".action-state").filter({ hasText: /^Cancelled$/ }).waitFor();
+    assert.equal(await bob.getByLabel("Decision note (optional)").count(), 0);
+    assert.equal(await bob.getByRole("button", { name: "Confirm approval" }).count(), 0);
+    assert.equal(await bob.getByText("Executor finished", { exact: true }).count(), 0);
+  } finally {
+    await ann.close();
+    await bob.close();
+  }
+}
+
 export async function checkPortalActionRuns(browser, binary) {
   const work = await mkdtemp(join(tmpdir(), "portal-action-ux-"));
   const port = await localPort();
@@ -169,7 +193,8 @@ export async function checkPortalActionRuns(browser, binary) {
     await discoverAction(browser, origin);
     await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
     await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
-    console.log("Portal action submission, durable handoff, run history, approval, observed verification and rejection passed.");
+    await withdrawRun(browser, origin, await firstRequest(browser, origin, "v39"));
+    console.log("Portal action submission, durable handoff, run history, approval, observed verification, rejection and cancellation passed.");
   } finally {
     if (server?.pid && server.exitCode == null && server.signalCode == null) {
       await new Promise(ok => { server.once("exit", ok); server.kill(); });

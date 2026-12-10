@@ -12,11 +12,11 @@ interface Verification {
 }
 interface Run {
   id: string; action: string; entity: string; state: string; started?: string;
-  can_review?: boolean;
+  can_review?: boolean; can_cancel?: boolean;
   requested_by?: string; pending_approvers?: string[]; error?: string;
   events?: Entry[]; inputs?: Record<string, unknown>; effects?: unknown[];
   verification?: Verification; outputs?: Record<string, unknown>;
-  executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string;
+  executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string; child?: unknown;
 }
 const props = defineProps<{ request: ActionRequest; runId?: string; entity?: string; viewer?: string }>();
 const run = ref<Run>();
@@ -47,13 +47,16 @@ const filteredRuns = computed(() => {
 });
 watch([search, stateFilter], () => { visibleCount.value = 25; });
 const deciding = ref(false);
-const decision = ref<"approve" | "reject">();
+type Decision = "approve" | "reject" | "cancel";
+const decision = ref<Decision>();
 const note = ref("");
 const reviewProblem = ref("");
 const reviewStatus = ref("");
 const statusLabel = ref<HTMLElement>();
 const reviewNote = ref<HTMLTextAreaElement>();
 const reviewStart = ref<HTMLButtonElement>();
+const cancelStart = ref<HTMLButtonElement>();
+const confirmButton = ref<HTMLButtonElement>();
 let revision = 0;
 const historyHref = computed(() => actionRunHref(undefined, props.entity));
 const actionsHref = computed(() => hrefTo("actions" + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : "")));
@@ -64,6 +67,8 @@ const stateNotes: Record<string, string> = {
   verifying: "The executor finished. The portal is checking the target condition.",
   unverified: "The portal has no evidence that this run produced the requested effect.",
 };
+const waitingForFirstDispatch = computed(() => run.value?.state === "awaiting_approval"
+  && !run.value.child && !run.value.events?.some(event => event.state === "dispatched" || event.state === "running"));
 const verification = computed(() => {
   let evidence = run.value?.verification;
   while (evidence?.child) evidence = evidence.child;
@@ -108,7 +113,7 @@ async function load(quiet = false) {
     liveUpdateError.value = "";
     if (props.runId && data) {
       run.value = data;
-      if (data.can_review !== true || data.state !== "awaiting_approval") {
+      if (decision.value && !availableDecision(decision.value, data)) {
         decision.value = undefined;
         note.value = "";
       }
@@ -144,32 +149,44 @@ async function copyRunLink() {
   }
 }
 
-async function chooseReview(choice?: "approve" | "reject") {
+function availableDecision(choice: Decision, item: Run) {
+  return choice === "cancel" ? item.can_cancel === true : item.can_review === true && item.state === "awaiting_approval";
+}
+
+async function chooseReview(choice?: Decision) {
+  const before = decision.value;
   decision.value = choice;
   reviewProblem.value = "";
   await nextTick();
-  if (choice) reviewNote.value?.focus();
+  if (choice === "cancel") confirmButton.value?.focus();
+  else if (choice) reviewNote.value?.focus();
+  else if (before === "cancel") cancelStart.value?.focus();
   else reviewStart.value?.focus();
 }
+
+const confirmLabel = { approve: "Confirm approval", reject: "Confirm rejection", cancel: "Confirm cancellation" };
+const recordedLabel = { approve: "Approval recorded.", reject: "Rejection recorded.", cancel: "Cancellation recorded." };
 
 async function submitReview() {
   const choice = decision.value;
   const selected = run.value;
-  if (!choice || !selected?.can_review || deciding.value || loading.value) return;
+  if (!choice || !selected || !availableDecision(choice, selected) || deciding.value || loading.value) return;
   const current = revision;
   deciding.value = true;
   reviewProblem.value = "";
   reviewStatus.value = "";
   try {
-    const result = await props.request("/v1/runs/" + encodeURIComponent(selected.id) + "/approvals", {
-      method: "POST", body: JSON.stringify({ decision: choice, ...(note.value.trim() && { note: note.value.trim() }) }),
+    const endpoint = choice === "cancel" ? "/cancel" : "/approvals";
+    const body = choice === "cancel" ? {} : { decision: choice, ...(note.value.trim() && { note: note.value.trim() }) };
+    const result = await props.request("/v1/runs/" + encodeURIComponent(selected.id) + endpoint, {
+      method: "POST", body: JSON.stringify(body),
     });
     if (current !== revision) return;
     if (result.status !== 200 && result.status !== 202) {
       const detail = (result.body as { detail?: string } | null)?.detail;
       throw new Error(detail || "Could not record the decision.");
     }
-    reviewStatus.value = choice === "approve" ? "Approval recorded." : "Rejection recorded.";
+    reviewStatus.value = recordedLabel[choice];
     note.value = "";
   } catch (reason) {
     if (current === revision) {
@@ -253,17 +270,24 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
       <details v-if="run.inputs && Object.keys(run.inputs).length"><summary>Submitted inputs</summary><ActionValues :value="run.inputs" /></details>
       <p v-if="reviewProblem" role="alert">{{ reviewProblem }}</p>
       <p v-if="reviewStatus" role="status">{{ reviewStatus }}</p>
-      <section v-if="run.can_review && run.state === 'awaiting_approval'" aria-labelledby="review-action-heading">
-        <h3 id="review-action-heading">Review request</h3>
-        <p>Confirm the target, requested changes and submitted inputs above. The action can start after the last approval.</p>
+      <section v-if="availableDecision('approve', run) || availableDecision('cancel', run)" aria-labelledby="review-action-heading">
+        <h3 id="review-action-heading">{{ availableDecision('approve', run) ? 'Review request' : 'Manage run' }}</h3>
+        <p v-if="availableDecision('approve', run)">Confirm the target, requested changes and submitted inputs above. The action can start after the last approval.</p>
         <div v-if="!decision" class="report-filters">
-          <button ref="reviewStart" type="button" :disabled="loading" @click="chooseReview('approve')">Approve</button>
-          <button type="button" :disabled="loading" @click="chooseReview('reject')">Reject</button>
+          <template v-if="availableDecision('approve', run)">
+            <button ref="reviewStart" type="button" :disabled="loading" @click="chooseReview('approve')">Approve</button>
+            <button type="button" :disabled="loading" @click="chooseReview('reject')">Reject</button>
+          </template>
+          <button v-if="availableDecision('cancel', run)" ref="cancelStart" type="button" :disabled="loading" @click="chooseReview('cancel')">Cancel run</button>
         </div>
         <form v-else @submit.prevent="submitReview">
-          <label class="report-field">Decision note (optional)<textarea ref="reviewNote" v-model="note" rows="2" :disabled="deciding"></textarea></label>
+          <template v-if="decision === 'cancel'">
+            <p v-if="waitingForFirstDispatch">Cancelling withdraws this request from approval.</p>
+            <p v-else>Check the target and any external workflow or proposal. It can continue after the portal records cancellation.</p>
+          </template>
+          <label v-else class="report-field">Decision note (optional)<textarea ref="reviewNote" v-model="note" rows="2" :disabled="deciding"></textarea></label>
           <div class="report-filters">
-            <button type="submit" :disabled="deciding || loading">{{ deciding ? 'Recording…' : decision === 'approve' ? 'Confirm approval' : 'Confirm rejection' }}</button>
+            <button ref="confirmButton" type="submit" :disabled="deciding || loading">{{ deciding ? 'Recording…' : confirmLabel[decision] }}</button>
             <button type="button" :disabled="deciding" @click="chooseReview()">Back</button>
           </div>
         </form>

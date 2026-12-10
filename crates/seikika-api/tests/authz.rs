@@ -1144,8 +1144,10 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
         assert_eq!(code, 200);
         if detail {
             assert_eq!(record["can_review"], user == "dave");
+            assert_eq!(record["can_cancel"], true);
         } else {
             assert!(record.get("can_review").is_none());
+            assert!(record.get("can_cancel").is_none());
         }
         let verified: Value = client
             .post(format!("{endpoint}/verify"))
@@ -1178,6 +1180,7 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
             .unwrap();
         assert_eq!(item.get("pending_approvers").is_some(), detail);
         assert!(item.get("can_review").is_none());
+        assert!(item.get("can_cancel").is_none());
     }
     let refused = client
         .post(format!("{endpoint}/approvals"))

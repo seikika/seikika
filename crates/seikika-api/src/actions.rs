@@ -841,10 +841,19 @@ pub async fn get_run(
         Ok(doc) => doc,
         Err(response) => return response,
     };
-    if doc.get("effects").is_some() && run.state == "awaiting_approval" {
-        doc["can_review"] = json!(can_review(&s, &caller, &run).await);
+    if doc.get("effects").is_some() {
+        if run.state == "awaiting_approval" {
+            doc["can_review"] = json!(can_review(&s, &caller, &run).await);
+        }
+        if run.cancellable() && can_cancel(&caller, &run) && claim_only(&s, &caller).is_none() {
+            doc["can_cancel"] = json!(true);
+        }
     }
     private_run_json(doc)
+}
+
+fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {
+    run.requested_by == caller.user || caller.admin
 }
 
 async fn can_review(s: &AppState, caller: &crate::access::Caller, run: &Run) -> bool {
@@ -1089,7 +1098,7 @@ pub async fn cancel(
         Ok(pair) => pair,
         Err(r) => return r,
     };
-    if run.requested_by != caller.user && !caller.admin {
+    if !can_cancel(&caller, &run) {
         return problem(
             StatusCode::FORBIDDEN,
             "forbidden",
