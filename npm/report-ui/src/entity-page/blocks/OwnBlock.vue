@@ -7,9 +7,14 @@
  * The model kinds with a dedicated view show that view's body, under the page's own heading.
  */
 import { computed } from "vue";
+import Badge from "@seikika/ui/components/Badge.vue";
+import ShareBar from "@seikika/ui/components/ShareBar.vue";
+import { formatShare } from "@seikika/ui/share-bar";
 import AssessmentView from "../../AssessmentView.vue";
 import { hrefTo } from "../../lib/nav";
 import { catalogEntityPath, kindListPath } from "../../lib/routes";
+import { languageMark, languageParts, languagesHref, type LanguageMark } from "../../lib/languages";
+import { title } from "../../lib/rings";
 import { fmt } from "../../lib/words";
 import CampaignView from "../../views/CampaignView.vue";
 import RuleView from "../../views/RuleView.vue";
@@ -28,6 +33,32 @@ const user = computed(() => props.ctx.kind === "User" ? userOwn(props.ctx) : und
 const kind = computed(() => props.ctx.kind === "Kind" ? kindOwn(props.ctx) : undefined);
 const field = computed(() => props.ctx.kind === "Field" ? fieldOwn(props.ctx) : undefined);
 const portal = computed(() => props.ctx.kind === "Portal" ? portalOwn(props.ctx) : undefined);
+// A language's place in the whole, the tools its profile names, and the scorecards it is rated by.
+const language = computed(() => {
+  if (props.ctx.kind !== "Language") return undefined;
+  const fields = f.value;
+  const D = props.ctx.data;
+  const tokei = (fields.tokei ?? {}) as Record<string, unknown>;
+  const lines = typeof tokei.codeShare === "number" ? tokei.codeShare : typeof fields["tokei.codeShare"] === "number" ? fields["tokei.codeShare"] as number : undefined;
+  const tools = list(fields.tools).map(text => {
+    const m = /^(.+?) \((.+)\)$/.exec(text);
+    return { text, name: m ? m[1] : text, role: m ? m[2].split(",")[0].trim() : "", detail: m ? m[2] : undefined };
+  });
+  const standards = list(fields.standards).map(text => {
+    const m = /^via (language|unit): (.+)$/.exec(text);
+    const name = m?.[2];
+    return name && D.scorecards?.[name]
+      ? { text, label: title(D, name), via: m![1] === "language" ? "for the language" : "for its units", href: hrefTo("scorecard/" + encodeURIComponent(name)) }
+      : { text, label: text, via: "", href: undefined };
+  });
+  return {
+    label: str(fields.name) ?? props.ctx.id, share: typeof fields.share === "number" ? fields.share : 0,
+    parts: languageParts(D), all: languagesHref(D), lines, tools, standards,
+  };
+});
+const unitLanguages = computed(() => props.ctx.kind === "Unit"
+  ? list(f.value.languages).map(id => languageMark(props.ctx.data, id)).filter((m): m is LanguageMark => Boolean(m))
+  : []);
 const assessmentMode = computed(() => view.value?.mode === "rubric" || view.value?.mode === "assessment" ? view.value.mode : undefined);
 </script>
 
@@ -86,17 +117,20 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
       <p><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview or run it →</a></p>
     </template>
 
-    <template v-else-if="ctx.kind === 'Language'">
+    <template v-else-if="ctx.kind === 'Language' && language">
+      <ShareBar v-if="language.parts.length && language.share" :parts="language.parts" label="Share of the code by language" :max="8"
+        :emphasis="language.label" rest-label="Other languages" :rest-href="language.all" />
       <dl class="own-facts">
-        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ typeof f.share === "number" && f.share > 0 ? " · " + f.share + "% of the code" : "" }}</dd>
+        <dt>Share of code</dt>
+        <dd>{{ language.share ? formatShare(language.share) + " of programming and markup bytes" : (["programming", "markup"].includes(str(f.type) ?? "") ? "Not counted: all its files are generated, vendored or documentation" : "Not counted: Linguist classes it as " + (str(f.type) ?? "neither programming nor markup") + ", and only programming and markup count") }}<template v-if="language.lines !== undefined">{{ " · " + formatShare(language.lines) + " of lines of code, as tokei counts them" }}</template></dd>
+        <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}{{ list(f.units).length ? " in " + list(f.units).length + (list(f.units).length === 1 ? " unit" : " units") : "" }}</dd>
         <template v-if="Number(f.generatedFiles) || Number(f.vendoredFiles) || Number(f.excludedFiles)"><dt>Left out</dt><dd>{{ [Number(f.generatedFiles) ? f.generatedFiles + " generated" : "", Number(f.vendoredFiles) ? f.vendoredFiles + " vendored" : "", Number(f.excludedFiles) ? f.excludedFiles + " excluded" : ""].filter(Boolean).join(", ") }}</dd></template>
-        <dt>Profile</dt><dd>{{ f.profiled ? "Yes" : "None" + (Number(f.ungovernedFiles) ? ": " + f.ungovernedFiles + " files that no policy covers" : "") }}</dd>
-        <template v-if="list(f.tools).length"><dt>Checked by</dt><dd><code v-for="(t, n) in list(f.tools)" :key="t">{{ (n ? ", " : "") + t }}</code></dd></template>
-        <template v-if="list(f.standards).length"><dt>Standards</dt><dd>{{ list(f.standards).join(", ") }}</dd></template>
+        <dt>Profile</dt><dd>{{ f.profiled ? "Yes: its profile names the tools and standards that check it" : f.coverage === "left out" || !Number(f.ungovernedFiles) ? "None needed: every file is excluded, generated or vendored" : "None: " + fmt(Number(f.ungovernedFiles)) + (Number(f.ungovernedFiles) === 1 ? " file that no policy covers" : " files that no policy covers") }}</dd>
+        <template v-if="list(f.tools).length"><dt>Checked by</dt><dd class="own-tags"><span v-for="t in language.tools" :key="t.text" class="own-tag" :title="t.detail">{{ t.name }}<small v-if="t.role">{{ " " + t.role }}</small></span></dd></template>
+        <template v-if="language.standards.length"><dt>Standards</dt><dd class="own-tags"><template v-for="sc in language.standards" :key="sc.text"><a v-if="sc.href" :href="sc.href" class="own-tag">{{ sc.label }}<small>{{ " " + sc.via }}</small></a><span v-else class="own-tag">{{ sc.text }}</span></template></dd></template>
         <template v-if="list(f.dialects).length"><dt>Dialects</dt><dd>{{ list(f.dialects).join(", ") }}</dd></template>
         <template v-if="str(f.skill)"><dt>Agent skill</dt><dd><code>{{ f.skill }}</code></dd></template>
       </dl>
-      <p v-if="list(f.units).length" class="sub">Written in {{ list(f.units).length }} {{ list(f.units).length === 1 ? "unit" : "units" }}; see its relations.</p>
     </template>
 
     <template v-else-if="ctx.kind === 'Unit'">
@@ -105,7 +139,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <dt>Directory</dt><dd><code>{{ f.path }}</code>{{ str(f.manifest) && f.manifest !== f.path ? " · " : "" }}<code v-if="str(f.manifest) && f.manifest !== f.path">{{ f.manifest }}</code></dd>
         <template v-if="str(f.subject)"><dt>Is</dt><dd><a :href="hrefTo(catalogEntityPath(ctx.data, String(f.subject)))">{{ f.subject }}</a></dd></template>
         <dt>Files</dt><dd>{{ fmt(Number(f.files ?? 0)) }}</dd>
-        <template v-if="list(f.languages).length"><dt>Languages</dt><dd><a v-for="(l, n) in list(f.languages)" :key="l" :href="hrefTo(catalogEntityPath(ctx.data, l))">{{ (n ? ", " : "") + l.replace(/^language:/, "") }}</a></dd></template>
+        <template v-if="unitLanguages.length"><dt>Languages</dt><dd class="own-tags"><a v-for="l in unitLanguages" :key="l.id" :href="l.href" class="own-language"><Badge :swatch="l.color" :tone="l.id === f.primaryLanguage ? 'accent' : 'neutral'">{{ l.label + (l.id === f.primaryLanguage ? " · primary" : "") }}</Badge></a></dd></template>
       </dl>
     </template>
 
@@ -125,6 +159,11 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 .own-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
 .own-facts dt { color: var(--muted); }
 .own-facts dd { margin: 0; }
+.own-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.own-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-tint); }
+.own-tag small { color: var(--muted); }
+.own-language { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; text-decoration: none; }
+.own-language:hover .sk-badge, .own-language:focus-visible .sk-badge { text-decoration: underline; }
 .own-values { border-collapse: collapse; margin-top: 8px; }
 .own-values th, .own-values td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
 .own-kinds { list-style: none; padding: 0; columns: 3 12rem; }

@@ -7564,6 +7564,9 @@
       "doc:docs/audits/judgment-provenance-2026-12-08.md": {
         "level": "silver"
       },
+      "doc:docs/audits/language-ux-2026-12-10.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/meta-linter-interoperability.md": {
         "level": "silver"
       },
@@ -9131,7 +9134,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1034
+          "lines-covered": 1033
         },
         "level": "bronze"
       },

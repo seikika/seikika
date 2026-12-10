@@ -11,7 +11,7 @@ import EntityBody from "./entity-page/EntityBody.vue";
 import type { BlockContext } from "./entity-page/types";
 import { peekCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
-import { kindTitle } from "./lib/kinds";
+import { kindRated, kindTitle } from "./lib/kinds";
 import { plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
@@ -32,6 +32,7 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { VIEW_COMPONENTS } from "./views";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 import EntityFacts from "./views/EntityFacts.vue";
+import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
 import { hasBothRoles, sideReport } from "./lib/roles";
@@ -173,9 +174,10 @@ const scoredBy = computed(() => {
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
       <div class="sub">{{ kindTitle(data, entity.kind) }}
-        <template v-if="!data.publicCatalog"> · {{ plural(scoredBy.length, "scorecard") }}</template>
+        <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
+      <EntityLanguages :data="data" :id="entity.id" :kind="entity.kind" />
       <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">

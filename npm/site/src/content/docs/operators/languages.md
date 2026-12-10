@@ -63,7 +63,7 @@ Start with an empty section. Every key is optional:
 languages: {}
 ```
 
-With it, `seikika report` runs the `seikika-languages` connector, which creates a `Language` entity for every language in the checkout and a `Unit` entity for every project. A Language page shows the language's share of the code and how many of its files no profile governs.
+With it, `seikika report` runs the `seikika-languages` connector, which creates a `Language` entity for every language in the checkout and a `Unit` entity for every project. The report's home page then opens with the share of each language, in the colours GitHub uses, and names the languages whose files no profile covers yet. Both kinds are listed with your other kinds in the catalog. The Language list sorts by share, and each language says what covers its files: its profile, none, or *left out* when every file is excluded, generated or vendored. A crate's or package's page says which languages its unit is written in, and a Language page shows its share, its tools and the scorecards that apply.
 
 Then add profiles for the languages you maintain. A profile lists tools by role and by run mode (`file`, `unit` or `repository`), and the scorecards that apply. A dialect adds to a profile for the paths it names:
 

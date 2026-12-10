@@ -16,8 +16,8 @@ fields. Readers can still reshape the grid, and their choice also shapes the car
 
 | Surface | Shows | Comes from |
 |---|---|---|
-| **Card** (a kind's page, cards view) | Name, id, summary, a level per scorecard that rates the kind, then up to six facts | `display.summary`; the grid's visible field columns, in order, which start as `display.facts` |
-| **Grid** (a kind's page, grid view) | Name, then a level column per scorecard (first four visible), the featured facts, and every other field as a hidden column | `display.facts`, then each field's declared type; `display.groupBy` is the first grouping |
+| **Card** (a kind's page, cards view) | Name, id, summary, a level per scorecard that rates the kind, then up to six facts | `display.summary`; the grid's visible field columns, in order, which start as `display.facts`; the grid's sort, which starts as `display.sortBy` |
+| **Grid** (a kind's page, grid view) | Name, then a level column per scorecard (first four visible), the featured facts, and every other field as a hidden column | `display.facts`, then each field's declared type; `display.groupBy` is the first grouping and `display.sortBy` the first sort |
 | **Entity page** | A row per featured fact beside its spread across the kind, which way is better, and the thresholds the entity's scorecards set on it (D01M90WK6MM7DHQVM0M2JER7VBE) | `display.facts`, with `better`; the scorecards' checks |
 | **Assessment page** | The subject's summary, facts and levels, linked to its catalog page | The subject kind's `display` |
 
@@ -35,7 +35,12 @@ kinds:
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
       # groupBy: a low-cardinality field, such as a command's layer (a crate has none)
+      # sortBy: -codeLines               # the first sort; a leading `-` puts the largest first
 ```
+
+`sortBy` names the field cards and the grid first sort by, as the reserved `Language` kind sorts by
+`-share` so a reader sees the largest language first. Left out, cards keep the level order and the
+grid its name order. A kind no scorecard rates lists its siblings beside an entity page in that order too.
 
 `seikika validate` rejects a display that names a field the kind does not have, lists a field
 twice, features an object (which has no one value to show), or uses a non-text field as the summary

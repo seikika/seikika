@@ -860,6 +860,18 @@ kinds:
   # checkout, when the manifest has a `languages` section.
   - name: Language
     title: Language
+    # What the code is written in describes the work, not the standards
+    # (D01M9EKW8TNHM234TH7H35BRR3J).
+    role: standard
+    display:
+      facts:
+        - {field: share, label: Share of code, unit: '%'}
+        - files
+        - {field: coverage, label: Covered by}
+        - {field: ungovernedFiles, label: Uncovered files, better: lower}
+      groupBy: type
+      sortBy: -share
+      relations: {^primaryLanguage: Mostly written in it}
     description: >-
       A language the checkout's files are written in, as Linguist names it:
       how much of the code it is, and what the portal's profile says checks
@@ -893,8 +905,9 @@ kinds:
         type: number
         description: >-
           Its bytes as a percentage of the programming and markup bytes that are
-          not generated, vendored or documentation, to one decimal place, as
-          GitHub's language bar counts.
+          not generated, vendored or documentation, as GitHub's language bar
+          counts: to one decimal place, or two below 0.1, and never under 0.01.
+          Null when none of its bytes count, as for data and prose.
       generatedFiles:
         type: integer
         description: Its files Linguist or .gitattributes marks generated.
@@ -915,6 +928,13 @@ kinds:
         description: >-
           Its files that are neither excluded nor generated or vendored, when it
           has no profile: the files no policy says anything about.
+      coverage:
+        type: string
+        values: [profile, none, left out]
+        description: >-
+          What covers its files: its profile; none, when some of its files have no
+          policy at all; or left out, when every one is excluded, generated or
+          vendored.
       dialects: {type: list, items: string, description: Its profile's dialect names.}
       tools:
         type: list
@@ -946,12 +966,18 @@ kinds:
         'generatedFiles': record.generatedFiles, 'vendoredFiles':
         record.vendoredFiles, 'documentationFiles': record.documentationFiles,
         'excludedFiles': record.excludedFiles, 'profiled': record.profiled,
-        'ungovernedFiles': record.ungovernedFiles, 'dialects': record.dialects,
-        'tools': record.tools, 'standards': record.standards, 'skill':
-        record.skill, 'checklists': record.checklists, 'units': record.units}
+        'ungovernedFiles': record.ungovernedFiles, 'coverage': record.coverage,
+        'dialects': record.dialects, 'tools': record.tools, 'standards':
+        record.standards, 'skill': record.skill, 'checklists':
+        record.checklists, 'units': record.units}
     reserved: true
   - name: Unit
     title: Unit
+    role: standard
+    display:
+      facts: [ecosystem, primaryLanguage, files]
+      groupBy: ecosystem
+      sortBy: -files
     description: >-
       A project that owns files: a Cargo crate, an npm package, a Python or Go
       module, a Bazel package, a Helm chart, a Terraform module, a directory

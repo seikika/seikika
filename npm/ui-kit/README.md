@@ -96,7 +96,7 @@ The chip uses the card, tint, line, and muted text already in the token sheet. I
 
 ### `@seikika/ui/standard-role`
 
-`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` returns the `role` a report gives each scorecard: `meta` when it rates part of the portal's own model, `standard` when it rates the work. `modelPart` reads the report's `kinds[kind].model`, the part of the model a kind holds (D01M8Y7GGW77FDT9PYVJ3GN129S). `kindRole` returns `meta` for those, for a reserved kind (`kinds[kind].reserved`, such as `Action`, `User` and `Group`) and for a kind that declares `role: meta`, such as a package's `Waiver` (D01M99MSSYG6AVHB0KMES4WRTK9). Older reports carry neither, so the names in `MODEL_KIND_NAMES` (scorecard, rule, kind, field, portal connector, rubric, track, campaign, assessment) decide. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
+`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` returns the `role` a report gives each scorecard: `meta` when it rates part of the portal's own model, `standard` when it rates the work. `modelPart` reads the report's `kinds[kind].model`, the part of the model a kind holds (D01M8Y7GGW77FDT9PYVJ3GN129S). `kindRole` returns `meta` for those, for a reserved kind (`kinds[kind].reserved`, such as `Action`, `User` and `Group`) and for a kind that declares `role: meta`, such as a package's `Waiver` (D01M99MSSYG6AVHB0KMES4WRTK9). A reserved kind that declares `role: standard`, such as `Language` and `Unit`, describes the work and returns `standard` (D01M9EKW8TNHM234TH7H35BRR3J). Older reports carry neither, so the names in `MODEL_KIND_NAMES` (scorecard, rule, kind, field, portal connector, rubric, track, campaign, assessment) decide. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
 
 ### `@seikika/ui/components/AppShell.vue`
 
@@ -110,7 +110,7 @@ The desktop-first frame for the portal and the report: an ink brand bar, a navig
 
 ### `@seikika/ui/components/Badge.vue`
 
-A short label for a state or a category. The word carries the meaning and the tone only reinforces it. `tone` is `neutral` (the default), `accent`, `success`, `danger`, `warning`, `judged` or `brand`. Keep `brand` for product moments, never a status. `variant` is `soft` (the default), `outline`, or `count`, a compact pill for a number beside a navigation item.
+A short label for a state or a category. The word carries the meaning and the tone only reinforces it. `tone` is `neutral` (the default), `accent`, `success`, `danger`, `warning`, `judged` or `brand`. Keep `brand` for product moments, never a status. `variant` is `soft` (the default), `outline`, or `count`, a compact pill for a number beside a navigation item. `swatch` puts a category's own colour, such as a language's, before the label; only `#RGB` and `#RRGGBB` are drawn.
 
 | Slot | Content |
 |---|---|
@@ -221,9 +221,17 @@ The component skin. `@seikika/ui/theme.css` imports it, so most hosts do not imp
 
 Pass a `level`, such as `bronze` or `gold`, to display it using the theme's level colors. `null` and `undefined` display `none`. Object values use `DataValue`, including redaction markers.
 
+### `@seikika/ui/components/ShareBar.vue`
+
+Parts of a whole as one bar with a legend, such as what a repository is written in. Pass `parts` (`SharePart[]` from `@seikika/ui/share-bar`) and a `label` for the bar's accessible name. `max` (default 6) caps the segments; the rest fold into one labelled `restLabel` (default `Others`), linked to `restHref` when given. `emphasis` names the part to keep in full colour, and out of the rest, while the others are muted, as on one language's page. `bare` drops the legend. The bar is an image with a text alternative that lists every segment's share, and each part's colour is backed by its label in the legend.
+
+### `@seikika/ui/share-bar`
+
+`SharePart` is one part: a `label`, a `share` from 0 to 100, an optional `color` and `href`. `ShareSegment` is a part as the bar draws it, with a safe colour and `rest` on the folded segment. `shareSegments(parts, max, restLabel, keep)` sorts the parts largest first, drops those with no share, rounds to two decimal places and folds the parts past `max`, never the one labelled `keep`. `segmentName(segment)` is a segment's name in the legend, such as `4 other languages` for the folded one, and `shareSummary(segments)` is the bar's text alternative. `formatShare(share)` writes `71.2%`, a hundredth below 0.1% such as `0.05%`, and `<0.01%` below that. `safeColor(color)` returns a `#RGB` or `#RRGGBB` colour or `undefined`, and `categoryColor(index)` the token colour for a part with none of its own.
+
 ### `@seikika/ui/components/DataValue.vue`
 
-Pass a `value` from a catalog field. The component shows nullish values as a dash, arrays as lists, and objects as key-value pairs. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. `limit` (default 12) shows that many array items and a button for the rest. Set `tables` to show a list of similar scalar records as a table. Pass `field` with an optional `type` or `unit` to format the outer value with readable numbers, units, enum chips, short list chips, dates, or web links.
+Pass a `value` from a catalog field. The component shows nullish values as a dash, arrays as lists, and objects as key-value pairs. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. Supply `entityName` to show a reference by its name, such as `Rust` for `language:rust`, with the id as the link's title. `limit` (default 12) shows that many array items and a button for the rest. Set `tables` to show a list of similar scalar records as a table. Pass `field` with an optional `type` or `unit` to format the outer value with readable numbers, units, enum chips, short list chips, dates, or web links.
 
 ### `@seikika/ui/components/ValueProvenance.vue`
 
@@ -269,7 +277,7 @@ The condition builder behind the grid's **Filter** button. Pass `columns` and `r
 
 `DataGridColumn` is the column definition passed to `DataGrid`. `DataGridAggregate` is `count` or `sum-series`. `DataGridPresentation` is `text`, `level`, or `status`. `DataGridSort` is one entry in `initialSort`.
 
-`DataGridType` is the column's value type for filtering. `DataGridFilter` is one condition: a `column`, an `op` (`DataGridFilterOp`), and an optional `value`. `DataGridMatch` is `all` or `any`. `filterOps(type)` lists the comparisons for a type with their labels. `filterNeedsValue(op)` says whether a comparison takes a value. `matchesFilter(column, row, filter)` tests one row, and `filterRows(rows, columns, filters, match)` applies a whole filter. `filterChoices(rows, column, limit)` returns a column's distinct values (a level column's `levels`), or `undefined` for number and yes/no columns and when there are more than `limit`.
+`DataGridType` is the column's value type for filtering. `DataGridFilter` is one condition: a `column`, an `op` (`DataGridFilterOp`), and an optional `value`. `DataGridMatch` is `all` or `any`. `filterOps(type)` lists the comparisons for a type with their labels. `filterNeedsValue(op)` says whether a comparison takes a value. `matchesFilter(column, row, filter)` tests one row, and `filterRows(rows, columns, filters, match)` applies a whole filter. `sortRows(rows, columns, sorting)` orders rows the way the grid does: numbers as numbers, text in natural order, and missing values last in both directions, so cards can follow the grid's sort. `filterChoices(rows, column, limit)` returns a column's distinct values (a level column's `levels`), or `undefined` for number and yes/no columns and when there are more than `limit`.
 
 ### `@seikika/ui/grid-aggregate`
 

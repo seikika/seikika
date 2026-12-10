@@ -69,7 +69,8 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         t.vendored += u64::from(class.vendored);
         t.documentation += u64::from(class.documentation);
         t.excluded += u64::from(res.status == Status::Excluded);
-        t.ungoverned += u64::from(res.status == Status::Unprofiled);
+        // An ambiguous file has no profile either: no policy says what checks it.
+        t.ungoverned += u64::from(matches!(res.status, Status::Unprofiled | Status::Ambiguous));
         if class.detectable {
             t.detectable_bytes += bytes;
             detectable_total += bytes;
@@ -104,15 +105,33 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
     out
 }
 
-/// The tenth-of-a-percent share of `part` in `whole`.
-fn share(part: u64, whole: u64) -> f64 {
-    if whole == 0 {
-        0.0
+/// The share of `part` in `whole`, to a tenth of a percent, or to a hundredth below 0.1% so that
+/// a language that counts never reads as none; 0.01 is the least. None when `part` is 0: the
+/// language does not count toward the share.
+fn share(part: u64, whole: u64) -> Option<f64> {
+    if part == 0 || whole == 0 {
+        return None;
+    }
+    // Bytes in a checkout stay far below 2^52, so the conversion is exact.
+    #[allow(clippy::cast_precision_loss)]
+    let percent = part as f64 * 100.0 / whole as f64;
+    let tenths = (percent * 10.0).round() / 10.0;
+    Some(if tenths > 0.0 {
+        tenths
     } else {
-        // Bytes in a checkout stay far below 2^52, so the conversion is exact.
-        #[allow(clippy::cast_precision_loss)]
-        let ratio = part as f64 * 1000.0 / whole as f64;
-        ratio.round() / 10.0
+        ((percent * 100.0).round() / 100.0).max(0.01)
+    })
+}
+
+/// What covers a language's files: its `profile`, `none` when some file has no policy at all, or
+/// `left out` when every file is excluded, generated or vendored.
+fn coverage(profiled: bool, ungoverned: u64) -> &'static str {
+    if profiled {
+        "profile"
+    } else if ungoverned > 0 {
+        "none"
+    } else {
+        "left out"
     }
 }
 
@@ -163,6 +182,7 @@ fn language_record(r: &Resolver, name: &str, t: &LanguageTally, detectable_total
         "excludedFiles": t.excluded,
         "profiled": profile.is_some(),
         "ungovernedFiles": t.ungoverned,
+        "coverage": coverage(profile.is_some(), t.ungoverned),
         "dialects": profile.map(|p| p.dialects.keys().cloned().collect::<Vec<_>>()).unwrap_or_default(),
         "tools": tools,
         "standards": standards,
@@ -197,4 +217,19 @@ fn unit_record(r: &Resolver, u: &Unit, all: &[Unit], t: &UnitTally) -> Value {
         "languages": by_bytes(&bytes),
         "primaryLanguage": primary,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::share;
+
+    #[test]
+    fn a_language_that_counts_never_reads_as_none() {
+        assert_eq!(share(0, 1000), None, "no counted bytes: not counted");
+        assert_eq!(share(5, 0), None);
+        assert_eq!(share(542, 1000), Some(54.2));
+        assert_eq!(share(3, 10_000), Some(0.03), "below 0.1%, to a hundredth");
+        assert_eq!(share(1, 10_000_000), Some(0.01), "0.01 is the least");
+        assert_eq!(share(1000, 1000), Some(100.0));
+    }
 }

@@ -156,3 +156,16 @@ records:
     basis: measured
     check: crates/seikika-derive/tests/meta_scoring_roles.rs
     scope: [packages/meta-scoring/fragments]
+  - id: reserved-work-kinds-are-standard
+    name: reserved_work_kinds_are_standards
+    decision: D01M9EKW8TNHM234TH7H35BRR3J
+    decisionDoc: docs/decisions/D01M9EKW8TNHM234TH7H35BRR3J.md
+    statement: >-
+      Language and Unit, the reserved kinds that describe the work, are not
+      meta; every other reserved kind is.
+    basis: measured
+    check: crates/seikika-derive/src/model_kinds.rs
+    scope:
+    - crates/seikika-model/reserved/kinds.yaml
+    - crates/seikika-derive/src/model_kinds.rs
+    - crates/seikika-api/src/report.rs

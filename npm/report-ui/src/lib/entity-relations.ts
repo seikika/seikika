@@ -1,5 +1,6 @@
 import type { CatalogReport } from "../types";
 import { fieldValue } from "./kind-display";
+import { kindTitle } from "./kind-title";
 import { relationLabel, type RelationLabels } from "./relation-labels";
 
 export interface RelationGroup {
@@ -19,6 +20,11 @@ export function relationshipPeerName(data: CatalogReport, id: string): string {
   return typeof name === "string" ? name : data.entitySources?.[id]?.original ?? id;
 }
 
+/** Names a reference to a catalog entity, or nothing when the report holds no such entity. */
+export function entityNamer(data: CatalogReport): (id: string) => string | undefined {
+  return id => data.entities?.[id] || data.entityOverview?.[id] ? relationshipPeerName(data, id) : undefined;
+}
+
 export function catalogObservations(data: CatalogReport, id: string) {
   return [
     { original: id, source: undefined, detail: data.entities?.[id] },
@@ -29,22 +35,28 @@ export function catalogObservations(data: CatalogReport, id: string) {
 /** Keep observations separate: the same kind can have different declarations in different portals. */
 export function relationshipObservations(data: CatalogReport, id: string, kind: string, labels?: RelationLabels) {
   const primary = data.entitySources?.[id]?.source;
+  const kindOf = peerKinds(data);
   return catalogObservations(data, id).map(entry => {
     const source = entry.source ?? primary;
     const catalog = source && data.sources?.[source]?.repository ? data.sources[source].parent : source;
     const definition = ((catalog && data.sourceKinds?.[catalog]) || data.kinds)?.[kind];
     const groups = new Map<string, { direction: RelationGroup["direction"]; relation: string; label: string; peers: Set<string> }>();
-    function add(direction: RelationGroup["direction"], relation: string, peer: string) {
-      const key = JSON.stringify([direction, relation]);
+    function add(direction: RelationGroup["direction"], relation: string, peer: string, from?: string) {
+      const key = JSON.stringify(from === undefined ? [direction, relation] : [direction, relation, from]);
       const group = groups.get(key);
       if (group) {
         group.peers.add(peer);
         return;
       }
       const label = relationLabel({ direction, relation }, labels);
-      if (label !== false) groups.set(key, { direction, relation, label, peers: new Set([peer]) });
+      if (label !== false) groups.set(key, { direction, relation, label: from ? label + " · " + kindTitle(data, from) : label, peers: new Set([peer]) });
     }
-    for (const edge of entry.detail?.relations?.in ?? []) add("incoming", edge.relation, edge.from);
+    // Two kinds can name this entity through relations of the same name, such as a Unit's and
+    // another kind's `primaryLanguage`: each kind gets its own group, titled with the kind.
+    const incoming = entry.detail?.relations?.in ?? [];
+    const sources = new Map<string, Set<string>>();
+    for (const edge of incoming) sources.set(edge.relation, (sources.get(edge.relation) ?? new Set()).add(kindOf.get(edge.from) ?? ""));
+    for (const edge of incoming) add("incoming", edge.relation, edge.from, (sources.get(edge.relation)?.size ?? 0) > 1 ? kindOf.get(edge.from) ?? "" : undefined);
     for (const edge of entry.detail?.relations?.out ?? []) add("outgoing", edge.relation, edge.to);
     return { ...entry, groups: [...groups].map(([key, { direction, relation, label, peers }]): RelationGroup => {
       const single = direction === "outgoing" && peers.size === 1 && definition?.relations?.[relation]?.many !== true;
@@ -57,6 +69,18 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
       return { key, direction, label, peers: peer, single, field };
     }) };
   });
+}
+
+const kindIndex = new WeakMap<CatalogReport, Map<string, string>>();
+
+/** The kind of each catalog entity, built once per report. */
+function peerKinds(data: CatalogReport): Map<string, string> {
+  const known = kindIndex.get(data);
+  if (known) return known;
+  const index = new Map<string, string>();
+  for (const [kind, ids] of Object.entries(data.catalog ?? {})) for (const id of ids ?? []) if (!index.has(id)) index.set(id, kind);
+  kindIndex.set(data, index);
+  return index;
 }
 
 export type RelationshipObservations = ReturnType<typeof relationshipObservations>;

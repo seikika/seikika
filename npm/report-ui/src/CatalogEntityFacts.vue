@@ -59,6 +59,8 @@ const details = computed(() => {
 });
 const entityLink = (id: string) => props.summary.kindOf[id] ? hrefTo(catalogEntityPath(props.data, id)) : "";
 const peerName = (id: string) => relationshipPeerName(props.data, id);
+// A field that names a catalog entity, such as a unit's primary language, shows its name.
+const refName = (id: string) => props.summary.kindOf[id] ? peerName(id) : undefined;
 function relationshipTrace(label: string, peer: string, original: string, source?: string): ProvenanceTrace {
   const publication = source ?? primary.value;
   const publisher = sourceLabel(props.data, publication) || props.data.portal;
@@ -123,7 +125,7 @@ function fields(detail: ReportEntity, source?: string) {
           </dt>
           <dd :data-source="detail?.provenance?.[entry.field]">
             <div class="catalog-field-value"><CatalogField :entity-id="id" :kind="kind" :field="entry.field"
-              :value="entry.value" :entity-href="entry.entityHref" :display="entry" /></div>
+              :value="entry.value" :entity-href="entry.entityHref" :entity-name="refName" :display="entry" /></div>
             <Provenance v-if="entry.trace" :label="entry.label" :trace="entry.trace" />
           </dd>
         </div>

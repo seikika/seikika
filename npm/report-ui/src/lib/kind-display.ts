@@ -26,6 +26,8 @@ export interface KindDisplay {
   /** Every field a reader can add as a column, featured ones first. Objects are left out. */
   fields: ShownField[];
   groupBy?: string;
+  /** The field cards and the grid first sort by, and whether largest first. */
+  sortBy?: { field: string; desc: boolean };
 }
 
 /** `testsPerKloc` → "Tests per kloc"; `ci.coverage` → "Ci coverage"; `HTTPServer` → "Http server".
@@ -92,7 +94,12 @@ export function kindDisplay(D: CatalogReport, kind: string): KindDisplay {
   const rest = [...names].filter(name => !picked.has(name) && name !== summary && typeOf(name) !== "object")
     .sort((a, b) => a.localeCompare(b)).map(name => shown(name, false));
   const groupBy = def?.display?.groupBy;
-  return { summary, facts: featured, fields: [...featured, ...rest], groupBy: groupBy && names.has(groupBy) ? groupBy : undefined };
+  const sort = def?.display?.sortBy;
+  const sortField = sort?.replace(/^-/, "");
+  return {
+    summary, facts: featured, fields: [...featured, ...rest], groupBy: groupBy && names.has(groupBy) ? groupBy : undefined,
+    sortBy: sort && sortField && names.has(sortField) ? { field: sortField, desc: sort.startsWith("-") } : undefined,
+  };
 }
 
 /** Whether a field's values compare as numbers in the grid. A list counts its items. */
@@ -109,14 +116,16 @@ export function factValue(field: ShownField, raw: unknown): string | number | bo
   return undefined;
 }
 
-/** A fact as words: `11,608`, `92%`, `yes`, `3` for a list of three, or the text. A value the
+/** A fact as words: `11,608`, `92%`, `yes`, `3` for a list of three, the name `name` gives a
+ * reference, or the text. A value the
  * reader may not see says so, with who can, rather than reading as missing. */
-export function factText(field: ShownField, raw: unknown): string {
+export function factText(field: ShownField, raw: unknown, name?: (id: string) => string | undefined): string {
   const lock = raw as { redacted?: boolean; visible_to?: string; reason?: string } | null;
   if (lock && typeof lock === "object" && lock.redacted) return "🔒 " + (lock.visible_to ? "Visible to " + lock.visible_to : lock.reason ?? "Permission required");
   const value = factValue(field, raw);
   if (value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";
+  if (typeof value === "string" && field.type === "ref") return name?.(value) || value;
   if (typeof value === "number") {
     const n = value.toLocaleString("en");
     return field.unit ? (field.unit === "%" ? n + "%" : n + " " + field.unit) : n;

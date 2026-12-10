@@ -67,6 +67,27 @@
   font-variant-numeric: tabular-nums; font-weight: var(--font-weight-medium);
 }
 
+/* ---------- Swatch and share bar ---------- */
+/* A category's own colour, such as a language's. A hairline keeps pale colours visible on both themes. */
+.sk-swatch {
+  display: inline-block; flex: none; width: 0.7em; height: 0.7em; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fg) 40%, transparent); vertical-align: baseline;
+}
+.sk-sharebar { display: grid; gap: var(--space-2); }
+.sk-sharebar-track {
+  display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-tint);
+}
+.sk-sharebar-seg { min-width: 3px; flex-basis: 0; }
+.sk-sharebar-seg.muted, .sk-sharebar-legend li.muted .sk-swatch { opacity: 0.5; }
+.sk-sharebar-legend {
+  display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none;
+  font-size: var(--font-size-sm);
+}
+.sk-sharebar-legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.sk-sharebar-legend li.muted { color: var(--color-muted); }
+.sk-sharebar-pct { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.sk-sharebar-legend a { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+
 /* ---------- Callout ---------- */
 .sk-callout {
   --_fg: var(--color-accent); --_bg: var(--color-accent-bg);

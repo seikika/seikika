@@ -206,8 +206,11 @@ export interface Kind {
   display?: KindDisplayHints | null;
   /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
   model?: string | null;
-  /** `meta` when the kind holds records about the standards, such as waivers, without being part of the model. */
-  role?: "meta" | null;
+  /**
+   * `meta` when the kind holds records about the standards, such as waivers, without being part of the
+   * model; `standard` on a reserved kind that describes the work, such as Language.
+   */
+  role?: "meta" | "standard" | null;
   /** Declared by the core in every portal: listed in the meta-catalog even before it holds anything. */
   reserved?: boolean;
   /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
@@ -233,6 +236,8 @@ export interface KindDisplayHints {
   summary?: string | null;
   facts?: (string | { field: string; label?: string | null; unit?: string | null; better?: "lower" | "higher" | null })[];
   groupBy?: string | null;
+  /** The field cards and the grid first sort by; a leading `-` sorts largest first. */
+  sortBy?: string | null;
   /** The page template (`guide` when unset). */
   template?: string | null;
   /** What the kind is, in its owner's words, with a link to read more. */
