@@ -54,6 +54,21 @@ The harness kills the disposable server process group and starts a new server on
 
 Chromium tries both serial orders of each concurrent pair. One ordering must respect the measured request intervals and explain every caller’s response, the journal at every checkpoint, the dispatch receipts, and the eventual verification. A client retries a transient busy lease only while its grant is still needed. The comparison checks that each such refusal overlapped the competing request and left the journal unchanged. The generator also asserts the expected grant count, state and receipt count at recovery, independently of the browser. The schedules and oracle are in [recovery_histories.py](recovery_histories.py).
 
+## Check the rollback rules independently
+
+Run `node examples/action-playground/check-rollback-model.mjs` after building the playground. A separate JavaScript model predicts which approvals, dispatches and observations a two-reviewer rollback permits. The checker explores bounded histories and tests deliberately corrupted results. Run `python3 examples/action-playground/live-replay.py --model-only` to compare selected histories with a live server and Chromium. For example, the following history interrupts the worker after dispatch, retries the original confirmation and restarts the portal a second time. Pass the same JSON to the fast checker or the native replay.
+
+```sh
+node examples/action-playground/check-rollback-model.mjs --replay '["preview","submit","approve","carol","crash","duplicate","crash"]'
+python3 examples/action-playground/live-replay.py --model-history '["preview","submit","approve","carol","crash","duplicate","crash"]'
+```
+
+See [the independent model](rollback-model.mjs) and [its explorer](check-rollback-model.mjs) for the commands and bounds.
+
+## Investigate a lost executor response
+
+The [staging payments exercise](operator-recovery.md) kills a disposable portal after a real transfer has committed and before the executor receives its reply. Use the public run and receiver records to decide whether the transfer needs another attempt. The facilitator can repeat the exercise with and without receiver-side idempotency.
+
 ## First-use exercise
 
 Give the participant the short brief below and a fresh [action guide](https://seikika.com/users/actions/). Ask them to think aloud. Allow five minutes before offering help.

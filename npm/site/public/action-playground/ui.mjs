@@ -43,17 +43,26 @@ function render() {
       state.independent && state.seen ? 'Independent fix observed · proposal still unmerged' :
       state.run?.verification?.on_base ? 'Base already contained the requested change' : 'No merged proposal observed';
     facts.push(['Change evidence', change]);
+  } else if (example.id === 'rollback') {
+    const read = state.lastVerifierRead;
+    facts.push(['Latest deployment report', state.targetFacts.release],
+      ['Latest passing health sample', state.targetFacts.healthy],
+      ['Last verifier read', read
+        ? 'Snapshot ' + read.snapshot + ' at ' + read.at + 's simulated · deployed ' + read.facts.release + ' · passing health ' + read.facts.healthy
+        : 'No verifier read yet']);
   } else {
     example.parts.forEach((part, i) => facts.push([part, (i ? state.second : state.first) === state.revision ? 'Yes at target' : 'No at target']));
   }
-  facts.push(['Executor dispatches across attempts', String(state.dispatches)],
-    ['Last observation', example.fact + (state.seen ? ' · yes' : ' · no') + ' (effect revision ' + state.seenRevision + ')'],
-    ['Clock', state.now + ' seconds'], ['Effect revision', String(state.revision)]);
+  if (example.id !== 'rollback') facts.push(['Last observation', example.fact + (state.seen ? ' · yes' : ' · no') + ' (effect revision ' + state.seenRevision + ')']);
+  facts.push(['Executor dispatches across attempts', String(state.dispatches)], ['Clock', state.now + ' seconds'], ['Effect revision', String(state.revision)]);
   byId('facts').replaceChildren(...facts.flatMap(([label, value]) => field(label, value)));
   byId('journal').textContent = attempt ? 'Attempt ' + attempt + ' · ' + journal(state.run) : '';
   byId('events').replaceChildren(...state.commands.map(event => {
     const button = document.createElement('button');
-    button.textContent = event === 'first' ? example.operations[0] : event === 'second' ? example.operations[1] : names[event];
+    if (event === 'first' || event === 'second') {
+      const operation = example.operations[event === 'first' ? 0 : 1];
+      button.textContent = example.id === 'rollback' ? operation + ' for ' + state.requestedRelease : operation;
+    } else button.textContent = names[event];
     button.onclick = () => act(example, event);
     return button;
   }));

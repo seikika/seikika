@@ -1,6 +1,7 @@
 // The oracle is a JSON trace produced by live-replay.py's HTTP requests and workload receipts.
 import assert from 'node:assert/strict';
 import { stdin } from 'node:process';
+import { checkTrace } from './rollback-model.mjs';
 import { launchChromium } from '../../npm/report-ui/scripts/chromium.mjs';
 
 // Compare every event in order, with all actors and notes. The clocks have different origins.
@@ -172,17 +173,23 @@ function compare(caseData, states) {
       const buffered = ['approved', 'confirmed'].includes(run.state) && receipts.some(r => r.run === run.id);
       const interrupted = buffered && finalRun.error?.includes('its effect is unknown')
         && caseData.checkpoints.slice(index + 1).some(cp => cp.event === 'crash' && cp.run?.id === run.id);
-      if (interrupted) {
-        assert.deepEqual(journal(s.workerCheckpoint), visible, 'durable worker checkpoint before SIGKILL');
-        assert.deepEqual(simulated.slice(visible.length).map(e => e.state), ['dispatched', 'running'],
-          'volatile work witnessed by the external receipt');
+      const unfinished = caseData.model && buffered && finalRun.state === 'approved';
+      const returned = caseData.checkpoints.slice(0, index + 1).some(cp =>
+        cp.run?.id === run.id && cp.event === 'finish');
+      if (unfinished || interrupted) {
+        assert.deepEqual(journal(s.workerCheckpoint), visible, 'durable journal before terminal save');
+        const volatile = ['dispatched', 'running'];
+        if (returned) volatile.push('executor_succeeded', 'verifying');
+        assert.deepEqual(simulated.slice(visible.length).map(e => e.state), volatile,
+          'volatile journal matches the receipt and observed workload return');
       } else {
         assert.deepEqual(simulated, complete.slice(0, simulated.length), 'event order against final native journal');
       }
-      if (!buffered || index === caseData.checkpoints.length - 1) {
+      if (!buffered || index === caseData.checkpoints.length - 1 && !unfinished) {
         assert.deepEqual(simulated, visible, 'complete journal');
         assert.equal(s.run.state, run.state, 'run state');
-        assert.equal(s.run.error, run.error, 'error detail');
+        const localError = r => r.error?.replaceAll(r.id, '<this run>');
+        assert.equal(localError(s.run), localError(run), 'error detail');
         checkEvidence(s.run.verification, run.verification);
       } else {
         if (!caseData.checkpoints.slice(0, index + 1).some(cp =>
@@ -192,7 +199,7 @@ function compare(caseData, states) {
         if (s.run.state === 'verifying') {
           const evidence = s.run.verification;
           assert.equal(evidence.snapshot, publication.snapshot, 'buffered observation publication');
-          assert.equal(evidence.postcondition, finalRun.verification.postcondition, 'buffered observation condition');
+          if (finalRun.verification) assert.equal(evidence.postcondition, finalRun.verification.postcondition, 'buffered observation condition');
         }
       }
 
@@ -214,6 +221,23 @@ function compare(caseData, states) {
 
 }
 
+// Demonstrate the failure mode of a purely differential test using *observed* outputs.
+// Both hosts credit the same pre-existing healthy release. Parity must still pass,
+// while each host independently fails its attribution obligation.
+function checkSharedAttributionDefect(c, baseline) {
+  const native = structuredClone(c);
+  const chromium = structuredClone(baseline);
+  const nativeRun = native.checkpoints.at(-1).run;
+  for (const run of [nativeRun, native.runs[nativeRun.id], chromium.at(-1).run]) {
+    assert.equal(run.state, 'unverified');
+    run.state = 'succeeded';
+    run.events.at(-1).state = 'succeeded';
+  }
+  compare(native, chromium);
+  assert.throws(() => checkTrace(native), /request outcome/);
+  assert.throws(() => checkTrace(native, chromium), /request outcome/);
+}
+
 let data = '';
 for await (const chunk of stdin) data += chunk;
 const cases = JSON.parse(data);
@@ -222,9 +246,10 @@ try {
   const page = await browser.newPage();
   await page.goto(process.argv[2]);
   for (const c of cases) {
+    if (c.boundary || c.model) checkTrace(c);
     const inputs = c.checkpoints.map(({ event, publication, world, previewEffects, run }) => {
       const input = { event };
-      if (event === 'preview' && c.boundary) input.twoReviewers = true;
+      if (event === 'preview' && (c.boundary || c.model)) input.twoReviewers = true;
       if (['preview', 'finish', 'refresh', 'crash'].includes(event) || event.startsWith('cut-')) input.snapshot = publication.snapshot;
       if (event === 'preview' && c.example === 'fix') {
         input.gitPatch = previewEffects.find(effect => effect.resource === 'file:SECURITY.md')?.diff;
@@ -276,7 +301,12 @@ try {
     // A single ordering must explain every response AND the remainder of this history.
     const errors = [];
     const matched = states.some(path => {
-      try { compare(c, path); return true; }
+      try {
+        if (c.boundary || c.model) checkTrace(c, path);
+        compare(c, path);
+        if (c.name === 'model-held-before') checkSharedAttributionDefect(c, path);
+        return true;
+      }
       catch (err) { errors.push(err.message); return false; }
     });
     assert.ok(matched, [...new Set(errors)].join('\n'));
