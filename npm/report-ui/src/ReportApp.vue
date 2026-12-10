@@ -449,6 +449,7 @@ function arrow(event: KeyboardEvent) {
   const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
   // Only the tabs rove; the kinds list and its filter below them keep their own keys.
   if (!keys.includes(event.key) || !(event.target instanceof HTMLElement) || event.target.getAttribute("role") !== "tab") return;
+  if (!wide.value && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
   // A collapsed group's tabs are out of the order until the reader opens it.
   const buttons = [...(navigation.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])].filter(button => button.getClientRects().length);
   if (!buttons.length) return;
@@ -462,12 +463,6 @@ function arrow(event: KeyboardEvent) {
   tabFocus = true;
   go(tab.path ?? tab.id);
 }
-function scrollTabs() {
-  const nav = navigation.value;
-  if (!nav) return;
-  nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
-  nav.classList.toggle("less", nav.scrollLeft > 4);
-}
 async function ready() {
   await nextTick();
   const view = content.value;
@@ -477,12 +472,6 @@ async function ready() {
   const target = view.querySelector<HTMLElement>("[data-focus]");
   const heading = target?.querySelector<HTMLElement>("h2") ?? ((route.value.name || route.value.kind) ? headings[1] : null) ?? headings[0];
   if (props.initialRoute === undefined) document.title = heading && route.value.mode !== "overview" ? heading.textContent + " · " + portal.value : portal.value;
-  if (selected && navigation.value && navigation.value.scrollWidth > navigation.value.clientWidth) {
-    const nav = navigation.value;
-    nav.scrollLeft += selected.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selected.offsetWidth) / 2;
-  }
-  scrollTabs();
-
   if (props.initialRoute === undefined && hash.value !== lastHash) {
     const frame = view.closest(".seikika-report");
     const y = frame?.getBoundingClientRect().top ?? 0;
@@ -569,7 +558,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="seikika-report seikika-ui" :data-embedded="embedded ? 'true' : undefined"
-    :data-branded="branded ? '' : undefined" :data-print-theme="branded ? 'light' : undefined"
+    :data-branded="branded ? '' : undefined" data-print-theme="light"
     :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
     @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
@@ -594,7 +583,7 @@ onUnmounted(() => {
         </div>
       </template>
       <template v-if="!pending" #nav>
-        <div ref="navigation" class="modes" @keydown="arrow" @scroll="scrollTabs">
+        <div ref="navigation" class="modes" @keydown="arrow">
           <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined"
             :data-collapsed="group.label === 'Meta-standards' && !metaOpen ? '' : undefined">
             <p v-if="group.label === 'Meta-standards' && tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">
@@ -607,7 +596,7 @@ onUnmounted(() => {
             <p v-else-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">{{ group.label }}</p>
             <div :id="group.label === 'Meta-standards' ? 'rail-meta-body' : undefined" class="rail-group-body">
             <template v-for="(segment, si) in segments(group.tabs)" :key="si">
-              <div v-if="segment.tabs.length" role="tablist" aria-orientation="vertical" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
+              <div v-if="segment.tabs.length" role="tablist" :aria-orientation="wide ? 'vertical' : 'horizontal'" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
                 <button v-for="tab in segment.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
                   :data-kinds="tab.kinds && railKinds[tab.kinds].length ? '' : undefined"
                   :aria-selected="active === tab.id" aria-controls="report-body"

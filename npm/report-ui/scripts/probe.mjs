@@ -375,9 +375,21 @@ const contracts = {
     const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });
     await crates.getByRole("link", { name: /seikika-api$/ }).waitFor();
     await crates.getByRole("link", { name: /^\d+ more →$/ }).waitFor();
-    await body.getByRole("searchbox", { name: "Search kinds and their entities" }).fill("seikika-cli");
+    await body.getByRole("searchbox", { name: "Search kinds or entities" }).fill("seikika-cli");
     await crates.locator(".kcard-n").getByText(/^1 of \d+$/).waitFor();
     assert.equal(await crates.locator(".kcard-m li").count(), 1);
+    if (page.viewportSize().width < 1100) {
+      const rail = page.getByRole("navigation", { name: "Report sections" });
+      const meta = rail.getByRole("button", { name: "Meta-standards", exact: true });
+      const views = rail.getByRole("tab", { name: /^Meta-standard Scorecards/ });
+      if (await meta.getAttribute("aria-expanded") === "true") await meta.press("Enter");
+      await views.waitFor({ state: "hidden" });
+      await rail.getByRole("tab", { name: /^Scorecards/ }).waitFor();
+      await meta.press("Enter");
+      await views.waitFor();
+      await meta.press("Enter");
+      await views.waitFor({ state: "hidden" });
+    }
   },
   "pages-seikika-for-seikika--catalog-kind": async (page) => {
     // Cards lead with the facts the kind's display features, under each crate's levels.
