@@ -21,7 +21,7 @@ const manifest = { apiVersion: "seikika.com/v1alpha1",
   connectors: [{ name: "records", package: "fixture", runtime: "remote", records: ["service"] }],
   kinds: [{ name: "Service", identityFrom: ["connector:records"], fields: { title: { type: "string" }, release: { type: "string" }, healthy: { type: "string" } },
     sources: { default: ["connector:records"] }, map: [{ from: "records/service", id: "record.id", set: "record" }] }],
-  actions: [action],
+  actions: [action, { ...action, name: "review-release", description: "Inspect the current rollout plan." }],
 };
 
 async function localPort() {
@@ -49,10 +49,27 @@ async function publish(origin, release, healthy) {
   return snapshot;
 }
 
+async function discoverAction(browser, origin) {
+  const requester = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    await requester.goto(origin + "/report/?as=ann#actions");
+    await requester.getByRole("searchbox", { name: "Find actions" }).fill("rollout plan");
+    const picker = requester.getByRole("combobox", { name: "Action", exact: true });
+    await picker.selectOption({ label: "review-release" });
+    await requester.getByText("Inspect the current rollout plan.", { exact: true }).waitFor();
+    await requester.getByText("Action configuration", { exact: true }).click();
+    await requester.getByText("can_run_actions", { exact: true }).waitFor();
+    await requester.getByRole("searchbox", { name: "Find actions" }).fill("no results expected");
+    await requester.getByText("No actions match your search.").waitFor();
+  } finally { await requester.close(); }
+}
+
 async function firstRequest(browser, origin, release = "v41") {
   const ann = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await ann.goto(origin + "/report/?as=ann&return_hint=local-only#actions?entity=service%3Apayments");
+    await ann.getByRole("link", { name: /Payments · service:payments/ }).waitFor();
+    assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     const submit = ann.getByRole("button", { name: "Submit for approval" });
     assert.equal(await submit.count(), 0);
@@ -149,6 +166,7 @@ export async function checkPortalActionRuns(browser, binary) {
       await new Promise(ok => setTimeout(ok, 100));
     }
     await publish(origin, "v42", "v42");
+    await discoverAction(browser, origin);
     await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
     await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
     console.log("Portal action submission, durable handoff, run history, approval, observed verification and rejection passed.");

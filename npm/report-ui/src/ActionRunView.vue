@@ -74,6 +74,7 @@ const verificationResult = computed(() => {
   if (evidence?.held_before === true) return "Condition already held before this run";
   if (evidence?.held === true) return "Target condition observed";
   if (evidence?.held === false) return "Target condition still unmet at the last observation";
+  return undefined;
 });
 const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 function timeLabel(at: string) {

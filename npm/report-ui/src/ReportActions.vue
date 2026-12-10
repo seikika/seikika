@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { hrefTo } from "./lib/nav";
+import { kindTitle } from "./lib/kind-title";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import ActionValues from "./ActionValues.vue";
 import { entityLabel } from "./lib/explore";
@@ -10,6 +12,7 @@ import { sourceLabel } from "./lib/federation";
 const props = defineProps<{ data: ReportData; id?: string; entity?: string; request?: ActionRequest }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const chosen = ref<number>(0);
+const actionSearch = ref("");
 const target = ref("");
 const inputs = ref<Record<string, string | boolean>>(Object.create(null));
 interface ActionPreview {
@@ -42,9 +45,17 @@ const pending = ref<"preview" | "dispatch" | "status" | null>(null);
 let revision = 0;
 const actions = computed(() => (props.data.actions ?? []).filter(action => !props.entity || action.entities.includes(props.entity)));
 const action = computed(() => actions.value[chosen.value]);
+const matchedActions = computed(() => {
+  const query = actionSearch.value.trim().toLowerCase();
+  return actions.value.map((item, index) => ({ item, index })).filter(({ item }) =>
+    !query || [title(item), item.description, kindTitle(props.data, item.kind)]
+      .some(text => text?.toLowerCase().includes(query)));
+});
+const chosenInResults = computed(() => matchedActions.value.some(({ index }) => index === chosen.value));
 const live = computed(() => Boolean(props.request && action.value && !action.value.previewOnly));
 const properties = computed(() => Object.entries(action.value?.inputs?.properties ?? {}));
 
+watch(() => props.entity, () => { actionSearch.value = ""; });
 watch([actions, () => props.id], () => {
   chosen.value = props.id ? actions.value.findIndex(action => action.catalogId === props.id) : 0;
 }, { immediate: true });
@@ -225,12 +236,21 @@ async function checkRun() {
     <header class="action-heading"><h2>Actions</h2>
       <a v-if="request" :href="actionRunHref(undefined, entity)">Run history</a>
     </header>
-    <p v-if="!actions.length" class="sub">No actions are available for this selection.</p>
+    <div v-if="entity" class="action-target-bar">
+      <p>Target <a :href="hrefTo('entity/' + encodeURIComponent(entity))">{{ label(entity) }}</a></p>
+      <a :href="hrefTo('actions')">All actions</a>
+    </div>
+    <p v-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
     <template v-else>
+      <label v-if="actions.length > 1" class="report-field">Find actions
+        <input v-model="actionSearch" type="search" placeholder="Name, description, target kind or portal" :disabled="busy" />
+      </label>
+      <p v-if="actionSearch.trim() && !matchedActions.length" class="sub" role="status">No actions match your search.</p>
       <label class="report-field">Action
         <select v-model.number="chosen" :disabled="busy" @change="selectAction">
           <option v-if="!action" :value="-1" disabled>Choose an action</option>
-          <option v-for="(item, index) in actions" :key="index" :value="index">{{ title(item) }}</option>
+          <option v-else-if="!chosenInResults" :value="chosen">{{ title(action) }} (selected)</option>
+          <option v-for="{ item, index } in matchedActions" :key="index" :value="index">{{ title(item) }}</option>
         </select>
       </label>
       <p v-if="!action" class="empty">This action is unavailable in this snapshot.</p>
@@ -240,14 +260,16 @@ async function checkRun() {
           <summary>Action configuration</summary>
           <dl class="action-facts">
             <dt>Owning portal</dt><dd>{{ sourceLabel(data, action.source) || action.portal?.name || "Local portal" }}</dd>
+            <dt>Target kind</dt><dd>{{ kindTitle(data, action.kind) }}</dd>
             <dt>Executor</dt><dd><code>{{ action.executor }}</code></dd>
             <template v-if="action.permission"><dt>Required permission</dt><dd><code>{{ action.permission }}</code></dd></template>
             <template v-if="action.approval"><dt>Approval policy</dt><dd><code>{{ action.approval }}</code></dd></template>
           </dl>
+          <p><a href="https://seikika.com/operators/actions/">Define and test an action</a></p>
         </details>
         <form @submit.prevent="submit(false)">
           <fieldset :disabled="busy" class="report-action-fields">
-          <label v-if="action.entities.length" class="report-field">Target
+          <label v-if="!entity && action.entities.length" class="report-field">Target
             <select v-model="target">
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
             </select>
@@ -272,7 +294,8 @@ async function checkRun() {
             <button type="submit" :disabled="busy">Preview action</button>
           </div>
           </fieldset>
-          <p v-if="!live" class="sub">Preview only. Submitting a request requires its running portal.</p>
+          <p v-if="!request" class="sub">Preview only in this report. Open the running portal to submit a request.</p>
+          <p v-else-if="!live" class="sub">Preview only in this portal. Submit the request in the action's owning portal.</p>
           <p v-if="previewInvalidated" class="sub" role="status">Selection updated. Preview again to review the new request.</p>
           <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         </form>
