@@ -10,7 +10,7 @@ A team has routed database access through a helper. A reviewer wants to find cal
 
 ## Replay the fixture
 
-[Install Seikika](/start/install/) 0.8.0 and run these commands from the root of a clone of the [v0.8.0 source](https://github.com/seikika/seikika/tree/v0.8.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika](/start/install/) 0.9.0 and run these commands from the root of a clone of the [v0.9.0 source](https://github.com/seikika/seikika/tree/v0.9.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/pattern-count/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `person-orm:app/api/team.py` in 
 
 Inspect those two calls, move them behind the routed helper, then rerun the check to see the count fall.
 
-[Package overview](/packages/pattern-count/) · [Parameter reference](/packages/pattern-count/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.8.0/packages/pattern-count/tests)
+[Package overview](/packages/pattern-count/) · [Parameter reference](/packages/pattern-count/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.9.0/packages/pattern-count/tests)

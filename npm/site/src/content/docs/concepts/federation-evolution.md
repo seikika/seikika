@@ -7,7 +7,7 @@ A federation of portals changes in many manifests at once, and each manifest has
 
 This page explains that model. It is for operators who run a portal in a federation and for authors of standards that other portals include. It assumes you know how portals compose, from [Federation across teams](/concepts/federation/).
 
-The change engine and the peer model are prototypes. They are a library, `crates/seikika-org`, in the v0.8.0 source, but no command uses them yet. You can run them in the [evolution simulator](/federation/evolution/), which compiles them to WebAssembly. `federation.peers` is a proposal. The [last section](#what-you-can-use-today) lists what is built and what is planned.
+The change engine and the peer model are prototypes. They are a library, `crates/seikika-org`, and no command uses them yet. See the [source for the prototype](https://github.com/seikika/seikika/tree/a1724d2e586906fd97d4e2a020723e80946e169a/crates/seikika-org/src). You can run them in the [evolution simulator](/federation/evolution/), which compiles them to WebAssembly. `federation.peers` is a proposal. The [last section](#what-you-can-use-today) lists what is built and what is planned.
 
 ## A worked example: moving a team up two levels
 
@@ -100,7 +100,7 @@ The [evolution simulator](/federation/evolution/) plays each change both ways, s
 | Capability | Status |
 |---|---|
 | The evolution simulator | On this site |
-| The change engine and peer model | A prototype library in `crates/seikika-org` (`evolve.rs`, `peers.rs`), in the v0.8.0 source and tested over the sixteen organizations. No command uses it yet. |
+| The change engine and peer model | A prototype library in `crates/seikika-org` (`evolve.rs`, `peers.rs`), tested over the sixteen organizations. No command uses it yet. |
 | `namespace.breaking`, `namespace.skew` and `cel.field` checks | In `seikika validate --tree` |
 | A command that plans a change across portals and lists the owners each step needs | Planned |
 | Addressing a source by its portal's key, so a move touches only the two parents | Planned |

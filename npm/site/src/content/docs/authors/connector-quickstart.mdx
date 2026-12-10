@@ -7,11 +7,11 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Build an executable that turns one inventory item into a catalog entity. You’ll see the item twice. First, you’ll read the record your connector sends. Then you’ll ask a local portal for the entity it created from that record.
 
-You need Bash, Git, curl, and **one** of the runtimes below. Put the Seikika CLI on your `PATH`. This walkthrough uses the Seikika 0.8.0 CLI and the SDK source from the same release. You can do the whole exercise with fixture data and no upstream account. [Install the CLI](/start/install/#install-the-cli-globally) · [0.8.0 release and checksums](https://github.com/seikika/seikika/releases/tag/v0.8.0)
+You need Bash, Git, curl, and **one** of the runtimes below. Put the Seikika CLI on your `PATH`. This walkthrough uses the Seikika 0.9.0 CLI and the SDK source from the same release. You can do the whole exercise with fixture data and no upstream account. [Install the CLI](/start/install/#install-the-cli-globally) · [0.9.0 release and checksums](https://github.com/seikika/seikika/releases/tag/v0.9.0)
 
 ## Set up a workspace
 
-From a directory where you can create files, run the following in one Bash session. Git checks out the SDKs and the example portal from the 0.8.0 release tag.
+From a directory where you can create files, run the following in one Bash session. Git checks out the SDKs and the example portal from the 0.9.0 release tag.
 
 ```bash
 mkdir inventory-connector && cd inventory-connector
@@ -19,8 +19,8 @@ seikika --version
 git init -q source
 git -C source sparse-checkout set extensions/connectors examples/connector-scaffold/portal
 repo=https://github.com/seikika/seikika.git
-git -C source fetch -q --depth=1 "$repo" tag v0.8.0
-git -C source checkout -q --detach v0.8.0
+git -C source fetch -q --depth=1 "$repo" tag v0.9.0
+git -C source checkout -q --detach v0.9.0
 mkdir bin portal
 ```
 
@@ -181,7 +181,7 @@ seikika validate portal
 seikika connector test --name example --portal portal -- ./bin/seikika-connector-example
 ```
 
-Expect validation to pass. With the 0.8.0 CLI, the last line of the connector test reads `example: 17 passed, 0 failed`. The test launches the program itself. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
+Expect validation to pass. With the 0.9.0 CLI, the last line of the connector test reads `example: 17 passed, 0 failed`. The test launches the program itself. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
 
 ## Read the mapped entity
 
@@ -204,6 +204,6 @@ Press Ctrl+C in the first terminal to stop the portal. To clean up, close the tu
 
 ## Connect your own source
 
-Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/v0.8.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
+Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/v0.9.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
 
-Give the operator your executable, any interpreter and SDK files it needs, the manifest mapping, and the CLI versions you tested. Install them in the portal runtime and run the same `connector test` against its CLI before enabling collection. To qualify a new SDK, run the shared wire cases as well. [SDKs and examples](/reference/sdks/) · [Conformance suite](https://github.com/seikika/seikika/tree/v0.8.0/extensions/connectors#run-conformance-and-integration-checks)
+Give the operator your executable, any interpreter and SDK files it needs, the manifest mapping, and the CLI versions you tested. Install them in the portal runtime and run the same `connector test` against its CLI before enabling collection. To qualify a new SDK, run the shared wire cases as well. [SDKs and examples](/reference/sdks/) · [Conformance suite](https://github.com/seikika/seikika/tree/v0.9.0/extensions/connectors#run-conformance-and-integration-checks)

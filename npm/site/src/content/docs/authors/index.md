@@ -46,13 +46,13 @@ Publish the package directory in a Git repository. In the consuming portal's man
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/github-actions@0.8.0
+  - package: github:seikika/seikika/packages/github-actions@0.9.0
     with: {githubOrg: acme, githubRepo: payments, failRateBronze: 15}
 ```
 
-This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package's test portal](https://github.com/seikika/seikika/blob/v0.8.0/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
+This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package's test portal](https://github.com/seikika/seikika/blob/v0.9.0/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
 
-The include pins the package to a release. Seikika resolves a version such as `@0.8.0` to the Git tag `v0.8.0`, which must contain the package directory. To pin a commit instead, use its full SHA after the `@`. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout. For consumers who can't read your repository, publish the package to a container registry instead. [Distribute packages through a container registry](/authors/registries/)
+The include pins the package to a release. Seikika resolves a version such as `@0.9.0` to the Git tag `v0.9.0`, which must contain the package directory. To pin a commit instead, use its full SHA after the `@`. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout. For consumers who can't read your repository, publish the package to a container registry instead. [Distribute packages through a container registry](/authors/registries/)
 
 From the consuming portal directory, run:
 

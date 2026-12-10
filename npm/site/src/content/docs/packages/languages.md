@@ -14,7 +14,7 @@ Add the package to your portal manifest. Every parameter is optional. Without `u
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/languages@v0.8.0
+  - package: github:seikika/seikika/packages/languages@v0.9.0
     with:
       exclude: [vendor, services/*/fixtures]
       units:
