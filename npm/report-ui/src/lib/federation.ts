@@ -143,6 +143,7 @@ function aliasesFor(rules: CatalogAlias[], parent: CatalogReport, child: Catalog
 }
 
 function rewriteRelations(detail: ReportEntity, id: (original: string) => string): ReportEntity {
+  if (!detail.relations) return detail;
   return {
     ...detail,
     relations: {

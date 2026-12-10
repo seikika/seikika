@@ -1,5 +1,7 @@
 # Seikika design and research
 
+The [catalog maps design](design/catalog-maps/opportunities.md) links the competitive research, framework comparison and artboards for exploring a schema or an entity’s relationships.
+
 Use this index to find the implementation contract, design decisions, and research behind Seikika.
 Read the [project charter](../npm/site/src/content/docs/philosophy/index.md) for the purpose these designs serve.
 Start with the [architecture and roadmap](plan.md), the [decision log](decisions/README.md),

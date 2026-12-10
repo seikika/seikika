@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="842" viewBox="0 0 1000 842" role="img" aria-labelledby="title desc">
+<title id="title">Focused neighborhood · narrow screens</title><desc id="desc">Two 390 px layouts. The schema index lists declared kinds. The entity page after a pivot to Platform names incoming and outgoing records and provides a route back to Checkout API.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#2a5885" stroke-width="1.5"/></marker></defs>
+<rect x="0" y="0" width="1000" height="842" rx="0" fill="#f5f2e9" stroke="none"/>
+<rect x="28" y="18" width="26" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="28" y="25" width="17" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="28" y="32" width="26" height="4" rx="0" fill="#1e211e" stroke="none"/>
+<rect x="49" y="25" width="5" height="4" rx="0" fill="#b93825" stroke="none"/>
+<text x="64" y="34" font-family="system-ui,sans-serif" font-size="20" fill="#1e211e" font-weight="650" text-anchor="start">Seikika</text>
+<text x="972" y="33" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="end">Focused neighborhood · narrow screens</text>
+<rect x="65" y="78" width="390" height="686" rx="8" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="85" y="111" font-family="system-ui,sans-serif" font-size="14" fill="#56584f" font-weight="400" text-anchor="start">Catalog  /  Schema map</text>
+<path d="M85 127 L435 127" stroke="#b8b3a6" fill="none"/>
+<rect x="545" y="78" width="390" height="686" rx="8" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="565" y="111" font-family="system-ui,sans-serif" font-size="14" fill="#56584f" font-weight="400" text-anchor="start">Catalog  /  Entities  /  Connections</text>
+<path d="M565 127 L915 127" stroke="#b8b3a6" fill="none"/>
+<text x="86" y="181" font-family="system-ui,sans-serif" font-size="30" fill="#1e211e" font-weight="650" text-anchor="start">Schema map</text>
+<text x="86" y="215" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="start">5 declared kinds</text>
+<rect x="85" y="244" width="350" height="45" rx="4" fill="#fffdf8" stroke="#2a5885"/>
+<text x="100" y="273" font-family="system-ui,sans-serif" font-size="17" fill="#56584f" font-weight="400" text-anchor="start">Find a kind</text>
+<text x="86" y="325" font-family="system-ui,sans-serif" font-size="19" fill="#2a5885" font-weight="650" text-anchor="start">Cost center</text>
+<text x="86" y="350" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">1 incoming</text>
+<text x="420" y="338" font-family="system-ui,sans-serif" font-size="25" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<path d="M86 366 L435 366" stroke="#b8b3a6" fill="none"/>
+<text x="86" y="402" font-family="system-ui,sans-serif" font-size="19" fill="#2a5885" font-weight="650" text-anchor="start">Deployment</text>
+<text x="86" y="427" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">1 outgoing</text>
+<text x="420" y="415" font-family="system-ui,sans-serif" font-size="25" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<path d="M86 443 L435 443" stroke="#b8b3a6" fill="none"/>
+<text x="86" y="479" font-family="system-ui,sans-serif" font-size="19" fill="#2a5885" font-weight="650" text-anchor="start">Runbook</text>
+<text x="86" y="504" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">1 incoming</text>
+<text x="420" y="492" font-family="system-ui,sans-serif" font-size="25" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<path d="M86 520 L435 520" stroke="#b8b3a6" fill="none"/>
+<text x="86" y="556" font-family="system-ui,sans-serif" font-size="19" fill="#2a5885" font-weight="650" text-anchor="start">Service</text>
+<text x="86" y="581" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">1 incoming · 2 outgoing</text>
+<text x="420" y="569" font-family="system-ui,sans-serif" font-size="25" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<path d="M86 597 L435 597" stroke="#b8b3a6" fill="none"/>
+<text x="86" y="633" font-family="system-ui,sans-serif" font-size="19" fill="#2a5885" font-weight="650" text-anchor="start">Team</text>
+<text x="86" y="658" font-family="system-ui,sans-serif" font-size="15" fill="#56584f" font-weight="400" text-anchor="start">1 incoming · 1 outgoing</text>
+<text x="420" y="646" font-family="system-ui,sans-serif" font-size="25" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<path d="M86 674 L435 674" stroke="#b8b3a6" fill="none"/>
+<rect x="565" y="144" width="193" height="30" rx="4" fill="#fffdf8" stroke="#2a5885"/>
+<text x="661.5" y="164" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">‹  Back to Checkout API</text>
+<text x="565" y="222" font-family="system-ui,sans-serif" font-size="31" fill="#1e211e" font-weight="650" text-anchor="start">Platform</text>
+<text x="565" y="252" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="start">Team  ·  2 visible connections</text>
+<text x="565" y="311" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="650" text-anchor="start">Incoming</text>
+<rect x="565" y="329" width="350" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="579" y="356" font-family="system-ui,sans-serif" font-size="18" fill="#2a5885" font-weight="650" text-anchor="start">Checkout API → Platform</text>
+<text x="905" y="358" font-family="system-ui,sans-serif" font-size="22" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<text x="579" y="379" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">ownedBy · Service → Team</text>
+<text x="565" y="460" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="650" text-anchor="start">Outgoing</text>
+<rect x="565" y="478" width="350" height="66" rx="5" fill="#fffdf8" stroke="#b8b3a6"/>
+<text x="579" y="505" font-family="system-ui,sans-serif" font-size="18" fill="#2a5885" font-weight="650" text-anchor="start">Platform → Engineering</text>
+<text x="905" y="507" font-family="system-ui,sans-serif" font-size="22" fill="#2a5885" font-weight="650" text-anchor="end">›</text>
+<text x="579" y="528" font-family="system-ui,sans-serif" font-size="13" fill="#56584f" font-weight="400" text-anchor="start">billedTo · Team → Cost center</text>
+<rect x="565" y="593" width="145" height="30" rx="4" fill="#fffdf8" stroke="#2a5885"/>
+<text x="637.5" y="613" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">Open record</text>
+<rect x="725" y="593" width="190" height="30" rx="4" fill="#fffdf8" stroke="#2a5885"/>
+<text x="820.0" y="613" font-family="system-ui,sans-serif" font-size="14" fill="#2a5885" font-weight="650" text-anchor="middle">List both edges</text>
+<text x="65" y="806" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="start">Schema index before selecting Service</text>
+<text x="545" y="806" font-family="system-ui,sans-serif" font-size="16" fill="#56584f" font-weight="400" text-anchor="start">Entity focus after following ownedBy</text>
+</svg>

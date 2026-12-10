@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { entityMapHref } from "./lib/entity-connections";
 import { hrefTo } from "./lib/nav";
 import { computed } from "vue";
 import { entityOverview } from "@seikika/ui/entity";
@@ -18,7 +19,7 @@ import type { CatalogReport } from "./types";
 import EntityLevel from "./views/EntityLevel.vue";
 import EntityScores from "./views/EntityScores.vue";
 
-const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; showScores?: boolean }>();
+const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; scope?: string; showScores?: boolean }>();
 const kind = computed(() => props.summary.kindOf[props.id]);
 const overview = computed(() => entityOverview(props.id, kind.value, {
   ...props.data.entities?.[props.id]?.fields, ...props.data.entityOverview?.[props.id],
@@ -54,6 +55,7 @@ const browse = computed(() => {
       <EntityPage :entity="overview" :owner-href="owner && summary.kindOf[owner] ? hrefTo(catalogEntityPath(data, owner)) : undefined">
         <template #header>
           <a :href="browse.href">{{ browse.label }}</a>
+          <p><a :href="entityMapHref(id, scope)">View connections</a></p>
           <p><code>{{ original }}</code>
             <span v-if="facts && data.snapshot != null" class="sub asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
           </p>

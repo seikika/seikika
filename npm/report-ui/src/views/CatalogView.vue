@@ -25,6 +25,7 @@ import NamedCollectionView from "./NamedCollectionView.vue";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
 import CatalogKinds from "./CatalogKinds.vue";
 import CatalogScopeNote from "./CatalogScopeNote.vue";
+import SchemaMap from "./SchemaMap.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const D = computed(() => props.data);
@@ -49,6 +50,12 @@ function levelHref(level: string) {
 }
 const collectionHref = (name: string) => hrefTo("catalog?" + new URLSearchParams({ collection: name }));
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
+const schemaHref = computed(() => {
+  const params = new URLSearchParams({ view: "map" });
+  if (props.route.kind) params.set("focus", props.route.kind);
+  if (props.route.query?.scope) params.set("scope", props.route.query.scope);
+  return hrefTo("catalog?" + params);
+});
 
 const q = ref("");
 const collectionKey = computed(() => JSON.stringify([selected.value, props.route.query?.scope, props.route.query?.group]));
@@ -91,11 +98,13 @@ const kind = computed(() => {
 </script>
 
 <template>
-  <NamedCollectionView v-if="collection" :key="collection.name" :data="data" :route="route" :collection="collection" />
+  <SchemaMap v-if="route.query?.view === 'map'" :data="data" :route="route" />
+  <NamedCollectionView v-else-if="collection" :key="collection.name" :data="data" :route="route" :collection="collection" />
   <section v-else-if="collectionName"><nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('catalog')">Catalog</a></nav>
     <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{ collectionName }}”.</p>
   </section>
   <template v-else>
+  <p class="catalog-schema-link"><a :href="schemaHref">Schema map</a></p>
   <nav v-if="!selected && !unused && data.collections?.length" class="catalog-collections" aria-label="Collections">
     <h2>Collections</h2><ul>
       <li v-for="view in data.collections" :key="view.name"><a :href="collectionHref(view.name)">{{ view.title }}</a></li>

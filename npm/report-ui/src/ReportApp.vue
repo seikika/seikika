@@ -141,7 +141,10 @@ watch(data, data => {
 // Each entity's level counts the scorecards on its own side (D01M9G81BV4VF2JAF993WB1PPG1).
 const summary = computed(() => sidedSummary(data.value));
 const route = computed(() => {
-  const value = requested.value;
+  const requestedRoute = requested.value;
+  const value = requestedRoute.query?.view === "map"
+    ? { ...requestedRoute, query: { ...requestedRoute.query, scope: scope.value } }
+    : requestedRoute;
   if (!data.value.publicCatalog) return reportRoute(data.value, value);
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };

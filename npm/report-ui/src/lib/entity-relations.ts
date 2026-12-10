@@ -1,4 +1,4 @@
-import type { CatalogReport } from "../types";
+import type { CatalogReport, Kind } from "../types";
 import { fieldValue } from "./kind-display";
 import { kindTitle } from "./kind-title";
 import { relationLabel, type RelationLabels } from "./relation-labels";
@@ -6,6 +6,7 @@ import { relationLabel, type RelationLabels } from "./relation-labels";
 export interface RelationGroup {
   key: string;
   label: string;
+  relation: string;
   direction: "incoming" | "outgoing";
   peers: string[];
   /** One visible outgoing peer, with no declaration that this is a collection. */
@@ -14,10 +15,11 @@ export interface RelationGroup {
   field?: string;
 }
 
-export function relationshipPeerName(data: CatalogReport, id: string): string {
-  const overview = data.entityOverview?.[id];
+export function relationshipPeerName(data: CatalogReport, id: string, source?: string): string {
+  const observation = source ? data.entityObservations?.[id]?.find(entry => entry.source === source) : undefined;
+  const overview = observation?.overview ?? data.entityOverview?.[id];
   const name = [overview?.title, overview?.displayName, overview?.name].find(value => typeof value === "string" && value.trim());
-  return typeof name === "string" ? name : data.entitySources?.[id]?.original ?? id;
+  return typeof name === "string" ? name : observation?.original ?? data.entitySources?.[id]?.original ?? id;
 }
 
 /** Names a reference to a catalog entity, or nothing when the report holds no such entity. */
@@ -33,13 +35,15 @@ export function catalogObservations(data: CatalogReport, id: string) {
 }
 
 /** Keep observations separate: the same kind can have different declarations in different portals. */
-export function relationshipObservations(data: CatalogReport, id: string, kind: string, labels?: RelationLabels) {
+export function relationshipObservations(data: CatalogReport, id: string, kind: string, labels?: RelationLabels | ((kind?: Kind) => RelationLabels | undefined)) {
   const primary = data.entitySources?.[id]?.source;
   const kindOf = peerKinds(data);
   return catalogObservations(data, id).map(entry => {
     const source = entry.source ?? primary;
     const catalog = source && data.sources?.[source]?.repository ? data.sources[source].parent : source;
-    const definition = ((catalog && data.sourceKinds?.[catalog]) || data.kinds)?.[kind];
+    const definitions = (catalog && data.sourceKinds?.[catalog]) || data.kinds;
+    const definition = definitions?.[kind];
+    const displayLabels = typeof labels === "function" ? labels(definition) : labels;
     const groups = new Map<string, { direction: RelationGroup["direction"]; relation: string; named: boolean; label: string; peers: Set<string> }>();
     function add(direction: RelationGroup["direction"], relation: string, peer: string, from?: string) {
       const key = JSON.stringify(from === undefined ? [direction, relation] : [direction, relation, from]);
@@ -50,11 +54,11 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
       }
       // An inbound relation the page gives no words names the other kind's field, such as a
       // reviewed file's `ocrLanguage`: it reads as that kind words it, and says whose it is.
-      const named = labels?.[direction === "incoming" ? `^${relation}` : relation] !== undefined;
+      const named = displayLabels?.[direction === "incoming" ? `^${relation}` : relation] !== undefined;
       const of = from ?? (direction === "incoming" && !named ? kindOf.get(peer) : undefined);
       const label = direction === "incoming" && !named && of
-        ? relationLabel({ direction: "outgoing", relation }, data.kinds?.[of]?.display?.relations) || relationLabel({ direction, relation }, undefined)
-        : relationLabel({ direction, relation }, labels);
+        ? relationLabel({ direction: "outgoing", relation }, (definitions?.[of] ?? data.kinds?.[of])?.display?.relations) || relationLabel({ direction, relation }, undefined)
+        : relationLabel({ direction, relation }, displayLabels);
       if (label !== false) groups.set(key, { direction, relation, named, label: of ? label + " · " + kindTitle(data, of) : label, peers: new Set([peer]) });
     }
     // Two kinds can name this entity through relations of the same name, such as a Unit's and
@@ -75,7 +79,7 @@ export function relationshipObservations(data: CatalogReport, id: string, kind: 
         const value = fieldValue(entry.detail?.fields, name);
         return typeof value === "string" && (value === peer[0] || value === data.entitySources?.[peer[0]]?.original);
       }) : undefined;
-      return { key, direction, label, peers: peer, single, field };
+      return { key, relation, direction, label, peers: peer, single, field };
     }) };
   });
 }

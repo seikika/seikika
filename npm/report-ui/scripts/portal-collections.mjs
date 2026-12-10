@@ -32,27 +32,66 @@ const report = {
   ],
 };
 
-async function accessible(page) {
-  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-  const violations = await page.evaluate(async () => {
-    const results = await window.axe.run(document.getElementById("catalog-collection"), {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    });
+async function accessible(page, state, layoutOnly = false) {
+  const violations = await page.evaluate(async layoutOnly => {
+    const target = layoutOnly ? "#catalog-collection .sk-view-switch" : "#catalog-collection";
+    const runOnly = layoutOnly
+      ? { type: "rule", values: ["color-contrast"] }
+      : { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] };
+    const results = await window.axe.run(document.querySelector(target), { runOnly });
     return results.violations.filter(v => ["serious", "critical"].includes(v.impact))
-      .map(v => ({ id: v.id, nodes: v.nodes.map(node => node.target) }));
+      .map(v => ({ id: v.id, nodes: v.nodes.map(node => ({ target: node.target, summary: node.failureSummary })) }));
+  }, layoutOnly);
+  assert.deepEqual(violations, [], state + " meets the automated accessibility checks");
+}
+
+async function checkEntranceContrast(page, collection) {
+  const entrance = await collection.evaluateHandle(async element => {
+    const [animation] = element.getAnimations();
+    animation.pause();
+    await animation.ready;
+    animation.currentTime = 60;
+    return animation;
   });
-  assert.deepEqual(violations, [], "collection controls meet the automated accessibility checks");
+  try {
+    await accessible(page, "Cards view during entrance", true);
+  } finally {
+    await entrance.evaluate(animation => animation.finish());
+    await entrance.dispose();
+  }
+}
+
+async function checkLayoutContrast(page, collection, layout, touch) {
+  const cards = collection.getByRole("button", { name: "Cards", exact: true });
+  const grid = collection.getByRole("button", { name: "Grid", exact: true });
+  await page.mouse.move(0, 0);
+  await accessible(page, layout + " view");
+  if (!touch) {
+    await cards.hover();
+    await accessible(page, layout + " view with Cards hovered", true);
+    await grid.hover();
+    await accessible(page, layout + " view with Grid hovered", true);
+  }
+  await page.mouse.move(0, 0);
+  await cards.press("Tab");
+  assert.ok(await grid.evaluate(button => button.matches(":focus-visible")));
+  await accessible(page, layout + " view with Grid focused", true);
+  await grid.press("Shift+Tab");
+  assert.ok(await cards.evaluate(button => button.matches(":focus-visible")));
+  await accessible(page, layout + " view with Cards focused", true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     "horizontal scrolling is confined to the grid");
 }
 
-async function collectionJourney(page, origin) {
+async function collectionJourney(page, origin, touch) {
   await page.goto(new URL("#catalog", origin).href);
+  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
   const collections = page.getByRole("navigation", { name: "Collections" });
   const inventory = collections.getByRole("link", { name: "Software inventory" });
   await inventory.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Software inventory" }).waitFor();
+  await checkEntranceContrast(page, page.locator("#catalog-collection"));
   const collection = page.locator(".sk-collection");
   const cards = collection.getByRole("article");
   await waitForCount(cards, 3);
@@ -66,7 +105,7 @@ async function collectionJourney(page, origin) {
   assert.doesNotMatch(await service.innerText(), /Registry|Trigger/);
   assert.doesNotMatch(await library.innerText(), /Replicas|Trigger/);
   assert.match(await workflow.innerText(), /permission|restricted/i);
-  await accessible(page);
+  await checkLayoutContrast(page, collection, "Cards", touch);
 
   const gridButton = collection.getByRole("button", { name: "Grid", exact: true });
   await gridButton.press("Enter");
@@ -77,7 +116,7 @@ async function collectionJourney(page, origin) {
   assert.ok(headers.some(header => /Owner/.test(header)));
   assert.ok(headers.some(header => /Kind/.test(header)));
   assert.ok(headers.every(header => !/Replicas|Registry|Trigger/.test(header)));
-  await accessible(page);
+  await checkLayoutContrast(page, collection, "Grid", touch);
 
   const search = collection.getByRole("searchbox", { name: "Search collection" });
   await search.fill("absent fixture");
@@ -114,18 +153,19 @@ async function collectionJourney(page, origin) {
 }
 
 export async function checkMixedCollections(browser, origin) {
-  for (const width of [1280, 390]) {
-    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width === 390 });
+  for (const [width, colorScheme] of [[1280, "light"], [1280, "dark"], [390, "light"], [390, "dark"]]) {
+    const touch = width === 390;
+    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: touch, colorScheme });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     try {
       page.setDefaultTimeout(10_000);
       await page.route(url => url.pathname === "/v1/views/home", route => route.fulfill({ json: report }));
-      await collectionJourney(page, origin);
+      await collectionJourney(page, origin, touch);
       assert.deepEqual(errors, [], "no uncaught errors during the mixed collection journey");
     } catch (error) {
-      throw new Error("Browser " + width + " px: " + page.url() + "\n" + errors.join("\n") + "\n" + (await page.locator("body").innerText()).slice(0, 1800), { cause: error });
+      throw new Error("Browser " + width + " px " + colorScheme + ": " + page.url() + "\n" + errors.join("\n") + "\n" + (await page.locator("body").innerText()).slice(0, 1800), { cause: error });
     } finally {
       await page.close();
     }
