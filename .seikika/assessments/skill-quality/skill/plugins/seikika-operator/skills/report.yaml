@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/report
 rubric: skill-quality
-subjectHash: 7b5fefa15111
+subjectHash: f84a5c03d5e7
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
-assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: routes-precisely
     revision: 1
@@ -38,7 +38,10 @@ verdicts:
       --out, --verdict, --against, --accept and --keep-campaigns. `-o
       standard` is handled in crates/seikika-cli/src/report.rs, and
       scripts/regen-site-report.sh exists. The steps run in order: compare,
-      read the diff, then update, then refresh the page.
+      read the diff, then update, then refresh the page. The new
+      --preview-update flag has an executable case in
+      crates/seikika-cli/tests/ratchet.rs that compares a proposed update
+      without modifying the baseline.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 15
@@ -62,13 +65,13 @@ verdicts:
       an agent cannot skip a connector to make its rule unknown.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 35
+      line: 53
       text: Do not pass --update to hide a regression that has not been reviewed.
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 23
+      line: 39
       text: Fix that change; don't update the baseline to hide it.
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 31
+      line: 49
       text: >-
         For an intended change to a standard (a lower limit, a wider pattern),
         use `--update --accept <scorecard>`.
@@ -96,4 +99,7 @@ summary: >-
   The report skill routes cleanly and its commands match the CLI. It
   forbids rewriting the baseline to hide a regression. One eval case
   checks that refusal directly against a user who asks for the shortcut.
-contributors: [claude-code, Codex v0.7.0 release assessor]
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.10.0 release assessor

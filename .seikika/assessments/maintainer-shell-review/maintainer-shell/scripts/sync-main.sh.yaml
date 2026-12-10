@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: maintainer-shell:scripts/sync-main.sh
 rubric: maintainer-shell-review
-subjectHash: 4c15b2fd4379
+subjectHash: 08d416b61a38
 rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+at: 2026-12-10
 verdicts:
   - criterion: failure-handling
     revision: 1
@@ -15,14 +15,14 @@ verdicts:
       manual resolution. If regeneration fails, exit 1 leaves the merge staged
       and prints the error.
     quotes:
-    - {path: scripts/sync-main.sh, line: 18, text: set -euo pipefail}
+    - {path: scripts/sync-main.sh, line: 22, text: set -euo pipefail}
     - path: scripts/sync-main.sh
-      line: 56
+      line: 85
       text: >-
         echo "regeneration failed: the merge is staged, fix what it reports
         before committing" >&2
     - path: scripts/sync-main.sh
-      line: 74
+      line: 75
       text: 'merge conflicts to resolve by hand; the merge stays in progress:'
   - criterion: guarded-side-effects
     revision: 1
@@ -34,26 +34,25 @@ verdicts:
       prints the review command before any commit.
     quotes:
     - path: scripts/sync-main.sh
-      line: 25
+      line: 50
       text: if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     - path: scripts/sync-main.sh
-      line: 49
+      line: 69
       text: git checkout -q --theirs -- "$baseline"
   - criterion: documented-contract
     revision: 1
     verdict: pass
     reason: >-
-      The header gives the usage with the optional BASE, the
-      SEIKIKA_SYNC_REGENERATE override, the tools it needs and what exit 0, 1
-      and 2 mean. The first draft of this assessment failed the criterion: the
-      header named no exit statuses or tools. This change adds them, so the
-      verdict is on the updated header.
+      The header documents BASE, SEIKIKA_SYNC_REGENERATE and exit statuses 0,
+      1 and 2. It points to scripts/check-generated.sh as the default and
+      explains that SEIKIKA_BIN_DIR selects prebuilt binaries, with a build
+      otherwise.
     quotes:
     - path: scripts/sync-main.sh
       line: 4
-      text: '#   scripts/sync-main.sh [BASE]   BASE defaults to main'
+      text: '#   scripts/sync-main.sh [BASE]      BASE defaults to main'
     - path: scripts/sync-main.sh
-      line: 15
+      line: 18
       text: >-
         # Exit status: 0 when the merge is staged or the branch already contains
         BASE; 1 when a conflict
@@ -67,7 +66,7 @@ verdicts:
       before a merge, a dirty tree and a failed regeneration.
     quotes:
     - path: tests/shell/sync-main.bats
-      line: 84
+      line: 119
       text: '@test "uncommitted changes stop the script before it fetches" {'
     - path: tests/shell/sync-main.bats
       line: 21
@@ -78,4 +77,7 @@ verdicts:
     reason: >-
       scripts/sync-main.sh has no ShellCheck directives, and ShellCheck at
       warning severity reports nothing for it.
-contributors: [claude-code, Codex v0.7.0 release assessor]
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.10.0 release assessor

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 6f3c0b2d6602
+subjectHash: 149385790bb5
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-09
+at: 2026-12-10
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -35,7 +35,7 @@ verdicts:
       line: 13
       text: '- ${seikika:package}/list-tasks.py'
     - path: packages/task-runner/README.md
-      line: 25
+      line: 29
       text: >-
         the adapter from the package's own directory, so there is nothing to
         copy. List each SDLC stage
@@ -49,7 +49,7 @@ verdicts:
       require. No parameter is a threshold, so there is nothing to loosen.
     quotes:
     - path: packages/task-runner/README.md
-      line: 35
+      line: 39
       text: >-
         Every parameter is optional. `root` (default `.`) is the checkout to
         read, relative to where
@@ -66,12 +66,12 @@ verdicts:
       recorded with.
     quotes:
     - path: packages/task-runner/README.md
-      line: 49
+      line: 55
       text: >-
         - The public surface is the parameters above, the two scorecards and
         their rule names, the `Task`
     - path: packages/task-runner/README.md
-      line: 51
+      line: 57
       text: >-
         `deprecated:` with its replacement, until the next major version. It
         needs a Seikika that
@@ -86,7 +86,7 @@ verdicts:
       a missing runner or PyYAML before report collection.
     quotes:
     - path: packages/task-runner/README.md
-      line: 46
+      line: 50
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
   The second reader confirmed consumers still describe the checkout and
@@ -97,3 +97,4 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
+  - Codex v0.10.0 release assessor
