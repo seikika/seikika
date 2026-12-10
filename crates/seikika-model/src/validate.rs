@@ -225,6 +225,16 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
     if let Some(manifest) = m.as_mut() {
         manifest.field_origins = src.field_origins();
         src.resolve_connector_paths(manifest);
+        if let Some(branding) = manifest.portal.branding.as_mut()
+            && let Err(message) = branding.resolve_logo(&src.root)
+        {
+            errors.push(Diagnostic {
+                code: "file.branding-logo",
+                file: src.manifest_file.clone(),
+                path: "/portal/branding/logo".into(),
+                message,
+            });
+        }
     }
     src.relocate(&mut errors);
     (m, errors)

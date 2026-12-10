@@ -271,6 +271,8 @@ export interface ReportData {
   lifecycle?: LifecyclePlan;
   portal: string;
   portalName?: string;
+  /** Identity for the viewing portal, even when a descendant supplies the data. */
+  branding?: import("./lib/branding").Branding;
   rebellionSummary?: {
     format: string;
     observedAssignments: number;

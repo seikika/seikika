@@ -15,10 +15,12 @@ const git = (cwd, ...args) => run(cwd, "git", "-c", "user.name=Fixture", "-c", "
 const listen = server => new Promise((resolve, reject) =>
   server.once("error", reject).listen(0, "127.0.0.1", resolve));
 const pause = () => new Promise(resolve => setTimeout(resolve, 100));
+const brands = { parent: "#635BFF", alpha: "#1ED760" };
 
 function manifest(portal, scope = "") {
+  const branding = brands[portal] ? `, branding: {color: "${brands[portal]}"}` : "";
   return `apiVersion: seikika.com/v1alpha1
-portal: {name: ${portal}, title: "${portal} portal", owner: "group:maintainers", seikika: "0.2"}
+portal: {name: ${portal}, title: "${portal} portal", owner: "group:maintainers", seikika: "0.2"${branding}}
 connectors:
   - name: workspace
     package: builtin:workspace
@@ -116,6 +118,8 @@ try {
   delete env.DATABASE_URL;
   execFileSync(binary, ["report", parent, "-o", "web", "--out", artifact], { cwd: parent, env, stdio: "inherit" });
   const snapshot = JSON.parse(await readFile(join(artifact, "report.json"), "utf8"));
+  assert.equal(snapshot.branding.color, brands.parent);
+  assert.equal(snapshot.children[0].report.branding.color, brands.alpha);
   assert.deepEqual(snapshot.children.map(child => child.key), ["alpha", "beta", "invalid"]);
   assert(snapshot.children.slice(0, 2).every(child => child.report.catalog.Workflow.includes("workflow:ci")));
   assert.equal(snapshot.children[2].error, "The child snapshot could not be read.");
@@ -148,13 +152,13 @@ try {
     await pause();
   }
   assert.equal(response.headers.get("cache-control"), "private, no-store");
-  for (const key of ["portalName", "catalog", "entities", "scorecards", "scores", "tracks", "campaigns", "actions", "children"]) {
+  for (const key of ["portalName", "branding", "catalog", "entities", "scorecards", "scores", "tracks", "campaigns", "actions", "children"]) {
     assert.deepEqual(served[key], snapshot[key], key);
   }
 
   browser = await launchChromium();
   for (const [url, isLive] of [[offline + "/", false], [live + "/report/?as=fixture", true]]) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
     const errors = [];
     const writes = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -165,6 +169,20 @@ try {
     const cards = page.locator("#kind-list .kind-card");
     assert.equal(await cards.count(), 3);
     await cards.filter({ hasText: "alpha workflow" }).getByText("Child-defined · alpha portal", { exact: true }).waitFor();
+    const scopeButton = page.locator(".report-scope-button");
+    const scopeTree = page.getByRole("tree", { name: "Scope" });
+    await scopeButton.click();
+    await scopeTree.locator(`[data-value='child:["alpha"]']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`).click();
+    await waitForCount(cards, 1);
+    await page.reload();
+    await scopeButton.filter({ hasText: "alpha portal" }).waitFor();
+    await waitForCount(cards, 1);
+    await page.getByRole("heading", { name: "parent portal", exact: true, level: 1 }).waitFor();
+    await page.locator(".seikika-report[data-brand-accent]").waitFor();
+    assert.equal(await page.locator(".sk-shell-bar").evaluate(bar => getComputedStyle(bar).borderBlockEndColor), "rgb(99, 91, 255)");
+    await scopeButton.click();
+    await scopeTree.locator('[data-value="__all__"]:is([role="button"], [role="treeitem"]:not([aria-expanded]))').click();
+    await waitForCount(cards, 3);
     // An older link grouped by source opens the grid grouped by the Source column.
     await page.goto(url + "#catalog/Workflow?group=repository");
     const groups = page.locator("#kind-list .group-label > button");

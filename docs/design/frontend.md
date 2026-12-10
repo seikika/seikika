@@ -19,6 +19,12 @@ build the integration with `routing: "path"`: a small page for every report addr
 `data.json`. seikika.com does, so its report reads `/report/catalog/Crate/`, and older `#` links
 open at the path address ([D01M8X6TNQA34YD06YRCKPH2WYX](../decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md)).
 
+The optional `portal.branding` shares a local logo and one color across the hosted portal, Astro,
+and generated HTML. The snapshot carries the image bytes. The viewing portal supplies the brand
+throughout scoped and federated views. Calibration supplies the surfaces, interactive controls, and
+status roles. [Operator setup](../../npm/report-ui/README.md#add-a-logo-and-brand-color) ·
+[Comparison and validation](../research-log/2026-12-09-branding-the-portal-and-report.md)
+
 The hosted portal loads the viewer's authorized snapshot and uses slots and callbacks to attach
 search, operations, CEL filters and entity refresh. The static integration loads a published
 snapshot. Operators can compose the shared components in their own Astro builds. The catalog

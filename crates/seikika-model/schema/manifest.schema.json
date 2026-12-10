@@ -43,6 +43,24 @@
           "type": "string",
           "description": "Pinned Seikika version (major.minor)."
         },
+        "branding": {
+          "type": "object",
+          "description": "Appearance shared by the hosted portal and reports.",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "logo": {
+              "type": "string",
+              "pattern": "^(?!/|[A-Za-z][A-Za-z0-9+.-]*:|.*\\\\).+\\.(?:[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp])$",
+              "description": "Portal-relative PNG or WebP file for use on a light background. The file is embedded in reports."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Brand color as #RRGGBB. The UI adjusts the header rule and current-view marker for contrast."
+            }
+          }
+        },
         "assessmentDirectories": {
           "type": "object",
           "description": "Per-rubric directories for shared assessment files, relative to this portal. Omitted rubrics use assessments/<rubric>.",

@@ -1655,6 +1655,12 @@
       }
     },
     "maintainer-dependency": {
+      "dependency:cargo:base64": {
+        "one-version": [
+          "7980dec6",
+          "7980dec6"
+        ]
+      },
       "dependency:cargo:getrandom": {
         "one-version": [
           "7980dec6",
@@ -7244,6 +7250,12 @@
       "dependency:cargo:axum": {
         "level": "gold"
       },
+      "dependency:cargo:base64": {
+        "failing": {
+          "one-version": 2
+        },
+        "level": "bronze"
+      },
       "dependency:cargo:cel": {
         "level": "gold"
       },
@@ -9134,7 +9146,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 1033
+          "lines-covered": 1022
         },
         "level": "bronze"
       },
