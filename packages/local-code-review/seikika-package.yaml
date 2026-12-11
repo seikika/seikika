@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: local-code-review
-version: 0.10.0
+version: 0.11.0
 description: >-
   Check the maintainer's local Open Code Review attestation against the
   diff actually committed.

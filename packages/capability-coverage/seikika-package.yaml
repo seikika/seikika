@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: capability-coverage
-version: 0.10.0
+version: 0.11.0
 description: Show the files each team's tools evaluated for a required capability.
 parameters:
   evidenceCommand:

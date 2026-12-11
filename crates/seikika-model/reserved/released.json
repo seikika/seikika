@@ -384,6 +384,9 @@
         "color": {
           "type": "string"
         },
+        "coverage": {
+          "type": "string"
+        },
         "dialects": {
           "items": "string",
           "type": "list"
@@ -405,6 +408,9 @@
         },
         "group": {
           "type": "string"
+        },
+        "leftOutFiles": {
+          "type": "integer"
         },
         "name": {
           "type": "string"
@@ -882,5 +888,5 @@
       "relations": {}
     }
   },
-  "release": "v0.10.0"
+  "release": "v0.11.0"
 }

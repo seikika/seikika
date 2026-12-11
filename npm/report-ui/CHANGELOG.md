@@ -1,5 +1,26 @@
 # @seikika/astro-report
 
+## 0.8.0
+
+### Minor Changes
+
+- Browse declared kind relationships from the catalog's Schema map. Open Connections from an entity to follow its visible incoming and outgoing relationships.
+- Publish named software inventory collections with shared grid columns and kind-specific cards. Use typed traits to evaluate a shared standard across concrete asset kinds. Declare bounded relationship targets and optional endpoint cardinalities, and navigate imported Backstage dependencies in either direction.
+- Reports show what the code is written in. `Language` and `Unit` are listed with the work's kinds rather than in the meta-catalog, because the core now declares them `role: standard` (D01M9EKW8TNHM234TH7H35BRR3J); a scorecard on either is a standard. The overview opens with the share of each language, in Linguist's colours, and names the languages whose files no profile covers. A crate's or package's page says which languages its unit is written in, a language's page shows its place in the whole and links its standards, and the Language list sorts by share.
+  
+  A kind's `display` takes `sortBy`, the field cards and the grid first sort by (`-share` puts the largest first), and cards now follow the grid's sort. `@seikika/ui` adds `ShareBar` for parts of a whole, a `swatch` on `Badge`, and `sortRows`. Pages of a kind no scorecard rates leave out the scorecard count and level rings.
+  
+  A field that refers to an entity, such as a unit's primary language, shows the entity's name on cards, in the grid and on its page; `DataValue` takes `entityName` for this. When two kinds link an entity through relations of the same name, its page lists each kind's links separately, titled with the kind. A display label for the inbound side (`^name`) may name a `ref` field as well as a relation.
+  
+  The `seikika-languages` connector adds `coverage` to each language (`yes`, `missing`, or `not needed` when every file is left out) and `leftOutFiles`, the count of files left out: those an `exclude` entry matches, and generated or `.gitattributes`-vendored files that no dialect names, writes `share` as null for a language none of whose bytes count, such as data and prose, and gives a share below 0.1% to a hundredth instead of rounding it to 0. A language's page names Linguist's generated and vendored counts on their own line, apart from the files left out. Under the language card, the overview says the status and the repository level in one line and links the status card below the inventory.
+
+### Patch Changes
+
+- Reports carry each kind extension's `display` under the kind's `namespaces`, so an extension's fields read in its owner's words: `ocr.reviewedFiles` is "Reviewed by Open Code Review: Reviewed files", not "Ocr reviewed files". On an entity's page, an inbound relation the page does not name reads as the other kind words it and names that kind ("Language · Reviewed file"), after the relations the page names. With both standards and meta-standards in a report, an entity's level counts only the scorecards on its own side, everywhere it is shown: the Overview, its kind's list and roster, and its page's header. A meta-standard that rates a work entity, such as a language profile's own card on Rust, no longer sets its level; the list says which scorecards it sets aside, and the entity's page marks that scorecard's chip "Meta-standard" and lists it last. A scorecard's own level names rank by their height, as their colours do, so Open Code Review's "checklisted" counts as silver rather than gold. The open-code-review package labels a reviewed file's `ocrLanguage` "Language".
+- Make portal and report headers more compact on phones and wrap the main navigation. Group the meta-standard views under a disclosure. Keep the report identity and score distributions readable in print while removing screen controls.
+- Updated dependencies
+  - @seikika/ui@0.5.0
+
 ## 0.7.0
 
 ### Minor Changes

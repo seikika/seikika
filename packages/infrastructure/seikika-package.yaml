@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: infrastructure
-version: 0.10.0
+version: 0.11.0
 description: >-
   Evidence for controlled infrastructure change, observed state and tested
   recovery per deployment target.
