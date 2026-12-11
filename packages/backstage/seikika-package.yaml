@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: backstage
-version: 0.10.0
+version: 0.11.0
 description: >-
   Backstage's catalog kinds (Component, API, System, Domain, Resource) and
   its groups and users, merged from every Backstage deployment the portal
