@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 2026530984b9
+subjectHash: 707c83179c44
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -12,35 +12,39 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh covers approved write-readme and set-owners
-      actions plus offline checkout approval. Its stale preview, invalid
-      input, refused approvals, forged grant and rejected execution blocks
-      exercise the listed risk cases and compare the target refs. The forged
-      grant also compares the child HEAD and checkout status.
-    revision: 1
+      scripts/m5-acceptance.sh runs a repository change, a federated approval
+      and a rejected run through the CLI. It also covers a stale preview, a
+      forged grant and a push rejected by the origin.
+    quotes:
+    - path: scripts/m5-acceptance.sh
+      line: 194
+      text: a refused approval or forged grant changed the origin branch
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh compares the origin's main SHA before and after
-      the checked refusals. The approved path requires the succeeded state,
-      the landed file, and the Requested-By and Approved-By trailers.
-    revision: 1
+      The fixture compares the child HEAD, worktree status and origin ref
+      after refused requests. For an approved push it checks the author,
+      requester and approver trailers as well as the landed file.
+    quotes:
+    - path: scripts/m5-acceptance.sh
+      line: 195
+      text: a refused approval or forged grant changed the child checkout
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      The acceptance job in .github/workflows/ci.yml runs mise run
-      acceptance:m5. scripts/m5-acceptance.sh uses disposable origins and
-      checks their refs after denied requests. Its temporary Git config sets
-      the fixture identity and, with system configuration disabled, keeps
-      operator Git settings out of the test. Acceptance passed in CI
-      47771462934 for the change. In the 0.8.0 candidate's CI run 47996839143,
-      the acceptance job passed the action lifecycle scenario.
-    revision: 1
-summary: >-
-  The release fixture covers the approved lifecycle and checks target refs
-  and working state on the named refused paths.
+      The acceptance job builds the CLI and runs acceptance:m5 against
+      disposable Git origins. The fixture passed all stages locally with
+      RUST_LOG=info, the default level in trace.rs. The inherited error-only
+      filter hid the approval-key receipt on the initial attempt.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 530
+      text: "run: mise run acceptance:m5"

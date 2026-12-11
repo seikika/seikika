@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 4f6e8c18c25c
+subjectHash: a2aaf6c9aa3c
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -12,36 +12,41 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares the reference outputs
-      for forward and reversed arrival and now for every rotation of an
-      interleaved arrival of each unique fixture record. Its plan test covers
-      field, score and option changes, a lost membership and, reversed, the
-      gained membership (user:alice member of group:payments), so omitting a
-      new permission from a plan is now tested.
-    revision: 1
+      reference.rs checks full, reversed and interleaved record sequences. Its
+      change cases include an authorization edge gained or removed, equal
+      field values from different sources, and renamed actions and promoted
+      tools.
+    quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 237
+      text: fn plan_reports_provenance_changes_with_equal_values()
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      The interleaving test in crates/seikika-derive/tests/reference.rs
-      compares all five reference files and requires an empty plan for each
-      rotation. The reverse plan requires no removed tuples and exactly the
-      set of gains the forward plan removed.
-    revision: 1
+      The suite compares each derivation with the golden reference files,
+      requires no plan for each rotation and checks specific changes for
+      edited inputs. The reverse plan checks the exact removed-to-gained tuple
+      set.
+    quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 220
+      text: assert!(back.tuples_removed.is_empty()
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml invokes mise run check:reference:cli for the
-      fixture checks and check:reference:outputs for the independently derived
-      files. In the 0.8.0 candidate's CI run 47996839143, rust-rehearsals
-      passed check:reference:cli, including the exact derivation checks. The
-      separate reference-portal output and authorization job was skipped for
-      this diff.
-    revision: 1
-summary: >-
-  The fixture protects derived output and both directions of authorization
-  changes.
+      The Rust workspace test job runs reference.rs; the reference-portal job
+      also checks the independent Python outputs. All seven Rust reference
+      tests and all 23 Python fixture assertions passed locally against the
+      release candidate.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 844
+      text: "run: mise run check:reference:outputs"

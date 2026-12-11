@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 2c2c796c0c9b
+subjectHash: c0cd9c6d35ba
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex v0.11.0 documentation and portal assessor
+  model: GPT-6
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -12,41 +15,43 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 documentation and portal assessor
+at: 2026-12-11
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      npm/site/src/content/docs/operators/compiled-skills.md assigns guidance
-      to the package author and local scope to the operator. Its decision
-      table identifies when an author can pilot a skill in a consumer.
+      The roles and decision table in
+      npm/site/src/content/docs/operators/compiled-skills.md give package
+      authors a condition for piloting a skill, and operators a way to check
+      the local assignment before applying it.
     revision: 1
   - criterion: task-completion
     verdict: pass
     reason: >-
-      examples/standard-skill-consumer/verify.py passed with
-      packages/file-size using the current source CLI. The author and consumer
-      exercise detected size and behavior regressions, distinguished
-      exemptions from absent files, and identified drift in the published
-      guide and local limit.
+      Running python3 examples/standard-skill-consumer/verify.py
+      packages/file-size on the candidate sources with the 0.10.0 source CLI
+      passed the package fixtures. The consumer detected a size violation, a
+      separate behavior regression, exempt and absent files, and local and
+      publisher drift.
     revision: 1
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The examples/standard-skill-consumer/verify.py replay with
-      packages/file-size confirmed the guide's distinction between the
-      published instructions, the local parameters and the behavior of the
-      compiled checks.
+      The rehearsal in examples/standard-skill-consumer/verify.py exercised
+      reference, skill and JSON publication, checked their source and binding
+      digests, and compared preflight guidance before and after changing the
+      package or local limit. These outcomes match the guide's description of
+      resolved standards.
     revision: 1
   - criterion: accessibility
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The rendered 375-pixel receipt in
-      .seikika/writing-evidence/compiled-skills.json identifies a prior source
-      revision. The current page has different examples, and a matching
-      rendered check is still due.
+      The source in npm/site/src/content/docs/operators/compiled-skills.md
+      matched the tested render (SHA-256
+      ba69f535c0fc1aaec47c657c1e225ab11b9177929a5f09d36707dd9c606d3819). In
+      Chromium at 375 × 812, document width was 375px, Tab reached six
+      distinct main links, and Enter copied the displayed skills preflight
+      command to the clipboard. Screen-reader comprehension was outside this
+      check.
     revision: 1
-    suggestion: >-
-      Repeat the narrow-viewport navigation and keyboard copy check on the
-      current page and save its source digest.
-    since: 2026-12-07

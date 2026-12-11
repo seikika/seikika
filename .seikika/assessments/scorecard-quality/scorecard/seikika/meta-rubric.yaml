@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: 2783cc1263e3
+subjectHash: 8246af3fb2cf
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -20,9 +20,9 @@ verdicts:
       one-question validates the question mark count and position, so a
       compound question joined by and can look like one question.
       docs/design/meta-standards.md B3 calls this a form proxy and assigns
-      meaning to B9. The new author guidance helps explain the rule, but the
-      lexical tests for structured judgment in crates/seikika-cli/src/model.rs
-      still admit misleading text that meets the text patterns.
+      meaning to B9. The scorecard links to the rubric authoring guide. The
+      check still measures punctuation, so one sentence can ask for two
+      judgments and pass.
     suggestion: >-
       Label the rule as a question-form check and point its evidence to the
       separate B9 judgment.
@@ -80,3 +80,4 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 release assessor

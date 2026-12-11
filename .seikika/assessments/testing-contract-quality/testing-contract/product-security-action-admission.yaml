@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: eeea33cb2269
+subjectHash: 656fb44f6f69
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
@@ -11,7 +11,8 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 release assessor
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -35,13 +36,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The acceptance job in .github/workflows/ci.yml provisions PostgreSQL and
-      invokes mise run acceptance:m2. scripts/m2-acceptance.sh creates the
-      action_contract database and invokes
-      scripts/action-durability-acceptance.py. The admission checks still run
-      after the ingest parser moved to
-      crates/seikika-connect-core/src/check.rs. Acceptance passed in CI
-      47771188461 for that change. In the 0.8.0 candidate's CI run
-      47996839143, the acceptance job passed the disposable-database admission
-      checks.
+      scripts/m2-acceptance.sh creates a disposable action_contract database
+      for scripts/action-durability-acceptance.py. The M2 PostgreSQL and M5
+      action acceptance steps passed on the v0.11.0 candidate in CI
+      48676228631.
     revision: 1

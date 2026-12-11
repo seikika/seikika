@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: ecc9657753c8
+subjectHash: 2617f26f812b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -13,7 +13,8 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 crate-design assessor
+at: 2026-12-11
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -47,24 +48,9 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/authz.rs checks a protected read across
-      publication. crates/seikika-api/src/actions/storage.rs tests
-      cancellation while a file write holds both locks and that a released
-      lease is free while child processes are being spawned, and
-      crates/seikika-api/src/actions.rs checks which executor states fail on
-      restart. crates/seikika-connect-core/src/check.rs tests arrays, NDJSON,
-      blank lines and malformed input. crates/seikika-api/src/routes.rs uses
-      the same parser body and keeps the bad-json HTTP 400 response.
-      crates/seikika-api/src/assess.rs tests nested IDs, percent encoding of
-      glob and reserved punctuation, and parent and empty path segments.
-      crates/seikika-api/src/report/publications/tests.rs also checks that an
-      unresponsive identity verifier leaves portal reads available and that
-      cached identity evidence stays scoped to its verifier. The remote-resync
-      test in crates/seikika-api/tests/api.rs verifies that reported
-      completion includes reconciled deletions, returns the publication input
-      version and leaves surviving entities readable. The new case in
-      crates/seikika-api/src/report/standards.rs also verifies that a static
-      child with the same key cannot disclose a hidden federal authority link.
-      The role-boundary regression in crates/seikika-api/tests/authz.rs
-      asserts the same reduced run fields for ordinary readers through REST
-      and MCP.
+      crates/seikika-api/src/actions/storage.rs exercises cancellation while a
+      file write holds its locks, and crates/seikika-api/tests/api.rs checks
+      that remote resync publishes reconciled deletions.
+      crates/seikika-api/tests/authz.rs now compares operator and restricted
+      reads of collection rosters, trait eligibility and campaign totals,
+      including private applicability facts.

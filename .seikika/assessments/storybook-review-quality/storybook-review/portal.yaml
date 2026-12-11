@@ -1,47 +1,51 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 1378eddf94bc
+subjectHash: caa9c4ed6081
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex v0.11.0 documentation and portal assessor
+  model: GPT-6
 contributors:
   - claude-code
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 documentation and portal assessor
+at: 2026-12-11
 verdicts:
   - criterion: reader-navigation
     verdict: pass
     reason: >-
-      npm/report-ui/stories/review-board.stories.ts still exposes a Start here
-      map linking named journeys to story IDs, and
-      docs/design/storybook-review.md tells readers to open those links for
-      interaction. The previous keyboard receipt covers the unchanged jump
-      behavior.
+      On the candidate Storybook, the Start here review map let a keyboard
+      user jump to the assessment journey and focus its section. The
+      start-here probe in npm/report-ui/scripts/probe.mjs exercised the map
+      and width comparison at 390px and 1280px in both themes, with eight
+      passing views.
     revision: 1
   - criterion: task-and-state-coverage
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs exercises restricted ownership and an
-      uncertain dispatch result in the rendered scenarios, supporting the
-      access and failure states named by the map.
-      docs/design/storybook-review.md separately identifies real approval
-      decisions as unrepresented.
+      The built map resolved its story IDs. The candidate's
+      hosted-portal--entity-ownership-restricted and
+      hosted-portal--action-dispatch-uncertain stories each passed all four
+      views in npm/report-ui/scripts/probe.mjs, including the restricted
+      explanation and uncertain execution outcome.
     revision: 1
   - criterion: responsive-and-accessible
     verdict: pass
     reason: >-
       npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
-      and desktop widths and in both themes, with overflow and axe checks. The
-      review map has a keyboard navigation receipt. The guide identifies
-      screen-reader and user research as separate work.
+      and desktop widths. The candidate map and comparison passed focus,
+      overflow and axe checks at 390 × 844 and 1280 × 800 in light and dark.
+      Screen-reader and representative-reader sessions remain unverified.
     revision: 1
   - criterion: evidence-honesty
     verdict: pass
     reason: >-
-      The coverage note in npm/report-ui/stories/review-board.stories.ts names
-      real approvals and representative reader research as open.
-      docs/design/storybook-review.md distinguishes fixtures and automated
-      checks from user validation.
+      The coverage note in npm/report-ui/stories/review-board.stories.ts
+      identifies real approvals and reader research as open.
+      docs/design/storybook-review.md distinguishes the linked fixture and
+      probe evidence from those outstanding checks.
     revision: 1

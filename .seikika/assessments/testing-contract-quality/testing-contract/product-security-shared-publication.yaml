@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: ddc7a0c88bdd
+subjectHash: b24b5d4bfa84
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -27,18 +27,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml provisions PostgreSQL 16 and OpenFGA before
-      mise run acceptance:m2 and acceptance:m3. M2 explicitly includes the
-      ignored shared-store tests, and M3 exercises both replicas. Acceptance
-      passed in CI 47771188461 after the ingest parser moved to
-      crates/seikika-connect-core/src/check.rs. The A10 fixture in
-      scripts/m3-acceptance.sh retries only while the snapshot is preparing,
-      then still requires 403 for Erin and 200 for Bob. M3 passed in CI
-      47780126773 after the retry change. In the 0.8.0 candidate's CI run
-      47996839143, the acceptance job passed the concurrent publication
-      scenarios. After crates/seikika-api/src/routes.rs began finishing
-      accepted ingest despite a lost response, the M2 PostgreSQL ingest and M3
-      replica checks both passed in the acceptance job of CI run 47990841316.
+      scripts/m2-acceptance.sh runs the ignored PostgreSQL publication tests
+      serially against a disposable database. On the v0.11.0 candidate the M2
+      and M3 steps passed in CI 48676228631, including the two replicas
+      reading through a blocked permission publication and its recovery.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -46,3 +38,4 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 release assessor

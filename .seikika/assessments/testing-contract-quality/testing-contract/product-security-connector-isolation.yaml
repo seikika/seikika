@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 7997b1e5adca
+subjectHash: 20d529097430
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
 contributors:
@@ -13,7 +13,8 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 release assessor
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -48,19 +49,10 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml requires Landlock during API tests and runs
-      scripts/security-smoke.py through the built server. Main CI 47757331733
-      passed these paths. The smoke asserts exact readiness counters for
-      required refusal and best-effort starts.
-      crates/seikika-cli/src/install.rs adds advice for a missing binary
-      without changing confinement. CI 47773509681 passed the Landlock test
-      and security smoke on the change. In the 0.8.0 candidate's CI run
-      47996839143, rust passed the required Landlock tests and rust-rehearsals
-      passed the product-security smoke. The connector ingest change in
-      crates/seikika-api/src/connectors.rs serializes processing per
-      connector. For this change, CI run 47990841316 passed the required
-      Landlock checks in rust and the product-security smoke in
-      rust-rehearsals.
+      The jobs in .github/workflows/ci.yml require Landlock for the Rust
+      confinement tests and run the CLI security smoke in rust-rehearsals.
+      Main CI 47757331733 passed these paths. Both passed again on the v0.11.0
+      candidate in CI 48676228631.
     revision: 1
 summary: >-
   The contract tests sibling process isolation, refusal of connector

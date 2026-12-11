@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 052f0269803a
+subjectHash: 127c7d133921
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      scripts/release/impact.test.ts compares three-node topologies to an
-      independently calculated closure. scripts/test-npm-changesets.py
-      exercises a real Rust binary packaged for npm, compatible internal
-      ranges, and rejected graphs with unchanged inputs.
+      scripts/release/impact.test.ts compares every three-node topology with
+      an independent transitive closure. scripts/test-npm-changesets.py
+      exercises a Rust binary packaged for npm and invalid graphs, and
+      scripts/test-npm-release-selection.mjs exercises a report-only release
+      with a local UI tarball present.
   - criterion: meaningful-oracles
     revision: 1
     verdict: pass
     reason: >-
       scripts/test-npm-changesets.py checks dry-run and apply parity, repeat
-      apply, aligned lockfiles and local tarball installs.
-      scripts/test-version-packages.py checks the bot output digest. The
-      rust-rehearsals job in main CI 47757331733 passed both the planning and
-      workflow suites.
+      application, lockfile contents and downstream tarball installs.
+      scripts/test-npm-release-selection.mjs requires the exact registry UI
+      version alongside the selected report tarball.
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
-      The rust-rehearsals job in .github/workflows/ci.yml invokes
-      test:release:planning and test:release:workflows. On the projected
-      v0.10.0 checkout the dependency closure, order and JSON mirror fixtures
-      passed. The mixed plan selects Seikika 0.10.0, @seikika/ui 0.4.2 and
-      @seikika/astro-report 0.7.0.
+      The release rehearsal step in .github/workflows/ci.yml runs the
+      planning, workflow and npm selection tasks and passed in candidate CI
+      48676228631. The five dependency-graph tests and the report-only
+      package-selection test also passed directly at a568519d.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -40,3 +39,4 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 release assessor
