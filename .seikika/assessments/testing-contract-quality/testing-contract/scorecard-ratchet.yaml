@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: dccbee9e3766
+subjectHash: e2113f14ef30
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -13,36 +13,39 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs covers a new failure, existing debt,
-      advisory inventory and an explicitly skipped connector. Its
-      fail_on_unknown_catches_a_missing_tool case distinguishes missing input
-      from a deliberate skip of the same evidence.
-    revision: 1
+      ratchet.rs exercises a new failure, existing debt, skipped evidence,
+      stale waivers and removed inventory subjects. It also checks that a held
+      rule leaves unrelated failures and unknown coverage visible.
+    quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 785
+      text: fn compact_hold_preserves_unknown_coverage_and_other_failures()
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs requires exit 1 with the precise
-      rule, entity and added evidence on a regression. The advisory inventory
-      case requires exit 0 and the exact missing subject, while strict mode
-      must count the skipped rule as unknown. The new preview and
-      finding-identity cases require no write during preview, preserve finding
-      identity when a line moves, and fail a same-size replacement when
-      identity comparison is enabled.
-    revision: 1
+      The fixture checks machine-readable evidence and the CLI exit code. For
+      a protected baseline it also compares stored bytes after an attempted
+      update; a false green or a silent rewrite fails the assertions.
+    quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 865
+      text: assert_eq!(std::fs::read(baseline_file).unwrap(), before);
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs mise run test:rust.
-      crates/seikika-cli/tests/ratchet.rs launches the built CLI against
-      isolated fixture portals and checks the exit code and evidence for
-      regressions, skipped inputs, advisory inventory and lapsed waivers.
-      crates/seikika-cli/src/report.rs leaves a missing connector as an error
-      and caches only a successful response. CI 47773509681 passed the Rust
-      workspace tests on the diagnostic change. In the 0.8.0 candidate's CI
-      run 47996839143, rust-workspace passed the fixture-based ratchet tests.
-    revision: 1
+      The Rust workspace CI runs test:rust. ratchet.rs starts the built CLI
+      with --fixtures in temporary portals, writes and rereads its baselines
+      and checks the subprocess status. The test requires no database or
+      upstream account.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 109
+      text: "run: mise run test:rust"

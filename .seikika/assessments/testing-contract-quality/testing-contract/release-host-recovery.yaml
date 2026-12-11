@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 9d2724bfdcf8
+subjectHash: da87c4b5817d
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts covers a moved tag, a changed source
-      manifest and interrupted GitHub Release uploads. For crates,
-      .github/workflows/publish-crates.yml restores the checksum artifact from
-      the approved original run and requires the entire rebuilt inventory to
-      match before the publishing job can run.
+      scripts/release/dist-host.test.ts covers moved tags, a changed source
+      manifest, delayed drafts, rate-limited uploads and retained asset
+      digests. scripts/test-publication-integrity.py exercises crate checksum
+      mismatches and dispatch of Stable docs after installer recovery.
   - criterion: meaningful-oracles
     revision: 1
     verdict: pass
     reason: >-
-      scripts/test-publication-integrity.py executes the workflow inventory
-      commands. Its fixtures reject changes to an archive digest and omissions
-      from the approved inventory. scripts/release/dist-host.test.ts checks
-      retained upload evidence before resuming release hosting.
+      scripts/release/dist-host.test.ts checks that interrupted uploads resume
+      with the approved bytes and a release is published once.
+      scripts/test-publication-integrity.py runs the workflow dispatch command
+      with a recording gh fixture and checks the exact release run and SHA
+      passed to Pages.
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
-      The rust-rehearsals job in .github/workflows/ci.yml still invokes mise
-      run test:release:workflows. On the projected v0.10.0 checkout, the
-      GitHub asset recovery fixture and both loopback publication-integrity
-      tests passed. The fixtures compare published and approved digests and
-      reject collisions.
+      The release rehearsal step in .github/workflows/ci.yml passed in
+      candidate CI 48676228631. All three dist-host recovery tests also passed
+      directly at a568519d using temporary Git repositories and controlled
+      hosting responses.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -40,3 +39,4 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 release assessor

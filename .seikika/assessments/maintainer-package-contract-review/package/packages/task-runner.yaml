@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 149385790bb5
+subjectHash: 3511b7f0ef8b
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
 assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -89,12 +89,13 @@ verdicts:
       line: 50
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  The second reader confirmed consumers still describe the checkout and
-  stages. The new doctor check reports missing adapter prerequisites
-  without changing those inputs.
+  The 0.11.0 manifest preserves the checkout and stage parameters. All 19
+  assertions in the package fixture pass, including the required-stage and
+  runner-version cases.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 release assessor

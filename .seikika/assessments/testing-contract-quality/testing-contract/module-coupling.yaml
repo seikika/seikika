@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: d6915f265a3e
+subjectHash: 768ae84ae2bc
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -12,36 +12,46 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+at: 2026-12-11
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
-    reason: >-
-      scripts/check-coupling.test.mjs exercises dependency cycles and
-      forbidden import edges. npm/report-ui/stories/portal.stories.ts now
-      supplies three guest reports: the readiness scorecard, no scorecards,
-      and a different nonempty scorecard (recovery, "Recovery readiness"), so
-      a destination fixed to readiness is no longer indistinguishable from one
-      derived from the portal's data.
     revision: 1
+    verdict: fail
+    reason: >-
+      The fixture puts all npm modules under npm/. The checker scans
+      npm/*/package.json and misses the shipped SDK in
+      extensions/connectors/node. A disposable two-package workspace with a
+      declared cycle between those locations exited 0 and reported zero
+      internal edges.
+    quotes:
+    - path: scripts/check-coupling.mjs
+      line: 79
+      text: globSync("npm/*/package.json"
+    suggestion: >-
+      Enumerate shipped members from the workspace and add a fixture that
+      fails for a cycle crossing the npm/ and connector SDK directories.
+    since: 2026-12-11
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs verifies the distinct label and route
-      for guest reports with Recovery readiness and Readiness and rejects the
-      other report's link. ScorecardIndexRow.vue and ScorecardIndexView.vue
-      derive their routes from the supplied scorecards.
-    revision: 1
+      For modules it collects, the fixture requires the exact cycle and
+      boundary findings and the failing exit status. The guest-report probe
+      checks the Recovery readiness label and destination and rejects a link
+      to the default readiness scorecard.
+    quotes:
+    - path: scripts/check-coupling.test.mjs
+      line: 99
+      text: assert.deepEqual(checked.cycles
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml exercises the coupling CLI fixture and builds
-      Storybook before running mise run storybook:probe. Main CI 47757331733
-      passed both paths. npm/report-ui/scripts/probe.mjs checks the alternate
-      recovery route and absence of the default readiness route. In the 0.8.0
-      candidate's CI run 47996839143, ui passed both the Node CLI fixtures and
-      the Storybook probe.
-    revision: 1
-summary: >-
-  The coupling checker covers dependency edges, and the UI probe uses two
-  concrete scorecards to catch a hard-coded guest destination.
+      CI runs the coupling gate, the synthetic fixture and the built Storybook
+      probe with Chromium. The unchanged coupling fixture passed locally on
+      the release source. The missing SDK coverage is reproducible even when
+      those tests succeed.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 870
+      text: "run: mise run test:check-scripts"

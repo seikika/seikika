@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 36b0bc6f06ad
+subjectHash: 43903ce56342
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -14,15 +14,16 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.11.0 crate-design assessor
+at: 2026-12-11
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/authoring/preflight/consumer.rs matches
-      portal-owned verification recipes to prospective paths. The CLI prints
-      the recipes and leaves execution to the operator. This is consistent
-      with the existing path-preflight command.
+      crates/seikika-cli/src/main.rs adds the collection subcommand to the
+      operator-facing binary specified in docs/v1-spec.md §4. Its collection
+      dispatch passes the name, cursor, snapshot and page limit to the
+      existing catalog_collection operation.
     revision: 1
   - criterion: small-contract
     verdict: pass
@@ -42,26 +43,10 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/assess.rs exercises indexed pre-commit evidence
-      and verifies that only the changed judgment becomes due.
-      crates/seikika-cli/tests/ratchet.rs checks that removing an expected
-      subject cannot improve the reported gate, and
-      crates/seikika-cli/src/authoring/preflight/consumer.rs tests recipe
-      selection for prospective paths. crates/seikika-cli/src/action_tests.rs
-      selects a Unix executable writer or a direct file write for rejectPush.
-      On Linux, a scratch replay of each writer rejected a push without
-      creating a ref. The direct writer created the hook with no sh on PATH.
-      crates/seikika-cli/src/install.rs tests build, install and skip guidance
-      for a missing built-in connector and checks that a present binary
-      produces no missing-program hint. For new commands,
-      crates/seikika-cli/tests/schema_contract.rs checks additive and
-      destructive policy changes and distinct exit codes.
-      crates/seikika-cli/tests/package_evidence.rs checks that changes to a
-      rule's inputs remove prior evidence credit. The loopback registry in
-      crates/seikika-cli/tests/oci.rs verifies installation with stored
-      credentials, pinning, rejection of a moved tag and mirror use with a
-      pre-existing pin. The test in crates/seikika-cli/tests/resolve.rs
-      exercises inherited language policy and refuses paths outside the
-      checkout. The ratchet fixtures check that preview explains a regression
-      and leaves the baseline unchanged.
+      crates/seikika-cli/tests/ratchet.rs checks regressions when expected
+      subjects disappear, and crates/seikika-cli/tests/oci.rs exercises
+      credentialed installs and moved-tag rejection.
+      crates/seikika-cli/tests/serve.rs starts the server on a mixed software
+      inventory and invokes the CLI again with the first page’s cursor and
+      snapshot, asserting the final member and end of pagination.
     revision: 1

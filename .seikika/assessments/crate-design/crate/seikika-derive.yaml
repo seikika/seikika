@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: d19a5ffc0bf1
+subjectHash: ee3f5f5cb9fe
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
 contributors:
   - Codex
   - claude-code
@@ -11,7 +11,8 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
-at: 2026-12-09
+  - Codex v0.11.0 crate-design assessor
+at: 2026-12-11
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -48,10 +49,11 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares output bytes with the
-      reference model, reverses and interleaves record arrival order and
-      asserts the exact field, tuple and option changes in a semantic plan,
-      including the tuples a reverted manifest change grants back.
-      crates/seikika-derive/tests/meta_scoring_roles.rs also checks that every
-      meta-scoring card carries the reserved meta-standard role.
+      crates/seikika-derive/tests/reference.rs compares canonical bytes and
+      tests arrival-order invariance. The tests in
+      crates/seikika-derive/tests/relation_cardinality.rs cover late and
+      deleted relation targets, and
+      crates/seikika-derive/tests/trait_scorecards.rs checks that a trait rule
+      cannot find an extra concrete field by name and that its evidence
+      contains only the declared fields and identity.
     revision: 1

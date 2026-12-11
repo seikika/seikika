@@ -1,29 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: c11272b1bbcb
+subjectHash: 8cdcf188782a
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
+assessor:
+  kind: agent
+  name: Codex v0.11.0 documentation and portal assessor
+  model: GPT-6
+at: 2026-12-11
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
     reason: >-
-      The eight tracks in the current portal brief link their checks to
-      maintainer, delivery, documentation, product security, operator,
-      standards, evidence and comparative goals. The product-security track
-      connects the release evidence campaign and scorecard to
-      docs/design/security-operations.md.
+      The candidate brief links eight tracks to goals. The product-security
+      track, for example, assigns executable release evidence to the
+      release-security scorecard and tracks its review in
+      .seikika/campaigns.yaml.
     revision: 1
   - criterion: judges-what-needs-it
     verdict: unsure
     reason: >-
-      The earlier Skill gap is covered by .seikika/standards/skills.yaml,
-      through skill-quality and review-skill. The meta-voice rationale still
-      says it cannot tell whether people feel safe speaking up. The portal
-      brief contains no demonstrated judgement for that concern, and the
-      charter and playbook do not establish whether the portal intends to
-      measure perceived safety directly.
+      The brief lists skill-quality for Skill, and .seikika/STANDARD.md
+      explicitly excludes perceived safety from meta-voice. Whether the portal
+      intends to judge this concern elsewhere remains unclear. The journal's
+      activity alone cannot distinguish confidence to object from silence.
     suggestion: >-
       State that scope and either substantiate it with reader evidence or
       identify the existing judgement that covers it.
@@ -32,29 +32,27 @@ verdicts:
   - criterion: judges-at-the-root
     verdict: pass
     reason: >-
-      The projected portal brief lists no nested rubrics.
-      .seikika/sdlc/stages/maintainer.yaml defines individual stages. Each
-      judgment names its stage as the subject, and stageOf links that stage to
-      its layer.
+      The candidate brief reports an empty nestedRubrics list. Stage
+      assessments address individual stages from
+      .seikika/sdlc/stages/maintainer.yaml and link each stage to its layer
+      through stageOf.
     revision: 1
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The current portal inventories assessment work, and
-      .seikika/campaigns.yaml keeps open verdicts visible in
-      close-review-findings. Commits cda88d3 and beef226b are concrete
-      release-evidence and connector-secret repairs that responded to review.
-      The new language coverage rule uses a deterministic inventory and leaves
-      existing judgments scoped to their subjects.
+      The brief counts the refresh work for each of twelve rubrics. The
+      close-review-findings campaign tracks action on open judgments, with
+      concrete release-evidence and connector-secret repairs in cda88d3 and
+      beef226b.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail
     reason: >-
-      .seikika/waivers.yaml bounds the thiserror waiver by the upstream
-      table_formatter feature condition. The portal brief still shows
-      cli-skill-coverage and reduce-module-coupling in .seikika/campaigns.yaml
-      as open with zero remaining shortfalls. The maintainer-openssf-ten
-      campaign listed in .seikika/STANDARD.md has no end date.
+      The thiserror waiver in .seikika/waivers.yaml has an expiry and a
+      dependency change condition. The candidate brief still lists
+      cli-skill-coverage with 0 of 27 short and reduce-module-coupling with 0
+      of 23 short as open. The maintainer-openssf-ten campaign has no end
+      date.
     suggestion: >-
       Close completed campaigns and add an end date to maintainer-openssf-ten.
     revision: 1
@@ -69,3 +67,4 @@ contributors:
   - claude-code independent assessor
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
+  - Codex v0.11.0 documentation and portal assessor
