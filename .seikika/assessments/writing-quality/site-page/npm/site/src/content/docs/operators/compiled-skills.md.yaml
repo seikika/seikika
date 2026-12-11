@@ -38,15 +38,17 @@ verdicts:
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The same rehearsal exercised reference, skill and JSON publication,
-      checked their source and binding digests, and compared preflight
-      guidance before and after changing the package or local limit. These
-      outcomes match the guide's description of resolved standards.
+      The rehearsal in examples/standard-skill-consumer/verify.py exercised
+      reference, skill and JSON publication, checked their source and binding
+      digests, and compared preflight guidance before and after changing the
+      package or local limit. These outcomes match the guide's description of
+      resolved standards.
     revision: 1
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The guide source matched the tested render (SHA-256
+      The source in npm/site/src/content/docs/operators/compiled-skills.md
+      matched the tested render (SHA-256
       ba69f535c0fc1aaec47c657c1e225ab11b9177929a5f09d36707dd9c606d3819). In
       Chromium at 375 × 812, document width was 375px, Tab reached six
       distinct main links, and Enter copied the displayed skills preflight

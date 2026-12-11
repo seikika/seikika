@@ -40,10 +40,10 @@ verdicts:
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The brief counts the refresh work for each of twelve rubrics. The
-      close-review-findings campaign tracks action on open judgments, with
-      concrete release-evidence and connector-secret repairs in cda88d3 and
-      beef226b.
+      The portal brief for .seikika/seikika.yaml counts the refresh work for
+      each of twelve rubrics. The close-review-findings campaign tracks action
+      on open judgments, with concrete release-evidence and connector-secret
+      repairs in cda88d3 and beef226b.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail

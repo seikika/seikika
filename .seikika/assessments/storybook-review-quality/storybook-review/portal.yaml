@@ -20,8 +20,9 @@ verdicts:
     reason: >-
       On the candidate Storybook, the Start here review map let a keyboard
       user jump to the assessment journey and focus its section. The
-      start-here probe exercised the map and width comparison at 390px and
-      1280px in both themes, with eight passing views.
+      start-here probe in npm/report-ui/scripts/probe.mjs exercised the map
+      and width comparison at 390px and 1280px in both themes, with eight
+      passing views.
     revision: 1
   - criterion: task-and-state-coverage
     verdict: pass

@@ -49,9 +49,10 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      CI requires Landlock for the Rust confinement tests and runs the CLI
-      security smoke in rust-rehearsals. Main CI 47757331733 passed these
-      paths. Both passed again on the v0.11.0 candidate in CI 48676228631.
+      The jobs in .github/workflows/ci.yml require Landlock for the Rust
+      confinement tests and run the CLI security smoke in rust-rehearsals.
+      Main CI 47757331733 passed these paths. Both passed again on the v0.11.0
+      candidate in CI 48676228631.
     revision: 1
 summary: >-
   The contract tests sibling process isolation, refusal of connector
