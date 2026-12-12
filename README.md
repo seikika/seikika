@@ -44,7 +44,7 @@ make demo
 
 `make check` builds the CLI and runs this project's real Cargo tests under [our clause](standards/tests.yaml). It enforces the local gates in [our internal standards](standards/README.md). Run `make standards` for the full inventory, including advisory findings and outstanding reviews. The [test adapter](examples/rust_counts.py) and [Makefile](Makefile) provide the local integration. Build output goes in `../seikika-proof-target`. Set `BUILD_DIR` to another absolute directory outside the measured tree if needed.
 
-`make replay` checks 13 scenarios against real signed evidence already in the checkout. It needs no upstream repository, pytest installation or signing key.
+`make replay` checks 13 scenarios against real signed evidence already in the checkout. It also verifies 14 signed [JavaScript and Pod observations](trial/README.md#can-different-producers-share-a-rule) before and after installation. Replay needs no upstream repository, linter, pytest installation or signing key.
 
 `make demo` creates two disposable project directories and two independent signing keys. A deliberate Python test failure in the middle is expected. [The demo](examples/demo.py) checks the following sequence and asserts the installed clause has identical bytes.
 

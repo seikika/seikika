@@ -1,0 +1,7 @@
+id: https://example.org/standards/no-debugger
+must: A JavaScript module must contain zero debugger statements.
+why: A stray breakpoint can interrupt a debugging session.
+fix: Remove the debugger statement and run the module check again.
+evidence: https://example.org/evidence/debugger-count/v1
+require:
+  statements: 0

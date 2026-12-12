@@ -346,6 +346,8 @@ def file_policy(p):
         if p.parts[0] == "standards" and len(p.parts) == 2:
             return "behavior"
         if str(p) in {
+            "trial/debugger.yaml",
+            "trial/token.yaml",
             "trial/suite.yaml",
             "trial/selection.yaml",
             "trial/evidence/policy/suite.yaml",
@@ -495,6 +497,7 @@ def repository():
 
 
 def proof(root):
+    run(sys.executable, "-B", "trial/transfer.py", CLI, "replay", "trial/transfer.json")
     run(
         sys.executable, "-B", "trial/replay.py", CLI, "trial/evidence", root / "reports"
     )

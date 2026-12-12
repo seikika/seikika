@@ -62,3 +62,27 @@ python3 trial/crosscheck.py ../openclausespec-foundation /tmp/fresh-capture
 The core needed no pytest, libtest, Click or itoa branches. Producers still had to handle the execution environment, result parsing and identity of the selected suite. The pytest XML collector omits unobservable deselections. Its expected-failure classification depends on pytest's XML convention. The Rust collector parses a specific libtest summary. These are narrow demonstration adapters for the pinned invocations. Adopting different runners requires validating those measurements against the same contract.
 
 This trial shows reproducibility of a decision from supplied evidence. It cannot establish whether the declared selection was honest, whether uncollected tests exist, how an organization should authorize exemptions, or how much an independent team would spend maintaining the adapters. Those are the outstanding adoption risks.
+
+## Can different producers share a rule?
+
+Run `make replay` for the [JavaScript](debugger.yaml) and [Pod](token.yaml) trial as well. The Seikika maintainers own these experimental rules. Each starts as one local file. A second consumer installs both from a single data-only bundle. The [harness](transfer.py) checks exact clause bytes, every signed fact, the basis for each decision and the expected outcome on both sides. The fixture bundles the pin and public keys with its evidence for repeatability. Production consumers must obtain those independently.
+
+| Input | Expected observation and decision |
+| --- | --- |
+| Clean module or a string containing debugger | Both linters report zero statements, pass |
+| Two nested debugger statements | Both report two, fail |
+| Invalid syntax | Neither parse establishes a count, unknown |
+| Possible Biome suppression | The adapter withholds the count before either tool runs, unknown |
+| JSON Pod with automatic token mounting disabled or enabled | A boolean false passes and true fails |
+| Omitted Pod setting or string value | No boolean observation, unknown |
+
+For debugger-count/v1 the unit is a complete single generated JavaScript module. The [collectors](probe.py) check the selected rule, diagnostic counts, file identity and completion. The suppression guard deliberately also excludes strings containing the marker. Four files reach each linter. This does not establish general rule equivalence. For pod-token/v1 the unit is a generated v1 Pod with a JSON spec. Only a literal boolean is measured. The collector cannot establish admission changes, inheritance or live cluster state.
+
+For a fresh capture use Python 3.12, Node 24, ESLint 10.16.0 (MIT) and Biome 2.6.10 (MIT or Apache-2.0). Set ESLINT and BIOME to absolute executable paths. Use a clean temporary parent without inherited lint configuration. The tools stay external. Each collector gets a disposable key. Replay requires neither linter nor a signing key.
+
+```sh
+s=../seikika-proof-target/debug/seikika
+d=$(mktemp -d)
+python3 -B trial/transfer.py "$s" capture "$d/fresh.json"
+python3 -B trial/transfer.py "$s" replay "$d/fresh.json"
+```

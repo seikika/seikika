@@ -1,0 +1,7 @@
+id: https://example.org/standards/pod-token
+must: Each selected Pod must have automatic API token mounting disabled.
+why: A workload without API duties should avoid unnecessary credentials.
+fix: Set automountServiceAccountToken to false in the Pod spec.
+evidence: https://example.org/evidence/pod-token/v1
+require:
+  automount: false

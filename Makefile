@@ -28,6 +28,7 @@ demo: build
 
 replay: build
 	python3 -B trial/replay.py "$(BUILD_DIR)/debug/seikika" trial/evidence
+	python3 -B trial/transfer.py "$(BUILD_DIR)/debug/seikika" replay trial/transfer.json
 
 # The independent draft is needed only for cross-project checks.
 SPEC_DIR ?= ../openclausespec-foundation
