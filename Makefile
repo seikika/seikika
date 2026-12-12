@@ -17,6 +17,7 @@ native-controls: local-tools
 	SEIKIKA_NATIVE_CONTROLS=1 python3 -B tests/test_defects.py NativeTools
 
 check: local-tools
+	python3 -B tests/live.py "$(BUILD_DIR)/debug/seikika"
 	python3 -B tools/check.py
 
 standards: local-tools
@@ -35,3 +36,4 @@ meta: build
 	python3 -B "$(SPEC_DIR)/reference.py"
 	python3 -B tests/conformance.py "$(SPEC_DIR)" "$(BUILD_DIR)/debug/seikika"
 	python3 -B tests/meta.py "$(SPEC_DIR)" "$(BUILD_DIR)/debug/seikika"
+	python3 -B tests/amendment.py "$(SPEC_DIR)"

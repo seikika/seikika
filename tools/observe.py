@@ -341,6 +341,8 @@ def file_policy(p):
         ):
             return "clippy-clean"
     if p.suffix in (".yaml", ".yml"):
+        if str(p) == ".github/workflows/foundation.yml":
+            return "security-ci"
         if p.parts[0] == "standards" and len(p.parts) == 2:
             return "behavior"
         if str(p) in {

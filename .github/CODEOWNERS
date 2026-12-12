@@ -3,3 +3,17 @@
 # The instructions Open Code Review follows: a branch under review must not rewrite them
 # (maintainer-review-rules, owned).
 /.opencodereview/ @loganvolkers
+# Governance and the measurements that inform it require maintainer review.
+/CHARTER.md @loganvolkers
+/AGENTS.md @loganvolkers
+/standards/ @loganvolkers
+/tools/ @loganvolkers
+/tests/ @loganvolkers
+/core/ @loganvolkers
+/src/ @loganvolkers
+/examples/ @loganvolkers
+/trial/ @loganvolkers
+/Makefile @loganvolkers
+/Cargo.* @loganvolkers
+/rust-toolchain.toml @loganvolkers
+/ruff.toml @loganvolkers

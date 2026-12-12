@@ -27,3 +27,15 @@ A passing self-check demonstrates consistency. **Only maintainers can authorize 
 3. Have a maintainer independent of the proposal review changes to the charter, policy, inventory, examples, measuring code or trust settings. A deliberate relaxation needs explicit rationale and approval. Preserve the previous edition in history and update the pin only after that review.
 
 The accepted revision and human review are the starting point for trust. A digest stored beside a rule catches drift. Anyone able to edit both can replace both. A proposed checker cannot be the sole authority for its own adoption.
+
+## Review a proposed amendment
+
+Run the comparison from a trusted copy of the base branch, in a separate job from the candidate build. Supply a previously reviewed OpenClauseSpec reference. Treat the candidate as data. Do not run its scripts with approval credentials.
+
+```sh
+python3 -I -B base/tools/amendment.py base candidate spec/reference.py
+```
+
+The [comparison](tools/amendment.py) lists the old and proposed editions, text, modes and expected examples. It applies both rules to the same examples when the evidence contract matches. A changed contract requires fresh data. Each proposed clause also has to satisfy the previous governing policy. The [negative control](tests/amendment.py) changes a standard, its pin and its examples together and demonstrates a rejection by the earlier policy.
+
+Review the diff for the charter, issuer permissions, producer code, tests and enforcement as well. A comparison of example decisions cannot infer whether these changes are safe. Require an independent owner review for a change to any of these inputs. Keep any workflow that authorizes adoption outside candidate control. The [pull request checks](.github/workflows/foundation.yml) target only the experimental branch. They produce evidence. Enforcing merge and owner restrictions requires separate repository administration.
