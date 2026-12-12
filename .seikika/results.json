@@ -4991,6 +4991,12 @@
       "benchmark:product-handoff": {
         "level": "gold"
       },
+      "benchmark:professional-reversal": {
+        "level": "gold"
+      },
+      "benchmark:professional-use": {
+        "level": "gold"
+      },
       "benchmark:ratchet-replay": {
         "failing": {
           "sound-method": 1
@@ -8284,6 +8290,9 @@
       "doc:experiments/product-handoff/README.md": {
         "level": "silver"
       },
+      "doc:experiments/professional-use/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/rebellion-ab/README.md": {
         "level": "silver"
       },
@@ -8852,6 +8861,12 @@
         "level": "silver"
       },
       "example:experiments/product-handoff/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/professional-use/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/professional-use/reversal/README.md": {
         "level": "gold"
       },
       "example:experiments/rebellion-ab/README.md": {

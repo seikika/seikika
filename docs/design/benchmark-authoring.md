@@ -20,6 +20,8 @@ For comparative experience claims in benchmarks, pilots and experiments, the stu
 3. Retain the assigned roster, observed invocations, inputs, artifacts, failures and costs where available. Ask for concrete evidence of help or friction, including a location or action for each workflow, a choice or tie, and suspected identities with reasons. Capture guesses after use. Lock the responses before revealing identities. Report recognition, leaks and missing exposure. Never substitute a hypothetical preference for a failed attempt.
 4. Have a separate judge compare masked work against independent evidence. Separate observed correctness, perceived utility and measured cost. Report order effects, ties, uncertainty and deviations. A brand leak voids a fully blind claim. Incomplete use precludes a complete paired claim. Preserve the original outcomes when fixing the product. A diagnostic replay does not change the scored result.
 
+For the next crossover, balance both absolute position and which alternative comes later in each pair. With three methods, use all six orders within a block where practical. Check variant difficulty, repeated evidence and how often the first method is chosen. Freeze any order hypothesis before testing it on a fresh group. If learning may dominate, use separate participants for independent first-use outcomes. Never ask them to rank options they did not use.
+
 Record one Boolean per clause requirement across the full planned roster. Use false for a documented violation and omit unknown facts. Audit the receipts and reviewer decisions independently. A passing checklist cannot prove that someone was unaware of the brand.
 
 ## Challenge the grader
