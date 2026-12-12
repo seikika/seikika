@@ -141,6 +141,15 @@ Use `--profile FILE` on both measure and verify to bind the SHA-256 of a measure
 
 Allow only independently authorized producer keys. Remove a key from the consumer roster to withdraw acceptance. For a live decision the consumer must issue an unpredictable challenge per request, set a deadline and reject expired or consumed requests. A signed receipt remains reusable for historical evaluation. Only the consumer knows whether the request is still open. Treat a missing subject as unknown and compare the roster itself against an independently maintained inventory.
 
+## Replay a decision
+
+A producer can sign two different observations for the same request. For example, a flaky test can pass once and fail on retry. [Both receipts can verify](core/tests/verification.rs) with the same key, source and challenge. Decide which observation controls the release before accepting retries.
+
+* **Historical replay.** Archive the exact clause, authorized roster, source digests, procedure, receipts, verifier version and JSON report. Independently protect the archive digest. Compare the report's `clause.sha256` and each measured row's `receipt_sha256` with the approved files. The latter hashes the complete envelope bytes. A missing or changed input leaves the replay unconfirmed. Keep the original verdict and the replay result separately.
+* **Reassessment.** Approve the new clause and roster explicitly. Reuse a receipt only while its evidence contract and requested bindings still match. Record the new decision alongside the old one. An earlier exemption needs review for the new edition.
+
+Within a trusted team, an authenticated inventory of exact observation digests can be enough. A signature lets another consumer check the producer independently of the archive operator. Either way the consumer must choose the evidence for a historical decision.
+
 ## A standard for standards
 
 The [local governance test](tests/governance.rs) applies the [pinned behavior clause](standards/behavior.yaml) to every adopted clause, including itself, during `make check`. It requires no external checkout.

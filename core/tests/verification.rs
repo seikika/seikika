@@ -469,3 +469,30 @@ fn signed_failures_count_only_for_matching_requests() {
         assert!(report.rows[0].facts.is_none());
     }
 }
+
+#[test]
+fn a_request_can_have_distinct_authenticated_observations() {
+    let clause = Clause::parse(YAML.as_bytes()).unwrap();
+    let (private, key) = signatures::keygen().unwrap();
+    let mut request = subject();
+    request.annotations.challenge = Some("same-request".into());
+
+    let observe = |failed: u64, expected| {
+        let measurement = Measurement {
+            predicate_type: "https://example.org/evidence/test-counts/v1".into(),
+            predicate: serde_json::from_value(json!({"passed": 1, "failed": failed, "skipped": 0}))
+                .unwrap(),
+        };
+        let payload = serde_json::to_vec(&measurement.bind(request.clone()).unwrap()).unwrap();
+        let (receipt, _) = signatures::sign(&private, &payload).unwrap();
+        let report = verify(&clause, &request, Trust::Ed25519(&key), &receipt);
+        assert_eq!(report.status, expected);
+        let recorded = serde_json::to_value(report).unwrap();
+        assert_eq!(recorded["clause"]["sha256"], sha256(YAML.as_bytes()));
+        assert_eq!(recorded["rows"][0]["receipt_sha256"], sha256(&receipt));
+        recorded["rows"][0]["receipt_sha256"].clone()
+    };
+    let first = observe(0, Status::Pass);
+    let second = observe(1, Status::Fail);
+    assert_ne!(first, second);
+}
