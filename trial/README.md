@@ -86,3 +86,11 @@ d=$(mktemp -d)
 python3 -B trial/transfer.py "$s" capture "$d/fresh.json"
 python3 -B trial/transfer.py "$s" replay "$d/fresh.json"
 ```
+
+## When does sharing justify its cost?
+
+Run `python3 -B trial/reuse.py ../seikika-proof-target/debug/seikika` for a deterministic storage and substitution exercise. The [script](reuse.py) uses the same 14 synthetic observations and a few lines of hand-written Python as a local consumer. Both paths reproduce all decisions without invoking the linters. In this fixture the statements occupy 4,866 bytes as compact JSON, 6,170 as originally produced and 10,658 in compact signed envelopes. These sums exclude rosters, profiles, issuer keys, indexes and policy distribution. They do not estimate adoption time.
+
+Changing a debugger count from two to zero reverses the local decision with loose JSON. A trusted digest of the cache catches the edit. The signed verifier rejects the modified receipt under the original public key. A trusted cache is a good choice within a single trust boundary. Individual signatures become useful when different producers issue observations independently and a consumer needs to verify a subset without trusting the intermediary. Neither method detects a dishonest authorized producer.
+
+The open question is whether separate teams can maintain these contracts more cheaply than their current checks. Before claiming a DX benefit, use an independent reviewer and [benchmark procedure](../standards/MEASUREMENTS.md#comparative-benchmarks). Give fresh maintainers a repository, a second adopter and then a policy change. Include native checks with a trusted result cache. Record setup time, changed files, correct decisions, rejected stale evidence, work to onboard the second consumer and what breaks when a producer is replaced. Stop expanding the format if simple cache sharing delivers the same outcome at lower cost.
