@@ -19,6 +19,17 @@ class ReferenceChecks(unittest.TestCase):
             self.assertEqual(evaluate(self.selection.replace(b"deselected:", name+b":"), None),
                              "invalid-clause")
 
+    def test_unicode_separators_preserve_spelling(self):
+        for ch in ("\x85", "\u2028", "\u2029"):
+            with self.subTest(codepoint=ord(ch)):
+                first = f"a{ch}b"
+                two = self.selection.replace(b"deselected:", f"a·b: 0\n  {first}:".encode())
+                self.assertEqual(load_clause(two)["require"], {"a·b": 0, first: 0})
+                comment = self.selection + f"\n# Note{ch}  deselected: 1\n".encode()
+                self.assertEqual(load_clause(comment), load_clause(self.selection))
+                invalid = self.selection.replace(b"deselected:", f'"a\\{ch}42":'.encode())
+                self.assertEqual(evaluate(invalid, None), "invalid-clause")
+
     def test_oversized_numbers(self):
         number = b"1" * 5000
         with self.assertRaises(ValueError):

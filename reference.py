@@ -62,15 +62,59 @@ def yaml_value(node):
     return text
 
 
+class CoreLoader(yaml.BaseLoader):
+    """Use YAML 1.2 non-break characters, plain keys and inline whitespace."""
+
+    def __init__(self, text):
+        super().__init__(text)
+        # PyYAML 6.x uses its reader buffer for line counting and lookahead.
+        # Give those operations ordinary characters at the same positions.
+        # Copy actual tokens from the original, preserving spelling and escapes.
+        self.original = self.buffer
+        if any(ch in text for ch in "\x85\u2028\u2029"):
+            self.buffer = self.original.translate(str.maketrans("\x85\u2028\u2029", "···"))
+
+        # Keep compiled, equal-length views. A tab separates tokens only
+        # after indentation. Quoted escapes and copied text keep their tabs.
+        self.quoted = self.buffer
+        if "\t" in text:
+            self.buffer = re.sub(r"[^ \t\r\n][^\r\n]*", lambda m: m[0].replace("\t", " "), self.buffer)
+        self.plain = self.buffer.replace("?", "·")
+
+    def check_key(self):
+        # YAML 1.2 §7.3.3. "?name" is a plain key, including in flow mappings.
+        return self.peek(1) in ("\0 \t\r\n,[]{}" if self.flow_level else "\0 \t\r\n")
+
+    def check_plain(self):
+        return (self.peek() == "?" and not self.check_key()) or super().check_plain()
+
+    def scan_plain(self):
+        normal, self.buffer = self.buffer, self.plain
+        try:
+            return super().scan_plain()
+        finally:
+            self.buffer = normal
+
+    def scan_flow_scalar(self, style):
+        normal, self.buffer = self.buffer, self.quoted
+        try:
+            return super().scan_flow_scalar(style)
+        finally:
+            self.buffer = normal
+
+    def prefix(self, length=1):
+        return self.original[self.pointer:self.pointer + length]
+
+
 def load_clause(raw):
     """Validate one clause from its original bytes, raising ValueError on error."""
     text = raw.decode("utf-8")
     forbidden = (yaml.tokens.DirectiveToken, yaml.tokens.AnchorToken,
                  yaml.tokens.AliasToken, yaml.tokens.TagToken)
     try:
-        if text.startswith("\ufeff") or any(isinstance(t, forbidden) for t in yaml.scan(text)):
+        if text.startswith("\ufeff") or any(isinstance(t, forbidden) for t in yaml.scan(text, Loader=CoreLoader)):
             raise ValueError("BOM, directive, anchor, alias or tag")
-        clause = yaml_value(yaml.compose(text, Loader=yaml.BaseLoader))
+        clause = yaml_value(yaml.compose(text, Loader=CoreLoader))
     except (yaml.YAMLError, RecursionError, OverflowError) as error:
         raise ValueError("invalid YAML") from error
     if not isinstance(clause, dict) or clause.keys() != FIELDS:

@@ -26,6 +26,14 @@ Read the [format and example measurement contracts](FORMAT.md) and compare [unit
 
 The same observation can answer [did any selected test fail unexpectedly?](examples/suite.yaml) and [did we deselect any collected cases?](examples/selection.yaml). A report that omits deselections can settle the first question and leave the second unknown. Changing a threshold changes the clause edition. Changing how a skip is counted changes the measurement contract.
 
+## Handoff between tools
+
+* **Authors** should quote ambiguous keys such as `"on"`, `"no"` and `"2026-01-12"` when a clause will also pass through older YAML software. A YAML 1.1 reader can interpret these as booleans or dates. Decide the spelling before pinning the edition. Reformatting a published rule changes its digest.
+* **Producers** report facts under a versioned contract. A count of skips cannot identify which tests were skipped. If an adopter needs that distinction, keep the prior observation and choose a new measurement contract for the new question.
+* **Consumers** should preserve original bytes through authentication and validation. Even an extra JSON field containing `-0` invalidates the facts. Parsing with a default JSON decoder and then serializing again can silently change it to `0` or erase duplicate keys. For a surrounding JSON statement, use a strict token-preserving decoder at the first read. The Python reference supplies `read_json(raw)` for JSON using the draft’s numeric and key restrictions. The caller still validates the statement shape and bindings. Use `evaluate` directly for standalone fact bytes.
+
+The draft follows [YAML 1.2.2 section 5.4](https://yaml.org/spec/1.2.2/#54-line-break-characters). U+0085, U+2028 and U+2029 are literal content. Use spaces for alignment. A tab may separate a key and value but cannot indent a mapping. The Python adapter relies on the PyYAML 6.x reader for scalar boundaries. Test upgrades against the shared conformance cases, including literal keys containing question marks and tabs.
+
 ## Can a clause check itself?
 
 [Our behavior clause](examples/behavior.yaml) requires a passing example, an unknown example, one isolated failure per requirement and zero disagreements. Its own six examples exercise those same four requirements. The reference implementation first runs those finite examples and counts outcomes. It then compares those counts with the rule once. There is no recursive call to evaluate the evaluator.
