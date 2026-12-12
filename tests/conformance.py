@@ -5,7 +5,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import yaml
 
 root = Path(sys.argv[1]).resolve()
 binary = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path("target/debug/seikika").resolve()
@@ -56,15 +55,26 @@ with tempfile.TemporaryDirectory() as tmp:
     failures = []
     for case in cases:
         rule.write_bytes(case["clause"].encode())
-        try:
-            evidence = yaml.load(case["clause"], Loader=yaml.BaseLoader)["evidence"]
-        except (yaml.YAMLError, KeyError, TypeError, IndexError):
-            evidence = "https://example.org/unused"
+        # No third YAML reader may change a fixture's subject or evidence.
+        # When the case omits its contract, ask this verifier for its metadata.
+        # An invalid clause must still be rejected with the actual test receipt.
+        evidence = case.get("evidence")
+        if evidence is None:
+            probe = subprocess.run(
+                [binary, "verify", rule, subject, Path(tmp) / "absent", "--json"],
+                text=True, capture_output=True,
+            )
+            if probe.returncode == 3 and case["expected"] == "invalid-clause":
+                evidence = "https://example.org/unused"
+            elif probe.returncode == 2:
+                evidence = json.loads(probe.stdout)["clause"]["evidence"]
+            else:
+                raise AssertionError((case["name"], probe))
         statement = json.dumps({
             "_type": "https://in-toto.io/Statement/v1",
             "subject": [{"name": "." if case.get("subject_matches",True) else "other",
                          "digest": {"sha256": hashlib.sha256(b"input").hexdigest()}}],
-            "predicateType":case.get("evidence",evidence)
+            "predicateType":evidence
         })
         receipt.write_bytes((statement[:-1]+',"predicate":'+(case["facts"] if case["facts"] is not None else "null")+'}').encode())
         run = subprocess.run([binary,"verify",rule,subject,receipt,"--json"],text=True,capture_output=True)
