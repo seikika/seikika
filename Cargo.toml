@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# Experiments are standalone crates with their own lockfiles and pinned dependencies.
-exclude = ["experiments"]
+# The standalone verifier and experiments have independent workspaces and lockfiles.
+exclude = ["experiments", "verification"]
 
 [workspace.package]
 version = "0.11.0"

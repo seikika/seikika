@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/evidence-boundaries
+must: >-
+  Federated verification must reject the wrong producer, scope, run and
+  snapshot and retain missing subjects.
+why: An authentic observation can still concern the wrong decision.
+fix: Run make replay and inspect the mismatched input and expected basis.
+evidence: https://seikika.com/evidence/proof/v1
+require:
+  wrong_key_rejected: true
+  wrong_scope_rejected: true
+  replay_rejected: true
+  stale_rejected: true
+  missing_unknown: true

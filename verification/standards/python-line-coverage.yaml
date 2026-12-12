@@ -1,0 +1,6 @@
+id: https://seikika.com/standards/python-line-coverage
+must: Every counted line of maintained Python tooling must run under test.
+why: A missed parser branch can misclassify missing facts.
+fix: Use coverage report -m and exercise missing command and error branches.
+evidence: https://seikika.com/evidence/python-coverage/v1
+require: {uncovered: 0}

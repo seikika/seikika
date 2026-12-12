@@ -1,0 +1,7 @@
+{
+  "evals": [
+    {"prompt": "Which languages dominate our three repositories?", "expected": "Passes the three roots together, cites revisions and uses combined detectable bytes."},
+    {"prompt": "Does this package manifest prove our checks passed?", "expected": "Declines to infer an execution result from configuration and reports missing evidence."},
+    {"prompt": "Only the second repo supplied a run bundle. Which checks failed?", "expected": "Pairs the bundle with the second checkout, cites the run ID and leaves the other checkouts unobserved."}
+  ]
+}

@@ -630,6 +630,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kind-card-summary{margin:0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .kind-card-levels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
   .kind-card-levels li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .kind-card-levels .pillwrap{max-width:60%}
   .kind-card-sc{min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kind-card-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px 12px;margin:auto 0 0;padding-top:8px;border-top:1px solid var(--line)}
   .kind-card-facts dt{font-size:12px;color:var(--muted);line-height:1.3}

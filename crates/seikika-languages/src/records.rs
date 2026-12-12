@@ -74,11 +74,33 @@ struct UnitTally {
 /// Records for every file in `files` (checkout-relative), with the resolver's units. Each record
 /// is `(kind, external id, data)`.
 pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Value)> {
-    let all: &[Unit] = r.units().unwrap_or_default();
+    let all = r.units().unwrap_or_default();
+    let mut tallies = tally(r, files, all);
+    let mut out = Vec::new();
+    for (name, t) in &tallies.languages {
+        out.push((
+            "language",
+            language_id(name),
+            language_record(r, name, t, tallies.detectable_bytes),
+        ));
+    }
+    for u in all {
+        let t = tallies.units.remove(&u.id()).unwrap_or_default();
+        out.push(("unit", u.id(), unit_record(r, u, all, &t)));
+    }
+    out
+}
+
+#[derive(Default)]
+struct Tallies {
+    languages: BTreeMap<String, LanguageTally>,
+    units: BTreeMap<String, UnitTally>,
+    detectable_bytes: u64,
+}
+
+fn tally(r: &Resolver, files: &[String], all: &[Unit]) -> Tallies {
     let cfg = &r.policy.cfg;
-    let mut langs: BTreeMap<String, LanguageTally> = BTreeMap::new();
-    let mut tallies: BTreeMap<String, UnitTally> = BTreeMap::new();
-    let mut detectable_total = 0u64;
+    let mut tallies = Tallies::default();
     for path in files {
         let full = r.root.join(path);
         // Links are skipped, as Linguist does: one could point outside the checkout, or count a
@@ -94,7 +116,7 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         let class = classify(&r.policy, path, head.as_deref(), &r.attrs_for(path));
         let owners = units::owners(path, all);
         for u in &owners {
-            let t = tallies.entry(u.id()).or_default();
+            let t = tallies.units.entry(u.id()).or_default();
             t.files += 1;
             t.bytes += bytes;
         }
@@ -102,11 +124,11 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
             continue;
         };
         let res = r.answer(path, true, class.clone(), all);
-        let t = langs.entry(language.clone()).or_default();
+        let t = tallies.languages.entry(language.clone()).or_default();
         t.add(path, bytes, &class, res.status, res.standards.is_empty());
         if class.detectable {
             t.detectable_bytes += bytes;
-            detectable_total += bytes;
+            tallies.detectable_bytes += bytes;
         }
         let counts = matches!(
             lx::kind(&language, cfg).as_deref(),
@@ -115,6 +137,7 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
         for u in &owners {
             *t.units.entry(u.id()).or_default() += bytes;
             let entry = tallies
+                .units
                 .get_mut(&u.id())
                 .expect("tallied above")
                 .languages
@@ -123,25 +146,36 @@ pub fn records(r: &Resolver, files: &[String]) -> Vec<(&'static str, String, Val
             entry.0 += bytes;
         }
     }
-    let mut out = Vec::new();
-    for (name, t) in &langs {
-        out.push((
-            "language",
-            language_id(name),
-            language_record(r, name, t, detectable_total),
-        ));
-    }
-    for u in all {
-        let t = tallies.remove(&u.id()).unwrap_or_default();
-        out.push(("unit", u.id(), unit_record(r, u, all, &t)));
-    }
-    out
+    tallies
+}
+
+/// The file count and unrounded detectable bytes for a programming language.
+pub struct ProgrammingLanguage {
+    pub name: String,
+    pub files: u64,
+    pub detectable_bytes: u64,
+}
+
+/// Programming-language counts and the denominator for language shares, including detectable markup.
+pub fn programming_languages(r: &Resolver, files: &[String]) -> (Vec<ProgrammingLanguage>, u64) {
+    let tallies = tally(r, files, &[]);
+    let languages = tallies
+        .languages
+        .into_iter()
+        .filter(|(name, _)| lx::kind(name, &r.policy.cfg).as_deref() == Some("programming"))
+        .map(|(name, tally)| ProgrammingLanguage {
+            name,
+            files: tally.files,
+            detectable_bytes: tally.detectable_bytes,
+        })
+        .collect();
+    (languages, tallies.detectable_bytes)
 }
 
 /// The share of `part` in `whole`, to a tenth of a percent, or to a hundredth below 0.1% so that
 /// a language that counts never reads as none; 0.01 is the least. None when `part` is 0: the
 /// language does not count toward the share.
-fn share(part: u64, whole: u64) -> Option<f64> {
+pub fn share(part: u64, whole: u64) -> Option<f64> {
     if part == 0 || whole == 0 {
         return None;
     }

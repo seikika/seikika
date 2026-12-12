@@ -215,7 +215,7 @@ coverage is `ocr.*` on `Language`, and its language scorecard rates `Language`. 
 own kinds, `CodeUnit` and `ReviewLanguage`, are gone
 ([D01M9G7X9HH856F7EC2M41ZZ1SE](../decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)).
 
-Follow-ups of the decision include `capabilities.json`, the tool catalog's applicability defaults, the
+Follow-ups of the decision include `capabilities.json`, the
 workspace connector's Cargo and npm discovery, the `.seikika/edit-*` recipes and `consumerChecks`.
 The file-type review in `.seikika/coverage.json` still covers new file types, including formats
 outside the programming-language scorecard's scope.

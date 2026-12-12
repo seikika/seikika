@@ -1,0 +1,74 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: portable-verification
+  title: Verified obligations
+  owner: group:maintainers
+  seikika: "0.11"
+connectors:
+  - name: decisions
+    package: builtin:runner
+    runtime: in-image
+    records: [decision]
+    config:
+      root: .
+      jobs:
+        - name: verified
+          command:
+          - python3
+          - -B
+          - project.py
+          - ../../verification/trial/evidence/policy/twelve.yaml
+          - roster.json
+          - 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904
+          - bdb89a8a5298d0689d2bebdb834a2dbcc63393c5160a68ca4a43f5f5ac12f950
+          kinds: [decision]
+kinds:
+  - name: Verification
+    identityFrom: [connector:decisions]
+    display:
+      facts:
+        - {field: subject, label: Subject}
+        - {field: decision, label: Decision}
+        - {field: basis, label: Basis}
+        - {field: clauseId, label: Clause}
+        - {field: edition, label: Approved edition}
+        - {field: guidance, label: Guidance}
+    sources: {default: [connector:decisions]}
+    fields:
+      subject: {type: string}
+      decision: {type: string}
+      profile: {type: string}
+      verifier: {type: string}
+      applies: {type: boolean}
+      met: {type: boolean}
+      clauseId: {type: string}
+      edition: {type: string}
+      receiptDigest: {type: string}
+      guidance: {type: string}
+      basis: {type: string}
+      reasons: {type: list, items: string}
+    map:
+    - from: decisions/decision
+      id: "'verification:' + record.id"
+      set: record.verification
+scorecards:
+  - name: verified-obligation
+    title: Compliance with the approved clause
+    owner: group:maintainers
+    kind: Verification
+    appliesTo: entity.applies
+    levels: [checked]
+    rules:
+    - name: satisfied
+      level: checked
+      check: entity.met
+      evidence: entity.reasons
+      fix: Read the clause guidance and inspect the signed measurement.
+campaigns:
+  - name: verified
+    title: Demonstrated compliance
+    owner: group:maintainers
+    targetPercent: 100
+    start: 2026-11-01
+    end: 2027-11-01
+    includes: [{scorecard: verified-obligation, rules: [satisfied]}]

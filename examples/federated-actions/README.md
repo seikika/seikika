@@ -73,6 +73,12 @@ you write.
 In a repository's own checkout, `seikika run` lists and previews its actions too, but a run that
 needs an approval stops at exit 3 there: a repository holds no approvals, its parent does.
 
+A preview shows the action's `description` before its effects. Name the resource that will
+change, any data the user could lose and what the postcondition proves. For example,
+[`write-readme`](repo/.seikika/seikika.yaml) replaces README.md. Its word count cannot establish
+that the new file matches the intended text. The [CLI writing checks](../../verification/product/writing/README.md)
+exercise that disclosure on a disposable copy of this example.
+
 ## Fields
 
 Everything an action or a federation needs; `seikika validate` checks the rest against

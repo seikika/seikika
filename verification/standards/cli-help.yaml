@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/cli-help
+must: >-
+  Each command needs meaningful help and a description of every argument
+  and option.
+why: People and agents must be able to determine safe inputs locally.
+fix: Document the command and arguments in src/main.rs or src/producer.rs.
+evidence: https://seikika.com/evidence/command/v1
+require: {help_chars: {min: 10}, undocumented_args: 0}

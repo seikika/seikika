@@ -1,0 +1,5 @@
+[
+  ["agreement",{"accepted":true},"pass"],
+  ["agreement",{},"unknown"],
+  ["agreement",{"accepted":false},"fail"]
+]

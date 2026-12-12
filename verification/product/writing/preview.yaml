@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/write-readme-disclosure
+must: >-
+  Name the action, repository and portal in the write-readme preview.
+  Before offering confirmation, show the approved disclosure of
+  replacement, how to preserve prior content and the limits of the
+  completion check.
+why: >-
+  A developer could lose the current README or mistake a word count for
+  proof of content.
+fix: >-
+  Restore the authored action description above the effects and
+  confirmation. Explain that README.md will be replaced and only a minimum
+  word count is checked.
+evidence: https://seikika.com/evidence/cli-writing/preview/v1
+require: {preview_heading_matches: true, disclosure_before_confirmation: true}

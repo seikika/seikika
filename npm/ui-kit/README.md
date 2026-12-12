@@ -178,7 +178,7 @@ One number a reader should remember. Pass `label` (what the number is, in a few 
 
 ### `@seikika/ui/components/CollectionView.vue`
 
-One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass `noun`, the plural shown in the count and the switch, `shown` (items after filtering) and `total` (before). `v-model:layout` is `cards` or `grid` (see `@seikika/ui/collection-view`). `v-model:query` is the search text; pass `searchLabel` to show the search box, whose placeholder and accessible name it is. The host filters its own items with the query, so cards and grid show the same ones.
+One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass `noun`, the plural shown in the count and the switch, `shown` (items after filtering) and `total` (before). `v-model:layout` is `cards` or `grid` (see `@seikika/ui/collection-view`). `v-model:query` is the search text; pass `searchLabel` to show the search box, whose placeholder and accessible name it is. The host filters its own items with the query, so cards and grid show the same ones. Pass the final matching count as `shown`, even when the grid applies filters itself. Set `keepEmptyGrid` to retain the grid and its filter controls when those filters exclude every row.
 
 | Slot | Content |
 |---|---|
@@ -186,7 +186,7 @@ One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass
 | `notice` | A line between the toolbar and the items, such as the active filter with a control to edit it, shown in either layout. |
 | `cards` | The items as cards, shown when `layout` is `cards`. |
 | `grid` | The items as a `DataGrid`, shown when `layout` is `grid`. |
-| `empty` | Shown instead of either when `shown` is 0: why nothing is listed and how to change that. |
+| `empty` | Explain a zero count and offer recovery. Hidden when `keepEmptyGrid` keeps the grid open. Use the slot’s `clearSearch` callback to clear only the query and return focus to search. Use `focusSearch` to move focus after clearing a filter without changing the query. |
 
 ### `@seikika/ui/components/ViewSwitch.vue`
 

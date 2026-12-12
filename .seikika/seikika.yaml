@@ -272,6 +272,10 @@ languages:
       review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Go Module:
       tools: [{tool: go-test, role: tests, mode: unit, source: review:go.mod}]
+    Makefile:
+      tools: [{tool: make, role: tests, mode: unit, source: review:Makefile}]
+      standards: {viaLanguage: [maintainer-review-languages]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Just:
       tools:
         - tool: task-runner-connector
@@ -910,6 +914,9 @@ include:
         - .seikika/**/*.py
         - examples/**/*.py
         - extensions/**/*.py
+        - integrations/**/*.py
+        - openclausespec/**/*.py
+        - verification/**/*.py
         - packages/**/*.py
         - scripts/**/*.py
         - sites/**/*.py

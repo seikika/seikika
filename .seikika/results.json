@@ -1820,7 +1820,7 @@
       }
     },
     "maintainer-review-rules": {
-      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-justfile-Justfile-.justfile": {
+      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-Makefile-justfile-Justfile-.justfile": {
         "compiled-from-standards": [
           "d083df9f"
         ]
@@ -1975,11 +1975,6 @@
         ]
       },
       "skill:plugins/seikika-operator/skills/explain": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/find-tools": {
         "has-evals": [
           "6997dad5"
         ]
@@ -4992,6 +4987,9 @@
           "sound-method": 1
         },
         "level": "silver"
+      },
+      "benchmark:product-handoff": {
+        "level": "gold"
       },
       "benchmark:ratchet-replay": {
         "failing": {
@@ -8283,6 +8281,9 @@
       "doc:experiments/pre-edit-lookup/README.md": {
         "level": "silver"
       },
+      "doc:experiments/product-handoff/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/rebellion-ab/README.md": {
         "level": "silver"
       },
@@ -8412,9 +8413,6 @@
       "doc:plugins/seikika-operator/skills/explain/SKILL.md": {
         "level": "silver"
       },
-      "doc:plugins/seikika-operator/skills/find-tools/SKILL.md": {
-        "level": "silver"
-      },
       "doc:plugins/seikika-operator/skills/get/SKILL.md": {
         "level": "silver"
       },
@@ -8512,6 +8510,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/tools-install/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/tools-overview/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/validate/SKILL.md": {
@@ -8850,6 +8851,9 @@
         },
         "level": "silver"
       },
+      "example:experiments/product-handoff/README.md": {
+        "level": "gold"
+      },
       "example:experiments/rebellion-ab/README.md": {
         "level": "gold"
       },
@@ -8969,6 +8973,9 @@
         "level": "gold"
       },
       "package-json:npm/ui/package.json": {
+        "level": "gold"
+      },
+      "package-json:openclausespec/independent/package.json": {
         "level": "gold"
       },
       "package-json:package.json": {
@@ -9133,6 +9140,9 @@
         },
         "level": "checklisted"
       },
+      "language:makefile": {
+        "level": "standardized"
+      },
       "language:open-policy-agent": {
         "failing": {
           "project-standards": 2
@@ -9201,7 +9211,7 @@
       }
     },
     "maintainer-review-rules": {
-      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-justfile-Justfile-.justfile": {
+      "review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-Makefile-justfile-Justfile-.justfile": {
         "failing": {
           "compiled-from-standards": 1
         },
@@ -9250,7 +9260,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 904
+          "lines-covered": 879
         },
         "level": "bronze"
       },
@@ -10100,12 +10110,6 @@
         },
         "level": "silver"
       },
-      "skill:plugins/seikika-operator/skills/find-tools": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
       "skill:plugins/seikika-operator/skills/get": {
         "failing": {
           "has-evals": 1
@@ -10281,6 +10285,9 @@
           "states-boundaries": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/tools-overview": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/validate": {
         "level": "gold"
@@ -10759,6 +10766,9 @@
       "task:mise:test:open-code-review": {
         "level": "gold"
       },
+      "task:mise:test:openclausespec": {
+        "level": "gold"
+      },
       "task:mise:test:org-federation": {
         "level": "gold"
       },
@@ -10774,7 +10784,13 @@
       "task:mise:test:pnpm-expo": {
         "level": "gold"
       },
+      "task:mise:test:portable": {
+        "level": "gold"
+      },
       "task:mise:test:portal": {
+        "level": "gold"
+      },
+      "task:mise:test:product": {
         "level": "gold"
       },
       "task:mise:test:published-ui": {
@@ -16414,10 +16430,10 @@
       "command:tools-coverage-runs": {
         "level": "silver"
       },
-      "command:tools-find": {
+      "command:tools-install": {
         "level": "silver"
       },
-      "command:tools-install": {
+      "command:tools-overview": {
         "level": "silver"
       },
       "command:validate": {

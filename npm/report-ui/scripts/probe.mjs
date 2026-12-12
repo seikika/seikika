@@ -495,7 +495,7 @@ const contracts = {
     await op.selectOption("gt");
     await grid.locator(".sk-filter [data-value]").first().fill("5000");
     const status = await grid.locator(".grid-count").innerText();
-    assert.match(status, /match the filter/, status);
+    assert.match(status, /match(?:es)? the filter/, status);
     const [shown, total] = status.match(/([\d,]+) of ([\d,]+) rows/).slice(1).map(n => Number(n.replaceAll(",", "")));
     assert.ok(shown > 0 && shown < total, status);
   },

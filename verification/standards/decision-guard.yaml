@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/decision-guard
+must: >-
+  Each engineering decision must name a breach, a working guard or reason
+  for judgment, and preserve the original record.
+why: An undocumented reversal can weaken standards without review.
+fix: >-
+  Add a dated decision with sources, checks and the prior edition to the
+  review record.
+evidence: https://seikika.com/evidence/decisions/v1
+require: {missing_guards: 0, unresolved_checks: 0, history_preserved: true}

@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/task-review
+must: >-
+  Keep tasks portable, documented and stable. Declare inputs, guard side
+  effects and require confirmation before any destructive operation.
+why: Opaque commands can perform unintended work in automation.
+fix: >-
+  Document inputs and effects for the affected make command and require
+  confirmation for destructive work.
+evidence: https://seikika.com/evidence/tasks/v1
+require:
+  portable: true
+  documented: true
+  safe_effects: true
+  inputs_declared: true
+  stable: true
+  unconfirmed_destructive_tasks: 0

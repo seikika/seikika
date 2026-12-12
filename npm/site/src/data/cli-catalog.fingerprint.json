@@ -1464,7 +1464,7 @@
     },
     {
       "name": "resolve",
-      "about": "Resolve files to their language, the units that own them and what checks them, from the portal's `languages` section and the checkout alone (no connector runs). Paths may not exist yet. With --records, print the whole checkout as the `language` and `unit` records (NDJSON) that feed the reserved Language and Unit kinds",
+      "about": "Resolve files to their language, the units that own them and what checks them, from the portal's `languages` section and the checkout alone (no connector runs). Paths may not exist yet. With --records, print the whole checkout as the `language` and `unit` records (NDJSON) that feed the reserved Language and Unit kinds. For a repository inventory and combined language shares, use `seikika tools overview`",
       "mcpTool": null,
       "args": [
         {
@@ -1934,7 +1934,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika tools config [OPTIONS] [PATH]"
+      "usage": "seikika tools config --for <INSTALLER> [PATH]"
     },
     {
       "name": "tools coverage runs",
@@ -1970,29 +1970,6 @@
       "usage": "seikika tools coverage runs [OPTIONS] [ROOT]"
     },
     {
-      "name": "tools find",
-      "about": "List the tools a repository already uses (config files, CI and hook commands, package manifests), whether each is in the portal's box, and the slot that would carry it. Evidence for an agent to check (skill find-tools), not a verdict",
-      "mcpTool": null,
-      "args": [
-        {
-          "name": "path",
-          "long": null,
-          "positional": true
-        },
-        {
-          "name": "portal",
-          "long": "portal",
-          "positional": false
-        },
-        {
-          "name": "format",
-          "long": "format",
-          "positional": false
-        }
-      ],
-      "usage": "seikika tools find [OPTIONS] [PATH]"
-    },
-    {
       "name": "tools install",
       "about": "Install every tool the portal pins that isn't already on the PATH at its version, by running an installer: mise, uv, pipx or pip (auto: the first available that the tool declares an id for). Then run `seikika doctor`",
       "mcpTool": null,
@@ -2014,6 +1991,29 @@
         }
       ],
       "usage": "seikika tools install [OPTIONS] [PATH]"
+    },
+    {
+      "name": "tools overview",
+      "about": "Summarize languages, packages and standards evidence across Git checkouts",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "roots",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        }
+      ],
+      "usage": "seikika tools overview [OPTIONS] [CHECKOUT]..."
     },
     {
       "name": "validate",

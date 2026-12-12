@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/clippy-clean
+must: Each crate must pass Clippy on all targets without warnings or errors.
+why: >-
+  Compiler lint diagnostics expose common correctness problems before
+  review.
+fix: >-
+  Run cargo clippy --workspace --all-targets -- -D warnings and repair the
+  reported locations.
+evidence: https://seikika.com/evidence/clippy-run/v1
+require: {exitCode: 0, warnings: 0, errors: 0}

@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/package-integrity
+must: >-
+  Definition bundles must preserve bytes and refuse tampering, path
+  escapes and duplicate identities.
+why: >-
+  Installing a definition must not silently rewrite policy or files
+  outside the requested directory.
+fix: Run the package tests in tests/cli.rs and inspect src/files.rs.
+evidence: https://seikika.com/evidence/package/v1
+require:
+  roundtrip: true
+  tamper_rejected: true
+  traversal_rejected: true
+  duplicate_rejected: true

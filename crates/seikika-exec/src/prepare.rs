@@ -206,7 +206,8 @@ impl Prepared {
     pub fn doc(&self, portal: &str) -> Value {
         let a = &self.offered.action;
         json!({
-            "action": a.name, "action_version": self.version, "entity": self.entity, "portal": portal, "inputs": self.inputs,
+            "action": a.name, "action_version": self.version, "description": a.description,
+            "entity": self.entity, "portal": portal, "inputs": self.inputs,
             "effects": self.preview.effects, "warnings": self.warnings, "blockers": self.blockers,
             "approval": {"required": !self.approvers.is_empty(), "approvers": self.approvers,
                 "by_review": self.reviewed && !self.approvers.is_empty()},

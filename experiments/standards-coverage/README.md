@@ -1,6 +1,6 @@
 # Local standards coverage rehearsal
 
-The maintainer SDLC uses this rehearsal to verify a consumer of the coverage JSON. It selects files from the report, calls two existing linters directly, verifies that their returned path sets match the requested paths, and challenges each with a known violation. It writes findings to stdout. The repository policy determines adoption. [Standards coverage design](../../docs/design/standards-coverage.md)
+The maintainer SDLC uses this rehearsal to verify a consumer of the coverage JSON. The current pilot reads enrolled npm manifests from the report and selects standalone CSS by its own explicit path rule. It calls two existing linters directly, verifies that their returned path sets match the requested paths, and challenges each with a known violation. It writes findings to stdout. The repository policy determines adoption. [Standards coverage design](../../docs/design/standards-coverage.md)
 
 Run from the repository root with the source-built CLI and the normal S4S report prerequisites. Use Node 24 for the pilot. Install the two pinned upstream tools in an isolated npm prefix.
 
@@ -30,7 +30,7 @@ The CLI tests exercise a disposable Git checkout, an equal-count subject substit
 
 ## Would this have caught our missed languages?
 
-We replayed two real revisions with the current CLI. Run the commands against disposable clones with the indicated revisions checked out. The original Python snapshot needs no policy. For the Go replay, use this independent policy in a temporary file, to model the adoption decision before anyone reviewed Go.
+The original trial replayed two real revisions with the v1 coverage output. The table preserves its historical observations. Run the commands against disposable clones with the indicated revisions checked out. The original Python snapshot needs no policy. For the Go replay, use this independent policy in a temporary file, to model the adoption decision before anyone reviewed Go.
 
 ```json
 {"format":"seikika-coverage-policy/v1","portal":"seikika","assignments":[],"fileTypeReviewExclude":["experiments/**"]}

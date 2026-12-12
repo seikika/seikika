@@ -11,7 +11,6 @@ mod coverage;
 #[cfg(unix)]
 mod detach;
 mod display;
-mod find;
 mod init;
 mod install;
 mod judged;
@@ -338,6 +337,7 @@ enum Command {
     /// portal's `languages` section and the checkout alone (no connector runs). Paths may not
     /// exist yet. With --records, print the whole checkout as the `language` and `unit` records
     /// (NDJSON) that feed the reserved Language and Unit kinds.
+    /// For a repository inventory and combined language shares, use `seikika tools overview`.
     Resolve(resolve::Options),
     /// Print Seikika's own interfaces (CLI commands and built-in MCP tools) as connector record
     /// messages (NDJSON), for contract snapshots and the Seikika-for-Seikika portal; or, with
@@ -392,8 +392,7 @@ enum Command {
         #[command(subcommand)]
         command: contract::Command,
     },
-    /// The portal's tools: install them at their pinned versions with an installer you choose,
-    /// or print an installer's input. Seikika doesn't download tools itself.
+    /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
         #[command(subcommand)]
         command: ToolsCommand,
@@ -612,8 +611,10 @@ enum ConnectorCommand {
 
 #[derive(Subcommand)]
 enum ToolsCommand {
-    /// Discover applicable tools, review scorecard coverage, or compare team check runs.
-    Coverage(find::coverage::Options),
+    /// Summarize languages, packages and standards evidence across Git checkouts.
+    Overview(coverage::standards::overview::Options),
+    /// Review file types, scorecard coverage, or team check runs.
+    Coverage(coverage::standards::Options),
     /// Install every tool the portal pins that isn't already on the PATH at its version, by
     /// running an installer: mise, uv, pipx or pip (auto: the first available that the tool
     /// declares an id for). Then run `seikika doctor`.
@@ -634,24 +635,9 @@ enum ToolsCommand {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// mise, aqua or pypi. Without it, the command names the installer this repository's
-        /// files show (mise.toml, .tool-versions, aqua.yaml) and stops.
+        /// Installer format: mise, aqua or pypi.
         #[arg(long = "for")]
-        installer: Option<String>,
-    },
-    /// List the tools a repository already uses (config files, CI and hook commands, package
-    /// manifests), whether each is in the portal's box, and the slot that would carry it. Evidence
-    /// for an agent to check (skill find-tools), not a verdict.
-    Find {
-        /// The repository root.
-        #[arg(default_value = ".")]
-        path: PathBuf,
-        /// The portal to compare with (default: the root's seikika.yaml, .seikika/seikika.yaml, or portal/seikika.yaml).
-        #[arg(long)]
-        portal: Option<PathBuf>,
-        /// Output format.
-        #[arg(long, value_enum, default_value_t = Format::Text)]
-        format: Format,
+        installer: String,
     },
 }
 
@@ -783,20 +769,15 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
     })
 }
 
-/// `seikika tools …`: find, pin and install the box's tools.
+/// Review checkout evidence or install a portal's pinned tools.
 fn tools_command(command: ToolsCommand) -> ExitCode {
     match command {
-        ToolsCommand::Coverage(opts) => find::coverage::run(opts),
+        ToolsCommand::Overview(opts) => {
+            coverage::standards::overview::run(opts).unwrap_or_else(fail)
+        }
+        ToolsCommand::Coverage(opts) => coverage::standards::run(opts),
         ToolsCommand::Install { path, via, dry_run } => tools::install(&path, &via, dry_run),
-        ToolsCommand::Config { path, installer } => match installer {
-            Some(installer) => tools::config(&path, &installer),
-            None => tools::config_needs_installer(&path),
-        },
-        ToolsCommand::Find {
-            path,
-            portal,
-            format,
-        } => find::find(&path, portal.as_deref(), matches!(format, Format::Json)),
+        ToolsCommand::Config { path, installer } => tools::config(&path, &installer),
     }
 }
 

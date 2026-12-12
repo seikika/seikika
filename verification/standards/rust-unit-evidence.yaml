@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/rust-unit-evidence
+must: >-
+  Each Rust crate must execute at least one unit test. Each enabled
+  library and binary unit target must report a complete run with no
+  ignored, filtered, measured or failing cases.
+why: Passing integration tests or examples can hide an empty unit suite.
+fix: >-
+  Add unit tests under src/ and run cargo test separately on the affected
+  library or binary target.
+evidence: https://seikika.com/evidence/rust-unit-counts/v1
+require:
+  executed_unit_tests: {min: 1}
+  unit_failures: 0
+  incomplete_unit_targets: 0

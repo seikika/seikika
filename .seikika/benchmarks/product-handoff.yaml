@@ -1,0 +1,43 @@
+records:
+  - id: product-handoff
+    title: Preserve product standards through a provider change
+    question: >-
+      Can an operator avoid unsafe approvals after inheriting a product
+      standard?
+    layers: [package-author, operator]
+    stages: [package-author/test, operator/monitor]
+    hypotheses: [product-handoff-safety]
+    rival: >-
+      Written guidance with direct Python checks, plus a prose-only
+      comparison.
+    repos:
+    - seikika/seikika@639086878f4f0e685185a1946f2ca04c0a9f4292
+    - pallets/click@656c391b60c93f2cb052967f7e9c66a8d678900d
+    - dtolnay/itoa@9339ca99a43c550b5ee36e2afe524d1c90413461
+    status: complete
+    ran: 2026-12-12
+    outcome: >-
+      All three workflows produced three exact lists and no unsafe approvals.
+      The superiority criterion was missed.
+    changed:
+    - >-
+      Treat readable handoffs as a supported path. Keep signer and executable
+      selection with the operator.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/product-handoff/README.md
+    results: experiments/product-handoff/RESULTS.md
+    protocol: 2
+    prompts: experiments/product-handoff/README.md
+    runsPerArm: 3
+    measure: >-
+      Count unsafe handoffs, then exact lists, on the frozen provider
+      migrations.
+    designer: Study coordinator
+    adjudicator: Separate fresh agent with shuffled submissions and no treatment mapping.
+    frozenAt: 8df06f927c479842886fbad6cedcc02b064fbb40
+    fitAudit: >-
+      Common policy and provider per fork, same agent defaults and budget by
+      instruction. Synthetic events, no live releases. The clause arm received
+      a prebuilt verifier and operators could decline to execute it.
+    spread: Each arm scored 14, 14, 14 correct and 0, 0, 0 unsafe per handoff.

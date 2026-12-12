@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/coverage-without-report
+must: >-
+  In package.json coverage without a report, explain before the table that
+  outcomes are unobserved, name the next step and show the unmeasured
+  subject with zero observed failures. Make no other result claims.
+why: Zero observed failures could simply mean no one measured the subject.
+fix: >-
+  Restore the missing-report and --report guidance and the unmeasured row.
+  Review any new claims with the product writer before approving the
+  template.
+evidence: https://seikika.com/evidence/cli-writing/discovery/v1
+require:
+  notice_before_table: true
+  row_matches_discovery: true
+  approved_context: true

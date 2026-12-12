@@ -80,21 +80,22 @@ impl Spec {
     }
 }
 
-/// `SEIKIKA_CACHE_DIR`, else `$XDG_CACHE_HOME/seikika`, else `~/.cache/seikika`.
-pub fn cache_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("SEIKIKA_CACHE_DIR") {
-        return d.into();
-    }
-    if let Some(d) = std::env::var_os("XDG_CACHE_HOME") {
-        return PathBuf::from(d).join("seikika");
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-    PathBuf::from(home.unwrap_or_default()).join(".cache/seikika")
-}
+pub use crate::package::cache_dir;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installing_a_new_connector_version_keeps_the_previous_version_addressable() {
+        let first = parse("github:team/checks/producer@v1.0.0").unwrap();
+        let next = parse("github:team/checks/producer@v2.0.0").unwrap();
+        assert_ne!(first.installed(), next.installed());
+        let expected = PathBuf::from("connectors/team/checks/1.0.0")
+            .join(target())
+            .join(format!("producer{}", std::env::consts::EXE_SUFFIX));
+        assert!(first.installed().ends_with(expected));
+    }
 
     #[test]
     fn specs_and_assets() {

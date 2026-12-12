@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/initiative-closure
+must: >-
+  Give goals longer than 30 days a milestone, close met goals promptly and
+  resolve overdue goals within 14 days.
+why: A permanent initiative hides progress and makes failure hard to see.
+fix: >-
+  Update milestone dates and record the closure decision with supporting
+  evidence.
+evidence: https://seikika.com/evidence/initiative/v1
+require:
+  missing_milestones_over_30_days: 0
+  days_overdue: {max: 14}
+  met_still_open: 0

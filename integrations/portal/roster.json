@@ -1,0 +1,31 @@
+{
+  "click": {
+    "sha256": "5e89ddfb81591b1f7c52f1b4041b4b119849b6e583dd80ba9ce6651bcc74d20e",
+    "scope": "linux/pytest-default",
+    "challenge": "8775810415778159972c358302f53a5f",
+    "key": "fd515e428f3daa312ab9eaf7a4c24b42f6091bb5a350354de965c61ef120d077",
+    "receipt": "../../verification/trial/evidence/click-events.json"
+  },
+  "itoa": {
+    "sha256": "5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d",
+    "scope": "rust/test-integration",
+    "challenge": "8775810415778159972c358302f53a5f",
+    "key": "06dbbb213df80331ae7959170ec7910c2a3fd9360541ec65a297ec0f2f244663",
+    "receipt": "../../verification/trial/evidence/itoa.json"
+  },
+  "pending": {
+    "sha256": "5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d",
+    "scope": "rust/test-integration",
+    "challenge": "8775810415778159972c358302f53a5f",
+    "key": "06dbbb213df80331ae7959170ec7910c2a3fd9360541ec65a297ec0f2f244663",
+    "receipt": "pending.json"
+  },
+  "guide": {
+    "exempt": {
+      "owner": "docs",
+      "scope": "documentation",
+      "reason": "No runnable suite in the guide.",
+      "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904"
+    }
+  }
+}

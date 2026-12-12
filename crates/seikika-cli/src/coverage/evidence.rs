@@ -1,4 +1,4 @@
-use super::{name, providers};
+use super::name;
 use crate::install::hex;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,20 +22,13 @@ pub(super) struct Observation {
     pub rules: BTreeSet<String>,
 }
 impl Observation {
-    /// A per-file outcome without active rule IDs.
-    pub(super) fn new(state: State) -> Self {
-        Self {
-            state,
-            rules: BTreeSet::new(),
-        }
-    }
     /// Whether this observation demonstrates a completed check.
     pub(super) fn evaluated(&self) -> bool {
         matches!(self.state, State::Evaluated | State::Findings)
     }
 }
 
-pub(super) fn repo_path(path: &str) -> Result<String, String> {
+fn repo_path(path: &str) -> Result<String, String> {
     if path.is_empty()
         || path.contains('\\')
         || path.chars().any(char::is_control)
@@ -49,52 +42,10 @@ pub(super) fn repo_path(path: &str) -> Result<String, String> {
     Ok(path.to_owned())
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Artifact {
-    path: String,
-    sha256: String,
-}
-
-impl Artifact {
-    /// Read a local artifact after verifying its path and byte digest.
-    pub(super) fn read(&self, base: &Path) -> Result<Vec<u8>, String> {
-        let path = base
-            .join(repo_path(&self.path)?)
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", self.path))?;
-        if !path.starts_with(base) || !path.is_file() {
-            return Err(format!(
-                "{}: artifact must be a file inside the bundle",
-                self.path
-            ));
-        }
-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        if hex(&bytes) != self.sha256 {
-            return Err(format!("{}: artifact digest mismatch", self.path));
-        }
-        Ok(bytes)
-    }
-}
-
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 enum Source {
-    Outcomes {
-        subjects: Vec<Subject>,
-    },
-    Qlty {
-        sarif: Artifact,
-        traces: Vec<Artifact>,
-        #[serde(default, rename = "verifiedFiles")]
-        verified_files: Vec<String>,
-    },
-    Megalinter {
-        report: Artifact,
-        descriptor: String,
-        #[serde(default)]
-        workspace: Option<String>,
-    },
+    Outcomes { subjects: Vec<Subject> },
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -105,16 +56,16 @@ struct Subject {
     rules: BTreeSet<String>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Status {
+pub(crate) enum Status {
     Completed,
     Skipped,
     Error,
 }
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Scope {
+pub(crate) enum Scope {
     Full,
     Patch,
     Explicit,
@@ -133,12 +84,14 @@ pub(super) struct Run {
     source: Option<Source>,
     #[serde(skip_deserializing)]
     source_kind: String,
-    scope: Scope,
-    status: Status,
+    pub scope: Scope,
+    pub status: Status,
     #[serde(skip_deserializing)]
     pub subjects: BTreeMap<String, Observation>,
     #[serde(skip_deserializing)]
-    bundle_sha256: String,
+    pub bundle_sha256: String,
+    #[serde(skip)]
+    pub bundle_path: PathBuf,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -170,7 +123,7 @@ fn outcomes(id: &str, subjects: Vec<Subject>) -> Result<BTreeMap<String, Observa
     Ok(out)
 }
 
-fn normalize(root: &Path, base: &Path, run: &mut Run) -> Result<(), String> {
+fn normalize(run: &mut Run) -> Result<(), String> {
     if [
         &run.id,
         &run.team,
@@ -185,31 +138,12 @@ fn normalize(root: &Path, base: &Path, run: &mut Run) -> Result<(), String> {
     {
         return Err("every run needs valid identifiers and nonblank versions".into());
     }
-    let source = run
+    let Source::Outcomes { subjects } = run
         .source
         .take()
         .ok_or_else(|| format!("{}: missing source", run.id))?;
-    run.source_kind = match &source {
-        Source::Outcomes { .. } => "outcomes",
-        Source::Qlty { .. } => "qlty",
-        Source::Megalinter { .. } => "megalinter",
-    }
-    .into();
-    run.subjects = match source {
-        Source::Outcomes { subjects } => outcomes(&run.id, subjects)?,
-        Source::Qlty {
-            sarif,
-            traces,
-            verified_files,
-        } => providers::qlty(root, base, run, sarif, traces, verified_files)
-            .map_err(|e| format!("{}: {e}", run.id))?,
-        Source::Megalinter {
-            report,
-            descriptor,
-            workspace,
-        } => providers::megalinter(base, run, report, &descriptor, workspace.as_deref())
-            .map_err(|e| format!("{}: {e}", run.id))?,
-    };
+    run.source_kind = "outcomes".into();
+    run.subjects = outcomes(&run.id, subjects)?;
     if !matches!(run.status, Status::Completed) && run.subjects.values().any(Observation::evaluated)
     {
         return Err(format!(
@@ -240,11 +174,11 @@ pub(super) fn load(
                 path.display()
             ));
         }
-        let base = path.parent().ok_or("missing bundle directory")?;
         let digest = hex(&bytes);
         for mut run in bundle.runs {
-            normalize(root, base, &mut run)?;
+            normalize(&mut run)?;
             run.bundle_sha256 = digest.clone();
+            run.bundle_path = path.clone();
             let id = run.id.clone();
             if runs.insert(id.clone(), run).is_some() {
                 return Err(format!("duplicate run id {id}"));

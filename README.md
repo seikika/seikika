@@ -9,12 +9,18 @@ easier to adopt, and easier to share.
 Use the open-source CLI in one repository or run a shared developer portal with a catalog,
 service ownership, scorecards, and self-service actions.
 
+For a single rule, start with an [OpenClauseSpec clause](openclausespec/README.md).
+[Seikika Core](verification/README.md) verifies measurements locally and can
+share the same clause and evidence with another team. The [portal example](integrations/portal/README.md)
+turns each decision into a scorecard result. These components are available
+from source while the format is in draft.
+
 ## Get started
 
 | If you want to | Start here |
 | --- | --- |
 | Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
-| Review standards coverage in a checkout | Run `seikika tools coverage` for applicable tools and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
+| Review standards coverage in a checkout | Run `seikika tools coverage` to inventory file types and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
 | Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
 | Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
 | Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |

@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/review-budget
+must: >-
+  Keep each review to six focused criteria and 400 verdicts per refresh
+  with guidance and evidence of actual use.
+why: Unbounded review work goes stale or becomes ceremonial.
+fix: Narrow the affected review in standards/ to the smallest useful subject.
+evidence: https://seikika.com/evidence/review-design/v1
+require:
+  criteria: {max: 6}
+  verdicts: {max: 400}
+  one_question: true
+  guided: true
+  used: true

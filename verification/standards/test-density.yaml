@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/test-density
+must: >-
+  Each crate must have at least two unit or integration tests per thousand
+  production code lines.
+why: >-
+  Very sparse test suites warrant review even when individual assertions
+  are sound.
+fix: Add behavior tests in tests/ for uncovered risks and boundary inputs.
+evidence: https://seikika.com/evidence/rust-source/v1
+require: {tests_per_kloc: {min: 2}}
