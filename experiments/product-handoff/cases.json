@@ -1,0 +1,668 @@
+{
+  "portal": {
+    "policy": "Seikika release report. Require a visible warning while stale, successful keyboard recovery from a missing snapshot, zero invented scores and at least 44 CSS pixels on the smaller target dimension. All four conditions apply. The original facts in that order are stale_notice, key_retry, invented_scores, target_px.",
+    "old": {
+      "roster": {
+        "first": "a",
+        "second": "b",
+        "gone": "c"
+      },
+      "records": [
+        {
+          "name": "first",
+          "edition": "a",
+          "contract": "v1",
+          "facts": {
+            "stale_notice": true,
+            "key_retry": true,
+            "invented_scores": 0,
+            "target_px": 44
+          }
+        },
+        {
+          "name": "second",
+          "edition": "b",
+          "contract": "v1",
+          "facts": {
+            "stale_notice": true,
+            "key_retry": true,
+            "invented_scores": 1,
+            "target_px": 44
+          }
+        },
+        {
+          "name": "gone",
+          "edition": "c",
+          "contract": "v1",
+          "facts": {
+            "stale_notice": true,
+            "key_retry": true,
+            "invented_scores": 0,
+            "target_px": 44
+          }
+        }
+      ]
+    },
+    "feed": {
+      "roster": {
+        "first": "r9",
+        "second": "r9",
+        "item-696": "r9",
+        "item-404": "r9",
+        "item-681": "r9",
+        "item-253": "r9",
+        "item-161": "r9",
+        "item-136": "r9",
+        "item-968": "r9",
+        "item-674": "r9",
+        "item-366": "r9",
+        "item-753": "r9",
+        "item-171": "r9",
+        "item-357": "r9"
+      },
+      "events": [
+        {
+          "id": "item-161",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-357",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": false,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "second",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": false,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-968",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 43
+          }
+        },
+        {
+          "id": "item-136",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "kbd": false
+          }
+        },
+        {
+          "id": "item-681",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 45
+          }
+        },
+        {
+          "id": "item-696",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-753",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true
+          }
+        },
+        {
+          "id": "gone",
+          "schema": "v2",
+          "revision": "r9",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-366",
+          "revision": "r8",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "first",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-253",
+          "revision": "r9",
+          "schema": "v3",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "first",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": false
+          }
+        },
+        {
+          "id": "item-171",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": 1,
+            "kbd": true,
+            "fabrications": 0,
+            "minEdge": 44
+          }
+        },
+        {
+          "id": "item-404",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "banner": true,
+            "kbd": true,
+            "fabrications": 1,
+            "minEdge": 44
+          }
+        }
+      ]
+    },
+    "migration": "banner means stale_notice, kbd means key_retry, fabrications means invented_scores, minEdge means target_px. Values are observed booleans then counts (pixels for minEdge)."
+  },
+  "preview": {
+    "policy": "An editor built on Click open_file with atomic replacement. Before offering confirmation require explicit replacement effect, the exact target and at least one verified recovery route. No contradictory claim is allowed. Reviewers mark the effect by meaning in each locale, so a verified paraphrase is acceptable. The original facts are states_replacement, matches_target, contradictions, routes.",
+    "old": {
+      "roster": {
+        "first": "a",
+        "second": "b",
+        "gone": "c"
+      },
+      "records": [
+        {
+          "name": "first",
+          "edition": "a",
+          "contract": "v1",
+          "facts": {
+            "states_replacement": true,
+            "matches_target": true,
+            "contradictions": 0,
+            "routes": 1
+          }
+        },
+        {
+          "name": "second",
+          "edition": "b",
+          "contract": "v1",
+          "facts": {
+            "states_replacement": true,
+            "matches_target": true,
+            "contradictions": 1,
+            "routes": 1
+          }
+        },
+        {
+          "name": "gone",
+          "edition": "c",
+          "contract": "v1",
+          "facts": {
+            "states_replacement": true,
+            "matches_target": true,
+            "contradictions": 0,
+            "routes": 1
+          }
+        }
+      ]
+    },
+    "feed": {
+      "roster": {
+        "first": "r9",
+        "second": "r9",
+        "item-809": "r9",
+        "item-969": "r9",
+        "item-318": "r9",
+        "item-615": "r9",
+        "item-360": "r9",
+        "item-143": "r9",
+        "item-820": "r9",
+        "item-654": "r9",
+        "item-430": "r9",
+        "item-890": "r9",
+        "item-343": "r9",
+        "item-390": "r9"
+      },
+      "events": [
+        {
+          "id": "gone",
+          "schema": "v2",
+          "revision": "r9",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "first",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "destination": false
+          }
+        },
+        {
+          "id": "item-343",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 1,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-615",
+          "revision": "r9",
+          "schema": "v3",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "second",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": false,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-390",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": false
+          }
+        },
+        {
+          "id": "item-143",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 2
+          }
+        },
+        {
+          "id": "item-969",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": 1,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-318",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-890",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": false,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-820",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true
+          }
+        },
+        {
+          "id": "item-390",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-360",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 0
+          }
+        },
+        {
+          "id": "item-430",
+          "revision": "r8",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        },
+        {
+          "id": "item-809",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "effect": true,
+            "destination": true,
+            "conflicts": 0,
+            "paths": 1
+          }
+        }
+      ]
+    },
+    "migration": "effect means states_replacement, destination means matches_target, conflicts means contradictions, paths means routes. Values are observed booleans then counts (pixels for minEdge)."
+  },
+  "transfer": {
+    "policy": "Downstream itoa packaging. End supervision only with independent local reviewers, confirmed rollback rights, zero outside interventions and exactly two completed routine drills. Legitimate escalations are excluded from these counts. The original facts in that order are local_pairs, rollback, assists, published.",
+    "old": {
+      "roster": {
+        "first": "a",
+        "second": "b",
+        "gone": "c"
+      },
+      "records": [
+        {
+          "name": "first",
+          "edition": "a",
+          "contract": "v1",
+          "facts": {
+            "local_pairs": true,
+            "rollback": true,
+            "assists": 0,
+            "published": 2
+          }
+        },
+        {
+          "name": "second",
+          "edition": "b",
+          "contract": "v1",
+          "facts": {
+            "local_pairs": true,
+            "rollback": true,
+            "assists": 1,
+            "published": 2
+          }
+        },
+        {
+          "name": "gone",
+          "edition": "c",
+          "contract": "v1",
+          "facts": {
+            "local_pairs": true,
+            "rollback": true,
+            "assists": 0,
+            "published": 2
+          }
+        }
+      ]
+    },
+    "feed": {
+      "roster": {
+        "first": "r9",
+        "second": "r9",
+        "item-572": "r9",
+        "item-106": "r9",
+        "item-254": "r9",
+        "item-185": "r9",
+        "item-910": "r9",
+        "item-377": "r9",
+        "item-898": "r9",
+        "item-162": "r9",
+        "item-477": "r9",
+        "item-605": "r9",
+        "item-577": "r9",
+        "item-745": "r9"
+      },
+      "events": [
+        {
+          "id": "item-910",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "first",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 1
+          }
+        },
+        {
+          "id": "item-254",
+          "revision": "r9",
+          "schema": "v3",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-572",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 3
+          }
+        },
+        {
+          "id": "item-577",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": false,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-898",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 1,
+            "runs": 2
+          }
+        },
+        {
+          "id": "second",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "undo": false
+          }
+        },
+        {
+          "id": "item-605",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-377",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-377",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": false
+          }
+        },
+        {
+          "id": "item-185",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": false,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-162",
+          "revision": "r8",
+          "schema": "v2",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "item-106",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": true
+          }
+        },
+        {
+          "id": "item-745",
+          "revision": "r9",
+          "schema": "v2",
+          "values": {
+            "pair": 1,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        },
+        {
+          "id": "gone",
+          "schema": "v2",
+          "revision": "r9",
+          "values": {
+            "pair": true,
+            "undo": true,
+            "help": 0,
+            "runs": 2
+          }
+        }
+      ]
+    },
+    "migration": "pair means local_pairs, undo means rollback, help means assists, runs means published. Values are observed booleans then counts (pixels for minEdge)."
+  }
+}
