@@ -60,7 +60,7 @@ sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.
 aws-lc-rs = "1.19"
 base64 = "0.23"
-walkdir = "2"
+walkdir = "3"
 # Markdown parsing for the connector SDK's `facts` (links, README words, hidden comments).
 pulldown-cmark = { version = "0.13", default-features = false }
 # Rust source parsing for the workspace connector's `crate` records and the maintainer connector.
