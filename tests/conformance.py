@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import yaml
 
 root = Path(sys.argv[1]).resolve()
 binary = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path("target/debug/seikika").resolve()
@@ -40,3 +41,36 @@ with tempfile.TemporaryDirectory() as tmp:
         if result["status"] != expected or run.returncode != {"pass": 0, "fail": 1, "unknown": 2}[expected]:
             raise AssertionError((expected, run))
 print(f"Passed {len(vectors)} decisions with the Seikika CLI")
+
+# Retain the raw YAML and JSON text. Passing a parsed dictionary through Python
+# would remove duplicate names, coerce booleans and round some numbers.
+
+cases = json.loads((root / "conformance.json").read_text())
+if (root / 'VERSION').read_text().strip() != "0.3.0-draft.1" or len(cases) < 109:
+    raise ValueError("review the draft and its validation corpus")
+with tempfile.TemporaryDirectory() as tmp:
+    rule = Path(tmp) / "rule.yaml"
+    subject = Path(tmp) / "input"
+    receipt = Path(tmp) / "receipt"
+    subject.write_bytes(b"input")
+    failures = []
+    for case in cases:
+        rule.write_bytes(case["clause"].encode())
+        try:
+            evidence = yaml.load(case["clause"], Loader=yaml.BaseLoader)["evidence"]
+        except (yaml.YAMLError, KeyError, TypeError, IndexError):
+            evidence = "https://example.org/unused"
+        statement = json.dumps({
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [{"name": "." if case.get("subject_matches",True) else "other",
+                         "digest": {"sha256": hashlib.sha256(b"input").hexdigest()}}],
+            "predicateType":case.get("evidence",evidence)
+        })
+        receipt.write_bytes((statement[:-1]+',"predicate":'+(case["facts"] if case["facts"] is not None else "null")+'}').encode())
+        run = subprocess.run([binary,"verify",rule,subject,receipt,"--json"],text=True,capture_output=True)
+        observed = "invalid-clause" if run.returncode == 3 else json.loads(run.stdout)["status"]
+        if observed != case["expected"]:
+            failures.append((case["name"],case["expected"],observed,run.stderr))
+    if failures:
+        raise AssertionError(failures)
+print(f"Rust CLI matched {len(cases)} draft validation and decision cases")

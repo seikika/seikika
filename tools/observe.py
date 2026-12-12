@@ -135,7 +135,7 @@ def cargo_inventory():
                     "ring",
                     "serde",
                     "serde_json",
-                    "serde_norway",
+                    "saphyr-parser",
                 }
             if dep.get("path"):
                 if key not in packages:

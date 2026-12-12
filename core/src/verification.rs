@@ -1,7 +1,7 @@
 //! Trust and policy decisions against independently supplied inputs.
 use crate::{
-    Clause, Context, Digest, Facts, Metadata, STATEMENT, Statement, Subject, sha256, signatures,
-    valid_digest,
+    Clause, Context, Digest, Facts, Metadata, Statement, Subject, measurement::Object, sha256,
+    signatures, valid_digest,
 };
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -68,8 +68,13 @@ pub enum Target {
         key: String,
         receipt: Result<Vec<u8>, String>,
     },
-    /// An operator's exception applies to exactly one reviewed edition.
-    Exempt { edition: String, reason: String },
+    /// An operator's exception applies to one subject, scope and reviewed edition.
+    Exempt {
+        edition: String,
+        owner: String,
+        scope: String,
+        reason: String,
+    },
 }
 
 /// Distinguish a policy result from missing, rejected or exempt evidence.
@@ -84,6 +89,7 @@ pub enum Basis {
     SubjectMismatch,
     ScopeMismatch,
     ChallengeMismatch,
+    ProfileMismatch,
     ContractMismatch,
     Exemption,
     OutdatedExemption,
@@ -101,6 +107,12 @@ pub struct Row {
     pub receipt_sha256: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_key: Option<String>,
+    /// Operator responsible for a current or outdated exemption.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// Exact clause edition for which the exemption was reviewed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exemption_edition: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub facts: Option<Facts>,
     pub basis: Basis,
@@ -116,11 +128,58 @@ impl Row {
             expected_sha256: None,
             receipt_sha256: None,
             required_key: None,
+            owner: None,
+            exemption_edition: None,
             facts: None,
             basis: Basis::Unavailable,
             decision: Decision::unknown(reason),
         }
     }
+
+    fn exemption(
+        clause: &Clause,
+        name: String,
+        edition: String,
+        owner: String,
+        scope: String,
+        reason: String,
+    ) -> Result<Self, String> {
+        if !valid_digest(&edition)
+            || [&owner, &scope, &reason]
+                .iter()
+                .any(|v| v.trim().is_empty())
+        {
+            return Err(format!(
+                "{name}: invalid exemption edition, owner, scope or reason"
+            ));
+        }
+        let context = Context {
+            scope: Some(scope),
+            challenge: None,
+            profile_sha256: None,
+        };
+        let mut row = Row::missing(
+            name,
+            context,
+            "exemption requires review for this clause edition",
+        );
+        if edition == clause.metadata().sha256 {
+            row.basis = Basis::Exemption;
+            row.decision = Decision {
+                status: Status::NotApplicable,
+                reasons: vec![reason],
+            };
+        } else {
+            row.basis = Basis::OutdatedExemption;
+            row.decision
+                .reasons
+                .push(format!("prior exemption for {edition}: {reason}"));
+        }
+        row.owner = Some(owner);
+        row.exemption_edition = Some(edition);
+        Ok(row)
+    }
+
     fn reject(mut self, basis: Basis, reason: impl ToString) -> Self {
         self.basis = basis;
         self.decision = Decision::unknown(reason);
@@ -159,7 +218,7 @@ fn evaluate(
             &payload
         }
     };
-    let statement: Statement = match serde_json::from_slice(raw) {
+    let Object(statement) = match serde_json::from_slice(raw) {
         Ok(st) => st,
         Err(e) => return row.reject(Basis::InvalidStatement, e),
     };
@@ -174,11 +233,7 @@ fn compare_statement(
     statement: Statement,
 ) -> Row {
     let observed = &statement.subject[0];
-    if !expected.valid()
-        || !observed.valid()
-        || statement.kind != STATEMENT
-        || statement.predicate.0.keys().any(|k| k.trim().is_empty())
-    {
+    if !expected.valid() || !statement.valid() {
         return row.reject(
             Basis::InvalidStatement,
             "invalid expected subject or statement",
@@ -189,6 +244,9 @@ fn compare_statement(
     }
     if observed.annotations.scope != expected.annotations.scope {
         return row.reject(Basis::ScopeMismatch, "measurement scope mismatch");
+    }
+    if observed.annotations.profile_sha256 != expected.annotations.profile_sha256 {
+        return row.reject(Basis::ProfileMismatch, "measurement profile mismatch");
     }
     if observed.annotations.challenge != expected.annotations.challenge {
         return row.reject(Basis::ChallengeMismatch, "run challenge mismatch");
@@ -262,29 +320,12 @@ impl<'a> Report<'a> {
                 return Err("blank roster name".into());
             }
             rows.push(match target {
-                Target::Exempt { edition, reason } => {
-                    if reason.trim().is_empty() || !valid_digest(&edition) {
-                        return Err("invalid exemption reason or edition".into());
-                    }
-                    let mut row = Row::missing(
-                        name,
-                        Context::default(),
-                        "exemption requires review for this clause edition",
-                    );
-                    if edition == clause.metadata().sha256 {
-                        row.basis = Basis::Exemption;
-                        row.decision = Decision {
-                            status: Status::NotApplicable,
-                            reasons: vec![reason],
-                        };
-                    } else {
-                        row.basis = Basis::OutdatedExemption;
-                        row.decision
-                            .reasons
-                            .push(format!("prior exemption for {edition}: {reason}"));
-                    }
-                    row
-                }
+                Target::Exempt {
+                    edition,
+                    owner,
+                    scope,
+                    reason,
+                } => Row::exemption(clause, name, edition, owner, scope, reason)?,
                 Target::Signed {
                     sha256,
                     context,
@@ -312,6 +353,10 @@ impl<'a> Report<'a> {
                         Err(reason) => {
                             let mut row = Row::missing(name, context, reason);
                             row.required_key = Some(key);
+                            match receipt {
+                                Ok(bytes) => row.receipt_sha256 = Some(crate::sha256(&bytes)),
+                                Err(reason) => row.decision.reasons.push(reason),
+                            }
                             row
                         }
                     }

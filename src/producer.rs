@@ -61,7 +61,7 @@ impl Producer {
         if !output.status.success() {
             return Err(format!("measurement did not complete: {}", output.status).into());
         }
-        let data: Measurement = serde_json::from_slice(&output.stdout)?;
+        let data = Measurement::parse(&output.stdout)?;
         if snapshot(&subject.name, path)? != subject {
             return Err("subject changed during measurement".into());
         }

@@ -17,6 +17,7 @@ pub mod measurement;
 pub mod signatures;
 pub mod standard;
 pub mod verification;
+mod yaml;
 
 pub use measurement::{Context, Digest, Fact, Facts, Measurement, STATEMENT, Statement, Subject};
 use ring::digest::{SHA256, digest};

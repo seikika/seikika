@@ -33,12 +33,24 @@ struct Identity {
     /// Bind evidence to an independently issued run challenge.
     #[arg(long)]
     challenge: Option<String>,
+    /// Bind to the exact bytes of a reviewed tool and configuration profile.
+    #[arg(long="profile",value_parser=profile)]
+    profile_sha256: Option<String>,
+}
+
+fn profile(path: &str) -> std::result::Result<String, String> {
+    let bytes = read(Path::new(path)).map_err(|e| e.to_string())?;
+    if bytes.is_empty() {
+        return Err("empty measurement profile".into());
+    }
+    Ok(seikika_core::sha256(&bytes))
 }
 impl Identity {
     fn context(&self) -> Context {
         Context {
             scope: self.scope.clone(),
             challenge: self.challenge.clone(),
+            profile_sha256: self.profile_sha256.clone(),
         }
     }
 }
@@ -165,17 +177,43 @@ struct Entry {
     key: Option<String>,
     scope: Option<String>,
     challenge: Option<String>,
+    profile_sha256: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Exemption {
+    owner: String,
+    scope: String,
     edition: String,
     reason: String,
 }
 
+// Do not allow Serde's positional struct shorthand, null options or implicit scalar conversion.
+fn parse_roster(bytes: &[u8]) -> Result<Roster> {
+    use serde_norway::Value;
+    let value: Value = serde_norway::from_slice(bytes)?;
+    for (name, entry) in value.as_mapping().ok_or("expected a roster mapping")? {
+        name.as_str().ok_or("expected subject name")?;
+        for (key, v) in entry.as_mapping().ok_or("expected a named entry")? {
+            match key.as_str() {
+                Some("exempt") => {
+                    if !v.as_mapping().is_some_and(|fields| {
+                        fields.iter().all(|(k, v)| k.is_string() && v.is_string())
+                    }) {
+                        return Err("expected named exemption fields".into());
+                    }
+                }
+                Some(_) if v.is_string() => (),
+                _ => return Err("expected a named string field".into()),
+            }
+        }
+    }
+    Ok(serde_norway::from_value(value)?)
+}
+
 fn assess<'a>(clause: &'a Clause, roster: &Path) -> Result<Report<'a>> {
     let base = roster.parent().ok_or("no roster directory")?;
-    let entries: Roster = serde_norway::from_slice(&read(roster)?)?;
+    let entries = parse_roster(&read(roster)?)?;
     let mut targets = BTreeMap::new();
     for (name, e) in entries.0 {
         let target = if let Some(exempt) = e.exempt {
@@ -185,11 +223,14 @@ fn assess<'a>(clause: &'a Clause, roster: &Path) -> Result<Report<'a>> {
                 || e.key.is_some()
                 || e.scope.is_some()
                 || e.challenge.is_some()
+                || e.profile_sha256.is_some()
             {
                 return Err("exemption cannot replace supplied evidence".into());
             }
             Target::Exempt {
                 edition: exempt.edition,
+                owner: exempt.owner,
+                scope: exempt.scope,
                 reason: exempt.reason,
             }
         } else {
@@ -208,6 +249,7 @@ fn assess<'a>(clause: &'a Clause, roster: &Path) -> Result<Report<'a>> {
                 context: Context {
                     scope: e.scope,
                     challenge: e.challenge,
+                    profile_sha256: e.profile_sha256,
                 },
                 receipt: read(&path).map_err(|err| err.to_string()),
             }
@@ -305,6 +347,26 @@ fn main() -> ExitCode {
         Err(e) => {
             eprintln!("error: {e}");
             ExitCode::from(3)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_roster_cannot_erase_context_or_supply_positional_fields() {
+        assert!(parse_roster(b"app: {path: src, receipt: r, key: k}").is_ok());
+        for input in [
+            "app: {scope: null}",
+            "app: [null, src, null, r, k]",
+            "app: {exempt: [team, unit, pin, docs]}",
+            "app: {challenge: 1}",
+            "app: {key: first, key: second}",
+            "app: {key: first}\napp: {key: second}",
+        ] {
+            assert!(parse_roster(input.as_bytes()).is_err(), "{input}");
         }
     }
 }

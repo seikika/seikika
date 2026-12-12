@@ -22,7 +22,7 @@ for name in ("suite.yaml", "selection.yaml"):
 default = {"click": click, "itoa": itoa}
 xml = dict(default, click=dict(click, receipt="click-xml.json"))
 selection = sha256((policies / "selection.yaml").read_bytes()).hexdigest()
-scoped = dict(default, click={"exempt": {"edition": selection,
+scoped = dict(default, click={"exempt": {"edition": selection, "scope": "linux/quick", "owner": "trial-maintainers",
     "reason": "The Linux quick job intentionally excludes stress tests. Review those in the separate stress job."}})
 
 

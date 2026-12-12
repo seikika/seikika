@@ -160,10 +160,25 @@ fn roster_is_independent_and_does_not_accept_implicit_exemptions() {
     let pin = seikika_core::sha256(include_bytes!("../standards/tests.yaml"));
     fs::write(
         d.join("team"),
-        format!("a: {{exempt: {{edition: '{pin}', reason: docs}}}}"),
+        format!("a: {{exempt: {{edition: '{pin}', owner: team, scope: unit, reason: docs}}}}"),
     )
     .unwrap();
-    assert!(invoke(d, &assess, 2).contains("not_applicable"));
+    let report: Value = serde_json::from_str(&invoke(d, &assess, 2)).unwrap();
+    assert_eq!(report["rows"][0]["status"], "not_applicable");
+    assert_eq!(report["rows"][0]["owner"], "team");
+    assert_eq!(report["rows"][0]["scope"], "unit");
+    for invalid in [
+        "reason: docs",
+        "owner: team, reason: docs",
+        "owner: '', scope: unit, reason: docs",
+    ] {
+        fs::write(
+            d.join("team"),
+            format!("a: {{exempt: {{edition: '{pin}', {invalid}}}}}"),
+        )
+        .unwrap();
+        invoke(d, &assess, 3);
+    }
     let key = invoke(d, &["keygen", "key"], 0);
     fs::write(
         d.join("team"),
@@ -262,4 +277,51 @@ fn signed_python_evidence_survives_a_change_of_consumer() {
                 .unwrap();
         assert_eq!(report["rows"][0]["basis"], basis);
     }
+}
+
+#[test]
+fn changing_tool_profile_requires_fresh_evidence() {
+    let t = workspace();
+    let d = t.path();
+    let key = invoke(d, &["keygen", "key"], 0);
+    fs::write(d.join("profile"), "runner 1.0, all targets").unwrap();
+    invoke(
+        d,
+        &[
+            "measure",
+            "src",
+            "--profile",
+            "profile",
+            "--challenge",
+            "unique",
+            "--sign",
+            "key",
+            "--save",
+            "r",
+            "--",
+            "printf",
+            "%s",
+            GOOD,
+        ],
+        0,
+    );
+    let check = [
+        "verify",
+        "c.yaml",
+        "src",
+        "r",
+        "--key",
+        &key,
+        "--challenge",
+        "unique",
+        "--profile",
+        "profile",
+        "--json",
+    ];
+    invoke(d, &check, 0);
+    fs::write(d.join("profile"), "runner 1.0, filtered").unwrap();
+    let output = invoke(d, &check, 2);
+    assert!(output.contains("profile_mismatch"));
+    assert!(!output.contains("\"facts\""));
+    invoke(d, &check[..8], 2);
 }

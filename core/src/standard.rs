@@ -39,14 +39,17 @@ impl Clause {
     /// Read one clause without fetching identifiers or resolving plugins.
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         let yaml = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-        let d: Definition = serde_norway::from_str(yaml).map_err(|e| e.to_string())?;
+        let d: Definition =
+            serde_json::from_value(crate::yaml::mapping(yaml)?).map_err(|e| e.to_string())?;
         if !identifier(&d.id)
             || !identifier(&d.evidence)
             || [&d.must, &d.why, &d.fix]
                 .iter()
-                .any(|s| s.trim().is_empty())
+                .any(|s| s.trim_matches([' ', '\t', '\r', '\n']).is_empty())
             || d.require.is_empty()
-            || d.require.keys().any(|k| k.trim().is_empty())
+            || d.require
+                .keys()
+                .any(|k| k.trim_matches([' ', '\t', '\r', '\n']).is_empty())
         {
             return Err("invalid identifier, blank text or empty requirement".into());
         }

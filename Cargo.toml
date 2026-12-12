@@ -8,7 +8,6 @@ hex = "0.4"
 ring = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serde_norway = "0.9"
 
 [package]
 name = "seikika"
@@ -23,7 +22,7 @@ hex.workspace = true
 ring.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-serde_norway.workspace = true
+serde_norway = "0.9"
 tempfile = "3"
 walkdir = "2"
 

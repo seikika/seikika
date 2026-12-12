@@ -1,4 +1,8 @@
 //! Single signature DSSE profile. Trust comes only from the caller's key.
+use crate::{
+    measurement::{Object, single_object},
+    valid_digest,
+};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ring::{
@@ -15,6 +19,7 @@ struct Envelope {
     #[serde(rename = "payloadType")]
     payload_type: String,
     payload: String,
+    #[serde(deserialize_with = "single_object")]
     signatures: [Signature; 1],
 }
 #[derive(Serialize, Deserialize)]
@@ -56,7 +61,10 @@ pub fn sign(private: &[u8], payload: &[u8]) -> Result<(Vec<u8>, String)> {
 
 /// Verify the signature using a caller-selected key before decoding the statement.
 pub fn open(key: &str, bytes: &[u8]) -> Result<Vec<u8>> {
-    let envelope: Envelope = serde_json::from_slice(bytes)?;
+    if !valid_digest(key) {
+        return Err("expected a 32-byte lowercase hexadecimal Ed25519 public key".into());
+    }
+    let Object(envelope): Object<Envelope> = serde_json::from_slice(bytes)?;
     if envelope.payload_type != TYPE {
         return Err("incorrect payload type".into());
     }

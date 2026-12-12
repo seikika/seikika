@@ -114,13 +114,15 @@ pricing:
   key: "$pub"
 docs:
   exempt:
+    owner: documentation-team
+    scope: unit-tests
     edition: "$edition"
     reason: Only prose, no unit suite.
 EOF
 "$s" assess standards/tests.yaml "$work/team.yaml" --json
 ```
 
-The operator supplies a roster independently of the receipts. Paths resolve relative to it. Instead of `path` use `sha256` with a lowercase expected digest from a trusted artifact inventory. The producer cannot enroll, exclude or exempt itself. A missing file, wrong key, different subject, unsupported contract or incomplete facts leave an unknown result unless an established violation already proves failure. All rows remain visible. A roster with only exemptions is unknown. A changed clause invalidates an exemption until the operator reviews it. The JSON `basis` field distinguishes a measured outcome from missing facts, mismatched context, rejected evidence and exemptions.
+The operator supplies a roster independently of the receipts. Paths resolve relative to it. Instead of `path` use `sha256` with a lowercase expected digest from a trusted artifact inventory. The producer cannot enroll, exclude or exempt itself. A missing file, wrong key, different subject, unsupported contract or incomplete facts leave an unknown result unless an established violation already proves failure. All rows remain visible. A roster with only exemptions is unknown. Exemptions require a named owner, scope, exact edition and reason. A changed clause invalidates an exemption until the operator reviews it. The roster itself must come from an authorized operator. The JSON `basis` field distinguishes a measured outcome from missing facts, mismatched context, rejected evidence and exemptions.
 
 `run`, `verify` and `assess` exit 0 for pass, 1 for fail and 2 for unknown. CLI syntax errors also return 2. Definition and configuration errors return 3. Use `--json` for machine-readable decisions.
 
@@ -130,6 +132,14 @@ The operator supplies a roster independently of the receipts. Paths resolve rela
 * Only run trusted adapters and tests. They have the caller's privileges. This demo uses local keys and does not isolate secrets from the process. In deployment keep signing separate from untrusted project code. A signature cannot establish completeness of a test suite or honesty of a producer.
 * A file digest covers raw bytes. A directory digest covers all regular files except the root `.git` entry, including ignored and generated files. Hash the bytes `seikika-tree-v1` followed by a NUL, then for each slash-separated UTF-8 relative path in byte order append its u64 big-endian byte length, path bytes and raw SHA-256 of its contents. Symlinks and special files are rejected. Empty directories, mode bits, toolchains and external dependencies are outside this identity. Use immutable snapshots for concurrent or untrusted builds.
 * Without fresh challenges an old receipt for identical bytes can be replayed. A challenge binds the statement to a request. It does not enforce single use or prove when the underlying measurement was made. There is no clock, key rotation, revocation, live cloud verification or trusted CI service. The example libtest adapter parses human-readable summaries and the Python adapter assumes ordinary unittest cases. Both are prototypes.
+
+## What makes shared evidence usable
+
+The Rust verifier targets the independently selected OpenClauseSpec **0.3.0-draft.1** profile. The parser reads YAML events before any scalar coercion. Saphyr Parser 0.4.1 (MIT or Apache-2.0) exposes aliases, tags and original scalar styles that typed deserialization loses. The CLI continues to read local roster files separately. Do not interpret a draft result as compatibility certification.
+
+Use `--profile FILE` on both measure and verify to bind the SHA-256 of a measurement procedure to a statement. In a trusted assessment roster, supply `profile_sha256` with the corresponding lowercase digest. Keep the actual profile with the receipt. It should identify the pinned collector and tool versions, exact command, relevant environment and configuration digests, inputs, selection and how missing results are handled. Do not put secrets in it. A changed or missing profile on either side yields unknown, even when the signer, source and facts are unchanged. The runner attests to this procedure. A signature cannot prove the runner followed it.
+
+Allow only independently authorized producer keys. Remove a key from the consumer roster to withdraw acceptance. For a live decision the consumer must issue an unpredictable challenge per request, set a deadline and reject expired or consumed requests. A signed receipt remains reusable for historical evaluation. Only the consumer knows whether the request is still open. Treat a missing subject as unknown and compare the roster itself against an independently maintained inventory.
 
 ## A standard for standards
 

@@ -56,6 +56,8 @@ billing:
   receipt: b.json
 docs:
   exempt:
+    owner: documentation-team
+    scope: unit-tests
     edition: "{hashlib.sha256(source.read_bytes()).hexdigest()}"
     reason: No executable code in this repository.
 """)
