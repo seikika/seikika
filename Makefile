@@ -10,6 +10,11 @@ build:
 local-tools: build
 	cargo build --locked --example rust-metrics
 	python3 -B tests/test_standards.py
+	python3 -B tests/test_defects.py Defects
+
+.PHONY: native-controls
+native-controls: local-tools
+	SEIKIKA_NATIVE_CONTROLS=1 python3 -B tests/test_defects.py NativeTools
 
 check: local-tools
 	python3 -B tools/check.py

@@ -1,11 +1,18 @@
 id: https://seikika.com/standards/commit-review
 must: >-
-  Review the exact staged candidate before committing and record the
-  matching review trailer.
-why: An earlier review cannot authorize a different staged tree.
-fix: Use the procedure in AGENTS.md and repeat review after restaging.
+  Review the exact staged candidate before committing, distinguish
+  suggestions from blocking failures, block on failed criteria and record
+  the matching review trailer.
+why: >-
+  A matching trailer alone cannot resolve a blocking finding or authorize
+  a different staged tree.
+fix: >-
+  Use the procedure in AGENTS.md, resolve blocking findings and repeat
+  review after restaging.
 evidence: https://seikika.com/evidence/commit-review/v1
 require:
   reviewed_before_commit: true
   candidate_matches: true
   trailer_matches: true
+  failed_criteria_block: true
+  suggestions_distinguished: true

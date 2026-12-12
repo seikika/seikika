@@ -1,0 +1,45 @@
+clause	control	upstream_change	expected
+tests	test_rust_targets	Fail one Rust test and skip another	fail
+behavior	dropping_or_combining_counterexamples_leaves_a_requirement_untested	Replace an isolated failure by two simultaneous violations	fail
+rust-format	test_rust_targets	Misformat a Rust function	fail
+clippy-clean	test_rust_targets	Leave an unused local variable	fail
+crate-docs	test_rust_source	Omit crate documentation	fail
+crate-tests	test_rust_source	Remove tests then introduce trivial, disabled and ignored tests	fail
+test-density	test_rust_source	Remove tests from a nonempty crate	fail
+api-docs	test_rust_source	Leave the only public function undocumented	fail
+complete-api-docs	test_rust_source	Leave the only public function undocumented	fail
+function-size	test_rust_source	Provide a 156-line production function	fail
+short-functions	test_rust_source	Provide a 156-line production function	fail
+function-complexity	test_rust_source	Add 31 branches to one production function	fail
+simple-functions	test_rust_source	Add 31 branches to one production function	fail
+panic-budget	test_rust_source	Add twelve unwraps in 156 lines	fail
+rust-line-report	test_rust_coverage	Add a production source missing from LLVM output	unknown
+rust-line-coverage	test_rust_coverage	Add an unexecuted production function	fail
+python-clean	test_external_scanners	Use an undefined name hidden by an inline suppression	fail
+python-line-report	test_python_coverage	Add a source that coverage.py cannot parse	unknown
+python-line-coverage	test_python_coverage	Add an unexecuted Python file	fail
+bounded-dependencies	test_cargo_inventory	Use a wildcard rather than a shared version	fail
+bounded-dependencies	test_lockfile_wrong_version	Retain the package name but change its version in Cargo.lock	unknown
+single-version	test_cargo_inventory	Add a second version for a direct dependency	fail
+shared-dependencies	test_cargo_inventory	Replace an inherited dependency with a local declaration	fail
+crate-boundaries	test_cargo_inventory	Include CLI source via a private path from the verifier	fail
+supply-chain	test_repository_files	Remove the security intake URL	fail
+advisories	test_external_scanners	Add an affected time version to Cargo.lock	fail
+openssf	test_external_scanners	Run the local License check in a tree without a license	fail
+cli-help	test_missing_help_fields	Remove description and argument text from captured help	zero description length and one undocumented argument
+cli-examples	test_command_examples	Leave command tokens only in source comments	fail
+cli-json	test_missing_help_fields	Delete the JSON flag from captured help	json_option false
+agent-guidance	test_repository_files	Replace make check with make checkers	fail
+documentation	test_repository_files	Add a blank heading and a broken local link	fail
+example-guides	test_repository_files	Remove the trial guide	fail
+secret-hygiene	test_repository_files	Add a synthetic token marker in an example	fail
+language-inventory	test_repository_files	Add an unassigned Go source	fail
+local-tasks	test_repository_files	Remove recipes but retain Make target names	fail
+review-configuration	test_repository_files	Remove the review owner	fail
+clause-guidance	test_clause_guidance	Replace a clause repair with two vague words	fix_words 2
+clause-precision	test_clause_guidance	Remove all action cues from a repair	specific_fix false
+evidence-boundaries	test_signed_evidence_and_package	Change authority, scope, challenge, input and receipt availability	replay rejects each change
+policy-replay	test_signed_evidence_and_package	Change threshold and reuse an exemption across editions	replay rejects stricter policy and stale exemption
+package-integrity	test_signed_evidence_and_package	Change bundle bytes and try duplicate identity and escaping path	CLI refuses each invalid bundle
+yaml-format	test_external_scanners	Add a YAML file with noncanonical spacing	fail
+rust-unit-evidence	test_empty_unit_suite	Add a passing integration test to a crate with zero unit tests	fail

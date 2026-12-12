@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/review-inventory
+must: >-
+  Report at least one maintained file in each in-scope language and
+  account for every file on the independent review roster.
+why: An empty or partial report can hide unreviewed files.
+fix: >-
+  Compare the review report with the roster and restore missing language
+  and file assignments.
+evidence: https://seikika.com/evidence/review-coverage/v1
+require:
+  reported_files:
+    min: 1
+  unreported_files: 0

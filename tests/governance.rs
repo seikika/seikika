@@ -142,3 +142,29 @@ fn adopted_clauses_including_the_governing_clause_meet_the_reviewed_standard() {
     }
     println!("governance={}", json!(results));
 }
+
+#[test]
+fn dropping_or_combining_counterexamples_leaves_a_requirement_untested() {
+    let policy = Clause::parse(POLICY).unwrap();
+    let subject = Subject {
+        name: "behavior".into(),
+        digest: Digest {
+            sha256: sha256(POLICY),
+        },
+        annotations: Default::default(),
+    };
+    let mut cases: Vec<(String, Value, String)> = serde_json::from_slice(VECTORS).unwrap();
+    cases.retain(|(name, facts, status)| {
+        !(name == "behavior" && status == "fail" && facts["unknowns"] == 0)
+    });
+    // A failure on two fields cannot replace the omitted isolated case.
+    cases.push((
+        subject.name.clone(),
+        json!({"passes":0,"unknowns":0,"untested":0,"disagreements":0}),
+        "fail".into(),
+    ));
+    let facts = measure(POLICY, &subject, &cases);
+    assert_eq!(facts["untested"], 1);
+    assert_eq!(facts["disagreements"], 0);
+    assert_eq!(decide(&policy, &subject, EXAMPLES, &facts), Status::Fail);
+}

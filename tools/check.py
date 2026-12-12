@@ -20,6 +20,7 @@ SCORES = (
 
 def subjects(group):
     if group in {
+        "rust-unit-counts",
         "rust-source",
         "rust-coverage",
         "crate-review",

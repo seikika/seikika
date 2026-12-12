@@ -1,12 +1,17 @@
 id: https://seikika.com/standards/release-learning
 must: >-
-  Each release retrospective must name an accountable owner, explain
-  interventions and follow up prior learning with an action.
-why: Recurring problems otherwise survive release after release.
-fix: Link the previous review and next action in the release record.
+  Account for every release attempt with an owner, source, revision and
+  due date. Explain interventions, assess prior improvements and record
+  the next action.
+why: Omitting failed attempts conceals recurring delivery problems.
+fix: >-
+  Reconcile the release roster with the records and link prior evidence
+  and follow-up actions.
 evidence: https://seikika.com/evidence/release/v1
 require:
   accountable: true
   intervention: true
   next_release: true
   prior_learning: true
+  unaccounted_attempts: 0
+  release_records_complete: true

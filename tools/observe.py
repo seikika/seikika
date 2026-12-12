@@ -60,6 +60,42 @@ def crate_source(package):
     return root, entries[0].relative_to(root)
 
 
+def unit_evidence(name):
+    """Run named unit targets separately. Integration and example tests cannot supply credit."""
+    targets = [
+        t
+        for t in crates()[name]["targets"]
+        if t["test"] and t["kind"] in (["lib"], ["bin"])
+    ]
+    executed = failures = gaps = 0
+    for target in targets:
+        selector = ["--lib"] if target["kind"] == ["lib"] else ["--bin", target["name"]]
+        result = run(
+            "cargo", "test", "--locked", "-p", name, *selector, allowed=(0, 101)
+        )
+        rows = re.findall(
+            r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;",
+            result.stdout,
+            re.M,
+        )
+        if len(rows) != 1 or result.stdout.count("test result:") != 1:
+            raise ValueError(f"expected one completed unit result for {target['name']}")
+        status, *counts = rows[0]
+        passed, failed, ignored, measured, filtered = map(int, counts)
+        if (status == "FAILED") != bool(failed) or bool(result.returncode) != bool(
+            failed
+        ):
+            raise ValueError("unexpected test runner status")
+        executed += passed + failed
+        failures += failed
+        gaps += bool(ignored or measured or filtered)
+    return dict(
+        executed_unit_tests=executed,
+        unit_failures=failures,
+        incomplete_unit_targets=gaps,
+    )
+
+
 def rust_source(name):
     root, entry = crate_source(crates()[name])
     data = json.loads(
@@ -161,10 +197,9 @@ def cargo_inventory():
         for p in files()
         if p.suffix == ".rs"
     )
-    return dict(
+    facts = dict(
         unbounded=unbounded,
         git_sources=git,
-        unlocked=len(direct - versions.keys()),
         multiple_versions=sum(versions[k] > 1 for k in direct),
         not_inherited=sum(
             not all(v.values()) for v in inherited.values() if len(v) > 1
@@ -173,6 +208,24 @@ def cargo_inventory():
         core_runtime_edges=runtime,
         private_imports=private,
     )
+    # --no-deps metadata alone never asks Cargo to validate the locked
+    # resolution. A stale lock or a cold offline cache cannot prove it.
+    absent = direct - versions.keys()
+    if (
+        absent
+        or not run(
+            "cargo",
+            "tree",
+            "--locked",
+            "--offline",
+            "--workspace",
+            "--depth",
+            "1",
+            allowed=(0, 101),
+        ).returncode
+    ):
+        facts["unlocked"] = len(absent)
+    return facts
 
 
 def python_lint():
@@ -195,30 +248,143 @@ def commands():
     return names
 
 
-def command(name):
-    help_text = run(CLI, name, "--help").stdout
+def help_facts(help_text):
     arguments = [
         s.strip() for s in help_text.splitlines() if s.lstrip().startswith(("-", "<"))
     ]
     if not arguments or "Usage: " not in help_text:
         raise ValueError("unrecognized help")
-    tests = Path("tests/cli.rs").read_text() + Path("examples/demo.py").read_text()
     return dict(
-        help_chars=len(help_text.splitlines()[0]),
+        help_chars=len(help_text.partition("Usage: ")[0].strip()),
         undocumented_args=sum(not re.search(r"\s{2,}\S", s) for s in arguments),
-        json_option="--json " in help_text,
-        documented=f'"$s" {name} ' in Path("README.md").read_text(),
-        exercised=f'"{name}"' in tests,
+        json_option=any(s.split()[0] == "--json" for s in arguments),
     )
+
+
+def command(name):
+    facts = help_facts(run(CLI, name, "--help").stdout)
+    # Restrict this syntactic signal to argument lists and calls. Actual
+    # execution and the decision schema are exercised separately.
+    sources = []
+    for file in ("tests/cli.rs", "examples/demo.py"):
+        text = Path(file).read_text()
+        sources.extend(
+            s for s in text.splitlines() if not s.lstrip().startswith(("//", "#"))
+        )
+    exercised = re.search(
+        r'(?:\[|\bcli\()\s*"' + re.escape(name) + r'"\s*,', "\n".join(sources)
+    )
+    return dict(
+        facts,
+        documented=f'"$s" {name} ' in Path("README.md").read_text(),
+        exercised=bool(exercised),
+    )
+
+
+def decision_command(name, tmp):
+    facts = command(name)
+    if not facts["json_option"]:
+        return facts
+    # A help flag alone cannot demonstrate a machine-readable verdict.
+    clause = Path("standards/tests.yaml")
+    roster = tmp / "roster.json"
+    roster.write_text(
+        json.dumps(
+            {
+                "probe": {
+                    "path": str(clause.resolve()),
+                    "key": "00" * 32,
+                    "receipt": "missing.json",
+                }
+            }
+        )
+    )
+    args = {
+        "run": [clause, "--json", "--", "false"],
+        "verify": [clause, tmp / "missing.json", "--json"],
+        "assess": [roster, "--json"],
+    }
+    result = json.loads(run(CLI, name, clause, *args[name], allowed=(2,)).stdout)
+    if (
+        result.get("status") != "unknown"
+        or not result.get("rows")
+        or result["rows"][0].get("status") != "unknown"
+    ):
+        raise ValueError(f"invalid JSON verdict from {name}")
+    return facts
+
+
+def make_command(text, task):
+    return bool(re.search(r"(?<![\w-])make[ \t]+" + task + r"(?![\w-])", text))
+
+
+def hidden_controls(text):
+    # Keep emoji presentation selectors following pictographs.
+    hidden = r"<!--|[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]"
+    variation = (
+        r"[\ufe00-\ufe0d]|(?<![\u2300-\u27ff\U0001f000-\U0001faff])[\ufe0e\ufe0f]"
+    )
+    return len(re.findall(hidden + "|" + variation, text))
+
+
+def file_policy(p):
+    """Assign a maintained format and dialect. This is separate from running the checker."""
+    if str(p) == "examples/rust/lib.rs":
+        return "tests"
+    if p.parts[0] == "examples" and p.suffix == ".txt":
+        return "secret-hygiene"
+    if p.suffix == ".rs":
+        if (
+            p.parts[0] in ("src", "tests")
+            or p.parts[:2] in (("core", "src"), ("core", "tests"))
+            or str(p) == "tools/rust_metrics.rs"
+        ):
+            return "clippy-clean"
+    if p.suffix in (".yaml", ".yml"):
+        if p.parts[0] == "standards" and len(p.parts) == 2:
+            return "behavior"
+        if str(p) in {
+            "trial/suite.yaml",
+            "trial/selection.yaml",
+            "trial/evidence/policy/suite.yaml",
+            "trial/evidence/policy/selection.yaml",
+            "trial/evidence/policy/twelve.yaml",
+        }:
+            return "policy-replay"
+        if str(p) in {".github/dependabot.yml", ".github/dependabot.yaml"}:
+            return "supply-chain"
+    if p.suffix == ".py":
+        return "python-clean"
+    if p.suffix == ".md":
+        return (
+            "review-configuration"
+            if p.parts[0] == ".opencodereview"
+            else "documentation"
+        )
+    if p.suffix == ".toml":
+        return "bounded-dependencies" if p.name == "Cargo.toml" else "local-tasks"
+    if p.suffix == ".json":
+        return "language-inventory"
+    if p.suffix in {".sha256", ".tsv"} and p.parts[0] in {"tests", "standards"}:
+        return "behavior"
+    return {
+        ".github/CODEOWNERS": "review-configuration",
+        "Makefile": "local-tasks",
+        "Cargo.lock": "bounded-dependencies",
+        ".gitignore": "task-review",
+        "LICENSE-MIT": "permissions",
+        "LICENSES/MIT.txt": "permissions",
+    }.get(str(p))
 
 
 def repository():
     paths = files()
     docs = [p for p in paths if p.suffix == ".md" and ".opencodereview" not in p.parts]
-    links = missing = unchecked = 0
+    links = missing = 0
+    unchecked = int(Path("trial/README.md") not in docs)
     for p in docs:
         text = p.read_text()
-        missing += not text.startswith("# ")
+        missing += not re.match(r"^# [ \t]*\S", text)
         for dest in re.findall(r"\]\(([^)#\s]+)", text):
             if not re.match("[a-z]+:", dest):
                 target = (p.parent / dest).resolve()
@@ -227,7 +393,8 @@ def repository():
                     links += 1
         if p.parts[0] in {"trial", "examples"} and p.name == "README.md":
             unchecked += not (
-                re.search(r"make (replay|demo)", text) and "](../README.md)" in text
+                make_command(text, "replay" if p.parts[0] == "trial" else "demo")
+                and "](../README.md)" in text
             )
     guidance = Path("AGENTS.md").read_text()
     markers = r"-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{30,}|AKIA[0-9A-Z]{16}"
@@ -247,26 +414,11 @@ def repository():
     pinned = tomllib.loads(Path("rust-toolchain.toml").read_text())["toolchain"][
         "channel"
     ]
-    allowed = {
-        ".rs",
-        ".py",
-        ".md",
-        ".toml",
-        ".yaml",
-        ".yml",
-        ".json",
-        ".tsv",
-        ".lock",
-        ".sha256",
-        ".txt",
+    policies = {
+        line.split("\t")[0]
+        for line in Path("standards/inventory.tsv").read_text().splitlines()[1:]
     }
-    extra = [
-        p
-        for p in paths
-        if p.suffix not in allowed
-        and p.as_posix()
-        not in {".gitignore", ".github/CODEOWNERS", "LICENSE-MIT", "Makefile"}
-    ]
+    extra = [p for p in paths if file_policy(p) not in policies]
     for p in paths:
         if p.suffix == ".toml":
             tomllib.loads(p.read_text())
@@ -287,10 +439,18 @@ def repository():
             p for p in paths if p.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
         ]
         == [Path("AGENTS.md")],
-        test_command="make check" in guidance,
+        test_command=make_command(guidance, "check"),
         agent_lines=len(guidance.splitlines()),
-        hidden_controls=len(
-            re.findall("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]", guidance)
+        hidden_controls=hidden_controls(guidance),
+        decision_link="](standards/MIGRATION.md)" in guidance,
+        max_checklist_bytes=max(
+            (
+                Path(r["rule"]).stat().st_size
+                for group in active
+                for r in group
+                if Path(r["rule"]).is_file()
+            ),
+            default=0,
         ),
         broken_links=links,
         missing_titles=missing,
@@ -301,8 +461,10 @@ def repository():
             if p in docs or p.parts[0] == "examples"
         ),
         unassigned=len(extra),
-        missing_tasks=sum(not re.search(f"^{t}:", make, re.M) for t in tasks),
-        missing_task_docs=sum(f"make {t}" not in readme for t in tasks),
+        missing_tasks=sum(
+            not re.search(rf"^{t}:[^\n]*\n\t[ \t]*[^#\s]", make, re.M) for t in tasks
+        ),
+        missing_task_docs=sum(not make_command(readme, t) for t in tasks),
         toolchain_pinned=bool(re.fullmatch(r"\d+\.\d+\.\d+", pinned)),
         missing_checklists=sum(
             not group or any(not Path(r["rule"]).is_file() for r in group)
@@ -402,8 +564,7 @@ def governance():
     )
 
 
-def authoring():
-    clauses = governance()
+def guidance(clauses):
     vague = [
         k
         for k, v in clauses.items()
@@ -524,15 +685,16 @@ def observe(group, name, tmp):
         return python(tmp)
     return {
         "rust-source": lambda: rust_source(name),
+        "rust-unit-counts": lambda: unit_evidence(name),
         "yamark": yamark,
         "openssf": lambda: scorecard(name),
         "cargo-advisories": advisories,
         "cargo-inventory": cargo_inventory,
         "command": lambda: command(name),
-        "decision-command": lambda: command(name),
+        "decision-command": lambda: decision_command(name, tmp),
         "repository": repository,
         "clippy-run": lambda: clippy(name),
-        "clause-authoring": authoring,
+        "clause-authoring": lambda: guidance(governance()),
         "rust-tools": lambda: dict(
             format_exit=run(
                 "cargo", "fmt", "--all", "--check", allowed=(0, 1)

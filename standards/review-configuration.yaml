@@ -1,7 +1,7 @@
 id: https://seikika.com/standards/review-configuration
 must: >-
   Project review checklists must resolve, preserve built-in rules and have
-  an owner.
+  an owner. Each active checklist must fit in 524288 bytes.
 why: A missing or overriding checklist silently drops review criteria.
 fix: >-
   Fix .opencodereview/rule.json paths, merge settings and
@@ -11,3 +11,5 @@ require:
   missing_checklists: 0
   replaced_defaults: 0
   owned: true
+  max_checklist_bytes:
+    max: 524288

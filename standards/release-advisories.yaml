@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/release-advisories
+must: >-
+  For each release candidate compare live and pinned advisory scans on the
+  shipped lockfiles and record an owner decision for every finding.
+why: A pinned database can miss newly published vulnerabilities.
+fix: >-
+  Run both scans on the same revision and attach the decisions and
+  evidence to the release review.
+evidence: https://seikika.com/evidence/release-advisories/v1
+require:
+  live_and_pinned_compared: true
+  undisposed_advisories: 0

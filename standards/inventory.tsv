@@ -76,3 +76,12 @@ change-review	review	https://seikika.com/evidence/change/v1
 source-review	review	https://seikika.com/evidence/writing/v1
 adapter-review	review	https://seikika.com/evidence/architecture/v1
 initiatives	review	https://seikika.com/evidence/initiative/v1
+review-inventory	review	https://seikika.com/evidence/review-coverage/v1
+benchmark-protocol	review	https://seikika.com/evidence/benchmark-protocol/v1
+benchmark-execution	review	https://seikika.com/evidence/benchmark-execution/v1
+feedback-response	review	https://seikika.com/evidence/feedback/v1
+initiative-closure	review	https://seikika.com/evidence/initiative/v1
+package-guide	review	https://seikika.com/evidence/package-review/v1
+local-security	review	https://seikika.com/evidence/local-security/v1
+release-advisories	review	https://seikika.com/evidence/release-advisories/v1
+rust-unit-evidence	report	https://seikika.com/evidence/rust-unit-counts/v1
