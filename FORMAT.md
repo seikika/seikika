@@ -1,65 +1,70 @@
-# OpenClauseSpec authoring contract v1alpha1
+# OpenClauseSpec 0.2.0-draft.2
 
-A package declares what an enrolled subject must satisfy, how to measure it, and what someone can do about a failure. An operator chooses which subjects enter a review, their owners, and which failures block work. The source is UTF-8 YAML. One package supplies one `standard.yaml`. The validator consumes strict JSON. New packages use `openclausespec/v1alpha1`. The compiler also reads the legacy pilot identifier `standards.seikika.com/v1alpha1` with identical clause and evidence semantics.
+## One clause
 
-## Write an obligation
+A document is one UTF-8 YAML mapping with exactly the six fields below. Use the YAML 1.2 JSON-compatible data model with unique string keys. For portability avoid anchors, tags, merges and ambiguous scalars. Write booleans as `true` or `false` and integers as unsigned decimal without leading zeros. Quote strings that look like numbers or booleans.
 
-The following is a complete small package. An author can use YAML block scalars to write paragraphs. Each clause has a durable name, title, obligation, rationale, remedy, selector and check. Version the package when publishing different source bytes.
-
-```yaml
-apiVersion: openclausespec/v1alpha1
-package: release-practice
-version: 0.1.0
-title: Release evidence
-contracts:
-  publication:
-    version: 1
-    description: Count the built release artifacts covered by a verified checksum.
-    fields:
-      missing: {type: integer, unit: artifacts, description: Artifacts with no verified checksum.}
-clauses:
-  - id: publish-checksums
-    title: Supply a checksum for every release artifact
-    must: Every built artifact in the release inventory has a verified checksum.
-    rationale: A consumer needs to identify the bytes that passed verification.
-    fix: Generate the missing checksum and repeat verification against the release inventory.
-    applies: {kind: Release, phases: [publish], labels: {}}
-    check:
-      contract: publication@1
-      all:
-        - {field: missing, op: eq, value: 0}
-    requires: []
-    seeAlso: []
-    links: []
-```
-
-Package and local IDs use lowercase ASCII kebab case. Stable clause identity is `package#clause`. A title, package edition, source digest, local scorecard rule name and destination subject each have a separate identity. Use a new ID if replacing a requirement with another obligation. The pilot accepts one edition of each package in a compilation. Supply all referenced packages as explicit inputs. Fields outside the implemented grammar, duplicate YAML keys, duplicate IDs and unresolved relations are errors. [Example package](examples/checksums/standard.yaml) · [Compiler](engine/compile.py)
-
-## Define what a KPI means
-
-A contract declares its collection boundary and owns a positive integer version. Each field has a type, unit and description. Describe which subjects, time or revision, tools, targets, units and exclusions the producer actually covers. All declared fields are required in the matching receipt, even when an individual clause reads only a subset. `integer`, finite `number`, `boolean` and `string` are distinct. All predicates must hold. Equality uses the declared type. Ordering (`gt`, `gte`, `lt`, `lte`) requires a numeric field. Aggregation and attribution belong in a versioned collector with its own controls.
-
-The contract ID for the example is `release-practice#publication@1`. Its **contractDigest** is SHA-256 over compact sorted-key UTF-8 JSON for `{"id": qualifiedContractAtVersion, "schema": authoredContract}`, using unescaped Unicode, no extra whitespace, and the prefix `sha256:` on the hex digest. The compiler exposes the exact expected value in `standard.json.contractDigests` and each clause origin. The producer pins the schema it implements and sends that pin in every receipt. Changing a field unit, description, scope or measurement method under a reused identity can change what past evidence means. The publisher checks cumulative release history and the consumer independently checks the wire pin. The producer needs a new contract version for changed meaning and a fresh matching measurement.
-
-## Enroll first, then measure
-
-A subject has `kind`, `id`, `revision`, `phase` and a string-to-string `labels` map. The operator enrolls subjects from an inventory independent of the receipt stream. The required selector matches kind, one of the named phases and each declared exact label. An explicitly contrary enrollment is skipped. A missing required label produces unknown. A package may run on its native kind or through an operator profile which maps another local kind and identity onto that subject. Retain both identities in the report and review the adapter's actual evidence coverage. [Example subject](examples/subject.json)
-
-A receipt identifies exactly one contract and digest, subject kind/ID/revision, phase, producer name/version, artifact locator and values. One matching receipt is required. Missing, unversioned, stale, partially identified, ambiguous or ill-typed measurements cannot establish conformance. For concrete JSON with a real digest and raw measurements, use the [example subject](examples/subject.json) and [example receipts](examples/receipts.json). A local path or producer name establishes a provenance claim. Verify the retained bytes and the producer's authority before using that claim in a gate.
-
-## Give each relation a meaning
-
-| Construct | Meaning in this edition |
+| Required field | Meaning |
 | --- | --- |
-| `requires` | Directed, acyclic prerequisite on the same canonical subject. All prerequisites must pass. The result retains the raw observation, changes the final result to blocked, and names the blocking prerequisites. Compiling a cross-kind prerequisite rejects the unsupported join. |
-| `seeAlso` | A navigable relationship between clauses. It can cross packages and kinds, and may cycle without changing a verdict. |
-| `links` | External source citations. A citation provides context. |
-| Operator binding | Assigns the subject selector and identity mapping, accountable owner and local advisory or required policy. |
+| `id` | Stable identifier of the obligation |
+| `must` | Nonblank statement of what the rule requires and for which unit |
+| `why` | Nonblank rationale |
+| `fix` | Nonblank guidance for correcting a violation |
+| `evidence` | Identifier for the version of the measurement contract |
+| `require` | Nonempty mapping of literal nonblank fact names to tests |
 
-A passing clause must be in scope, have complete conforming evidence, and have passing prerequisites. A measured violation yields fail. A valid receipt with an observed violation can still be blocked by a prerequisite; the report preserves both facts. Portfolio status gives precedence to final fail, blocked, unknown, pass, skipped, in that order. A portfolio with no applicable clause exits incomplete.
+Identifiers compare byte-for-byte. Use a lowercase hyphenated UUID URN (`urn:uuid:` followed by 8-4-4-4-12 lowercase hexadecimal digits) or an HTTPS identifier. Use `https://`, a lowercase host of dot-separated ASCII letters, digits and internal hyphens, then one or more nonempty slash-separated segments of ASCII letters, digits, `-._~`. No dot segments, port, query, fragment or trailing slash. Identifiers need no network access. Generate a UUID locally when no domain exists. Keep it when sharing the file.
 
-## Ship and verify an edition
+An edition is the lowercase SHA-256 of all original bytes, including comments and line endings. Preserve the bytes in transit. Update wording or a threshold in place and record the new edition. Give a distinct obligation a new ID. Give an incompatible measurement definition a new evidence identifier, even when the clause ID stays constant. Never resolve conflicting editions by encounter order.
 
-The compiler preserves the exact source bytes, canonical clause, package edition, SHA-256 source digest, one-based line and JSON Pointer. A **definition digest** covers the compiled clause and evidence declaration. A **policy closure digest** also covers its transitive normative prerequisites. A **binding digest** includes the specific enrolled subject and labels. A **receipt digest** covers the full selected measurement. A **clause evidence digest** covers its own receipt and the prerequisite evidence closure. A portfolio evidence digest is present when every in-scope measurement in that portfolio is complete. Use these separate values to explain whether a change came from the standard, enrollment or observation. [Hash definitions and command reference](engine/README.md)
+## Decisions
 
-The bundle contains executable Python for an offline consumer, source YAML, source map, human HTML and Markdown, an agent skill, and Open Code Review rules. The artifact seal inventories their bytes. Record the seal’s `digest` value through an independently trusted distribution channel and verify the archive before executing shipped code. The validator’s `--expect-bundle-digest` accepts that value. A matching checksum can detect mixed editions and file changes. Issuer and collector authenticity require an external trust policy. A runtime can translate these verdicts into local review policy and link each outcome back to the clause.
+The caller supplies an observation about a chosen subject, with a contract identifier and a flat JSON object of facts. Each value must be a boolean or a nonnegative integer up to 18446744073709551615. No coercion, units conversion or floating point. Reject invalid clauses. Without a usable observation, matching subject and exact evidence identifier the decision is `unknown`.
+
+* A boolean or integer requirement means exact equality of values of the same type.
+* `{min: n}` and `{max: n}` each contain one unsigned integer and compare inclusively.
+* Each missing fact or mismatch between boolean and integer leaves a gap. Extra well-formed facts have no effect.
+* Any known violation gives `fail`, including when a different fact is missing. Otherwise a gap gives `unknown`. Only complete agreement gives `pass`.
+
+The prose must agree with these tests. Reviewers enforce that correspondence. A runner cannot infer it. Scope selection, trust, applicability and exemption are decisions of the consumer. A clause cannot exempt its own subject.
+
+## Example contracts
+
+The example URLs identify the following definitions. They are illustrative names, with no hosted service implied.
+
+**`https://example.org/evidence/test-counts/v1`** measures one completed invocation of the selected unit suite without a case filter. Report integer counts `passed`, `failed` (including errors) and `skipped` (including ignored tests). An empty suite gives three zeros. A compilation or runner failure that prevents measurement supplies no observation. A successful run makes no claim about coverage, unselected suites or their adequacy.
+
+**`https://example.org/evidence/restore-drill/v1`** measures one completed restore into a clean target. `records_match` is true exactly when the restored records match the source snapshot. `seconds` counts elapsed time from start to completed recovery rounded up to whole seconds. Select the intended drill independently. A historic success by itself establishes no current recovery capability.
+
+### Measuring selected test cases
+
+**`https://example.org/evidence/test-counts/v2`** records one completed test invocation under its declared selection. The [suite health clause](examples/suite.yaml) and [selection clause](examples/selection.yaml) use different fields on the same observation. This is a different contract from v1. A consumer must never silently convert between them.
+
+| Field | Count |
+| --- | --- |
+| `passed` | Selected cases that completed successfully |
+| `failed` | Unexpected failures and errors |
+| `skipped` | Selected cases marked skipped or ignored, excluding expected failures |
+| `expected_failed` | Cases explicitly expected to fail that failed as expected |
+| `deselected` | Collected cases excluded by filters before execution |
+
+Each known case is counted in one category only. When a producer cannot distinguish categories it must omit ambiguous counts. A missing count never implies zero. Aborted measurements and unsupported outcomes such as unexpected passes or unresolved retries supply no observation under this example contract. The contracts do not establish how many cases were never discovered, whether skips are justified, or which selection a consumer should accept. Those require separate evidence or policy.
+
+The format reserves no test-specific field names. A different domain can assign its own evidence identifier and define its own booleans and counts.
+
+### Checking a clause with a clause
+
+The OpenClauseSpec maintainers use [clause behavior](examples/behavior.yaml) as a local quality standard for every example in this repository, including itself. It is optional for other publishers. The six-field format is unchanged.
+
+The example contract **`https://example.org/evidence/clause-examples/v1`** measures one well-formed clause against a complete, identified set of examples. Each case supplies facts and a decision expected by the author. Replay the cases, then report four unsigned counts.
+
+| Fact | Meaning |
+| --- | --- |
+| `passes` | Cases expected to pass that passed |
+| `unknowns` | Cases expected to be unknown that were unknown |
+| `untested` | Distinct requirements without a matching isolated failure |
+| `disagreements` | Cases whose observed decision differed from the expected decision |
+
+An isolated failure is an expected failure in which exactly one requirement is violated and all other requirements pass. Missing or mistyped values for other requirements disqualify the case. A disagreement never counts as an example of the desired behavior. An empty case set leaves every requirement untested. An unavailable case set cannot establish any counts.
+
+The subject is the clause's exact edition. Identify the example set and measuring implementation separately so that changing either invalidates prior evidence. This definition does not prescribe a fixture language. The reference project reuses its existing conformance cases.

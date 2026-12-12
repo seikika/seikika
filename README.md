@@ -1,26 +1,42 @@
-# OpenClauseSpec
+# OpenClauseSpec · repo-first draft
 
-OpenClauseSpec lets authors give a written requirement a stable ID, state the evidence a tool must provide, and link the requirement to prerequisites. The reference compiler turns YAML packages into linked documentation for people and agents and an offline evidence validator.
+Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. Run `make check` with Python and PyYAML.
 
-This repository owns the [v1alpha1 format](FORMAT.md), [reference engine](engine/README.md), and conformance examples. Its release version lives in [VERSION](VERSION). The format version in `apiVersion` identifies the grammar. The version in each `standard.yaml` identifies that package's edition. A collector pins the version and digest of the evidence contract it implements.
+A clause is one reviewable requirement with a stable ID and a decision anyone can reproduce from the same facts. Start with a single UTF-8 YAML file in the repository that needs it.
 
-## Run the example
-
-Use Python 3.10 or newer. From the repository root, set up a virtual environment and install the pinned compiler dependency.
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m unittest discover -s engine -v
-bundle="$(mktemp -d)"
-.venv/bin/python engine/compile.py examples/checksums examples/release --out "$bundle"
-python3 "$bundle/validate.py" --subject examples/subject.json --receipts examples/receipts.json
+```yaml
+id: urn:uuid:bd46b5d2-56ac-44e5-a82f-c3c5ea3fb001
+must: The selected unit suite must pass at least one test and have no failures or skips.
+why: A green exit can hide an empty or disabled suite.
+fix: Restore test discovery, enable skipped tests and fix failing cases.
+evidence: https://example.org/evidence/test-counts/v1
+require:
+  passed: {min: 1}
+  failed: 0
+  skipped: 0
 ```
 
-The checksum clause and its dependent review clause pass. Substitute `examples/missing-evidence.json` for the receipt file to see missing evidence and a blocked prerequisite. Read `standard.html`, `agent.md`, or `source-map.json` in the compiled bundle. The example receipts illustrate the wire format using sample measurements.
+The team that owns the suite chooses how to run it. A team adopting the clause can keep its own runner. Both agree on what the counts mean. A receipt containing one pass and no failures or skips satisfies this clause. A zero exit code by itself leaves the result unknown.
 
-## Integrate a runtime
+Read the [format and example measurement contracts](FORMAT.md) and compare [unit tests](examples/tests.yaml) with a [restore drill](examples/backups.yaml). The project that maintains a clause owns its wording. Each adopter decides scope, exemptions, source of evidence and enforcement.
 
-Use the compiler and validator as command-line programs. Compile a spec package by itself for review or bundle several packages to resolve dependencies. An implementer enrolls subjects, collects measurements with native tools, and writes receipts for the declared contracts. The validator reports clause verdicts and links each verdict to the original YAML. An operator decides how to apply the verdicts in a local workflow.
+## Two questions about one run
 
-For a pinned downstream snapshot, start from a release tag, retain the engine files and verify their bytes against that release. Format semantics and conformance changes start here. Runtime policy, collectors, and integration tests live with the implementer.
+The same observation can answer [did any selected test fail unexpectedly?](examples/suite.yaml) and [did we deselect any collected cases?](examples/selection.yaml). A report that omits deselections can settle the first question and leave the second unknown. Changing a threshold changes the clause edition. Changing how a skip is counted changes the measurement contract.
+
+## Can a clause check itself?
+
+[Our behavior clause](examples/behavior.yaml) requires a passing example, an unknown example, one isolated failure per requirement and zero disagreements. Its own six examples exercise those same four requirements. The reference implementation first runs those finite examples and counts outcomes. It then compares those counts with the rule once. There is no recursive call to evaluate the evaluator.
+
+Run `python3 reference.py` to check all examples or `python3 reference.py examples/behavior.yaml` to emit just the [measurement](FORMAT.md#checking-a-clause-with-a-clause) for this clause. This is a consistency check. A consumer should review changes against its last accepted edition, especially if the rule and examples change together.
+
+## Try the decision rules
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 reference.py
+```
+
+[The reference evaluator](reference.py) runs the [shared vectors](vectors.json) on well-formed inputs. It illustrates decision semantics only. It assumes trusted, well-formed fixtures and does not authenticate evidence or run external commands. Each vector gives an example basename, predicate object and expected decision. Other consumers can replay them independently.
+
+This experimental revision replaces the earlier package and engine design. No runtime, registry, signing system, organization hierarchy or command syntax is required to exchange these files.
