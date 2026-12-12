@@ -4988,6 +4988,9 @@
         },
         "level": "silver"
       },
+      "benchmark:product-handoff": {
+        "level": "gold"
+      },
       "benchmark:ratchet-replay": {
         "failing": {
           "sound-method": 1
@@ -8278,6 +8281,9 @@
       "doc:experiments/pre-edit-lookup/README.md": {
         "level": "silver"
       },
+      "doc:experiments/product-handoff/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/rebellion-ab/README.md": {
         "level": "silver"
       },
@@ -8844,6 +8850,9 @@
           "cites-the-design": 1
         },
         "level": "silver"
+      },
+      "example:experiments/product-handoff/README.md": {
+        "level": "gold"
       },
       "example:experiments/rebellion-ab/README.md": {
         "level": "gold"
@@ -10779,6 +10788,9 @@
         "level": "gold"
       },
       "task:mise:test:portal": {
+        "level": "gold"
+      },
+      "task:mise:test:product": {
         "level": "gold"
       },
       "task:mise:test:published-ui": {

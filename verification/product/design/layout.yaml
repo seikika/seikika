@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/layout-count
+must: >-
+  In one filtered list switched from cards to grid, the collection status
+  must report matching and total counts in both layouts and both must show
+  the expected entity links.
+why: >-
+  A change of presentation must not suggest a change of scope.
+fix: >-
+  Compute the collection status from the final filtered rows in both
+  layouts. Keep pre-filter counts explicitly labeled as totals.
+evidence: https://seikika.com/evidence/doc-layout/v1
+require:
+  cards_count_correct: true
+  grid_count_correct: true
+  cards_ids_exact: true
+  grid_ids_exact: true

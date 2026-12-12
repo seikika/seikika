@@ -20,6 +20,13 @@ A team writes one requirement alongside its code. A local command measures facts
 
 The useful boundary is between **what a measurement means** and **how a team obtains it**. No organization setup is needed for the first check. A team, product group or organization can independently assess overlapping sets of the same receipts. Each chooses its own roster, edition and trusted producers. There is no mandatory global policy or hierarchy.
 
+## Product standards
+
+[Check the UI, CLI disclosures and signed professional reviews](product/README.md).
+The product team decides which examples to adopt. CI checks them with the same
+verifier used by downstream consumers. A professional review is required to
+approve new examples. CI exercises the review mechanism with disposable keys.
+
 ## Who owns what
 
 [Read the pinned Click and itoa trial](trial/README.md). The important change was separating two questions. A selected suite can pass while thousands of collected cases were excluded. Different measurements can answer one question with confidence and leave the other unknown.

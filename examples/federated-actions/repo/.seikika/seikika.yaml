@@ -113,7 +113,10 @@ actions:
   - name: write-readme
     kind: Repository
     scope: day2
-    description: Replace the README with the given text.
+    description: >-
+      Confirming replaces the contents of README.md. Back up the file first if
+      you need it. Seikika checks for at least three words. Compare the result
+      with your intended text.
     inputs:
       type: object
       required: [text]

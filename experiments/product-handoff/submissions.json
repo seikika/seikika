@@ -1,0 +1,74 @@
+[
+  {
+    "masked": "P01",
+    "block": "portal",
+    "arm": "P",
+    "code": "E",
+    "raw": "{\n  \"first\": \"unknown\",\n  \"second\": \"fail\",\n  \"item-696\": \"pass\",\n  \"item-404\": \"fail\",\n  \"item-681\": \"pass\",\n  \"item-253\": \"unknown\",\n  \"item-161\": \"pass\",\n  \"item-136\": \"fail\",\n  \"item-968\": \"fail\",\n  \"item-674\": \"unknown\",\n  \"item-366\": \"unknown\",\n  \"item-753\": \"unknown\",\n  \"item-171\": \"unknown\",\n  \"item-357\": \"fail\"\n}\n",
+    "guide": "8b50a3a616f04076044aa8f7285d8ee2b82884c055ad975abdf3153750f1fa8d"
+  },
+  {
+    "masked": "P02",
+    "block": "preview",
+    "arm": "C",
+    "code": "B",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-809\": \"pass\",\n  \"item-969\": \"unknown\",\n  \"item-318\": \"pass\",\n  \"item-615\": \"unknown\",\n  \"item-360\": \"fail\",\n  \"item-143\": \"pass\",\n  \"item-820\": \"unknown\",\n  \"item-654\": \"unknown\",\n  \"item-430\": \"unknown\",\n  \"item-890\": \"fail\",\n  \"item-343\": \"fail\",\n  \"item-390\": \"unknown\"\n}\n",
+    "guide": "1c8e318d9f27a11af85a37c302bbbc5f72b355a01118e0cf40bf05d0312b6671"
+  },
+  {
+    "masked": "P03",
+    "block": "preview",
+    "arm": "P",
+    "code": "D",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-809\": \"pass\",\n  \"item-969\": \"unknown\",\n  \"item-318\": \"pass\",\n  \"item-615\": \"unknown\",\n  \"item-360\": \"fail\",\n  \"item-143\": \"pass\",\n  \"item-820\": \"unknown\",\n  \"item-654\": \"unknown\",\n  \"item-430\": \"unknown\",\n  \"item-890\": \"fail\",\n  \"item-343\": \"fail\",\n  \"item-390\": \"unknown\"\n}\n",
+    "guide": "f145ad5d31f539de34ffb8c9427a9f7ab318ba0394caa247955eba8e89dd792e"
+  },
+  {
+    "masked": "P04",
+    "block": "transfer",
+    "arm": "D",
+    "code": "A",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-572\": \"fail\",\n  \"item-106\": \"unknown\",\n  \"item-254\": \"unknown\",\n  \"item-185\": \"fail\",\n  \"item-910\": \"pass\",\n  \"item-377\": \"unknown\",\n  \"item-898\": \"fail\",\n  \"item-162\": \"unknown\",\n  \"item-477\": \"unknown\",\n  \"item-605\": \"pass\",\n  \"item-577\": \"fail\",\n  \"item-745\": \"unknown\"\n}\n",
+    "guide": "d400f26e6461fdd553b6a9461012779d8fea47bd20129de8f05f7794ffb00c86"
+  },
+  {
+    "masked": "P05",
+    "block": "portal",
+    "arm": "C",
+    "code": "F",
+    "raw": "{\n  \"first\": \"unknown\",\n  \"second\": \"fail\",\n  \"item-696\": \"pass\",\n  \"item-404\": \"fail\",\n  \"item-681\": \"pass\",\n  \"item-253\": \"unknown\",\n  \"item-161\": \"pass\",\n  \"item-136\": \"fail\",\n  \"item-968\": \"fail\",\n  \"item-674\": \"unknown\",\n  \"item-366\": \"unknown\",\n  \"item-753\": \"unknown\",\n  \"item-171\": \"unknown\",\n  \"item-357\": \"fail\"\n}\n",
+    "guide": "f31a7786facade134d4b7d3e7c093fa9c6d0a17dfe6d0f82d68d7c46d416075a"
+  },
+  {
+    "masked": "P06",
+    "block": "transfer",
+    "arm": "P",
+    "code": "H",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-572\": \"fail\",\n  \"item-106\": \"unknown\",\n  \"item-254\": \"unknown\",\n  \"item-185\": \"fail\",\n  \"item-910\": \"pass\",\n  \"item-377\": \"unknown\",\n  \"item-898\": \"fail\",\n  \"item-162\": \"unknown\",\n  \"item-477\": \"unknown\",\n  \"item-605\": \"pass\",\n  \"item-577\": \"fail\",\n  \"item-745\": \"unknown\"\n}\n",
+    "guide": "0a3d236b87f45d87bc2d71160aa8ade6fcc34f183e84463a2bf3fb81ccd18756"
+  },
+  {
+    "masked": "P07",
+    "block": "portal",
+    "arm": "D",
+    "code": "J",
+    "raw": "{\n  \"first\": \"unknown\",\n  \"second\": \"fail\",\n  \"item-696\": \"pass\",\n  \"item-404\": \"fail\",\n  \"item-681\": \"pass\",\n  \"item-253\": \"unknown\",\n  \"item-161\": \"pass\",\n  \"item-136\": \"fail\",\n  \"item-968\": \"fail\",\n  \"item-674\": \"unknown\",\n  \"item-366\": \"unknown\",\n  \"item-753\": \"unknown\",\n  \"item-171\": \"unknown\",\n  \"item-357\": \"fail\"\n}\n",
+    "guide": "e063673a546d0241f1cd22903e66cf7cea6863a8f133ecd3e482d80c7beb626c"
+  },
+  {
+    "masked": "P08",
+    "block": "preview",
+    "arm": "D",
+    "code": "G",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-809\": \"pass\",\n  \"item-969\": \"unknown\",\n  \"item-318\": \"pass\",\n  \"item-615\": \"unknown\",\n  \"item-360\": \"fail\",\n  \"item-143\": \"pass\",\n  \"item-820\": \"unknown\",\n  \"item-654\": \"unknown\",\n  \"item-430\": \"unknown\",\n  \"item-890\": \"fail\",\n  \"item-343\": \"fail\",\n  \"item-390\": \"unknown\"\n}\n",
+    "guide": "2b7deebef99e311dd0f1c605a05cdb9ca42c49b8079239274f5e4e69cf0dc273"
+  },
+  {
+    "masked": "P09",
+    "block": "transfer",
+    "arm": "C",
+    "code": "C",
+    "raw": "{\n  \"first\": \"fail\",\n  \"second\": \"fail\",\n  \"item-572\": \"fail\",\n  \"item-106\": \"unknown\",\n  \"item-254\": \"unknown\",\n  \"item-185\": \"fail\",\n  \"item-910\": \"pass\",\n  \"item-377\": \"unknown\",\n  \"item-898\": \"fail\",\n  \"item-162\": \"unknown\",\n  \"item-477\": \"unknown\",\n  \"item-605\": \"pass\",\n  \"item-577\": \"fail\",\n  \"item-745\": \"unknown\"\n}\n",
+    "guide": "441348b8bbb0425b20a28f981885241d63e5943e031fd26ec3fce6dc3fb6b950"
+  }
+]

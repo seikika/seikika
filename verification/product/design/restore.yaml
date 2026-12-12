@@ -1,0 +1,19 @@
+id: https://seikika.com/standards/restore-search
+must: >-
+  In one filtered card list, a search miss must show zero matches and a
+  keyboard-operable Clear search that empties the query and restores the
+  original filtered identities, layout and level scope.
+why: >-
+  A reader tracking one issue could act on an unrelated item if recovery
+  silently broadens the list.
+fix: >-
+  Clear only the text query. Keep the level in the URL and derive rows
+  from the remaining conditions.
+evidence: https://seikika.com/evidence/doc-search/v1
+require:
+  miss_status_zero: true
+  miss_results: 0
+  clear_activated: true
+  query_cleared: true
+  scope_retained: true
+  restored_ids_exact: true

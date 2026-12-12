@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/coverage-mixed-outcomes
+must: >-
+  In package.json coverage with one failed and one unknown rule, show
+  incomplete evaluation, the fully evaluated share and the failing subject
+  count. Name both rules and outcomes without other result claims.
+why: Incomplete evaluation can conceal a known failure.
+fix: >-
+  Count failures separately from evaluation. Restore each rule's status
+  and explain the gap before listing the individual observations.
+evidence: https://seikika.com/evidence/cli-writing/partial/v1
+require:
+  summary_matches_input: true
+  incorrect_or_missing_rules: 0
+  approved_context: true

@@ -253,6 +253,10 @@ fn coverage_is_a_join_by_identity_and_preserves_rule_outcomes() {
     let result = json_output(root, &args, 1);
     assert_eq!(result["summary"]["expected"], 3);
     assert_eq!(result["summary"]["evaluated"], 2);
+    let markdown = String::from_utf8(invoke(root, &["--report", "evidence.json"]).stdout).unwrap();
+    assert!(markdown.contains("2/3 fully evaluated (66.7%)"));
+    assert!(markdown.contains("Subjects with failing rules: 1."));
+    assert!(markdown.contains("Coverage is incomplete."));
     let rows = result["files"].as_array().unwrap();
     let named = |name: &str| rows.iter().find(|v| v["path"] == name).unwrap();
     assert_eq!(
@@ -345,6 +349,8 @@ fn discovery_without_a_policy_is_actionable_and_deterministic() {
     assert!(r["fileTypes"][".css"].get("tools").is_none());
     let md = String::from_utf8(invoke(root, &[]).stdout).unwrap();
     assert!(md.contains("Check outcomes are unobserved."));
+    assert!(md.contains("Supply a policy"));
+    assert!(!md.contains("--report") && !md.contains("Expected evaluations"));
     assert!(md.contains("file types have no recorded tooling review"));
     assert!(!md.contains("stylelint"));
     write(root, ".seikika/coverage.json", "{broken");

@@ -12,21 +12,23 @@ pub(super) fn render(doc: &Value) -> String {
     if doc["policy"].is_null() {
         let _ = writeln!(
             out,
-            "\nDiscovery across {} files. Supply a policy to measure its reach.",
+            "\nFiles in scope: {}. Supply a policy to measure its reach.",
             s["files"]
         );
     } else {
         let _ = writeln!(
             out,
-            "\n**Policy reach: {} of {} files.** {} files have no enrolled subject.",
+            "\n**Policy reach** · Files with an enrolled subject: {} of {}. Files without one: {}.",
             s["withAssignment"], s["files"], s["withoutAssignment"]
         );
     }
     let expected = s["expected"].as_u64().unwrap_or_default();
-    if doc["evidence"].is_null() {
+    if doc["policy"].is_null() {
+        out.push_str("\nCheck outcomes are unobserved.\n");
+    } else if doc["evidence"].is_null() {
         let _ = writeln!(
             out,
-            "\nDiscovery found {expected} expected subject evaluations. Supply a score report to measure coverage."
+            "\nNo score report supplied. Expected evaluations: {expected}. Use `--report` with a full report for this revision."
         );
         out.push_str("\nCheck outcomes are unobserved.\n");
     } else if expected == 0 {
@@ -36,23 +38,28 @@ pub(super) fn render(doc: &Value) -> String {
         let percent = 100.0 * evaluated as f64 / expected as f64;
         let _ = writeln!(
             out,
-            "\n**{evaluated}/{expected} evaluated ({percent:.1}%)** in the supplied snapshot. {} subjects have at least one failing rule.",
+            "\n**{evaluated}/{expected} fully evaluated ({percent:.1}%)** in the supplied snapshot. Subjects with failing rules: {}.",
             s["withFailures"]
         );
+        if evaluated < expected {
+            out.push_str("\nCoverage is incomplete. Investigate gaps separately from failures.\n");
+        }
     }
     let files = doc["files"].as_array().expect("file rows");
     scorecards(&mut out, doc, files);
     file_types(&mut out, doc);
     if doc["path"].is_string() {
         subjects(&mut out, files);
+        out.push_str("\nUse `--format json` for the full observations and source links.\n");
+    } else {
+        out.push_str("\nSelect a file with `--path` or use `--format json` for rule outcomes, exclusions and source links.\n");
     }
-    out.push_str("\nSelect a file with `--path` or use `--format json` for rule outcomes, exclusions and source links.\n");
     out
 }
 
 fn scorecards(out: &mut String, doc: &Value, files: &[Value]) {
     if let Some(cards) = doc["scorecards"].as_object().filter(|c| !c.is_empty()) {
-        out.push_str("\n| Scorecard | Evaluated / expected | With failures | First coverage gap |\n| --- | ---: | ---: | --- |\n");
+        out.push_str("\n| Scorecard | Fully evaluated / expected | With observed failures | First coverage gap |\n| --- | ---: | ---: | --- |\n");
         for (card, counts) in cards {
             let gap = files.iter().find_map(|f| {
                 f["observations"]
@@ -123,7 +130,7 @@ fn file_types(out: &mut String, doc: &Value) {
                 .unwrap_or("tooling review required");
             let _ = writeln!(
                 out,
-                "\nFirst {} in the tooling review scope ({}) — {}.",
+                "\nFirst {} in the tooling review scope ({}) — {}",
                 cell(kind),
                 cell(group["example"].as_str().unwrap_or_default()),
                 cell(review)
@@ -136,7 +143,7 @@ fn file_types(out: &mut String, doc: &Value) {
             } else {
                 g["review"].as_str().unwrap_or("no tooling review recorded")
             };
-            let _ = writeln!(out, "\n{} tooling review — {}.", cell(kind), cell(review));
+            let _ = writeln!(out, "\n{} tooling review — {}", cell(kind), cell(review));
         }
     } else {
         let mut unknown: Vec<_> = groups

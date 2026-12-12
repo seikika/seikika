@@ -87,7 +87,11 @@ const rows = computed<KindRow[]>(() => all.value
   .map(id => {
     const fields = { ...D.value.entities?.[id]?.fields, ...D.value.entityOverview?.[id] };
     const original = D.value.entitySources?.[id]?.original;
-    const named = typeof fields.title === "string" && fields.title ? fields.title : typeof fields.name === "string" && fields.name ? fields.name : shortId(original ?? id);
+    // Markdown headings can include invisible instructions for a table of contents.
+    // Normalize only the displayed Doc title. Keep the original fields for inspection.
+    const rawTitle = typeof fields.title === "string" ? fields.title : "";
+    const label = props.kind === "Doc" ? rawTitle.replace(/<!--[\s\S]*?-->/g, "").trim() : rawTitle;
+    const named = label || (typeof fields.name === "string" && fields.name ? fields.name : shortId(original ?? id));
     const summary = fieldValue(fields, display.value.summary);
     const cells = cellsOf(id);
     // A kind from one source says nothing by naming it on every row.
@@ -211,8 +215,8 @@ watch(() => props.route.query?.group === "repository" && sources.value.length > 
   layout.value = "grid";
 }, { immediate: true });
 // Cards follow the grid's sort too, so a kind that sorts by a fact, such as languages by share, reads the same in both.
-const filtered = computed(() => sortRows(filterRows(searched.value, columns.value, filters.value, match.value), columns.value, sorting.value));
-const shown = computed(() => layout.value === "cards" ? filtered.value : searched.value);
+const matched = computed(() => filterRows(searched.value, columns.value, filters.value, match.value));
+const filtered = computed(() => sortRows(matched.value, columns.value, sorting.value));
 const activeFilters = computed(() => filters.value.filter(f => columns.value.some(c => c.id === f.column) && (!filterNeedsValue(f.op) || (f.value ?? "").trim() !== "")).length);
 
 // Cards show the facts the grid shows: its visible field columns, in its order, at most six.
@@ -229,7 +233,7 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
 </script>
 
 <template>
-  <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)" :shown="shown.length" :total="rows.length" :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
+  <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)" :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length" :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
     <template #filters>
       <button v-if="layout === 'cards'" type="button" class="sk-button kind-filter-toggle" data-size="sm" :aria-expanded="filtersOpen" aria-controls="kind-card-filter" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
         Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
@@ -245,9 +249,10 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
           <span :class="['dot', { unscored: lowestFilter === 'unscored' }]" :style="lowestFilter === 'unscored' ? undefined : { background: fill(lowestFilter) }" aria-hidden="true"></span>{{ lowestFilter === "unscored" ? "not scored" : ownLevel(data, kind, lowestFilter) }} <span aria-hidden="true">×</span></button>
       </p>
     </template>
-    <template #empty>
-      <div class="empty">{{ query ? "No entities match “" + query + "”." : "No entities match the filter." }}</div>
-      <button v-if="query" class="link" @click="query = ''">Clear search</button>
+    <template #empty="{ clearSearch, focusSearch }">
+      <div class="empty">{{ query ? "No entities match “" + query + "”" + (activeFilters ? " with these filters." : ".") : "No entities match the filter." }}</div>
+      <button v-if="query" class="link" @click="clearSearch">Clear search</button>
+      <button v-if="activeFilters" class="link" @click="filters = []; focusSearch()">Clear filters</button>
     </template>
     <template #cards>
       <GridFilterBuilder v-if="filtersOpen" id="kind-card-filter" v-model:filters="filters" v-model:match="match" :columns="filterableColumns" :rows="searched" />

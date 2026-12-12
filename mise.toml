@@ -322,6 +322,13 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:product"]
+description = "Verify the built English report, CLI examples and signed product reviews"
+env.SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug"
+env._.path = ["{{config_root}}/target/verification/debug", "{{config_root}}/target/debug"]
+run = "python3 -B verification/product/check.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:portable"]
 description = "Replay signed observations and verify the portal campaign"
 depends = ["build:rust", "test:openclausespec"]

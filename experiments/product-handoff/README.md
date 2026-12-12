@@ -33,3 +33,7 @@ One matched block per fork. Nine independent two-agent handoffs. Primary unit is
 ## Completeness and replay
 
 Read the JSON verdict rather than process success. Missing files, malformed JSON, duplicate keys and any omitted current ID make the handoff incomplete and bar a favorable inference across the study. Missing submissions count as invalid. A partial map retains any identifiable unsafe approvals and blocks. Do not impute decisions to absent files. Count extra retired IDs as inexact and retired approvals as unsafe. Use the reviewer’s independent comparison for discrepancies. Run the author and operator examples offline with Python 3 and the verified CLI from the pinned Seikika checkout available on PATH.
+
+## Reading the completed study
+
+This note was added after the trial. The [results](RESULTS.md) apply the [benchmark design guidance](../../docs/design/benchmark-authoring.md) to the package author and operator roles. Commit `8df06f927c479842886fbad6cedcc02b064fbb40` preserves the original protocol and prompts.

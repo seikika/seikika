@@ -94,6 +94,10 @@ jobs:
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
       - name: Portable verification and portal projection
         run: mise run test:portable
+      - name: Verify product behavior and review evidence
+        run: |
+          pnpm --filter @seikika/astro-report exec playwright install --with-deps chromium
+          mise run test:product
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec

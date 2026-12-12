@@ -23,7 +23,7 @@ const name = (id: string) => entityNamer(props.data)(id);
     <p v-if="row.summary" class="kind-card-summary">{{ row.summary }}</p>
     <ul v-if="row.cells.some(c => c.level)" class="kind-card-levels" aria-label="Levels">
       <li v-for="c in row.cells.filter(cell => cell.level)" :key="c.name"><span class="kind-card-sc">{{ c.sc }}</span>
-        <LevelPill :level="c.level!" :unassessed="c.unassessed" :unrun="c.unrun" :quiet="true" /></li>
+        <LevelPill :level="c.level!" :unassessed="c.unassessed" :unrun="c.unrun" /></li>
     </ul>
     <dl v-if="facts.length" class="kind-card-facts">
       <div v-for="fact in facts" :key="fact.field" :title="fact.description">
