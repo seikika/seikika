@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Box sealed",
+    "clause": "id: https://box/a\nmust: Keep dry\nwhy: Prevent damage\nfix: Seal box\nevidence: https://box/v\nrequire: {dry: true}",
+    "facts": "{\"dry\":true}"
+  },
+  {
+    "name": "Invalid clause",
+    "clause": "bad",
+    "facts": null
+  }
+]

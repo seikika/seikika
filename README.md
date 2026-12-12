@@ -1,4 +1,6 @@
-# OpenClauseSpec · repo-first draft
+# OpenClauseSpec · 0.3.0-draft.1
+
+This unpublished draft defines one clause and how to decide whether a supplied observation satisfies it. [FORMAT.md](FORMAT.md) is normative. Select the profile out of band and check the [compatibility notes](FORMAT.md#compatibility-and-versioning) before changing profiles.
 
 Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. Run `make check` with Python and PyYAML.
 
@@ -34,9 +36,32 @@ Run `python3 reference.py` to check all examples or `python3 reference.py exampl
 
 ```sh
 python3 -m pip install -r requirements.txt
-python3 reference.py
+make check
 ```
 
-[The reference evaluator](reference.py) runs the [shared vectors](vectors.json) on well-formed inputs. It illustrates decision semantics only. It assumes trusted, well-formed fixtures and does not authenticate evidence or run external commands. Each vector gives an example basename, predicate object and expected decision. Other consumers can replay them independently.
+[The reference evaluator](reference.py) checks the [governed examples](vectors.json) and [validation and decision cases](conformance.json). The latter preserve YAML and JSON as raw text so independent implementations can detect duplicate keys and exact numeric spellings. See the [corpus interface](FORMAT.md#conformance-cases). `make check` also exercises malformed bytes and the measurement of isolated failures.
+
+From this directory, try the same observation against two clauses.
+
+```python
+from pathlib import Path
+from reference import evaluate
+
+facts = b'{"passed":3,"failed":0}'
+for name in ("suite", "selection"):
+    raw = Path(f"examples/{name}.yaml").read_bytes()
+    print(name, evaluate(raw, facts, subject_matches=True,
+                         evidence="https://example.org/evidence/test-counts/v2"))
+# suite pass
+# selection unknown
+```
+
+`evaluate` takes clause and facts bytes, or `None` for absent facts. Its defaults assume matching subject and evidence for fixtures. `load_clause` validates clause bytes and raises `ValueError` on invalid input. `decide` expects validated mappings and a usable observation. The reference uses PyYAML for syntax with explicit Core scalar resolution. Its coverage is limited to the tested cases. It does not authenticate evidence, establish subject bindings, run external commands or guarantee safe resource use on hostile inputs.
 
 This experimental revision replaces the earlier package and engine design. No runtime, registry, signing system, organization hierarchy or command syntax is required to exchange these files.
+
+## Independent implementation
+
+A separate implementer received only FORMAT.md and a YAML library. Before seeing the shared corpus, the [JavaScript implementation](independent/README.md) produced all 109 expected outcomes on its first blind run. It has its own parser, exact integer handling and tests. The comparison driver withholds expected outcomes from the implementation.
+
+With Node.js 20 or newer, run `npm ci --prefix independent --ignore-scripts` and `make independent` to compare the two implementations on the raw corpus, the five example clauses and 54 generated boundary cases. These finite tests do not certify arbitrary YAML parsers, the truth of observations or a production trust policy.
