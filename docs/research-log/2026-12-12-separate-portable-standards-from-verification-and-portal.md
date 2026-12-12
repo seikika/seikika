@@ -37,3 +37,11 @@ coverage rehearsal using normalized outcomes. The adapter checks also
 covered missing, patch-only and replacement runs. The previous tools
 configuration guide still suggested implicit installer selection. I
 corrected it to require the intended output format.
+
+The first [hosted run](https://github.com/seikika/seikika/actions/runs/48989480202)
+rejected the coverage baseline. I reproduced its 883 uncovered model lines
+with `XDG_CACHE_HOME` unset and 887 with it set. The differences came from
+duplicate cache lookups in the package and connector code. They now share a
+lookup, tested with explicit environments for every fallback. Running
+`python3 scripts/rust_coverage.py seikika-model` with and without that
+variable produced byte-identical records with 879 uncovered lines.

@@ -80,17 +80,7 @@ impl Spec {
     }
 }
 
-/// `SEIKIKA_CACHE_DIR`, else `$XDG_CACHE_HOME/seikika`, else `~/.cache/seikika`.
-pub fn cache_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("SEIKIKA_CACHE_DIR") {
-        return d.into();
-    }
-    if let Some(d) = std::env::var_os("XDG_CACHE_HOME") {
-        return PathBuf::from(d).join("seikika");
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-    PathBuf::from(home.unwrap_or_default()).join(".cache/seikika")
-}
+pub use crate::package::cache_dir;
 
 #[cfg(test)]
 mod tests {
