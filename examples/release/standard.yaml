@@ -1,0 +1,21 @@
+apiVersion: openclausespec/v1alpha1
+package: release-gate
+version: 1.0.0
+title: Release review
+contracts:
+  inventory:
+    version: 1
+    description: Record whether the signed release inventory received a human review.
+    fields:
+      reviewed: {type: boolean, unit: flag, description: A reviewer approved the inventory.}
+clauses:
+  - id: review-inventory
+    title: Review the release inventory
+    must: A reviewer must approve the inventory before publishing a release.
+    rationale: A checksum proves integrity for bytes the inventory already identifies.
+    fix: Review the inventory against the release output and record the decision.
+    applies: {kind: Release, phases: [publish], labels: {}}
+    check:
+      contract: inventory@1
+      all: [{field: reviewed, op: eq, value: true}]
+    requires: [release-practice#publish-checksums]

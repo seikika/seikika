@@ -1,0 +1,21 @@
+apiVersion: openclausespec/v1alpha1
+package: release-practice
+version: 1.0.0
+title: Release evidence
+contracts:
+  publication:
+    version: 1
+    description: Count built release artifacts without a verified checksum.
+    fields:
+      missing: {type: integer, unit: artifacts, description: Artifacts with no verified checksum.}
+clauses:
+  - id: publish-checksums
+    title: Supply a checksum for every release artifact
+    must: Every built artifact in the release inventory has a verified checksum.
+    rationale: Consumers need to identify the bytes that passed verification.
+    fix: Generate the missing checksum and verify it against the release inventory.
+    applies: {kind: Release, phases: [publish], labels: {}}
+    check:
+      contract: publication@1
+      all: [{field: missing, op: eq, value: 0}]
+    seeAlso: [release-gate#review-inventory]

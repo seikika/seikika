@@ -1,0 +1,7 @@
+{
+  "kind": "Release",
+  "id": "sample-library",
+  "revision": "sample-edition-1",
+  "phase": "publish",
+  "labels": {}
+}
