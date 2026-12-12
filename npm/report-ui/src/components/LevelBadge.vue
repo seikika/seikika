@@ -17,6 +17,7 @@ const aria = computed(() => props.label ?? (props.level === "skipped" ? "not in 
 </script>
 
 <template>
-  <span :class="['lvl', level, vacuous ? 'vacuous' : '', vacuous || '']" :style="{ '--fill': fill(level), '--ink': ink(level) }"
+  <!-- Expose the dot, level and qualification as one named graphic. -->
+  <span role="img" :class="['lvl', level, vacuous ? 'vacuous' : '', vacuous || '']" :style="{ '--fill': fill(level), '--ink': ink(level) }"
     :aria-label="aria" :title="title ?? LEVEL_NOTE[level]"><i></i>{{ level === "skipped" ? "not in scope" : level }}<span v-if="only" class="lvl-top" aria-hidden="true">{{ " ✓ top" }}</span><span v-if="vacuous === 'unjudged'" class="vhatch" aria-hidden="true"></span><span v-else-if="vacuous === 'unrun'" class="vglyph" aria-hidden="true">{{ " ◌" }}</span></span>
 </template>

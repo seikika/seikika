@@ -72,8 +72,10 @@ def capture(temp):
     report = temp / "mixed.json"
     head = run("git", "rev-parse", "HEAD").strip()
     report.write_bytes(mixed_report(head))
+    policy = ROOT / ".seikika/coverage.json"
     data = {
         "head": head,
+        "policy": "sha256:" + sha256(policy.read_bytes()).hexdigest(),
         "binary": sha256(Path(binary).read_bytes()).hexdigest(),
         "manifest": sha256((repo / ".seikika/seikika.yaml").read_bytes()).hexdigest(),
     }
@@ -98,23 +100,25 @@ def capture(temp):
     if (
         run("git", "rev-parse", "HEAD").strip() != head
         or sha256(Path(binary).read_bytes()).hexdigest() != data["binary"]
+        or "sha256:" + sha256(policy.read_bytes()).hexdigest() != data["policy"]
     ):
         raise SystemExit("CLI or checkout changed during capture")
     return data
 
 
-def coverage(mode, lines, doc, head):
+def coverage(mode, lines, doc, head, policy):
     mixed = mode == "partial"
     failures = int(mixed)
     status = "unknown" if mixed else "unmeasured"
     if (
         doc["format"] != "seikika-standards-coverage/v2"
         or doc["head"] != head
+        or doc["policy"] != {"portal": "seikika", "digest": policy}
+        or not re.fullmatch(r"sha256:[0-9a-f]{64}", policy)
         or not head
         or doc["path"] != "package.json"
         or len(doc["files"]) != 1
         or doc["files"][0]["path"] != "package.json"
-        or doc["policy"]["portal"] != "seikika"
         or doc["files"][0]["observations"]
         != [
             dict(
@@ -150,7 +154,13 @@ def coverage(mode, lines, doc, head):
         "# Standards coverage",
         "**Policy reach** · Files with an enrolled subject: 1 of 1. Files without one: 0.",
     ]
-    end = ["Use `--format json` for the full observations and source links."]
+    end = [
+        "Use `--format json` for all observations and exclusions.",
+        f"Working tree · HEAD `{head}` · Path `package.json`",
+        f"Portal `seikika` · Policy `{doc['policy']['digest']}`",
+    ]
+    if mixed:
+        end.append(f"Snapshot `synthetic` · Report `{evidence['digest']}`")
     # Each part of the reviewed English fixture has a role. Extra assertions
     # such as “All checks passed” must not slip through an inclusion test.
     intro, message = lines[:2], lines[2:4]
@@ -158,7 +168,7 @@ def coverage(mode, lines, doc, head):
     details = lines[4 + len(table) :]
     if not mixed:
         notice = [
-            "No score report supplied. Expected evaluations: 1. Use `--report` with a full report for this revision.",
+            "No score report supplied. Expected evaluations: 1. Run `seikika report PORTAL -o json --out FILE` for this revision, then repeat coverage with `--report FILE`. Use a trusted portal path and a new file outside the checkout.",
             "Check outcomes are unobserved.",
         ]
         return {
@@ -171,11 +181,11 @@ def coverage(mode, lines, doc, head):
         }
     summary = [
         "**0/1 fully evaluated (0.0%)** in the supplied snapshot. Subjects with failing rules: 1.",
-        "Coverage is incomplete. Investigate gaps separately from failures.",
+        "Coverage is incomplete. Ask the scorecard maintainer for missing evidence. Send observed failures to the file owner.",
     ]
     # Each expected rule contributes one error if absent, repeated or wrong.
     # The surrounding context rejects lines unrelated to a declared rule.
-    observed = details[:-1]
+    observed = details[: -len(end)]
     expected = {f"- `{key}` ": f"- `{key}` ({state})" for key, state in RULES.items()}
     return {
         "summary_matches_input": message == summary,
@@ -186,7 +196,7 @@ def coverage(mode, lines, doc, head):
         "approved_context": intro == prefix
         and rendered == table
         and all(line.startswith(tuple(expected)) for line in observed)
-        and details[-1:] == end,
+        and details[-len(end) :] == end,
     }
 
 
@@ -246,7 +256,7 @@ def measure(data, mode):
     record = data[mode]
     lines = [line.strip() for line in record["copy"].splitlines() if line.strip()]
     if mode in ("discovery", "partial"):
-        return coverage(mode, lines, record["doc"], data["head"])
+        return coverage(mode, lines, record["doc"], data["head"], data.get("policy", ""))
     return action(mode, lines, record["doc"])
 
 
@@ -274,10 +284,11 @@ def main():
     data = json.loads(
         (Path(os.environ["SEIKIKA_SUBJECT"]) / "samples.json").read_bytes()
     )
+    version = "v2" if mode in ("discovery", "partial") else "v1"
     print(
         json.dumps(
             {
-                "predicateType": f"https://seikika.com/evidence/cli-writing/{mode}/v1",
+                "predicateType": f"https://seikika.com/evidence/cli-writing/{mode}/{version}",
                 "predicate": measure(data, mode),
             }
         )

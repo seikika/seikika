@@ -7,7 +7,7 @@ import ActionValues from "./ActionValues.vue";
 
 interface Entry { at: string; state: string; by?: string; note?: string }
 interface Verification {
-  held?: boolean; held_before?: boolean; postcondition?: string; snapshot?: string;
+  held?: boolean; held_before?: boolean | null; postcondition?: string; snapshot?: string;
   child?: Verification | null;
   [key: string]: unknown;
 }
@@ -104,6 +104,7 @@ const verification = computed(() => {
 const verificationResult = computed(() => {
   const evidence = verification.value;
   if (evidence?.held_before === true) return "Condition already held before this run";
+  if (evidence?.held === true && evidence.held_before === null) return "Target condition observed, baseline unknown";
   if (evidence?.held === true) return "Target condition observed";
   if (evidence?.held === false) return "Target condition still unmet at the last observation";
   return undefined;

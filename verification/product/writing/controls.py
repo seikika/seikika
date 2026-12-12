@@ -29,6 +29,13 @@ def check(data, measure, disclosures):
         )
         expect(mode, wrong, "unknown")
 
+    for mode in ("discovery", "partial"):
+        altered = deepcopy(data)
+        substitute = "sha256:" + "0" * 64
+        altered[mode]["doc"]["policy"]["digest"] = substitute
+        altered[mode]["copy"] = altered[mode]["copy"].replace(data["policy"], substitute)
+        expect(mode, altered, "unknown")
+
     for mode, old, new, fact in [
         (
             "discovery",
@@ -37,6 +44,15 @@ def check(data, measure, disclosures):
             "notice_before_table",
         ),
         ("discovery", "(unmeasured)", "(evaluated)", "row_matches_discovery"),
+        ("discovery", "--out FILE", "--fixtures --out FILE", "notice_before_table"),
+        (
+            "discovery",
+            "observations and exclusions",
+            "source links",
+            "approved_context",
+        ),
+        ("partial", "Snapshot `synthetic`", "Snapshot `live`", "approved_context"),
+        ("partial", "Policy `sha256:", "Policy `other:", "approved_context"),
         ("partial", "0/1 fully", "1/1 fully", "summary_matches_input"),
         ("partial", "- `sample-name` (fail)", "", "incorrect_or_missing_rules"),
         (
@@ -83,6 +99,8 @@ def check(data, measure, disclosures):
         preview["doc"]["description"] = wording
         preview["copy"] = data["preview"]["copy"].replace(old, wording)
         expect("preview", changed, "pass")
-        preview["copy"] = preview["copy"].replace(wording, "Existing files will be preserved.")
+        preview["copy"] = preview["copy"].replace(
+            wording, "Existing files will be preserved."
+        )
         expect("preview", changed, "fail", "disclosure_before_confirmation")
     print("Writing capture, missing context and counterexamples passed")

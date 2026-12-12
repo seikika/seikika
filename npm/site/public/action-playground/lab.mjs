@@ -66,7 +66,12 @@ function describe(ex, before, next, event) {
       return ex.parts[event === 'first' ? 0 : 1] + '. Refresh to observe the target.';
     case 'refresh':
       if (ex.git && next.phase === 'proposed' && next.seen) return 'Finding cleared by an independent change. This proposal has no merge evidence.';
-      if (next.run.verification?.held) return next.run.held_before ? 'The condition already held before dispatch.' : 'Fresh evidence confirms the requested change.';
+      if (next.run.verification?.held) {
+        const before = next.run.verification.held_before;
+        if (before === true) return 'The condition already held before dispatch.';
+        if (before === false && next.run.state === 'succeeded') return 'Fresh evidence confirms the requested change.';
+        return 'The condition holds now, but it was unknown before dispatch. The effect remains unverified.';
+      }
       return 'Waiting for evidence of the requested change.';
     default: return event;
   }

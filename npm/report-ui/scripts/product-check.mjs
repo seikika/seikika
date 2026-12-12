@@ -19,7 +19,13 @@ async function qualification(width) {
     const label = card.locator(".kind-card-sc").filter({ hasText: "CI reliability" });
     assert.ok(await label.evaluate(e => e.scrollWidth <= e.clientWidth), "Read the full scorecard name");
     assert.equal(await tag.innerText(), "Provisional · 3 missing check results");
-    assert.equal(await card.locator(".lvl.unrun").getAttribute("aria-label"), "level bronze, Provisional · 3 missing check results");
+    // A plain span with an aria-label can have the right attribute but lose its
+    // qualification in accessible reading order.
+    const row = card.getByRole("listitem").filter({ hasText: "CI reliability" });
+    const tree = await row.ariaSnapshot();
+    assert.match(tree, /CI reliability[\s\S]*level bronze, Provisional · 3 missing check results/);
+    assert.equal(tree.split("Provisional").length, 2, "Announce the qualification once");
+    assert.doesNotMatch(await card.getByRole("listitem").filter({ hasText: "CI speed" }).ariaSnapshot(), /Provisional/);
     for (const style of ["opacity:0", "color:transparent", "clip-path:inset(100%)"]) {
       await tag.evaluate((el, value) => { el.style.cssText = value; }, style);
       assert.equal((await sample()).affected_inline_provisional, false, style);
@@ -44,6 +50,24 @@ async function docTitlesAndCounts() {
       await list.getByRole("table").waitFor();
       assert.ok((await list.locator(".grid-count").innerText()).endsWith(" · " + expected));
       if (level === "none") await title.waitFor();
+      const grid = list.locator(".grid-scroll");
+      const file = level === "none" ? "README.md" : "CHANGELOG.md";
+      const path = level === "none" ? "doc:docs/check/" + file : "doc:" + file;
+      const context = grid.getByText(path, { exact: true });
+      assert.equal(await context.textContent(), path);
+      assert.equal(await context.evaluate((element, name) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const start = node.data.indexOf(name);
+          if (start < 0) continue;
+          const range = new Range();
+          range.setStart(node, start);
+          range.setEnd(node, start + name.length);
+          return range.getClientRects().length;
+        }
+        return 0;
+      }, file), 1, "Use available space to keep the file name on one line");
+      assert.ok(await grid.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scroll at desktop width");
     });
   }
 }
@@ -69,7 +93,35 @@ async function emptyFilters(width) {
   });
 }
 
+async function privateExplorerSearch() {
+  await observe(browser, html, "#catalog/Doc?view=cards", 1280, async page => {
+    const open = async () => {
+      await page.getByRole("button", { name: "Explore catalog", exact: true }).first().click();
+      return page.getByRole("searchbox", { name: "Find in view" });
+    };
+    const field = await open();
+    await field.fill("synthetic-reader-107");
+    const kind = page.locator(".explorer-filters select").first();
+    await kind.selectOption("Doc");
+    const key = await page.evaluate(() => Object.keys(localStorage).find(k => k.startsWith("seikika.explore.v1:") && k.endsWith(".view")));
+    assert.ok(key);
+    const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+    assert.equal((await saved()).kind, "Doc");
+    assert.ok(!Object.hasOwn(await saved(), "search"));
+    // Reopen a saved layout produced before the search was memory-only.
+    await page.evaluate(k => {
+      const old = JSON.parse(localStorage.getItem(k));
+      localStorage.setItem(k, JSON.stringify({ ...old, search: "previous-reader" }));
+    }, key);
+    await page.reload();
+    assert.equal(await (await open()).inputValue(), "");
+    assert.equal(await kind.inputValue(), "Doc");
+    assert.ok(!Object.hasOwn(await saved(), "search"));
+  });
+}
+
 try {
+  await privateExplorerSearch();
   await docTitlesAndCounts();
   for (const width of [390, 1280]) {
     await qualification(width);

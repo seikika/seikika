@@ -351,6 +351,10 @@ function meta(columnId: string) {
 function shown(columnId: string, row: T) {
   return meta(columnId)?.value(row);
 }
+function linkContext(columnId: string, row: T) {
+  const column = meta(columnId);
+  return column?.catalog || column?.href ? column.context?.(row) : undefined;
+}
 /** The records under a group row. `getLeafRows` also returns the nested group rows. */
 function leavesOf(row: Row<typeof features, GridRecord>) {
   return row.getLeafRows().filter(leafRow => !leafRow.getIsGrouped());
@@ -598,17 +602,19 @@ const columnsOpen = ref(false);
                 </span>
                 <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.catalog">
                   <DataValue :value="meta(cell.column.id)!.catalog!(row.original as T)" :entity-href="meta(cell.column.id)?.catalogHref" />
-                  <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
                 </template>
                 <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.href">
                   <a v-if="meta(cell.column.id)?.href?.(row.original as T)" :href="meta(cell.column.id)!.href!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</a>
                   <span v-else>{{ display(shown(cell.column.id, row.original as T)) }}</span>
-                  <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
                 </template>
                 <LevelBadge v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'level' && isLevel(shown(cell.column.id, row.original as T))" :level="shown(cell.column.id, row.original as T)" />
                 <span v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'status' && shown(cell.column.id, row.original as T)" class="seikika-status" :data-status="statusOf(meta(cell.column.id), row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</span>
                 <time v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.time?.(row.original as T)" :datetime="meta(cell.column.id)!.time!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</time>
                 <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(shown(cell.column.id, row.original as T)) }}</template>
+                <!-- Prefer path boundaries to splitting filenames. Keep the exact text for copying. -->
+                <small v-if="!row.getIsGrouped() && linkContext(cell.column.id, row.original as T)">
+                  <template v-for="(part, index) in linkContext(cell.column.id, row.original as T)?.split(/(?<=\/)/)" :key="index"><wbr v-if="index" />{{ part }}</template>
+                </small>
               </template>
             </td>
           </tr>
@@ -665,7 +671,7 @@ const columnsOpen = ref(false);
 .grid-columns-panel button:disabled { color: var(--faint); cursor: default; }
 /* Positioned, so visually hidden text in a cell stays inside the scrollport instead of widening the page. */
 .grid-scroll { position: relative; overflow: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); }
-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+table { min-inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 caption { caption-side: top; text-align: start; font-weight: 650; padding: .55rem .7rem; }
 th, td { border-bottom: 1px solid var(--line); padding: .4rem .55rem; text-align: start; vertical-align: middle; background: var(--card); }
 thead th { position: sticky; top: 0; z-index: 2; background: var(--tint, var(--card)); font-weight: 500; color: var(--muted); }

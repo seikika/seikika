@@ -28,7 +28,7 @@ pub(super) fn render(doc: &Value) -> String {
     } else if doc["evidence"].is_null() {
         let _ = writeln!(
             out,
-            "\nNo score report supplied. Expected evaluations: {expected}. Use `--report` with a full report for this revision."
+            "\nNo score report supplied. Expected evaluations: {expected}. Run `seikika report PORTAL -o json --out FILE` for this revision, then repeat coverage with `--report FILE`. Use a trusted portal path and a new file outside the checkout."
         );
         out.push_str("\nCheck outcomes are unobserved.\n");
     } else if expected == 0 {
@@ -42,7 +42,13 @@ pub(super) fn render(doc: &Value) -> String {
             s["withFailures"]
         );
         if evaluated < expected {
-            out.push_str("\nCoverage is incomplete. Investigate gaps separately from failures.\n");
+            out.push_str(
+                "\nCoverage is incomplete. Ask the scorecard maintainer for missing evidence.",
+            );
+            if s["withFailures"] != 0 {
+                out.push_str(" Send observed failures to the file owner.");
+            }
+            out.push('\n');
         }
     }
     let files = doc["files"].as_array().expect("file rows");
@@ -50,11 +56,58 @@ pub(super) fn render(doc: &Value) -> String {
     file_types(&mut out, doc);
     if doc["path"].is_string() {
         subjects(&mut out, files);
-        out.push_str("\nUse `--format json` for the full observations and source links.\n");
+        out.push_str("\nUse `--format json` for all observations and exclusions.\n");
     } else {
-        out.push_str("\nSelect a file with `--path` or use `--format json` for rule outcomes, exclusions and source links.\n");
+        out.push_str("\nSelect a file with `--path` or use `--format json` for all paths, observations and exclusions.\n");
     }
+    provenance(&mut out, doc);
     out
+}
+
+// The checkout inventory includes local changes. HEAD alone cannot identify its contents.
+fn provenance(out: &mut String, doc: &Value) {
+    let _ = write!(
+        out,
+        "\nWorking tree · HEAD {}",
+        doc["head"]
+            .as_str()
+            .map(cell)
+            .unwrap_or_else(|| "no commit".into())
+    );
+    if let Some(base) = doc["base"].as_str() {
+        let _ = write!(out, " · Changed since {}", cell(base));
+    }
+    if let Some(path) = doc["path"].as_str() {
+        let _ = write!(out, " · Path {}", cell(path));
+    }
+    out.push('\n');
+    if let Some(policy) = doc["policy"].as_object() {
+        let _ = writeln!(
+            out,
+            "\nPortal {} · Policy {}",
+            cell(policy["portal"].as_str().unwrap_or_default()),
+            cell(policy["digest"].as_str().unwrap_or_default())
+        );
+    }
+    if let Some(report) = doc["evidence"].as_object() {
+        let _ = writeln!(
+            out,
+            "\nSnapshot {} · Report {}",
+            cell(report["snapshot"].as_str().unwrap_or_default()),
+            cell(report["digest"].as_str().unwrap_or_default())
+        );
+        if let Some(skips) = report["skippedConnectors"]
+            .as_array()
+            .filter(|s| !s.is_empty())
+        {
+            let names = skips
+                .iter()
+                .filter_map(Value::as_str)
+                .map(cell)
+                .collect::<Vec<_>>();
+            let _ = writeln!(out, "\nSkipped connectors: {}", names.join(", "));
+        }
+    }
 }
 
 fn scorecards(out: &mut String, doc: &Value, files: &[Value]) {
@@ -97,6 +150,9 @@ fn subjects(out: &mut String, files: &[Value]) {
                 cell(o["scorecard"].as_str().unwrap_or_default()),
                 o["status"].as_str().unwrap_or_default()
             );
+            if let Some(pointer) = o["pointer"].as_str() {
+                let _ = writeln!(out, "\nDefinition pointer {}", cell(pointer));
+            }
             for (rule, state) in o["rules"]
                 .as_object()
                 .into_iter()

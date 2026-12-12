@@ -257,6 +257,7 @@ fn coverage_is_a_join_by_identity_and_preserves_rule_outcomes() {
     assert!(markdown.contains("2/3 fully evaluated (66.7%)"));
     assert!(markdown.contains("Subjects with failing rules: 1."));
     assert!(markdown.contains("Coverage is incomplete."));
+    assert!(!markdown.contains("source links"));
     let rows = result["files"].as_array().unwrap();
     let named = |name: &str| rows.iter().find(|v| v["path"] == name).unwrap();
     assert_eq!(
@@ -322,6 +323,91 @@ fn coverage_is_a_join_by_identity_and_preserves_rule_outcomes() {
         r#"{"format":"seikika-report/v1","results":{}}"#,
     );
     assert_eq!(invoke(root, &args).status.code(), Some(2));
+}
+
+#[test]
+fn coverage_discovery_guides_the_retry_without_promising_links() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    git(root, &["init", "-q"]);
+    write(root, "package.json", "{}");
+    write(
+        root,
+        ".seikika/coverage.json",
+        &json!({
+            "format":"seikika-coverage-policy/v1","portal":"demo",
+            "assignments":[{"scorecard":"packages","files":["package.json"],"prefix":"pkg:"}]
+        })
+        .to_string(),
+    );
+    let discovery = invoke(root, &["--path", "package.json"]);
+    assert!(discovery.status.success());
+    let md = String::from_utf8(discovery.stdout).unwrap();
+    assert!(!md.contains("source links"));
+    assert!(md.contains("seikika report PORTAL -o json --out FILE"));
+    assert!(md.contains("--report FILE"));
+    assert!(md.contains("Path `package.json`"));
+    assert!(md.contains("no commit"));
+    assert!(!md.contains("Definition pointer"));
+}
+
+#[test]
+fn coverage_markdown_identifies_the_evidence_and_actual_definition() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    git(root, &["init", "-q"]);
+    write(
+        root,
+        ".seikika/coverage.json",
+        &json!({
+            "format":"seikika-coverage-policy/v1","portal":"demo",
+            "assignments":[{"scorecard":"meta","files":["standard.yaml"],"definition":"rule"}]
+        })
+        .to_string(),
+    );
+    write(
+        root,
+        "standard.yaml",
+        "scorecards: [{name: source, rules: [{name: named}]}]",
+    );
+    git(root, &["add", "."]);
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=a@example.invalid",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+    );
+    let head = git(root, &["rev-parse", "HEAD"]);
+    write(root, "report.json", &json!({
+        "format":"seikika-report/v1","portal":"demo","sourceRevision":head,"fixtures":false,
+        "skippedConnectors":["a"], "snapshot":"synthetic","scores":{
+            "meta":{"rule:demo/source/named":{"level":"none","rules":{"one":"fail","two":"unknown"}}}
+        }
+    }).to_string());
+    let args = ["--report", "report.json", "--path", "standard.yaml"];
+    let result = json_output(root, &[args.as_slice(), &["--format", "json"]].concat(), 0);
+    let md = String::from_utf8(invoke(root, &args).stdout).unwrap();
+    for field in [
+        &result["head"],
+        &result["policy"]["digest"],
+        &result["evidence"]["digest"],
+        &result["evidence"]["snapshot"],
+    ] {
+        assert!(
+            md.contains(field.as_str().unwrap()),
+            "{field} missing from {md}"
+        );
+    }
+    assert!(md.contains("Definition pointer `/scorecards/0/rules/0`"));
+    assert!(md.contains("Skipped connectors: `a`"));
+    assert!(md.contains("file owner") && md.contains("scorecard maintainer"));
+    assert!(!md.contains("source links"));
 }
 
 #[test]
