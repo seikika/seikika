@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/benchmark-results
+must: >-
+  Publish benchmark results as observed with accessible artifacts,
+  reproducible scoring, adversarial controls and follow-up decisions.
+why: Selective reporting obscures regressions and non-results.
+fix: >-
+  Record the replay command, held-out cases and resulting changes beside
+  the benchmark.
+evidence: https://seikika.com/evidence/benchmark/v1
+require:
+  artifacts_resolve: true
+  replayable: true
+  challenges_survived: true
+  published: true
+  followed_up: true

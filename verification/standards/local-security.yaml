@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/local-security
+must: >-
+  Bound the execution time of package readers and producer processes. Keep
+  sensitive local state private to the intended operating system identity.
+why: >-
+  An unbounded operation can exhaust resources and exposed state can leak
+  credentials.
+fix: >-
+  Test time limits and inspect file permissions on temporary state and
+  captured evidence.
+evidence: https://seikika.com/evidence/local-security/v1
+require: {process_time_bounded: true, sensitive_state_private: true}

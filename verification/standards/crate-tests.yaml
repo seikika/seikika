@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/crate-tests
+must: >-
+  Each crate needs tests with nontrivial checks, no disabled tests and
+  explanations for ignored cases.
+why: >-
+  A successful test command can conceal empty tests and code excluded from
+  discovery.
+fix: >-
+  Inspect tests/ and src/ for missing assertions, always-false cfg
+  attributes and unexplained ignores.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  tests: {min: 1}
+  assertion_gaps: 0
+  disabled_tests: 0
+  unexplained_ignores: 0

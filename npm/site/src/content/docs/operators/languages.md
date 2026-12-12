@@ -25,7 +25,7 @@ seikika report .seikika -o failures
 
 Look for `meta-language/has-standards`. Its evidence gives the number of eligible
 files without a standards assignment and up to five example paths. Resolve one
-of those paths to see its profile and units. For tool suggestions, run
+of those paths to see its profile and units. To inspect the path’s recorded file type review, run
 `seikika tools coverage --path PATH`, replacing `PATH` with the example path.
 
 Add an appropriate scorecard to `standards.viaLanguage` or `standards.viaUnit`

@@ -24,7 +24,7 @@
       "merge_system_rule": true
     },
     {
-      "path": "**/{Dockerfile,Dockerfile.*,Containerfile,Containerfile.*,justfile,Justfile,.justfile}",
+      "path": "**/{Dockerfile,Dockerfile.*,Containerfile,Containerfile.*,Makefile,justfile,Justfile,.justfile}",
       "rule": ".opencodereview/rules/maintained-languages.md",
       "merge_system_rule": true
     },
@@ -35,6 +35,7 @@
   ],
   "include": [
     "**/*.bats",
+    "**/Makefile",
     "**/tests/**/*.rs",
     "**/tests.rs",
     "**/*_tests.rs",

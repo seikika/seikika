@@ -8,17 +8,16 @@ import { pathToFileURL } from 'node:url';
 
 const [reportPath, prefix] = process.argv.slice(2);
 const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-assert.equal(report.format, 'seikika-standards-coverage/v1');
+assert.equal(report.format, 'seikika-standards-coverage/v2');
 assert.equal(report.policy?.portal, 'seikika');
 assert.ok(report.evidence?.digest);
 const fromPilot = createRequire(resolve(prefix, 'package.json'));
 const { NpmPackageJsonLint } = fromPilot('npm-package-json-lint');
 const { default: stylelint } = await import(pathToFileURL(fromPilot.resolve('stylelint')));
-const targets = tool => report.files.filter(row => row.recommendations.includes(tool));
-const packages = targets('npm-package-json-lint').filter(row =>
+const packages = report.files.filter(row =>
   row.observations.some(o => o.scorecard === 'maintainer-package'));
-const css = targets('stylelint').map(row => row.path).filter(path => path.endsWith('.css'));
-assert.ok(packages.length && css.length, 'expected npm and CSS recommendations');
+const css = report.files.map(row => row.path).filter(path => path.endsWith('.css'));
+assert.ok(packages.length && css.length, 'expected enrolled npm manifests and standalone CSS files');
 
 const packageRules = Object.fromEntries([
   'no-duplicate-properties', 'no-repeated-dependencies', 'dependencies-type',

@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/governance-review
+must: >-
+  Review the standards portfolio for useful outcomes, necessary judgment,
+  duplication, cost and visible exceptions.
+why: >-
+  Optimizing individual rule counts can still produce a costly and
+  misleading system.
+fix: >-
+  Review the portfolio against CHARTER.md and retire requirements without
+  a defensible outcome.
+evidence: https://seikika.com/evidence/governance/v1
+require:
+  goals_served: true
+  judgments_necessary: true
+  duplicate_reviews: 0
+  review_cost_justified: true
+  exceptions_honest: true
+  total_verdicts: {max: 1000}

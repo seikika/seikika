@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/review-design
+must: >-
+  Review questions must require judgment, be answerable, cover real risks,
+  distinguish failure, stay focused and name a stable subject.
+why: >-
+  Rubrics that duplicate tools or only elicit agreement waste reviewer
+  attention.
+fix: Revise the review questions in standards/ and add contrasting examples.
+evidence: https://seikika.com/evidence/review-design/v1
+require:
+  needs_judgment: true
+  answerable: true
+  risks_covered: true
+  discriminates: true
+  focused: true
+  stable_subject: true

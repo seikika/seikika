@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/benchmark-design
+must: >-
+  Before a comparative benchmark declare the task, rationale, pinned
+  projects, rival, limits, controls, grading method and acceptance bar.
+why: Choosing a benchmark after seeing outcomes biases the conclusion.
+fix: Register the protocol and review the grader before any scored run.
+evidence: https://seikika.com/evidence/benchmark/v1
+require:
+  task_declared: true
+  methods_registered: true
+  rival_justified: true
+  sources_pinned: true
+  limits_declared: true
+  controls_fixed: true

@@ -92,6 +92,8 @@ jobs:
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
           mise run check:yaml
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
+      - name: Portable verification and portal projection
+        run: mise run test:portable
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec

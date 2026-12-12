@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/panic-budget
+must: Permit at most one unwrap or expect per hundred production code lines.
+why: >-
+  Unpropagated errors can abort a verification instead of explaining
+  failure.
+fix: Review unwrap and expect in src/ and return contextual errors.
+evidence: https://seikika.com/evidence/rust-source/v1
+require: {unwraps_per_kloc_ceiling: {max: 10}}

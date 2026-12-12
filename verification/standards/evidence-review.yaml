@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/evidence-review
+must: >-
+  Define each measured field, its shape and meaning, and explain failures
+  using the facts that decided them.
+why: >-
+  Undocumented or irrelevant measurements make a rule difficult to
+  implement independently.
+fix: >-
+  Correct the evidence contract in standards/README.md and rerun a
+  negative case.
+evidence: https://seikika.com/evidence/clause-review/v1
+require:
+  terms_defined: true
+  explanations_track_check: true
+  meaningful_observations: true

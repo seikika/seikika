@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/benchmark-protocol
+must: >-
+  Before scoring a comparison, obtain an independent review of claim fit,
+  define the measurement and access rules, and replay the grader on
+  positive, target-miss and broken controls.
+why: A grader can reward a shortcut or expose held-out material to one arm.
+fix: >-
+  Record the measurement unit and shared conditions, then replay and
+  repair the controls before collecting evidence.
+evidence: https://seikika.com/evidence/benchmark-protocol/v1
+require:
+  claim_fit_reviewed: true
+  measurement_defined: true
+  access_declared: true
+  controls_replayed_before_scoring: true

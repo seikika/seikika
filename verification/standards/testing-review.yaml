@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/testing-review
+must: >-
+  Review critical behavior for coverage of risks, meaningful assertions
+  and reliable execution.
+why: A green test can leave the important behavior untested.
+fix: >-
+  Cite the risk in tests/ and show a negative case that would catch the
+  defect.
+evidence: https://seikika.com/evidence/testing-review/v1
+require:
+  risk_coverage: true
+  meaningful_oracles: true
+  reliable_execution: true

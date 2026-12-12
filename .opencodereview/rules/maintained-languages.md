@@ -40,3 +40,7 @@ and npm workspace lint and type diagnostics to their existing checks.
 - **Just.** Keep the fixture recipes and expected task-runner findings in sync.
   Require a matching expectation when a recipe changes a diagnostic the
   fixture demonstrates.
+- **Make.** Check each recipe from the directory named by its invocation.
+  Keep build outputs outside measured subjects. Require a failing command to
+  propagate its exit status and keep the standalone checks usable without
+  the portal workspace.

@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/security-ci
+must: >-
+  Release automation must discover the declared tests and run documented
+  acceptance and security checks.
+why: A check that CI never executes cannot protect a release.
+fix: >-
+  Connect the maintained Makefile targets to the release runner and retain
+  its execution report.
+evidence: https://seikika.com/evidence/automation/v1
+require:
+  contract_paths_resolve: true
+  tests_discovered: true
+  security_tests_run: true
+  documented_commands_run: true

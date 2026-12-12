@@ -1,0 +1,26 @@
+BUILD_DIR ?= $(abspath ../target/verification)
+export CARGO_TARGET_DIR := $(BUILD_DIR)
+CLI := $(BUILD_DIR)/debug/seikika-verify
+SPEC_DIR ?= ../openclausespec
+
+.PHONY: build check demo replay meta
+build:
+	cargo build --locked
+
+check: build
+	cargo fmt --all --check
+	cargo clippy --locked --workspace --all-targets -- -D warnings
+	cargo test --locked --workspace
+	python3 -B tests/live.py "$(CLI)"
+
+demo: build
+	python3 -B examples/demo.py "$(CLI)"
+
+replay: build
+	python3 -B trial/replay.py "$(CLI)" trial/evidence
+	python3 -B trial/transfer.py "$(CLI)" replay trial/transfer.json
+
+meta: build
+	python3 -B tests/conformance.py "$(SPEC_DIR)" "$(CLI)"
+	python3 -B tests/meta.py "$(SPEC_DIR)" "$(CLI)"
+	python3 -B tests/amendment.py "$(SPEC_DIR)"

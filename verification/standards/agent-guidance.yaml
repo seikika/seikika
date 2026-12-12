@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/agent-guidance
+must: >-
+  Use one authoritative AGENTS.md with a runnable test command, at most
+  500 lines, a link to the decision record and no hidden controls.
+why: Divergent or invisible instructions make changes unpredictable.
+fix: >-
+  Consolidate instructions into AGENTS.md and link to the charter and make
+  check.
+evidence: https://seikika.com/evidence/repository/v1
+require:
+  canonical: true
+  test_command: true
+  agent_lines: {max: 500}
+  hidden_controls: 0
+  decision_link: true

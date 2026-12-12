@@ -1,4 +1,5 @@
-//! Exercise `seikika tools coverage` through its reviewer CLI and the JSON contract an agent consumes.
+//! Exercise `seikika tools overview` on plain checkouts and `seikika tools coverage` against
+//! the enrolled policy. Check the JSON contracts and the limits of supplied evidence.
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
@@ -38,6 +39,168 @@ fn json_output(root: &Path, args: &[&str], code: i32) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn overview_reports_declarations_and_scoped_runs_on_plain_checkouts() {
+    let temp = tempfile::tempdir().unwrap();
+    let rust = temp.path().join("rust workspace");
+    let js = temp.path().join("js");
+    for root in [&rust, &js] {
+        fs::create_dir(root).unwrap();
+        git(root, &["init", "-q"]);
+    }
+    write(
+        &rust,
+        "Cargo.toml",
+        "[package]\nname = 'example'\nversion = '0.1.0'\n",
+    );
+    write(&rust, "src/lib.rs", "pub fn answer() -> u8 { 42 }\n");
+    write(
+        &rust,
+        ".github/workflows/ci.yml",
+        r#"
+jobs:
+  clippy:
+    name: Clippy
+    steps:
+      - uses: setup/tool@v1
+        with: {components: clippy}
+  fmt:
+    steps:
+      - run: touch command-was-executed && cargo fmt --all --check
+  reusable:
+    uses: example/ci/.github/workflows/quality.yml@v1
+  local:
+    uses: ./.github/workflows/invalid.yaml
+"#,
+    );
+    write(&rust, ".github/workflows/invalid.yaml", "jobs: [");
+    write(
+        &js,
+        "package.json",
+        r#"{"name":"tiny","scripts":{"test":"xo && ava && tsd"}}"#,
+    );
+    write(&js, "index.js", "export const answer = 42;\n");
+    for root in [&rust, &js] {
+        git(root, &["add", "."]);
+        git(
+            root,
+            &[
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "-qm",
+                "fixture",
+            ],
+        );
+    }
+    let revision = git(&js, &["rev-parse", "HEAD"]);
+    let name = "run evidence.json";
+    write(temp.path(), name, &json!({
+        "format":"seikika-check-runs/v1", "revision":revision,
+        "runs":[{"id":"syntax-1","team":"tiny","capability":"syntax","provider":"local",
+            "engine":"node","engineVersion":"24.0","providerVersion":"1","scope":"explicit","status":"completed",
+            "source":{"kind":"outcomes","subjects":[{"path":"index.js","state":"evaluated"}]}}]
+    }).to_string());
+    let bundle = temp.path().join(name);
+    write(&js, "index.js", "export const answer = 43;\n");
+    let overview = || {
+        let mut cli = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        cli.args(["tools", "overview"])
+            .arg(&rust)
+            .arg(&js)
+            .args(["--format", "json"]);
+        cli
+    };
+    let result = overview()
+        .arg("--evidence")
+        .arg(&js)
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let doc: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(doc["totals"]["packageUnits"], 2);
+    assert_eq!(doc["runCountBasis"], "receipt-reported");
+    assert_eq!(doc["totals"]["detectableBytes"], 55);
+    assert_eq!(
+        doc["totals"]["programmingLanguages"],
+        json!([
+            {"name":"Rust", "files":1, "share":52.7},
+            {"name":"JavaScript", "files":1, "share":47.3}
+        ])
+    );
+    assert_eq!(doc["inventoryScope"], "working-tree");
+    assert_eq!(doc["languageShareBasis"], "linguist-detectable-bytes");
+    let r = &doc["checkouts"][0];
+    assert_eq!(doc["format"], "seikika-checkout-overview/v4");
+    for row in doc["checkouts"].as_array().unwrap() {
+        for field in [
+            "sourceReferences",
+            "configurationReferences",
+            "candidateTools",
+            "unreadableSources",
+        ] {
+            assert!(row.get(field).is_none(), "{field}: {row}");
+        }
+    }
+    assert_eq!(r["observedRuns"], json!([]));
+    assert!(!rust.join("command-was-executed").exists());
+    assert!(!rust.join(".seikika").exists());
+    let j = &doc["checkouts"][1];
+    assert_eq!(j["revision"], revision);
+    assert_eq!(j["workingTreeChanged"], true);
+    assert_eq!(j["runCount"], 1);
+    assert_eq!(j["observedRuns"][0]["scope"], "explicit");
+    assert_eq!(j["observedRuns"][0]["evaluatedFiles"], 1);
+    assert_eq!(
+        j["observedRuns"][0]["bundlePath"],
+        bundle.canonicalize().unwrap().to_string_lossy().as_ref()
+    );
+    assert_eq!(
+        j["observedRuns"][0]["bundleSha256"].as_str().unwrap().len(),
+        64
+    );
+
+    let wrong_checkout = overview()
+        .arg("--evidence")
+        .arg(&rust)
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert_eq!(wrong_checkout.status.code(), Some(2));
+    assert!(wrong_checkout.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&wrong_checkout.stderr)
+            .contains("expected seikika-check-runs/v1 for")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn overview_reports_an_unserializable_root_without_panicking() {
+    use std::os::unix::ffi::OsStrExt;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp
+        .path()
+        .join(std::ffi::OsStr::from_bytes(b"checkout-\xff"));
+    fs::create_dir(&root).unwrap();
+    git(&root, &["init", "-q"]);
+    let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["tools", "overview", "--format", "json"])
+        .arg(root)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("render overview JSON"));
 }
 
 #[test]
@@ -134,7 +297,7 @@ fn coverage_is_a_join_by_identity_and_preserves_rule_outcomes() {
     write(root, "deep/path with spaces/first.css", "");
     let patch = json_output(root, &["--changed-since", "HEAD", "--format", "json"], 0);
     assert_eq!(patch["summary"]["files"], 1);
-    assert_eq!(patch["files"][0]["recommendations"], json!(["stylelint"]));
+    assert!(patch["files"][0].get("recommendations").is_none());
     assert_eq!(patch["summary"]["expected"], 0);
     let md = invoke(root, &["--changed-since", "HEAD"]);
     assert!(
@@ -175,15 +338,15 @@ fn discovery_without_a_policy_is_actionable_and_deterministic() {
     let r = json_output(root, &args, 0);
     assert_eq!(json_output(root, &args, 0), r);
     assert_eq!(r["summary"]["withoutAssignment"], 5);
-    assert_eq!(r["tools"]["stylelint"]["count"], 1);
-    for (tool, role) in [
-        ("node-test", "tester"),
-        ("rustfmt", "formatter"),
-        ("npm-package-json-lint", "linter"),
-        ("osv-scanner", "security"),
-    ] {
-        assert_eq!(r["tools"][tool]["role"], role);
-    }
+    assert_eq!(r["format"], "seikika-standards-coverage/v2");
+    assert!(r.get("tools").is_none());
+    assert!(r["summary"].get("candidateOnly").is_none());
+    assert_eq!(r["fileTypes"][".css"]["count"], 1);
+    assert!(r["fileTypes"][".css"].get("tools").is_none());
+    let md = String::from_utf8(invoke(root, &[]).stdout).unwrap();
+    assert!(md.contains("Check outcomes are unobserved."));
+    assert!(md.contains("file types have no recorded tooling review"));
+    assert!(!md.contains("stylelint"));
     write(root, ".seikika/coverage.json", "{broken");
     assert_eq!(invoke(root, &args).status.code(), Some(2));
 }
@@ -198,7 +361,8 @@ fn type_changes_ignore_removed_children_and_duplicate_declarations_fail() {
     fs::remove_dir_all(root.join("old")).unwrap();
     write(root, "old", "now a file");
     let r = json_output(root, &["--format", "json"], 0);
-    assert!(r["tools"].get("stylelint").is_none());
+    assert!(r["fileTypes"].get(".css").is_none());
+    assert_eq!(r["fileTypes"]["old"]["count"], 1);
 
     write(
         root,
@@ -255,13 +419,8 @@ fn introducing_a_file_type_requires_review_even_with_a_catalog_candidate() {
     let types = &report["fileTypes"];
     assert_eq!(types[".md"]["introduced"], false);
     assert_eq!(types[".go"]["introduced"], true);
-    assert_eq!(types[".zig"]["tools"], json!([]));
     assert_eq!(types[".zig"]["introduced"], true);
-    assert_eq!(
-        types[".go"]["tools"],
-        json!(["go-vet", "gofmt", "golangci-lint"])
-    );
-    assert_eq!(types["go.mod"]["tools"], json!(["go-test"]));
+    assert_eq!(types["go.mod"]["introduced"], true);
     assert_eq!(types[".go"]["review"], Value::Null);
     let text = invoke(root, &["--changed-since", "HEAD", "--fail-on-new-type"]);
     assert!(

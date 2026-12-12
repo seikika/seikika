@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/cli-json
+must: >-
+  Every command returning a verification verdict must expose structured
+  JSON.
+why: >-
+  Automation should not parse a human-readable sentence to learn a
+  verdict.
+fix: Expose --json in src/main.rs and exercise the output schema.
+evidence: https://seikika.com/evidence/decision-command/v1
+require: {json_option: true}

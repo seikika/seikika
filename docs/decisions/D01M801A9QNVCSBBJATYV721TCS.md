@@ -21,5 +21,5 @@ version, SARIF command, same findings alone) before anything goes in the box.**
 **Status:** ✅
 
 **Where:** [docs/design/finding-tools.md](../design/finding-tools.md),
-[crates/seikika-cli/src/find.rs](../../crates/seikika-cli/src/find.rs),
-[plugins/seikika-operator/skills/find-tools](../../plugins/seikika-operator/skills/find-tools/SKILL.md)
+[crates/seikika-cli/src/find.rs](https://github.com/seikika/seikika/blob/350ac9741c1005fa3a26d7222e96978cf9cd17c7/crates/seikika-cli/src/find.rs),
+[plugins/seikika-operator/skills/find-tools](https://github.com/seikika/seikika/blob/350ac9741c1005fa3a26d7222e96978cf9cd17c7/plugins/seikika-operator/skills/find-tools/SKILL.md)

@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/local-tasks
+must: >-
+  Provide a documented Make entry point for build, test, verification and
+  replay with a pinned Rust toolchain.
+why: A contributor must be able to reproduce the acceptance path locally.
+fix: Keep Makefile, rust-toolchain.toml and README.md synchronized.
+evidence: https://seikika.com/evidence/repository/v1
+require: {missing_tasks: 0, missing_task_docs: 0, toolchain_pinned: true}

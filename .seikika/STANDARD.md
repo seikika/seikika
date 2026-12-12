@@ -1513,7 +1513,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - `../packages/sarif`
   - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","--","{files}"]`
   - `expectedInventory`: `"maintained-python.json"`
-  - `files`: `["*.py",".seikika/**/*.py","examples/**/*.py","extensions/**/*.py","packages/**/*.py","scripts/**/*.py","sites/**/*.py"]`
+  - `files`: `["*.py",".seikika/**/*.py","examples/**/*.py","extensions/**/*.py","integrations/**/*.py","openclausespec/**/*.py","verification/**/*.py","packages/**/*.py","scripts/**/*.py","sites/**/*.py"]`
   - `fix`: ``"Fix ruff's findings (the record's command reruns them), or, for a deliberate style, ignore the rule for those files under `[lint.per-file-ignores]` in ruff.toml with a comment saying why. A `# noqa` comment doesn't help: the check runs with --ignore-noqa."``
   - `install`: `{"aqua":"astral-sh/ruff","mise":"pipx:ruff","pypi":"ruff"}`
   - `kind`: `"PythonScript"`
