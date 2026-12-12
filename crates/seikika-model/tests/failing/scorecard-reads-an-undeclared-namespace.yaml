@@ -1,4 +1,0 @@
-why: >-
-  A scorecard rule reading a namespace no extension declares.
-patch: {/scorecards/0/rules/0/check: entity.design.tokens >= 0.8}
-expect: [cel.field /scorecards/0/rules/0/check]

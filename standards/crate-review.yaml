@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/crate-review
+must: >-
+  Review each crate for one responsibility, a small public contract,
+  replaceable defaults and tests matched to risk.
+why: Mechanical size limits cannot establish good boundaries.
+fix: >-
+  Cite the problematic API in src/ and split responsibilities or add a
+  targeted test.
+evidence: https://seikika.com/evidence/crate-review/v1
+require:
+  single_purpose: true
+  small_contract: true
+  replaceable_defaults: true
+  tests_match_risk: true

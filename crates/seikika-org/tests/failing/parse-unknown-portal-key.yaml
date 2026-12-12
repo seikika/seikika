@@ -1,4 +1,0 @@
-why: >-
-  A typo'd portal key (`includes`).
-patch: {/portals/squad/includes: [ci]}
-expect: [issue error scenario.parse includes]

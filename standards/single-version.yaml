@@ -1,0 +1,9 @@
+id: https://seikika.com/standards/single-version
+must: >-
+  Each direct external dependency should resolve to one version in the
+  lockfile.
+why: Multiple versions multiply upgrade and audit work.
+fix: Use cargo tree -d to reconcile constraints before changing Cargo.lock.
+evidence: https://seikika.com/evidence/cargo-inventory/v1
+require:
+  multiple_versions: 0

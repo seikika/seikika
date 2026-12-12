@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/simple-functions
+must: Aim for cyclomatic complexity at most 15 per production function.
+why: Fewer independent paths reduce the cost of checking changes.
+fix: Simplify the highest complexity function in src/ and rerun rust-metrics.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  max_complexity:
+    max: 15

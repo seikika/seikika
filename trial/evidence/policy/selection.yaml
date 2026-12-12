@@ -1,0 +1,7 @@
+id: https://example.org/standards/test-selection
+must: The invocation must deselect zero collected cases.
+why: A run with filters cannot substantiate a claim about all collected cases.
+fix: Run the full selection or explicitly scope this requirement out of the job.
+evidence: https://example.org/evidence/test-counts/v2
+require:
+  deselected: 0

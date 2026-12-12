@@ -1,4 +1,0 @@
-why: >-
-  An alias names a kind, which starts uppercase.
-patch: {/federation/terms/Service/aliases: {startup: workload}}
-expect: [schema /federation/terms/Service/aliases/startup]

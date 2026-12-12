@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/workflow-adoption
+must: >-
+  Complete each in-scope stage and demonstrate it in at least two
+  reference projects.
+why: A single successful demonstration may depend on hidden setup.
+fix: >-
+  Publish the command, project revision and results of a second
+  independent run.
+evidence: https://seikika.com/evidence/workflow-coverage/v1
+require:
+  unbuilt_stages: 0
+  minimum_references:
+    min: 2

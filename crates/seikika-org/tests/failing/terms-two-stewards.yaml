@@ -1,9 +1,0 @@
-why: >-
-  Two portals name different stewards for one shared word.
-patch:
-  /portals/root/terms: null
-  /portals/squad/terms: {Service: {meaning: shared, steward: group:platform}}
-  /portals/other/terms: {Service: {meaning: shared, steward: group:other}}
-expect:
-  - view root error term.steward-conflict Service
-  - view root info term.steward Service

@@ -1,0 +1,17 @@
+id: https://seikika.com/standards/security-review
+must: >-
+  Verify release security controls on the proposed revision, including
+  refusal paths, input limits and isolated signing authority.
+why: >-
+  A local demonstration with trusted processes cannot establish production
+  safety.
+fix: >-
+  Attach control tests and a current security review before releasing the
+  candidate.
+evidence: https://seikika.com/evidence/security/v1
+require:
+  tests_linked: true
+  negative_controls: true
+  confirmed_on_candidate: true
+  bounded_inputs: true
+  credentials_isolated: true

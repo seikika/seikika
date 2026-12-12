@@ -1,9 +1,0 @@
-name: global-config
-runtime: yaml
-resources:
-  settings:
-    type: kubernetes:core/v1:ConfigMap
-    properties:
-      metadata: {name: global-config, labels: {owner: platform}}
-      data: {region: east}
-    options: {version: 4.22.1}

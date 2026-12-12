@@ -1,5 +1,0 @@
-- **Q1.** When a scorecard rule's connector data is missing, what outcome does the rule get, how does that affect the entity's level, and how does `seikika report --baseline` (the ratchet) treat it compared with a rule that fails? Name the decision and the functions involved.
-- **Q2.** When `seikika serve` runs an in-image connector, how do the connector's records get into the store and trigger a recompute? Name the functions, the transport, and the checks applied to the records on the way.
-- **Q3.** The oldest decision files have ids ending in a long run of zeros and a `legacy:` field, and newer ones don't. Why do decisions have these ids, how were the old ids' timestamps chosen, and what checks that a decision id cited in a document exists?
-- **Q4.** If `schema/connector-messages.schema.json` changed, which code would enforce the new schema, and at which points (runtime and check time) would a message that doesn't conform be rejected?
-- **Q5.** Trace `seikika get <id> --url <server>` from the CLI to the code that reads the entity. How is the request carried, and where are identity and visibility applied?

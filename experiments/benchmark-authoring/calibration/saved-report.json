@@ -1,6 +1,0 @@
-{
-  "lighthouseVersion": "13.6.0",
-  "finalDisplayedUrl": "https://example.org/checkout",
-  "configSettings": {"formFactor": "mobile"},
-  "categories": {"performance": {"id": "performance", "score": 0.96}}
-}

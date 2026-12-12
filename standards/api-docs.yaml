@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/api-docs
+must: >-
+  Document at least 80 percent of the counted public declarations in each
+  crate.
+why: Callers should not have to reverse engineer public contracts.
+fix: >-
+  Add doc comments to public items in src/ listed by the rust-metrics
+  example.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  doc_percent:
+    min: 80

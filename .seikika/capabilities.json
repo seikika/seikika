@@ -1,9 +1,0 @@
-{
-  "format": "seikika-capabilities/v1",
-  "requirements": [
-    {"team":"maintainers","capability":"python-lint","files":["**/*.py"],"exclude":["experiments/**"]},
-    {"team":"maintainers","capability":"stylesheet-lint","files":["**/*.css"]},
-    {"team":"maintainers","capability":"frontend-lint","files":["npm/**/*.js","npm/**/*.mjs","npm/**/*.ts","npm/**/*.mts","npm/**/*.vue"],"exclude":["**/*.d.ts","**/*.d.mts"]},
-    {"team":"maintainers","capability":"manifest-lint","files":["**/package.json"],"exclude":["experiments/connector-ab/**","experiments/connector-repair-ab/**"]}
-  ]
-}

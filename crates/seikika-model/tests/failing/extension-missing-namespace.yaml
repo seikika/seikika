@@ -1,4 +1,0 @@
-why: >-
-  An extension with no namespace has nowhere to put its fields.
-patch: {/kindExtensions/0/namespace: null}
-expect: [schema /kindExtensions/0]

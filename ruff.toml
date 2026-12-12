@@ -1,18 +1,4 @@
-# ruff's own configuration: read by ruff whether Seikika runs it or you do
-# (docs/design/seikika-and-tools.md, take-it-out). Seikika for Seikika carries ruff in its box
-# (.seikika/standards/python.yaml) and passes it no settings of its own.
 target-version = "py311"
-# Ruff versions report different findings (0.16.9 gave 682 where the pin gives 55, friction #491):
-# a ruff from PATH at another version stops here instead. scripts/check-pins.py keeps this at
-# mise.toml's pin.
 required-version = "==0.14.0"
-
 [lint]
-# A bare `# noqa` hides a finding from ruff's own output, so these two make suppressions visible:
-# PGH004 flags a noqa without a code, RUF100 a noqa that suppresses nothing.
 extend-select = ["PGH004", "RUF100"]
-
-[lint.per-file-ignores]
-# The reference portal's oracle is kept terse on purpose: one statement per line would double it,
-# and its behaviour is pinned by its own checks (tools/validate.py, tools/reference.py --check).
-"examples/reference-portal/tools/*.py" = ["E401", "E701", "E702", "E741"]

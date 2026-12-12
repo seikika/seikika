@@ -1,4 +1,0 @@
-why: >-
-  A fixtures key must be <connector>/<record kind>.
-patch: {/portals/squad/fixtures: {git: []}}
-expect: [portal squad scenario.fixture /fixtures/git]

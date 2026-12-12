@@ -1,4 +1,0 @@
-why: >-
-  A steward is a reference such as group:catalog.
-patch: {/federation/terms/Service/steward: catalog}
-expect: [schema /federation/terms/Service/steward]

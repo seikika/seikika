@@ -1,6 +1,0 @@
-#!/bin/sh
-# Git pre-commit hook. Requires Seikika and the portal's connectors on PATH.
-# Exits 0 on pass, 1 when a check blocks the commit, 2 on evaluation error.
-set -eu
-
-exec seikika lifecycle plan --portal .seikika --at pre-commit

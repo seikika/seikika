@@ -1,4 +1,0 @@
-why: >-
-  A typo'd federation key (`term`).
-patch: {/federation/term: {}}
-expect: [schema /federation]

@@ -1,5 +1,0 @@
-:host { display: block; }
-.lead { margin: 0 0 .5rem; }
-ul { margin: 0; padding-left: 1.25rem; display: grid; gap: .25rem; }
-.access { font-size: .85em; padding: 0 .4em; border-radius: .4em; background: #efebe0; }
-.access.write { background: #fbebe8; color: #8f2a24; }

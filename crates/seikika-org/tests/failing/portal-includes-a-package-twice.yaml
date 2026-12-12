@@ -1,7 +1,0 @@
-why: >-
-  The same package twice duplicates its kinds and scorecards.
-patch: {/portals/squad/include: [catalog, catalog, ci]}
-expect:
-  - portal squad xref.duplicate /connectors/2
-  - portal squad xref.duplicate /connectors/3
-  - portal squad xref.duplicate /kinds/1

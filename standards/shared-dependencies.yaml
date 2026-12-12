@@ -1,0 +1,9 @@
+id: https://seikika.com/standards/shared-dependencies
+must: >-
+  Dependencies shared across member crates must be inherited from the
+  workspace.
+why: Central version ownership prevents conflicting requirements.
+fix: Use workspace.dependencies in Cargo.toml and inherit the shared entries.
+evidence: https://seikika.com/evidence/cargo-inventory/v1
+require:
+  not_inherited: 0

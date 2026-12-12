@@ -1,4 +1,0 @@
-why: >-
-  A ref field pointing at a kind nobody declares.
-patch: {/kindExtensions/0/fields/owner: {type: ref, to: Team}}
-expect: [xref.kind /kinds/0/fields/ci.owner]

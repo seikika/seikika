@@ -1,4 +1,0 @@
-why: >-
-  The squad to copy isn't a team.
-patch: {/squads/template: ghost}
-expect: [issue error squads.template]

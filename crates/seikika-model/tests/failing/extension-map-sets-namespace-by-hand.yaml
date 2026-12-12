@@ -1,5 +1,0 @@
-why: >-
-  `namespace` on a map rule is the fold's own marker; authors can't set
-  it.
-patch: {/kindExtensions/0/map/0/namespace: ci}
-expect: [schema /kindExtensions/0/map/0]

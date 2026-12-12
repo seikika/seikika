@@ -1,4 +1,0 @@
-why: >-
-  appliesTo reading a namespace no extension declares.
-patch: {/scorecards/0/appliesTo: has(entity.design.library)}
-expect: [cel.field /scorecards/0/appliesTo]

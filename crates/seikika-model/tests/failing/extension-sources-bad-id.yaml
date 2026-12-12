@@ -1,4 +1,0 @@
-why: >-
-  A source id outside connector:, git: and native.
-patch: {/kindExtensions/0/sources: {default: [gitlab]}}
-expect: [schema /kindExtensions/0/sources/default/0]

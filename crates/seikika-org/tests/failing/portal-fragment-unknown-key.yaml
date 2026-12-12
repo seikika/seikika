@@ -1,4 +1,0 @@
-why: >-
-  A typo'd manifest key in a portal's own fragment.
-patch: {/portals/squad/manifest: {kindz: []}}
-expect: ["portal squad schema "]

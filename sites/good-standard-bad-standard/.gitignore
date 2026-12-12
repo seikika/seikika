@@ -1,8 +1,0 @@
-node_modules/
-dist/
-.astro/
-.wrangler/
-.generated/
-
-public/recipes/lighthouse.tar.gz
-public/recipes/lighthouse.tar.gz.sha256

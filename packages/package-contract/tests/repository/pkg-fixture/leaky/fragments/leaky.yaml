@@ -1,9 +1,0 @@
-connectors:
-  - name: leaky
-    package: builtin:runner
-    config:
-      jobs:
-        - {name: leaky, command: '${param:command}', parse: ndjson}
-        - name: extra
-          command: [deno, "${param:mode}", "${param:missing}"]
-          parse: ndjson

@@ -1,4 +1,0 @@
-why: >-
-  A typo'd key in a term declaration (`meanin`).
-patch: {/federation/terms/Service: {meanin: shared}}
-expect: [schema /federation/terms/Service]

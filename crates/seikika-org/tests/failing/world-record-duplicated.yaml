@@ -1,4 +1,0 @@
-why: >-
-  The same record twice: the later one silently replaces the earlier.
-patch: {+/world/git~1project: {path: org/squad-web, tier: gold}}
-expect: [issue warning world.duplicate]

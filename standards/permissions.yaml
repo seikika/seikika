@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/permissions
+must: >-
+  Confirm applicable licenses, terms and agreements before integrating a
+  third-party tool or service.
+why: >-
+  Credentials and availability do not establish permission to use a
+  service.
+fix: >-
+  Record the permitted use in the adoption review before integrating the
+  tool.
+evidence: https://seikika.com/evidence/permissions/v1
+require:
+  terms_checked: true
+  intended_use_allowed: true

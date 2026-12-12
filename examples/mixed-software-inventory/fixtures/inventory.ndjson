@@ -1,5 +1,0 @@
-{"type":"record","kind":"service","externalId":"service:payments-api","data":{"id":"payments-api","title":"Payments API","owner":"Payments","path":"services/payments","replicas":3,"dependencies":["library:payments-client","datastore:ledger"],"registrations":["registration:prod-17"]}}
-{"type":"record","kind":"library","externalId":"library:payments-client","data":{"id":"payments-client","title":"Payments client","owner":"Payments","registry":"npm","version":"1.2.0","published":true}}
-{"type":"record","kind":"workflow","externalId":"workflow:release","data":{"id":"release","title":"Release workflow","owner":"Platform","trigger":"tag push"}}
-{"type":"record","kind":"datastore","externalId":"datastore:ledger","data":{"id":"ledger","title":"Payments ledger"}}
-{"type":"record","kind":"registration","externalId":"registration:prod-17","data":{"id":"prod-17","title":"Production registration 17"}}

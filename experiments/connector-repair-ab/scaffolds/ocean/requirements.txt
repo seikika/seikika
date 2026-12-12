@@ -1,3 +1,0 @@
-# Prefer stdlib (urllib). httpx is listed only if you choose to swap the client;
-# this arm's resync does not require installing anything.
-# httpx>=0.27

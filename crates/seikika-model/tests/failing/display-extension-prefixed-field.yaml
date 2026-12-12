@@ -1,6 +1,0 @@
-why: >-
-  The ci extension's card names its field with the namespace. Inside its
-  own display an extension names its fields bare (`coverage`, not
-  `ci.coverage`).
-patch: {/kindExtensions/0/display: {facts: [ci.coverage]}}
-expect: [schema /kindExtensions/0/display/facts/0]

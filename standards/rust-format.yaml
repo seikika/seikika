@@ -1,0 +1,7 @@
+id: https://seikika.com/standards/rust-format
+must: Every workspace Rust target must pass rustfmt.
+why: A consistent format keeps review focused on behavior.
+fix: Run cargo fmt --all and inspect the diff.
+evidence: https://seikika.com/evidence/rust-tools/v1
+require:
+  format_exit: 0

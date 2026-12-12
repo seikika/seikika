@@ -1,5 +1,0 @@
-why: >-
-  The page removes a section the template does not have, so nothing is
-  removed. Check the section id.
-patch: {/kinds/0/display: {page: {sections: [{id: field, remove: true}]}}}
-expect: [xref.display /kinds/0/display/page/sections/0/remove]

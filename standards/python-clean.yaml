@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/python-clean
+must: >-
+  Ruff must check all maintained Python files without inline suppressions
+  or findings.
+why: A partial file list can hide defects in evidence producers.
+fix: >-
+  Run ruff check --ignore-noqa --no-cache on every maintained Python
+  source.
+evidence: https://seikika.com/evidence/python-lint/v1
+require:
+  files:
+    min: 1
+  missing: 0
+  findings: 0

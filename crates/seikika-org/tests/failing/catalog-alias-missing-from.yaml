@@ -1,9 +1,0 @@
-why: >-
-  An alias from an entity the source doesn't have.
-patch:
-  /portals/root/aliases:
-    - source: squad
-      kind: Service
-      from: service:org/ghost
-      to: service:org/squad-web
-expect: [view root error alias.from Service]

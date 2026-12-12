@@ -1,3 +1,0 @@
-arm	phase	tokens	tool_calls	ms	note
-seikika	deploy		46	135554	tokens absent from the agent result and from its transcript; Task model inherit; glue 0; image pushed the directory
-backstage	deploy		82	625940	tokens absent from the agent result and from its transcript; Task model inherit; glue includes a 207-line catalog module; Node 24; S2 fail

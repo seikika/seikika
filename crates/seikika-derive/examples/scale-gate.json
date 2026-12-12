@@ -1,8 +1,0 @@
-{
-  "format": "seikika-scale-gate/v1",
-  "parallel": 9931540546,
-  "serial": 739098794,
-  "services": 10000,
-  "threads": 2,
-  "tolerancePercent": 2
-}

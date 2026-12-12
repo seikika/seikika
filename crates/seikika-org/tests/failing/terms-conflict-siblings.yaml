@@ -1,8 +1,0 @@
-why: >-
-  One portal declares Service shared and its sibling distinct, with
-  nothing above to decide.
-patch:
-  /portals/root/terms: null
-  /portals/squad/terms: {Service: {meaning: distinct}}
-  /portals/other/terms: {Service: {meaning: shared}}
-expect: [view root error term.conflict Service]

@@ -1,4 +1,0 @@
-why: >-
-  A term for a word no portal uses.
-patch: {/portals/root/terms/Gadget: {meaning: shared}}
-expect: [view root warning term.unused Gadget]

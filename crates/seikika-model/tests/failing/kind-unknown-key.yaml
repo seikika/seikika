@@ -1,4 +1,0 @@
-why: >-
-  A typo'd key on a kind (`extendable`).
-patch: {/kinds/0/extendable: false}
-expect: [schema /kinds/0]

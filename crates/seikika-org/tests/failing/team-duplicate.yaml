@@ -1,4 +1,0 @@
-why: >-
-  Two teams with one id.
-patch: {+/teams: {id: other, title: Other again, type: stream-aligned}}
-expect: [issue error team.duplicate]

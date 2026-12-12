@@ -1,9 +1,0 @@
-why: >-
-  Two portals give one shared entity different tiers.
-patch:
-  /portals/platform/fixtures:
-    git/project:
-      - {path: org/squad-web, tier: gold}
-      - {path: org/squad-api, tier: silver}
-      - {path: org/other-api, tier: bronze}
-expect: [view root warning entity.conflict Service]

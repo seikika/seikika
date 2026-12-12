@@ -1,5 +1,0 @@
-why: >-
-  The page extends a template that does not ship. Use guide, improve or
-  map.
-patch: {/kinds/0/display: {page: {extends: board, sections: []}}}
-expect: [xref.display /kinds/0/display/page/extends]

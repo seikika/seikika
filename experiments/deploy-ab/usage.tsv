@@ -1,3 +1,0 @@
-arm	phase	tokens	tool_calls	ms	note
-seikika	deploy		38	178162	tokens absent from the agent result and from its transcript; Task model inherit, recorded as grok-4.7; glue 0
-backstage	deploy		138	1063477	tokens absent from the agent result and from its transcript; Task model inherit; glue includes a 208-line catalog module; Node 24.22.3

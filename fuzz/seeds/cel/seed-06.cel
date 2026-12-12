@@ -1,1 +1,0 @@
-size(entity.tags) == 2 || entity.spec.lifecycle == null

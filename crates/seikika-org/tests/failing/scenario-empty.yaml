@@ -1,4 +1,0 @@
-why: >-
-  Nothing to evaluate.
-patch: {/portals: {}}
-expect: [issue error scenario.empty, issue warning package.unused]

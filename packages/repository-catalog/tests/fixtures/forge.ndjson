@@ -1,2 +1,0 @@
-{"type":"record","kind":"project","externalId":"gitlab:project/42","data":{"id":42,"path":"acme/commerce","namespace":"acme","name":"Commerce","default_branch":"main","archived":false,"web_url":"https://gitlab.com/acme/commerce"}}
-{"type":"record","kind":"project","externalId":"gitlab:project/43","data":{"id":43,"path":"acme/new-repo","namespace":"acme","name":"New Repo","default_branch":null,"archived":false,"web_url":"https://gitlab.com/acme/new-repo"}}

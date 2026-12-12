@@ -1,5 +1,0 @@
-{
-  "stripe": { "name": "Stripe", "color": "#635BFF", "file": "stripe.png", "width": 252, "height": 66 },
-  "spotify": { "name": "Spotify", "color": "#1ED760", "file": "spotify.webp", "width": 240, "height": 88 },
-  "github": { "name": "GitHub", "color": "#000000", "file": "github.png", "width": 135, "height": 33 }
-}

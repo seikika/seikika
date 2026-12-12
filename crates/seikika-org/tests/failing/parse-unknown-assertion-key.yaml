@@ -1,4 +1,0 @@
-why: >-
-  A typo'd assertion key (`expects`).
-patch: {/assert: [{name: x, expects: "true"}]}
-expect: [issue error scenario.parse expects]

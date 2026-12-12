@@ -1,4 +1,0 @@
-why: >-
-  `teams` must be a list.
-patch: {/teams: {cto: {}}}
-expect: [issue error scenario.parse]

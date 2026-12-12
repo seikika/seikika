@@ -1,7 +1,0 @@
-why: >-
-  A declared identity needs its id, and token is a GitLab option: on any
-  other provider it would be ignored, so it is refused.
-patch: {/portal/identity: {provider: declared, token: SEIKIKA_ID_TOKEN}}
-expect:
-  - identity.option /portal/identity/id
-  - identity.option /portal/identity/token

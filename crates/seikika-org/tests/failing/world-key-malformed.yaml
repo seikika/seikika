@@ -1,4 +1,0 @@
-why: >-
-  A world key must be <connector>/<record kind>.
-patch: {/world/gitproject: [{path: x}]}
-expect: [issue error world.key]

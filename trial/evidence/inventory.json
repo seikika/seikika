@@ -1,0 +1,27 @@
+{
+  "click": {
+    "sha256": "5e89ddfb81591b1f7c52f1b4041b4b119849b6e583dd80ba9ce6651bcc74d20e",
+    "scope": "linux/pytest-default",
+    "challenge": "8775810415778159972c358302f53a5f",
+    "key": "fd515e428f3daa312ab9eaf7a4c24b42f6091bb5a350354de965c61ef120d077",
+    "receipt": "click-events.json"
+  },
+  "itoa": {
+    "sha256": "5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d",
+    "scope": "rust/test-integration",
+    "challenge": "8775810415778159972c358302f53a5f",
+    "key": "06dbbb213df80331ae7959170ec7910c2a3fd9360541ec65a297ec0f2f244663",
+    "receipt": "itoa.json"
+  },
+  "modified": {
+    "sha256": "18733c9237d767add975874644cec7ccca3725d9819ee3551aa990187055eb9a",
+    "scope": "rust/test-integration",
+    "challenge": "a068cb7b4b24ee09c9107834baa884be",
+    "key": "06dbbb213df80331ae7959170ec7910c2a3fd9360541ec65a297ec0f2f244663",
+    "receipt": "itoa-edited.json"
+  },
+  "click_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+  "itoa_crate_sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+  "added_test": "\n#[test]\nfn trial_negative_one() {\n    assert_eq!(itoa::Buffer::new().format(-1i32), \"-1\");\n}\n",
+  "bundle_sha256": "2b212d02ca5afe51859e762fae1894423e33a83c0b473e5639638f922d3e3874"
+}

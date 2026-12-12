@@ -1,2 +1,0 @@
-{"type":"record","kind":"commit","externalId":"commit:reviewed","data":{"revision":"reviewed","reviewed":true}}
-{"type":"record","kind":"commit","externalId":"commit:missing","data":{"revision":"missing","reviewed":false}}

@@ -1,1 +1,0 @@
-- {name: Build embedded UI, uses: ./.github/actions/build-embedded-ui}

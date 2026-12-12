@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/openssf
+must: >-
+  Each selected OpenSSF Scorecard check should attain ten on its native
+  scale.
+why: >-
+  External security checks enable comparisons without silently redefining
+  the measures.
+fix: >-
+  Read the named check in the scorecard --local report and repair the
+  underlying control.
+evidence: https://seikika.com/evidence/openssf/v1
+require:
+  score: 10

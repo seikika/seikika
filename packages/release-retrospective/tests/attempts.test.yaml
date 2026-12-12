@@ -1,6 +1,0 @@
-name: release-attempts
-assert:
-  - name: A failed publication still has an accountable retrospective owner
-    expect: >-
-      score('release-retrospective','release:demo/12').rules['accountable'] ==
-      'pass' && entity('release:demo/12').delivery.outcome == 'failure'

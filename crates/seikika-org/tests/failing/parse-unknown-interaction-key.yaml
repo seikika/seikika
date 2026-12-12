@@ -1,4 +1,0 @@
-why: >-
-  A typo'd interaction key (`wth`).
-patch: {/teams/2/interactions/0/wth: platform}
-expect: [issue error scenario.parse wth]

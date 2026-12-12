@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/short-functions
+must: Keep production functions at 80 lines or fewer.
+why: Short functions make review and isolated testing easier.
+fix: >-
+  Extract a focused helper from the long function in src/ and rerun
+  rust-metrics.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  max_lines:
+    max: 80

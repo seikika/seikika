@@ -1,1 +1,0 @@
-entity.tags.exists(t, t.startsWith("tier-"))

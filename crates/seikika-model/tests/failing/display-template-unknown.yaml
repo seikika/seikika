@@ -1,5 +1,0 @@
-why: >-
-  A kind's display names a page template that does not ship. Use `guide`,
-  or leave `template` out.
-patch: {/kinds/0/display: {template: dashboard}}
-expect: [xref.display /kinds/0/display/template]

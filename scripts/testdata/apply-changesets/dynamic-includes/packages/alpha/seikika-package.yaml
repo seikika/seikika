@@ -1,7 +1,0 @@
-# Discovered package (named in changeset).
-apiVersion: seikika.com/package/v0
-name: alpha
-version: 0.3.0
-description: >-
-  Fixture package alpha for dynamic include discovery.
-fragments: []

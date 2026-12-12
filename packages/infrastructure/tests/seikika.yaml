@@ -1,9 +1,0 @@
-apiVersion: seikika.com/v1alpha1
-portal: {name: infrastructure-tests, owner: group:platform, seikika: "0.1"}
-include:
-  - package: ..
-    with:
-      command:
-        - cat
-        - packages/infrastructure/tests/fixtures/infrastructure.ndjson
-tests: [controls.test.yaml]

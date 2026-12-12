@@ -1,1 +1,0 @@
-[OpenSSF Scorecard](https://github.com/ossf/scorecard) made software supply-chain scoring accessible: one tool, public checks, and scores that work for a single repository and for a fleet. Seikika carries Scorecard unchanged, ratchets its outcomes in portal context, and treats it as the template for opinionated standards in other domains.

@@ -1,5 +1,0 @@
-why: >-
-  strictTerms governs the view a portal composes; this one composes
-  nothing.
-patch: {/portals/squad/strictTerms: true}
-expect: [issue warning terms.ignored]

@@ -1,4 +1,0 @@
-why: >-
-  A scenario without a title.
-patch: {/title: null}
-expect: [issue error scenario.parse title]

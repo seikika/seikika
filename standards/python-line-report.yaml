@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/python-line-report
+must: A coverage.py report must include all maintained Python producers.
+why: Adapter coverage matters when its counts influence compliance.
+fix: Run coverage.py across the adapters and include unexecuted source files.
+evidence: https://seikika.com/evidence/python-coverage/v1
+require:
+  counted:
+    min: 1
+  percent:
+    max: 100

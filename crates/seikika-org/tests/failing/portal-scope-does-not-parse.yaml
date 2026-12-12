@@ -1,4 +1,0 @@
-why: >-
-  A scope expression that doesn't parse.
-patch: {/portals/squad/scope/git: record.path ==}
-expect: [portal squad scenario.scope /scope/git]

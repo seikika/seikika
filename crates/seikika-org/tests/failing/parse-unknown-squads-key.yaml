@@ -1,4 +1,0 @@
-why: >-
-  A typo'd squads key (`tokken`).
-patch: {/squads/tokken: squad}
-expect: [issue error scenario.parse tokken]

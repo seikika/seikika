@@ -1,4 +1,0 @@
-image: seikika-acme:local
-existingSecret: acme-portal
-githubApiUrl: https://api.github.com
-service: {port: 8080}

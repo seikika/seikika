@@ -1,3 +1,0 @@
-# Bare
-
-No example yet.

@@ -1,4 +1,0 @@
-id,name,owner,tier,oncall,runbook
-checkout,Checkout,team-payments,1,payments-primary,https://wiki.example.com/runbooks/checkout
-search,Search,team-discovery,2,discovery-primary,https://wiki.example.com/runbooks/search
-mailer,Mailer,,3,,

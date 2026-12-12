@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/function-size
+must: >-
+  Production functions must stay within 150 lines from signature through
+  closing brace.
+why: Very large functions obscure control flow and responsibility.
+fix: >-
+  Extract a focused helper from the oversized function in src/ and retain
+  its tests.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  max_lines:
+    max: 150

@@ -1,6 +1,0 @@
-   15  Cargo.toml
-   68  RUN.md
-   41  portal/seikika.yaml
-    4  rust-toolchain.toml
-  267  src/main.rs
-TOTAL	395	files=5

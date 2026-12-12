@@ -1,8 +1,0 @@
-connectors:
-  - name: copied
-    package: builtin:runner
-    config:
-      jobs:
-        - name: copied
-          command: [sh, tools/scan.sh, "${param:files}"]
-          parse: ndjson

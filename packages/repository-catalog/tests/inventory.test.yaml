@@ -1,9 +1,0 @@
-name: gitlab-repository-inventory
-assert:
-  - name: A GitLab project keeps its numeric identity and current path
-    expect: >-
-      entity('repository:gitlab/gitlab.com/42').title == 'acme/commerce' &&
-      entity('repository:gitlab/gitlab.com/42').repositoryUrl ==
-      'https://gitlab.com/acme/commerce'
-  - name: An empty repository needs no default branch to appear
-    expect: entity('repository:gitlab/gitlab.com/43').title == 'acme/new-repo'

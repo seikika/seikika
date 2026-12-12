@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/feedback
+must: >-
+  Record objections to standards, check for existing reports and respond
+  under the adopted charter.
+why: >-
+  Contributors need a way to challenge a harmful standard without losing
+  prior evidence.
+fix: >-
+  Link the concern, existing decision and response in the maintainer
+  review.
+evidence: https://seikika.com/evidence/feedback/v1
+require:
+  charter_adopted: true
+  feedback_answered: true
+  objections_heard: true
+  duplicates_checked: true

@@ -1,4 +1,0 @@
-why: >-
-  Terms are kind names, which start uppercase.
-patch: {/federation/terms: {service: {meaning: shared}}}
-expect: [schema /federation/terms]

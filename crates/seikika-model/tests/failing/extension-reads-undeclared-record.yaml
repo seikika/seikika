@@ -1,4 +1,0 @@
-why: >-
-  A record kind the connector doesn't declare.
-patch: {/kindExtensions/0/map/0/from: ci/build}
-expect: [xref.map-from /kinds/0/map/1/from]

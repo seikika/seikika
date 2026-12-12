@@ -1,9 +1,0 @@
-{
- "changed": 1,
- "items": [
-  {
-   "what": "project acme-w15/org protected_branches",
-   "added": "{\"force\": false, \"merge\": [40], \"name\": \"main\", \"push\": [40]}"
-  }
- ]
-}

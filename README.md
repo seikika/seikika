@@ -1,53 +1,157 @@
-# Seikika
+# Seikika · repository-first core
 
-Seikika helps people and agents make good software by testing and improving the standards they use.
-Start with what a team already checks, inspect the evidence, and share the standards that work.
-Good standards say what applies, explain why, and give teams a way to check and follow them.
-The [project charter](https://seikika.com/philosophy/) explains how we make standards auditable,
-easier to adopt, and easier to share.
+Our [foundational charter](CHARTER.md) commits us to applying our standards to ourselves. Run `make check` to check both the software and its governing rules.
 
-Use the open-source CLI in one repository or run a shared developer portal with a catalog,
-service ownership, scorecards, and self-service actions.
+A team writes one requirement alongside its code. A local command measures facts. Anyone who trusts those facts can check the same rule, even if they use a different runner.
 
-## Get started
+```text
+    repo A                                      repo B
+  tests.yaml ───────── bundle + SHA-256 ─────▶ identical tests.yaml
+  unittest                                        libtest
+     │                                               │
+     └── signed counts ─────┐      ┌── signed counts ┘
+                            ▼      ▼
+  team-owned roster ─────▶  assess  ◀──── team's chosen tests.yaml
+                              │
+                 one decision per expected repo
+```
 
-| If you want to | Start here |
-| --- | --- |
-| Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
-| Review standards coverage in a checkout | Run `seikika tools coverage` for applicable tools and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
-| Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
-| Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
-| Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |
-| Bring GitHub or other data into a portal | [Browse the connector directory](https://seikika.com/connectors/) for setup guides. |
-| Find the right CLI and connector | [Install Seikika](https://seikika.com/start/install/) for release and source build options. |
+The useful boundary is between **what a measurement means** and **how a team obtains it**. No organization setup is needed for the first check. A team, product group or organization can independently assess overlapping sets of the same receipts. Each chooses its own roster, edition and trusted producers. There is no mandatory global policy or hierarchy.
 
-See [versions and upgrades](https://seikika.com/start/versions/) for compatibility
-and the [releases](https://github.com/seikika/seikika/releases) for available binaries.
+## What changed after real use
 
-## Use or extend Seikika
+[Read the pinned Click and itoa trial](trial/README.md). The important change was separating two questions. A selected suite can pass while thousands of collected cases were excluded. Different measurements can answer one question with confidence and leave the other unknown.
 
-- **Portal operators** can [enforce standards in CI](https://seikika.com/operators/ci/)
-  or [deploy a shared portal](https://seikika.com/operators/deploy/). To apply your organization's
-  identity, [add a logo and brand color](https://seikika.com/operators/branding/).
-- **Package authors** can [share standards and write connectors](https://seikika.com/authors/) or
-  browse the [first-party standards packages](https://seikika.com/packages/).
-- **Developers and agents** can [read the catalog and request actions](https://seikika.com/users/).
-- **Maintainers** can [build and check a source checkout](https://seikika.com/start/run/).
-  See the [contribution workflow](AGENTS.md), [workspace crates](crates/README.md),
-  and [design and research index](docs/README.md).
+| Boundary | Owner | Output |
+| --- | --- | --- |
+| [Standard](core/src/standard.rs) | Rule author | Six fields identifying the obligation, evidence contract and tests |
+| [Measurement](core/src/measurement.rs) | Producer | Statement about a named snapshot with typed facts and optional scope and challenge |
+| [Verification](core/src/verification.rs) | Consumer | Decision for every expected subject under one exact clause edition |
 
-## Project status
+The Rust library [seikika-core](core/src/lib.rs) supports verification directly from bytes and caller-supplied trust. `verify` and `Report::assess` use the same validation path. Producers can use `Measurement::bind` without a clause. The CLI owns command execution, file snapshots, key files, package delivery and roster resolution. A Python producer in the trial needs none of these implementations.
 
-Seikika v1 is in development. Repository checks, catalog reads, and federated
-self-service actions are implemented, with runs recorded in Postgres. Action pages
-in the portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
+## Try it
 
-Seikika [scores this repository](https://seikika.com/report/) using its own standards.
-The [developer experience benchmarks](.seikika/benchmarks/) record how agents fare
-on open-source tasks with Seikika and other tools.
+Use Rust 1.97, Python 3.11+, Make and a POSIX environment. Run from this directory.
 
-## Help and license
+```sh
+make build
+make check
+make standards
+make replay
+make demo
+```
 
-Start with [troubleshooting](https://seikika.com/start/troubleshooting/) or
-[open an issue](https://github.com/seikika/seikika/issues) with your version and
-reproduction steps. Seikika is available under the [MIT license](LICENSE-MIT).
+`make check` builds the CLI and runs this project's real Cargo tests under [our clause](standards/tests.yaml). It enforces the local gates in [our internal standards](standards/README.md). Run `make standards` for the full inventory, including advisory findings and outstanding reviews. The [test adapter](examples/rust_counts.py) and [Makefile](Makefile) provide the local integration. Build output goes in `../seikika-proof-target`. Set `BUILD_DIR` to another absolute directory outside the measured tree if needed.
+
+`make replay` checks 13 scenarios against real signed evidence already in the checkout. It needs no upstream repository, pytest installation or signing key.
+
+`make demo` creates two disposable project directories and two independent signing keys. A deliberate Python test failure in the middle is expected. [The demo](examples/demo.py) checks the following sequence and asserts the installed clause has identical bytes.
+
+| Event | Pricing · Python | Billing · Rust | Docs | Team |
+| --- | --- | --- | --- | --- |
+| Billing has no receipt | pass | unknown | exempt | unknown |
+| Both producers report | pass | pass | exempt | pass |
+| Pricing source changes | unknown | pass | exempt | unknown |
+| Rerun detects regression | fail | pass | exempt | fail |
+| Repair and remeasure | pass | pass | exempt | pass |
+
+## Start locally
+
+```sh
+s=../seikika-proof-target/debug/seikika
+work=$(mktemp -d)
+"$s" run standards/tests.yaml examples/python --save "$work/receipt.json" -- python3 -B examples/unittest_counts.py
+"$s" verify standards/tests.yaml examples/python "$work/receipt.json" --json
+```
+
+`run` invokes only the command after `--`, from the caller's working directory. The adapter gets `SEIKIKA_SUBJECT` (absolute path) and `SEIKIKA_NAME` (default `.`). It writes diagnostics to stderr and one JSON observation to stdout.
+
+```json
+{"predicateType":"https://example.org/evidence/test-counts/v1","predicate":{"passed":1,"failed":0,"skipped":0}}
+```
+
+Zero adapter exit means measurement completed, even with failed tests. Nonzero or malformed output means unknown. The CLI snapshots the subject before and after the command. It refuses to record changed input or place receipts inside the measured tree. Use a fresh receipt path per invocation. Never select a previous success as a fallback for a failed run.
+
+`verify` needs no adapter or network. It compares the statement to a freshly hashed subject and the selected clause. The JSON report identifies the exact clause edition, expected digest, receipt digest, observed facts, verdict and gaps. A stricter threshold can reuse the original facts without rerunning a tool. A new meaning for those facts needs a new predicate type.
+
+## Measure once without a clause
+
+The following commands build on the local example. A producer can finish before the consumer has even written the standard.
+
+```sh
+"$s" measure examples/python --scope default --save "$work/observation.json" -- python3 -B examples/unittest_counts.py
+"$s" verify standards/tests.yaml examples/python "$work/observation.json" --scope default --json
+```
+
+`measure` writes an observation and exits 0 on completed collection, including observations of failing tests. Execution and data errors return 3. It makes no compliance decision. `run` combines measurement and verification for local feedback. Only use a verifier result to gate a change.
+
+The verifier matches the name, content digest, predicate type and any supplied `--scope` and `--challenge` exactly. Scope and challenge live in signed subject annotations and never in the standard. Scope is a producer assertion about which selection was measured. For a run-specific check, issue a fresh unpredictable challenge before collection. Supply that value independently when verifying or in the roster. Reject old challenges in the calling system. Omitting the option on either side when present on the other fails closed.
+
+## Share the definition
+
+A reviewed Git file is sufficient. To distribute one or more clauses as a single artifact, run the following after the local example.
+
+```sh
+pin=$("$s" pack standards/tests.yaml --out "$work/team.json")
+"$s" install "$work/team.json" --sha256 "$pin" --into "$work/installed"
+cmp standards/tests.yaml "$work/installed/tests.yaml"
+"$s" run "$work/installed/tests.yaml" examples/rust/lib.rs -- python3 examples/rust_counts.py
+```
+
+The bundle contains only sorted filenames and literal YAML under `seikika/clauses/v1`. Duplicate IDs or names are rejected. Distribute the bundle through any artifact store. Pin its digest separately in reviewed configuration. A digest from the same untrusted source gives no publisher authentication. Install requires a new directory. The consumer reviews its own adapter separately.
+
+## Share evidence
+
+```sh
+pub=$("$s" keygen "$work/pricing.pk8")
+edition=$(python3 -c 'import hashlib,pathlib;print(hashlib.sha256(pathlib.Path("standards/tests.yaml").read_bytes()).hexdigest())')
+"$s" run standards/tests.yaml examples/python --name pricing --sign "$work/pricing.pk8" --save "$work/pricing.json" -- python3 -B examples/unittest_counts.py
+cat > "$work/team.yaml" <<EOF
+pricing:
+  path: "$PWD/examples/python"
+  receipt: pricing.json
+  key: "$pub"
+docs:
+  exempt:
+    edition: "$edition"
+    reason: Only prose, no unit suite.
+EOF
+"$s" assess standards/tests.yaml "$work/team.yaml" --json
+```
+
+The operator supplies a roster independently of the receipts. Paths resolve relative to it. Instead of `path` use `sha256` with a lowercase expected digest from a trusted artifact inventory. The producer cannot enroll, exclude or exempt itself. A missing file, wrong key, different subject, unsupported contract or incomplete facts leave an unknown result unless an established violation already proves failure. All rows remain visible. A roster with only exemptions is unknown. A changed clause invalidates an exemption until the operator reviews it. The JSON `basis` field distinguishes a measured outcome from missing facts, mismatched context, rejected evidence and exemptions.
+
+`run`, `verify` and `assess` exit 0 for pass, 1 for fail and 2 for unknown. CLI syntax errors also return 2. Definition and configuration errors return 3. Use `--json` for machine-readable decisions.
+
+## What can you trust?
+
+* A trusted local file can be an unsigned, single-subject in-toto Statement v1. `verify --key HEX` and `assess` require a DSSE envelope with one Ed25519 signature, type `application/vnd.in-toto+json` and an independently pinned public key. The signer attests to measurements, never to a policy verdict.
+* Only run trusted adapters and tests. They have the caller's privileges. This demo uses local keys and does not isolate secrets from the process. In deployment keep signing separate from untrusted project code. A signature cannot establish completeness of a test suite or honesty of a producer.
+* A file digest covers raw bytes. A directory digest covers all regular files except the root `.git` entry, including ignored and generated files. Hash the bytes `seikika-tree-v1` followed by a NUL, then for each slash-separated UTF-8 relative path in byte order append its u64 big-endian byte length, path bytes and raw SHA-256 of its contents. Symlinks and special files are rejected. Empty directories, mode bits, toolchains and external dependencies are outside this identity. Use immutable snapshots for concurrent or untrusted builds.
+* Without fresh challenges an old receipt for identical bytes can be replayed. A challenge binds the statement to a request. It does not enforce single use or prove when the underlying measurement was made. There is no clock, key rotation, revocation, live cloud verification or trusted CI service. The example libtest adapter parses human-readable summaries and the Python adapter assumes ordinary unittest cases. Both are prototypes.
+
+## A standard for standards
+
+The [local governance test](tests/governance.rs) applies the [pinned behavior clause](standards/behavior.yaml) to every adopted clause, including itself, during `make check`. It requires no external checkout.
+
+For the additional interoperability check, run `make meta` with PyYAML and the trusted sibling OpenClauseSpec checkout. Set `SPEC_DIR` to use another local checkout. [The trial](tests/meta.py) uses the ordinary CLI and pins the behavior clause's exact SHA-256 on the consumer side. It also checks all internal examples with the independent implementation. [The conformance check](tests/conformance.py) holds the expected example inventory and replays the cases with the Rust verifier.
+
+1. Measure each YAML file against the examples using the independent Python reference. Bind the evidence to the file bytes and include the hashes of the reference implementation and example set in its scope.
+2. Verify the signed observations under the behavior clause, including the row whose subject digest equals the policy digest.
+3. In a temporary copy, remove the obligation to demonstrate uncertainty and its corresponding cases. The candidate accepts itself. The pinned rule rejects the same candidate evidence. Reusing an old receipt with the new cases yields unknown.
+
+This test exercises the separation between self-consistency and approval. The temporary signing key and local reference code are trusted for the trial. For actual governance keep the approved policy, expected inventory, trusted measuring code and signing authority under independent review. Never execute a proposed package's scripts with a trusted signing key. Review policy changes against the previous edition before updating the consumer pin. The test cannot establish that the expected cases faithfully express human intent.
+
+## Engineering scope
+
+No scorecard, kind registry, tool catalog, connector SDK, campaign, portal or vendor migration is required here. The independent OpenClauseSpec draft defines the data and comparisons. See [trial notes](trial/README.md) for limits of the interoperability evidence.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
+python3 tests/conformance.py ../openclausespec-foundation ../seikika-proof-target/debug/seikika
+```
+
+The last command uses the sibling draft's vectors after `make check`. The workspace uses the locked dependencies. Build each checkout with its own target directory.

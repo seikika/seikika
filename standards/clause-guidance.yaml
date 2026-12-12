@@ -1,0 +1,11 @@
+id: https://seikika.com/standards/clause-guidance
+must: >-
+  Every adopted clause must explain the risk and offer at least five words
+  of repair guidance.
+why: A failing rule without an understandable remedy creates busywork.
+fix: Clarify the why and fix fields of the affected clause.
+evidence: https://seikika.com/evidence/clause-authoring/v1
+require:
+  fix_words:
+    min: 5
+  explained: true

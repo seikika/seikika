@@ -1,9 +1,0 @@
-{
-  "accepted": true,
-  "checks": {
-    "inventory": true,
-    "classifications": true,
-    "retry": true,
-    "repair": true
-  }
-}

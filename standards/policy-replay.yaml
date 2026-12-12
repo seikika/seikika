@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/policy-replay
+must: >-
+  The same receipt must support independent thresholds and exemptions must
+  remain edition-specific.
+why: >-
+  A policy change must not silently change the measurement or broaden a
+  waiver.
+fix: >-
+  Check trial/replay.py and the exemption binding in
+  core/src/verification.rs.
+evidence: https://seikika.com/evidence/proof/v1
+require:
+  same_receipt: true
+  changed_threshold: true
+  exempt_pinned: true

@@ -1,6 +1,0 @@
-why: >-
-  The about text is evaluated like any `${…}` in a page, and this one
-  reads a field the kind does not declare. Read a declared field, or drop
-  the `${…}`.
-patch: {/kinds/0/display: {about: {text: "Owned by ${entity.nope}"}}}
-expect: [cel.field /kinds/0/display/about/text]

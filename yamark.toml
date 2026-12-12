@@ -1,5 +1,0 @@
-# YAML formatting for this repository (D97). Yamark 0.6.1.
-# Small collections that fit in 80 columns are flow style; wider ones are block.
-# Folded prose wraps at the tool's default of 72. Markdown and JSON are not selected.
-[format]
-compact = true

@@ -1,7 +1,0 @@
-why: >-
-  An extension's relation keeps its name, so it can't take a name the kind
-  already uses. Name the extension's relation differently.
-patch:
-  /kinds/0/relations: {dependsOn: {to: Service, many: true}}
-  /kindExtensions/0/relations: {dependsOn: {to: Service, many: true}}
-expect: [extension.relation /kindExtensions/0/relations/dependsOn]

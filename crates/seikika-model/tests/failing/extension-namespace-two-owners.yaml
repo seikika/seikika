@@ -1,9 +1,0 @@
-why: >-
-  Two owners can't share one namespace: one would overwrite the other.
-patch:
-  +/kindExtensions:
-    kind: Service
-    namespace: ci
-    owner: group:startup-build
-    fields: {provider: {type: string}}
-expect: [extension.namespace /kindExtensions/1/namespace]

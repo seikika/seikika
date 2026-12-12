@@ -1,4 +1,0 @@
-why: >-
-  An empty namespace.
-patch: {/kindExtensions/0/namespace: ""}
-expect: [schema /kindExtensions/0/namespace]

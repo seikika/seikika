@@ -1,4 +1,0 @@
-apiVersion: seikika.com/v1alpha1
-portal: {name: service-inventory-test, owner: group:platform, seikika: '0.9'}
-include: [{package: .., with: {root: packages/service-inventory/tests}}]
-tests: [inventory.test.yaml]

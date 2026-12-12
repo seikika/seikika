@@ -1,1 +1,0 @@
-{"toolCalls": 56, "byKind": {"shell": 38, "edit": 15, "read": 3}, "byTool": {"run_terminal_cmd": 38, "search_replace": 15, "read_file": 3}, "resultChars": 165138, "missingResults": ["run_terminal_cmd", "run_terminal_cmd"], "wallSeconds": 628}

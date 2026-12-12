@@ -1,4 +1,0 @@
-why: >-
-  `meaning` is shared or distinct, never both or a third thing.
-patch: {/federation/terms/Service/meaning: both}
-expect: [schema /federation/terms/Service/meaning]

@@ -1,4 +1,0 @@
-why: >-
-  A field name with a dot would collide with the folded name.
-patch: {/kindExtensions/0/fields: {a.b: {type: string}}}
-expect: [schema /kindExtensions/0/fields]

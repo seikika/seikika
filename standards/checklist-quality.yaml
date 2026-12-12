@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/checklist-quality
+must: >-
+  Review checklists need testable, project-specific and self-contained
+  questions with actionable findings.
+why: Generic review text rarely catches defects in a specific implementation.
+fix: >-
+  Cite a concrete failure scenario in the relevant .opencodereview/rules
+  file.
+evidence: https://seikika.com/evidence/review-coverage/v1
+require:
+  testable: true
+  focused: true
+  actionable: true
+  self_contained: true

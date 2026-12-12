@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/review-outcome
+must: >-
+  Use a current review with no open findings, failing criteria or
+  unresolved doubts for the assessed subject.
+why: Old findings need a fresh check before anyone closes them.
+fix: Re-read changed files and cite a new pass for every closed finding.
+evidence: https://seikika.com/evidence/assessment/v1
+require:
+  current: true
+  open_findings: 0
+  failed_criteria: 0
+  unresolved_doubts: 0

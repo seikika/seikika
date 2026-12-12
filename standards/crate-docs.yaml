@@ -1,0 +1,7 @@
+id: https://seikika.com/standards/crate-docs
+must: Each crate entry point must explain its purpose in crate documentation.
+why: Readers need an entry point before they can safely change the crate.
+fix: Start src/lib.rs or src/main.rs with meaningful module documentation.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  crate_doc: true

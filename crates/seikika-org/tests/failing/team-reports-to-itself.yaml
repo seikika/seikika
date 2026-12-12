@@ -1,4 +1,0 @@
-why: >-
-  A team that reports to itself.
-patch: {/teams/3/parent: other}
-expect: [issue error team.cycle]

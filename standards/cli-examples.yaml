@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/cli-examples
+must: >-
+  Each CLI command must appear in documentation and an executable example
+  or integration test.
+why: Undocumented or unexercised commands can drift away from actual usage.
+fix: >-
+  Add a README.md invocation and exercise the command in tests/cli.rs or
+  examples/demo.py.
+evidence: https://seikika.com/evidence/command/v1
+require:
+  documented: true
+  exercised: true

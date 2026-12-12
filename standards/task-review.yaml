@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/task-review
+must: >-
+  Task entry points must be portable, documented, stable and explicit
+  about inputs and destructive side effects.
+why: Opaque commands can perform unintended work in automation.
+fix: >-
+  Document inputs and effects for the affected make command and isolate
+  destructive actions.
+evidence: https://seikika.com/evidence/tasks/v1
+require:
+  portable: true
+  documented: true
+  safe_effects: true
+  inputs_declared: true
+  stable: true

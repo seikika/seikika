@@ -1,6 +1,0 @@
-why: >-
-  The display labels a relation the kind does not have. Name one of the
-  kind's relations, or `^name` for a relation of another kind that points
-  here.
-patch: {/kinds/0/display: {relations: {dependsOn: Builds on}}}
-expect: [xref.display /kinds/0/display/relations/dependsOn]

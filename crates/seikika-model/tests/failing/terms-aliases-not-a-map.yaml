@@ -1,4 +1,0 @@
-why: >-
-  Aliases map a source to a kind name.
-patch: {/federation/terms/Service/aliases: [Workload]}
-expect: [schema /federation/terms/Service/aliases]

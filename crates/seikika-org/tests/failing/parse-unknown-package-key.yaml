@@ -1,4 +1,0 @@
-why: >-
-  A typo'd package key (`owners`).
-patch: {/packages/ci/owners: platform}
-expect: [issue error scenario.parse owners]

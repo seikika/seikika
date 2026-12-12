@@ -1,4 +1,0 @@
-why: >-
-  `strictTerms` is true or false.
-patch: {/federation/strictTerms: yes}
-expect: [schema /federation/strictTerms]

@@ -1,5 +1,0 @@
-{"data":{"order_id":42,"qty":1,"sku":"A/1"},"externalId":"shop:order_lines/42/\"A%2F1\"","kind":"order-line","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"data":{"order_id":42,"qty":2,"sku":"50%"},"externalId":"shop:order_lines/42/\"50%25\"","kind":"order-line","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"data":{"order_id":"42","qty":3,"sku":"A/1"},"externalId":"shop:order_lines/\"42\"/\"A%2F1\"","kind":"order-line","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"kind":"order-line","type":"snapshot_complete"}
-{"status":"succeeded","type":"outcome"}

@@ -1,4 +1,0 @@
-# Machine learning runs no server. Its report is kept in an object-store bucket the company reads with a command.
-apiVersion: seikika.com/v1alpha1
-portal: {name: ml, title: Machine learning, owner: group:ml, seikika: "0.5"}
-include: [../shared/catalog.yaml]

@@ -1,4 +1,0 @@
-{"kind":"order","type":"snapshot_complete"}
-{"cursor":"{\"pos\":0}","kind":"order","type":"state"}
-{"cursor":"{\"bookmarks\":{\"orders\":{\"pos\":0}}}","type":"state"}
-{"status":"succeeded","type":"outcome"}

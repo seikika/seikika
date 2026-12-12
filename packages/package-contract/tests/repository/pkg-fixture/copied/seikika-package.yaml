@@ -1,6 +1,0 @@
-apiVersion: seikika.com/package/v0
-name: copied
-version: 1.0.0
-description: A package whose consumers copy its script.
-parameters: {files: {type: array, default: [], description: The files to scan.}}
-fragments: [fragments/*.yaml]

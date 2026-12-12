@@ -1,4 +1,0 @@
-why: >-
-  A team interacting with itself.
-patch: {/teams/2/interactions/0/with: squad}
-expect: [issue error interaction.self]

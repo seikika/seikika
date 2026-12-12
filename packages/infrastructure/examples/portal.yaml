@@ -1,9 +1,0 @@
-apiVersion: seikika.com/v1alpha1
-portal:
-  name: infrastructure-lab
-  title: Infrastructure quality
-  owner: group:platform
-  seikika: "0.1"
-include:
-  - package: ./package
-    with: {minimum: gold, inventory: inventory.json, receipts: receipts.json}

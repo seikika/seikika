@@ -1,6 +1,0 @@
-- id: checkout
-  title: Checkout
-  owner: group:payments
-  lifecycle: production
-  repository: repository:gitlab/gitlab.com/42
-- {id: billing, title: Billing, owner: group:payments, lifecycle: experimental}

@@ -1,4 +1,0 @@
-why: >-
-  A full-stack squad owns at least two layers.
-patch: {/squads/stack: [service:org/squad-web]}
-expect: [issue error squads.stack]

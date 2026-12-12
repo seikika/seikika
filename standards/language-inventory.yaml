@@ -1,0 +1,11 @@
+id: https://seikika.com/standards/language-inventory
+must: >-
+  Every maintained source format must have an explicit checking policy
+  covering its files.
+why: New languages must not disappear from standards reporting.
+fix: >-
+  Extend the file policy and its collector in tools/observe.py before
+  accepting a new format.
+evidence: https://seikika.com/evidence/repository/v1
+require:
+  unassigned: 0

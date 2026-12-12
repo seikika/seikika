@@ -1,8 +1,0 @@
-name: Group audit before repository adoption
-assert:
-  - name: GitLab accepts the clean configuration
-    expect: score('ci-config', 'project:101').rules['valid-config'] == 'pass'
-  - name: An invalid configuration fails the shared standard
-    expect: score('ci-config', 'project:102').rules['valid-config'] == 'fail'
-  - name: An unreadable configuration stays in the inventory
-    expect: score('ci-config', 'project:103').rules['valid-config'] == 'unknown'

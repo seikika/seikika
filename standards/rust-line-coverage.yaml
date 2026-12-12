@@ -1,0 +1,9 @@
+id: https://seikika.com/standards/rust-line-coverage
+must: Every counted production line must execute in the crate coverage run.
+why: Untested branches can hide real verification failures.
+fix: >-
+  Inspect the llvm-cov report for src/ and add focused cases for missed
+  paths.
+evidence: https://seikika.com/evidence/rust-coverage/v1
+require:
+  uncovered: 0

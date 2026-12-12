@@ -1,4 +1,0 @@
-why: >-
-  Zero squads.
-patch: {/squads/count: 0}
-expect: [issue error squads.count]

@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/supply-chain
+must: >-
+  The repository must publish a security policy and configure Cargo
+  dependency updates.
+why: >-
+  Maintainers need both vulnerability intake and a way to keep
+  dependencies current.
+fix: >-
+  Maintain SECURITY.md and schedule Cargo updates in
+  .github/dependabot.yml.
+evidence: https://seikika.com/evidence/repository/v1
+require:
+  cargo_updates: true
+  security_policy: true

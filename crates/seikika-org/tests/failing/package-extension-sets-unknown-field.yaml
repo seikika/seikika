@@ -1,8 +1,0 @@
-why: >-
-  An extension rule setting `coverge`: the value is dropped.
-patch:
-  /packages/ci/manifest/kindExtensions/0/map/0/set: "{'coverge': record.coverage}"
-expect:
-  - derive other map.unknown-field
-  - derive platform map.unknown-field
-  - derive squad map.unknown-field

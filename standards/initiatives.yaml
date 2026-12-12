@@ -1,0 +1,19 @@
+id: https://seikika.com/standards/initiatives
+must: >-
+  Give each improvement a goal, area, rationale and dates. Limit each area
+  to three active goals, each to 120 days, add milestones above 30 days
+  and close met goals promptly or resolve overdue goals within 14 days.
+why: A permanent initiative hides progress and makes failure hard to see.
+fix: Review the initiative dates and evidence and record its outcome.
+evidence: https://seikika.com/evidence/initiative/v1
+require:
+  target_defined: true
+  rationale_linked: true
+  open_per_area:
+    max: 3
+  days:
+    max: 120
+  missing_milestones_over_30_days: 0
+  days_overdue:
+    max: 14
+  met_still_open: 0

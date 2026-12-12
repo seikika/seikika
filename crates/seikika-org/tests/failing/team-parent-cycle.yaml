@@ -1,4 +1,0 @@
-why: >-
-  Two teams that each report to the other.
-patch: {/teams/1/parent: squad, /teams/2/parent: platform}
-expect: [issue error team.cycle]

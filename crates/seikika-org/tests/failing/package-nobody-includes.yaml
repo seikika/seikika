@@ -1,4 +1,0 @@
-why: >-
-  A package no portal includes: usually a misspelt include elsewhere.
-patch: {/packages/orphan: {owner: other, version: 1.0.0, manifest: {}}}
-expect: [issue warning package.unused]

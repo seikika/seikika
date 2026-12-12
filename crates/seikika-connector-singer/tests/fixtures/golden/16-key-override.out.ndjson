@@ -1,3 +1,0 @@
-{"data":{"id":1,"sku":"AB-1"},"externalId":"shop:products/\"AB-1\"","kind":"product","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"code":"invalid_message","message":"line 4: stream `products`: missing key property `sku`; the record was quarantined","type":"error"}
-{"status":"partial","type":"outcome"}

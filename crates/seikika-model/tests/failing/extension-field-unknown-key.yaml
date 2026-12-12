@@ -1,4 +1,0 @@
-why: >-
-  A typo'd key on an extension field (`typ`) is an error.
-patch: {/kindExtensions/0/fields/coverage: {typ: number}}
-expect: [schema /kindExtensions/0/fields/coverage]

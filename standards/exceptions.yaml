@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/exceptions
+must: >-
+  Exceptions must remain necessary, run at most 180 days, stay current and
+  have verified mitigations.
+why: Permanent waivers conceal policy drift.
+fix: >-
+  Review the exception owner, end condition and mitigation evidence
+  against the current edition.
+evidence: https://seikika.com/evidence/exceptions/v1
+require:
+  expired: 0
+  unnecessary: 0
+  longest_days:
+    max: 180
+  unverified_mitigations: 0

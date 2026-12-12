@@ -1,4 +1,0 @@
-why: >-
-  A portal fragment that isn't a map is ignored.
-patch: {/portals/squad/manifest: kinds}
-expect: [issue error portal.manifest]

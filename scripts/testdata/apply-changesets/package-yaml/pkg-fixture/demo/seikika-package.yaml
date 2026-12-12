@@ -1,7 +1,0 @@
-# Fixture package for apply-changesets package/action path.
-apiVersion: seikika.com/package/v0
-name: demo
-version: 0.1.0
-description: >-
-  Fixture package used by scripts/test-apply-changesets.py (package-yaml).
-fragments: [fragments/*.yaml]

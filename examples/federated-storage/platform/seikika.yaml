@@ -1,4 +1,0 @@
-# Platform runs no server. Its report is kept in its own standards repository: CI runs `seikika report` and commits .seikika/report.json.
-apiVersion: seikika.com/v1alpha1
-portal: {name: platform, title: Platform, owner: group:platform, seikika: "0.5"}
-include: [../shared/catalog.yaml]

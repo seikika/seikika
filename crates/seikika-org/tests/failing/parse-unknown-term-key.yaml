@@ -1,4 +1,0 @@
-why: >-
-  A typo'd key in a term declaration (`stewrad`).
-patch: {/portals/root/terms/Service/stewrad: group:cto}
-expect: [issue error scenario.parse stewrad]

@@ -1,4 +1,0 @@
-why: >-
-  A dot would nest the namespace and defeat the folding.
-patch: {/kindExtensions/0/namespace: ci.build}
-expect: [schema /kindExtensions/0/namespace]

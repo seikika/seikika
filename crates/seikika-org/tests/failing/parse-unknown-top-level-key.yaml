@@ -1,4 +1,0 @@
-why: >-
-  A typo'd top-level key (`team`) is an error, not silently dropped.
-patch: {/team: []}
-expect: [issue error scenario.parse team]

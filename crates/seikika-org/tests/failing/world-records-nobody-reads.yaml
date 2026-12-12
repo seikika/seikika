@@ -1,4 +1,0 @@
-why: >-
-  Records for a connector no portal declares.
-patch: {/world/jira~1issue: [{id: "1"}]}
-expect: [issue warning world.unread]

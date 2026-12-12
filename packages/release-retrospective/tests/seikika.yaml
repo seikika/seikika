@@ -1,4 +1,0 @@
-apiVersion: seikika.com/v1alpha1
-portal: {name: retrospective-consumer, owner: group:maintainers, seikika: "0.1"}
-include: [{package: ..}]
-tests: [attempts.test.yaml]

@@ -1,4 +1,0 @@
-why: >-
-  A scorecard scoring a kind nobody declares.
-patch: {/scorecards/0/kind: Workload}
-expect: [xref.kind /scorecards/0/kind]

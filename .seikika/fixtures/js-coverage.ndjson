@@ -1,3 +1,0 @@
-{"data": {"linePercent": 100, "path": "packages/demo/focused/package.json", "tool": "node:test", "uncoveredLineCount": 0, "uncoveredLines": []}, "externalId": "js-coverage:packages/demo/focused/package.json", "kind": "js-coverage", "type": "record"}
-{"data": {"linePercent": 40, "path": "packages/demo/partial/package.json", "tool": "node:test", "uncoveredLineCount": 3, "uncoveredLines": ["src/gap.mjs:12-14"]}, "externalId": "js-coverage:packages/demo/partial/package.json", "kind": "js-coverage", "type": "record"}
-{"data": {"linePercent": 100, "path": "packages/demo/unsafe/package.json", "tool": "", "uncoveredLineCount": 0, "uncoveredLines": []}, "externalId": "js-coverage:packages/demo/unsafe/package.json", "kind": "js-coverage", "type": "record"}

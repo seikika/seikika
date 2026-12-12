@@ -1,9 +1,0 @@
-why: >-
-  A note reads `row`, which only a table's filter, sort and columns see,
-  one row at a time. Read the entity in a note, or move the value into a
-  table column.
-patch:
-  /kinds/0/display:
-    page:
-      sections: [{id: what, blocks: [{note: {text: "First: ${row.name}"}}]}]
-expect: [cel.variable /kinds/0/display/page/sections/0/blocks/0/note/text]

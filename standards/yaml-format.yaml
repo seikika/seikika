@@ -1,0 +1,11 @@
+id: https://seikika.com/standards/yaml-format
+must: >-
+  Maintained YAML must match the reviewed Yamark version without rewriting
+  frozen conformance or trial specimens.
+why: Stable formatting keeps the review focused on changes to the obligation.
+fix: Run yamark format on the changed file and review any edition change.
+evidence: https://seikika.com/evidence/yamark/v1
+require:
+  files:
+    min: 1
+  changes: 0

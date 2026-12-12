@@ -1,0 +1,11 @@
+id: https://seikika.com/standards/example-guides
+must: >-
+  Every maintained example guide must name a command that exercises the
+  example and link to its design.
+why: >-
+  A copied example needs a reproducible check and a way to understand its
+  tradeoffs.
+fix: Add the check command and design reference to trial/README.md.
+evidence: https://seikika.com/evidence/repository/v1
+require:
+  unchecked_guides: 0

@@ -1,7 +1,0 @@
-why: >-
-  A block is a one-key map from its name to its parameters; this one names
-  two blocks at once. Split it into two list entries.
-patch:
-  /kinds/0/display:
-    page: {sections: [{id: what, blocks: [{about: {}, facts: {}}]}]}
-expect: [schema /kinds/0/display/page/sections/0/blocks/0]

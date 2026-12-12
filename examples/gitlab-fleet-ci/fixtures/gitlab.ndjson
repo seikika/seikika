@@ -1,3 +1,0 @@
-{"type": "record", "kind": "project", "externalId": "gitlab:project/101", "data": {"id": 101, "path": "acme/clean", "ciLint": {"revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": true, "diagnostics": []}}}
-{"type": "record", "kind": "project", "externalId": "gitlab:project/102", "data": {"id": 102, "path": "acme/platform/broken", "ciLint": {"revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false, "diagnostics": ["jobs:test:script config should be a string or a nested array of strings up to 10 levels deep"]}}}
-{"type": "record", "kind": "project", "externalId": "gitlab:project/103", "data": {"id": 103, "path": "acme/restricted", "ciLint": {"revision": null, "valid": null, "diagnostics": ["default branch unavailable"]}}}

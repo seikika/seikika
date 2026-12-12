@@ -1,4 +1,0 @@
-why: >-
-  A map rule id that doesn't parse.
-patch: {/kindExtensions/0/map/0/id: "'service:' +"}
-expect: [cel.syntax /kinds/0/map/1/id]

@@ -1,7 +1,0 @@
-run	arm	bcId	correct	calls	read	gateRuns	gateRead	wallSeconds
-seikika-1	seikika	bc-64454e17-0ccc-56de-bdba-fbb36d683610	True	7	13249	2	3801	15
-seikika-2	seikika	bc-7bd330f2-28a7-5b22-a5fa-8a2a42d549be	True	4	31901	2	3952	12
-seikika-3	seikika	bc-5656c120-3949-54c7-ac4b-3ad4f7dfd62c	True	6	11021	2	3876	12
-reviewdog-1	reviewdog	bc-c9a3f428-698b-53f2-bba6-6850e903ca2a	True	6	20354	2	5077	18
-reviewdog-2	reviewdog	bc-be68a3bc-9421-5699-88ba-b36d17d5a44b	True	3	25416	2	4632	10
-reviewdog-3	reviewdog	bc-5927b302-4e60-5d54-a754-14c0fe59d390	True	4	26915	2	4632	11

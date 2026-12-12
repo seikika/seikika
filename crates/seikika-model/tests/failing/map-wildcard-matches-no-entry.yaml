@@ -1,9 +1,0 @@
-why: >-
-  A rule over every entry (from: '*/<record kind>') whose record kind no
-  connector entry lists. Declare an entry that sends those records, or fix
-  the record kind.
-patch: {/kinds/0/map/0/from: '*/services'}
-expect:
-  - xref.map-from /kinds/0/map/0/from
-  - xref.source-provided /kinds/0/identityFrom
-  - xref.source-provided /kinds/0/sources/default

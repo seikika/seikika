@@ -1,4 +1,0 @@
-why: >-
-  A package's manifest is a map of fragments.
-patch: {/packages/ci/manifest: []}
-expect: [issue error package.manifest]

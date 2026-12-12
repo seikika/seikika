@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/review-configuration
+must: >-
+  Project review checklists must resolve, preserve built-in rules and have
+  an owner.
+why: A missing or overriding checklist silently drops review criteria.
+fix: >-
+  Fix .opencodereview/rule.json paths, merge settings and
+  .github/CODEOWNERS.
+evidence: https://seikika.com/evidence/repository/v1
+require:
+  missing_checklists: 0
+  replaced_defaults: 0
+  owned: true

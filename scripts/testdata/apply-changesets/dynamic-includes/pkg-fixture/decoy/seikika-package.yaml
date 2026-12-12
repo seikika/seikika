@@ -1,7 +1,0 @@
-# Must NOT be versioned: outside packages/*/ include glob (S4S-safe fixture path).
-apiVersion: seikika.com/package/v0
-name: decoy
-version: 9.9.9
-description: >-
-  Decoy under pkg-fixture/; live includes must not touch this.
-fragments: []

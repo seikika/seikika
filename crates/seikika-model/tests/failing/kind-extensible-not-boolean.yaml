@@ -1,4 +1,0 @@
-why: >-
-  `extensible` is true or false.
-patch: {/kinds/0/extensible: no}
-expect: [schema /kinds/0/extensible]

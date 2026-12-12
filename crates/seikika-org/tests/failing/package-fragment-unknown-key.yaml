@@ -1,8 +1,0 @@
-why: >-
-  A typo'd key in a package's extension reaches every portal that includes
-  it.
-patch: {/packages/ci/manifest/kindExtensions/0/namspace: ci}
-expect:
-  - portal other schema /kindExtensions/0
-  - portal platform schema /kindExtensions/0
-  - portal squad schema /kindExtensions/0

@@ -1,6 +1,0 @@
-why: >-
-  An assertion that doesn't hold.
-patch:
-  /assert:
-    - {name: claims two services, expect: portals.squad.entities.size() == 3}
-expect: [check claims two services]

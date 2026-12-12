@@ -1,5 +1,0 @@
-apiVersion: seikika.com/package/v0
-name: bare
-version: 0.1.0
-description: A package with no example.
-fragments: [fragments/*.yaml]

@@ -1,4 +1,0 @@
-why: >-
-  A version that isn't major.minor.patch.
-patch: {/packages/ci/version: v1}
-expect: [issue warning package.version]

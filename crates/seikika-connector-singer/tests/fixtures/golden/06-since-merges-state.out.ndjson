@@ -1,5 +1,0 @@
-{"data":{"id":5,"updated_at":"2026-12-04"},"externalId":"shop:orders/5","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"data":{"id":6,"updated_at":"2026-12-05"},"externalId":"shop:orders/6","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
-{"cursor":"{\"replication_key\":\"updated_at\",\"replication_key_value\":\"2026-12-05\"}","kind":"order","type":"state"}
-{"cursor":"{\"bookmarks\":{\"customers\":{\"replication_key\":\"updated_at\",\"replication_key_value\":\"2026-11-30\"},\"orders\":{\"replication_key\":\"updated_at\",\"replication_key_value\":\"2026-12-05\"}}}","type":"state"}
-{"status":"succeeded","type":"outcome"}

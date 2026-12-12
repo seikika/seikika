@@ -1,0 +1,9 @@
+id: https://seikika.com/standards/complete-api-docs
+must: Document every counted public declaration in each crate.
+why: An undocumented public entry point leaves its guarantees ambiguous.
+fix: >-
+  Check the undocumented list from cargo run --example rust-metrics and
+  document each item.
+evidence: https://seikika.com/evidence/rust-source/v1
+require:
+  doc_percent: 100

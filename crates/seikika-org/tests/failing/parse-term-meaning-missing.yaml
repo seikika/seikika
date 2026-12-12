@@ -1,4 +1,0 @@
-why: >-
-  A term declaration without a meaning.
-patch: {/portals/root/terms/Service: {steward: group:cto}}
-expect: [issue error scenario.parse meaning]

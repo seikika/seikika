@@ -1,5 +1,0 @@
-why: >-
-  Precedence for a field the extension doesn't declare is silently dropped
-  otherwise.
-patch: {/kindExtensions/0/sources: {fields: {coverge: [connector:ci]}}}
-expect: [extension.sources-field /kindExtensions/0/sources/fields/coverge]

@@ -1,9 +1,0 @@
-why: >-
-  A note reads `inputs`, which a page cannot see. A page reads entity,
-  view and, in a table, row.
-patch:
-  /kinds/0/display:
-    page:
-      sections:
-        - {id: what, blocks: [{note: {text: "Asked for ${inputs.app}"}}]}
-expect: [cel.variable /kinds/0/display/page/sections/0/blocks/0/note/text]

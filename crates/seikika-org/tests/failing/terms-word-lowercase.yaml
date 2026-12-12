@@ -1,6 +1,0 @@
-why: >-
-  A term is a kind name, which starts uppercase.
-patch: {/portals/root/terms/service: {meaning: shared}}
-expect:
-  - portal root schema /federation/terms
-  - view root warning term.unused service
