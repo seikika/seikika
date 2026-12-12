@@ -15,7 +15,7 @@ regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
-toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 seikika-connect.workspace = true
 seikika-model.workspace = true
 
