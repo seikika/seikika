@@ -1,0 +1,9 @@
+id: https://example.org/policy/operations
+evidence: https://example.org/facts/operations/v1
+must: >-
+  The suite must finish on the exact declared target with at least one
+  passing test and zero deselections. This check covers selection only.
+  Separate checks cover failures and skips.
+why: Passing tests can hide an incomplete selection.
+fix: Remove selection filters and rerun the suite on the declared target.
+require: {finished: true, same_target: true, passed: {min: 1}, deselected: 0}

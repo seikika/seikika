@@ -1,0 +1,15 @@
+id: https://example.org/policy/ownership
+evidence: https://example.org/facts/ownership/v1
+must: >-
+  Verify a destination for the known failure and a destination for the
+  evidence gap. The handoff must have at least one acknowledgment and no
+  unresolved ownership conflicts.
+why: Teams may fix the failure while leaving the evidence gap unattended.
+fix: >-
+  Ask the receiving team to confirm which queue accepts missing evidence
+  reports.
+require:
+  failure_route: true
+  evidence_route: true
+  acknowledgments: {min: 1}
+  conflicts: 0

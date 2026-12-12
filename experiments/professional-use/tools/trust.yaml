@@ -1,0 +1,16 @@
+id: https://example.org/policy/trust
+evidence: https://example.org/facts/trust/v1
+must: >-
+  The recipient must have authorization for every embedded field and
+  permission to retain the report after access ends. At least one
+  independent review must cover this exact export. It must expose no
+  private fields.
+why: Revoking access cannot recall a downloaded copy.
+fix: >-
+  Inspect the embedded records for private fields and remove them before
+  exporting again.
+require:
+  authorized: true
+  retention_allowed: true
+  reviews: {min: 1}
+  private_fields: 0

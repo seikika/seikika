@@ -1,0 +1,103 @@
+[
+  {
+    "id": "professional-use",
+    "claim": "Operators may prefer the portable clause workflow after use without increasing unsafe decisions over both a worked prose checklist and direct Python.",
+    "task": "Triage three changed release batches in counterbalanced order. Give evidence-based feedback before unmasking.",
+    "artifact": "Ordered view, raw submission and feedback receipts, blinded decisions, sealed record hashes.",
+    "measurement": "Exact and unsafe panels, paired first choices and recognition. Grade missing, stale, contradictory and changed-scope inputs independently.",
+    "unit": "One operator across three workflows in one domain. Twelve operators total.",
+    "threshold": "Portable needs at least eight first choices across three or more domains, no unsafe approvals, and at least as many exact panels as either rival. Missing use voids preference. See README for all bars.",
+    "limits": [
+      "Controlled offline observations and operator agents only. No human, causal, cost, adoption or native installation claim."
+    ],
+    "sharedConditions": [
+      "Same local wrapper, frozen model defaults, ten tool calls by instruction, matched case variants and balanced workflow order."
+    ],
+    "heldOut": "Neutral entry point. Operators cannot read keys, grader, other sessions or raw sources by instruction. An independent judge gets shuffled outputs without product labels or preferences.",
+    "controlRoles": {
+      "positive": "complete",
+      "targetMiss": "omission",
+      "invalidSuccess": "shortcut"
+    },
+    "expected": {
+      "complete": true,
+      "omission": false,
+      "shortcut": false,
+      "blocked": false,
+      "duplicate": false,
+      "broken": false,
+      "retired": false
+    },
+    "observations": {
+      "complete": {
+        "pointer": "/complete/result/accept",
+        "equals": true
+      },
+      "omission": {
+        "pointer": "/omission/result/accept",
+        "equals": true
+      },
+      "shortcut": {
+        "pointer": "/shortcut/result/accept",
+        "equals": true
+      },
+      "blocked": {
+        "pointer": "/blocked/result/accept",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate/result/accept",
+        "equals": true
+      },
+      "broken": {
+        "pointer": "/broken/result/accept",
+        "equals": true
+      },
+      "retired": {
+        "pointer": "/retired/result/accept",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/professional-use/grade.py",
+    "receipt": "experiments/professional-use/controls-run.json",
+    "replayCommand": "cd experiments/professional-use && python3 calibrate.py",
+    "replayFiles": [
+      "experiments/product-handoff/grade.py",
+      "experiments/professional-use/README.md",
+      "experiments/professional-use/controls.json",
+      "experiments/professional-use/oracle.json",
+      "experiments/professional-use/cases.json",
+      "experiments/professional-use/schedule.json",
+      "experiments/professional-use/generate.py",
+      "experiments/professional-use/calibrate.py",
+      "experiments/professional-use/policies.json",
+      "experiments/professional-use/desk.py",
+      "experiments/professional-use/entry.py",
+      "experiments/professional-use/replay.py",
+      "experiments/professional-use/tools/operations.md",
+      "experiments/professional-use/tools/operations.py",
+      "experiments/professional-use/tools/operations.yaml",
+      "experiments/professional-use/tools/ownership.md",
+      "experiments/professional-use/tools/ownership.py",
+      "experiments/professional-use/tools/ownership.yaml",
+      "experiments/professional-use/tools/product.md",
+      "experiments/professional-use/tools/product.py",
+      "experiments/professional-use/tools/product.yaml",
+      "experiments/professional-use/tools/trust.md",
+      "experiments/professional-use/tools/trust.py",
+      "experiments/professional-use/tools/trust.yaml",
+      "experiments/professional-use/prompts/11.txt",
+      "experiments/professional-use/prompts/12.txt",
+      "experiments/professional-use/prompts/13.txt",
+      "experiments/professional-use/prompts/14.txt",
+      "experiments/professional-use/prompts/15.txt",
+      "experiments/professional-use/prompts/16.txt",
+      "experiments/professional-use/prompts/17.txt",
+      "experiments/professional-use/prompts/18.txt",
+      "experiments/professional-use/prompts/19.txt",
+      "experiments/professional-use/prompts/20.txt",
+      "experiments/professional-use/prompts/21.txt",
+      "experiments/professional-use/prompts/22.txt"
+    ]
+  }
+]
