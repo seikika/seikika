@@ -27,13 +27,13 @@
     "./components.css": "./src/components.css"
   },
   "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs distribution.test.mjs grid-aggregate.test.mjs grid-view.test.mjs share-bar.test.mjs standard-role.test.mjs" },
-  "peerDependencies": { "vue": "^3.5.0" },
+  "peerDependencies": { "vue": "^3.5.47" },
   "dependencies": {
     "@ark-ui/vue": "5.40.1",
     "@tanstack/vue-table": "^9.3.1",
-    "@tanstack/vue-virtual": "^3.13.57",
-    "@zag-js/cascade-select": "1.49.0",
-    "@zag-js/vue": "1.49.0"
+    "@tanstack/vue-virtual": "^3.13.58",
+    "@zag-js/cascade-select": "1.49.1",
+    "@zag-js/vue": "1.49.1"
   },
-  "devDependencies": { "typescript": "5.9.3", "vue": "^3.5.0", "vue-tsc": "^3.0.0" }
+  "devDependencies": { "typescript": "5.9.3", "vue": "^3.5.47", "vue-tsc": "^3.4.1" }
 }
