@@ -22,9 +22,35 @@ def run(*args, code=0, **kwargs):
     return proc.stdout
 
 
+def test_behavior(pages):
+    """Each adopted comparison must independently reject a near miss."""
+    rules = REF['load_clause']((HERE.parent / 'standards/behavior.yaml').read_bytes())['require']
+    tested = 0
+    for page in pages.values():
+        examples = page['guide']['examples']
+        accepted = next(case['facts'] for case in examples if case['expect'] == 'pass')
+        trials = [(case['facts'], case['expect']) for case in examples]
+        for name, value in accepted.items():
+            rule = page['clause']['require'][name]
+            if isinstance(rule, dict):
+                bad = rule['min'] - 1 if 'min' in rule else rule['max'] + 1
+                require(0 <= bad < 2**64, f'no counterexample for {name}')
+            elif type(value) is bool:
+                bad = not value
+            else:
+                bad = 0 if value else 1
+            trials.append(({**accepted, name: bad}, 'fail'))
+            trials.append(({k: v for k, v in accepted.items() if k != name}, 'unknown'))
+            tested += 1
+        facts, missing = REF['measure'](page['clause']['require'], trials)
+        require(REF['decide'](rules, facts) == 'pass', (page['slug'], missing, facts))
+    print(f'{tested} individual near misses and {tested} missing observations checked')
+
+
 def test_publication(tmp):
     pages = catalog(ROOT)
-    require({'publication', 'experience', 'recovery', 'ownership', 'provisional'} <= pages.keys(),
+    test_behavior(pages)
+    require({'publication', 'experience', 'recovery', 'ownership', 'provisional', 'producer', 'reading'} <= pages.keys(),
             'review required handbook coverage')
     for page in pages.values():
         require(page['publication']['status'] == 'pass', page)
@@ -32,8 +58,18 @@ def test_publication(tmp):
             require(REF['evaluate']((ROOT / page['guide']['clause']).read_bytes(),
                                    json.dumps(case['facts']).encode()) == case['expect'], case)
     base = [*GUIDE, '--root', ROOT]
-    found = json.loads(run(*base, 'find', 'npm/report-ui/new.ts', '--json'))
-    require([p['slug'] for p in found] == ['provisional', 'ownership'], 'overlap lost')
+    # Independently chosen positive, overlapping, neighboring and future paths.
+    routing = {
+        'npm/report-ui/new.ts': {'provisional', 'ownership'},
+        'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer'},
+        'experiments/next/README.md': {'experience'},
+        'AGENTS.md': {'publication'},
+    }
+    for path, expected in routing.items():
+        found = json.loads(run(*base, 'find', path, '--json'))
+        require({p['slug'] for p in found} == expected, f'review applicability at {path}')
+        for page in found:
+            require(page.pop('matched') and page == pages[page['slug']], 'discovery dropped context')
     require('[]' == run(*base, 'find', 'npm/report-ui-other/a', '--json', code=2).strip(), 'prefix leak')
     run(*base, 'find', '../other', code=1)
     run(*base, 'find', '/tmp', code=1)
@@ -50,8 +86,15 @@ def test_publication(tmp):
     (tmp / 'escape').symlink_to(ROOT, target_is_directory=True)
     run(*base, 'find', 'escape/AGENTS.md', code=1)
     source = tmp / 'standards/publication.guide.yaml'
+    contract = tmp / 'standards/publication.contract.yaml'
+    content = contract.read_text()
+    for old, new in [('context_present:', 'missing:'), ('inspection/v1', 'inspection/v2')]:
+        require(old in content, old)
+        contract.write_text(content.replace(old, new))
+        run(*base, 'check', code=1)
+    contract.write_text(content)
     original = source.read_text()
-    for key, bad in [('expect: unknown', 'expect: pass'), ('related: [recovery', 'related: [typo'),
+    for key, bad in [('expect: unknown', 'expect: pass'), ('related: [reading', 'related: [typo'),
                      ('context_present: true', 'context_present: 1'), ('title:', 'title: A\ntitle:'),
                      ('owner:', 'owner: TODO'), ('reopen:', 'renamed:')]:
         require(key in original, key)
@@ -106,7 +149,12 @@ print(json.dumps(dict(predicateType='https://seikika.com/evidence/export-restore
             elif case == 'stale':
                 report = json.loads(run(CLI, 'verify', clause, folder, dest, '--profile', profile, '--json'))
                 require(report['status'] == 'pass' and facts != expected, 'proxy counterexample')
-    require({k for k, v in seen.items() if all(v)} == {'copy', 'gzip'}, seen)
+    admission = REF['load_clause']((ROOT / 'standards/producer.yaml').read_bytes())
+    fields = ('success_preserved', 'counterexample_rejected', 'failure_preserved', 'boundary_preserved')
+    admitted = {k: REF['decide'](admission['require'], dict(zip(fields, v, strict=True)))
+                for k, v in seen.items()}
+    require(admitted == {'copy': 'pass', 'gzip': 'pass', 'listing': 'fail'}, admitted)
+    print('Producer qualification', admitted)
     path = tmp / 'history.json'
     path.write_text(json.dumps(ledger))
 

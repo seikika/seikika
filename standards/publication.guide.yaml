@@ -10,7 +10,7 @@ implementation: verification/guide/catalog.py
 reopen: >-
   Revisit when a reader follows the page and still approves a misleading
   substitute, when a path moves or when the measurement procedure changes.
-related: [recovery, experience]
+related: [reading, producer, recovery, experience]
 history:
   - date: 2026-12-13
     decision: >-

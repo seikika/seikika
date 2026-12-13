@@ -4,6 +4,12 @@ import json
 from pathlib import Path
 
 
+def threshold(rule):
+    if isinstance(rule, dict):
+        return f"at least {rule['min']}" if 'min' in rule else f"at most {rule['max']}"
+    return json.dumps(rule)
+
+
 def observation(item):
     reason = ' '.join(item['reasons']) or item.get('basis', '')
     return f"{item['date']} · {item['status'].upper()} · {item['subject']} · {reason}"
@@ -20,7 +26,7 @@ def markdown(page):
         lines.append(f"**{x['expect']}** — {x['situation']} {x['reason']}\n\n`{json.dumps(x['facts'])}`")
     lines += ['## Evidence', d['id'], d['procedure']]
     for k, desc in d['fields'].items():
-        lines.append(f"- `{k}` requires `{json.dumps(c['require'][k])}` — {desc}")
+        lines.append(f"- `{k}` requires `{threshold(c['require'][k])}` — {desc}")
     lines += [d['insufficient'], d['unknown'], '## Trusted local observations']
     lines += [observation(item) for item in page['observations']] or ['None supplied.']
     lines += ['## Decision notes'] + [f"{x['date']} — {x['decision']}" for x in g['history']]
@@ -53,7 +59,7 @@ def article(page, pages, number):
             f'<p>{e(d["procedure"])}</p><h3>Insufficient</h3><p>{e(d["insufficient"])}</p>',
             f'<h3>When to withhold a fact</h3><p>{e(d["unknown"])}</p><dl>']
     for key, meaning in d['fields'].items():
-        rule = e(json.dumps(c['require'][key]))
+        rule = e(threshold(c['require'][key]))
         out.append(f'<dt><code>{e(key)}</code> · {rule}</dt><dd>{e(meaning)}</dd>')
     out += ['</dl></section><section><h2>Verification history</h2>']
     if not page['observations']:

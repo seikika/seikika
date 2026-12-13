@@ -1,0 +1,39 @@
+title: Will every reader see the same decision?
+clause: standards/reading.yaml
+contract: standards/reading.contract.yaml
+owner: Handbook design maintainer
+paths: [verification/guide/, standards/, npm/report-ui/scripts/handbook.mjs]
+scope: >-
+  Use when changing authored content, navigation or rendering. Check the
+  offline page against the structured guide, then ask an unfamiliar reader
+  to use it.
+implementation: npm/report-ui/scripts/handbook.mjs
+reopen: >-
+  Reopen after a keyboard trap, a wrong decision, a missing page on paper
+  or a change to renderer, locale or reading device.
+related: [publication, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Pilot design. Added a print check because a screen that shows one active
+      rule can silently hide the rest when printed. Real reader comprehension
+      remains to be tested.
+examples:
+  - situation: >-
+      All pages are reachable and share their wording across both widths and
+      formats.
+    facts: {reachable: true, parity: true, responsive: true, printable: true}
+    expect: pass
+    reason: >-
+      The sampled paths and print layout work. Separate reviews still cover
+      comprehension and assistive speech.
+  - situation: The print stylesheet includes only the selected article.
+    facts: {reachable: true, parity: true, responsive: true, printable: false}
+    expect: fail
+    reason: >-
+      A team printing the handbook silently loses every other obligation.
+      Override the interactive selector for print.
+  - situation: Both widths work but the print job could not be observed.
+    facts: {reachable: true, parity: true, responsive: true}
+    expect: unknown
+    reason: Ask a maintainer to check print media. Screen success leaves print open.

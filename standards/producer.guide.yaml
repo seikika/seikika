@@ -1,0 +1,56 @@
+title: Can this producer earn our trust?
+clause: standards/producer.yaml
+contract: standards/producer.contract.yaml
+owner: Measurement adapter maintainer
+paths:
+  - verification/guide/recover.py
+  - verification/guide/test_guide.py
+  - standards/
+scope: >-
+  Apply before admitting a new measurement adapter or changing a field
+  mapping. This pilot covers two restore mechanisms and an inventory-only
+  substitute.
+implementation: verification/guide/test_guide.py
+reopen: >-
+  Requalify after changing the measurement method, input format, trust
+  boundary or meaning of a field. Reopen when the same claim gives
+  different results on equivalent inputs.
+related: [publication, recovery]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Pilot finding. The listing proxy passed verification on a stale backup.
+      Keep that false approval as a control and withhold trust in this
+      producer.
+examples:
+  - situation: >-
+      A replacement reader reports the four expected observations including an
+      absent comparison.
+    facts:
+      success_preserved: true
+      counterexample_rejected: true
+      boundary_preserved: true
+      failure_preserved: true
+    expect: pass
+    reason: >-
+      It satisfies this bounded admission suite. Production trust and
+      provenance are separate decisions.
+  - situation: >-
+      A listing service maps file existence to successful restoration and byte
+      equality.
+    facts:
+      success_preserved: true
+      counterexample_rejected: false
+      boundary_preserved: false
+      failure_preserved: false
+    expect: fail
+    reason: >-
+      A stale file passes and a missing original becomes a claimed match.
+      Reject the mapping.
+  - situation: The fixture for the missing original was lost.
+    facts:
+      success_preserved: true
+      counterexample_rejected: true
+      failure_preserved: true
+    expect: unknown
+    reason: Restore the independent fixture before relying on the boundary behavior.

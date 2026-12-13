@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/handbook-reading
+must: >-
+  At 390 and 1280 CSS pixels, make the same decisions available to a
+  keyboard reader and a path-based agent. Keep facts within the viewport
+  and include every standard in print.
+why: >-
+  A clear web page can still conceal an exception from a successor reading
+  a different representation.
+fix: >-
+  Generate both views from the same sources. Exercise links, facts and
+  print styles against the complete adoption list.
+evidence: https://seikika.com/evidence/handbook-reader/v1
+require: {reachable: true, parity: true, responsive: true, printable: true}

@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/producer-fidelity/v1
+procedure: >-
+  For each candidate run four independently prepared fixtures and compare
+  raw facts before applying thresholds. In the restore pilot use exact
+  bytes, same-size stale bytes, a missing original and a missing backup.
+insufficient: >-
+  A signed statement can faithfully encode a bad observation. A passing
+  clause alone cannot admit the producer.
+unknown: >-
+  Withhold the affected comparison if the fixture oracle is unavailable. A
+  producer claiming knowledge despite an absent baseline fails the
+  boundary case.
+fields:
+  success_preserved: The adapter reports the observed positive case exactly.
+  counterexample_rejected: The measured near miss cannot become a pass.
+  boundary_preserved: Every unavailable comparison stays absent.
+  failure_preserved: A completed unsuccessful attempt is reported as such.

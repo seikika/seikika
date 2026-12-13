@@ -15,6 +15,11 @@ share the same clause and evidence with another team. The [portal example](integ
 turns each decision into a scorecard result. These components are available
 from source while the format is in draft.
 
+The [standards handbook](standards/README.md) adds local owners, worked examples and
+replayable evidence to selected clauses. Read the same material as an offline
+page, Markdown or JSON. Start with `python3 -B verification/guide find PATH`
+from this checkout.
+
 ## Get started
 
 | If you want to | Start here |

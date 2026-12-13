@@ -90,11 +90,31 @@ def capture(area, out):
     return all(results)
 
 
+def read_handbook(out):
+    """Check the actual rendered artifact against a separately generated structured view."""
+    cli = [sys.executable, "-B", HERE.parent / "guide"]
+    html = out / "handbook.html"
+    reference = out / "handbook.json"
+    execute(*cli, "build", "--out", html)
+    reference.write_bytes(execute(*cli, "export"))
+    policy = ROOT / "standards/reading.yaml"
+    profile = ROOT / "standards/reading.contract.yaml"
+    run = subprocess.run([CLI, "run", policy, html, "--profile", profile, "--json",
+                          "--save", out / "reading.json", "--", "node", UI / "handbook.mjs", reference],
+                         stdout=subprocess.PIPE, cwd=ROOT)
+    (out / "reading-report.json").write_bytes(run.stdout)
+    report = json.loads(run.stdout)
+    print("design reading", report["status"], *report["rows"][0]["reasons"])
+    return run.returncode == 0 and report["status"] == "pass"
+
+
 def check(out, selected):
     govern(out)
     if selected in ("all", "review"):
         print(execute(sys.executable, "-B", HERE / "review/test_review.py").decode().strip())
     results = [capture(area, out) for area in ("writing", "design") if selected in ("all", area)]
+    if selected in ("all", "design"):
+        results.append(read_handbook(out))
     if not all(results):
         raise SystemExit("Product observations include a failure or gap. Inspect the reports.")
 

@@ -16,6 +16,14 @@ history:
     decision: >-
       Pilot decision. Require the round trip after identifying the stale-file
       counterexample. A byte match still leaves the recovery experience open.
+  - date: 2026-12-13
+    decision: >-
+      Three maintainers in the handoff study had to translate identical into a
+      comparison. For a digest adapter, take the original SHA-256 from the
+      trusted export and the readback SHA-256 from the fresh destination.
+      Require two lowercase 64-character hexadecimal strings and a confirmed
+      restore before comparing. Withhold identical if either digest is
+      malformed. A known failed restore still fails.
 examples:
   - situation: A compressed export expands to the original including its final newline.
     facts: {restored: true, identical: true}

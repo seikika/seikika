@@ -1,0 +1,45 @@
+records:
+  - id: handbook-study
+    title: Keep release decisions through two handoffs
+    question: >-
+      Can structured guidance preserve more complete release decisions than a
+      worked manual?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [handbook-retention]
+    rival: >-
+      A full searchable Markdown handbook with the same reviewed cases and
+      thresholds.
+    repos:
+    - seikika/seikika@0b562c3abcfc8f8e190132f5fb764ca5a6f5fa61
+    - pallets/click@656c391b60c93f2cb052967f7e9c66a8d678900d
+    - dtolnay/itoa@9339ca99a43c550b5ee36e2afe524d1c90413461
+    status: complete
+    ran: 2026-12-13
+    outcome: >-
+      Inconclusive. Both views achieved three exact chains and no unsafe
+      approvals.
+    changed:
+    - >-
+      Keep both reading formats and demonstrate the concrete mapping from an
+      adapter to the evidence contract.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/handbook-study/README.md
+    results: experiments/handbook-study/RESULTS.md
+    protocol: 2
+    prompts: experiments/handbook-study/prompts
+    runsPerArm: 3
+    measure: >-
+      Complete three-release chains with zero unsafe approvals on 56 hidden
+      decisions.
+    designer: Handbook maintainer
+    adjudicator: Fresh independent judge with anonymized chains and common standards.
+    frozenAt: 46b23d9411eb943cc3874e9844752a4a838e3f31
+    fitAudit: >-
+      Same instructions, sample and underlying standards. Selected JSON
+      compared with a complete manual. Logical isolation and simulated churn.
+      No preference claim.
+    spread: >-
+      Both arms scored 16/16/16, 16/16/16 and 24/24/24 correct. Unsafe
+      approvals were 0/0/0 throughout.

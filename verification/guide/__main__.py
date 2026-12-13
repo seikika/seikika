@@ -70,7 +70,7 @@ def main():
     init = subs.add_parser('init', help='start two sidecars for an existing portable clause')
     init.add_argument('slug')
     init.add_argument('clause')
-    for name in ('find', 'show', 'build', 'check'):
+    for name in ('find', 'show', 'build', 'check', 'export'):
         sub = subs.add_parser(name)
         if name == 'find':
             sub.add_argument('path')
@@ -78,7 +78,7 @@ def main():
             sub.add_argument('slug')
         if name == 'build':
             sub.add_argument('--out', required=True, type=Path)
-        else:
+        elif name != 'export':
             sub.add_argument('--json', action='store_true')
         if name in ('show', 'build'):
             sub.add_argument('--history', type=Path, help='operator-selected trusted local receipt ledger')
@@ -97,6 +97,9 @@ def main():
     require(not failed, f'publication failed for {failed}. Run check for details')
     if getattr(args, 'history', None):
         replay(root, pages, args.history)
+    if args.action == 'export':
+        print(json.dumps(list(pages.values()), indent=2))
+        return 0
     if args.action == 'build':
         html = render(pages)
         with args.out.open('x', encoding='utf-8') as out:
