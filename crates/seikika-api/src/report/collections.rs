@@ -121,11 +121,15 @@ mod tests {
             ("pkg:beta", "other"),
             ("pkg:hidden", "library"),
         ] {
+            let mut build = json!({"channel": "internal-only", "release": "v1"});
+            if id == "pkg:alpha" {
+                build["privateRef"] = json!("pkg:beta");
+            }
             d.entities.insert(
                 id.into(),
                 Entity {
                     kind: "Package".into(),
-                    fields: json!({"type":shape,"version":"1.0","tier":"gold","build":{"channel":"internal-only","release":"v1","privateRef":"pkg:beta"}})
+                    fields: json!({"type":shape,"version":"1.0","tier":"gold","build":build})
                         .as_object()
                         .unwrap()
                         .clone(),
@@ -166,15 +170,9 @@ mod tests {
             snapshot["entities"]["pkg:alpha"]["fields"]["build"]["channel"]["redacted"],
             true
         );
-        assert_eq!(
-            snapshot["entities"]["pkg:alpha"]["relations"]["out"],
-            json!([])
-        );
+        assert!(snapshot["entities"]["pkg:alpha"].get("relations").is_none());
         let offline = result(None);
-        assert_eq!(
-            offline["entities"]["pkg:alpha"]["relations"]["out"],
-            json!([])
-        );
+        assert!(offline["entities"]["pkg:alpha"].get("relations").is_none());
         assert_eq!(offline["collections"][1]["members"], json!([]));
         assert_eq!(offline["collections"][2]["members"], json!([]));
         assert_eq!(
@@ -192,8 +190,12 @@ mod tests {
         a.admin = true;
         let admin = result(Some(&a));
         assert_eq!(
-            admin["entities"]["pkg:alpha"]["relations"]["out"],
-            json!([{"relation":"build.privateRef","to":"pkg:beta"}])
+            admin["entities"]["pkg:alpha"]["relations"],
+            json!({"in": [], "out": [{"relation":"build.privateRef","to":"pkg:beta"}]})
+        );
+        assert_eq!(
+            admin["entities"]["pkg:beta"]["relations"],
+            json!({"in": [{"relation":"build.privateRef","from":"pkg:alpha"}], "out": []})
         );
         assert_eq!(
             admin["collections"][1]["members"],

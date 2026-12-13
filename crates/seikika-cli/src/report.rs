@@ -1464,20 +1464,6 @@ pub(crate) fn read_publications(
     publications
 }
 
-// Relations are optional in a standalone ReportEntity. Avoid spending the parent's
-// 16 MiB publication budget on pairs of empty arrays for disconnected entities.
-fn omit_empty_relations(report: &mut Value) {
-    let Some(entities) = report.get_mut("entities").and_then(Value::as_object_mut) else {
-        return;
-    };
-    let empty = json!({"in": [], "out": []});
-    for entity in entities.values_mut().filter_map(Value::as_object_mut) {
-        if entity.get("relations") == Some(&empty) {
-            entity.remove("relations");
-        }
-    }
-}
-
 /// The offline report document: the evaluation, its components and its sources, stamped with
 /// the oldest observation below it so a parent can tell how old the data is.
 pub(crate) fn offline_snapshot(
@@ -1490,7 +1476,6 @@ pub(crate) fn offline_snapshot(
 ) -> Result<Value, String> {
     let publications = read_publications(root, m);
     let mut report = component_snapshot(m, d, starts, &publications, children)?;
-    omit_empty_relations(&mut report);
     report["publication"] =
         seikika_api::report::publication_block(&m.portal.name, None, as_of, &report);
     Ok(report)
@@ -1956,19 +1941,6 @@ kinds:
                 "ownership": {"owner": "group:payments", "status": "verified"}
             })
         );
-    }
-
-    #[test]
-    fn offline_publications_keep_both_ends_of_an_edge() {
-        let mut report = json!({"entities": {
-            "alone": {"fields": {"name": "Standalone"}, "relations": {"in": [], "out": []}},
-            "a": {"relations": {"in": [], "out": [{"relation": "uses", "to": "b"}]}},
-            "b": {"relations": {"in": [{"relation": "uses", "from": "a"}], "out": []}}
-        }});
-        let mut expected = report.clone();
-        expected["entities"]["alone"] = json!({"fields": {"name": "Standalone"}});
-        omit_empty_relations(&mut report);
-        assert_eq!(report, expected);
     }
 
     #[test]
