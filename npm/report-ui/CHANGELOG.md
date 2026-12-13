@@ -1,5 +1,25 @@
 # @seikika/astro-report
 
+## 0.9.0
+
+### Minor Changes
+
+- Explore relationships and campaign gaps, save report views locally, compare
+  snapshots and print a brief. Keep work checks separate from meta-standards.
+  
+  Try the public OpenClauseSpec 0.3.0-draft.1 with the independently versioned
+  seikika-core library and seikika-verify CLI. See https://seikika.com/start/openclausespec/.
+  
+  Pass an explicit installer to tools config with --for. In seikika-exec,
+  held_before and the first argument of observation now use Option<bool>.
+  A historical run with no baseline cannot establish that the action caused
+  an observed effect.
+
+### Patch Changes
+
+- Updated dependencies
+  - @seikika/ui@0.5.1
+
 ## 0.8.0
 
 ### Minor Changes
