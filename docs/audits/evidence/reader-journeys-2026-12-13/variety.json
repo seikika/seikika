@@ -1,0 +1,74 @@
+[
+  {
+    "batch": "before",
+    "name": "openfga",
+    "width": 1280,
+    "words": 252,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 3
+  },
+  {
+    "batch": "before",
+    "name": "openfga",
+    "width": 390,
+    "words": 111,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 3
+  },
+  {
+    "batch": "before",
+    "name": "s4s",
+    "width": 1280,
+    "words": 292,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 4
+  },
+  {
+    "batch": "before",
+    "name": "s4s",
+    "width": 390,
+    "words": 104,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 3
+  },
+  {
+    "batch": "after",
+    "name": "openfga",
+    "width": 1280,
+    "words": 216,
+    "mono": 0,
+    "sizes": 7,
+    "textColors": 3
+  },
+  {
+    "batch": "after",
+    "name": "openfga",
+    "width": 390,
+    "words": 62,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 3
+  },
+  {
+    "batch": "after",
+    "name": "s4s",
+    "width": 1280,
+    "words": 258,
+    "mono": 0,
+    "sizes": 7,
+    "textColors": 3
+  },
+  {
+    "batch": "after",
+    "name": "s4s",
+    "width": 390,
+    "words": 62,
+    "mono": 0,
+    "sizes": 4,
+    "textColors": 3
+  }
+]

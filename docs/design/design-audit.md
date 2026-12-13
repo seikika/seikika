@@ -80,6 +80,14 @@ suits comparisons, a tree suits paths to evidence and a graph suits dependencies
 with multiple parents. Keep a text route and a way back. Reject a view when it adds
 steps without changing what the reader can learn or hand off.
 
+Follow the decision through to the underlying evidence. For a linked count,
+compare member identities and qualifications across the landing view, alternate
+views, a copied link and reload. Include two different groups of the same size.
+For a suggested repair, sample each distinct class of finding the rule can emit,
+including the extremes. Check whether following the advice would address the
+observed problem. Record a mismatch against the source of the advice so every
+surface benefits from the correction.
+
 Audit breadth by listing entry points, empty and restricted states, exports and
 recovery paths alongside stories. Distinguish a link inventory, a rendering check,
 a task replay and a reader judgement. Then audit depth by spending independent

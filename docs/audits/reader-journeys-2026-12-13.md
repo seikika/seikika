@@ -95,3 +95,89 @@ standalone reports with the same fixture JSON, print Overview, then follow the
 map cell, choose Pinned to SHA, open an affected workflow and go Back. Compare
 the rule, list and evidence after reload. See the [regression checks](../../npm/report-ui/scripts/briefing.test.mjs)
 and [review board](../../npm/report-ui/stories/review-map.json).
+
+## Read the screens
+
+| View | Before | After | Report words in the first screen | Full page height in CSS pixels |
+|---|---|---|---:|---:|
+| OpenFGA desktop | [Inventory](evidence/reader-journeys-2026-12-13/before-openfga-1280-light.png) | [Brief](evidence/reader-journeys-2026-12-13/after-openfga-1280-light.png) | 252 → 216 | 6,864 → 7,170 |
+| OpenFGA phone | | | 111 → 62 | 12,566 → 13,018 |
+| Seikika desktop | | | 292 → 258 | 12,193 → 12,566 |
+| Seikika phone | [Inventory](evidence/reader-journeys-2026-12-13/before-s4s-390-dark.png) | [Brief](evidence/reader-journeys-2026-12-13/after-s4s-390-dark.png) | 104 → 62 | 25,941 → 26,472 |
+
+The [visual counts](evidence/reader-journeys-2026-12-13/variety.json) count words in visible
+text nodes intersecting the first viewport of the report body in light mode, excluding
+the navigation. Text can straddle the fold. Desktop type sizes rose from four to seven
+on each report. Mobile stayed at four. No measured body text used monospace. Distinct
+text colours ranged from three to four. These counts describe hierarchy and density.
+They carry no points.
+
+[Story checks](evidence/reader-journeys-2026-12-13/probes.json) passed in 812 baseline
+views and 836 revised views. The added scenarios exercise the matrix, rule details,
+pagination, incomplete evidence and saved selections. The independent recovery
+assertion passed in four more replays of an existing story. There were zero serious
+axe findings or horizontal overflow in the sampled [home captures](evidence/reader-journeys-2026-12-13/after-metrics.json)
+or [16 detail captures](evidence/reader-journeys-2026-12-13/journeys.json). Earlier in the
+iteration the phone cell labels and accessible names disagreed. Using real label
+text for the link corrected the mismatch.
+
+| [Compare counts by outcome](evidence/reader-journeys-2026-12-13/map-1280-light.png) | [Open the rule and observations](evidence/reader-journeys-2026-12-13/tree-1280-light.png) |
+|---|---|
+| ![Ten work scorecards, with CI security first at 28 failures](evidence/reader-journeys-2026-12-13/map-1280-light.png) | ![The selected rule, suggested repair and affected workflows](evidence/reader-journeys-2026-12-13/tree-1280-light.png) |
+
+## Blind panels
+
+Nine of 15 attempts succeeded on the original reports. All 15 succeeded on the
+revision. The biggest change was the meeting handoff. Nobody could hand off the
+original as one page. All three reviewers could do so on the revision. Finding the
+right queue **and** switching to inventory on a second portal went from one success
+to three. Finding a repair and returning went from two to three. Both rounds got the
+meeting figure and the largest queue right on all attempts.
+
+The first three reviewers saw the original. Three fresh reviewers saw the revision.
+[Task IDs](evidence/reader-journeys-2026-12-13/tasks.txt) describe five decisions and
+[the 0–4 anchors](evidence/reader-journeys-2026-12-13/rubric.md) define each column.
+Partial answers do not count as successes.
+
+| Reader | U1 | U2 | U3 | U4 | U5 | U6 | U7 | U8 | U9 | U10 | J1 | J2 | J3 | J4 | T1 | T2 | T3 | T4 | T5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dune | 1 | 2 | 2 | 2 | 2 | 2 | 2 | 1 | 3 | 2 | 2 | 2 | 3 | 3 | success | success | success | fail | partial |
+| Ocean | 1 | 3 | 2 | 2 | 2 | 2 | 2 | 1 | 3 | 2 | 3 | 2 | 3 | 3 | success | success | partial | fail | success |
+| Lake | 1 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 3 | 2 | 3 | 3 | success | success | success | fail | partial |
+| Median | 1 | 3 | 2 | 2 | 2 | 2 | 2 | 1 | 3 | 2 | 3 | 2 | 3 | 3 | — | — | — | — | — |
+| Pine | 4 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | success | success | success | success | success |
+| Birch | 4 | 3 | 3 | 3 | 4 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | success | success | success | success | success |
+| Cedar | 4 | 3 | 3 | 3 | 4 | 2 | 4 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | success | success | success | success | success |
+| Median | 4 | 3 | 3 | 3 | 4 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | — | — | — | — | — |
+
+[Eight of 14 medians improved](evidence/reader-journeys-2026-12-13/medians.json).
+None declined. Answer first rose from 1 to 4 and data integrity from 2 to 4.
+Feel of use rose from 2 to 3. All four delight medians reached 3, one step below
+effortless. Consistency stayed at 2.
+
+**The revision failed all three assessments.** The [paired evidence](evidence/reader-journeys-2026-12-13/comparison.json)
+and [second panel](evidence/reader-journeys-2026-12-13/quality.json) preserve what the
+reviewers saw. Five major reports covering three distinct problems blocked the
+[comparison](evidence/reader-journeys-2026-12-13/design-panel.json). Consistency also
+missed the [experience floor](evidence/reader-journeys-2026-12-13/experience-quality.json).
+[Excellence](evidence/reader-journeys-2026-12-13/product-excellence.json) additionally
+requires effortless use and observed human benefit. These simulations establish
+neither adoption nor a time saving in the field.
+
+### What changed after scoring
+
+| Reproduced defect | Change and replay |
+|---|---|
+| All three reviewers saw a high-severity finding with a narrower remedy. | [Corrected the GitHub Actions guidance](evidence/reader-journeys-2026-12-13/repaired-rule.png) at the package source. Checked all 11 package fixtures and the published guide. The example downloads use the corrected guidance over the frozen measurements. |
+| The 19 bronze crates without assessments opened a different population. | [Keep the evidence state in the URL](evidence/reader-journeys-2026-12-13/repaired-cohort.png). Cards, Grid and reload all returned 19. Clearing returned all 40. |
+| A provisional rating lost its qualification in Grid. | Preserve the qualification and missing result count. The grid showed two missing check results for seikika-derive. |
+
+After these repairs 32 targeted Storybook views passed. Twelve browser checks
+covered three catalog states at both widths and in both themes with no serious
+axe findings or overflow. The full story run above predates these repairs.
+No third panel scored them. Keep the original verdicts until a new blind replay.
+
+Next, give an operator two similar runs and a lost acknowledgement. Can they
+identify the right one and avoid a duplicate? For the reporting path, test whether
+a lead can return from a shared link, switch views and name the same outstanding
+items with the same caveats. Include a case where two different sets have equal size.
