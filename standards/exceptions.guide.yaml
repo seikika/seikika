@@ -1,0 +1,50 @@
+title: Does this exception still protect the team?
+chapter: Governance
+clause: verification/standards/exceptions.yaml
+contract: standards/exceptions.contract.yaml
+owner: Standards governance reviewer
+paths: [.seikika/waivers.yaml, verification/core/src/verification.rs]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review at expiry or after a change of owner, subject or clause edition.
+related: [policy-replay, governance-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The scoped exception lasts ninety days and its compensating control was
+      independently retested.
+    facts:
+      expired: 0
+      unnecessary: 0
+      longest_days: 90
+      unverified_mitigations: 0
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      unverified_mitigations.
+  - situation: >-
+      A currently valid exception relies on a control that has never been
+      checked.
+    facts:
+      expired: 0
+      unnecessary: 0
+      longest_days: 90
+      unverified_mitigations: 1
+    expect: fail
+    reason: >-
+      Dates alone cannot establish protection. Verify the control before
+      relying on the exception.
+  - situation: The mitigation register cannot be inspected.
+    facts: {expired: 0, unnecessary: 0, longest_days: 90}
+    expect: unknown
+    reason: >-
+      Withhold unverified_mitigations until this can be established.
+      Compensating controls without current verification.
+trial: review

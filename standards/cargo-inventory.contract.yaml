@@ -1,0 +1,20 @@
+id: https://seikika.com/evidence/cargo-inventory/v1
+procedure: >-
+  Resolve locked Cargo metadata. Compare member declarations, direct
+  packages, sources and exact versions. Inspect the dependency graph and
+  public import boundaries separately.
+insufficient: >-
+  A successful build can resolve a different lockfile or use a local
+  override.
+unknown: >-
+  Withhold resolution counts for stale locks, incomplete target metadata
+  or an unavailable dependency graph.
+fields:
+  unbounded: Direct registry requirements without a finite upper bound.
+  git_sources: External direct dependencies fetched from Git.
+  unlocked: Direct dependencies lacking a corresponding lock resolution.
+  cycles: Dependency cycles across the selected crates.
+  core_runtime_edges: Dependencies from the portable core to runtime adapters.
+  private_imports: Imports across crate boundaries that bypass the public interface.
+  not_inherited: Repeated member dependencies declared outside workspace inheritance.
+  multiple_versions: Direct external package names with more than one resolved version.

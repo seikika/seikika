@@ -1,0 +1,52 @@
+title: Can the affected team challenge a rule?
+chapter: Governance
+clause: verification/standards/feedback.yaml
+contract: standards/feedback.contract.yaml
+owner: Standards governance reviewer
+paths: [docs/decisions/, .github/ISSUE_TEMPLATE/]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review after a route change or a disputed closure.
+related: [feedback-response, exceptions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A published appeal route lets the affected team present evidence and
+      receive a documented answer.
+    facts:
+      charter_adopted: true
+      feedback_answered: true
+      objections_heard: true
+      duplicates_checked: true
+      route_published: true
+    expect: pass
+    reason: Affected parties had an opportunity to present evidence.
+  - situation: >-
+      A reviewer closes the objection as a duplicate without hearing evidence
+      about the new scope.
+    facts:
+      charter_adopted: true
+      feedback_answered: true
+      objections_heard: false
+      duplicates_checked: true
+      route_published: true
+    expect: fail
+    reason: A related issue can help discovery but cannot replace a hearing.
+  - situation: The case file lacks the record of the hearing.
+    facts:
+      charter_adopted: true
+      feedback_answered: true
+      duplicates_checked: true
+      route_published: true
+    expect: unknown
+    reason: >-
+      Withhold objections_heard until this can be established. Affected
+      parties had an opportunity to present evidence.
+trial: review

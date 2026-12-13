@@ -1,0 +1,35 @@
+title: Can a new client use only the public API?
+chapter: CLI and SDK
+clause: verification/standards/sdk-review.yaml
+contract: standards/sdk.contract.yaml
+owner: Public SDK reviewer
+paths: [verification/core/, .seikika/standards/sdk-docs.yaml]
+scope: >-
+  Independent review of the public Rust library, entry point and reference
+  for a selected release.
+implementation: .seikika/standards/sdk-docs.yaml
+reopen: Reopen on public API or feature changes.
+related: [api-docs, package-guide]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A new consumer follows the introduction and resolves all referenced
+      types.
+    facts: {entrypoint: true, public_items: true, reference_complete: true}
+    expect: pass
+    reason: The reference covers the exported surface and resolves required links.
+  - situation: All items have comments but the reference omits a public error type.
+    facts: {entrypoint: true, public_items: true, reference_complete: false}
+    expect: fail
+    reason: Documentation coverage alone cannot establish navigable references.
+  - situation: A documentation build failed before the error module was rendered.
+    facts: {entrypoint: true, public_items: true}
+    expect: unknown
+    reason: >-
+      Withhold reference_complete until this can be established. The reference
+      covers the exported surface and resolves required links.
+trial: review

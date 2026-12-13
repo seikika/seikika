@@ -1,4 +1,5 @@
 """Check the handbook itself and challenge producer meaning independently of verdicts."""
+import csv
 import gzip
 import hashlib
 import json
@@ -53,6 +54,17 @@ def test_publication(tmp):
     require({'publication', 'experience', 'recovery', 'ownership', 'provisional', 'producer', 'reading'} <= pages.keys(),
             'review required handbook coverage')
     published = [p['guide']['clause'] for p in pages.values()]
+    foundation = ROOT / 'verification/standards'
+    with (foundation / 'inventory.tsv').open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    enrolled = {p['slug'] for p in pages.values() if 'trial' in p['guide']}
+    require(len(rows) == len(enrolled) and {r['clause'] for r in rows} == enrolled
+            == {p.stem for p in foundation.glob('*.yaml')}, 'foundation adoption drift')
+    for row in rows:
+        page = pages[row['clause']]
+        require(page['guide']['clause'] == f"verification/standards/{row['clause']}.yaml"
+                and page['guide']['trial'] == row['mode'] and page['contract']['id'] == row['evidence'],
+                f"inventory mismatch for {row['clause']}")
     product = {str(p.relative_to(ROOT)) for p in (ROOT / 'verification/product').rglob('*.yaml')}
     require(product == {p for p in published if p.startswith('verification/product/')},
             'complete the product handbook for every current definition')
@@ -69,9 +81,12 @@ def test_publication(tmp):
     # Independently chosen positive, overlapping, neighboring and future paths.
     routing = {
         'npm/report-ui/new.ts': {'provisional', 'ownership', 'focus', 'layout', 'restore'},
-        'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer'},
-        'experiments/next/README.md': {'experience'},
-        'AGENTS.md': {'publication'},
+        'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer',
+                                          'python-clean', 'python-line-coverage', 'python-line-report'},
+        'experiments/next/README.md': {'experience', 'benchmark-design', 'benchmark-results',
+                                       'benchmark-protocol', 'benchmark-execution'},
+        'AGENTS.md': {'publication', 'agent-guidance', 'documentation', 'secret-hygiene',
+                      'change-review', 'decision-guard'},
     }
     for path, expected in routing.items():
         found = json.loads(run(*base, 'find', path, '--json'))

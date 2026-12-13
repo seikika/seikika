@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/commit-review/v1
+procedure: >-
+  Compare the staged tree with the locally reviewed candidate and recorded
+  trailer. Inspect which outcomes block a commit and which are advisory.
+insufficient: A valid trailer from the prior staging area cannot cover a late edit.
+unknown: >-
+  Omit comparisons when the candidate digest or review record cannot be
+  recovered.
+fields:
+  reviewed_before_commit: The review preceded creation of this commit.
+  candidate_matches: The reviewed tree matches the committed candidate.
+  trailer_matches: The trailer identifies that exact review.
+  failed_criteria_block: A failed blocking criterion stops the commit.
+  suggestions_distinguished: Advisory suggestions are visibly separate from failures.

@@ -1,0 +1,40 @@
+title: Can a team reuse evidence under a new threshold?
+chapter: Authoring standards
+clause: verification/standards/policy-replay.yaml
+contract: standards/proof.contract.yaml
+owner: Standards maintainers
+paths: [verification/trial/, verification/core/src/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/trial/replay.py
+reopen: Repeat after changing policy identity or exemption storage.
+related: [evidence-boundaries, exceptions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      One receipt with eleven tests passes a floor of one and misses twelve.
+      An old exemption stays behind.
+    facts: {same_receipt: true, changed_threshold: true, exempt_pinned: true}
+    expect: pass
+    reason: The identical receipt was used for both threshold evaluations.
+  - situation: >-
+      The team captured a new receipt after changing the threshold, keeping
+      the exemption correctly pinned.
+    facts: {same_receipt: false, changed_threshold: true, exempt_pinned: true}
+    expect: fail
+    reason: >-
+      A second collection confounds the policy change with a possible
+      measurement change.
+  - situation: Receipt digests were dropped from both reports.
+    facts: {changed_threshold: true, exempt_pinned: true}
+    expect: unknown
+    reason: >-
+      Withhold same_receipt until this can be established. The identical
+      receipt was used for both threshold evaluations.
+trial: gate

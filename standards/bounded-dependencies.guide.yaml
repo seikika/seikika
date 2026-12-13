@@ -1,0 +1,40 @@
+title: Can a rebuild resolve a different source?
+chapter: Dependencies and boundaries
+clause: verification/standards/bounded-dependencies.yaml
+contract: standards/cargo-inventory.contract.yaml
+owner: Workspace dependency maintainer
+paths:
+  - Cargo.toml
+  - Cargo.lock
+  - verification/Cargo.toml
+  - verification/Cargo.lock
+  - verification/core/Cargo.toml
+scope: >-
+  One Cargo workspace and its shipped lockfile at the same revision.
+  Include enabled targets and inherited declarations.
+implementation: verification/standards/README.md
+reopen: Repeat for source replacements or lockfile changes.
+related: [single-version, advisories]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      Every direct dependency has a bounded registry declaration and a locked
+      version.
+    facts: {unbounded: 0, git_sources: 0, unlocked: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for git_sources.
+  - situation: A Git dependency has a precise revision in the lockfile.
+    facts: {unbounded: 0, git_sources: 1, unlocked: 0}
+    expect: fail
+    reason: Pinning the commit does not satisfy the registry-source requirement.
+  - situation: The source information was removed from the exported metadata.
+    facts: {unbounded: 0, unlocked: 0}
+    expect: unknown
+    reason: >-
+      Withhold git_sources until this can be established. External direct
+      dependencies fetched from Git.
+trial: gate

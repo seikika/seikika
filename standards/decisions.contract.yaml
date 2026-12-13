@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/decisions/v1
+procedure: >-
+  Compare decision records with the change history and linked guards.
+  Resolve references and exercise the named breach or inspect the reason
+  that professional judgment remains necessary.
+insufficient: >-
+  A link to a passing build says nothing about whether it detects the
+  breach.
+unknown: >-
+  Omit conclusions about history when the superseded edition cannot be
+  inspected.
+fields:
+  missing_guards: >-
+    Decisions without a breach and associated guard or documented reason for
+    judgment.
+  unresolved_checks: Named guard references that cannot be resolved.
+  history_preserved: The original decision remains recoverable after amendments.

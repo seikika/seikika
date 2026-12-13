@@ -1,0 +1,15 @@
+id: https://seikika.com/evidence/change/v1
+procedure: >-
+  Compare the candidate with the intended base. Review change boundaries,
+  regenerate tracked outputs, inspect required jobs and refresh evidence
+  affected by edits.
+insufficient: A previous green revision cannot establish the current merge candidate.
+unknown: >-
+  Withhold affected findings when the base or latest job records cannot be
+  established.
+fields:
+  focused: The change has one reviewable purpose.
+  current_base: The comparison uses the current intended base.
+  required_checks: All required checks passed for this candidate.
+  generated_current: Regeneration leaves tracked outputs unchanged.
+  stale_rechecked: Invalidated reviews and checks have been repeated.

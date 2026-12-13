@@ -1,0 +1,39 @@
+title: Does the public API meet the documentation floor?
+chapter: Rust engineering
+clause: verification/standards/api-docs.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: >-
+  Review exported features and denominator changes before comparing
+  revisions.
+related: [complete-api-docs, crate-docs]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: Eighty of one hundred public declarations have documentation.
+    facts: {doc_percent: 80}
+    expect: pass
+    reason: >-
+      The observed value of 80 meets the requirement of at least 80 for
+      doc_percent.
+  - situation: One of the eighty documented items is replaced by a bare declaration.
+    facts: {doc_percent: 79}
+    expect: fail
+    reason: >-
+      Seventy-nine percent misses the floor even with an excellent README.
+      Document the new declaration.
+  - situation: The set of public declarations changes with an unspecified feature flag.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold doc_percent until this can be established. Whole percentage of
+      counted public declarations with documentation.
+trial: report

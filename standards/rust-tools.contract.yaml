@@ -1,0 +1,8 @@
+id: https://seikika.com/evidence/rust-tools/v1
+procedure: >-
+  Use the pinned toolchain and run cargo fmt --all --check from each
+  workspace root. Preserve the command, workspace members and exit status.
+insufficient: Formatting one edited module cannot establish workspace coverage.
+unknown: Omit the exit code when the tool is absent or the workspace cannot load.
+fields:
+  format_exit: Exit status from the completed rustfmt check for the declared workspace.

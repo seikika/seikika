@@ -1,0 +1,35 @@
+title: How does a reader exercise the example?
+chapter: Repository practice
+clause: verification/standards/example-guides.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [examples/, verification/examples/]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .seikika/standards/examples.yaml
+reopen: Revisit when the example or its entry point moves.
+related: [documentation, cli-examples]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: A guide links the design and supplies the exact example invocation.
+    facts: {unchecked_guides: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for unchecked_guides.
+  - situation: An example describes the expected output but gives no command.
+    facts: {unchecked_guides: 1}
+    expect: fail
+    reason: >-
+      A reader needs to reproduce the behavior. Include a command and verify
+      it.
+  - situation: The inventory omitted a directory containing example guides.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold unchecked_guides until this can be established. Maintained
+      example guides missing a runnable command or design link.
+trial: gate

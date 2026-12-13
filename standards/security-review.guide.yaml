@@ -1,0 +1,55 @@
+title: Did we review the release candidate itself?
+chapter: Supply chain and release
+clause: verification/standards/security-review.yaml
+contract: standards/security.contract.yaml
+owner: Release maintainer
+paths:
+  - SECURITY.md
+  - .seikika/standards/product-security.yaml
+  - verification/src/
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen on packaging, signing or privilege changes.
+related: [security-ci, local-security]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Linked positive and refusal checks cover the actual candidate and its
+      execution boundaries.
+    facts:
+      tests_linked: true
+      negative_controls: true
+      confirmed_on_candidate: true
+      bounded_inputs: true
+      credentials_isolated: true
+    expect: pass
+    reason: Observations cover this candidate revision.
+  - situation: The reviewer verified an earlier build before a late packaging edit.
+    facts:
+      tests_linked: true
+      negative_controls: true
+      confirmed_on_candidate: false
+      bounded_inputs: true
+      credentials_isolated: true
+    expect: fail
+    reason: >-
+      The earlier review cannot establish the final package behavior. Repeat
+      affected checks.
+  - situation: The deployment record contains no source revision.
+    facts:
+      tests_linked: true
+      negative_controls: true
+      bounded_inputs: true
+      credentials_isolated: true
+    expect: unknown
+    reason: >-
+      Withhold confirmed_on_candidate until this can be established.
+      Observations cover this candidate revision.
+trial: review

@@ -1,0 +1,42 @@
+title: Which direct dependency resolves twice?
+chapter: Dependencies and boundaries
+clause: verification/standards/single-version.yaml
+contract: standards/cargo-inventory.contract.yaml
+owner: Workspace dependency maintainer
+paths:
+  - Cargo.toml
+  - Cargo.lock
+  - verification/Cargo.toml
+  - verification/Cargo.lock
+  - verification/core/Cargo.toml
+scope: >-
+  One Cargo workspace and its shipped lockfile at the same revision.
+  Include enabled targets and inherited declarations.
+implementation: verification/standards/README.md
+reopen: Review after a lock refresh or a new workspace member.
+related: [shared-dependencies, bounded-dependencies]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: All members resolve a direct dependency to the same version.
+    facts: {multiple_versions: 0}
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      multiple_versions.
+  - situation: >-
+      Two crates use incompatible minor versions of the same direct
+      dependency.
+    facts: {multiple_versions: 1}
+    expect: fail
+    reason: Both builds can pass. Trace the two constraints before reconciling them.
+  - situation: Only one member of a multi-crate workspace was inspected.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold multiple_versions until this can be established. Direct
+      external package names with more than one resolved version.
+trial: report

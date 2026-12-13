@@ -15,12 +15,21 @@ def observation(item):
     return f"{item['date']} · {item['status'].upper()} · {item['subject']} · {reason}"
 
 
+def authority(g):
+    if 'trial' not in g:
+        return ''
+    label = {'report': 'Reporting target', 'gate': 'Proposed gate', 'review': 'Independent review'}[g['trial']]
+    return f'{label} · Foundation trial. Check .seikika/STANDARD.md for current portal policy.'
+
+
 def markdown(page):
     g, c, d = (page[key] for key in ('guide', 'clause', 'contract'))
-    lines = [f"# {g['title']} ({page['slug']})", g['chapter'], c['must'], f"Owner — {g['owner']}", g['scope'],
+    lines = [f"# {g['title']} ({page['slug']})", g['chapter'], authority(g), c['must'], f"Owner — {g['owner']}", g['scope'],
              c['why'], f"Repair — {c['fix']}", f"Reopen — {g['reopen']}"]
     if 'matched' in page:
         lines.append("Matched — " + ', '.join(page['matched']))
+    if 'trial' in g:
+        lines.append('Original repair instructions refer to the trial checkout. For this repository use the current handbook and portal procedures.')
     lines += ['## Worked examples only']
     for x in g['examples']:
         lines.append(f"**{x['expect']}** — {x['situation']} {x['reason']}\n\n`{json.dumps(x['facts'])}`")
@@ -44,11 +53,15 @@ def article(page, pages, number):
     e = escape
     slug = page['slug']
     out = [f'<article id="{slug}" tabindex="-1"><header><small>{e(g["chapter"])} · {number:02} / {len(pages):02}</small>',
-           f'<h1>{e(g["title"])}</h1><p class="lead">{e(c["must"])}</p>',
+           f'<p>{e(authority(g))}</p><h1>{e(g["title"])}</h1><p class="lead">{e(c["must"])}</p>',
            f'<p class="owner">Owned by {e(g["owner"])}</p></header>',
            f'<section><h2>Why it matters</h2><p>{e(c["why"])}</p>',
            f'<h3>Where it applies</h3><p>{e(g["scope"])}</p>',
-           f'<h3>How to put it right</h3><p>{e(c["fix"])}</p></section>',
+           f'<h3>How to put it right</h3><p>{e(c["fix"])}</p>',
+           ('<p>These instructions refer to the original trial checkout. In this repository, run '
+            '<code>make -C verification handbook</code> to test the definition. Consult '
+            '<code>.seikika/STANDARD.md</code> for the active checks and fixes.</p>' if 'trial' in g else ''),
+           '</section>',
            '<section><h2>Try the decision</h2><p>Worked examples · No live result implied</p>']
     for x in g['examples']:
         tag = x['expect']
@@ -74,7 +87,7 @@ def article(page, pages, number):
     out.append(f'<aside><h3>Reopen the decision</h3>{e(g["reopen"])}</aside></section>')
     out.append('<section><h2>Sources and implementation</h2>')
     for field, value in [('Portable ID', c['id']), ('Clause', g['clause']), ('Guide', page['source']),
-                         ('Contract', g['contract']), ('Implementation', g['implementation']),
+                         ('Contract', g['contract']), ('Evidence reference' if 'trial' in g else 'Implementation', g['implementation']),
                          ('Applies to', ', '.join(g['paths']))]:
         out.append(f'<p>{field}<br><code>{e(value)}</code></p>')
     out.append(details('Source editions', '<pre>' + e(json.dumps(page['sha256'], indent=2)) + '</pre>'))

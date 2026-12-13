@@ -1,0 +1,57 @@
+title: Do these reviews still earn their cost?
+chapter: Governance
+clause: verification/standards/governance-review.yaml
+contract: standards/governance.contract.yaml
+owner: Standards governance reviewer
+paths: [.seikika/standards/, .seikika/campaigns.yaml, .seikika/waivers.yaml]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reassess after adding a rubric or changing who performs reviews.
+related: [review-budget, exceptions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The portfolio has distinct outcomes and one thousand justified verdicts
+      per refresh.
+    facts:
+      goals_served: true
+      judgments_necessary: true
+      duplicate_reviews: 0
+      review_cost_justified: true
+      exceptions_honest: true
+      total_verdicts: 1000
+    expect: pass
+    reason: >-
+      The observed value of 1000 meets the requirement of at most 1000 for
+      total_verdicts.
+  - situation: Every individual review fits its budget but the combined total is 1001.
+    facts:
+      goals_served: true
+      judgments_necessary: true
+      duplicate_reviews: 0
+      review_cost_justified: true
+      exceptions_honest: true
+      total_verdicts: 1001
+    expect: fail
+    reason: >-
+      Check the portfolio as well as each rubric. Remove duplicated or
+      low-value work.
+  - situation: One team has not supplied its review volume.
+    facts:
+      goals_served: true
+      judgments_necessary: true
+      duplicate_reviews: 0
+      review_cost_justified: true
+      exceptions_honest: true
+    expect: unknown
+    reason: >-
+      Withhold total_verdicts until this can be established. Total required
+      judgments across the active portfolio per refresh.
+trial: review

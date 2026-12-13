@@ -1,0 +1,53 @@
+title: Which statements can a reader verify?
+chapter: Writing and documentation
+clause: verification/standards/source-review.yaml
+contract: standards/writing.contract.yaml
+owner: Independent documentation reviewer
+paths: [docs/research-log/, docs/design/, examples/, npm/site/src/content/docs/]
+scope: >-
+  One reader task and its source revision. Test the supported route as a
+  new reader, preserving the original examples and any observed confusion.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review after changing a cited revision, dependency or example.
+related: [documentation-review, example-guides]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The guide leads with the decision and retains output from every runnable
+      example.
+    facts:
+      primary_sources: true
+      uncertainty_labeled: true
+      conclusions_first: true
+      estimates_absent: true
+      runnable_examples_verified: true
+    expect: pass
+    reason: Runnable examples have retained execution results.
+  - situation: >-
+      The writer copied a command from the upstream manual but never exercised
+      it here.
+    facts:
+      primary_sources: true
+      uncertainty_labeled: true
+      conclusions_first: true
+      estimates_absent: true
+      runnable_examples_verified: false
+    expect: fail
+    reason: >-
+      A citation establishes origin. Run the example in this context and
+      retain its result.
+  - situation: The command log was lost before the review.
+    facts:
+      primary_sources: true
+      uncertainty_labeled: true
+      conclusions_first: true
+      estimates_absent: true
+    expect: unknown
+    reason: >-
+      Withhold runnable_examples_verified until this can be established.
+      Runnable examples have retained execution results.
+trial: review

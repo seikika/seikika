@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/crate-review/v1
+procedure: >-
+  Trace the main responsibility from a public entry point. Inspect the
+  exposed surface, substitute a default and compare tests with the most
+  consequential failure paths.
+insufficient: Few files do not prove a small contract.
+unknown: >-
+  Withhold judgments about substitutions or risk coverage until
+  representative callers and tests are available.
+fields:
+  single_purpose: One cohesive responsibility explains the crate boundary.
+  small_contract: The public surface exposes only what callers need.
+  replaceable_defaults: Callers can replace defaults without changing the core.
+  tests_match_risk: Tests exercise failures that matter to consumers.

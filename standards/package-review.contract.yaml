@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/package-review/v1
+procedure: >-
+  Inspect the published guide as a consumer. Identify purpose, supported
+  editions, defaults, exclusions and prerequisites. Execute the documented
+  example against the actual distribution.
+insufficient: A source checkout may supply files missing from the package.
+unknown: >-
+  Withhold observations if the target distribution or consumer environment
+  is unavailable.
+fields:
+  intent: The package states its intended outcome.
+  portable: The evidence contract can be implemented independently.
+  safe_defaults: Default adoption avoids surprising effects.
+  compatible: Supported reader and evidence versions are stated.
+  limits: Scope exclusions and limitations are explicit.
+  prerequisites: Required tools and inputs are named.
+  guide_accessible: The target consumer can obtain the published guide.
+  example_verified: The guide example ran successfully with this distributed bundle.

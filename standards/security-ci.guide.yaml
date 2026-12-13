@@ -1,0 +1,49 @@
+title: Did CI actually execute the security tests?
+chapter: Supply chain and release
+clause: verification/standards/security-ci.yaml
+contract: standards/automation.contract.yaml
+owner: Release maintainer
+paths: [.github/workflows/, .seikika/testing/, mise.toml]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Repeat after changing workflow conditions or test names.
+related: [security-review, workflow-coverage]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: Discovery, job logs and the documented acceptance recipe agree.
+    facts:
+      contract_paths_resolve: true
+      tests_discovered: true
+      security_tests_run: true
+      documented_commands_run: true
+    expect: pass
+    reason: The candidate run executed the required security tests.
+  - situation: >-
+      A job collects the suite and then skips execution under a branch
+      condition.
+    facts:
+      contract_paths_resolve: true
+      tests_discovered: true
+      security_tests_run: false
+      documented_commands_run: true
+    expect: fail
+    reason: >-
+      Discovering a test is only the first step. Inspect the executed case
+      list.
+  - situation: The job log ended after discovery.
+    facts:
+      contract_paths_resolve: true
+      tests_discovered: true
+      documented_commands_run: true
+    expect: unknown
+    reason: >-
+      Withhold security_tests_run until this can be established. The candidate
+      run executed the required security tests.
+trial: review

@@ -1,0 +1,43 @@
+title: Would changing a default force a fork?
+chapter: Architecture and testing
+clause: verification/standards/crate-review.yaml
+contract: standards/crate-review.contract.yaml
+owner: Independent engineering reviewer
+paths: [verification/core/, verification/src/, crates/]
+scope: >-
+  One candidate revision and its declared interfaces. Retain specific
+  imports, callers and exercised changes supporting each review decision.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review whenever a default becomes part of a public signature.
+related: [module-review, testing-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: A caller supplies an alternate clock through a narrow boundary.
+    facts:
+      single_purpose: true
+      small_contract: true
+      replaceable_defaults: true
+      tests_match_risk: true
+    expect: pass
+    reason: Callers can replace defaults without changing the core.
+  - situation: The only way to replace the clock is to patch the crate.
+    facts:
+      single_purpose: true
+      small_contract: true
+      replaceable_defaults: false
+      tests_match_risk: true
+    expect: fail
+    reason: >-
+      Expose the dependency at the boundary and exercise a second
+      implementation.
+  - situation: The review has no consumer example that varies the default.
+    facts: {single_purpose: true, small_contract: true, tests_match_risk: true}
+    expect: unknown
+    reason: >-
+      Withhold replaceable_defaults until this can be established. Callers can
+      replace defaults without changing the core.
+trial: review

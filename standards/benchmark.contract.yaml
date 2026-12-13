@@ -1,0 +1,21 @@
+id: https://seikika.com/evidence/benchmark/v1
+procedure: >-
+  Compare the dated proposal, rendered instructions and source pins with
+  published artifacts. Independently replay native grading on adverse
+  controls and inspect decisions made after the result.
+insufficient: A polished summary cannot substitute for raw outcomes or a strong rival.
+unknown: >-
+  Omit unobserved phases. A future publication is not a failed
+  publication.
+fields:
+  task_declared: The initial task and intended artifact are recorded.
+  methods_registered: Methods and decision thresholds were set before scoring.
+  rival_justified: The selected alternative represents credible existing practice.
+  sources_pinned: Each input project has an exact source revision.
+  limits_declared: The design names unsupported inferences.
+  controls_fixed: Positive and adverse controls were fixed in advance.
+  artifacts_resolve: Published evidence is retrievable.
+  replayable: The observed result can be independently reproduced.
+  challenges_survived: The interpretation withstands the declared challenges.
+  published: The complete result, including losses, was shared.
+  followed_up: An explicit action or decision to stop is recorded.

@@ -1,0 +1,25 @@
+id: https://seikika.com/evidence/feedback/v1
+procedure: >-
+  Inspect the public route and adopted charter. Use the complete journal
+  through a stated cutoff. Round elapsed seconds up from filing and
+  contested percentages up per rule before taking maxima. Include pending
+  overdue cases.
+insufficient: >-
+  An empty journal cannot demonstrate that objections receive timely
+  answers.
+unknown: >-
+  Omit elapsed maxima with no measured cases. Omit contested percentages
+  when the subject roster is incomplete.
+fields:
+  charter_adopted: The hearing and appeal procedure is formally adopted.
+  feedback_answered: Recorded objections have reasoned responses.
+  objections_heard: Affected parties had an opportunity to present evidence.
+  duplicates_checked: Existing cases were checked before opening new ones.
+  route_published: A usable public hearing and appeal route is visible.
+  answered_cases: Decided cases with a reasoned answer.
+  max_ack_seconds: Longest elapsed seconds to acknowledgment.
+  max_decision_seconds: Longest elapsed seconds to a decision.
+  overdue_cases: Cases pending beyond an applicable deadline.
+  max_contested_percent: >-
+    Largest percentage of distinct in-scope subjects with objections to one
+    rule.

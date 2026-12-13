@@ -1,0 +1,19 @@
+id: https://seikika.com/evidence/benchmark-execution/v1
+procedure: >-
+  Compare all attempts with the planned roster, source hashes, prompts and
+  tool budgets. Count fresh participants by phase and arm and inspect the
+  adjudicator’s role.
+insufficient: >-
+  Repeated answers from one session retain context and cannot establish
+  independent sampling.
+unknown: >-
+  Omit unsupported observations if sessions are missing or roles cannot be
+  independently identified.
+fields:
+  inputs_frozen: >-
+    Product, scaffolds, prompts and scoring were held fixed across the
+    round.
+  independent_adjudication: A judge uninvolved in design and implementation applied the frozen rule.
+  sampling_met: >-
+    At least three fresh runs per arm and phase or an evidenced
+    deterministic scoring path, with stricter registered minima honored.

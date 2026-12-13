@@ -1,0 +1,27 @@
+id: https://seikika.com/evidence/rust-source/v1
+procedure: >-
+  Freeze the crate file roster and parser version. Inspect entry points,
+  public declarations, test bodies and production functions. Count code
+  lines separately from span length. Round documentation and test density
+  down and panic density up. Record exclusions.
+insufficient: >-
+  A workspace average can hide one untested crate or one extreme function.
+  Source inspection alone cannot prove that a test ran.
+unknown: >-
+  Omit unsupported measures for an unparsed source, unknown denominator or
+  absent population. Include a zero only after a complete count.
+fields:
+  crate_doc: The crate root contains documentation explaining its purpose.
+  tests: Number of declared unit or integration tests in the selected crate.
+  assertion_gaps: Test bodies with no meaningful assertion or equivalent observable check.
+  disabled_tests: Tests disabled in the selected configuration.
+  unexplained_ignores: Ignored tests without a documented reason.
+  tests_per_kloc: Declared tests per thousand production code lines, rounded down.
+  doc_percent: Whole percentage of counted public declarations with documentation.
+  max_lines: >-
+    Largest inclusive line span from a production function signature through
+    its closing brace.
+  max_complexity: Highest cyclomatic complexity among counted production functions.
+  unwraps_per_kloc_ceiling: >-
+    Number of production unwrap and expect calls per thousand code lines,
+    rounded up.

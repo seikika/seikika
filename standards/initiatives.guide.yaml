@@ -1,0 +1,54 @@
+title: Can the area absorb another goal?
+chapter: Governance
+clause: verification/standards/initiatives.yaml
+contract: standards/initiative.contract.yaml
+owner: Standards governance reviewer
+paths: [.seikika/campaigns.yaml]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recompute when a goal moves between teams or its deadline changes.
+related: [initiative-closure, governance-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The busiest area has three active targets with linked reasons and a
+      maximum duration of 120 days.
+    facts:
+      target_defined: true
+      rationale_linked: true
+      open_per_area: 3
+      days: 120
+      areas_without_standards: 0
+    expect: pass
+    reason: >-
+      The observed value of 3 meets the requirement of at most 3 for
+      open_per_area.
+  - situation: A fourth urgent target is added before any existing goal closes.
+    facts:
+      target_defined: true
+      rationale_linked: true
+      open_per_area: 4
+      days: 120
+      areas_without_standards: 0
+    expect: fail
+    reason: >-
+      Review priorities in the busiest area. A low organization-wide average
+      cannot offset local overload.
+  - situation: The active roster has no area assignments.
+    facts:
+      target_defined: true
+      rationale_linked: true
+      days: 120
+      areas_without_standards: 0
+    expect: unknown
+    reason: >-
+      Withhold open_per_area until this can be established. Largest number of
+      active goals in one area.
+trial: review

@@ -1,0 +1,39 @@
+title: Where does branching become excessive?
+chapter: Rust engineering
+clause: verification/standards/function-complexity.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Remeasure after moving branches into guards or changing parser versions.
+related: [simple-functions, function-size]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: The highest measured complexity is 18, within the ceiling of 30.
+    facts: {max_complexity: 18}
+    expect: pass
+    reason: >-
+      The observed value of 18 meets the requirement of at most 30 for
+      max_complexity.
+  - situation: >-
+      One function scores 31 even though every other function scores below
+      ten.
+    facts: {max_complexity: 31}
+    expect: fail
+    reason: >-
+      Review the worst function. An average would hide the path that needs
+      attention.
+  - situation: Only file-wide averages were saved.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold max_complexity until this can be established. Highest
+      cyclomatic complexity among counted production functions.
+trial: report

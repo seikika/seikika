@@ -1,0 +1,37 @@
+title: Can the documented command actually run?
+chapter: CLI and SDK
+clause: verification/standards/cli-examples.yaml
+contract: standards/command.contract.yaml
+owner: Command maintainer
+paths: [verification/src/, crates/seikika-cli/src/]
+scope: >-
+  One released command and its exact options, generated reference and
+  observed invocation. Inspect every public subcommand separately.
+implementation: verification/src/main.rs
+reopen: Rerun against the distributed binary after renaming an option.
+related: [cli-help, example-guides]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      A fresh checkout runs the documented invocation with the expected
+      result.
+    facts: {documented: true, exercised: true}
+    expect: pass
+    reason: A real example or integration test invokes the command.
+  - situation: >-
+      The command appears in the README but the only test calls the library
+      directly.
+    facts: {documented: true, exercised: false}
+    expect: fail
+    reason: Exercise the binary so parsing and exit behavior are covered.
+  - situation: The test log omits the invoked binary.
+    facts: {documented: true}
+    expect: unknown
+    reason: >-
+      Withhold exercised until this can be established. A real example or
+      integration test invokes the command.
+trial: gate

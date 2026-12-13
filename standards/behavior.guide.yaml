@@ -1,0 +1,40 @@
+title: Can every requirement change the verdict?
+chapter: Authoring standards
+clause: verification/standards/behavior.yaml
+contract: standards/clause-examples.contract.yaml
+owner: Standards maintainers
+paths: [standards/, verification/standards/, openclausespec/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/tests/governance.rs
+reopen: Recheck when a field, threshold or decision precedence changes.
+related: [publication, clause-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      One success, one gap and isolated failures for all fields agree with the
+      expected outcomes.
+    facts: {passes: 1, unknowns: 1, untested: 0, disagreements: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for untested.
+  - situation: >-
+      Every failure of one requirement also trips a second one. Only the
+      second has its own isolated case.
+    facts: {passes: 1, unknowns: 1, untested: 1, disagreements: 0}
+    expect: fail
+    reason: >-
+      Hold the other fields valid and vary the remaining one. A shared failure
+      can hide a dead comparison.
+  - situation: The example inventory omits the list of requirements.
+    facts: {passes: 1, unknowns: 1, disagreements: 0}
+    expect: unknown
+    reason: >-
+      Withhold untested until this can be established. Required fields lacking
+      an isolated failure.
+trial: gate

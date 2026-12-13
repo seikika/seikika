@@ -1,0 +1,37 @@
+title: Did the Python tests reach every line?
+chapter: Coverage and tooling
+clause: verification/standards/python-line-coverage.yaml
+contract: standards/python-coverage.contract.yaml
+owner: Python tooling maintainer
+paths: [scripts/, verification/guide/, verification/product/writing/]
+scope: >-
+  One maintained Python tool roster at one revision. Compare reports only
+  across equivalent inclusion rules.
+implementation: verification/standards/README.md
+reopen: >-
+  Replay after changing exclusions or moving a module outside the usual
+  source directory.
+related: [python-line-report, testing-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: Every measured production line ran under test.
+    facts: {uncovered: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for uncovered.
+  - situation: >-
+      The formatter displays 100 percent but one line in a large module never
+      executed.
+    facts: {uncovered: 1}
+    expect: fail
+    reason: Use the raw uncovered count. Write a test for the remaining path.
+  - situation: A summary reports only the rounded percentage.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold uncovered until this can be established. Number of counted
+      lines that did not execute.
+trial: report

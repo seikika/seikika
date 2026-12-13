@@ -1,0 +1,15 @@
+id: https://seikika.com/evidence/python-coverage/v1
+procedure: >-
+  Capture coverage.py for the independently enumerated files. Check paths,
+  revision and exclusions before summing executable lines. Keep raw counts
+  alongside the displayed percentage.
+insufficient: >-
+  A rounded 100 percent can conceal an uncovered line. A report for only
+  the imported files can miss whole modules.
+unknown: >-
+  Withhold counts if expected files are absent. Do not compute a
+  percentage over an empty population.
+fields:
+  counted: Number of executable lines included in the measured population.
+  percent: Reported whole percentage of those lines executed under test.
+  uncovered: Number of counted lines that did not execute.

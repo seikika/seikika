@@ -1,0 +1,50 @@
+title: Are the tests reviewed too?
+chapter: Review and change control
+clause: verification/standards/review-coverage.yaml
+contract: standards/review-coverage.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Revisit when exclusions, generators or test paths change.
+related: [review-inventory, review-checklists]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Both production files and tests receive project rules while generated
+      outputs stay outside.
+    facts:
+      unreviewable: 0
+      skipped_tests: 0
+      generated_reviewed: 0
+      generic_only: 0
+      missing_project_rules: 0
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for skipped_tests.
+  - situation: A test directory is excluded by the production-only review pattern.
+    facts:
+      unreviewable: 0
+      skipped_tests: 1
+      generated_reviewed: 0
+      generic_only: 0
+      missing_project_rules: 0
+    expect: fail
+    reason: Restore the tests to the candidate and inspect the effective rules.
+  - situation: The assignment export has no test membership information.
+    facts:
+      unreviewable: 0
+      generated_reviewed: 0
+      generic_only: 0
+      missing_project_rules: 0
+    expect: unknown
+    reason: >-
+      Withhold skipped_tests until this can be established. Maintained test
+      files omitted from review.
+trial: review

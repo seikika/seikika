@@ -1,0 +1,48 @@
+title: Which staged change was reviewed?
+chapter: Review and change control
+clause: verification/standards/commit-review.yaml
+contract: standards/commit-review.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: packages/local-code-review/review.py
+reopen: Restage and review again after every substantive edit.
+related: [change-review, review-configuration]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: The staged tree stays unchanged between review and the matching trailer.
+    facts:
+      reviewed_before_commit: true
+      candidate_matches: true
+      trailer_matches: true
+      failed_criteria_block: true
+      suggestions_distinguished: true
+    expect: pass
+    reason: The reviewed tree matches the committed candidate.
+  - situation: An extra fix is staged after review while the original trailer remains.
+    facts:
+      reviewed_before_commit: true
+      candidate_matches: false
+      trailer_matches: true
+      failed_criteria_block: true
+      suggestions_distinguished: true
+    expect: fail
+    reason: Review the newly staged tree before committing it.
+  - situation: The review did not retain a candidate identity.
+    facts:
+      reviewed_before_commit: true
+      trailer_matches: true
+      failed_criteria_block: true
+      suggestions_distinguished: true
+    expect: unknown
+    reason: >-
+      Withhold candidate_matches until this can be established. The reviewed
+      tree matches the committed candidate.
+trial: review

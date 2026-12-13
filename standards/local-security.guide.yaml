@@ -1,0 +1,36 @@
+title: Can a local tool outlive its deadline?
+chapter: Supply chain and release
+clause: verification/standards/local-security.yaml
+contract: standards/local-security.contract.yaml
+owner: Release maintainer
+paths: [verification/src/, verification/core/src/signatures.rs]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Repeat for a new platform, launcher or state directory.
+related: [security-review, package-integrity]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Both local processes terminate at their limits and only the intended
+      account reads state.
+    facts: {process_time_bounded: true, sensitive_state_private: true}
+    expect: pass
+    reason: Readers and producers stop at enforced execution limits.
+  - situation: The package reader times out but the producer has no enforced deadline.
+    facts: {process_time_bounded: false, sensitive_state_private: true}
+    expect: fail
+    reason: Bound both paths. A fast normal run cannot cover a stalled process.
+  - situation: The test platform cannot exercise process cancellation.
+    facts: {sensitive_state_private: true}
+    expect: unknown
+    reason: >-
+      Withhold process_time_bounded until this can be established. Readers and
+      producers stop at enforced execution limits.
+trial: review

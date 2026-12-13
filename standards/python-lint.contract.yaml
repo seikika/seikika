@@ -1,0 +1,15 @@
+id: https://seikika.com/evidence/python-lint/v1
+procedure: >-
+  Compare Ruff selection against the tracked maintained-Python roster.
+  Inspect diagnostics and inline suppression markers using repository
+  settings.
+insufficient: >-
+  A clean run against one directory cannot establish coverage of the
+  remaining scripts.
+unknown: >-
+  Withhold totals if the tracked roster or required Ruff version is
+  unavailable.
+fields:
+  files: Number of maintained Python files actually checked.
+  missing: Expected files not selected by Ruff.
+  findings: Unresolved lint diagnostics including forbidden inline suppressions.

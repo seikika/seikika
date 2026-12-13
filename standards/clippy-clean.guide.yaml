@@ -1,0 +1,37 @@
+title: Do warnings survive outside the library?
+chapter: Rust engineering
+clause: verification/standards/clippy-clean.yaml
+contract: standards/clippy-run.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/Makefile
+reopen: Repeat when target selection, lint levels or the compiler changes.
+related: [rust-format, crate-tests]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: All targets exit cleanly and produce no diagnostics.
+    facts: {exitCode: 0, warnings: 0, errors: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for warnings.
+  - situation: >-
+      The build wrapper returns success even though a warning remains in its
+      diagnostic stream.
+    facts: {exitCode: 0, warnings: 1, errors: 0}
+    expect: fail
+    reason: >-
+      The diagnostic still exists. Fix the test target and remove the exit
+      override.
+  - situation: The warning stream was truncated after compilation.
+    facts: {exitCode: 0, errors: 0}
+    expect: unknown
+    reason: >-
+      Withhold warnings until this can be established. Number of warning
+      diagnostics for the selected crate.
+trial: gate

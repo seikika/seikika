@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/clause-authoring/v1
+procedure: >-
+  Inspect the exact why and fix values. Count whitespace-delimited words
+  in the repair and identify a concrete path, field or invocation a reader
+  can act on.
+insufficient: >-
+  Padding a sentence satisfies a word count without improving its
+  usefulness.
+unknown: Withhold counts or judgments when the original text is unavailable.
+fields:
+  fix_words: Words in the repair guidance.
+  explained: The rationale states a consequence for the reader.
+  specific_fix: The repair identifies a concrete place or command to change.

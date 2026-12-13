@@ -1,0 +1,38 @@
+title: Where should the version change happen?
+chapter: Dependencies and boundaries
+clause: verification/standards/shared-dependencies.yaml
+contract: standards/cargo-inventory.contract.yaml
+owner: Workspace dependency maintainer
+paths:
+  - Cargo.toml
+  - Cargo.lock
+  - verification/Cargo.toml
+  - verification/Cargo.lock
+  - verification/core/Cargo.toml
+scope: >-
+  One Cargo workspace and its shipped lockfile at the same revision.
+  Include enabled targets and inherited declarations.
+implementation: verification/standards/README.md
+reopen: Check when a second consumer adopts a dependency.
+related: [single-version, bounded-dependencies]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: Both crates inherit the shared version from the workspace.
+    facts: {not_inherited: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for not_inherited.
+  - situation: A member spells out exactly the same version as the root.
+    facts: {not_inherited: 1}
+    expect: fail
+    reason: The versions agree today but a later root update will miss that member.
+  - situation: A generated member manifest could not be read.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold not_inherited until this can be established. Repeated member
+      dependencies declared outside workspace inheritance.
+trial: gate

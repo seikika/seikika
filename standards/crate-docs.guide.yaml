@@ -1,0 +1,37 @@
+title: Can a caller tell what the crate does?
+chapter: Rust engineering
+clause: verification/standards/crate-docs.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Revisit when splitting a crate or changing its public role.
+related: [api-docs, sdk-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: The crate-level comment describes the verifier and its trust boundary.
+    facts: {crate_doc: true}
+    expect: pass
+    reason: The crate root contains documentation explaining its purpose.
+  - situation: >-
+      A detailed README ships beside a crate with no crate-level
+      documentation.
+    facts: {crate_doc: false}
+    expect: fail
+    reason: >-
+      Rustdoc starts at the crate entry point. Give it an orientation
+      paragraph.
+  - situation: The package metadata points to a missing crate root.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold crate_doc until this can be established. The crate root
+      contains documentation explaining its purpose.
+trial: gate

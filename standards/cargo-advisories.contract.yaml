@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/cargo-advisories/v1
+procedure: >-
+  Scan the shipped Cargo.lock with the recorded OSV database snapshot.
+  Retain raw matches and join approved dispositions by package, version
+  and advisory ID.
+insufficient: A clean live scan on a different lock cannot explain a pinned finding.
+unknown: >-
+  Omit the unresolved count if either the database or the shipped lock
+  cannot be verified.
+fields:
+  unresolved: >-
+    Matching advisories without an applicable explanation for this
+    candidate.

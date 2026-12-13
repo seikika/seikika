@@ -1,0 +1,48 @@
+title: Which review questions earn their place?
+chapter: Review and change control
+clause: verification/standards/review-checklists.yaml
+contract: standards/review-coverage.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review when adding a linter or retiring a clause.
+related: [checklist-quality, review-budget]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Each active question reaches the right files and identifies a real
+      defect.
+    facts:
+      unused_rules: 0
+      ineffective_rules: 0
+      tool_duplicates: 0
+      stale_rules: 0
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for tool_duplicates.
+  - situation: >-
+      A reviewer is asked to reproduce a formatting decision already enforced
+      by CI.
+    facts:
+      unused_rules: 0
+      ineffective_rules: 0
+      tool_duplicates: 1
+      stale_rules: 0
+    expect: fail
+    reason: >-
+      Keep the deterministic decision with the formatter. Spend review
+      attention on judgment.
+  - situation: The team cannot see which tool checks are already mandatory.
+    facts: {unused_rules: 0, ineffective_rules: 0, stale_rules: 0}
+    expect: unknown
+    reason: >-
+      Withhold tool_duplicates until this can be established. Questions
+      repeating deterministic tool decisions.
+trial: review

@@ -1,0 +1,36 @@
+title: Where should the reader make the repair?
+chapter: Authoring standards
+clause: verification/standards/clause-precision.yaml
+contract: standards/clause-authoring.contract.yaml
+owner: Standards maintainers
+paths: [standards/, verification/standards/, openclausespec/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/guide/test_guide.py
+reopen: Retest the repair after a file move or CLI rename.
+related: [clause-guidance, evidence-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      The repair directs the maintainer to the require field in the named
+      clause.
+    facts: {specific_fix: true}
+    expect: pass
+    reason: The repair identifies a concrete place or command to change.
+  - situation: The repair says to improve overall quality and try again.
+    facts: {specific_fix: false}
+    expect: fail
+    reason: Length alone cannot point to the missing field or command.
+  - situation: The referenced command is inaccessible to the reviewer.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold specific_fix until this can be established. The repair
+      identifies a concrete place or command to change.
+trial: report

@@ -1,0 +1,43 @@
+title: Can the verifier be used without its runtime?
+chapter: Dependencies and boundaries
+clause: verification/standards/crate-boundaries.yaml
+contract: standards/cargo-inventory.contract.yaml
+owner: Workspace dependency maintainer
+paths:
+  - Cargo.toml
+  - Cargo.lock
+  - verification/Cargo.toml
+  - verification/Cargo.lock
+  - verification/core/Cargo.toml
+  - verification/core/src/
+scope: >-
+  One Cargo workspace and its shipped lockfile at the same revision.
+  Include enabled targets and inherited declarations.
+implementation: verification/standards/README.md
+reopen: Repeat after introducing features or moving shared types.
+related: [module-review, adapter-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: An adapter imports the verifier through its public library.
+    facts: {cycles: 0, core_runtime_edges: 0, private_imports: 0}
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      core_runtime_edges.
+  - situation: A new convenience feature makes the core depend on the process adapter.
+    facts: {cycles: 0, core_runtime_edges: 1, private_imports: 0}
+    expect: fail
+    reason: >-
+      The graph can be acyclic and still point in the wrong direction. Inject
+      the observation from outside.
+  - situation: The graph omits optional features used by the binary.
+    facts: {cycles: 0, private_imports: 0}
+    expect: unknown
+    reason: >-
+      Withhold core_runtime_edges until this can be established. Dependencies
+      from the portable core to runtime adapters.
+trial: gate

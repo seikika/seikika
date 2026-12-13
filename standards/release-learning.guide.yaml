@@ -1,0 +1,57 @@
+title: What did the aborted release teach us?
+chapter: Supply chain and release
+clause: verification/standards/release-learning.yaml
+contract: standards/release.contract.yaml
+owner: Release maintainer
+paths: [.seikika/release-retrospectives/, packages/release-retrospective/]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Check the assigned intervention at the next release.
+related: [release-advisories, initiative-closure]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The log explains both the aborted attempt and the retry and assigns the
+      next action.
+    facts:
+      accountable: true
+      intervention: true
+      next_release: true
+      prior_learning: true
+      unaccounted_attempts: 0
+      release_records_complete: true
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      unaccounted_attempts.
+  - situation: A polished retrospective documents only the successful retry.
+    facts:
+      accountable: true
+      intervention: true
+      next_release: true
+      prior_learning: true
+      unaccounted_attempts: 1
+      release_records_complete: true
+    expect: fail
+    reason: >-
+      Reconcile the attempt list first. A failed attempt can reveal the most
+      valuable intervention.
+  - situation: The previous attempt log was lost during migration.
+    facts:
+      accountable: true
+      intervention: true
+      next_release: true
+      prior_learning: true
+      release_records_complete: true
+    expect: unknown
+    reason: >-
+      Withhold unaccounted_attempts until this can be established. Attempts in
+      the independent log missing from the retrospective.
+trial: review

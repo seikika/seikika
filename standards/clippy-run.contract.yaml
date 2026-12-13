@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/clippy-run/v1
+procedure: >-
+  Run cargo clippy --locked --workspace --all-targets -- -D warnings for
+  the selected workspace. Keep the target roster, diagnostic stream and
+  exit code.
+insufficient: A clean library build leaves examples and test targets unexamined.
+unknown: >-
+  Withhold totals from a truncated stream or a target that could not be
+  loaded.
+fields:
+  exitCode: Exit code of the completed all-target Clippy invocation.
+  warnings: Number of warning diagnostics for the selected crate.
+  errors: Number of error diagnostics for that crate.

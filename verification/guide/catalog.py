@@ -59,7 +59,9 @@ def validate_context(root, g, slugs, slug):
     require(isinstance(g, dict), 'expected guide mapping')
     g.setdefault('chapter', 'Handbook')
     require(text(g['chapter']), 'missing chapter')
-    keys(g, 'chapter title clause contract owner paths scope implementation reopen related history examples')
+    if 'trial' in g:
+        require(g['trial'] in ('gate', 'report', 'review'), 'unknown trial disposition')
+    keys(g, ('trial ' if 'trial' in g else '') + 'chapter title clause contract owner paths scope implementation reopen related history examples')
     for name in ('title', 'owner', 'scope', 'reopen'):
         require(text(g[name]), f'fill in {name}')
     require(local(root, g['implementation']).is_file(), 'implementation missing')

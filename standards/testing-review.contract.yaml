@@ -1,0 +1,15 @@
+id: https://seikika.com/evidence/testing-review/v1
+procedure: >-
+  List critical behaviors and failure paths. Trace each to assertions,
+  challenge the oracle with a plausible defect and repeat the test under
+  controlled conditions.
+insufficient: >-
+  A high executed-line count cannot establish that assertions detect
+  regressions.
+unknown: >-
+  Withhold a judgment if the reviewer cannot examine the relevant
+  assertion or reproduce its outcome.
+fields:
+  risk_coverage: Tests cover the agreed critical risks.
+  meaningful_oracles: Assertions distinguish the intended behavior from a plausible defect.
+  reliable_execution: Tests can be run repeatedly without hidden dependencies.

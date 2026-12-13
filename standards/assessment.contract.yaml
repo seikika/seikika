@@ -1,0 +1,22 @@
+id: https://seikika.com/evidence/assessment/v1
+procedure: >-
+  Identify the reviewer and candidate. Verify citations against that
+  revision. Compare open and closed findings against the prior register
+  and require a fresh cited decision for each closure.
+insufficient: Deleting a note or editing a verdict cannot resolve a finding.
+unknown: >-
+  Omit currentness or closure counts when prior records or the reviewed
+  edition cannot be verified.
+fields:
+  named: The assessor is identified.
+  qualified: The reviewer is authorized and qualified for this decision.
+  quotes_verified: Quoted passages match the selected source.
+  findings_cited: Negative findings include supporting evidence.
+  repairs_suggested: Each actionable finding has proposed remediation.
+  all_cited: Every verdict, including acceptance, has supporting evidence.
+  current: The review applies to the current subject and request.
+  open_findings: Findings awaiting resolution.
+  failed_criteria: Criteria with a negative verdict.
+  unresolved_doubts: Questions still awaiting sufficient evidence.
+  findings_without_quotes: Findings missing required quotations.
+  closures_without_fresh_pass: Closed findings lacking a new cited pass on the repaired artifact.

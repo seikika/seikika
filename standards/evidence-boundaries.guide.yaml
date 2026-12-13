@@ -1,0 +1,52 @@
+title: Does this evidence belong to this run?
+chapter: Authoring standards
+clause: verification/standards/evidence-boundaries.yaml
+contract: standards/proof.contract.yaml
+owner: Standards maintainers
+paths: [verification/core/src/, verification/src/, verification/tests/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/tests/cli.rs
+reopen: Repeat after changing signing, context or subject resolution.
+related: [policy-replay, producer]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      The verifier retains absent subjects and rejects all four changed
+      bindings.
+    facts:
+      wrong_key_rejected: true
+      wrong_scope_rejected: true
+      replay_rejected: true
+      stale_rejected: true
+      missing_unknown: true
+    expect: pass
+    reason: A previous run challenge cannot be reused.
+  - situation: A signed statement from yesterday is accepted with a new run challenge.
+    facts:
+      wrong_key_rejected: true
+      wrong_scope_rejected: true
+      replay_rejected: false
+      stale_rejected: true
+      missing_unknown: true
+    expect: fail
+    reason: >-
+      The signer is valid but the request has changed. Bind the independent
+      challenge to each run.
+  - situation: The consumer did not record the expected challenge.
+    facts:
+      wrong_key_rejected: true
+      wrong_scope_rejected: true
+      stale_rejected: true
+      missing_unknown: true
+    expect: unknown
+    reason: >-
+      Withhold replay_rejected until this can be established. A previous run
+      challenge cannot be reused.
+trial: gate

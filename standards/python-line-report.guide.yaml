@@ -1,0 +1,39 @@
+title: Is the coverage.py report usable?
+chapter: Coverage and tooling
+clause: verification/standards/python-line-report.yaml
+contract: standards/python-coverage.contract.yaml
+owner: Python tooling maintainer
+paths: [scripts/, verification/guide/, verification/product/writing/]
+scope: >-
+  One maintained Python tool roster at one revision. Compare reports only
+  across equivalent inclusion rules.
+implementation: verification/standards/README.md
+reopen: Rebuild when filters, source roots or coverage instrumentation change.
+related: [python-line-coverage, tests]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      The scoped report counts one hundred executable lines and measures
+      ninety executed.
+    facts: {counted: 100, percent: 90}
+    expect: pass
+    reason: >-
+      The observed value of 100 meets the requirement of at least 1 for
+      counted.
+  - situation: An otherwise successful run collected no executable lines.
+    facts: {counted: 0}
+    expect: fail
+    reason: >-
+      A zero denominator cannot establish report coverage. Check the source
+      selection.
+  - situation: One expected source file was omitted from the export.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Reconcile the roster and regenerate the report before trusting either
+      count or percentage.
+trial: report

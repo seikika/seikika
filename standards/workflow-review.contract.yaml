@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/workflow-review/v1
+procedure: >-
+  Observe a fresh operator executing the supported workflow. Inspect stage
+  handoffs and test independent reuse of artifacts without implicit local
+  session state.
+insufficient: A successful demonstration by the author can conceal unrecorded setup.
+unknown: Omit usability judgments on steps that were not attempted.
+fields:
+  executable_exit: Completion can be checked by running the stated procedure.
+  agent_operable: An agent can follow the documented instructions.
+  reuses_outputs: The next stage can consume earlier results.
+  decoupled: Tools can be replaced at declared boundaries.
+  fast_feedback: The workflow gives timely actionable feedback.

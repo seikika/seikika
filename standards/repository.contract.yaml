@@ -1,0 +1,36 @@
+id: https://seikika.com/evidence/repository/v1
+procedure: >-
+  Start with the tracked file list at one revision. Resolve aliases, local
+  links, review configuration and build entry points. Check coverage
+  assignments against the independent file list. Keep per-file diagnostics
+  without retaining sensitive content.
+insufficient: >-
+  A file with the expected name can be empty or point to stale guidance. A
+  tool configuration alone says nothing about a completed run.
+unknown: >-
+  Omit totals when enumeration or parsing is incomplete. An observed
+  missing required file is a deficiency.
+fields:
+  unassigned: Maintained source files without an explicit checking assignment.
+  unchecked_guides: Maintained example guides missing a runnable command or design link.
+  broken_links: Repository-local file links whose targets do not resolve.
+  missing_titles: Maintained Markdown files without a heading.
+  cargo_updates: Dependency automation includes Cargo updates.
+  security_policy: A published security policy identifies how to report a concern.
+  missing_tasks: >-
+    Required build, test, verification or replay entry points absent from
+    the Make interface.
+  missing_task_docs: Required tasks without usage guidance.
+  toolchain_pinned: The Rust toolchain version is pinned.
+  canonical: Harness aliases lead back to one authoritative AGENTS.md.
+  test_command: The instructions name a runnable test command.
+  agent_lines: Line count of the canonical instruction file.
+  hidden_controls: Detected invisible control characters in agent instructions.
+  decision_link: The guidance links to the decision record.
+  secret_markers: >-
+    Embedded credential markers found in maintained instructions, examples
+    and documentation.
+  missing_checklists: Configured project checklist files that cannot be resolved.
+  replaced_defaults: Configurations that discard built-in review rules.
+  owned: An accountable owner covers active project checklists.
+  max_checklist_bytes: Largest active checklist size in bytes.

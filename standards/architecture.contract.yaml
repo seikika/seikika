@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/architecture/v1
+procedure: >-
+  Trace imports and dependencies from the portable entry point. Run the
+  underlying tool independently. For adapters, identify who owns
+  extraction and compare existing native output formats.
+insufficient: >-
+  An interface alone does not isolate a module that still imports a
+  private runtime type.
+unknown: >-
+  Withhold the relevant judgment if independent execution or the
+  dependency graph cannot be inspected.
+fields:
+  deployment_independent: Portable logic needs no deployment-specific service.
+  public_interfaces: Calls cross module boundaries through public interfaces.
+  tools_independent: Underlying tools still work outside the host.
+  roles_named: The tool and host responsibilities are explicit.
+  standalone: The adapter can obtain the measurement independently.
+  existing_formats_considered: The review explains whether native formats were sufficient.

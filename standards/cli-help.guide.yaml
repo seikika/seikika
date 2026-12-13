@@ -1,0 +1,39 @@
+title: Can I discover every argument from help?
+chapter: CLI and SDK
+clause: verification/standards/cli-help.yaml
+contract: standards/command.contract.yaml
+owner: Command maintainer
+paths: [verification/src/, crates/seikika-cli/src/]
+scope: >-
+  One released command and its exact options, generated reference and
+  observed invocation. Inspect every public subcommand separately.
+implementation: verification/src/main.rs
+reopen: Recheck whenever an option, positional argument or subcommand changes.
+related: [cli-examples, cli-json]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      The operation has a meaningful description and every flag explains its
+      purpose.
+    facts: {help_chars: 48, undocumented_args: 0}
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      undocumented_args.
+  - situation: A new optional flag appears in usage without explanatory text.
+    facts: {help_chars: 48, undocumented_args: 1}
+    expect: fail
+    reason: >-
+      An optional argument still needs instructions. Add the missing
+      explanation.
+  - situation: The binary was compiled without the relevant feature.
+    facts: {help_chars: 48}
+    expect: unknown
+    reason: >-
+      Withhold undocumented_args until this can be established. Public options
+      or positional arguments without descriptions.
+trial: gate

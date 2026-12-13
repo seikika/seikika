@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/security/v1
+procedure: >-
+  Inspect the candidate revision and trace release controls to positive
+  and refusal tests. Review resource limits and which process holds
+  signing authority.
+insufficient: >-
+  A unit test of an isolated helper cannot attest to production
+  configuration.
+unknown: >-
+  Withhold judgments about inaccessible runtime boundaries or a deployment
+  not tied to the candidate.
+fields:
+  tests_linked: Each required control maps to an executable test.
+  negative_controls: Cases exercise expected refusals as well as allowed operations.
+  confirmed_on_candidate: Observations cover this candidate revision.
+  bounded_inputs: Explicit limits constrain accepted input sizes and processing.
+  credentials_isolated: Signing credentials remain inaccessible to the untrusted workload.

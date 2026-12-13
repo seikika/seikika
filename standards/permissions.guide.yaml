@@ -1,0 +1,38 @@
+title: Does permission cover this particular use?
+chapter: Supply chain and release
+clause: verification/standards/permissions.yaml
+contract: standards/permissions.contract.yaml
+owner: Release maintainer
+paths: [LICENSE-MIT, LICENSES/, docs/research-log/, Cargo.toml, package.json]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review again before moving a local integration into hosted use.
+related: [bounded-dependencies, package-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The reviewer confirms local use and the proposed redistribution under
+      the recorded terms.
+    facts: {terms_checked: true, intended_use_allowed: true}
+    expect: pass
+    reason: The documented intended use is permitted under the reviewed terms.
+  - situation: The team reviewed the license but it excludes this distribution.
+    facts: {terms_checked: true, intended_use_allowed: false}
+    expect: fail
+    reason: >-
+      A completed review can reach a negative answer. Stop this integration
+      and select an allowed use.
+  - situation: The service agreement could not be obtained for the relevant account.
+    facts: {terms_checked: true}
+    expect: unknown
+    reason: >-
+      Withhold intended_use_allowed until this can be established. The
+      documented intended use is permitted under the reviewed terms.
+trial: review

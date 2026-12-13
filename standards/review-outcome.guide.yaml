@@ -1,0 +1,55 @@
+title: Was the finding actually resolved?
+chapter: Review and change control
+clause: verification/standards/review-outcome.yaml
+contract: standards/assessment.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Repeat for amended candidates or reopened findings.
+related: [assessment-integrity, exceptions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: Every closure has a new cited pass and no current objection remains.
+    facts:
+      current: true
+      open_findings: 0
+      failed_criteria: 0
+      unresolved_doubts: 0
+      findings_without_quotes: 0
+      closures_without_fresh_pass: 0
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      closures_without_fresh_pass.
+  - situation: >-
+      A maintainer marked a finding closed without rechecking the changed
+      subject.
+    facts:
+      current: true
+      open_findings: 0
+      failed_criteria: 0
+      unresolved_doubts: 0
+      findings_without_quotes: 0
+      closures_without_fresh_pass: 1
+    expect: fail
+    reason: Restore the finding until a reviewer observes the repair.
+  - situation: The previous finding register cannot be recovered.
+    facts:
+      current: true
+      open_findings: 0
+      failed_criteria: 0
+      unresolved_doubts: 0
+      findings_without_quotes: 0
+    expect: unknown
+    reason: >-
+      Withhold closures_without_fresh_pass until this can be established.
+      Closed findings lacking a new cited pass on the repaired artifact.
+trial: review

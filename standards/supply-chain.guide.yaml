@@ -1,0 +1,37 @@
+title: Can maintainers receive and act on vulnerabilities?
+chapter: Repository practice
+clause: verification/standards/supply-chain.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [SECURITY.md, .github/dependabot.yml]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .seikika/standards/repository.yaml
+reopen: Recheck after introducing another package manager.
+related: [advisories, permissions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      The security policy describes private reporting and automation covers
+      Cargo.
+    facts: {cargo_updates: true, security_policy: true}
+    expect: pass
+    reason: Dependency automation includes Cargo updates.
+  - situation: The repository has update automation for npm alone.
+    facts: {cargo_updates: false, security_policy: true}
+    expect: fail
+    reason: >-
+      Check the actual ecosystem entry. The presence of a configuration file
+      is insufficient.
+  - situation: The update service configuration is outside the available checkout.
+    facts: {security_policy: true}
+    expect: unknown
+    reason: >-
+      Withhold cargo_updates until this can be established. Dependency
+      automation includes Cargo updates.
+trial: report

@@ -1,0 +1,52 @@
+title: What changed after approval?
+chapter: Review and change control
+clause: verification/standards/change-review.yaml
+contract: standards/change.contract.yaml
+owner: Review program maintainer
+paths: [AGENTS.md, scripts/check-generated.sh, scripts/sync-main.sh]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen on base updates or new commits.
+related: [commit-review, assessment-integrity]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The branch incorporates the base change and all invalidated checks are
+      repeated.
+    facts:
+      focused: true
+      current_base: true
+      required_checks: true
+      generated_current: true
+      stale_rechecked: true
+    expect: pass
+    reason: Invalidated reviews and checks have been repeated.
+  - situation: >-
+      The branch updates its base but relies on earlier approval of an
+      affected file.
+    facts:
+      focused: true
+      current_base: true
+      required_checks: true
+      generated_current: true
+      stale_rechecked: false
+    expect: fail
+    reason: Identify which judgments depended on the older content and repeat them.
+  - situation: A review event is missing its revision.
+    facts:
+      focused: true
+      current_base: true
+      required_checks: true
+      generated_current: true
+    expect: unknown
+    reason: >-
+      Withhold stale_rechecked until this can be established. Invalidated
+      reviews and checks have been repeated.
+trial: review

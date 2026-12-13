@@ -1,0 +1,46 @@
+title: When should the campaign end?
+chapter: Governance
+clause: verification/standards/initiative-closure.yaml
+contract: standards/initiative.contract.yaml
+owner: Standards governance reviewer
+paths: [.seikika/campaigns.yaml]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: >-
+  Revisit when a milestone slips, a target is reached or an extension is
+  requested.
+related: [initiatives, release-learning]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Long goals have milestones, achieved goals are closed and the longest
+      delay is fourteen days.
+    facts:
+      missing_milestones_over_30_days: 0
+      days_overdue: 14
+      met_still_open: 0
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for met_still_open.
+  - situation: The dashboard keeps a completed goal open to preserve a favorable trend.
+    facts:
+      missing_milestones_over_30_days: 0
+      days_overdue: 14
+      met_still_open: 1
+    expect: fail
+    reason: >-
+      Record the achievement and close the initiative so the active workload
+      remains credible.
+  - situation: The team has dates but no current completion evidence.
+    facts: {missing_milestones_over_30_days: 0, days_overdue: 14}
+    expect: unknown
+    reason: >-
+      Withhold met_still_open until this can be established. Achieved goals
+      still marked active.
+trial: review

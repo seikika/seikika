@@ -1,0 +1,40 @@
+title: What changed since the pinned scan?
+chapter: Supply chain and release
+clause: verification/standards/release-advisories.yaml
+contract: standards/release-advisories.contract.yaml
+owner: Release maintainer
+paths: [Cargo.lock, verification/Cargo.lock, .github/workflows/, SECURITY.md]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen for a new advisory or a rebuilt candidate.
+related: [advisories, release-learning]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A new live finding has an owner decision and both database versions are
+      recorded.
+    facts: {live_and_pinned_compared: true, undisposed_advisories: 0}
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      undisposed_advisories.
+  - situation: The team dispositions cover only the older list.
+    facts: {live_and_pinned_compared: true, undisposed_advisories: 1}
+    expect: fail
+    reason: >-
+      Include the new live match in the release decision even if CI used an
+      older database.
+  - situation: The reviewer cannot access the decision register.
+    facts: {live_and_pinned_compared: true}
+    expect: unknown
+    reason: >-
+      Withhold undisposed_advisories until this can be established. Distinct
+      findings across either view without a recorded decision.
+trial: review

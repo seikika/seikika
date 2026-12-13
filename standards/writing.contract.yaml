@@ -1,0 +1,25 @@
+id: https://seikika.com/evidence/writing/v1
+procedure: >-
+  Identify the audience, lifecycle and intended action. Follow the task
+  unaided, check links against decisions and primary sources, and record
+  attempts to run every example.
+insufficient: >-
+  A clean spelling or link check does not establish that a reader can
+  complete the task.
+unknown: >-
+  Omit judgments about untried paths or inaccessible originals.
+  Distinguish a documented failure from a missing attempt.
+fields:
+  context_named: The intended audience and lifecycle stage are explicit.
+  decisions_resolve: References lead to the applicable decision records.
+  status_clear: Current behavior is distinguished from proposal or history.
+  sources_cited: The claims identify their supporting sources.
+  audience_fit: Wording and prerequisites suit the intended reader.
+  task_completion: The reader can finish the stated task.
+  examples_accurate: Examples agree with observed behavior.
+  accessible: The guidance remains understandable with the intended access methods.
+  primary_sources: Claims were checked against first-party evidence.
+  uncertainty_labeled: Unresolved claims are marked as such.
+  conclusions_first: The reader sees the conclusion before supporting detail.
+  estimates_absent: The text avoids unsupported completion estimates.
+  runnable_examples_verified: Runnable examples have retained execution results.

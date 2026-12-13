@@ -1,0 +1,36 @@
+title: How often can production code panic?
+chapter: Rust engineering
+clause: verification/standards/panic-budget.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Review after moving examples or changing production line classification.
+related: [crate-tests, testing-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: One expect call in one hundred production lines yields ten per thousand.
+    facts: {unwraps_per_kloc_ceiling: 10}
+    expect: pass
+    reason: >-
+      The observed value of 10 meets the requirement of at most 10 for
+      unwraps_per_kloc_ceiling.
+  - situation: One expect remains after the function shrinks to ninety-nine lines.
+    facts: {unwraps_per_kloc_ceiling: 11}
+    expect: fail
+    reason: Rounding up gives eleven per thousand. Handle the error with context.
+  - situation: Only a combined production and test count is available.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold unwraps_per_kloc_ceiling until this can be established. Number
+      of production unwrap and expect calls per thousand code lines, rounded
+      up.
+trial: report

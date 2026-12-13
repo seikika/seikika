@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/tasks/v1
+procedure: >-
+  Inventory the public tasks and their declared inputs. Exercise safe
+  previews and inspect confirmation behavior before any destructive
+  action. Check invocation portability and output stability.
+insufficient: >-
+  A warning message without a confirmation boundary cannot prevent
+  unintended changes.
+unknown: >-
+  Omit conclusions on untested execution environments or undisclosed
+  effects.
+fields:
+  portable: The task runs on the documented supported environments.
+  documented: The purpose and invocation are discoverable.
+  safe_effects: Effects are scoped and communicated.
+  inputs_declared: All required inputs are documented.
+  stable: Invocation and outputs remain consistent for supported callers.
+  unconfirmed_destructive_tasks: Destructive operations that can run without explicit confirmation.

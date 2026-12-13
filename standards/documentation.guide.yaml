@@ -1,0 +1,33 @@
+title: Can a reader follow every local link?
+chapter: Repository practice
+clause: verification/standards/documentation.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [docs/, README.md, AGENTS.md]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .seikika/standards/docs.yaml
+reopen: Rerun after a directory rename.
+related: [documentation-review, example-guides]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: Each guide opens with a heading and its local targets exist.
+    facts: {broken_links: 0, missing_titles: 0}
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for broken_links.
+  - situation: A moved document still has one incoming link to its old filename.
+    facts: {broken_links: 1, missing_titles: 0}
+    expect: fail
+    reason: Update the referring document as well as the destination.
+  - situation: The linked subtree was unavailable in a sparse checkout.
+    facts: {missing_titles: 0}
+    expect: unknown
+    reason: >-
+      Withhold broken_links until this can be established. Repository-local
+      file links whose targets do not resolve.
+trial: gate

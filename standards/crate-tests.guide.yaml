@@ -1,0 +1,43 @@
+title: Do the declared tests check anything?
+chapter: Rust engineering
+clause: verification/standards/crate-tests.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Recheck when macros, ignore policies or source discovery change.
+related: [rust-unit-evidence, testing-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: A unit test asserts the error for a missing input and runs by default.
+    facts:
+      tests: 1
+      assertion_gaps: 0
+      disabled_tests: 0
+      unexplained_ignores: 0
+    expect: pass
+    reason: The observed value of 0 meets the requirement of 0 for assertion_gaps.
+  - situation: The test merely calls the parser and discards its result.
+    facts:
+      tests: 1
+      assertion_gaps: 1
+      disabled_tests: 0
+      unexplained_ignores: 0
+    expect: fail
+    reason: >-
+      A successful return says nothing about the expected rejection. Assert
+      the error.
+  - situation: A test macro hides the assertion body from the source reader.
+    facts: {tests: 1, disabled_tests: 0, unexplained_ignores: 0}
+    expect: unknown
+    reason: >-
+      Withhold assertion_gaps until this can be established. Test bodies with
+      no meaningful assertion or equivalent observable check.
+trial: gate

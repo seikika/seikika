@@ -1,0 +1,45 @@
+title: Do project checklists preserve default review?
+chapter: Repository practice
+clause: verification/standards/review-configuration.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [.opencodereview/, .github/CODEOWNERS]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .opencodereview/rule.json
+reopen: Recheck whenever rule configuration or ownership changes.
+related: [review-coverage, review-checklists]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      All project checklists resolve, stay under the byte limit and add to the
+      defaults.
+    facts:
+      missing_checklists: 0
+      replaced_defaults: 0
+      owned: true
+      max_checklist_bytes: 2048
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      replaced_defaults.
+  - situation: A valid custom file silently replaces the default rules.
+    facts:
+      missing_checklists: 0
+      replaced_defaults: 1
+      owned: true
+      max_checklist_bytes: 2048
+    expect: fail
+    reason: Check the merge setting with a known default finding.
+  - situation: The effective merge settings are unavailable.
+    facts: {missing_checklists: 0, owned: true, max_checklist_bytes: 2048}
+    expect: unknown
+    reason: >-
+      Withhold replaced_defaults until this can be established. Configurations
+      that discard built-in review rules.
+trial: gate

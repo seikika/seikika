@@ -1,0 +1,55 @@
+title: Does this question distinguish good work?
+chapter: Review and change control
+clause: verification/standards/review-design.yaml
+contract: standards/review-design.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen when a confirmed defect receives a clean review.
+related: [checklist-quality, review-budget]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      An independent reviewer can distinguish loss of context from a safe
+      simplification.
+    facts:
+      needs_judgment: true
+      answerable: true
+      risks_covered: true
+      discriminates: true
+      focused: true
+      stable_subject: true
+    expect: pass
+    reason: The review separates a known defect from a good case.
+  - situation: >-
+      The same positive judgment is given to both the original and a known
+      defective variant.
+    facts:
+      needs_judgment: true
+      answerable: true
+      risks_covered: true
+      discriminates: false
+      focused: true
+      stable_subject: true
+    expect: fail
+    reason: Tighten the criterion until the observable defect changes the decision.
+  - situation: The reviewer has only seen the good variant.
+    facts:
+      needs_judgment: true
+      answerable: true
+      risks_covered: true
+      focused: true
+      stable_subject: true
+    expect: unknown
+    reason: >-
+      Withhold discriminates until this can be established. The review
+      separates a known defect from a good case.
+trial: review

@@ -1,0 +1,38 @@
+title: Which OpenSSF result are we quoting?
+chapter: Supply chain and release
+clause: verification/standards/openssf.yaml
+contract: standards/openssf.contract.yaml
+owner: Release maintainer
+paths: [packages/openssf-scorecard/, .github/workflows/]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: packages/openssf-scorecard/fragments/openssf-scorecard.yaml
+reopen: Revisit after an upstream definition or visibility change.
+related: [supply-chain, evidence-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: The selected check reports its native maximum of ten.
+    facts: {score: 10}
+    expect: pass
+    reason: The observed value of 10 meets the requirement of 10 for score.
+  - situation: >-
+      The check scored nine even though an internal review found additional
+      evidence.
+    facts: {score: 9}
+    expect: fail
+    reason: >-
+      Preserve the native result. Record the measurement dispute separately
+      with its evidence.
+  - situation: The local invocation reported that the check was unsupported.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold score until this can be established. Native integer score from
+      zero through ten for this selected check.
+trial: report

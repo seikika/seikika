@@ -1,0 +1,59 @@
+title: Can a plausible shortcut satisfy the rule?
+chapter: Authoring standards
+clause: verification/standards/clause-review.yaml
+contract: standards/clause-review.contract.yaml
+owner: Standards maintainers
+paths: [standards/, verification/standards/, openclausespec/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/guide/test_guide.py
+reopen: >-
+  Reopen whenever a producer earns credit for a result the owner would
+  reject.
+related: [producer, behavior]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A successful restore and a stale-file challenge establish that the rule
+      distinguishes the intended outcome.
+    facts:
+      one_concern: true
+      measures_intent: true
+      hard_to_game: true
+      fix_works: true
+      thresholds_justified: true
+      covers_risk: true
+    expect: pass
+    reason: The cheapest plausible shortcut fails the challenge.
+  - situation: >-
+      Correct restoration is defined, but an unchallenged substitute can pass
+      by claiming it restored the file.
+    facts:
+      one_concern: true
+      measures_intent: true
+      hard_to_game: false
+      fix_works: true
+      thresholds_justified: true
+      covers_risk: true
+    expect: fail
+    reason: >-
+      A proxy can satisfy the shape while bypassing the obligation. Add a
+      stale-file control.
+  - situation: No independent counterexample has yet been tried.
+    facts:
+      one_concern: true
+      measures_intent: true
+      fix_works: true
+      thresholds_justified: true
+      covers_risk: true
+    expect: unknown
+    reason: >-
+      Withhold hard_to_game until this can be established. The cheapest
+      plausible shortcut fails the challenge.
+trial: review

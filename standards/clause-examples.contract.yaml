@@ -1,0 +1,16 @@
+id: https://example.org/evidence/clause-examples/v1
+procedure: >-
+  Run the expected decisions against the definition. For each required
+  field find a failing case where every other field is satisfied. Keep the
+  expected outcomes independent of the evaluator.
+insufficient: >-
+  Many failing cases can all trip the same field. A count of examples is
+  insufficient.
+unknown: >-
+  Omit results when examples cannot be loaded. A completed empty example
+  set has zero successes.
+fields:
+  passes: Examples correctly reproducing a pass.
+  unknowns: Examples correctly reproducing an unknown outcome.
+  untested: Required fields lacking an isolated failure.
+  disagreements: Examples whose expected outcome differs from the evaluator.
