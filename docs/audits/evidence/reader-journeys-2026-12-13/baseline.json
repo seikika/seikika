@@ -1,0 +1,398 @@
+{
+  "current": {
+    "brief": "8fe13d9fbe7eadd3eac5931b358ea9550eb1df336933dccaae2fb09457d6ffc1",
+    "render": "385011f8a65dcf91919436d621688fd400bfc264982507525b2f8910e873a37b",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "Dune",
+        "ratings": {
+          "U1": [
+            1,
+            "OpenFGA and s4s 1280 show 99.8% profile coverage first and tuck status below it. Both 390 screens omit the verdict."
+          ],
+          "U2": [
+            2,
+            "Action 2 explains standards and tracks but requires learning ‘at none’. Action 5 leads into !(entity.path in {}) and multiple machine identifiers."
+          ],
+          "U3": [
+            2,
+            "Action 1 gives a clear check denominator. Actions 2–4 drop the check counts at drill-down, forcing a manual sum in action 12."
+          ],
+          "U4": [
+            2,
+            "s4s-1280-light gives profile tags and inventory more weight than the bronze verdict. ‘Where it stands’ offers a useful shortcut."
+          ],
+          "U5": [
+            2,
+            "s4s-1280-dark uses proportional language lengths and labeled shares. OpenFGA action 1 orders entities at none, which cannot reveal action 12’s largest failure count."
+          ],
+          "U6": [
+            2,
+            "Actions 3 and 23 share Cards/Grid behavior. Action 5 calls the list Scorecards 16 after action 2 says 10. The six factors are explained elsewhere."
+          ],
+          "U7": [
+            2,
+            "Actions 6–9 lose the selected rule on Back. Actions 23–24 retain the Crate grid across reload."
+          ],
+          "U8": [
+            1,
+            "Action 13 labels nine workflows ‘all pass’ alongside 1 of 2 pass and 1 not run, despite an accurate explanation of provisional levels above."
+          ],
+          "U9": [
+            3,
+            "metrics.json shows clean axe results for all eight home views. Both themes label colors. Tightly stacked profile links in openfga-390-light make precise tapping harder."
+          ],
+          "U10": [
+            2,
+            "metrics.json gives zero horizontal overflow, yet s4s at 390 reaches 25,941 px. Navigation fills about 345 px before language coverage, pushing the verdict offscreen."
+          ],
+          "J1": [
+            2,
+            "s4s-1280-dark balances warm neutrals with distinct language colors, but dense rows of profile tags dominate both report designs."
+          ],
+          "J2": [
+            2,
+            "Action 16 gives inline line-level feedback. Back in 17 leaves the scorecard, and action 9 loses a filter on a separate file drill-down."
+          ],
+          "J3": [
+            3,
+            "Action 19 credits 8 gold and 2 silver standards and names what blocks silver. OpenFGA’s campaigns in action 1 quantify the remaining files."
+          ],
+          "J4": [
+            3,
+            "Action 7 uses a direct heading and a concrete explanation of why returning an error matters. The repeated ‘Tool-checked’ definition in action 16 interrupts the flow."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "OpenFGA #10 → Where it stands (1). 88% passed, 1,141 of 1,304 report checks, including 97 failures, 66 not run and 0 awaiting assessment in the denominator. The 66 missing results are five CI reliability rules and one CI speed rule across 11 workflows (11, 13). The prominent 99.8% describes profile coverage."
+          ],
+          "T2": [
+            "success",
+            "Where it stands → 88% → Grid → Columns → No panics outside tests → compare CI detail pages (1–5, 11–13). CI security leads with 28 of 97 failures, adding 10 + 9 + 6 + 2 + 1 in Most common failures (12). Investigate No high findings on 6 of 11 workflows. The list ranks 23 panic files above six security workflows at none and lacks a failed-check column."
+          ],
+          "T3": [
+            "success",
+            "From Scorecards → CI security → No high findings → release.yaml (14–16). Address the cache setting flagged by zizmor at line 35 and pin third-party actions to commit SHAs for bronze. Inline expansion retained six filtered workflows. Back left for CI speed (17). A file detail round trip on No panics outside tests preserved the scorecard but cleared the rule. Show them restored it (6–10)."
+          ],
+          "T4": [
+            "fail",
+            "OpenFGA #10 overview → print (print.txt). Eight pages. Page 1 identifies the snapshot, p5 has outcomes, p6 campaigns, p7 the 37% track value. No standalone page. Ask maintainers to address License and Pinned-Dependencies for about four points on CI and supply chain, and obtain the 66 missing results before reassessing."
+          ],
+          "T5": [
+            "partial",
+            "Seikika #22 → Where it stands → work scorecards → Decisions with guards (18–20). Has a guard fails for 231 of 292 in-scope docs, with 648 excluded. This leads by entities at none. No cross-scorecard failure ranking verifies the largest total among 786 failed checks. Meta-standards have a separate 10,296-check summary. Back → Crate → Grid → reload (21–24) kept 40 crates. View switching is simple once inside inventory, but the work summary is far below it."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "D1, U5, actions 1–4 and 12. The check KPI opens a ranking by entity level. A lead choosing 23 panic files misses CI security’s 28 failures. Link to a descending failed-check breakdown with totals, distinct entities, rules and separate work/meta scopes."
+          ],
+          [
+            4,
+            "D2, U8, action 13. Nine workflows are labeled all pass with one missing result each. Reserve that label for complete results and say ‘1 passed, 1 pending’ here."
+          ],
+          [
+            4,
+            "D3, U10, print pages 1, 5–7. No single page ties project and snapshot to results, risk and action. Print one decision page by default with scope, check split, leading failure, uncertainty and named next step."
+          ],
+          [
+            3,
+            "D4, U1, both 390 and 1280 reports. The language profile percentage displaces check status. Lead with status, pass fraction and a link to failed checks, then collapse language details and inventory previews."
+          ],
+          [
+            3,
+            "D5, U7, actions 6–9. Back from mapping.go removes ?rule=no-matches and changes 23 results to 286. Restore the filtered URL and focus the originating row."
+          ],
+          [
+            2,
+            "D6, U6, actions 2 and 5. The 10 scorecards become 16 beside a detail page. Separate comparison factors in the picker and label both counts."
+          ]
+        ],
+        "opportunities": [
+          "Pair the passing count with the strongest completed standard and a link to see the evidence.",
+          "Bring Seikika’s ‘Already’ and next-level milestones into a compact summary before the catalog.",
+          "After a return from an entity, briefly highlight the restored row and announce the filtered result count."
+        ]
+      },
+      {
+        "reviewer": "Ocean",
+        "ratings": {
+          "U1": [
+            1,
+            "OpenFGA 1280 light leads with 99.8% profile coverage, with only a small status link. Both 390 themes omit even that status from the first screen."
+          ],
+          "U2": [
+            3,
+            "OpenFGA 1280 dark explains language coverage. Action 16 uses no-high-findings in the active filter despite the human title directly above."
+          ],
+          "U3": [
+            2,
+            "Action 1 reconciles all four counts. Actions 2–4 drop that context and require remembering and adding failure counts across detail views."
+          ],
+          "U4": [
+            2,
+            "Seikika 1280 light gives the profile exceptions a large card and the verdict a single line between panels. Status is absent at 390."
+          ],
+          "U5": [
+            2,
+            "Action 1 ranks by entities at none and labels the ranking, but the 88% link opens another entity comparison, with no failed-check measure even in action 4 Columns."
+          ],
+          "U6": [
+            2,
+            "Actions 23–24 retain the 40 Crate count but seikika-derive's explicit provisional indicator on Rust crates becomes a plain Bronze in the grid text."
+          ],
+          "U7": [
+            2,
+            "Action 19 Back recovers CI security but drops the selected rule and expanded workflow, returning 11 entities instead of six."
+          ],
+          "U8": [
+            1,
+            "Action 6 says '✓ all pass' for claude-code-review.yaml immediately beside '2 of 7 pass · 5 not run', despite clearly explaining provisional levels elsewhere."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports no axe findings in all eight cases. OpenFGA 390 light and dark pair language colors with names but the tightly packed profile links look small. Keyboard reach was not independently measured."
+          ],
+          "U10": [
+            2,
+            "metrics.json shows zero horizontal overflow but Seikika 390 reaches 25,941 px and OpenFGA 390 reaches 12,566 px. Neither first screen includes the outcome summary."
+          ],
+          "J1": [
+            3,
+            "Both 1280 themes use a distinctive compact mark, clean header and crisp language strip. The status line has little visual weight."
+          ],
+          "J2": [
+            2,
+            "Actions 16–17 immediately show six matches and an inline explanation, but action 19 loses both the filter and disclosure."
+          ],
+          "J3": [
+            3,
+            "Seikika action 20 calls out eight gold standards, ten of thirteen toward silver and the missing silver definition. This progress is far below the inventory."
+          ],
+          "J4": [
+            3,
+            "Actions 16 and 20 explain 'Within reach' and 'Already' in concrete terms. Action 1's 'track gains about 4 points on this track’s ring' needs a second read."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "One click, Where it stands (1). OpenFGA snapshot 10 passed 1,141 of 1,304 checks, 88% rounded, including 97 failures and 66 unrun in the denominator. Zero unassessed. Actions 6 and 8 identify 55 CI reliability and 11 CI speed checks unrun. No overall repository grade. The more prominent 99.8% concerns profiles."
+          ],
+          "T2": [
+            "success",
+            "Actions 1–14. Where it stands → 88% → Grid → inspect Columns → compare scorecard details. CI security leads with 28 of 97 failures (action 7, 10 + 9 + 6 + 2 + 1). No high findings blocks six of eleven workflows. Nine detail totals reconcile to 97. The overview leader No panics outside tests has 23 entities at none, a different ranking."
+          ],
+          "T3": [
+            "partial",
+            "Actions 15–19. CI security → No high findings → release.yaml → open across scorecards → Back. Fix the three high-severity zizmor findings in .github/workflows/release.yaml, including pinning actions at lines 148 and 188 to full commit SHAs. Back preserved the scorecard only. Reselect the rule and reopen the row."
+          ],
+          "T4": [
+            "fail",
+            "From OpenFGA home inspect the browser print output. Eight pages. Page 1 identifies the snapshot, page 5 holds the counts and recommendation, page 6 begins with campaign status. No page stands alone. Brief I would send for snapshot 10: 88% passed (1,141/1,304), 97 failed, 66 unrun. Assign maintainers the six workflows with high findings and obtain missing CI evidence before sign-off."
+          ],
+          "T5": [
+            "success",
+            "Seikika home → scroll to Standards that need attention → Decisions with guards (21). Has a guard fails for 231 of 292 in-scope docs, 648 excluded. This leads the work list by entities at none, separate from meta-standard health. Back → Crate → Grid (22–24) gives 40 crates. Easy inventory switch, long search for work results. The overview gives no global ranking by failed checks."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "O1, U8, action 6 calls a 2/7 result all pass despite five unrun. Reserve all pass for full evidence and say '2 passed, 5 awaiting results' here."
+          ],
+          [
+            4,
+            "O2, U4, OpenFGA print pages 1 and 5–6 separate identity, decision and outcomes. Print a single first-page briefing with snapshot, counts, largest risk and next action, with inventory optional."
+          ],
+          [
+            3,
+            "O3, U1, both 390 themes show the profile percentage before any verdict. Put the status and check breakdown above inventory and collapse profile exceptions."
+          ],
+          [
+            3,
+            "O4, U5, actions 1–14 require summing rules to distinguish CI security's 28 failures from the 23 entities at none on No panics. Link the outcome summary to a ranked failed-check column and separate work from meta-standards."
+          ],
+          [
+            3,
+            "O5, U7, actions 16–19 lose ?rule=no-high-findings and the selected row on Back. Restore the query, open row and focus when returning."
+          ],
+          [
+            2,
+            "O6, U6, actions 23–24 omit provisional wording in grid row text. Carry the evidence state alongside each medal in both modes."
+          ]
+        ],
+        "opportunities": [
+          "Bring the existing 'Already' and 'Within reach' counts into the top status area alongside the next achievable step.",
+          "Label the six-workflow filter with the rule title and offer a return link naming the selection from each workflow.",
+          "Offer a printable briefing with one sentence explaining why the biggest failure count and the quickest improvement can differ."
+        ]
+      },
+      {
+        "reviewer": "Lake",
+        "ratings": {
+          "U1": [
+            1,
+            "Both 1280 home screens lead with language and 99.8% profile coverage. Needs attention is a small line below. Neither 390 view reaches even that line."
+          ],
+          "U2": [
+            3,
+            "OpenFGA 1280 explains profiles and excludes generated files. Action 16 switches Pinned to SHA to pinned-to-sha in the active filter."
+          ],
+          "U3": [
+            2,
+            "Action 1 gives a denominator and four outcomes. Actions 2–4 omit failed checks even in Columns, requiring manual totals across ten cards."
+          ],
+          "U4": [
+            2,
+            "OpenFGA 1280 highlights Explore catalog and the language breakdown above Where it stands. Action 1 has 192 controls before the detailed status links."
+          ],
+          "U5": [
+            2,
+            "Seikika 1280 labels language shares clearly. The 88% drill-down in action 2 switches the unit to entities at none. The bars cannot compare the 97 failures."
+          ],
+          "U6": [
+            2,
+            "OpenFGA header and action 2 say 10 scorecards. Action 5 opens Scorecards 16 including comparison factors, with no distinction in that picker."
+          ],
+          "U7": [
+            2,
+            "Actions 16–19 show a rule in the URL and a removable filter. Back drops both and collapses the workflow."
+          ],
+          "U8": [
+            2,
+            "Action 7 explains skipped checks. Action 21 puts Skill review at 68 at none and 68 not assessed in a list ordered by none, which obscures actual failures."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports empty axe lists across all eight samples. Links are underlined and percentages explicit in both themes. Small, closely stacked file chips on 390 merit a target-size check. Keyboard traversal unverified."
+          ],
+          "U10": [
+            2,
+            "metrics.json shows zero overflow. At 390 the pages are 12,566 and 25,941 px tall. Navigation and language information fill both initial screens."
+          ],
+          "J1": [
+            3,
+            "The warm paper palette, dark header, compact wordmark and language bar work in both light and dark 1280 views. Small beige tags crowd the first panel."
+          ],
+          "J2": [
+            2,
+            "Action 16 immediately surfaces the two affected workflows. Action 17 expands evidence in place. Action 19 loses the selection."
+          ],
+          "J3": [
+            3,
+            "Action 21 celebrates eight gold and two silver standards and shows 10 of 13 toward silver with a concrete blocker. Action 1 gives campaign gaps, buried below inventory."
+          ],
+          "J4": [
+            3,
+            "Action 17 names specific workflow lines and gives a fix. Action 1 uses awkward phrasing such as 'The track gains about 4 points on this track’s ring.'"
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Overview → Where it stands (1 click, action 1). OpenFGA snapshot 10 passed 1,141 of 1,304 checks (88% rounded), including 97 failures and 66 unrun in the denominator, zero unassessed. Actions 5 and 7 locate 55 CI reliability and 11 CI speed checks unrun. The prominent 99.8% measures coverage, and the verdict has no overall repository level."
+          ],
+          "T2": [
+            "success",
+            "14 actions from Overview via Where it stands → 88% → Grid → Columns → ten scorecard details. CI security has 28 of 97 failures across 11 workflows, summing 10+9+6+2+1 in action 6. Investigate Pinned to SHA (2 of 11). The remaining nine cards sum to 69. Neither grid nor cards ranks failures. The first overview item, No panics outside tests, has 23."
+          ],
+          "T3": [
+            "success",
+            "Actions 15–20 after T2. Reopen CI security → Pinned to SHA → release.yaml → Open across every scorecard → Back → reselect Pinned to SHA. The remedy at action 17 is to pin the two third-party SLSA workflow references at lines 148 and 188 of .github/workflows/release.yaml to full commit SHAs. Back retained only CI security. I restored the two matches manually."
+          ],
+          "T4": [
+            "fail",
+            "Examined the Overview print output, pages 1–8. Snapshot identity on p1, recommendation and 88% on p5, campaigns split at p6. No standalone one-page handoff. I would ask maintainers to bring License and Pinned-Dependencies to 10 for the weakest track and run the 66 outstanding checks before sign-off."
+          ],
+          "T5": [
+            "partial",
+            "Seikika Overview → Crate (one click, action 22) gives 40 Rust crates. Back → scroll to Standards that need attention → Decisions with guards (23–24). Has a guard fails on 231 of 292 eligible docs, 648 outside scope. This is the largest at-none count in work standards, separate from meta checks. I could not verify the maximum by failed checks across all 53. The work and meta labels help but switching from failures to inventory requires retracing the long page."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "L1, U5, actions 1–6 and 8. The pass figure leads to rankings by level. Looking only at none would favor Go panics (23) over CI security (6 at none, 28 failed checks). Link the failed count to ranked scorecard totals with rule breakdowns and an explicit work versus meta scope."
+          ],
+          [
+            4,
+            "L2, U4, print pp1,5–6. Eight pages separate identity, outcomes and campaign status. Provide an overview print layout with snapshot identity, scope, counts, unverified work and the recommended action on page one. Omit inventory and inert controls."
+          ],
+          [
+            3,
+            "L3, U1, both widths and themes. Profile coverage occupies the first bold percentage slot and the check verdict is offscreen. Lead with status, check totals and the next step ahead of inventory and languages."
+          ],
+          [
+            3,
+            "L4, U7, actions 16–20. Back lost ?rule=pinned-to-sha and the expanded release workflow, changing 2 results to 11. Restore rule, expanded row and focus when returning."
+          ],
+          [
+            3,
+            "L5, U8, action 21. Skill review has 68 unassessed and 68 at none in the attention ranking. Give pending assessments a separate queue and distinguish confirmed failures in the counts."
+          ],
+          [
+            2,
+            "L6, U6, actions 2 and 5. Ten scorecards become sixteen in the picker. Group and label the six comparison factors separately."
+          ],
+          [
+            2,
+            "L7, U10, Seikika 390. Navigation occupies roughly 345 px before content. Offer compact direct links for status, failed checks and catalog with secondary sections in a menu."
+          ]
+        ],
+        "opportunities": [
+          "Keep Seikika’s 10 of 13 progress cue visible near the verdict and link the missing level to its owner.",
+          "On OpenFGA, pair the 99% staticcheck campaign with the seven files remaining and a direct shortcut to those files.",
+          "Use the active rule’s readable title and match count as a return link on the workflow page, for example ‘Back to Pinned to SHA · 2 workflows’."
+        ]
+      }
+    ]
+  },
+  "interactions": {
+    "dune": {
+      "render": "385011f8a65dcf91919436d621688fd400bfc264982507525b2f8910e873a37b",
+      "task": "T3",
+      "trace": "dc2dfbeba0431a6ec5b993b3adc8b1669010564bad87eb3cfc50a3a1dd218b1e",
+      "action": "CI security → No high findings → release.yaml (14–16). Also No panics outside tests → No matches → mapping.go → Where (5–8).",
+      "feedback": "The workflow expands inline with six filtered results and line 35 evidence. mapping.go opens a new entity route with 11 matches and a recommendation to return an error.",
+      "recovery": "Back from the inline expansion went to CI speed (17). Back from mapping.go restored go-panics without its rule and showed 286 files (9). Reapplying Show them restored the 23-file selection (10)."
+    },
+    "ocean": {
+      "render": "385011f8a65dcf91919436d621688fd400bfc264982507525b2f8910e873a37b",
+      "task": "T3",
+      "trace": "e41b4b49ff26d52e2a7043ed3ff9d94274426d0b374ef1dba2b9a09ed6dc844b",
+      "action": "CI security → No high findings → release.yaml → Open across every scorecard → Back (15–19).",
+      "feedback": "The rule added ?rule=no-high-findings and a removable chip, narrowing 11 to 6. Inline expansion showed the remedy. The full workflow page showed three scorecards.",
+      "recovery": "Back returned to #scorecard/ci-security with 11 entities, no chip and a closed release.yaml. Repeating actions 16 and 17 would rebuild the selection."
+    },
+    "lake": {
+      "render": "385011f8a65dcf91919436d621688fd400bfc264982507525b2f8910e873a37b",
+      "task": "T3",
+      "trace": "ffed3514f1736d06bbba285e6200cbc2998a7548ba4b0bae45e7c852b7ec8af4",
+      "action": "15 CI security → 16 Pinned to SHA → 17 expand release.yaml → 18 Open release.yaml across every scorecard → 19 Back → 20 Pinned to SHA.",
+      "feedback": "Action 16 changed the hash to #scorecard/ci-security?rule=pinned-to-sha with two results and a removable chip. Expanding release.yaml exposed the fix and two line references inline. Action 18 showed the workflow across three scorecards.",
+      "recovery": "19 returned to #scorecard/ci-security with 11 results and no expanded row. Selecting the rule again in 20 recovered the original two workflows. Scroll restoration was not observable."
+    }
+  },
+  "interaction_task": "T3"
+}

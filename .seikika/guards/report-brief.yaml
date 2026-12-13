@@ -1,0 +1,15 @@
+records:
+  - id: report-check-brief
+    name: the report distinguishes failed checks from missing evidence
+    decision: D01M9R2YQ71SVAFYARSECDSPJN8
+    decisionDoc: docs/decisions/D01M9R2YQ71SVAFYARSECDSPJN8.md
+    statement: >-
+      Seikika reports the explicit pass fraction for work. OpenFGA leads with
+      the largest failed check count, keeps the selected rule visible and
+      withholds the all-pass label when some checks have no result.
+    basis: measured
+    check: npm/report-ui/scripts/probe.mjs
+    scope:
+    - npm/report-ui/src/views/Briefing.vue
+    - npm/report-ui/src/views/OutcomeMap.vue
+    - npm/report-ui/src/views/ScorecardEntityTally.vue

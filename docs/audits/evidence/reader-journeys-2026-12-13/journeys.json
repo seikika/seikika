@@ -1,0 +1,114 @@
+[
+  {
+    "name": "map",
+    "width": 1280,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "tree",
+    "width": 1280,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "matrix",
+    "width": 1280,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "batch",
+    "width": 1280,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "map",
+    "width": 390,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "tree",
+    "width": 390,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "matrix",
+    "width": 390,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "batch",
+    "width": 390,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "map",
+    "width": 390,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "tree",
+    "width": 390,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "matrix",
+    "width": 390,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "batch",
+    "width": 390,
+    "colorScheme": "light",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "map",
+    "width": 1280,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "tree",
+    "width": 1280,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "matrix",
+    "width": 1280,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "batch",
+    "width": 1280,
+    "colorScheme": "dark",
+    "over": 0,
+    "axe": []
+  }
+]

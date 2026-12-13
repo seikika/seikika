@@ -1,0 +1,36 @@
+{
+  "inputs": {
+    "rubric.md": "e5608454de64a3f9a66a4fbc39cc37e20e4e97c434b1192942cb05745f43a25c",
+    "tasks.txt": "f86f8c19554f9f9d5d489bde1929187a9b5fe60bbacecb75a4d04cc33227e5f4"
+  },
+  "targets": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "U5",
+    "U6",
+    "U7",
+    "U8",
+    "U9",
+    "U10",
+    "J1",
+    "J2",
+    "J3",
+    "J4"
+  ],
+  "renders": {
+    "metrics.json": "3ccb41f86af8c40753337deb168686a693bb8665cb0222e9ed05477f87268dd2",
+    "openfga-1280-dark.png": "d876b2d477a1a6638f5604a9d2a0245f05c12dd5cff183d6172534aebd690c4e",
+    "openfga-1280-light.png": "ffb8002d16636f3eae10bb95e53454f3b4539fb1b1573d3a3f297c98024907dc",
+    "openfga-390-dark.png": "126e8a81b9d4fc820a34971c7421cfd586fd62215011fe8778063e4fee59e54d",
+    "openfga-390-light.png": "9d08d1b043d68e0ca0053ea0bb8b3c1e5036ad3d4e5a17a61fe008b8ce8044c8",
+    "openfga.html": "b139209e844e1819e663a0b097e2a132d3cd194838c701c49184dff09e801815",
+    "print.txt": "f8ffce43fcecb4de5b5f45b3b7d6f9e958454f009e69472e05728b5792f807e7",
+    "s4s-1280-dark.png": "9a74fd40ba51fac1fc5d53116c9ab4c100103bc4f0689d95721ac5e47c83a55a",
+    "s4s-1280-light.png": "0801d3a8aa437f61ec61af73d9aba4d8fc404982361719f76bceaf2e45428999",
+    "s4s-390-dark.png": "4f80a1ed5c5291c0f0b714448b03889d6b08a90fb977e54d1739d2322c15a7f9",
+    "s4s-390-light.png": "72e0b02a3ea6cb75b77237300689b12bbedd91426ac8cd0105a40ecbc772fca3",
+    "s4s.html": "c27a12faee6555f8e4c5dd657016c2e1759189e0d75f4d4cc90eea95e867802c"
+  }
+}

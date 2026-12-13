@@ -1,0 +1,371 @@
+[
+  {
+    "id": "hosted-portal--home",
+    "first": [
+      "Acme portal",
+      "Work standards · Snapshot #demo-1",
+      "PASSED · LARGEST COUNTS",
+      "Inventory",
+      "KINDS",
+      "Service\n1",
+      "Campaign\n1",
+      "Rule\n1"
+    ],
+    "links": 26,
+    "words": 470,
+    "height": 2635,
+    "excerpt": "Work standards · Snapshot #demo-1\nPrint brief / PDF\n100%\nChecks passed\n1 of 1\n1\nPassed\n\nOne check per rule and item across 1 scorecard.\n\nPASSED · LARGEST COUNTS\nProduction readiness\n1\nInspect “Runbook” · 1 item →\nExplore check map →\nBrowse inventory\nCampaigns\n\nStatus: Needs attention Where it stands ↓\n\nInventory\n5 entities in 5 kinds and 1 group\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the score"
+  },
+  {
+    "id": "hosted-portal--owned-entities",
+    "first": [
+      "Acme portal",
+      "Work standards · Snapshot #demo-1",
+      "FAILED · LARGEST COUNTS",
+      "Inventory",
+      "KINDS",
+      "Service\n3",
+      "Rule\n2",
+      "Campaign\n1"
+    ],
+    "links": 28,
+    "words": 617,
+    "height": 3021,
+    "excerpt": "Work standards · Snapshot #demo-1\nPrint brief / PDF\n67%\nChecks passed\n4 of 6\n2\nFailed\n4\nPassed\n\nOne check per rule and item across 2 scorecards.\n\nFAILED · LARGEST COUNTS\nProduction readiness\n1\nRecovery\n1\nInvestigate “Runbook” · 1 item →\nExplore check map →\nBrowse inventory\nCampaigns\n\nStatus: Needs attention Where it stands ↓\n\nInventory\n9 entities in 5 kinds and 1 group\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowes"
+  },
+  {
+    "id": "hosted-portal--public-catalog",
+    "first": [
+      "Public demo",
+      "Catalog",
+      "KINDS",
+      "Repository\n1"
+    ],
+    "links": 12,
+    "words": 52,
+    "height": 860,
+    "excerpt": "Schema map\n\nCatalog\n1 entities in 1 kinds and 1 group\n\nBrowse the repositories published by this portal.\n\nSearch kinds or entities\n\n1 kinds\n\nCards\nGrid\nKINDS\n1 entity\nRepository\n1\nexample/ledger\n1 entity · not scored"
+  },
+  {
+    "id": "hosted-portal--guest-report",
+    "first": [
+      "Acme portal",
+      "Work standards · Snapshot #demo-1",
+      "PASSED · LARGEST COUNTS",
+      "Inventory",
+      "KINDS",
+      "Service\n1",
+      "Campaign\n1",
+      "Rule\n1"
+    ],
+    "links": 27,
+    "words": 415,
+    "height": 2213,
+    "excerpt": "Work standards · Snapshot #demo-1\nPrint brief / PDF\n100%\nChecks passed\n1 of 1\n1\nPassed\n\nOne check per rule and item across 1 scorecard.\n\nPASSED · LARGEST COUNTS\nProduction readiness\n1\nInspect “Runbook” · 1 item →\nExplore check map →\nBrowse inventory\nCampaigns\n\nStatus: Needs attention Where it stands ↓\n\nInventory\n5 entities in 5 kinds and 1 group\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the score"
+  },
+  {
+    "id": "hosted-portal--search-empty",
+    "first": [
+      "Acme portal",
+      "Search · missing",
+      "RESULTS"
+    ],
+    "links": 13,
+    "words": 51,
+    "height": 860,
+    "excerpt": "Search · missing\nRESULTS\n\nNo entities match “missing”. Try another search term."
+  },
+  {
+    "id": "hosted-portal--operations",
+    "first": [
+      "Acme portal",
+      "Operations",
+      "CONNECTORS",
+      "PENDING COMMANDS (0)",
+      "DIAGNOSTICS"
+    ],
+    "links": 13,
+    "words": 76,
+    "height": 860,
+    "excerpt": "Operations\n\nSnapshot demo-1 · input version 3 · last recompute 12 ms\n\nCONNECTORS\nConnector\tRuntime\tRegistered\tLast full read\ngit\tin-image\t2026-11-25T12:00:00Z\t\nservice · 2026-11-25T12:00:00Z\nPENDING COMMANDS (0)\n\nNo commands are pending.\n\nDIAGNOSTICS\n\nNo diagnostics to show."
+  },
+  {
+    "id": "hosted-portal--action-dispatch-uncertain",
+    "first": [
+      "Acme portal",
+      "Actions",
+      "REQUEST-REVIEW",
+      "Catalog details"
+    ],
+    "links": 20,
+    "words": 83,
+    "height": 1064,
+    "excerpt": "Actions\nRun history\nAction\nrequest-review\nREQUEST-REVIEW\n\nAsk the owning team to review this service.\n\nAction configuration\nTarget\nCheckout · service:checkout\nReason (required)\nWhat should the team review?\nPreview action\nCatalog details\nBrowse Action in the catalog\n\nView connections\n\naction:acme-portal/request-review"
+  },
+  {
+    "id": "hosted-portal--standard-decisions",
+    "first": [
+      "Acme portal",
+      "Standard decisions"
+    ],
+    "links": 13,
+    "words": 169,
+    "height": 1242,
+    "excerpt": "Standard decisions\nAssigned requirement\nreadiness · service:checkout · review-safety\n\nIssued by group:platform · Revision demo-1\n\nCase\nOpen a case\nRecord a decision\nAction\nchallenge\n\nRaise a defect for the adopter to review.\n\nThe journal records your account, reason and evidence reference. The assignment’s stewards and appeal reviewers can read them. People with access to the journal storage or a committed checkout can also read them.\n\nPeople who can view this assignment can see its scope and ca"
+  },
+  {
+    "id": "hosted-portal--session-expired",
+    "first": [
+      "Acme portal",
+      "Operations"
+    ],
+    "links": 14,
+    "words": 59,
+    "height": 860,
+    "excerpt": "Operations\nAuthentication required\n\nSign in to continue. If you cannot sign in, contact your portal operator.\n\nSign in to continue"
+  },
+  {
+    "id": "hosted-portal--action-preview",
+    "first": [
+      "Acme portal",
+      "Actions",
+      "REQUEST-REVIEW",
+      "REVIEW REQUEST",
+      "Requested changes"
+    ],
+    "links": 18,
+    "words": 108,
+    "height": 1383,
+    "excerpt": "Actions\nRun history\nAction\nrequest-review\nREQUEST-REVIEW\n\nAsk the owning team to review this service.\n\nAction configuration\nTarget\nCheckout · service:checkout\nReason (required)\nWhat should the team review?\nPreview action\nREVIEW REQUEST\nTarget\nCheckout · service:checkout\nRequested changes\nA review request will be sent to the payments team.\n\nApproval required\n\nApprovers: group:payments\n\nSubmit for approval\nCatalog details\nBrowse Action in the catalog\n\nView connections\n\naction:acme-portal/request-r"
+  },
+  {
+    "id": "pages-assessments--failed-review",
+    "first": [
+      "Seikika for Seikika",
+      "Historical review of Crate design assessment of seikika-authz",
+      "ASSESSMENT REVIEWED",
+      "REVIEW VERDICT",
+      "RUBRIC",
+      "INDEPENDENT REVIEW"
+    ],
+    "links": 21,
+    "words": 659,
+    "height": 3362,
+    "excerpt": "Assessments\nHistorical review of Crate design assessment of seikika-authz\n\nReview against the Assessment quality rubric\n\nReviewed by cursor-reviewer-19\nNov 25, 2026 · date only\nASSESSMENT REVIEWED\n\ncrate-design/crate:seikika-authz · Assessment\n\nassessment:crate-design/crate:seikika-authz\nReview grounded\nyes\nSelf reviewed\nno\nAssessments are well-formed\nGold\nAssessments, reviewed\nNone\n\nOpen the reviewed assessment →\n\nREVIEW VERDICT\n\nStale review\n\nRecorded review verdict\nFail\nTrace\n2 of 4 criteria "
+  },
+  {
+    "id": "pages-assessments--no-evidence-references",
+    "first": [
+      "Seikika for Seikika",
+      "seikika-expr",
+      "SUBJECT",
+      "VERDICT",
+      "EVIDENCE",
+      "RUBRIC",
+      "INDEPENDENT REVIEW",
+      "Meta-standard\n. The level is about whether the standard is well-formed. Gold means well-fo"
+    ],
+    "links": 21,
+    "words": 283,
+    "height": 1726,
+    "excerpt": "Assessments\nseikika-expr\n\nAssessment against the Crate design rubric\n\nAssessed by cursor-cloud-agent\nNov 24, 2026 · date only\nSUBJECT\n\nseikika-expr · Crate\n\ncrate:seikika-expr\n\nSeikika: CEL compilation and checks (docs/v1-spec.md §4, §6.2).\n\nOpen seikika-expr in the catalog →\n\nVERDICT\nAssessment verdict\nPass\nTrace\n1 of 1 criteria passed\nSummary by cursor-cloud-agent\nExample\nPass\nEVIDENCE\n\nNo record path, citations, or links were published for this assessment.\n\nRUBRIC\n\nCrate design\n\nIs this crate"
+  },
+  {
+    "id": "pages-assessments--rubric-detail",
+    "first": [
+      "Seikika for Seikika",
+      "Testing contract quality",
+      "RUBRIC CRITERIA",
+      "RUBRIC QUALITY",
+      "RUNS FOR THIS RUBRIC",
+      "Catalog details"
+    ],
+    "links": 18,
+    "words": 203,
+    "height": 1088,
+    "excerpt": "Assessments\n/\nRubrics\nTesting contract quality\n\nRead the declared contract, implementation, tests and workflow.\n\nSubject · Testing contract\n\nRUBRIC CRITERIA\nDo the tests protect the main case and the highest-risk edge or failure outcomes?\n\nFail when a plausible high-impact regression has no direct test. Cite the case that protects each high-consequence outcome or name the gap.\n\nDo the assertions distinguish correct outcomes from plausible wrong ones?\n\nFail when the test can pass despite a wrong "
+  },
+  {
+    "id": "pages-assessments--federated-runs",
+    "first": [
+      "Engineering portal",
+      "SCOPE",
+      "Assessments"
+    ],
+    "links": 26,
+    "words": 419,
+    "height": 2902,
+    "excerpt": "Assessments\nRecent runs\n19\nRubrics\n6\n\n5 failing runs: seikika-connector-workspace, assessed by Codex, and 4 more assessed by cursor-assessor-19. 6 current passes.\n\nLatest: seikika-cli on Crate design is Pass, recorded Nov 27, 2026.\n\nSearch runs\nRubric\nAll rubrics\nAssessment quality · Seikika\nCrate design · Seikika\nRule quality · Seikika\nScorecard quality · Seikika\nSdlc stage quality · Seikika\nTesting contract quality · Seikika\nResult\nAll results\nPass\nFail\nUnsure\nReset columns\nFilter\n\nruns: 19 of"
+  },
+  {
+    "id": "pages-seikika-for-seikika--meta-health",
+    "first": [
+      "Seikika for Seikika",
+      "Meta-standard\n. The level is about whether the standard is well-formed. Gold means well-fo",
+      "Fix first"
+    ],
+    "links": 32,
+    "words": 1250,
+    "height": 3642,
+    "excerpt": "Meta-standard\n. The level is about whether the standard is well-formed. Gold means well-formed, not that the work passed.\nHealth\nHow well this install keeps its own standards\n\nMeta-standards rate the portal's standards and model, not the work: whether each rule, scorecard, kind and field is tested, explained and decided, and whether judged rules have current, independent assessments. Gold here means well-formed, not that the work passed.\n\n2 of 18 meta-standards have every item at the top level; "
+  },
+  {
+    "id": "pages-seikika-for-seikika--campaign",
+    "first": [
+      "Seikika for Seikika",
+      "Workflows with no unexplained zizmor finding",
+      "WHAT IS IT?",
+      "HOW FAR ALONG IS IT?"
+    ],
+    "links": 49,
+    "words": 756,
+    "height": 3163,
+    "excerpt": "Campaigns 12\n«\nFold campaigns\nFilter campaigns\nCargo.lock advisories explained: to zero\n, none\nCLI skills present\n, none\nEvery module meets the coupling policy\n, none\nOpenSSF Scorecard: every check at 10\n, none\nPython we maintain passes ruff: to zero\n, none\nClose the open review findings\n, bronze\nRaise line coverage across packages\n, bronze\nReview product security guarantees\n, bronze\nReview the standards in use\n, bronze\nRubrics that let assessors agree\n, bronze\nSkills to silver\n, bronze\nWorkflow"
+  },
+  {
+    "id": "pages-seikika-for-seikika--tracks",
+    "first": [
+      "Seikika for Seikika",
+      "Tracks"
+    ],
+    "links": 40,
+    "words": 1288,
+    "height": 2607,
+    "excerpt": "Tracks\nLowest share at the top level first\n\nA track is a long-running line of work: the scorecards that measure it and the campaigns that push on it. Its goal is every entity at the top level. 1 meta-standard track rates the standards themselves →\n\nSearch tracks\n\n7 tracks\n\nCards\nGrid\nHow to read: one bar per scorecard, and the ring is their average\nFurthest from goal\n16%\nProving value\naverage share at the top level, across its 4 scorecards; 22 entities still at none, on 30 scorecard rows\nWhether"
+  },
+  {
+    "id": "pages-seikika-for-seikika--explorer-open",
+    "first": [
+      "Seikika for Seikika",
+      "Crate",
+      "seikika-derive",
+      "seikika-model",
+      "seikika-action-playground"
+    ],
+    "links": 38,
+    "words": 2494,
+    "height": 7093,
+    "excerpt": "Schema map\n\nCatalog\n / Code / Crate\nCrate\nCode · 40 entities\n\nA Rust crate in the Cargo workspace: its docs, size, functions, tests and lint results.\n\nEach crate counts once at its lowest level across applicable scorecards.\n\n11\nnone\n3\nbronze\n19\nbronze not assessed\n4\nsilver\n3\ngold ◌ provisional\nSearch crates by name\nFilter\n\n40 crates\n\nCards\nGrid\nseikika-derive\ncrate:seikika-derive\n\nSeikika: the derived-state pipeline behind DerivedState, plan diffs and the test runner (docs/v1-spec.md §6).\n\nCrate"
+  },
+  {
+    "id": "pages-federation--parent-view",
+    "first": [
+      "Enterprise (CTO office)",
+      "checkout-web",
+      "WHAT IS IT?",
+      "CI pipeline",
+      "Design system"
+    ],
+    "links": 25,
+    "words": 452,
+    "height": 2860,
+    "excerpt": "Services 8\n«\nFold services\nbilling\n, none\nstorefront\n, none\ncatalog-api\n, bronze\ndashboard\n, bronze\ncheckout-web\n, silver\ningest\n, silver\ncheckout-api\n, gold\ndeploy-api\n, gold\n\nWeakest first.\n\nCatalog / Service / checkout-web\ncheckout-web\nservice:acme/commerce/checkout-web\nService · 2 scorecards\nCI/CD baseline\nHeld by Fast feedback, which fails.\nSilver\n2 of 3 passed\n· CI/CD baseline checks\n ↓\nDesign system adoption\nGold\nTop level\n3 of 3 passed\n· Design system adoption checks\n ↓\nView connections\n"
+  },
+  {
+    "id": "pages-federation--restricted-viewer",
+    "first": [
+      "Enterprise (CTO office)",
+      "checkout-web",
+      "WHAT IS IT?",
+      "CI pipeline",
+      "Design system"
+    ],
+    "links": 25,
+    "words": 435,
+    "height": 2808,
+    "excerpt": "Services 8\n«\nFold services\nbilling\n, none\nstorefront\n, none\ncatalog-api\n, bronze\ndashboard\n, bronze\ncheckout-web\n, silver\ningest\n, silver\ncheckout-api\n, gold\ndeploy-api\n, gold\n\nWeakest first.\n\nCatalog / Service / checkout-web\ncheckout-web\nservice:acme/commerce/checkout-web\nService · 2 scorecards\nCI/CD baseline\nHeld by Fast feedback, which fails.\nSilver\n2 of 3 passed\n· CI/CD baseline checks\n ↓\nDesign system adoption\nGold\nTop level\n3 of 3 passed\n· Design system adoption checks\n ↓\nView connections\n"
+  },
+  {
+    "id": "pages-catalog-maps--installation-schema",
+    "first": [
+      "Reference Portal",
+      "Git hub app installation",
+      "INCOMING 0",
+      "OUTGOING 1"
+    ],
+    "links": 15,
+    "words": 102,
+    "height": 860,
+    "excerpt": "Catalog / Schema map\nGit hub app installation\n\nReference Portal · 2 kinds · 1 visible declaration\n\nDeclared connections to and from this kind.\n\nSelected kind\nGit hub app installation\nGitHubAppInstallation\nBrowse records\nINCOMING 0\n\nNo incoming declaration shown.\n\nOUTGOING 1\nRepository\nGit hub app installation → installedOn → Repository\nMany targets allowed per Git hub app installation\nFields (2)\nExplore all kinds and declarations"
+  },
+  {
+    "id": "pages-catalog-maps--workflow-relationships",
+    "first": [
+      "OpenFGA",
+      "Claude Code PR Review",
+      "IN FOCUS",
+      "INCOMING 0",
+      "OUTGOING 1"
+    ],
+    "links": 25,
+    "words": 147,
+    "height": 972,
+    "excerpt": "Catalog / Workflow / claude-code-review.yaml\nEntity connections\nClaude Code PR Review\n\nWorkflow · Direct connections · Snapshot 10\n\nOpen record\nFind a connection\n\n1 of 1 visible connection shown\n\nIN FOCUS\nClaude Code PR Review\nWorkflow\nINCOMING 0\n\nNone visible\n\nOUTGOING 1\nusesAction\nauth0/auth0-ai-pr-analyzer-gh-action ›\nAction dependency · Uses action\nOpenFGA\nClaude Code PR Review → usesAction → auth0/auth0-ai-pr-analyzer-gh-action\nList 1 connection"
+  },
+  {
+    "id": "states-comparison-not-measured-yet--compare",
+    "first": [
+      "OpenFGA",
+      "OpenFGA vs SpiceDB",
+      "Factors"
+    ],
+    "links": 31,
+    "words": 566,
+    "height": 1717,
+    "excerpt": "HEAD TO HEAD\nOpenFGA vs SpiceDB\n\nNot measured yet: none of the 6 factors has values for both products. Run the comparison's harness and commit its records to fill this in.\n\nRule by rule: none of 30 rules has values for both products yet.\n\nNot covered: Postgres or MySQL datastores, more than one node, sustained load over hours, or any other release.\n\nThe full method, and who checked it ↓\n\nEvidence:\nPre-registration and method ↗\nResults ↗\n(no results are recorded in this build yet)\nHow a factor an"
+  },
+  {
+    "id": "states-no-data-yet--overview",
+    "first": [
+      "Repository standards",
+      "Inventory",
+      "KINDS",
+      "Field\n12",
+      "Rule\n6",
+      "Kind\n2",
+      "Scorecard\n2",
+      "Described portal\n1",
+      "Declared connector\n1",
+      "Track\n1"
+    ],
+    "links": 39,
+    "words": 618,
+    "height": 2264,
+    "excerpt": "Inventory\n25 entities in 7 kinds and 1 group\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities.\n\nnone\nbronze\nsilver\ngold\nnot scored: out of every scorecard's scope, or none has run on it\nSearch kinds or entities\n\n7 kinds\n\nCards\nGrid\nKINDS\n25 entities: 12 Field · 6 Rule · 2 Kind · 2 Scorecard · 1 Described portal · 1 Declared connector · 1 Trac"
+  },
+  {
+    "id": "documentation--cli-commands",
+    "first": [
+      "CLI reference",
+      "MCP tools",
+      "Command details",
+      "seikika get"
+    ],
+    "links": 4,
+    "words": 61,
+    "height": 1162,
+    "excerpt": "CLI reference\nFilter commands\n\n2 commands\n\nseikika get\nMCP get\n\nRead a catalog entity.\n\nseikika validate\n\nValidate a portal.\n\nMCP tools\n\nLook up built-in tools, their inputs, and their CLI equivalents in the MCP tool reference.\n\nCommand details\nseikika get\n\nRead a catalog entity.\n\nUSAGE seikika get <ENTITY>\n\nMCP get\n\nArgument\tKind\nentity\tpositional\nRaw --help\nseikika validate\n\nValidate a portal."
+  },
+  {
+    "id": "documentation--public-npm-packages",
+    "first": [
+      "Public npm packages"
+    ],
+    "links": 6,
+    "words": 42,
+    "height": 354,
+    "excerpt": "Public npm packages\nPackage\tPurpose\n@seikika/astro-report\nGitHub\n\tAstro integration for publishing Seikika catalog and scorecard snapshots.\n@seikika/connector\nGitHub\n\tWrite Seikika v1 stdio pull connectors in JavaScript or TypeScript.\n@seikika/ui\nGitHub\n\tVue design system, entity pages, and scorecard components for Seikika Astro portals."
+  },
+  {
+    "id": "start-here--review-map",
+    "first": [
+      "Review the experience",
+      "Choose a journey",
+      "Find and understand an entity"
+    ],
+    "links": 4,
+    "words": 796,
+    "height": 6989,
+    "excerpt": "SEIKIKA · DESIGN REVIEW\n\nReview the experience\n\nStart with a reader’s task, compare the states, then open a live story to try the interaction.\n\nHow to review\n\nOpen a scenario and resize the browser or open the canvas in a separate tab. Check keyboard focus, content, and what happens next. These examples use controlled fixtures; they are not evidence of real user testing.\n\nChoose a journey\nFind and understand an entity\n8 scenarios\nReview a standard and its progress\n14 scenarios\nUnderstand access "
+  }
+]

@@ -58,6 +58,36 @@ next round.
 | Re-audit | A new panel each round, blind to earlier scores | Another median table, until the stop rule holds |
 | Publish | Implementer | `docs/audits/<surface>-<date>.md` |
 
+### Start from a decision the reader owns
+
+Write one row per job before choosing a chart. Capture the reader, the event that
+brought them here, the decision, what they already know, the costly wrong answer,
+the minimum evidence, the next action and what must survive interruption.
+A platform lead can be a first-time visitor in one portal and an expert in another.
+
+| Reader and trigger | Decision and misleading shortcut | Smallest useful interaction | Evidence of benefit |
+|---|---|---|---|
+| Executive opening a meeting | Where should we invest? A high pass rate can hide missing checks. | One number beside its denominator, evidence gaps and a printable handoff | The page still makes sense away from the app. |
+| Platform lead assigning work | Which queue is largest? A level count can reverse the ranking. | Sort a count matrix by the outcome they own | Name the right queue and distinguish volume from rate. |
+| Maintainer interrupted by a review | Which item can I repair? A rule title may hide unrelated findings. | Follow a branch to evidence and go Back | Recover the same rule, population and page without retyping. |
+| New contributor | What lives here? The largest kind can hide small libraries. | Switch directly to searchable inventory | Reach a named member in a second portal. |
+| Standards owner | Did the criteria hold? A polished standard can still fail in practice. | Separate meta-health, adoption and observed outcomes | Explain whose work the result describes. |
+| Operator recovering a request | Can I safely retry? Missing acknowledgement can look like failure. | Keep request identity and the last known state in view | Recover the existing run without a duplicate. |
+
+For each row sketch two plausible ways to answer. Try the simplest useful default,
+then a view that exposes a relationship or a tradeoff. Counts suit queues, a matrix
+suits comparisons, a tree suits paths to evidence and a graph suits dependencies
+with multiple parents. Keep a text route and a way back. Reject a view when it adds
+steps without changing what the reader can learn or hand off.
+
+Audit breadth by listing entry points, empty and restricted states, exports and
+recovery paths alongside stories. Distinguish a link inventory, a rendering check,
+a task replay and a reader judgement. Then audit depth by spending independent
+reviews on consequential mistakes and repeated detours. In the next lap, try a
+counterexample such as a missing measurement, a waiver, a filtered return or an
+unfamiliar second portal. Keep simulation results separate from observed adoption.
+See the [worked audit](../audits/reader-journeys-2026-12-13.md).
+
 ## 2. Why this process, and not a checklist
 
 The hosted report had a design skill (`report-ux`) with reader jobs and reject criteria. The

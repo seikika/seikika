@@ -1,0 +1,66 @@
+[
+  {
+    "name": "openfga",
+    "w": 1280,
+    "t": "light",
+    "height": 7170,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "openfga",
+    "w": 1280,
+    "t": "dark",
+    "height": 7170,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "openfga",
+    "w": 390,
+    "t": "light",
+    "height": 13018,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "openfga",
+    "w": 390,
+    "t": "dark",
+    "height": 13018,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "s4s",
+    "w": 1280,
+    "t": "light",
+    "height": 12566,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "s4s",
+    "w": 1280,
+    "t": "dark",
+    "height": 12566,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "s4s",
+    "w": 390,
+    "t": "light",
+    "height": 26472,
+    "over": 0,
+    "axe": []
+  },
+  {
+    "name": "s4s",
+    "w": 390,
+    "t": "dark",
+    "height": 26472,
+    "over": 0,
+    "axe": []
+  }
+]

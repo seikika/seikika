@@ -21,7 +21,8 @@ not a quality judgement.
 
 | Mode | Job | Primary content |
 |---|---|---|
-| **Overview** (default) | What exists, then fleet health | The inventory first, provisionally (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF): the catalog's kind cards for the work's kinds, then the repository level as a medal, a one-sentence verdict, the next level and the ladder of repository standards that hold it, with standards at their top level marked and a standard that caps the repository named in the next step; a strip of track rings, furthest from its goal first; tiles for checks passing, gold entities, scorecards at `none` and campaigns on target; campaign cards with progress rings; scorecards that need attention, with the clear ones collapsed; catalog kinds as chips |
+| **Overview** (default) | Brief a meeting and find the work | When checks exist, give the explicit pass fraction, outstanding evidence and the largest counts first. Keep links to the catalog, check map and printable brief together. The inventory, repository ladder, track rings, group standings and campaign targets remain available. |
+| **Check map** | Decide who should investigate | Choose an outcome to rank scorecards by count. Follow a cell to the rule, affected items, supplied evidence and suggested remedy. A shared address keeps the selected branch and page. |
 | **Tracks** | Lines of work | One card per track, furthest from its goal first: a ring for the share of entities at the top level, the weakest scorecard, and the track's description; a comparison track gets a segmented ring instead, one segment per factor coloured ahead, at parity or behind, so it is never read as a share; a key above the cards replaces the colour prose; the comparison card names the factors it is behind on; a track page lists its scorecards and comparisons, with the other tracks as a compact strip rather than the grid again |
 | **Catalog** | What exists | Kinds in their `kindGroups`, as cards packed into columns by height, each naming its first members with their weakest level and the scorecards that rate it with the share at their top level; the kind search matches member names too (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |
 | **Campaigns** | Time-bound focus | Lowest progress first; progress vs target; milestones; entities not meeting includes ([campaigns.md](./campaigns.md), D01M7Y11G0YZT23W26Z9D3XW68Y) |
@@ -83,8 +84,17 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
 
 ## 6. Interaction rules
 
-- Default hash is Overview (`#` / `#overview`). It opens with the inventory; the status follows
-  (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF, provisional).
+- The default Overview follows [the check brief decision](../decisions/D01M9R2YQ71SVAFYARSECDSPJN8.md).
+  Count one applicable rule result per item and scorecard. Omit skipped items, skipped rules and
+  comparisons. On a mixed portal use work standards only. Keep failed, unrun, unassessed and
+  waived results in the denominator, outside explicit passes. A large collection can dominate.
+  A percentage measures check outcomes. Never infer severity, a release decision or change over time.
+- Open `#overview?view=outcomes` for the check map. `scope` identifies the publication,
+  `card` the scorecard, `outcome` the ordering and cell, `rule` the branch and `page` the batch.
+  Preserve the selected publication when sharing. Colour encodes the share within a row.
+  Counts and accessible names must work without colour. Empty results have no percentage.
+- Print a scored Overview to hand off the brief. Check the PDF separately from the screen.
+  Keep identity, counts, evidence limits and next action together. Other views retain their print layout.
 - Deep links: `#tracks`, `#track/<name>`, `#scorecards`, `#catalog`, `#catalog/<Kind>`, `#entity/<id>`, `#campaign/<name>`,
   `#scorecard/<name>`, `#rule/<scorecard>/<rule>`, `#compare`, `#compare/<name>`. A scorecard's filters
   ride in the hash (`#scorecard/<name>?level=none&outcome=failing&rule=<rule>&q=<text>`), so a work list
@@ -255,7 +265,7 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
   with a search that rides in the hash (`#scorecards?q=…`). A scorecard page's breadcrumb returns
   to it. Comparison factors stay on Compare.
 - Rings mean one thing: a track's share at the top level. A campaign is a bar with a tick at its
-  target, which turns green once the bar passes it; the overview's tiles use a bar and pips.
+  target, which turns green once the bar passes it; the overview uses a segmented bar for check outcomes and pips for campaigns.
 - A custom level name is quoted ("“ten”") wherever it is counted, so it reads as a name.
 - The overview's needs-attention line says it covers the whole box ("8 of 39 scorecards have
   entities at none"), apart from the repository ladder above it.

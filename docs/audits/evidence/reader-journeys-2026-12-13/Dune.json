@@ -1,0 +1,152 @@
+[
+  {
+    "action": "start",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "What is the code written in?\nAll 16 languages →\nGo\n99.8%\nMakefile\n0.2%\nShell\n0.05%\nDockerfile\n0.02%\nHTML\n0.01%\n\nShare of programming and markup bytes, as GitHub's language bar counts them; generated, vendored and documentation files are left out.\n\nProfiles cover 99.8% of the code. 1 language has a profile that names the tools and standards that check it.\n\nProfile missing: 98 files in 15 languages need one. Files left"
+  },
+  {
+    "action": "22",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "What is the code written in?\nAll 16 languages →\nGo\n99.8%\nMakefile\n0.2%\nShell\n0.05%\nDockerfile\n0.02%\nHTML\n0.01%\n\nShare of programming and markup bytes, as GitHub's language bar counts them; generated, vendored and documentation files are left out.\n\nProfiles cover 99.8% of the code. 1 language has a profile that names the tools and standards that check it.\n\nProfile missing: 98 files in 15 languages need one. Files left"
+  },
+  {
+    "action": "198",
+    "status": "ok",
+    "route": "openfga.html#scorecards",
+    "body": "Scorecards\n10 scorecards in 3 groups\n\nCI and supply chain has the most scorecards with an entity at none (5 of 5).\n\nEach scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. A standard's medal is about that work. A meta-standard's medal is about whether the standard is well-formed. They are grouped by track, the line of work"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#scorecards?view=grid",
+    "body": "Scorecards\n10 scorecards in 3 groups\n\nCI and supply chain has the most scorecards with an entity at none (5 of 5).\n\nEach scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. A standard's medal is about that work. A meta-standard's medal is about whether the standard is well-formed. They are grouped by track, the line of work"
+  },
+  {
+    "action": "9",
+    "status": "ok",
+    "route": "openfga.html#scorecards?view=grid",
+    "body": "Scorecards\n10 scorecards in 3 groups\n\nCI and supply chain has the most scorecards with an entity at none (5 of 5).\n\nEach scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. A standard's medal is about that work. A meta-standard's medal is about whether the standard is well-formed. They are grouped by track, the line of work"
+  },
+  {
+    "action": "86",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fgo-panics",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / go-panics\nNo panics outside tests\nscorecard:openfga/go-panics\nFilter entities (286) "
+  },
+  {
+    "action": "36",
+    "status": "ok",
+    "route": "openfga.html#scorecard/go-panics?rule=no-matches",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / go-panics\nNo panics outside tests\nscorecard:openfga/go-panics\nFilter entities (286) "
+  },
+  {
+    "action": "46",
+    "status": "ok",
+    "route": "openfga.html#entity/go-panics%3Apkg%2Fstorage%2Fadapter%2Fsqlite%2Fmapping.go",
+    "body": "Go panic files 286\n«\nFold Go panic files\nFilter Go panic files\nbenchmarks/check.go\n, none\ncondition.go\n, none\ndifference_direct_subtract.go\n, none\ndifference.go\n, none\ngraph/graph.go\n, none\nhash.go\n, none\nlist_users_rpc.go\n, none\nlogger.go\n, none\nmapping.go\n, none\nmatrix.go\n, none\npipeline.go\n, none\nquery.go\n, none\nqueue.go\n, none\nrenderer.go\n, none\nreverseexpand/reverse_expand.go\n, none\nrun.go\n, none\nserver/server.g"
+  },
+  {
+    "action": "96",
+    "status": "ok",
+    "route": "openfga.html#entity/go-panics%3Apkg%2Fstorage%2Fadapter%2Fsqlite%2Fmapping.go",
+    "body": "Go panic files 286\n«\nFold Go panic files\nFilter Go panic files\nbenchmarks/check.go\n, none\ncondition.go\n, none\ndifference_direct_subtract.go\n, none\ndifference.go\n, none\ngraph/graph.go\n, none\nhash.go\n, none\nlist_users_rpc.go\n, none\nlogger.go\n, none\nmapping.go\n, none\nmatrix.go\n, none\npipeline.go\n, none\nquery.go\n, none\nqueue.go\n, none\nrenderer.go\n, none\nreverseexpand/reverse_expand.go\n, none\nrun.go\n, none\nserver/server.g"
+  },
+  {
+    "action": "back",
+    "status": "ok",
+    "route": "openfga.html#scorecard/go-panics",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / go-panics\nNo panics outside tests\nscorecard:openfga/go-panics\nFilter entities (286) "
+  },
+  {
+    "action": "36",
+    "status": "ok",
+    "route": "openfga.html#scorecard/go-panics?rule=no-matches",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / go-panics\nNo panics outside tests\nscorecard:openfga/go-panics\nFilter entities (286) "
+  },
+  {
+    "action": "4",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fci-reliability",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-reliability\nCI reliability\nscorecard:openfga/ci-reliability\nFilter entities (11) "
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fci-security",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-security\nCI security\nscorecard:openfga/ci-security\nFilter entities (11) ↓\nScoreca"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fci-speed",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-speed\nCI speed\nscorecard:openfga/ci-speed\nFilter entities (11) ↓\nScorecard · as o"
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fci-security",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-security\nCI security\nscorecard:openfga/ci-security\nFilter entities (11) ↓\nScoreca"
+  },
+  {
+    "action": "45",
+    "status": "ok",
+    "route": "openfga.html#scorecard/ci-security?rule=no-high-findings",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-security\nCI security\nscorecard:openfga/ci-security\nFilter entities (11) ↓\nScoreca"
+  },
+  {
+    "action": "58",
+    "status": "ok",
+    "route": "openfga.html#scorecard/ci-security?rule=no-high-findings",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-security\nCI security\nscorecard:openfga/ci-security\nFilter entities (11) ↓\nScoreca"
+  },
+  {
+    "action": "back",
+    "status": "ok",
+    "route": "openfga.html#entity/scorecard%3Aopenfga%2Fci-speed",
+    "body": "Scorecards 16\n«\nFold scorecards\nFilter scorecards\nCI reliability\nCI security\nCI speed\nDocs with working links\nEcosystem\nFootprint\nGo files within 800 lines\nModelling\nNo panics outside tests\nNo staticcheck findings\nOpenSSF Scorecard\nOperability\nPerformance\nRepository basics\nSupply chain\nThird-party actions pinned\nCatalog / Scorecard / ci-speed\nCI speed\nscorecard:openfga/ci-speed\nFilter entities (11) ↓\nScorecard · as o"
+  },
+  {
+    "action": "s4s",
+    "status": "ok",
+    "route": "s4s.html",
+    "body": "What is the code written in?\nAll 45 languages →\nRust\n53.9%\nPython\n16.5%\nVue\n9.1%\nTypeScript\n6.4%\nJavaScript\n6.1%\nShell\n2.7%\n14 other languages\n5.3%\n\nShare of programming and markup bytes, as GitHub's language bar counts them; generated, vendored and documentation files are left out.\n\nProfiles cover 99.8% of the code. 22 languages have a profile that names the tools and standards that check it.\n\nProfile missing: 351 f"
+  },
+  {
+    "action": "27",
+    "status": "ok",
+    "route": "s4s.html",
+    "body": "What is the code written in?\nAll 45 languages →\nRust\n53.9%\nPython\n16.5%\nVue\n9.1%\nTypeScript\n6.4%\nJavaScript\n6.1%\nShell\n2.7%\n14 other languages\n5.3%\n\nShare of programming and markup bytes, as GitHub's language bar counts them; generated, vendored and documentation files are left out.\n\nProfiles cover 99.8% of the code. 22 languages have a profile that names the tools and standards that check it.\n\nProfile missing: 351 f"
+  },
+  {
+    "action": "512",
+    "status": "ok",
+    "route": "s4s.html#entity/scorecard%3Aseikika%2Fmaintainer-decision-coverage",
+    "body": "Scorecards 67\n«\nFold scorecards\nFilter scorecards\nAgent instruction files\n, none\nAgent plugin packages\n, none\nAgent skills\n, none\nAgent surface\n, none\nCapabilities\n, none\nCargo dependencies\n, none\nCargo.lock advisories explained\n, none\nChange safety\n, none\nCI reliability\n, none\nCI security\n, none\nCI speed\n, none\nCorrectness testing evidence\n, none\nCorrectness testing review\n, none\nCrates, reviewed by agents\n, none\nDe"
+  },
+  {
+    "action": "back",
+    "status": "ok",
+    "route": "s4s.html",
+    "body": "What is the code written in?\nAll 45 languages →\nRust\n53.9%\nPython\n16.5%\nVue\n9.1%\nTypeScript\n6.4%\nJavaScript\n6.1%\nShell\n2.7%\n14 other languages\n5.3%\n\nShare of programming and markup bytes, as GitHub's language bar counts them; generated, vendored and documentation files are left out.\n\nProfiles cover 99.8% of the code. 22 languages have a profile that names the tools and standards that check it.\n\nProfile missing: 351 f"
+  },
+  {
+    "action": "32",
+    "status": "ok",
+    "route": "s4s.html#catalog/Crate",
+    "body": "Schema map\n\nCatalog\n / Code / Crate\nCrate\nCode · 40 entities\n\nA Rust crate in the Cargo workspace: its docs, size, functions, tests and lint results.\n\nEach crate counts once at its lowest level across applicable scorecards.\n\n11\nnone\n3\nbronze\n19\nbronze not assessed\n4\nsilver\n3\ngold ◌ provisional\nSearch crates by name\nFilter\n\n40 crates\n\nCards\nGrid\nseikika-derive\ncrate:seikika-derive\n\nSeikika: the derived-state pipeline "
+  },
+  {
+    "action": "11",
+    "status": "ok",
+    "route": "s4s.html#catalog/Crate?view=grid",
+    "body": "Schema map\n\nCatalog\n / Code / Crate\nCrate\nCode · 40 entities\n\nA Rust crate in the Cargo workspace: its docs, size, functions, tests and lint results.\n\nEach crate counts once at its lowest level across applicable scorecards.\n\n11\nnone\n3\nbronze\n19\nbronze not assessed\n4\nsilver\n3\ngold ◌ provisional\nSearch crates by name\n\n40 crates\n\nCards\nGrid\nFilter\n\ncrates: 40 of 40 rows\n\nColumns\nCrate\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nC"
+  },
+  {
+    "action": "reload",
+    "status": "ok",
+    "route": "s4s.html#catalog/Crate?view=grid",
+    "body": "Schema map\n\nCatalog\n / Code / Crate\nCrate\nCode · 40 entities\n\nA Rust crate in the Cargo workspace: its docs, size, functions, tests and lint results.\n\nEach crate counts once at its lowest level across applicable scorecards.\n\n11\nnone\n3\nbronze\n19\nbronze not assessed\n4\nsilver\n3\ngold ◌ provisional\nSearch crates by name\n\n40 crates\n\nCards\nGrid\nFilter\n\ncrates: 40 of 40 rows\n\nColumns\nCrate\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nC"
+  }
+]
