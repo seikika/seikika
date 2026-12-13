@@ -1,0 +1,97 @@
+---
+import scenarios from '../../.generated/portable.json';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../lib/cli-describe';
+
+const local = readFileSync(join(REPO_ROOT, 'verification/standards/tests.yaml'), 'utf8');
+const { source = false } = Astro.props;
+const number = new Intl.NumberFormat('en-US');
+---
+{source ? <pre><code>{local}</code></pre> :
+<fieldset class="clause-lab not-content">
+  <legend>Compare the same two projects</legend>
+  <div class="choices">
+    {scenarios.map(({id, title}, i) => (
+      <label>
+        <input type="radio" name="replay" value={id} checked={i === 0} />
+        {title}
+      </label>
+    ))}
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {scenarios.map(({id, clause, rows, note}) => (
+      <section data-replay={id}>
+        <b class="eyebrow">OpenClauseSpec · Requirement</b>
+        <p class="must">{clause.must}</p>
+        <div class="subjects">
+          {rows.map(row => (
+            <article>
+              <div class="identity">
+                <strong>{row.name === 'click' ? 'Click · Python' : 'itoa · Rust'}</strong>
+                <b class="outcome" data-result={row.status}>{row.status}</b>
+              </div>
+              <p>{number.format(row.facts.passed)} passed · {row.facts.failed} failed</p>
+              <p>{row.facts.deselected == null ? 'Deselections unknown' : number.format(row.facts.deselected) + ' deselected'}</p>
+              <details>
+                <summary>Inspect measurement</summary>
+                <dl>
+                  <dt>Selection</dt><dd>{row.scope}</dd>
+                  <dt>All reported counts</dt><dd>{Object.entries(row.facts).map(([k,v]) => k.replaceAll('_',' ') + ' ' + number.format(v)).join(' · ')}</dd>
+                  <dt>Receipt · SHA-256</dt><dd><code>{row.receipt_sha256}</code></dd>
+                  <dt>Source snapshot · SHA-256</dt><dd><code>{row.expected_sha256}</code></dd>
+                </dl>
+              </details>
+            </article>
+          ))}
+        </div>
+        <p class="reason">{note}</p>
+        <details>
+          <summary>Inspect clause and edition</summary>
+          <dl>
+            <dt>Stable ID</dt><dd>{clause.id}</dd>
+            <dt>Edition · SHA-256</dt><dd><code>{clause.sha256}</code></dd>
+            <dt>Evidence contract</dt><dd>{clause.evidence}</dd>
+            <dt>Why it matters</dt><dd>{clause.why}</dd>
+            <dt>How to comply</dt><dd>{clause.fix}</dd>
+          </dl>
+        </details>
+      </section>
+    ))}
+  </div>
+  <small>Archived measurements · Decisions replayed by Seikika at build time</small>
+</fieldset>}
+
+<style>
+.clause-lab{min-width:0;margin:1.5rem 0;border:1px solid var(--sl-color-gray-5);padding:1.1rem;border-radius:14px;overflow-wrap:anywhere}
+legend{padding:0 .5rem;font-weight:700}
+.choices,.identity{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+label{display:flex;align-items:center;gap:.35rem;font-size:.9rem;padding:.55rem .7rem;cursor:pointer;border:1px solid var(--sl-color-gray-5);border-radius:8px}
+label:has(:checked){border-color:var(--sl-color-text-accent);background:var(--sl-color-gray-6);font-weight:600}
+input{margin:0;accent-color:var(--sl-color-text-accent)}
+label:focus-within,summary:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:3px}
+section{margin:1rem 0 0}
+@supports selector(fieldset:has(input:checked)){
+  .clause-lab:has(input:checked) section{display:none}
+  .clause-lab:has([value=health]:checked) [data-replay=health],
+  .clause-lab:has([value=threshold-12]:checked) [data-replay=threshold-12],
+  .clause-lab:has([value=selection-xml]:checked) [data-replay=selection-xml],
+  .clause-lab:has([value=selection-events]:checked) [data-replay=selection-events]{display:block}
+}
+.eyebrow{color:var(--sl-color-text-accent);font-size:.84rem}
+.must{font-size:1.2rem;font-weight:600;line-height:1.35;margin:.25rem 0 1rem}
+.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}
+article{min-width:0;background:var(--sl-color-gray-6);border-radius:10px;padding:.9rem;font-size:.93rem}
+.identity{justify-content:space-between;margin-bottom:.65rem}
+.outcome{padding:.15rem .6rem;border-radius:6px;text-transform:capitalize;font-size:.84rem;color:#703e06;background:#ffebc5}
+[data-result=pass]{color:#085b40;background:#dbf4e4}
+[data-result=fail]{color:#922817;background:#ffe4d9}
+article p{margin:.2rem 0}
+.reason{margin:.8rem 0 0}
+summary{cursor:pointer;padding:.4rem 0;text-decoration:underline;color:var(--sl-color-text-accent);font-size:.92rem}
+dl{margin:0;font-size:.9rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0}
+code{white-space:normal;overflow-wrap:anywhere}
+small{display:block;border-top:1px solid var(--sl-color-gray-5);margin-top:.75rem;padding-top:.7rem}
+</style>

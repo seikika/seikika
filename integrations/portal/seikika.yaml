@@ -27,14 +27,24 @@ kinds:
     identityFrom: [connector:decisions]
     display:
       facts:
-        - {field: subject, label: Subject}
         - {field: decision, label: Decision}
-        - {field: basis, label: Basis}
+        - {field: observed, label: Observed}
+        - {field: selection, label: Selection}
         - {field: clauseId, label: Clause}
-        - {field: edition, label: Approved edition}
         - {field: guidance, label: Guidance}
     sources: {default: [connector:decisions]}
     fields:
+      projection: {type: string}
+      name: {type: string}
+      obligation: {type: string}
+      rationale: {type: string}
+      contract: {type: string}
+      selection: {type: string}
+      revision: {type: string}
+      signer: {type: string}
+      rosterDigest: {type: string}
+      exemptionOwner: {type: string}
+      observed: {type: list, items: string}
       subject: {type: string}
       decision: {type: string}
       profile: {type: string}

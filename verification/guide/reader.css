@@ -4,6 +4,7 @@ nav { padding: 46px 18px; position: sticky; top: 0; align-self: start; max-heigh
 nav h3 { font-size: .94rem; margin-top: 1.8rem; color: #175f58 }
 nav h2 { font-size: 2rem; margin: .5rem 0 2rem }
 nav a, .related { display: flex; gap: .6rem; padding: 9px 8px; border-top: 1px solid #cccfc8; text-decoration: none; font-size: 1rem; font-weight: 600 }
+nav span { flex: none }
 nav span, time { font: 14px/1.7 monospace }
 a, summary, small { color: #175f58 }
 a:hover, summary:hover { text-decoration: underline }

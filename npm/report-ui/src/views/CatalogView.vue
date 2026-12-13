@@ -3,6 +3,8 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
+import VerificationSummary from "./VerificationSummary.vue";
+import { decisionFor } from "../lib/verification";
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
@@ -87,6 +89,7 @@ const kind = computed(() => {
   const nScored = ids.filter(id => props.summary.worst[id]).length;
   const partial = scored.value[k] && nScored < ids.length;
   return {
+    decisions: ids.length > 0 && ids.every(id => decisionFor(D.value, id)),
     title: kindTitle(D.value, k),
     combinesLevels: Object.entries(D.value.scorecards || {}).filter(([name, card]) =>
       targetKinds(card).includes(k) && !D.value.comparisons?.[name] && countsFor(D.value, k, name)).length > 1,
@@ -139,10 +142,12 @@ const kind = computed(() => {
       <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a>{{ kind.crumb }}</nav>
       <div class="head">
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
-        <span class="sub">{{ kind.count }}</span>
+        <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
+      <VerificationSummary v-if="kind.decisions" :kind="selected" :data="data" />
+      <template v-else>
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
       <div v-if="kind.levels.length">
         <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
@@ -151,6 +156,7 @@ const kind = computed(() => {
       </div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
+      </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
     </section>

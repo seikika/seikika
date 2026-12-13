@@ -14,6 +14,7 @@ import { hrefTo } from "../lib/nav";
 import { kindListPath, catalogEntityPath } from "../lib/routes";
 import { fieldValue, kindDisplay } from "../lib/kind-display";
 import { kindNoun, kindRated } from "../lib/kinds";
+import { decisionFor } from "../lib/verification";
 import { fill } from "../lib/levels";
 import { rankLevel } from "../lib/rules";
 import { shortId } from "../lib/rings";
@@ -73,9 +74,10 @@ const sortKey = (id: string) => {
   return typeof v === "number" ? (by!.desc ? -v : v) : Infinity;
 };
 const members = computed(() => ids.value.map(id => {
-  const level = levels.value ? props.summary.worst[id] : undefined;
+  const decision = decisionFor(props.data, id);
+  const level = levels.value && !decision ? props.summary.worst[id] : undefined;
   const state = props.summary.worstState.get(id);
-  return { id, label: nameOf(id), level, state, key: sortKey(id), href: hrefTo(catalogEntityPath(props.data, id)) };
+  return { id, decision, label: decision ? decision.subject + " · " + decision.label : nameOf(id), level, state, key: decision ? ["fail", "unknown", "pass", "not_applicable"].indexOf(decision.decision) : sortKey(id), href: hrefTo(catalogEntityPath(props.data, id)) };
 }).sort((a, b) => rankLevel(a.level) - rankLevel(b.level) || a.key - b.key || a.label.localeCompare(b.label)));
 const query = ref("");
 const shown = computed(() => {
@@ -105,13 +107,13 @@ const levelWords = (m: { level?: string; state?: string }) => m.level ? (m.state
       <ul>
         <li v-for="m in shown.list" :key="m.id">
           <a :href="m.href" :aria-current="m.id === id ? 'page' : undefined" :title="folded ? m.label + (m.level ? ' · ' + levelWords(m) : '') : undefined">
-            <i v-if="levels" class="kr-dot" :class="{ empty: !m.level }" :style="dot(m)" aria-hidden="true"></i><span v-if="!folded" class="kr-name">{{ m.label }}</span><span class="sr">{{ (folded ? m.label : "") + (m.level ? ", " + levelWords(m) : "") }}</span>
+            <i v-if="levels && !m.decision" class="kr-dot" :class="{ empty: !m.level }" :style="dot(m)" aria-hidden="true"></i><span v-if="m.decision && folded" aria-hidden="true">{{ m.decision.label[0] }}</span><span v-if="!folded" class="kr-name">{{ m.label }}</span><span class="sr">{{ (folded ? m.label : "") + (m.level ? ", " + levelWords(m) : "") }}</span>
           </a>
         </li>
       </ul>
       <a v-if="shown.more && !folded" class="kr-more" :href="hrefTo(kindListPath(kind, role, data.kinds))">{{ fmt(shown.more) }} more</a>
     </nav>
-    <p v-if="!folded && levels" class="kr-note">Weakest first.</p>
+    <p v-if="!folded && levels" class="kr-note">{{ decisionFor(data, id) ? "Failures and unknowns first." : "Weakest first." }}</p>
     <p v-if="!folded && other" class="kr-note kr-other"><a :href="other.href">{{ other.label }} →</a></p>
   </aside>
 </template>

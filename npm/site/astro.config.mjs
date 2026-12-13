@@ -43,7 +43,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Start', collapsed: true, items: [
-              'start', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
+              'start', 'start/openclausespec', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
               'start/versions', 'start/troubleshooting',
             ] },
             { label: 'Operators', collapsed: true, items: [

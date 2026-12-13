@@ -13,6 +13,7 @@ import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import GridFilterBuilder from "@seikika/ui/components/GridFilterBuilder.vue";
 import { filterNeedsValue, filterRows, sortRows, type DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
+import { readDecision } from "../lib/verification";
 import { unrunIn } from "../lib/bars";
 import { entitySourceKeys, sourceLabel } from "../lib/federation";
 import { currentRoute, liveQuery, replaceRoute } from "../lib/nav";
@@ -107,8 +108,10 @@ const shownValue = (field: ShownField, row: KindRow) => {
   const value = factValue(field, fieldValue(row.fields, field.field));
   return field.type === "ref" && typeof value === "string" && value ? entityNamer(props.data)(value) || value : value;
 };
+const decisions = computed(() => !props.data.publicCatalog && rows.value.length > 0 &&
+  rows.value.every(row => readDecision(row.fields)));
 const columns = computed<DataGridColumn<KindRow>[]>(() => [
-  { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: 220, groupable: false, value: row => row.name, href: row => row.href, context: row => row.name === shortId(row.id) ? undefined : row.id },
+  { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: 220, groupable: false, value: row => row.name, href: row => row.href, context: row => decisions.value || row.name === shortId(row.id) ? undefined : row.id },
   ...(sources.value.length > 1 ? [{
     id: "source", header: repositoriesOnly.value ? "Repository" : "Source", group: "Entity", size: 220,
     value: (row: KindRow) => row.source ?? "",
@@ -126,7 +129,7 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
   } satisfies DataGridColumn<KindRow>] : []),
   ...cards.value.map((n, index): DataGridColumn<KindRow> => ({
     id: "sc:" + n, header: title(D.value, n), group: "Scorecards", size: 150, presentation: "level", type: "level", levels: levelOrder(n),
-    visible: index < 4,
+    visible: !decisions.value && index < 4,
     value: row => row.cells[index].level ?? undefined,
     sortValue: row => row.cells[index].level ? levelOrder(n).indexOf(row.cells[index].level!) : undefined,
   })),
@@ -261,7 +264,8 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
         <CatalogKindCard v-for="row in paged" :key="row.id" :data="data" :row="row" :facts="cardFields" />
       </div>
       <div v-if="filtered.length > paged.length" class="more"><button class="link" @click="limit = Infinity">{{ "Show all " + fmt(filtered.length) + " (" + fmt(filtered.length - paged.length) + " more)" }}</button></div>
-      <p v-if="display.fields.length > cardFields.length" class="sub">{{ "Cards show the grid's first visible fields. Switch to the grid to choose them from " + plural(display.fields.length, "field") + "." }}</p>
+      <p v-if="decisions" class="sub">Select a subject for the clause, evidence and replay instructions. Switch to Grid to compare fields.</p>
+      <p v-else-if="display.fields.length > cardFields.length" class="sub">{{ "Cards show the grid's first visible fields. Switch to the grid to choose them from " + plural(display.fields.length, "field") + "." }}</p>
     </template>
     <template #grid>
       <DataGrid v-model:grouping="grouping" v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinned"

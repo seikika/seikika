@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import VerificationSummary from "./views/VerificationSummary.vue";
+import VerificationDecision from "./views/VerificationDecision.vue";
+import { decisionFor } from "./lib/verification";
 import { hrefTo, currentRoute, go } from "./lib/nav";
 import { computed, ref, shallowRef, watch, watchPostEffect } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
@@ -67,6 +70,7 @@ const entity = computed(() => {
   }
   return overview.title === id ? { ...overview, title: shortId(id) } : overview;
 });
+const decision = computed(() => entity.value && decisionFor(props.data, entity.value.id));
 const mapId = computed(() => props.route.query?.view === "map" ? entity.value?.id : undefined);
 const previousMap = ref<string>();
 watch(mapId, (current, previous) => { previousMap.value = current ? previous : undefined; });
@@ -131,6 +135,7 @@ const displayId = computed(() => entity.value && (props.data.entitySources?.[ent
 const sources = computed(() => entity.value ? entitySourceKeys(props.data, entity.value.id) : []);
 const facts = ref<HTMLElement>();
 function showSourceFields() {
+  if (facts.value instanceof HTMLDetailsElement) facts.value.open = true;
   // The first field card's own heading ("Inventory fields"), else the section's question.
   const heading = facts.value?.querySelector<HTMLElement>('[data-section="fields"] .entity-question-blocks :is(h2, h3, h4)')
     ?? facts.value?.querySelector<HTMLElement>('[data-section="fields"] h3')
@@ -195,7 +200,7 @@ const scoredBy = computed(() => {
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
-      <code v-if="displayId !== entity.title">{{ displayId }}</code>
+      <code v-if="!decision && displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
       <button v-if="scorecardScored !== undefined" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
@@ -204,9 +209,14 @@ const scoredBy = computed(() => {
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
-      <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
+      <VerificationDecision v-if="decision" :result="decision" detail />
+      <EntityLevelChips v-else-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
-    <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
+    <component :is="decision ? 'details' : 'div'" v-if="pageSpec && blockContext" :key="entity.id" ref="facts" class="entity-body" :class="{ 'projection-details': decision }">
+      <template v-if="decision">
+        <summary>Scorecard, connections and source fields</summary>
+        <code>{{ entity.id }}</code>
+      </template>
       <template v-if="pageExtension">
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
         <ExtensionOutlet :key="entity.id" :extension="pageExtension" :entity-id="entity.id" :kind="entity.kind" :entity="pageEntity" :sections="pageSections">
@@ -216,7 +226,7 @@ const scoredBy = computed(() => {
       <EntityBody v-else :key="entity.id" :spec="pageSpec" :ctx="blockContext">
         <template #before><slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
       </EntityBody>
-    </div>
+    </component>
     <EntityFacts v-if="!pageSpec" :data="data" :id="entity.id" :kind="entity.kind" />
     <CatalogLayout v-if="!pageSpec" :entity-id="entity.id" :kind="entity.kind">
       <template #context>
@@ -277,6 +287,7 @@ const scoredBy = computed(() => {
     </MetaCatalogDetails>
   </div>
   <div v-else-if="overview" class="view report-overview">
+    <VerificationSummary :data="data" />
     <HomeInventory :data="data" :summary="summary" :route="route">
       <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
     </HomeInventory>
@@ -287,3 +298,10 @@ const scoredBy = computed(() => {
   <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" v-bind="route.mode === 'catalog' ? { catalogIds } : {}" /></div>
   <div v-else class="view"><NotFound :message="notFound ?? ''" /></div>
 </template>
+
+<style scoped>
+.projection-details{min-width:0;overflow-wrap:anywhere}
+.projection-details>summary{cursor:pointer;padding:12px 0}
+.projection-details:not([open]){display:block}
+.projection-details>code{white-space:normal}
+</style>

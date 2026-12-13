@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** An entity page's breadcrumb: the catalog, the entity's kind, the entity. */
+import { readDecision } from "../lib/verification";
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
@@ -19,6 +20,8 @@ const standardCard = computed(() => hasBothRoles(props.data) && modelPart(kind.v
   && roleForEntity(props.data as Parameters<typeof roleForEntity>[0], props.id) === "standard");
 // A language reads as Linguist names it, `C++` rather than its id's `c++`, as its heading does.
 const last = computed(() => {
+  const decision = !props.data.publicCatalog && readDecision(props.data.entities?.[props.id]?.fields);
+  if (decision) return decision.subject;
   const name = kind.value === "Language" ? props.data.entities?.[props.id]?.fields?.name : undefined;
   return typeof name === "string" && name.trim() ? name : shortId(props.id);
 });

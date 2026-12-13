@@ -29,6 +29,22 @@ approved digests. It emits one record per clause ID and subject, with the
 edition and receipt digest as evidence. The [portal](seikika.yaml)
 maps a positive decision to a passing rule.
 
+## Read the decision first
+
+[Compare the archived decisions](https://seikika.com/standards/verification.html#catalog/Verification?view=cards).
+Open a subject to inspect the obligation, rationale, selection and available facts.
+The disclosure contains the snapshot and receipt digests when present. It also
+shows the approved roster digest and a replay command. Substitute the actual
+paths for `clause.yaml` and `roster.json`. Check both pins independently before
+replaying. The lower disclosure keeps the scorecard and source fields available.
+
+The report recognizes the adapter’s `seikika/assessment/v1` projection.
+Each clause, edition and roster gets its own summary. Missing evidence stays
+in the denominator and an exemption stays out. Decisions are producer data
+in the report. The browser does not authenticate a signature. The example
+adapter publishes selected test counts only for its public example contract.
+Review each field for disclosure before extending this adapter to private data.
+
 ## Run the example
 
 From a development checkout with the portal build prerequisites, Python

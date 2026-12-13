@@ -9,6 +9,9 @@ easier to adopt, and easier to share.
 Use the open-source CLI in one repository or run a shared developer portal with a catalog,
 service ownership, scorecards, and self-service actions.
 
+[Try one testing standard in Python and Rust](https://seikika.com/start/openclausespec/) or
+[read the standards handbook](https://seikika.com/standards/handbook.html).
+
 For a single rule, start with an [OpenClauseSpec clause](openclausespec/README.md).
 [Seikika Core](verification/README.md) verifies measurements locally and can
 share the same clause and evidence with another team. The [portal example](integrations/portal/README.md)

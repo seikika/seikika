@@ -42,12 +42,22 @@ def check_projection():
     if (campaign["inScope"], campaign["meeting"]) != (3, 1):
         raise AssertionError(campaign)
     actual = {}
+    decisions = {}
     for record in records.splitlines():
         data = json.loads(record)["data"]
+        decisions[data["verification"]["subject"]] = data["verification"]
         score = live["verification:" + data["id"]]
         actual[data["verification"]["subject"]] = score.get("rules", {}).get("satisfied", score["level"])
     if actual != {"click": "pass", "itoa": "fail", "pending": "unknown", "guide": "skipped"}:
         raise AssertionError(actual)
+    assert {row["edition"] for row in decisions.values()} == {command[-2]}
+    assert len({row["guidance"] for row in decisions.values()}) == 4
+    assert decisions["itoa"]["observed"][0] == "11 passed"
+    assert "31,000 deselected" in decisions["click"]["observed"]
+    assert decisions["guide"]["exemptionOwner"] == "docs"
+    assert decisions["pending"]["reasons"] == ["Evidence unavailable"]
+    for name in ("pending", "guide"):
+        assert not {"observed", "receiptDigest", "met"}.intersection(decisions[name])
     for index in (-1, -2):
         mismatch = command.copy()
         mismatch[index] = "0" * 64

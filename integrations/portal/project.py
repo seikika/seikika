@@ -6,6 +6,32 @@ import subprocess
 import sys
 
 
+def display_fields(clause, row):
+    """Only the public counts in this example are approved for publication."""
+    status = row["status"]
+    fields = {
+        "projection": "seikika/assessment/v1", "name": row["name"],
+        "obligation": clause["must"], "rationale": clause["why"],
+        "contract": clause["evidence"], "selection": row.get("scope", ""),
+        "guidance": {
+            "pass": "Keep this evidence with the reviewed revision. Measure again when it changes.",
+            "fail": clause["fix"],
+            "unknown": "Collect a signed measurement for this revision and selection, then verify again.",
+            "not_applicable": "No action required. Review the exemption when the clause changes.",
+        }[status],
+    }
+    for source, dest in (("expected_sha256", "revision"), ("required_key", "signer"),
+                         ("owner", "exemptionOwner"), ("receipt_sha256", "receiptDigest")):
+        if source in row:
+            fields[dest] = row[source]
+    if status in ("pass", "fail") and clause["evidence"] == "https://example.org/evidence/test-counts/v2":
+        facts = row["facts"]
+        fields["observed"] = [f"{facts[k]:,} {k.replace('expected_failed', 'expected failures')}" for k in (
+            "passed", "failed", "skipped", "deselected", "expected_failed"
+        ) if k in facts]
+    return fields
+
+
 def project(policy, roster, edition, roster_sha256):
     run = subprocess.run(
         ["seikika-verify", "assess", policy, roster, "--edition", edition,
@@ -31,16 +57,15 @@ def project(policy, roster, edition, roster_sha256):
             raise ValueError("invalid decision")
         fields = {
             "subject": subject, "decision": status, "basis": row["basis"],
+            "rosterDigest": roster_sha256,
             "profile": report["profile"], "verifier": report["verifier"],
             "applies": status != "not_applicable",
-            "clauseId": clause["id"], "edition": edition, "guidance": clause["fix"],
+            "clauseId": clause["id"], "edition": edition, **display_fields(clause, row),
             "reasons": (["Evidence unavailable"] if row["basis"] == "unavailable"
                         else row["reasons"]),
         }
         if status in ("pass", "fail"):
             fields["met"] = status == "pass"
-        if "receipt_sha256" in row:
-            fields["receiptDigest"] = row["receipt_sha256"]
         records[key] = {"type": "record", "kind": "decision", "externalId": "decision:" + key,
                         "data": {"id": key, "verification": fields}}
     return "".join(json.dumps(record) + "\n" for record in records.values())

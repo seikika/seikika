@@ -1,5 +1,7 @@
 {
   "report": "/report",
   "previousReport": "/report-hosted",
+  "handbook": "/standards/handbook.html",
+  "verification": "/standards/verification.html",
   "storybook": "/storybook"
 }

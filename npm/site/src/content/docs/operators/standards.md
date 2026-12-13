@@ -7,6 +7,12 @@ sidebar:
 
 Keep a **scorecard** for an ongoing standard. Use a **campaign** to track a specific goal over the scorecard's results, such as moving every repository to silver. Use a **track** if you want to group related scorecards and campaigns in the report.
 
+## Share a requirement across teams
+
+If teams use different test runners, agree on the counts they must supply. [Write a portable clause](/start/openclausespec/) and let each team collect the counts with its own runner. In the [sample verification report](/standards/verification.html#catalog/Verification?view=cards), compare a failed test requirement with an unavailable measurement. A missing result still counts toward the campaign’s denominator. An approved exemption does not.
+
+The sample uses a draft integration built from source. The operator approves each clause edition, the expected subjects and the trusted producers. [Review the adapter and its limits](https://github.com/seikika/seikika/tree/main/integrations/portal) before adopting it.
+
 ## Track a goal with a campaign
 
 Add this example to a manifest copied from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter), as in [Gate pull requests](/operators/ci/). It uses the starter's existing `repo-hygiene` scorecard. Add a goal under `includes` with a level in `atLeast`, named `rules`, or both. When you add several includes, each entity must meet all of them for the campaign to count it as meeting the goal.
