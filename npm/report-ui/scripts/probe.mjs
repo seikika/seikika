@@ -464,6 +464,21 @@ const contracts = {
     assert.ok(meta >= 0 && chips.slice(meta).every(c => c.startsWith("Meta-standard · ")), JSON.stringify(chips));
     // Its level keeps the meta-standard's own word, not the standard's.
     assert.match(await body.locator(".lvchip").filter({ hasText: "Meta-standard · " }).first().locator(".lvchip-level").innerText(), /^Bronze/i);
+    // A short ladder can end at bronze. Show its ceiling and proof without a trip past relationships.
+    assert.deepEqual(chips, ["Languages under AI review", "Meta-standard · Programming language standards"]);
+    assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
+      link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
+      getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    for (const [i, passed] of [6, 1].entries()) {
+      const chip = body.locator(".lvchip").nth(i);
+      assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");
+      const proof = chip.locator(".lvchip-count");
+      assert.ok((await proof.innerText()).startsWith(`${passed} of ${passed} passed`));
+      await proof.press("Enter");
+      assert.deepEqual(await body.locator(".rc-row[open] summary:focus .rc-name b").allInnerTexts(),
+        [chips[i].replace(/^Meta-standard · /, "")]);
+    }
     // Each extension's facts read in its owner's words, never as a machine name.
     await body.getByText("Reviewed by Open Code Review: Reviewed files").first().waitFor();
     await body.getByText("Lines, counted by tokei: Code lines").first().waitFor();

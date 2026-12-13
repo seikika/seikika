@@ -4,11 +4,10 @@
  * is never blended with a scorecard that has none, and its checks by outcome. `compact` leaves the
  * reasons to the report card below it: a level per scorecard, and the totals.
  */
-import { hrefTo } from "../lib/nav";
+import { jumpToChecks as jump } from "../lib/jump-to-checks";
 import { computed } from "vue";
 import MedalIcon from "../components/MedalIcon.vue";
 import { entityScores } from "../lib/entity-scores";
-import { enc } from "../lib/href";
 import { KNOWN, ink, ownLevel } from "../lib/levels";
 import { title } from "../lib/rings";
 import type { Summary } from "../lib/summary";
@@ -30,23 +29,6 @@ const totals = computed(() => {
     t.unassessed ? plural(t.unassessed, "check is not assessed yet", "checks are not assessed yet") + ", not counted as " + (t.unassessed === 1 ? "a pass" : "passes") : "",
   ].filter(Boolean).join(" · ");
 });
-// The scorecard's block sits elsewhere on the page (in the scores beside this header), so it is found by its link.
-function jump(event: MouseEvent, name: string) {
-  const scope = (event.currentTarget as HTMLElement).closest(".report-entity-details, .view") ?? document;
-  const row = [...scope.querySelectorAll<HTMLDetailsElement>("details.rc-row")].find(r => r.dataset.scorecard === name);
-  if (row) {
-    row.open = true;
-    row.scrollIntoView({ behavior: "smooth", block: "start" });
-    row.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
-    return;
-  }
-  const href = hrefTo("scorecard/" + enc(name));
-  const block = [...scope.querySelectorAll<HTMLElement>(".sc-block")].find(b => b.querySelector("h3 a")?.getAttribute("href") === href);
-  if (!block) return;
-  block.scrollIntoView({ behavior: "smooth", block: "start" });
-  const h = block.querySelector<HTMLElement>("h3 a");
-  if (h) h.focus({ preventScroll: true });
-}
 </script>
 
 <template>

@@ -6,7 +6,8 @@
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
-import { hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
+import { targetKinds } from "../lib/scorecard-target";
+import { countsFor, hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
 import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -14,7 +15,7 @@ import RichText from "../components/RichText.vue";
 import RoleNote from "../components/RoleNote.vue";
 import { kindParts } from "../lib/bars";
 import { enc } from "../lib/href";
-import { kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
+import { kindCount, kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
 import { levelPath } from "../lib/level-filter";
@@ -87,6 +88,9 @@ const kind = computed(() => {
   const partial = scored.value[k] && nScored < ids.length;
   return {
     title: kindTitle(D.value, k),
+    combinesLevels: Object.entries(D.value.scorecards || {}).filter(([name, card]) =>
+      targetKinds(card).includes(k) && !D.value.comparisons?.[name] && countsFor(D.value, k, name)).length > 1,
+    singular: kindCount(D.value, k, 1).replace(/^1 /, ""),
     description: kindDescription(D.value, k),
     crumb: " / " + (named ? named + " / " : "") + kindTitle(D.value, k),
     count: (named ? named + " · " : "") + plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (partial ? " · " + fmt(nScored) + " scored · " + fmt(ids.length - nScored) + " not scored" : ""),
@@ -140,7 +144,11 @@ const kind = computed(() => {
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
-      <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" :href-for="levelHref" /><PartsLegend :parts="kind.levels" :href-for="levelHref" /></div>
+      <div v-if="kind.levels.length">
+        <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
+        <LevelBar :parts="kind.levels" :href-for="levelHref" />
+        <PartsLegend :parts="kind.levels" :href-for="levelHref" />
+      </div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>

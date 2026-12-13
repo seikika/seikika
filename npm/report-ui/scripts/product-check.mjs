@@ -14,6 +14,8 @@ async function qualification(width) {
       affected_bronze: true, control_bronze: true,
       affected_inline_provisional: true, control_inline_provisional: false,
     });
+    assert.equal(await page.locator(".level-summary").innerText(),
+      "Each workflow counts once at its lowest level across applicable scorecards.");
     const card = list.locator(".kind-card").filter({ hasText: "workflow:.github/workflows/claude-code-review.yaml" });
     const tag = card.locator(".unassessed-tag");
     const label = card.locator(".kind-card-sc").filter({ hasText: "CI reliability" });
@@ -74,6 +76,7 @@ async function docTitlesAndCounts() {
 
 async function emptyFilters(width) {
   await observe(browser, html, "#catalog/Doc?view=cards&level=gold", width, async (page, list) => {
+    assert.equal(await page.locator(".level-summary").count(), 0, "One scorecard needs no rollup explanation");
     const clear = list.getByRole("button", { name: "Clear filters" });
     await clear.waitFor();
     const status = list.locator(".sk-collection-status");

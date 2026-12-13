@@ -325,12 +325,18 @@ a.factor[aria-current=true]{box-shadow:0 0 0 1px var(--accent)}
 .ering{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 /* Each scorecard's level as a small chip under the entity's name: the entity stays the heading. */
 .lvchips{margin-top:10px}.lvchips ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.lvchips li{min-width:0;max-width:100%}
-.lvchip{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:2px 10px 2px 4px;border:1px solid var(--line);border-left:3px solid var(--lv-fill,var(--line));border-radius:999px;background:var(--card);color:var(--fg);font-size:13px;line-height:1.3;text-decoration:none}
-.lvchip:hover{background:var(--tint)}.lvchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.lvchip>svg{flex:none}.lvchip-level{font-weight:650;text-transform:capitalize;color:var(--lv-ink,var(--muted));white-space:nowrap}
-.lvchip-top{color:var(--pass)}.lvchip-card{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}.lvchip[data-state=provisional] .lvchip-level::after{content:" (unconfirmed)";font-weight:500;text-transform:none;color:var(--muted)}
-.lvchip[data-state=unrun]{border-style:dotted}.lvchip[data-state=unrun] .lvchip-level{text-transform:none}
+.lvchip{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;overflow-wrap:anywhere;min-width:0;padding:6px 12px;border:1px solid var(--line);border-left:3px solid var(--lv-fill,var(--line));border-radius:10px;background:var(--card);color:var(--fg);font-size:13px;line-height:1.4}
+.lvchips a{display:inline-block;min-height:24px;line-height:1.5;padding:2px 0;max-width:100%;overflow-wrap:anywhere}
+.lvchips a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lvchip-card{color:var(--fg);font-weight:600;text-decoration-color:var(--line)}
+.lvchip-card:hover{text-decoration-color:currentColor}
+.lvchip-evidence{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;max-width:100%}
+.lvchip-level{display:inline-flex;align-items:center;gap:4px;font-weight:650;text-transform:capitalize;color:var(--lv-ink,var(--muted));min-width:0}
+.lvchip-level svg{flex:none}
+.lvchip-top{color:var(--pass);font-weight:600}
+.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}
+.lvchip[data-state=unrun]{border-style:dotted}
+@media (max-width:580px){.lvchips li{width:100%}}
 .lvchips-total{margin:6px 0 0;font-size:12px}
 .elevel{display:flex;align-items:center;gap:12px;flex:0 1 auto;min-width:0;max-width:100%}
 .elevel>div{min-width:0;overflow-wrap:anywhere}
