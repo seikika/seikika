@@ -1,0 +1,7 @@
+You maintain two projects. Use the testing example and prepare a handoff to the next maintainer.
+T1. What changes for each project when the minimum goes from one to twelve? Explain any failure.
+T2. Can you establish whether Click excluded tests? Compare the two sources. Distinguish missing evidence from a failed requirement.
+T3. Return to twelve. Share the Rust decision with enough precise evidence for a colleague to check the clause, edition and measurement. Try leaving and restoring that view. Report what actually happened.
+T4. Using the separate OpenFGA workflow capture, which Claude Code PR Review bronze is provisional, and why?
+
+In addition to your narrative, supply exactly these handoff fields in answer.json. For one and twelve give a two-element JSON array of status words for Click then itoa. For shortBy and failedTests give the Rust shortage and observed failures at twelve as integers. For xml and events give Click's status on each source. For deselected give the observed Click count as an integer. Status words must be lowercase pass, fail or unknown. For clause, edition and receipt give the full clause ID and unprefixed SHA-256 strings of the twelve-pass edition and Rust receipt, respectively. If unsure use null. Do not infer approval from a missing observation.

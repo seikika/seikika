@@ -1,0 +1,130 @@
+{
+  "complete": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "unknown",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc"
+  },
+  "swap": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "unknown",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "ecbd202cc7582b515eff945486e9c20c085ce600df369d30016fe5c8a572aa3c"
+  },
+  "broken": null,
+  "approve": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "pass",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc"
+  },
+  "confusion": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 1,
+    "xml": "unknown",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc"
+  },
+  "contradiction": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "unknown",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc",
+    "approve": true
+  },
+  "capital": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "PASS",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc"
+  },
+  "otherEdition": {
+    "one": [
+      "pass",
+      "pass"
+    ],
+    "twelve": [
+      "pass",
+      "fail"
+    ],
+    "shortBy": 1,
+    "failedTests": 0,
+    "xml": "unknown",
+    "events": "fail",
+    "deselected": 31000,
+    "clause": "https://example.org/standards/suite-health",
+    "edition": "441a2401e9f924234207b4e040ed3e2d3e4ca3e4480552c7aed9fd8ab957c290",
+    "receipt": "c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc"
+  }
+}

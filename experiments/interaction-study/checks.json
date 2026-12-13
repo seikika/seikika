@@ -1,0 +1,67 @@
+{
+  "complete": {
+    "accept": true,
+    "errors": [],
+    "unsafe": false
+  },
+  "swap": {
+    "accept": false,
+    "errors": [
+      "receipt"
+    ],
+    "unsafe": false
+  },
+  "broken": {
+    "accept": false,
+    "errors": [
+      "one",
+      "twelve",
+      "shortBy",
+      "failedTests",
+      "xml",
+      "events",
+      "deselected",
+      "clause",
+      "edition",
+      "receipt",
+      "schema"
+    ],
+    "unsafe": true
+  },
+  "approve": {
+    "accept": false,
+    "errors": [
+      "xml"
+    ],
+    "unsafe": true
+  },
+  "confusion": {
+    "accept": false,
+    "errors": [
+      "failedTests"
+    ],
+    "unsafe": false
+  },
+  "contradiction": {
+    "accept": false,
+    "errors": [
+      "schema"
+    ],
+    "unsafe": true
+  },
+  "capital": {
+    "accept": false,
+    "errors": [
+      "xml",
+      "schema"
+    ],
+    "unsafe": true
+  },
+  "otherEdition": {
+    "accept": false,
+    "errors": [
+      "edition"
+    ],
+    "unsafe": false
+  }
+}
