@@ -3,14 +3,14 @@
  * Every campaign of one side of the report, as cards or a grid, behind target first, with a search and
  * a standing filter (`campaigns`, `campaigns?role=meta`). One campaign is `campaign/<name>`.
  */
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import { CAMPAIGN_COLUMNS, campaignRows } from "../lib/collection-grids";
 import { campaignStanding } from "../lib/campaigns";
 import { useListLayout, useListQuery } from "../lib/list-layout";
 import { matches } from "../lib/list-filter";
-import { hrefTo } from "../lib/nav";
+import { currentRoute, hrefTo, replaceRoute } from "../lib/nav";
 import { campaignRole, hasBothRoles, listSide, sideOf } from "../lib/roles";
 import type { Route } from "../lib/routes";
 import { campaignNamesSorted, type Summary } from "../lib/summary";
@@ -27,6 +27,18 @@ const layout = useListLayout(() => props.route, "campaigns");
 const query = useListQuery(() => props.route);
 const standing = ref("");
 const STANDINGS = [["", "Any standing"], ["off", "Behind target"], ["on", "On target"], ["empty", "Not scored yet"]] as const;
+
+watch(() => [props.route.query?.role, props.route.query?.filter], () => {
+  standing.value = STANDINGS.find(([value]) => value === props.route.query?.filter)?.[0] ?? "";
+}, { immediate: true });
+watch([query, standing], ([text, status]) => {
+  const [path, search] = currentRoute().slice(1).split("?", 2);
+  if (path !== "campaigns") return;
+  const params = new URLSearchParams(search);
+  if (text) params.set("q", text); else params.delete("q");
+  if (status) params.set("filter", status); else params.delete("filter");
+  replaceRoute(path + (params.size ? "?" + params : ""));
+});
 
 const view = computed(() => {
   const D = props.data;

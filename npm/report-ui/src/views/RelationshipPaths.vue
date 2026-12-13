@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import type { CatalogReport } from "../types";
 import { network } from "../lib/portfolio";
+import { relationshipPeerName } from "../lib/entity-relations";
 import { entityMapHref } from "../lib/entity-connections";
 import { kindTitle } from "../lib/kind-title";
 import { relationLabel } from "../lib/relation-labels";
@@ -27,7 +28,8 @@ const failures = computed(() => {
 });
 const group = computed(() => props.selection ? groups.value.find(g => key(g) === props.selection) : groups.value[0]);
 const rows = computed(() => [...(group.value?.pairs.values() ?? [])].filter(pair =>
-  pair.some(id => id.toLowerCase().includes(search.value.toLowerCase()))));
+  pair.some(id => [id, name(id)].some(text => text.toLowerCase().includes(search.value.toLowerCase())))));
+function name(id: string) { return relationshipPeerName(props.data,id); }
 function label(g: ReturnType<typeof network>[number]) {
   return relationLabel({direction:"outgoing", relation:g.relation}, props.data.kinds?.[g.source]?.display?.relations) || g.relation;
 }
@@ -51,12 +53,12 @@ function label(g: ReturnType<typeof network>[number]) {
         <input v-model.trim="search" type="search" aria-label="Find either item" placeholder="Find either item" @input="limit=24" />
         <p role="status">{{ rows.length }} of {{ group.pairs.size }} connections</p>
         <article v-for="[a,b] in rows.slice(0,limit)" :key="JSON.stringify([a,b])">
-          <div><a :href="hrefTo(catalogEntityPath(data,a))">{{ a }}</a>
+          <div><a :href="hrefTo(catalogEntityPath(data,a))">{{ name(a) }}</a><small v-if="name(a) !== a">{{ a }}</small>
             <small v-if="failures.has(a)">{{ failures.get(a) }} failed checks</small></div>
           <strong>{{ label(group) }} →</strong>
-          <div><a :href="hrefTo(catalogEntityPath(data,b))">{{ b }}</a>
+          <div><a :href="hrefTo(catalogEntityPath(data,b))">{{ name(b) }}</a><small v-if="name(b) !== b">{{ b }}</small>
             <small v-if="failures.has(b)">{{ failures.get(b) }} failed checks</small></div>
-          <a :href="entityMapHref(b)">Trace connections</a>
+          <a :href="entityMapHref(b, undefined, a)">Trace connections</a>
         </article>
         <button v-if="limit < rows.length" class="sk-button" @click="limit+=24">Show more</button>
       </div>

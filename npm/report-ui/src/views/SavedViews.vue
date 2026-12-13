@@ -43,7 +43,7 @@ function showLink() {
 <template>
   <details class="saved" @toggle="share = ''">
     <summary>Saved views ({{ views.length }}) · Save or share this view</summary>
-    <p>Names and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.</p>
+    <p>Names and addresses stay in this browser. Only the page and filters in its address reopen. Other searches and expanded rows reset. It opens the recipient’s copy of the data. Check for sensitive search terms first.</p>
     <form @submit.prevent="save">
       <input v-model="title" aria-label="View name" maxlength="64" placeholder="Weekly review" required />
       <button class="sk-button">Save view</button>

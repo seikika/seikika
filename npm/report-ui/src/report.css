@@ -83,8 +83,6 @@ a.card .s{font-size:13px;color:var(--muted);margin-top:3px}
 .pill.good{background:color-mix(in srgb,var(--pass) 16%,transparent);color:var(--pass)}
 .pill.bad{background:color-mix(in srgb,var(--fail) 14%,transparent);color:var(--fail)}.pill.unknown{background:transparent;border:1px dashed var(--unknown);color:var(--unknown)}.pill.neutral{background:var(--tint);border:1px solid var(--line);color:var(--muted)}
 input[type=search]{width:100%;margin:10px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
-.filters .seg,.filters .chip-filter{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
-.filters .seg button{min-width:0;overflow-wrap:anywhere}
 .filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 4px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-right:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.seg button::first-letter{text-transform:uppercase}
@@ -795,9 +793,9 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .entity-definition-lead{font-size:16px;line-height:1.45}.entity-definition-why{color:var(--fg)}
   .entity-definition-level{font-weight:650;text-transform:capitalize}
   .entity-definition-level[data-level=bronze]{color:var(--bronze-ink)}.entity-definition-level[data-level=silver]{color:var(--silver-ink)}.entity-definition-level[data-level=gold]{color:var(--gold-ink)}
-  .entity-definition-rules{margin-top:14px;display:grid;gap:10px}
+  .entity-definition-rules{margin-top:14px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
   .entity-definition-rules h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--muted)}
-  .entity-definition-rules ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .entity-definition-rules ul{grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;display:grid;gap:6px}
   .entity-definition-rules li{padding:6px 10px;border-left:3px solid var(--line);font-size:14px;line-height:1.45}
   .entity-definition-rules li>a{font-weight:600}
   .entity-definition-fix{display:block;margin-top:2px;font-size:13px;color:var(--muted)}

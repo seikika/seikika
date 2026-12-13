@@ -6,9 +6,10 @@ import { enc } from "./href";
 import { kindTitle } from "./kind-title";
 import { hrefTo } from "./nav";
 
-export function entityMapHref(id: string, scope?: string): string {
+export function entityMapHref(id: string, scope?: string, origin?: string): string {
   const params = new URLSearchParams({ view: "map" });
   if (scope !== undefined) params.set("scope", scope);
+  if (origin) params.set("entity", origin);
   return hrefTo("entity/" + enc(id) + "?" + params);
 }
 

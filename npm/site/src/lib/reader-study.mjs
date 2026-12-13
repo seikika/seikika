@@ -1,6 +1,6 @@
 // A publication adapter. Keep study judgments tied to the build that was reviewed.
 import { readFileSync } from "node:fs";
-const base = new URL("../../../../docs/audits/evidence/reader-journeys-2026-12-13/", import.meta.url);
+const base = new URL("../../../../docs/audits/evidence/portfolio-2026-12-13/", import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file + ".json", base), "utf8"));
 
 export function withStudy(report) {
@@ -24,11 +24,11 @@ export function withStudy(report) {
   }
   return { ...report, readerEvidence: {
     name: "Report navigation · 13 December 2026 · OpenFGA #10 and Seikika #22. Historical assessment before the follow-up repairs.",
-    audience: "Two panels of three agents simulated an executive, platform lead, maintainer and first-time visitor. Each attempted five tasks.",
+    audience: "Two panels of three agents simulated an executive, platform lead, maintainer and first-time visitor. Each attempted six tasks.",
     attempts: tasks.length, successes: tasks.filter(([result]) => result === "success").length,
     verdicts, dimensions: keys.map(([,key,label]) => ({ label: label.trim(), before: median(before,key), after: median(after,key) })),
-    evidence: "https://github.com/seikika/seikika/blob/5726b780/docs/audits/reader-journeys-2026-12-13.md",
-    cautions: "All tasks succeeded in the second panel. Three defects and a low consistency rating still blocked approval. The repairs received browser checks. The study cannot establish adoption or time saved by people.",
+    evidence: "https://github.com/seikika/seikika/blob/6feb8e35/docs/audits/portfolio-2026-12-13.md",
+    cautions: "The panels completed 13 and 18 of 18 tasks. Data also changed between panels. Three major findings, inconsistent labels and crowded screens blocked approval. Readers could decline a comparison without importing a file. The study cannot establish adoption or time saved by people.",
     trials,
     backlog: roster && Object.values(roster).some(x => x.rules?.disposition) ? backlog : undefined,
   } };

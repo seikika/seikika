@@ -118,7 +118,7 @@ outside the two starter scorecards.
 
 ## Carry a review between runs
 
-Save a view to remember its route in this browser. The link carries URL filters.
+Save a view to remember its route in this browser. Links include filters in the address, including the campaign search and standing. Other searches and expanded rows reset.
 A recipient needs access to the report. A local fragment works with a copy of
 the HTML. Names and filters may be sensitive on shared devices. Remove saved
 views after the review. Only use snapshots from a trusted source.

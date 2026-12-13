@@ -31,6 +31,10 @@ function first() {
   }
   data.portalName = data.portal = portal;
   data.editionNote = "First look · Repository hygiene and Markdown links. No project commands ran. Tests, security and language quality are outside this sample.";
+  const hygiene = Object.values(data.scores["repo-hygiene"] ?? {})[0];
+  if (hygiene?.evidence?.["has-codeowners"]?.some(reason => reason.startsWith("no CODEOWNERS ")) &&
+      ["has-codeowners","codeowners-catch-all","owners-are-teams"].every(rule => hygiene.rules[rule] === "fail"))
+    data.editionNote += " One missing CODEOWNERS file accounts for three failed checks.";
   const html = standalone(data);
   mkdirSync(target);
   writeFileSync(join(target, "report.json"), JSON.stringify(data), { flag: "wx" });

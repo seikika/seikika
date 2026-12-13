@@ -23,6 +23,9 @@ const campaignLine = computed(() => {
 });
 const priority = computed(() => props.brief.first);
 const leaders = computed(() => props.brief.rows.filter(r => r.counts[priority.value]).slice(0, 3));
+const affected = computed(() => new Map(leaders.value.map(row => [
+  row.name, new Set(byRule(props.data, row.name, priority.value).flatMap(([, ids]) => ids)).size,
+])));
 const focus = computed(() => byRule(props.data, props.brief.lead.name, priority.value)[0]);
 const action = {
   fail: "Investigate", unknown: "Run", vacuous: "Assess", waived: "Review the exception for", pass: "Inspect",
@@ -63,7 +66,7 @@ function printBrief() { window.print(); }
       <div :data-bucket="priority" class="leaders">
         <h3>{{ labels[priority] }} · largest counts</h3>
         <a v-for="row in leaders" :key="row.name" :href="mapHref(scope, row.name, priority)">
-          <span>{{ title(data, row.name) }}</span>
+          <span>{{ title(data, row.name) }}<small v-if="affected.get(row.name) !== row.counts[priority]">Across {{ plural(affected.get(row.name) ?? 0, "item") }}</small></span>
           <b>{{ fmt(row.counts[priority]) }}</b>
           <i :style="{ width: 100 * row.counts[priority] / brief.lead.counts[priority] + '%' }"></i>
         </a>

@@ -448,6 +448,10 @@ const contracts = {
   },
   "pages-openfga--filtered-scorecard": async page => {
     await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+    // The longest recommendation previously enlarged the entire grid in wider system fonts.
+    await page.addStyleTag({ content: "#report-body .entity-definition-rules * { font-family: monospace !important }" });
+    await page.locator(".entity-definition-rules").first().waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
   },
   "pages-openfga--incomplete-checks": async page => {
     const rows = await page.locator(".tally").allTextContents();
@@ -482,6 +486,26 @@ const contracts = {
     await body.getByRole("searchbox", { name: "Search kinds or entities" }).fill("seikika-cli");
     await crates.getByRole("link", { name: /seikika-cli$/ }).waitFor();
     await crates.locator(".kcard-n").getByText(/^1 of [0-9]+$/).waitFor();
+    await page.evaluate(() => { location.hash = "campaigns"; });
+    const search = body.getByRole("searchbox", { name: "Search campaigns" });
+    await search.fill("coverage");
+    await body.getByLabel("Standing", { exact: true }).selectOption("off");
+    await page.waitForURL(url => url.hash.includes("q=coverage") && url.hash.includes("filter=off"));
+    await body.locator(".saved summary").click();
+    const name = "Coverage " + page.viewportSize().width;
+    await body.getByLabel("View name", { exact: true }).fill(name);
+    await body.getByRole("button", { name: "Save view", exact: true }).click();
+    const saved = body.locator(".saved a").filter({ hasText: name }).first();
+    const href = await saved.getAttribute("href");
+    assert.match(href, /q=coverage/);
+    await search.fill("");
+    await page.waitForURL(url => !url.hash.includes("q=coverage"));
+    await saved.click();
+    await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().waitFor();
+    assert.equal(await search.inputValue(), "coverage");
+    await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().click();
+    await body.locator(".campaign-progress").getByText(/meet the goal/).waitFor();
+    assert.equal(await body.locator(".entity-shell.has-roster").count(), 0);
   },
   "pages-seikika-for-seikika--languages": async (page) => {
     // The work's list: the language profile's own meta-standard rates Rust too, but sets no level here.

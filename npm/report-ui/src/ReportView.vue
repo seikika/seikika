@@ -47,6 +47,7 @@ import EntityFacts from "./views/EntityFacts.vue";
 import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
+import { finish } from "./lib/portfolio";
 import { campaignRole, hasBothRoles, sideReport } from "./lib/roles";
 import { kindRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
@@ -195,6 +196,15 @@ const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   title: entity.value.title, query: props.route.query, service: service.value,
 } : undefined);
 // A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
+// A campaign's score as a standards document is independent of progress toward its goal.
+const goal = computed(() => {
+  const detail = entity.value && props.data.metaDetails?.[entity.value.id];
+  if (!pageSpec.value || detail?.kind !== "Campaign") return;
+  const campaign = props.data.campaigns?.[detail.name];
+  if (!campaign) return;
+  const meta = hasBothRoles(props.data) && campaignRole(props.data, detail.name) === "meta";
+  return { meta, plan: finish(campaign) };
+});
 const rosterRole = computed(() => entity.value && hasBothRoles(props.data) && kindRole(entity.value.kind, props.data.kinds) === "meta" ? "meta" : undefined);
 const scoredBy = computed(() => {
   const id = entity.value?.id;
@@ -204,14 +214,19 @@ const scoredBy = computed(() => {
 
 <template>
   <EntityConnections v-if="mapId && entity" :id="mapId" :key="mapId" :data="data" :summary="summary"
-    :name="entity.title" :scope="route.query?.scope" :previous="previousMap" />
-  <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec }">
-  <KindRoster v-if="pageSpec" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
+    :name="entity.title" :scope="route.query?.scope" :previous="previousMap" :origin="route.query?.entity" />
+  <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec && !goal }">
+  <KindRoster v-if="pageSpec && !goal" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
   <EntityPage :entity="entity" heading="h2" class="view report-entity"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
+      <div v-if="goal" class="campaign-progress">
+        <a :href="hrefTo(goal.meta ? 'campaigns?role=meta' : 'campaigns')">{{ goal.meta ? "Meta-standard campaigns" : "Campaigns" }}</a>
+        <strong v-if="goal.plan"> · {{ goal.plan.met }} of {{ goal.plan.total }} meet the goal · target {{ goal.plan.target }}% · {{ goal.plan.needed ? fmt(goal.plan.needed) + " more needed" : "On target" }}</strong>
+        <span v-else> · No measured progress</span>
+      </div>
       <code v-if="!decision && displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
@@ -222,7 +237,8 @@ const scoredBy = computed(() => {
       </div>
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <VerificationDecision v-if="decision" :result="decision" detail />
-      <EntityLevelChips v-else-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
+      <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>
+      <EntityLevelChips v-if="!decision && !data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
     <component :is="decision ? 'details' : 'div'" v-if="pageSpec && blockContext" :key="entity.id" ref="facts" class="entity-body" :class="{ 'projection-details': decision }">
       <template v-if="decision">
