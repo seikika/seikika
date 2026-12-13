@@ -6,11 +6,12 @@ import { basisOf } from "../lib/basis";
 import { levelName, nextLevel } from "../lib/campaigns";
 import { KNOWN } from "../lib/levels";
 import { ruleTitle } from "../lib/rules";
-import { blockers, isFailing, isPassing } from "../lib/status";
+import { classify } from "../lib/briefing";
+import { blockers, isFailing } from "../lib/status";
 import type { Score, ScorecardDef } from "../types";
 import NowrapLast from "./NowrapLast.vue";
 
-const props = defineProps<{ sc: ScorecardDef; active: string; score: Score }>();
+const props = defineProps<{ sc: ScorecardDef; active: string; score: Score; unjudged?: boolean }>();
 const view = computed(() => {
   const { sc, score: r } = props;
   const outs = Object.entries(r.rules || {});
@@ -18,12 +19,19 @@ const view = computed(() => {
   const next = nextLevel(sc, r.level);
   const need = next ? blockers(sc, r, next) : [];
   const later = failing - need.length;
-  const unrun = outs.filter(ro => ro[1] === "unknown").length;
+  const outcomes = outs.map(([rule, value]) => classify(value, !!props.unjudged, sc.rules?.[rule])).filter(Boolean);
+  const unrun = outcomes.filter(o => o === "unknown").length;
+  const passed = outcomes.filter(o => o === "pass").length;
+  const waived = outcomes.filter(o => o === "waived").length;
+  const pending = outcomes.filter(o => o === "vacuous").length;
+  const all = passed && passed === outcomes.length;
+  const tally = [later > 0 && later + " more for higher levels", passed + " of " + outcomes.length + " pass",
+    waived && waived + " waived", pending && pending + " not assessed"].filter(Boolean);
   return {
     need,
     head: next ? (KNOWN.indexOf(next) >= 0 ? next.charAt(0).toUpperCase() + next.slice(1) : levelName(next)) + " needs: " : "",
-    lead: need.length || failing || (sc.trait && unrun) ? "" : "✓ all pass",
-    tail: (later > 0 ? (need.length ? " · " : "") + later + " more for higher levels" : "") + " · " + outs.filter(ro => isPassing(ro[1])).length + " of " + outs.length + " pass",
+    lead: all ? "✓ all pass" : "",
+    tail: (all || need.length ? " · " : "") + tally.join(" · "),
     unrun,
   };
 });

@@ -12,6 +12,8 @@ const r = routes(s4s, { track: "delivery", kind: "Crate", entity: "crate:seikika
 export default { title: "Pages/Seikika for Seikika" };
 
 export const Overview = page(s4s, r.overview);
+export const CheckMap = page(s4s, "overview?view=outcomes");
+export const CheckEvidence = page(s4s, "overview?view=outcomes&card=maintainer-decision-coverage&outcome=fail&page=2");
 export const Tracks = page(s4s, r.tracks);
 export const Track = page(s4s, r.track);
 export const Catalog = page(s4s, r.catalog);

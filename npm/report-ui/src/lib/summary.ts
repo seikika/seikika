@@ -1,11 +1,10 @@
 import { targetKinds } from "./scorecard-target";
 import type { ReportData } from "../types";
 import { levelOrder, tallyLevels, unrunIn } from "./bars";
-import { basisOf } from "./basis";
+import { classify, counts } from "./briefing";
 import { campaignStanding } from "./campaigns";
 import { known } from "./levels";
 import { floorOf, isComparative } from "./rules";
-import { isPassing } from "./status";
 import { furthestTrack, trackTitle } from "./tracks";
 import { title } from "./rings";
 import { andList, plural } from "./words";
@@ -35,6 +34,7 @@ export function scorecardRows(D: ReportData) {
       }).length;
       return {
         name: name,
+        counts: counts(),
         sc: sc,
         compare: isComparative(D, name),
         parts: parts,
@@ -108,11 +108,12 @@ export function summarize(D: ReportData) {
       var st = unassessed.has(id) ? "hollow" : unrunIn(r.sc, s).length ? "unrun" : "";
       if (st) (marks.get(id) || marks.set(id, []).get(id)).push([norm, st]);
       Object.keys(s.rules || {}).forEach(function (rule) {
-        var o = s.rules[rule];
-        if (isPassing(o) && unassessed.has(id) && basisOf((r.sc.rules || {})[rule]) === "judged") checks.vacuous++;
-        else if (isPassing(o)) checks.pass++;
-        else if (o === "fail") checks.fail++;
-        else if (o === "unknown") checks.unknown++;
+        const bucket = classify(s.rules[rule], unassessed.has(id), r.sc.rules?.[rule]);
+        if (!bucket) return;
+        r.counts[bucket]++;
+        r.counts.total++;
+        // Level eligibility includes exceptions. Briefings show them separately.
+        checks[bucket === "waived" ? "pass" : bucket]++;
       });
     });
   });

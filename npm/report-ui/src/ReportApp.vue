@@ -143,7 +143,7 @@ watch(data, data => {
 const summary = computed(() => sidedSummary(data.value));
 const route = computed(() => {
   const requestedRoute = requested.value;
-  const value = requestedRoute.query?.view === "map"
+  const value = requestedRoute.query?.view === "map" || (requestedRoute.mode === "overview" && data.value.sources)
     ? { ...requestedRoute, query: { ...requestedRoute.query, scope: scope.value } }
     : requestedRoute;
   if (!data.value.publicCatalog) return reportRoute(data.value, value);

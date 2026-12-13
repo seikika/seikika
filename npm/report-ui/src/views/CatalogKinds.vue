@@ -159,7 +159,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
 
 <template>
   <section :class="{ 'meta-catalog': meta }">
-    <div class="head"><h2>{{ heading ?? (meta ? "Meta-catalog" : "Catalog") }}</h2><span class="sub">{{ fmt(view.entities) + " entities in " + view.total + " kinds and " + plural(groups.length, "group") }}</span></div>
+    <div class="head"><h2>{{ heading ?? (meta ? "Meta-catalog" : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
     <p class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : "Everything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
     <div v-if="!data.publicCatalog" class="legend" style="margin:0 0 12px">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>

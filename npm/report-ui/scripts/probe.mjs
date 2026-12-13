@@ -422,8 +422,36 @@ const contracts = {
     await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
   },
+  "states-no-data-yet--overview": async page => {
+    const body = page.locator("#report-body");
+    assert.equal(await body.locator("h2").first().innerText(), "Not scored yet");
+    assert.equal(await body.locator(".briefing").count(), 0);
+  },
+  "pages-openfga--check-map": async page => {
+    const first = page.locator(".outcomes tbody tr").first();
+    assert.match(await first.innerText(), /CI security/);
+    await first.getByRole("link", { name: "CI security · Failed 28" }).waitFor();
+  },
+  "pages-openfga--check-evidence": async page => {
+    const branch = page.locator(".branch");
+    assert.match(await branch.innerText(), /How to fix it/);
+    assert.equal(await branch.locator("li").count(), 2);
+    assert.match(await branch.locator("ul").innerText(), /release.yaml/);
+  },
+  "pages-seikika-for-seikika--check-evidence": async page => {
+    assert.match(await page.locator(".tree").innerText(), /11–20 of 231/);
+  },
+  "pages-openfga--filtered-scorecard": async page => {
+    await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+  },
+  "pages-openfga--incomplete-checks": async page => {
+    const rows = await page.locator(".tally").allTextContents();
+    assert.ok(rows.some(t => t.includes("not run")));
+    assert.ok(!rows.some(t => t.includes("all pass") && t.includes("not run")));
+  },
   "pages-seikika-for-seikika--overview": async (page) => {
-    // The home leads with the inventory: each kind names its first members, and a search narrows them.
+    await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
+    // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
     await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
     const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });

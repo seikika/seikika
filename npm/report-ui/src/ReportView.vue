@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Briefing from "./views/Briefing.vue";
+import OutcomeMap from "./views/OutcomeMap.vue";
+import { briefing } from "./lib/briefing";
 import VerificationSummary from "./views/VerificationSummary.vue";
 import VerificationDecision from "./views/VerificationDecision.vue";
 import { decisionFor } from "./lib/verification";
@@ -20,7 +23,7 @@ import { kindRated, kindTitle } from "./lib/kinds";
 import { fmt, plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
-import { summarize, type Summary } from "./lib/summary";
+import { noFacts, summarize, type Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
 import HomeInventory from "./views/HomeInventory.vue";
@@ -55,6 +58,7 @@ const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route;
 const work = computed(() => hasBothRoles(props.data)
   ? (() => { const side = sideReport(props.data, "standard"); return { data: side, summary: summarize(side) }; })()
   : { data: props.data, summary: props.summary });
+const brief = computed(() => briefing(work.value.summary.rows));
 const emit = defineEmits<{ ready: [] }>();
 
 const entity = computed(() => {
@@ -180,7 +184,7 @@ const pageSections = computed(() => pageSpec.value?.sections.map(section => sect
 const pageEntity = computed(() => entity.value ? extensionEntity(props.data, entity.value.id) : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
-  title: entity.value.title, service: service.value,
+  title: entity.value.title, query: props.route.query, service: service.value,
 } : undefined);
 // A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
 const rosterRole = computed(() => entity.value && hasBothRoles(props.data) && kindRole(entity.value.kind, props.data.kinds) === "meta" ? "meta" : undefined);
@@ -286,12 +290,18 @@ const scoredBy = computed(() => {
       </template>
     </MetaCatalogDetails>
   </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
+    <OutcomeMap :data="work.data" :brief="brief" :query="route.query" />
+  </div>
   <div v-else-if="overview" class="view report-overview">
     <VerificationSummary :data="data" />
+    <Briefing v-if="!data.publicCatalog && brief.sum.total" :brief="brief" :data="work.data" :scope="route.query?.scope"
+      :level="work.summary.repo?.floor" :mixed="hasBothRoles(data)" />
+    <OverviewLead v-if="!data.publicCatalog && noFacts(work.summary)" :data="work.data" :summary="work.summary" />
     <HomeInventory :data="data" :summary="summary" :route="route">
       <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
     </HomeInventory>
-    <OverviewLead :data="work.data" :summary="work.summary" />
+    <OverviewLead v-if="!data.publicCatalog && !noFacts(work.summary)" :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />
   </div>

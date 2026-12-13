@@ -866,3 +866,16 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kcard-s b.kcard-all{color:var(--pass)}
   .kcard-s b.kcard-few{color:var(--fail)}
 }
+
+@scope (.seikika-report) {
+  [data-bucket="pass"] { --hue:var(--pass); }
+  [data-bucket="fail"] { --hue:var(--fail); }
+  [data-bucket="unknown"] { --hue:var(--unknown); }
+  [data-bucket="vacuous"] { --hue:var(--accent); }
+  [data-bucket="waived"] { --hue:var(--muted); }
+
+  /* Only the overview has a standalone executive print edition. */
+  @media print {
+    :scope:has(.report-overview > .briefing) :is(.sk-shell-bar,.report-main > :not(#report-body),#report-body > :not(.report-overview),.report-overview > :not(.briefing)) { display:none; }
+  }
+}
