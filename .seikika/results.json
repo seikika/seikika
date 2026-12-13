@@ -7657,6 +7657,9 @@
       "doc:docs/audits/evidence/catalog-maps-2026-12-10/before-review-c.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/ux-design-2026-12-13/rubric.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
@@ -7712,6 +7715,9 @@
         "level": "silver"
       },
       "doc:docs/audits/test-coverage-market.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/ux-design-2026-12-13.md": {
         "level": "silver"
       },
       "doc:docs/authorization.md": {

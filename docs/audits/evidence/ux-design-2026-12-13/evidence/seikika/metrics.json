@@ -1,0 +1,144 @@
+{
+  "url": "http://127.0.0.1:18915",
+  "summary": {
+    "pages-seikika-for-seikika--overview": {
+      "monoShare": 0.006,
+      "distinctFontSizes": 13,
+      "distinctHues": 9,
+      "foldWords": 364,
+      "headings": 20,
+      "interactive": 632,
+      "smallTargets": 1,
+      "svg": 38,
+      "pageHeight": 12193,
+      "mobileOverflow": 0,
+      "axeSeriousNodes": 0,
+      "axe": "region:moderatex1"
+    },
+    "pages-seikika-for-seikika--language-rust": {
+      "monoShare": 0.003,
+      "distinctFontSizes": 12,
+      "distinctHues": 7,
+      "foldWords": 308,
+      "headings": 7,
+      "interactive": 326,
+      "smallTargets": 5,
+      "svg": 119,
+      "pageHeight": 8278,
+      "mobileOverflow": 0,
+      "axeSeriousNodes": 0,
+      "axe": "region:moderatex1"
+    }
+  },
+  "metrics": {
+    "pages-seikika-for-seikika--overview": {
+      "textChars": 25711,
+      "monoChars": 151,
+      "fontSizes": {
+        "15px": 2416,
+        "17px": 24,
+        "12px": 2619,
+        "13px": 12165,
+        "20px": 189,
+        "14.5px": 410,
+        "16px": 76,
+        "12.5px": 6544,
+        "34px": 15,
+        "18px": 329,
+        "42px": 6,
+        "14px": 901,
+        "24px": 17
+      },
+      "fontWeights": {
+        "400": 20947,
+        "550": 411,
+        "600": 1681,
+        "650": 2185,
+        "700": 291,
+        "750": 21,
+        "760": 175
+      },
+      "hues": {
+        "0": 119,
+        "30": 470,
+        "60": 16,
+        "90": 3,
+        "150": 125,
+        "180": 1,
+        "210": 164,
+        "270": 70,
+        "300": 1
+      },
+      "foldWords": 364,
+      "headings": 20,
+      "interactive": 632,
+      "svg": 38,
+      "smallTargets": 1,
+      "pageHeight": 12193,
+      "monoShare": 0.006,
+      "distinctFontSizes": 13,
+      "distinctHues": 9,
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "mobileOverflow": 0
+    },
+    "pages-seikika-for-seikika--language-rust": {
+      "textChars": 9394,
+      "monoChars": 32,
+      "fontSizes": {
+        "15px": 4792,
+        "17px": 138,
+        "12px": 583,
+        "13px": 2213,
+        "11.5px": 80,
+        "20px": 4,
+        "13.8px": 30,
+        "18px": 119,
+        "14px": 265,
+        "11px": 32,
+        "12.75px": 1091,
+        "13.5px": 47
+      },
+      "fontWeights": {
+        "400": 6821,
+        "500": 119,
+        "550": 1371,
+        "600": 133,
+        "650": 625,
+        "700": 170,
+        "760": 155
+      },
+      "hues": {
+        "0": 3,
+        "30": 253,
+        "60": 4,
+        "90": 2,
+        "150": 24,
+        "210": 216,
+        "270": 4
+      },
+      "foldWords": 308,
+      "headings": 7,
+      "interactive": 326,
+      "svg": 119,
+      "smallTargets": 5,
+      "pageHeight": 8278,
+      "monoShare": 0.003,
+      "distinctFontSizes": 12,
+      "distinctHues": 7,
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "mobileOverflow": 0
+    }
+  }
+}
