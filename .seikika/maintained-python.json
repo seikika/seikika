@@ -135,6 +135,7 @@
     "maintainer-python:verification/examples/unittest_counts.py",
     "maintainer-python:verification/guide/__main__.py",
     "maintainer-python:verification/guide/catalog.py",
+    "maintainer-python:verification/guide/portal.py",
     "maintainer-python:verification/guide/reader.py",
     "maintainer-python:verification/guide/recover.py",
     "maintainer-python:verification/guide/test_guide.py",

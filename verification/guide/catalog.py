@@ -52,7 +52,7 @@ def keys(obj, names):
 
 
 def slug_ok(slug):
-    return isinstance(slug, str) and slug != 'contents' and re.fullmatch('[a-z][a-z0-9-]*', slug)
+    return isinstance(slug, str) and slug not in ('contents', 'first-guide') and re.fullmatch('[a-z][a-z0-9-]*', slug)
 
 
 def validate_context(root, g, slugs, slug):

@@ -48,7 +48,7 @@ def details(label, body):
     return f'<details><summary>{label}</summary>{body}</details>'
 
 
-def article(page, pages, number):
+def article(page, pages, number, links):
     g, c, d = (page[key] for key in ('guide', 'clause', 'contract'))
     e = escape
     slug = page['slug']
@@ -91,6 +91,10 @@ def article(page, pages, number):
                          ('Applies to', ', '.join(g['paths']))]:
         out.append(f'<p>{field}<br><code>{e(value)}</code></p>')
     out.append(details('Source editions', '<pre>' + e(json.dumps(page['sha256'], indent=2)) + '</pre>'))
+    if links:
+        out.append('<h3>Current portal rules</h3><p>Related policy may use different thresholds or scope.</p>')
+        for anchor, label in links:
+            out.append(f'<a class="related" href="policy.html#{e(anchor)}">{e(label)} →</a>')
     if g['related']:
         out.append('<h3>Related reading</h3>')
         for key in g['related']:
@@ -98,16 +102,16 @@ def article(page, pages, number):
     return ''.join(out) + '</section><a href="#contents">↑ All standards</a></article>'
 
 
-def render(pages):
+def render(pages, backlinks=None):
     css = Path(__file__).with_name('reader.css').read_text()
-    links = ''
+    links = '<a href="policy.html">Maintainer policy →</a>' if backlinks else ''
     chapter = None
     for i, (s, p) in enumerate(pages.items(), 1):
         if p['guide']['chapter'] != chapter:
             chapter = p['guide']['chapter']
             links += f'<h3>{escape(chapter)}</h3>'
         links += f'<a href="#{s}"><span>{i:02}</span>{escape(p["guide"]["title"])}</a>'
-    articles = ''.join(article(p, pages, i) for i, p in enumerate(pages.values(), 1))
+    articles = ''.join(article(p, pages, i, (backlinks or {}).get(p['slug'], [])) for i, p in enumerate(pages.values(), 1))
     highlights = ''.join(f'body:has(#{s}:target) nav a[href="#{s}"]' + '{background:#245650;color:white}'
                          for s in pages)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">

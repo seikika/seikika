@@ -25,33 +25,39 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:b1c83291d8971b6169354bcb465951b3d71f9ccc09025eeef6c85cb4a5d2bd5a`.
+Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:348b2f1695205ba99852fce04dafc633c3487ad722ed287d59a3c261aa13be18`.
 
 Entity kind `BenchmarkProposal`. Scorecard owner `group:maintainers`.
 Track `evidence`.
 
 - **explicit-task** (designed)
   Passes when `entity.claim != '' && entity.task != '' && entity.artifact != '' && entity.limits.size() > 0`.
+  Why: A polished submission can mask a task that never required the behavior under study. State what the artifact can establish and where that claim ends.
   On failure: State the proposed claim, bounded task, observable artifact and at least one excluded inference.
 
 - **defined-measurement** (designed)
   Passes when `entity.measurement != '' && entity.unit != '' && entity.threshold != ''`.
+  Why: Choosing the unit or cutoff after seeing results can turn one favorable example into an apparent win.
   On failure: Name the measurement procedure, unit/conditions and decision threshold before collecting outcomes.
 
 - **comparison-declared** (registered)
   Passes when `entity.sharedConditions.size() > 0 && entity.heldOut != ''`.
+  Why: Extra setup help or access to the answer key can explain an apparent advantage even when the competing methods perform equally well.
   On failure: Declare the common inputs, resources and decision procedure and who can see private material.
 
 - **controls-registered** (registered)
   Passes when `entity.designGaps.size() == 0`.
+  Why: A grader can reject broken input yet reward a plausible shortcut. Separate controls reveal which distinction it actually makes.
   On failure: Register distinct target-miss, broken and positive controls, their expected outcomes and pointers to native results.
 
 - **replay-declared** (registered)
   Passes when `entity.replayGaps.size() == 0 && entity.replayCommand != ''`.
+  Why: A saved decision can outlive its grader. Another maintainer needs the exact inputs and invocation to investigate a disputed score.
   On failure: Save the grader and its inputs in the checkout and identify the command and working conditions to replay them.
 
 - **grader-survives-challenges** (challenged)
   Passes when `entity.designGaps.size() == 0 && entity.resultGaps.size() == 0`.
+  Why: A control listed on paper cannot show that the real grading interface detects the defect. Inspect the observed decisions before spending a trial on that measure.
   On failure: Run the native grader, retain its observations and investigate each control whose measured outcome disagrees.
 
 ## Assessment

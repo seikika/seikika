@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from catalog import HERE, REF, catalog, require
+from portal import check_links
 
 ROOT = HERE.parents[1]
 CLI = Path(sys.argv[1]).resolve()
@@ -21,6 +22,17 @@ def run(*args, code=0, **kwargs):
     proc = subprocess.run(args, capture_output=True, text=True, **kwargs)
     require(proc.returncode == code, f'{args}: {proc.stdout} {proc.stderr}')
     return proc.stdout
+
+
+def test_links():
+    docs = {'index.html': '<a href="policy.html#rule">Policy</a>', 'policy.html': '<section id="rule"></section>'}
+    check_links(docs)
+    for broken in ('', '<i id="rule"></i><b id="rule"></b>', '<a id="rule" href="missing.html">Guide</a>'):
+        try:
+            check_links({**docs, 'policy.html': broken})
+        except ValueError:
+            continue
+        raise AssertionError(f'accepted broken reading path {broken}')
 
 
 def test_behavior(pages):
@@ -78,6 +90,7 @@ def test_publication(tmp):
             require(REF['evaluate']((ROOT / page['guide']['clause']).read_bytes(),
                                    json.dumps(case['facts']).encode()) == case['expect'], case)
     base = [*GUIDE, '--root', ROOT]
+    run(*base, 'init', 'first-guide', 'standards/reading.yaml', code=1)
     # Independently chosen positive, overlapping, neighboring and future paths.
     routing = {
         'npm/report-ui/new.ts': {'provisional', 'ownership', 'focus', 'layout', 'restore'},
@@ -204,6 +217,7 @@ print(json.dumps(dict(predicateType='https://seikika.com/evidence/export-restore
 
 
 with tempfile.TemporaryDirectory() as folder:
+    test_links()
     test_publication(Path(folder))
     exercise(Path(folder))
 print('Handbook adoption, decisions, routing, drafting, publication and stale evidence checked')

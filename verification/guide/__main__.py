@@ -67,6 +67,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path.cwd())
     subs = parser.add_subparsers(required=True, dest='action')
+    portal = subs.add_parser('portal', help='publish the handbook with the compiled internal portal reference')
+    portal.add_argument('--out', required=True, type=Path, help='new output directory')
+    portal.add_argument('--history', type=Path, help='operator-selected trusted local receipt ledger')
     init = subs.add_parser('init', help='start two sidecars for an existing portable clause')
     init.add_argument('slug')
     init.add_argument('clause')
@@ -100,6 +103,10 @@ def main():
     require(not failed, f'publication failed for {failed}. Run check for details')
     if getattr(args, 'history', None):
         replay(root, pages, args.history)
+    if args.action == 'portal':
+        from portal import publish
+        publish(root, pages, args.out)
+        return 0
     if args.action == 'export':
         print(json.dumps(list(pages.values()), indent=2))
         return 0
@@ -141,5 +148,5 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (OSError, ValueError, TypeError, KeyError, RecursionError, yaml.YAMLError) as e:
+    except (OSError, subprocess.CalledProcessError, ValueError, TypeError, KeyError, RecursionError, yaml.YAMLError) as e:
         sys.exit(f'handbook: {e}')

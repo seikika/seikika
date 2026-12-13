@@ -115,6 +115,8 @@ def check(out, selected):
     results = [capture(area, out) for area in ("writing", "design") if selected in ("all", area)]
     if selected in ("all", "design"):
         results.append(read_handbook(out))
+    if selected == "all":
+        execute(sys.executable, "-B", HERE.parent / "guide", "portal", "--out", out / "library")
     if not all(results):
         raise SystemExit("Product observations include a failure or gap. Inspect the reports.")
 
