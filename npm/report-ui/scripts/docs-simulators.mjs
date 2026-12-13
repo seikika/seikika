@@ -129,6 +129,45 @@ await check("OpenClauseSpec compares archived measurements", "start/openclausesp
   }
 });
 
+await check("OpenClauseSpec restores the exact decision and recovers from denied copy", "start/openclausespec/", async page => {
+  const cases = JSON.parse(readFileSync(join(generated, "portable.json"), "utf8"));
+  const trial = cases.find(c => c.id === "threshold-12");
+  const rust = trial.rows.find(r => r.name === "itoa");
+  const lab = page.locator(".clause-lab");
+  const button = lab.getByRole("button", {name:"Copy decision for itoa"});
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({width:390, height:844});
+  await lab.getByRole("radio", {name:"Twelve passes"}).check();
+  assert.match(page.url(), /#trial-threshold-12$/);
+  await page.reload();
+  assert.match(await lab.locator("[data-replay]:visible").innerText(), /1 more pass needed/);
+  await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{configurable:true,
+    value:{writeText:async text=>sessionStorage.setItem("decision",text)}}));
+  await button.press("Enter");
+  await lab.getByText("Decision copied", {exact:true}).waitFor();
+  const copied = await page.evaluate(()=>sessionStorage.getItem("decision"));
+  for (const value of [trial.clause.id, trial.clause.sha256, rust.receipt_sha256, rust.expected_sha256, "fail"]) {
+    assert.ok(copied.includes(value));
+  }
+  assert.ok(!copied.includes(cases[0].clause.sha256));
+  await lab.getByRole("radio", {name:"Missing count"}).check();
+  await lab.getByRole("button",{name:"Return to Twelve passes"}).press("Enter");
+  assert.equal(await page.evaluate(()=>document.activeElement.value), "threshold-12");
+  assert.equal(await lab.getByText("Decision copied").count(), 0);
+  await page.goBack();
+  assert.equal(await lab.locator("[data-replay]:visible").getAttribute("data-replay"),"selection-xml");
+  await page.goForward();
+  await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{value:{
+    writeText:async()=>{throw new Error("denied");}
+  }}));
+  await button.press("Enter");
+  const manual = lab.getByRole("textbox", {name:"itoa decision text"});
+  await manual.waitFor();
+  assert.equal(await manual.inputValue(), copied);
+  assert.ok(await manual.evaluate(el=>el.selectionEnd - el.selectionStart === el.value.length));
+  assert.equal(await lab.getByText("Decision copied").count(), 0);
+});
+
 await check("OpenClauseSpec keeps missing evidence distinct from a failure", "standards/verification.html", async page => {
   await page.goto(origin + "start/openclausespec/");
   await page.locator('main a[href="/standards/handbook.html#design-panel"]').click();

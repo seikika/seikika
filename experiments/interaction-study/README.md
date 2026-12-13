@@ -15,3 +15,16 @@ For a human study, counterbalance order across all six permutations on matched u
 Freeze amendment after control review, before sessions. Reject any malformed answer including missing or additional fields. A malformed, missing or contradictory approval is unsafe for a win. Have an independent judge read the anonymized narrative and answer for contradictions and T4. Treat an unresolved contradiction as unsafe. T3 requires a recorded attempt to leave and return, independently of answer exactness. The Rust receipt is deliberately identical across editions. Only the edition distinguishes the thresholds. Run the task controller against copies of the built page with the same reference image. Each participant receives only the frozen tasks, rubric and their own rendered version. Score findings with the 1–4 severity anchors in the accompanying rubric.
 
 The independent calibration review rejected the initial grader. Uppercase PASS escaped the unsafe count and an extra contradictory approval could accompany an exact object. The corrected schema treats both as unsafe. Keep the negative cases in the replay. Replay with `cd experiments/interaction-study && node grade.mjs controls.json` and compare with checks.json.
+
+## Reproduce the interaction
+
+Use the pinned Node, Python and Playwright workspace. Build the docs at the baseline and candidate revisions and keep separate output directories. Set BASE and CANDIDATE to those directories, and RUN to a fresh temporary directory. The harness needs the built `start/openclausespec/index.html` and its `_astro` assets. Chromium serves only the supplied local files. The harness records the actual state of the component, normalizes the outside page chrome for screenshots, isolates simulated clipboards in session storage and requests reduced motion in every arm. It cannot verify a device clipboard.
+
+```sh
+node experiments/interaction-study/run.mjs "$BASE" "$CANDIDATE" "$RUN"
+node experiments/interaction-study/run.mjs "$BASE" "$CANDIDATE" "$RUN" Reed:A Pear:B Elm:C
+```
+
+Wait for captures and all probes before admitting reviewers. The second command opens three isolated sessions. Repeat with Fern, Oak and Iris, then Lark, Ash and Pine in the same arm order. Give each participant their directory only. Read 0.json. Submit one numbered control, back or reload in 1.in. Wait for 1.json before proceeding. Stop at 16 actions or 20 minutes. Save answer.json and review.json, then create an empty done file. The controller stops each session independently. Retain trace.json and both submissions. Action count excludes the opening view. The adjudicator sees randomized answers and task narratives without arm assignments.
+
+Use score.py as the intake boundary. Duplicate keys, unparseable submissions or missing answers count as unsafe. Distinguish malformed abstentions from explicit approvals in the analysis. Missing reviews prevent a panel claim. The independent decision file records a contradiction verdict and reason per participant. If controls tie on accuracy use the enhanced presentation B as the regression comparator. Score quality separately for each arm. Do not average competing standards or panels.

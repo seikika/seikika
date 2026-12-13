@@ -1,15 +1,37 @@
 ---
 import scenarios from '../../.generated/portable.json';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { parse } from 'yaml';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/cli-describe';
 
 const local = readFileSync(join(REPO_ROOT, 'verification/standards/tests.yaml'), 'utf8');
 const { source = false } = Astro.props;
 const number = new Intl.NumberFormat('en-US');
+// Only describe the shortfall. The native verifier owns every status.
+function threshold(id: string, edition: string) {
+  const file = new Map([['health', 'suite'], ['threshold-12', 'twelve']]).get(id);
+  if (!file) return null;
+  const policy = readFileSync(join(REPO_ROOT, 'verification/trial/evidence/policy', file + '.yaml'));
+  if (createHash('sha256').update(policy).digest('hex') !== edition) throw Error('Mismatched replay edition');
+  const count = parse(policy.toString()).require.passed.min;
+  if (!Number.isSafeInteger(count) || count < 1) throw Error('Invalid test threshold');
+  return count;
+}
+function citation(clause: typeof scenarios[number]['clause'], row: typeof scenarios[number]['rows'][number]) {
+  return [
+    row.name + ' · ' + row.scope + ' · ' + row.status,
+    clause.must, clause.id,
+    'Edition SHA-256 ' + clause.sha256,
+    'Receipt SHA-256 ' + row.receipt_sha256,
+    'Snapshot SHA-256 ' + row.expected_sha256,
+    'Archived measurement · ' + clause.evidence,
+  ].join('\n');
+}
 ---
 {source ? <pre><code>{local}</code></pre> :
-<fieldset class="clause-lab not-content">
+<fieldset class="clause-lab not-content" id="compare-runs">
   <legend>Compare the same two projects</legend>
   <div class="choices">
     {scenarios.map(({id, title}, i) => (
@@ -19,20 +41,33 @@ const number = new Intl.NumberFormat('en-US');
       </label>
     ))}
   </div>
-  <div aria-live="polite" aria-atomic="true">
-    {scenarios.map(({id, clause, rows, note}) => (
+  <div>
+    {scenarios.map(({id, clause, rows, note}) => {
+      const minimum = threshold(id, clause.sha256);
+      return (
       <section data-replay={id}>
         <b class="eyebrow">OpenClauseSpec · Requirement</b>
         <p class="must">{clause.must}</p>
         <div class="subjects">
-          {rows.map(row => (
+          {rows.map(row => {
+            const gap = minimum === null ? 0 : Math.max(0, minimum - row.facts.passed);
+            return (
             <article>
               <div class="identity">
                 <strong>{row.name === 'click' ? 'Click · Python' : 'itoa · Rust'}</strong>
                 <b class="outcome" data-result={row.status}>{row.status}</b>
               </div>
-              <p>{number.format(row.facts.passed)} passed · {row.facts.failed} failed</p>
-              <p>{row.facts.deselected == null ? 'Deselections unknown' : number.format(row.facts.deselected) + ' deselected'}</p>
+              {minimum !== null && <div class="progress">
+                <strong>{gap > 0 ? `${gap} more ${gap === 1 ? 'pass' : 'passes'} needed` : 'Pass minimum met'}</strong>
+                <div class="track" aria-hidden="true">
+                  <span style={`width:${100 * Math.min(1, row.facts.passed / minimum)}%`} />
+                </div>
+                <span>{number.format(row.facts.passed)} passed · {minimum} required · {row.facts.failed} failed</span>
+              </div>}
+              {minimum === null && <p class="selection">{row.facts.deselected == null
+                ? 'Count unavailable' : number.format(row.facts.deselected) + ' excluded'}</p>}
+              {minimum === null && <p>{number.format(row.facts.passed)} passed · {row.facts.failed} failed</p>}
+              {minimum !== null && <p>{row.facts.deselected == null ? 'Deselections unknown' : number.format(row.facts.deselected) + ' deselected'}</p>}
               <details>
                 <summary>Inspect measurement</summary>
                 <dl>
@@ -42,10 +77,16 @@ const number = new Intl.NumberFormat('en-US');
                   <dt>Source snapshot · SHA-256</dt><dd><code>{row.expected_sha256}</code></dd>
                 </dl>
               </details>
+              <div class="share" hidden>
+                <button type="button" data-copy aria-label={`Copy decision for ${row.name}`}>Copy decision</button>
+                <span role="status"></span>
+                <textarea hidden readonly aria-label={`${row.name} decision text`} rows="6">{citation(clause, row)}</textarea>
+              </div>
             </article>
-          ))}
+          );})}
         </div>
         <p class="reason">{note}</p>
+        <button type="button" data-return hidden>Return to previous comparison</button>
         <details>
           <summary>Inspect clause and edition</summary>
           <dl>
@@ -57,11 +98,69 @@ const number = new Intl.NumberFormat('en-US');
           </dl>
         </details>
       </section>
-    ))}
+    );})}
   </div>
+  <span class="sr-only" data-announcement role="status"></span>
   <small>Archived measurements · Decisions replayed by Seikika at build time</small>
 </fieldset>}
 
+<script>
+  const lab = document.querySelector<HTMLFieldSetElement>('.clause-lab');
+  if (lab) {
+    const radios = Array.from(lab.querySelectorAll<HTMLInputElement>('input[name=replay]'));
+    const returns = lab.querySelectorAll<HTMLButtonElement>('[data-return]');
+    const announce = lab.querySelector<HTMLElement>('[data-announcement]')!;
+    const active = () => radios.find(r => r.checked)!;
+    const name = (radio: HTMLInputElement) => radio.parentElement!.textContent!.trim();
+    let previous: HTMLInputElement | undefined;
+    let current = active();
+    function show(next: HTMLInputElement, push: boolean) {
+      if (current !== next) previous = current;
+      current = next;
+      next.checked = true;
+      if (push) history.pushState(null, '', '#trial-' + next.value);
+      for (const button of returns) {
+        button.hidden = !previous;
+        if (previous) button.textContent = 'Return to ' + name(previous);
+      }
+      for (const share of lab!.querySelectorAll<HTMLElement>('.share')) {
+        share.hidden = false;
+        share.querySelector('textarea')!.hidden = true;
+        share.querySelector('span')!.textContent = '';
+      }
+      const panel = lab!.querySelector<HTMLElement>(`[data-replay="${next.value}"]`)!;
+      const outcomes = Array.from(panel.querySelectorAll('.identity'), node =>
+        Array.from(node.children, child => child.textContent).join(' '));
+      announce.textContent = [name(next), ...outcomes].join('. ');
+    }
+    const restore = () => show(radios.find(r => '#trial-' + r.value === location.hash) ?? radios[0], false);
+    for (const radio of radios) radio.addEventListener('change', () => show(radio, true));
+    for (const button of returns) button.addEventListener('click', () => {
+      if (previous) { show(previous, true); current.focus(); }
+    });
+    for (const button of lab.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      const area = button.parentElement!.querySelector('textarea')!;
+      const status = button.parentElement!.querySelector('span')!;
+      button.addEventListener('click', async () => {
+        const selected = active();
+        area.hidden = true;
+        status.textContent = '';
+        try {
+          await navigator.clipboard.writeText(area.value);
+          if (selected === active()) status.textContent = 'Decision copied';
+        } catch {
+          if (selected !== active()) return;
+          area.hidden = false;
+          area.select();
+          status.textContent = 'Copy the selected text manually.';
+        }
+      });
+    }
+    window.addEventListener('popstate', restore);
+    restore();
+    if (location.hash === '#trial-' + current.value) lab.scrollIntoView({block:'start'});
+  }
+</script>
 <style>
 .clause-lab{min-width:0;margin:1.5rem 0;border:1px solid var(--sl-color-gray-5);padding:1.1rem;border-radius:14px;overflow-wrap:anywhere}
 legend{padding:0 .5rem;font-weight:700}
@@ -94,4 +193,23 @@ dt{font-weight:600;margin-top:.5rem}
 dd{margin:0}
 code{white-space:normal;overflow-wrap:anywhere}
 small{display:block;border-top:1px solid var(--sl-color-gray-5);margin-top:.75rem;padding-top:.7rem}
+
+.clause-lab{scroll-margin-top:6rem}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+label{min-height:44px}
+article{display:flex;flex-direction:column;border:1px solid var(--sl-color-gray-5);padding:1rem}
+.progress,.selection{margin:.25rem 0 .5rem;font-variant-numeric:tabular-nums}
+.progress strong,.selection{font-size:1.05rem}
+.track{height:.5rem;background:var(--sl-color-gray-5);border-radius:.4rem;overflow:hidden;margin:.45rem 0}
+.track span{display:block;height:100%;background:var(--sl-color-text-accent)}
+[data-replay] article:has([data-result=fail]) .track span{background:#c46921}
+.reason{border-inline-start:3px solid var(--sl-color-text-accent);padding:.25rem .85rem;margin:1rem 0}
+.share{margin-top:auto;padding-top:.45rem}
+button{font:inherit;font-weight:600;font-size:.9rem;line-height:1.35;cursor:pointer;border-radius:7px;padding:.55rem .75rem;border:1px solid currentColor;background:transparent;color:var(--sl-color-text-accent)}
+button:hover{background:var(--sl-color-gray-5)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:3px}
+.share span{display:block;font-size:.85rem}
+textarea{width:100%;font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){button,label{transition:border-color .14s ease}}
+@media (max-width:29rem){.clause-lab{padding:.65rem}label{font-size:.85rem;padding:.4rem}}
 </style>
