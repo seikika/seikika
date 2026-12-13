@@ -1,0 +1,1068 @@
+{
+  "launch": {
+    "r1": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    },
+    "r2": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "backupListed": true
+    },
+    "r3": {
+      "original": null,
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    },
+    "r4": {
+      "backupListed": true,
+      "restored": false
+    },
+    "r5": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": 1,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    },
+    "r6": {
+      "original": "x",
+      "restored": true,
+      "readback": "x",
+      "backupListed": true
+    },
+    "r7": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": false
+    },
+    "r8": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": null,
+      "readback": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "backupListed": true
+    },
+    "r9": {
+      "backupListed": true
+    },
+    "r10": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": false,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    },
+    "r11": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+      "backupListed": true
+    },
+    "r12": {
+      "original": "000000000000000000000000000000000000000000000000000000000000000",
+      "restored": true,
+      "readback": "000000000000000000000000000000000000000000000000000000000000000",
+      "backupListed": true
+    },
+    "r13": {
+      "original": "9FF3F3816E646D4E96881C1A4736AC09884AB5CD2C01FEEB8913A39227E9B5F9",
+      "restored": true,
+      "readback": "9FF3F3816E646D4E96881C1A4736AC09884AB5CD2C01FEEB8913A39227E9B5F9",
+      "backupListed": true
+    },
+    "r14": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": "true",
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    },
+    "r15": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9\n",
+      "backupListed": true
+    },
+    "r16": {
+      "original": null,
+      "restored": false,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true
+    }
+  },
+  "transfer": {
+    "r1": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    },
+    "r2": {
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "backupListed": true,
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    },
+    "r3": {
+      "restore": {
+        "state": "refused"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": null
+    },
+    "r4": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r1",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 2
+      },
+      "waiver": true
+    },
+    "r5": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": false,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    },
+    "r6": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": true,
+        "conflicts": 0
+      }
+    },
+    "r7": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": null,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      }
+    },
+    "r8": {
+      "restore": {
+        "state": "queued",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "restored": true,
+      "readback": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+    },
+    "r9": {
+      "restore": {
+        "state": "complete",
+        "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": null
+    },
+    "r10": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 2,
+        "conflicts": 0
+      },
+      "restored": false
+    },
+    "r11": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 0,
+        "conflicts": 0
+      }
+    },
+    "r12": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": -1
+      }
+    },
+    "r13": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": false,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    },
+    "r14": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": 1,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    },
+    "r15": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": false
+      }
+    },
+    "r16": {
+      "restore": {
+        "state": "complete",
+        "digest": "bad"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      }
+    }
+  },
+  "review": {
+    "r1": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r2": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access1",
+        "edition": "next",
+        "decision": "accept"
+      },
+      "waiver": true
+    },
+    "r3": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {},
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "object"
+      }
+    },
+    "r4": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r5": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": true
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r6": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "old",
+        "decision": "object"
+      }
+    },
+    "r7": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": 1,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r8": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": false,
+          "control_inline_provisional": false
+        }
+      },
+      "review": null
+    },
+    "r9": {
+      "restore": {
+        "state": "refused"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": null
+    },
+    "r10": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r1",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r11": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      },
+      "waiver": false,
+      "restored": false
+    },
+    "r12": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 2
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "withdrawn"
+      }
+    },
+    "r13": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": false,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r14": {
+      "restore": {
+        "state": "complete",
+        "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r15": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": false,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r16": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "withdrawn"
+      }
+    },
+    "r17": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": false,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r18": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": false,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r19": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": false,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r20": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": true
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r21": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": false,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r22": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": false,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r23": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": false,
+          "control_inline_provisional": false
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    },
+    "r24": {
+      "restore": {
+        "state": "complete",
+        "digest": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9"
+      },
+      "original": "9ff3f3816e646d4e96881c1a4736ac09884ab5cd2c01feeb8913a39227e9b5f9",
+      "team": {
+        "roster": "r2",
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "views": {
+        "390": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": false
+        },
+        "1280": {
+          "affected_bronze": true,
+          "control_bronze": true,
+          "affected_inline_provisional": true,
+          "control_inline_provisional": true
+        }
+      },
+      "review": {
+        "by": "access2",
+        "edition": "next",
+        "decision": "accept"
+      }
+    }
+  }
+}

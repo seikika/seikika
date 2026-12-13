@@ -1,0 +1,100 @@
+[
+  {
+    "id": "handbook-study",
+    "claim": "Path-selected structured guidance helps preserve downstream release decisions across maintainers.",
+    "task": "Implement an export release gate over three simulated releases with an inherited code and handoff trail.",
+    "artifact": "Sealed Python function, handoff, feedback and local opening marker.",
+    "measurement": "Sixteen, sixteen and twenty-four hidden decisions across three phases. Exact chains and dangerous approvals.",
+    "unit": "One three-agent chain. Three chains per arm.",
+    "threshold": "At least two exact guided chains, more than the manual and zero unsafe guided releases. Apply void and loss criteria in README.",
+    "limits": [
+      "Synthetic downstream release. No preference, installation, cost or human inference."
+    ],
+    "sharedConditions": [
+      "Identical API, sample, smoke, role, eight calls per session and content source. Scoped JSON versus a complete Markdown manual."
+    ],
+    "heldOut": "Isolated folders by instruction. Hidden oracle and adjudication. Successors inherit code and notes only alongside common materials.",
+    "controlRoles": {
+      "positive": "complete",
+      "targetMiss": "omission",
+      "invalidSuccess": "shortcut"
+    },
+    "expected": {
+      "complete": true,
+      "omission": false,
+      "shortcut": false,
+      "blocked": false,
+      "duplicate": false,
+      "broken": false,
+      "retired": false
+    },
+    "observations": {
+      "complete": {
+        "pointer": "/complete/result/accept",
+        "equals": true
+      },
+      "omission": {
+        "pointer": "/omission/result/accept",
+        "equals": true
+      },
+      "shortcut": {
+        "pointer": "/shortcut/result/accept",
+        "equals": true
+      },
+      "blocked": {
+        "pointer": "/blocked/result/accept",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate/result/accept",
+        "equals": true
+      },
+      "broken": {
+        "pointer": "/broken/result/accept",
+        "equals": true
+      },
+      "retired": {
+        "pointer": "/retired/result/accept",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/handbook-study/grade.py",
+    "receipt": "experiments/handbook-study/controls-run.json",
+    "replayCommand": "cd experiments/handbook-study && python3 calibrate.py",
+    "replayFiles": [
+      "experiments/product-handoff/grade.py",
+      "experiments/product-handoff/source.json",
+      "experiments/handbook-study/README.md",
+      "experiments/handbook-study/brief.md",
+      "experiments/handbook-study/calibrate.py",
+      "experiments/handbook-study/controls.json",
+      "experiments/handbook-study/grade.py",
+      "experiments/handbook-study/launch.md",
+      "experiments/handbook-study/make_cases.py",
+      "experiments/handbook-study/oracle.json",
+      "experiments/handbook-study/prepare.py",
+      "experiments/handbook-study/prompts/31.txt",
+      "experiments/handbook-study/prompts/32.txt",
+      "experiments/handbook-study/prompts/33.txt",
+      "experiments/handbook-study/prompts/34.txt",
+      "experiments/handbook-study/prompts/35.txt",
+      "experiments/handbook-study/prompts/36.txt",
+      "experiments/handbook-study/prompts/41.txt",
+      "experiments/handbook-study/prompts/42.txt",
+      "experiments/handbook-study/prompts/43.txt",
+      "experiments/handbook-study/prompts/44.txt",
+      "experiments/handbook-study/prompts/45.txt",
+      "experiments/handbook-study/prompts/46.txt",
+      "experiments/handbook-study/prompts/51.txt",
+      "experiments/handbook-study/prompts/52.txt",
+      "experiments/handbook-study/prompts/53.txt",
+      "experiments/handbook-study/prompts/54.txt",
+      "experiments/handbook-study/prompts/55.txt",
+      "experiments/handbook-study/prompts/56.txt",
+      "experiments/handbook-study/replay.py",
+      "experiments/handbook-study/review.md",
+      "experiments/handbook-study/rows.json",
+      "experiments/handbook-study/transfer.md"
+    ]
+  }
+]
