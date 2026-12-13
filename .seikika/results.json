@@ -7663,6 +7663,9 @@
       "doc:docs/audits/evidence/portable-ux-2026-12-13/rubric.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/reader-journeys-2026-12-13/rubric.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/ux-design-2026-12-13/rubric.md": {
         "level": "silver"
       },
@@ -7703,6 +7706,9 @@
         "level": "silver"
       },
       "doc:docs/audits/public-docs-2026-11-26.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/reader-journeys-2026-12-13.md": {
         "level": "silver"
       },
       "doc:docs/audits/readmes-2026-11-26.md": {
