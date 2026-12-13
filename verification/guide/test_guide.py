@@ -63,7 +63,7 @@ def test_behavior(pages):
 def test_publication(tmp):
     pages = catalog(ROOT)
     test_behavior(pages)
-    require({'publication', 'experience', 'recovery', 'ownership', 'provisional', 'producer', 'reading'} <= pages.keys(),
+    require({'publication', 'experience', 'recovery', 'ownership', 'provisional', 'producer', 'reading', 'design-panel'} <= pages.keys(),
             'review required handbook coverage')
     published = [p['guide']['clause'] for p in pages.values()]
     foundation = ROOT / 'verification/standards'
@@ -93,7 +93,9 @@ def test_publication(tmp):
     run(*base, 'init', 'first-guide', 'standards/reading.yaml', code=1)
     # Independently chosen positive, overlapping, neighboring and future paths.
     routing = {
-        'npm/report-ui/new.ts': {'provisional', 'ownership', 'focus', 'layout', 'restore'},
+        'npm/report-ui/new.ts': {'design-panel', 'provisional', 'ownership', 'focus', 'layout', 'restore'},
+        'npm/ui-kit/Next.vue': {'design-panel'},
+        'verification/guide/reader.css': {'design-panel', 'publication', 'reading', 'experience', 'python-clean', 'python-line-report', 'python-line-coverage'},
         'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer',
                                           'python-clean', 'python-line-coverage', 'python-line-report'},
         'experiments/next/README.md': {'experience', 'benchmark-design', 'benchmark-results',

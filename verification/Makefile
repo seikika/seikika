@@ -28,3 +28,4 @@ meta: build
 .PHONY: handbook
 handbook: build
 	python3 -B guide/test_guide.py "$(CLI)"
+	python3 -B product/design/test_panel.py "$(CLI)"

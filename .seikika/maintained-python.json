@@ -140,6 +140,8 @@
     "maintainer-python:verification/guide/recover.py",
     "maintainer-python:verification/guide/test_guide.py",
     "maintainer-python:verification/product/check.py",
+    "maintainer-python:verification/product/design/panel.py",
+    "maintainer-python:verification/product/design/test_panel.py",
     "maintainer-python:verification/product/review/review.py",
     "maintainer-python:verification/product/review/test_review.py",
     "maintainer-python:verification/product/writing/controls.py",

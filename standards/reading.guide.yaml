@@ -11,7 +11,7 @@ implementation: npm/report-ui/scripts/handbook.mjs
 reopen: >-
   Reopen after a keyboard trap, a wrong decision, a missing page on paper
   or a change to renderer, locale or reading device.
-related: [publication, experience]
+related: [design-panel, publication, experience]
 history:
   - date: 2026-12-13
     decision: >-

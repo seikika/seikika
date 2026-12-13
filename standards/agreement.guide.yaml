@@ -15,7 +15,7 @@ implementation: verification/product/review/review.py
 reopen: >-
   Request a fresh decision after a change of artifact, scope, reviewer or
   expiry.
-related: [provisional, ownership]
+related: [design-panel, provisional, ownership]
 history:
   - date: 2026-12-13
     decision: >-

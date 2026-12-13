@@ -14,6 +14,8 @@ as they ship.
 
 ## 1. Conclusion
 
+The [UX handbook](../../verification/product/design/README.md) connects this procedure and its original rating anchors to the browser checks, worked cases and executable [panel comparison](../../standards/design-panel.yaml). The four joy dimensions measure delight. Preserve each of them separately from usability. The first measurement establishes a baseline and cannot establish a change in medians.
+
 A UI change is judged in two tiers. **Probes** check what a machine can: every Storybook story,
 over fixtures from at least two reference portals, at 1280 and 390 px in light and dark, with no
 script error, no serious axe-core violation (WCAG 2.2 A and AA, so 24 px targets) and no sideways

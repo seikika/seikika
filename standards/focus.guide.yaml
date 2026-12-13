@@ -1,5 +1,5 @@
 title: Can I type again without another Tab?
-chapter: Report design
+chapter: UX design
 clause: verification/product/design/focus.yaml
 contract: standards/doc-search.contract.yaml
 owner: Report design lead
@@ -10,7 +10,7 @@ scope: >-
   pixels.
 implementation: npm/report-ui/scripts/product.mjs
 reopen: Recheck when the clear button unmounts or the search input is recreated.
-related: [restore, layout]
+related: [design-panel, restore, layout]
 history:
   - date: 2026-12-13
     decision: >-

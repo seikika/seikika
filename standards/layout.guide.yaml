@@ -1,5 +1,5 @@
 title: Did the grid change my selection?
-chapter: Report design
+chapter: UX design
 clause: verification/product/design/layout.yaml
 contract: standards/doc-layout.contract.yaml
 owner: Report design lead
@@ -10,7 +10,7 @@ scope: >-
   pixels.
 implementation: npm/report-ui/scripts/product.mjs
 reopen: Recheck after changing the count component or layout switch.
-related: [restore, provisional]
+related: [design-panel, restore, provisional]
 history:
   - date: 2026-12-13
     decision: >-

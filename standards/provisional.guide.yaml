@@ -1,4 +1,5 @@
 title: Which bronze can I trust?
+chapter: UX design
 clause: verification/product/design/provisional.yaml
 contract: standards/provisional.contract.yaml
 owner: Report design lead
@@ -10,7 +11,7 @@ implementation: npm/report-ui/scripts/product.mjs
 reopen: >-
   Reopen if labels move, locale or layout changes, assistive speech omits
   the warning or a reader acts on the wrong result.
-related: [ownership, recovery]
+related: [design-panel, ownership, recovery]
 history:
   - date: 2026-12-13
     decision: >-

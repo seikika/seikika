@@ -1,0 +1,19 @@
+id: https://seikika.com/standards/design-panel
+must: >-
+  For a comparative design review, pass the declared browser checks,
+  resolve major and catastrophic findings and preserve each targeted
+  median. Three independent reviewers must judge usability and delight
+  separately on the same rendered tasks.
+why: >-
+  A faster shortcut can strand a keyboard user. A more attractive chart
+  can make an uncertain result look final. A single average conceals both.
+fix: >-
+  Inspect the lowest affected dimension and its cited task. Resolve the
+  finding, rerun the probes and repeat the same tasks with a fresh panel.
+evidence: https://seikika.com/evidence/design-panel/v1
+require:
+  probes_passed: true
+  usability_dimensions: 10
+  delight_dimensions: 4
+  open_major: 0
+  targeted_declines: 0

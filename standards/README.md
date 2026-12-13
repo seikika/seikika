@@ -17,6 +17,8 @@ python3 -B verification/guide check
 python3 -B verification/guide build --out /tmp/standards.html
 ```
 
+For a product change, start with [UX design](design-panel.guide.yaml). The [review walkthrough](../verification/product/design/README.md) connects the four observed report behaviors, Storybook readiness and the independent usability and delight ratings. Apply the same standard to this reader.
+
 ## Which decision are you making?
 
 A crate reports 90 executed lines out of 100. The [report guide](rust-line-report.guide.yaml) asks whether the measurement covers the expected files. A complete report passes that check. The [execution guide](rust-line-coverage.guide.yaml) asks whether any lines were missed. Ten missed lines fail that target. Both use the [same evidence contract](rust-coverage.contract.yaml). If one file was missing from the export, first reconcile the source roster. An incomplete report cannot establish either result.

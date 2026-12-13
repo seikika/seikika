@@ -8,6 +8,8 @@ Start with a decision someone has to make. The maintainer group owns this adopti
 | What happens if I confirm? | A real preview and refusal, action schema, exact target, recovery advice and limits of the completion check | Whether the developer understood it or the intended change took effect |
 | Has everyone accepted this example? | [Signed notes](review/README.md) from distinct assigned roles on one artifact and request | Whether people are independent, the evidence is representative or someone may authorize a release |
 
+The [UX design workflow](design/README.md) brings the rendered interactions and the fourteen independent design ratings together. The panel clause lives in the handbook. A passing browser run leaves the review open until the panel evidence exists.
+
 The existing independent [behavior policy](../standards/behavior.yaml) governs these examples. The nine clauses live here with their producers and inventory in [check.py](check.py). The foundation inventory remains a separate adoption. The consumer checks all names, bundles the definitions without code, installs them, compares exact bytes and replays the examples with the Python and JavaScript readers. Each obligation needs a pass, an unknown and a failure that isolates each requirement. The Rust CLI verifies live measurements. The restore and focus rules share the same search receipt. Signed review tests exercise objections and missing reviewers separately.
 
 ## Run the consumer

@@ -4,6 +4,8 @@
 
 **About:** the box. This standard makes the rendered UI and its review evidence findable; Storybook and its browser tests remain independently runnable tools.
 
+Use the [UX design workflow](../../verification/product/design/README.md) to move from these review materials to a rendered task, its usability and delight judgments and a reproducible decision.
+
 A designer should be able to start with a reader's task, compare consequential states, open the actual interactive implementation, and identify what is missing. A Storybook that builds and has stories is necessary but does not establish any of those things. The existing `storybook-catalog` package checks configuration and delivery; `maintainer-storybook-review` checks that this repository declares a review audience, purpose, evidence and limits. Its score is **not** a usability verdict.
 
 ## Review standard

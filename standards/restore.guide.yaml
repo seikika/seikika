@@ -1,5 +1,5 @@
 title: Does clearing search restore the same list?
-chapter: Report design
+chapter: UX design
 clause: verification/product/design/restore.yaml
 contract: standards/doc-search.contract.yaml
 owner: Report design lead
@@ -10,7 +10,7 @@ scope: >-
   pixels.
 implementation: npm/report-ui/scripts/product.mjs
 reopen: Repeat after changes to search state, URL handling or filters.
-related: [focus, layout]
+related: [design-panel, focus, layout]
 history:
   - date: 2026-12-13
     decision: >-

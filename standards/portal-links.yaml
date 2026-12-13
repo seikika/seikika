@@ -68,6 +68,7 @@ maintainer-sdk-docs: [sdk-review]
 maintainer-shell: [task-review, local-security]
 maintainer-standard-package: [package-guide, package-integrity]
 maintainer-storybook-review:
+  - design-panel
   - reading
   - agreement
   - provisional
