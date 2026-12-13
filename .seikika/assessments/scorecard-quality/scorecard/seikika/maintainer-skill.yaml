@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-skill
 rubric: scorecard-quality
-subjectHash: 7d351f857800
+subjectHash: 002559becf04
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
   name: Codex release assessor B
   model: GPT-6
   config: assess-entity@bb7d473c
-at: 2026-12-05
+at: 2026-12-13
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -21,13 +21,14 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      has-example counts code fences, so unrelated text in a fence need not
-      illustrate any command or result.
-      crates/seikika-maintainer-facts/src/skills.rs never compares the example
-      with the skill's task.
+      has-example accepts any nonempty fenced text.
+      crates/seikika-maintainer-facts/src/skills.rs never checks whether the
+      example demonstrates the task. The observed-use requirement on
+      review-skill is separate.
     suggestion: >-
       Exercise at least one representative example or explicitly call this a
       structural code-block check.
+    since: 2026-12-05
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -38,6 +39,7 @@ verdicts:
     suggestion: >-
       Check sample boundary statements in the skill review, including a cue
       with no limit.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -58,11 +60,16 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      docs/design/skill-standards.md requires guidance a reader can apply. The
-      example rule in .seikika/standards/skills.yaml accepts a code fence
-      without checking that it contains a reference path or invocation. The
-      design separately defers cross-skill overlap.
+      docs/design/skill-standards.md requires actionable guidance. The
+      has-example rule in .seikika/standards/skills.yaml accepts nonempty
+      fenced text without requiring a runnable command, relevant path or
+      expected result.
     suggestion: >-
       Check for a concrete invocation or reference path in the example, or
       leave that part to the grounded skill review.
-contributors: [codex-release-scorecard-assessor, cursor-assessor-01]
+    since: 2026-12-05
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-01
+  - Codex release assessor B
+  - Codex v0.12.0 release assessor

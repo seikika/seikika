@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 8cdcf188782a
+subjectHash: e585302e5f9b
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
 assessor:
   kind: agent
   name: Codex v0.11.0 documentation and portal assessor
   model: GPT-6
-at: 2026-12-11
+at: 2026-12-13
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
@@ -53,8 +53,7 @@ verdicts:
       cli-skill-coverage with 0 of 27 short and reduce-module-coupling with 0
       of 23 short as open. The maintainer-openssf-ten campaign has no end
       date.
-    suggestion: >-
-      Close completed campaigns and add an end date to maintainer-openssf-ten.
+    suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
     revision: 1
     since: 2026-12-05
 summary: >-
@@ -68,3 +67,4 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 documentation and portal assessor
+  - Codex v0.12.0 release assessor

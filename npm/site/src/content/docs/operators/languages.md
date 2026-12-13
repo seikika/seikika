@@ -11,7 +11,7 @@ Add a `languages` section to the portal manifest when people or agents ask which
 - **What owns it?** Every project whose directory contains it: a Cargo crate, an npm package, a Python or Go module, a Bazel package, a Helm chart, a Terraform module, a directory you name, and the whole checkout.
 - **What checks it?** The tools, standards, review checklists and agent skill that your profile for that language lists.
 
-The answer comes from the manifest and the checkout alone, so it takes milliseconds and needs no connector. The same answer feeds two catalog kinds that every portal has, `Language` and `Unit`. File resolution is available from Seikika 0.10.
+The answer comes from the manifest and the checkout alone, so it takes milliseconds and needs no connector. The same answer feeds two catalog kinds that every portal has, `Language` and `Unit`. Seikika 0.11 supports file resolution.
 
 ## Find programming languages without standards
 

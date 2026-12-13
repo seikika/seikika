@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 43903ce56342
+subjectHash: 7af2c28f0e90
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
 contributors:
@@ -15,15 +15,16 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
-at: 2026-12-11
+  - Codex v0.12.0 release assessor
+at: 2026-12-13
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs adds the collection subcommand to the
-      operator-facing binary specified in docs/v1-spec.md §4. Its collection
-      dispatch passes the name, cursor, snapshot and page limit to the
-      existing catalog_collection operation.
+      crates/seikika-cli/src/main.rs routes tools overview through
+      coverage/standards/overview.rs and delegates collection reads to
+      catalog_collection. The operator CLI no longer selects ecosystem
+      recommendations or parses native provider reports.
     revision: 1
   - criterion: small-contract
     verdict: pass

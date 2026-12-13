@@ -1,6 +1,6 @@
 # OpenClauseSpec · 0.3.0-draft.1
 
-This unpublished draft defines one clause and how to decide whether a supplied observation satisfies it. [FORMAT.md](FORMAT.md) is normative. Select the profile out of band and check the [compatibility notes](FORMAT.md#compatibility-and-versioning) before changing profiles.
+This public working draft defines one clause and how to decide whether a supplied observation satisfies it. [FORMAT.md](FORMAT.md) is normative. Select the profile out of band and check the [compatibility notes](FORMAT.md#compatibility-and-versioning) before changing profiles.
 
 Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. Run `make check` with Python and PyYAML.
 

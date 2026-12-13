@@ -1,6 +1,6 @@
 # OpenClauseSpec 0.3.0-draft.1
 
-Unpublished working draft. The words MUST, MUST NOT, SHOULD and MAY are normative. This document defines a single clause, the input to a decision and its outcome. It requires no registry, network, particular programming language or execution of clause content.
+Public working draft. The words MUST, MUST NOT, SHOULD and MAY are normative. This document defines a single clause, the input to a decision and its outcome. It requires no registry, network, particular programming language or execution of clause content.
 
 ## One clause
 

@@ -1,5 +1,6 @@
 # Seikika Core and seikika-verify
 
+See [the registry guide](REGISTRY.md) to install the verifier or use the Rust library.
 This Rust workspace builds independently. The library consumes bytes and a
 trust decision. The CLI adds local files, processes, signing and distribution.
 A [portal](../integrations/portal/README.md) can consume the resulting decisions.

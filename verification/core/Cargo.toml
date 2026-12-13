@@ -2,6 +2,13 @@
 name = "seikika-core"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.97"
+description = "Offline verification of OpenClauseSpec requirements, measurements and signed evidence"
+repository = "https://github.com/seikika/seikika"
+homepage = "https://seikika.com/start/openclausespec/"
+keywords = ["openclausespec", "standards", "verification", "evidence"]
+readme = "../REGISTRY.md"
+include = ["src/**", "Cargo.toml", "LICENSE-MIT"]
 license = "MIT"
 
 [dependencies]
