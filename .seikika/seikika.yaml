@@ -919,6 +919,7 @@ include:
         - examples/**/*.py
         - extensions/**/*.py
         - integrations/**/*.py
+        - npm/site/scripts/*.py
         - openclausespec/**/*.py
         - verification/**/*.py
         - packages/**/*.py

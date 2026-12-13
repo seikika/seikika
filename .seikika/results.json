@@ -7975,6 +7975,9 @@
       "task:mise:check:decisions": {
         "level": "gold"
       },
+      "task:mise:check:distribution": {
+        "level": "gold"
+      },
       "task:mise:check:embedded-assets": {
         "failing": {
           "portable": 1
