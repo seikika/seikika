@@ -28,7 +28,9 @@ examples:
       focused: true
       stable_subject: true
     expect: pass
-    reason: The review separates a known defect from a good case.
+    reason: >-
+      Two similar cases yield different, defensible answers. That distinction
+      gives a reviewer a reason to exercise judgment.
   - situation: >-
       The same positive judgment is given to both the original and a known
       defective variant.
@@ -50,6 +52,6 @@ examples:
       stable_subject: true
     expect: unknown
     reason: >-
-      Withhold discriminates until this can be established. The review
-      separates a known defect from a good case.
+      Supply a plausible failing variant. A question that always produces
+      approval would also accept the good example.
 trial: review

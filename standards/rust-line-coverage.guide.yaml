@@ -21,7 +21,9 @@ examples:
   - situation: Every measured production line ran under test.
     facts: {uncovered: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for uncovered.
+    reason: >-
+      Equal executed and executable counts leave no line gap. The run can
+      still miss one side of a branch.
   - situation: >-
       The formatter displays 100 percent but one line in a large module never
       executed.
@@ -32,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold uncovered until this can be established. Number of counted
-      lines that did not execute.
+      Compare the exact counts. A single missed line in a large crate can
+      round to full coverage.
 trial: report

@@ -10,8 +10,13 @@ import tempfile
 from catalog import HERE, load, require, text
 from reader import render
 
-# The other three edit portals import subsets already documented by the root.
-PORTALS = ('.seikika', '.seikika/author-benchmark')
+
+def portals(root):
+    yield '.seikika'
+    for path in sorted((root / '.seikika').glob('*/seikika.yaml')):
+        # The comparison snapshot shares the filename and contains records only.
+        if path.parent.name != 'comparisons':
+            yield path.parent.relative_to(root).as_posix()
 
 
 def compile_reference(root, pages):
@@ -19,7 +24,7 @@ def compile_reference(root, pages):
     topics = load(root / 'standards/portal-links.yaml')
     result = {}
     covered = set()
-    for location in PORTALS:
+    for location in portals(root):
         with tempfile.TemporaryDirectory() as folder:
             verdict = Path(folder) / 'verdict.json'
             proc = subprocess.run(['seikika', 'report', location, '--fixtures', '-o', 'web',
@@ -40,7 +45,7 @@ def compile_reference(root, pages):
                     and len(slugs) == len(set(slugs)), f'review handbook links for {name}')
             covered.add(name)
             card['reading'] = slugs
-            require(card['track'] in report['tracks'] and card['rules'], f'incomplete card {name}')
+            require((card['track'] is None or card['track'] in report['tracks']) and card['rules'], f'incomplete card {name}')
             for rule_id, rule in card['rules'].items():
                 require(all(text(rule.get(k)) for k in ('rationale', 'check', 'fix', 'basis', 'level')),
                         f'incomplete rule {name}/{rule_id}')
@@ -60,6 +65,7 @@ def compile_reference(root, pages):
         campaigns = {key: {k: c[k] for k in ('title', 'description', 'owner', 'track', 'start', 'end',
                                               'targetPercent', 'includes', 'draft')}
                      for key, c in report['campaigns'].items()}
+        require(report['portalName'] not in result, f'duplicate portal at {location}')
         result[report['portalName']] = dict(fixtureVerdict=decision['result'], source=location, title=report['portal'], tracks=report['tracks'],
                                             scorecards=cards, rubrics=report['rubrics'], campaigns=campaigns)
     require(covered == topics.keys(), f'remove obsolete reading links {topics.keys() - covered}')
@@ -67,7 +73,7 @@ def compile_reference(root, pages):
 
 
 def esc(value):
-    return escape(str(value))
+    return '' if value is None else escape(str(value))
 
 
 def sources(item):
@@ -77,7 +83,7 @@ def sources(item):
 
 def rule_text(anchor, name, rule):
     body = [f'<h4 id="{anchor}-rule-{esc(name)}">{esc(name)} · {esc(rule["level"])} · {esc(rule["basis"])}</h4>',
-            f'<p>{esc(rule["rationale"])}</p><pre>{esc(rule["check"])}</pre>',
+            f'<strong>{esc(rule.get("title"))}</strong><p>{esc(rule["rationale"])}</p><pre>{esc(rule["check"])}</pre>',
             f'<p><strong>Repair</strong> {esc(rule["fix"])}</p>', sources(rule)]
     for status, example in rule['fixtures'].items():
         facts = ' · '.join(str(x) for x in example['evidence'])
@@ -91,7 +97,8 @@ def rubric_text(rubric):
     body = [f'<h3>{esc(rubric["name"])} · {esc(rubric["kind"])}</h3>',
             f'<p>{esc(rubric["description"])}</p>', sources(rubric)]
     for c in rubric['criteria']:
-        body += [f'<h4>{esc(c["name"])} · revision {esc(c["revision"])}</h4>',
+        revision = f' · revision {esc(c["revision"])}' if c.get('revision') else ''
+        body += [f'<h4>{esc(c["name"])}{revision}</h4>',
                  f'<strong>{esc(c["question"])}</strong><p>{esc(c["guidance"])}</p>']
         for x in c['examples']:
             body.append(f'<p class="sample">{esc(x["verdict"])} · {esc(x["case"])} {esc(x["reason"])}</p>')
@@ -104,11 +111,16 @@ def reference_html(reference, pages):
         require(re.fullmatch('[a-z0-9-]+', portal), 'invalid portal name')
         nav.append(f'<h2>{esc(data["title"])}</h2>')
         body.append(f'<h2>{esc(data["title"])}</h2><code>{esc(data["source"])}</code>')
-        for key, track in data['tracks'].items():
-            anchor = esc(portal + '-track-' + key)
-            nav.append(f'<a href="#{anchor}">{esc(track["title"])}</a>')
-            body.append(f'<h2 id="{anchor}">{esc(track["title"])}</h2><p>{esc(track["description"])}</p>')
-            body.append(f'<p>{esc(track["owner"])} · {sources(track)}</p>')
+        body.append(f'<p>Fixture run · {esc(data["fixtureVerdict"])}. Current compliance is unknown.</p>')
+        groups = list(data['tracks'].items())
+        if any(c['track'] is None for c in data['scorecards'].values()):
+            groups.append((None, None))
+        for key, track in groups:
+            if track:
+                anchor = esc(portal + '-track-' + key)
+                nav.append(f'<a href="#{anchor}">{esc(track["title"])}</a>')
+                body.append(f'<h2 id="{anchor}">{esc(track["title"])}</h2><p>{esc(track["description"])}</p>')
+                body.append(f'<p>{esc(track["owner"])} {sources(track)}</p>')
             for name, card in data['scorecards'].items():
                 if card['track'] != key:
                     continue

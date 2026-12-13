@@ -16,9 +16,10 @@ turns each decision into a scorecard result. These components are available
 from source while the format is in draft.
 
 The [standards handbook](standards/README.md) adds local owners, worked examples and
-replayable evidence to selected clauses. Read the same material as an offline
-page, Markdown or JSON. Start with `python3 -B verification/guide find PATH`
-from this checkout.
+evidence guidance to the internal clauses. Start with
+`python3 -B verification/guide find PATH --brief` from this checkout.
+Read a decision in Markdown or JSON, or open the offline handbook alongside
+the exact checks and review questions from the maintainer portals.
 
 ## Get started
 

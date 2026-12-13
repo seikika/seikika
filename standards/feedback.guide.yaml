@@ -27,7 +27,9 @@ examples:
       duplicates_checked: true
       route_published: true
     expect: pass
-    reason: Affected parties had an opportunity to present evidence.
+    reason: >-
+      An affected team can challenge the basis of a decision and trace the
+      response. That record also helps identify repeat objections.
   - situation: >-
       A reviewer closes the objection as a duplicate without hearing evidence
       about the new scope.
@@ -47,6 +49,6 @@ examples:
       route_published: true
     expect: unknown
     reason: >-
-      Withhold objections_heard until this can be established. Affected
-      parties had an opportunity to present evidence.
+      Find the hearing evidence before concluding the affected party had an
+      opportunity to respond.
 trial: review

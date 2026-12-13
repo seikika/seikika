@@ -23,8 +23,8 @@ examples:
     facts: {live_and_pinned_compared: true, undisposed_advisories: 0}
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      undisposed_advisories.
+      The comparison exposes what changed since the pinned scan. The release
+      owner has addressed the new information for this candidate.
   - situation: The team dispositions cover only the older list.
     facts: {live_and_pinned_compared: true, undisposed_advisories: 1}
     expect: fail
@@ -35,6 +35,6 @@ examples:
     facts: {live_and_pinned_compared: true}
     expect: unknown
     reason: >-
-      Withhold undisposed_advisories until this can be established. Distinct
-      findings across either view without a recorded decision.
+      Recover access to the decisions. A pair of scan logs alone cannot
+      establish owner acceptance.
 trial: review

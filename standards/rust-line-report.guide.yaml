@@ -22,8 +22,8 @@ examples:
     facts: {counted: 100, percent: 90}
     expect: pass
     reason: >-
-      The observed value of 100 meets the requirement of at least 1 for
-      counted.
+      The complete LLVM report makes the ten uncovered lines visible. They
+      remain work for the separate execution target.
   - situation: An otherwise successful run collected no executable lines.
     facts: {counted: 0}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Reconcile the roster and regenerate the report before trusting either
-      count or percentage.
+      Reconcile the LLVM export against the production roster. An omitted file
+      might contain every uncovered line.
 trial: report

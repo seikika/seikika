@@ -27,7 +27,9 @@ examples:
       days_overdue: 14
       met_still_open: 0
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for met_still_open.
+    reason: >-
+      The most delayed goal uses the full resolution window. Milestones let
+      the owner intervene on longer efforts before that point.
   - situation: The dashboard keeps a completed goal open to preserve a favorable trend.
     facts:
       missing_milestones_over_30_days: 0
@@ -41,6 +43,6 @@ examples:
     facts: {missing_milestones_over_30_days: 0, days_overdue: 14}
     expect: unknown
     reason: >-
-      Withhold met_still_open until this can be established. Achieved goals
-      still marked active.
+      Check current outcomes against the targets. Dates alone cannot reveal a
+      completed goal that should already be closed.
 trial: review

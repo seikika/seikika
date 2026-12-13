@@ -28,7 +28,9 @@ examples:
       repairs_suggested: true
       all_cited: true
     expect: pass
-    reason: Every verdict, including acceptance, has supporting evidence.
+    reason: >-
+      A successor can check the quotations on the reviewed revision and see
+      the basis for favorable and unfavorable decisions alike.
   - situation: Failures are well documented but all positive decisions lack citations.
     facts:
       named: true
@@ -48,6 +50,6 @@ examples:
       repairs_suggested: true
     expect: unknown
     reason: >-
-      Withhold all_cited until this can be established. Every verdict,
-      including acceptance, has supporting evidence.
+      Recover each verdict with its source. A summary can hide an unsupported
+      approval or a missing citation.
 trial: review

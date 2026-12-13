@@ -23,7 +23,9 @@ examples:
       replaceable_defaults: true
       tests_match_risk: true
     expect: pass
-    reason: Callers can replace defaults without changing the core.
+    reason: >-
+      The caller can vary time without replacing the verifier or reaching into
+      private state. The test makes that boundary observable.
   - situation: The only way to replace the clock is to patch the crate.
     facts:
       single_purpose: true
@@ -38,6 +40,6 @@ examples:
     facts: {single_purpose: true, small_contract: true, tests_match_risk: true}
     expect: unknown
     reason: >-
-      Withhold replaceable_defaults until this can be established. Callers can
-      replace defaults without changing the core.
+      Try a real caller with a different default. A public trait declaration
+      alone leaves the cost of substitution open.
 trial: review

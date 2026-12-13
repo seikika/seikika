@@ -19,7 +19,9 @@ examples:
   - situation: Each guide opens with a heading and its local targets exist.
     facts: {broken_links: 0, missing_titles: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for broken_links.
+    reason: >-
+      A reader can identify the document and reach its repository references.
+      The linked advice still needs a content review.
   - situation: A moved document still has one incoming link to its old filename.
     facts: {broken_links: 1, missing_titles: 0}
     expect: fail
@@ -28,6 +30,6 @@ examples:
     facts: {missing_titles: 0}
     expect: unknown
     reason: >-
-      Withhold broken_links until this can be established. Repository-local
-      file links whose targets do not resolve.
+      Check the target at the same revision in a full checkout. Local absence
+      may reflect the sparse selection.
 trial: gate

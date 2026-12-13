@@ -20,8 +20,8 @@ examples:
     facts: {max_complexity: 18}
     expect: pass
     reason: >-
-      The observed value of 18 meets the requirement of at most 30 for
-      max_complexity.
+      The worst function meets this ceiling and still misses the tighter
+      target of fifteen. Record both results separately.
   - situation: >-
       One function scores 31 even though every other function scores below
       ten.
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold max_complexity until this can be established. Highest
-      cyclomatic complexity among counted production functions.
+      Retrieve the per-function maximum. The same average could describe
+      evenly distributed decisions or one tangled path.
 trial: report

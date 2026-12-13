@@ -26,8 +26,8 @@ examples:
     facts: {cycles: 0, core_runtime_edges: 0, private_imports: 0}
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      core_runtime_edges.
+      The adapter depends on the contract and can be replaced without changing
+      the verifier. The reverse edge would couple them.
   - situation: A new convenience feature makes the core depend on the process adapter.
     facts: {cycles: 0, core_runtime_edges: 1, private_imports: 0}
     expect: fail
@@ -38,6 +38,6 @@ examples:
     facts: {cycles: 0, private_imports: 0}
     expect: unknown
     reason: >-
-      Withhold core_runtime_edges until this can be established. Dependencies
-      from the portable core to runtime adapters.
+      Rebuild the graph with the features the binary enables. An optional edge
+      can close a cycle.
 trial: gate

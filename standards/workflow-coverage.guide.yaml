@@ -30,8 +30,8 @@ examples:
       undocumented_gaps: 0
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      missing_exit_checks.
+      A successor can identify the next action and tell where the evidence
+      ends, including stages with known gaps.
   - situation: The release stage has instructions but no completion check.
     facts:
       missing_stages: 0
@@ -44,6 +44,6 @@ examples:
     facts: {missing_stages: 0, unresolved_commands: 0, undocumented_gaps: 0}
     expect: unknown
     reason: >-
-      Withhold missing_exit_checks until this can be established. Stages
-      without a way to verify completion.
+      Retrieve the conditions for leaving the stage. A completed command may
+      still leave required outcomes unverified.
 trial: review

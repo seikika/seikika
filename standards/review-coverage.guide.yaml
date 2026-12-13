@@ -27,7 +27,9 @@ examples:
       generic_only: 0
       missing_project_rules: 0
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for skipped_tests.
+    reason: >-
+      A defect in a test can hide a production regression. Checking both
+      populations keeps that risk visible without reviewing generated copies.
   - situation: A test directory is excluded by the production-only review pattern.
     facts:
       unreviewable: 0
@@ -45,6 +47,6 @@ examples:
       missing_project_rules: 0
     expect: unknown
     reason: >-
-      Withhold skipped_tests until this can be established. Maintained test
-      files omitted from review.
+      Recover test membership and compare it with assignments before treating
+      an unlisted file as intentionally excluded.
 trial: review

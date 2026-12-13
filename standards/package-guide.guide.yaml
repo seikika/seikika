@@ -21,7 +21,9 @@ examples:
       bundle.
     facts: {guide_accessible: true, example_verified: true}
     expect: pass
-    reason: The guide example ran successfully with this distributed bundle.
+    reason: >-
+      The example exercises the files an adopter receives. Local authoring
+      files can hide a missing release dependency.
   - situation: The example succeeds in the source tree but fails after installation.
     facts: {guide_accessible: true, example_verified: false}
     expect: fail
@@ -30,6 +32,6 @@ examples:
     facts: {guide_accessible: true}
     expect: unknown
     reason: >-
-      Withhold example_verified until this can be established. The guide
-      example ran successfully with this distributed bundle.
+      Test with the intended consumer’s access to the named version. A source
+      checkout may contain files omitted from the release.
 trial: review

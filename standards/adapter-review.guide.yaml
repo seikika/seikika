@@ -24,7 +24,9 @@ examples:
       standalone: true
       existing_formats_considered: true
     expect: pass
-    reason: The review explains whether native formats were sufficient.
+    reason: >-
+      The native sample identifies exactly which observation the adapter must
+      add. Independent execution leaves the original tool usable.
   - situation: >-
       A custom parser duplicates a field already available in native JSON
       without checking that output.
@@ -38,6 +40,6 @@ examples:
     facts: {roles_named: true, standalone: true}
     expect: unknown
     reason: >-
-      Withhold existing_formats_considered until this can be established. The
-      review explains whether native formats were sufficient.
+      Capture this version’s native output first. A missing field in an older
+      release may already be available.
 trial: review

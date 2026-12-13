@@ -19,7 +19,9 @@ examples:
   - situation: A guide links the design and supplies the exact example invocation.
     facts: {unchecked_guides: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for unchecked_guides.
+    reason: >-
+      The invocation lets the reader reproduce the example and the design
+      explains why the behavior matters.
   - situation: An example describes the expected output but gives no command.
     facts: {unchecked_guides: 1}
     expect: fail
@@ -30,6 +32,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold unchecked_guides until this can be established. Maintained
-      example guides missing a runnable command or design link.
+      Compare the list with the maintained example directories before drawing
+      a conclusion about all guides.
 trial: gate

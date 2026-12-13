@@ -19,7 +19,9 @@ examples:
   - situation: Every maintained file was selected with no diagnostics.
     facts: {files: 1, missing: 0, findings: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for missing.
+    reason: >-
+      The independent file list rules out a clean result caused by skipping a
+      producer. Inline suppression would also invalidate the result.
   - situation: >-
       Ruff checked one file cleanly but silently excluded a second maintained
       script.
@@ -30,6 +32,6 @@ examples:
     facts: {files: 1, findings: 0}
     expect: unknown
     reason: >-
-      Withhold missing until this can be established. Expected files not
-      selected by Ruff.
+      Recover the tracked roster first. Lint output can only describe the
+      files Ruff saw.
 trial: report

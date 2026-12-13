@@ -20,8 +20,8 @@ examples:
     facts: {unwraps_per_kloc_ceiling: 10}
     expect: pass
     reason: >-
-      The observed value of 10 meets the requirement of at most 10 for
-      unwraps_per_kloc_ceiling.
+      A single call uses the entire allowance here. Inspect whether the input
+      is trusted before accepting the remaining risk.
   - situation: One expect remains after the function shrinks to ninety-nine lines.
     facts: {unwraps_per_kloc_ceiling: 11}
     expect: fail
@@ -30,7 +30,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold unwraps_per_kloc_ceiling until this can be established. Number
-      of production unwrap and expect calls per thousand code lines, rounded
-      up.
+      Separate test helpers from shipped code and recompute the rate using the
+      same population for both counts.
 trial: report

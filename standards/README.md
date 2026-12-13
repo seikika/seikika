@@ -2,18 +2,43 @@
 
 A clause is short enough to share unchanged. A teammate inheriting the work needs to know **what someone could get wrong**. Start with the decision at risk. For example, a green backup job can coexist with an unusable restore. Ask the next on-call engineer to recover yesterday’s bytes. A link to a runbook cannot answer that question.
 
-We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. This is a repository-first maintainer pilot. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
+We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. The linked edition also includes the current maintainer portals. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
 
 ## Before changing the product
 
 From the checkout root with Python 3.11+ and the project's PyYAML installed, use the affected path, including planned files. Read every match. Overlap is deliberate. When no guide matches, check the parent's instructions and ask the owner about applicability. Related reading carries no automatic obligation.
 
 ```sh
-python3 -B verification/guide find npm/report-ui/scripts/product.mjs
+python3 -B verification/guide list coverage
+python3 -B verification/guide find npm/report-ui/scripts/product.mjs --brief
+python3 -B verification/guide show provisional
 python3 -B verification/guide show provisional --json
 python3 -B verification/guide check
 python3 -B verification/guide build --out /tmp/standards.html
 ```
+
+## Which decision are you making?
+
+A crate reports 90 executed lines out of 100. The [report guide](rust-line-report.guide.yaml) asks whether the measurement covers the expected files. A complete report passes that check. The [execution guide](rust-line-coverage.guide.yaml) asks whether any lines were missed. Ten missed lines fail that target. Both use the [same evidence contract](rust-coverage.contract.yaml). If one file was missing from the export, first reconcile the source roster. An incomplete report cannot establish either result.
+
+| To decide | Start here | Who decides |
+| --- | --- | --- |
+| What the shared obligation means | Read the clause, then the companion and the contract. Try the near miss. | The clause defines the comparison. Its owner reviews intent and disputed cases. |
+| What this checkout enforces | Check [maintainer policy](../.seikika/STANDARD.md) and the relevant portal at the revision you will change. | The portal configuration and the operator’s selected gates govern that run. |
+| Which requirements were explored earlier | Use the [foundation inventory](../verification/standards/inventory.tsv). Each trial guide identifies a proposed gate, reporting target or independent review. | The trial records an earlier design. Verify commands and thresholds against current policy before applying them. |
+| Whether a particular subject meets the standard | Collect evidence for that revision, inspect the receipt and verify it. | Keep outstanding objections and independent assessments alongside the mechanical decision. |
+
+### Read the linked edition offline
+
+From this trusted checkout, put the built `seikika` CLI and connectors on PATH as for the product checks. Use a new output directory.
+
+```sh
+python3 -B verification/guide portal --out /tmp/standards-library
+```
+
+Open `index.html` there. Choose **Where does branching become excessive?**, follow the crate scorecard under **Current portal rules**, then follow the related reading back to the guide. `policy.html` also lists the professional review questions, example decisions and campaign targets. For a machine reader, join each scorecard’s `reading` slugs in `policy.json` to the `slug` entries in `catalog.json`. Keep the portal name when citing a rule. A scoped portal can reuse a scorecard from the main one.
+
+The [reading map](portal-links.yaml) links related topics. It grants no authority to enforce a trial clause or to reuse a score from a different subject. The compiler asks Seikika for fixture reports and preserves both the actual expressions and the fixture verdict. The main and release-retrospective fixtures can have incomplete rosters. Read their examples only as demonstrations. For current results run the [maintainer report](../.seikika/README.md). The standalone `build`, `find` and `show` commands need no portal.
 
 ## How we write and govern a standard
 
@@ -32,7 +57,11 @@ Start locally with the smallest useful subset. An unadopted six-field clause rem
 
 ## Author and inspect
 
-Start with the portable source. For a new standard in this checkout run `python3 -B verification/guide init my-rule path/to/clause.yaml`. The command creates drafts without overwriting work. Complete the two files and append the slug to [adopted.yaml](adopted.yaml). Drafts intentionally block publication. The adoption list must match all top-level `*.guide.yaml` files. The repository test independently requires the seven original pilots. Paths are checkout-relative, exact or directory prefixes ending in a slash. The implementation, guide, contract and clause are always discoverable by their own path. A matched path suggests review. It does not authorize enforcement.
+Start with the portable source. For a new standard in this checkout run `python3 -B verification/guide init my-rule path/to/clause.yaml`. The command creates drafts without overwriting work. Complete the two files and append the slug to [adopted.yaml](adopted.yaml). Drafts intentionally block publication. The adoption list must match all top-level `*.guide.yaml` files. The repository test independently checks the original pilots, the entire foundation inventory and every current product clause. Add a chapter and place the slug beside its peers. Reuse a contract when its evidence ID and meaning match. The reader shows only the fields the clause compares and hashes the full contract. A conflicting definition or field type blocks publication.
+
+When adding a portal scorecard, update [portal-links.yaml](portal-links.yaml) and exercise the linked edition. Link the closest decision and describe any scope differences. For new concepts, write the companion first. The full product check builds the linked edition and rejects missing rule explanations, obsolete mappings, duplicate anchors and broken local links.
+
+Paths are checkout-relative, exact or directory prefixes ending in a slash. The implementation, guide, contract and clause are always discoverable by their own path. A matched path suggests review. It does not authorize enforcement.
 
 Inspect [the export contract](recovery.contract.yaml) independently of [the threshold](recovery.yaml). A field’s boolean or unsigned count type follows its comparison. Counts can use minimum or maximum bounds. Omit a fact when it is unknown. The reference reader checks the examples. The Rust verifier checks receipts. No content file may name a command to execute. The installed reader supplies the publication policy for other checkouts with `--root`.
 

@@ -23,7 +23,9 @@ examples:
       disabled_tests: 0
       unexplained_ignores: 0
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for assertion_gaps.
+    reason: >-
+      Removing the error check would change the result. That gives the test a
+      way to detect a real regression.
   - situation: The test merely calls the parser and discards its result.
     facts:
       tests: 1
@@ -38,6 +40,6 @@ examples:
     facts: {tests: 1, disabled_tests: 0, unexplained_ignores: 0}
     expect: unknown
     reason: >-
-      Withhold assertion_gaps until this can be established. Test bodies with
-      no meaningful assertion or equivalent observable check.
+      Inspect the expansion before classifying the check as trivial. The macro
+      name alone tells us little.
 trial: gate

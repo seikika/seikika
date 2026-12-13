@@ -21,7 +21,9 @@ examples:
       summary.
     facts: {json_option: true}
     expect: pass
-    reason: The selected decision command exposes structured JSON output.
+    reason: >-
+      A consumer can read the verdict without depending on the wording or
+      layout of the human summary.
   - situation: A command prints a colored verdict and has no structured output option.
     facts: {json_option: false}
     expect: fail
@@ -30,6 +32,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold json_option until this can be established. The selected
-      decision command exposes structured JSON output.
+      Exercise the verdict-producing path. A JSON help example cannot
+      establish the shape of a decision.
 trial: gate

@@ -21,7 +21,10 @@ examples:
   - situation: The final public error variant receives its own explanation.
     facts: {doc_percent: 100}
     expect: pass
-    reason: The observed value of 100 meets the requirement of 100 for doc_percent.
+    reason: >-
+      Callers need to understand failure variants as well as successful
+      returns. One missing item would still leave the public surface
+      incomplete.
   - situation: >-
       Ninety-nine of one hundred items are documented. The undocumented item
       is the main entry point.
@@ -34,6 +37,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold doc_percent until this can be established. Whole percentage of
-      counted public declarations with documentation.
+      Trace each export to its declaration. An unresolved item could conceal
+      the only missing explanation.
 trial: report

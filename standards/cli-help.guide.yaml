@@ -22,8 +22,8 @@ examples:
     facts: {help_chars: 48, undocumented_args: 0}
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      undocumented_args.
+      A reader can choose the operation and supply its inputs without
+      inferring a flag’s meaning from its spelling.
   - situation: A new optional flag appears in usage without explanatory text.
     facts: {help_chars: 48, undocumented_args: 1}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {help_chars: 48}
     expect: unknown
     reason: >-
-      Withhold undocumented_args until this can be established. Public options
-      or positional arguments without descriptions.
+      Inspect help from a build that exposes the command. A feature-disabled
+      binary cannot show its argument descriptions.
 trial: gate

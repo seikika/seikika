@@ -29,7 +29,9 @@ examples:
       published: true
       followed_up: true
     expect: pass
-    reason: The observed result can be independently reproduced.
+    reason: >-
+      The published artifacts let a reader reproduce an inconvenient tie and
+      see what the team will try next. The tie leaves preference open.
   - situation: >-
       All scores are published but the grader cannot reproduce them from the
       retained artifacts.
@@ -51,6 +53,6 @@ examples:
       followed_up: true
     expect: unknown
     reason: >-
-      Withhold replayable until this can be established. The observed result
-      can be independently reproduced.
+      Replay from the retained submissions before claiming reproducibility. A
+      published total can conceal a scoring error.
 trial: review

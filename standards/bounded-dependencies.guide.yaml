@@ -26,7 +26,9 @@ examples:
       version.
     facts: {unbounded: 0, git_sources: 0, unlocked: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for git_sources.
+    reason: >-
+      The declaration limits future updates and the lockfile identifies what
+      ran today. Each provides a different assurance.
   - situation: A Git dependency has a precise revision in the lockfile.
     facts: {unbounded: 0, git_sources: 1, unlocked: 0}
     expect: fail
@@ -35,6 +37,6 @@ examples:
     facts: {unbounded: 0, unlocked: 0}
     expect: unknown
     reason: >-
-      Withhold git_sources until this can be established. External direct
-      dependencies fetched from Git.
+      Read the original registry and source declarations before deciding
+      whether the recorded bounds apply.
 trial: gate

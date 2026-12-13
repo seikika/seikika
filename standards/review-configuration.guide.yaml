@@ -26,8 +26,8 @@ examples:
       max_checklist_bytes: 2048
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      replaced_defaults.
+      Project questions extend the shared safeguards and fit within the
+      reader’s limit. The named owner can resolve a stale rule.
   - situation: A valid custom file silently replaces the default rules.
     facts:
       missing_checklists: 0
@@ -40,6 +40,6 @@ examples:
     facts: {missing_checklists: 0, owned: true, max_checklist_bytes: 2048}
     expect: unknown
     reason: >-
-      Withhold replaced_defaults until this can be established. Configurations
-      that discard built-in review rules.
+      Inspect the resolved configuration. A project file may replace defaults
+      even when both files exist.
 trial: gate

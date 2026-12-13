@@ -24,7 +24,9 @@ examples:
   - situation: Both crates inherit the shared version from the workspace.
     facts: {not_inherited: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for not_inherited.
+    reason: >-
+      Both members pick up a central version edit. Matching local strings
+      could diverge on the next change.
   - situation: A member spells out exactly the same version as the root.
     facts: {not_inherited: 1}
     expect: fail
@@ -33,6 +35,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold not_inherited until this can be established. Repeated member
-      dependencies declared outside workspace inheritance.
+      Read the missing member’s dependency entries. A lockfile alone cannot
+      identify who declares the version.
 trial: gate

@@ -23,8 +23,8 @@ examples:
     facts: {missing_guards: 0, unresolved_checks: 0, history_preserved: true}
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      unresolved_checks.
+      The amendment keeps the earlier reasoning available and the known breach
+      shows how the new guard responds.
   - situation: The guard name remains in the record after its test has moved.
     facts: {missing_guards: 0, unresolved_checks: 1, history_preserved: true}
     expect: fail
@@ -33,6 +33,6 @@ examples:
     facts: {missing_guards: 0, history_preserved: true}
     expect: unknown
     reason: >-
-      Withhold unresolved_checks until this can be established. Named guard
-      references that cannot be resolved.
+      Read the decision and exercise its referenced guard. An index entry
+      alone says little about what it prevents.
 trial: review

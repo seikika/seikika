@@ -19,7 +19,9 @@ examples:
   - situation: The pinned formatter checks all members without a diff.
     facts: {format_exit: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for format_exit.
+    reason: >-
+      The workspace check includes targets outside the default crate.
+      Formatting just the file you changed can miss a second target.
   - situation: >-
       An editor saved a clean file but the workspace check found a difference
       in another target.
@@ -32,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold format_exit until this can be established. Exit status from the
-      completed rustfmt check for the declared workspace.
+      Install the pinned version and rerun the workspace check. A clean diff
+      from another formatter cannot settle this.
 trial: gate

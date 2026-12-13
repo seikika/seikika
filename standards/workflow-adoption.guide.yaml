@@ -24,8 +24,8 @@ examples:
     facts: {unbuilt_stages: 0, minimum_references: 2}
     expect: pass
     reason: >-
-      The observed value of 2 meets the requirement of at least 2 for
-      minimum_references.
+      Two distinct projects expose assumptions that replaying the same
+      repository twice would leave unchallenged.
   - situation: One project has run a stage twice.
     facts: {unbuilt_stages: 0, minimum_references: 1}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {unbuilt_stages: 0}
     expect: unknown
     reason: >-
-      Withhold minimum_references until this can be established. Smallest
-      distinct reference-project count across the stages.
+      Recover project identities before counting independent adoptions.
+      Retries can produce several logs from one project.
 trial: review

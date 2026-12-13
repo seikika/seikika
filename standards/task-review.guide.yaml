@@ -28,8 +28,8 @@ examples:
       unconfirmed_destructive_tasks: 0
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      unconfirmed_destructive_tasks.
+      The operator can inspect the proposed inputs and stop before data is
+      replaced. The same contract travels to another supported machine.
   - situation: >-
       The task explains that files will be replaced but proceeds
       automatically.
@@ -51,6 +51,6 @@ examples:
       stable: true
     expect: unknown
     reason: >-
-      Withhold unconfirmed_destructive_tasks until this can be established.
-      Destructive operations that can run without explicit confirmation.
+      Inventory the tasks with destructive effects and inspect their prompts
+      before making a safety claim.
 trial: review

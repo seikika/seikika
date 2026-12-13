@@ -21,7 +21,9 @@ examples:
       Cargo.
     facts: {cargo_updates: true, security_policy: true}
     expect: pass
-    reason: Dependency automation includes Cargo updates.
+    reason: >-
+      A reporter has a private route and Cargo dependencies have an update
+      path. The team must still triage incoming notices.
   - situation: The repository has update automation for npm alone.
     facts: {cargo_updates: false, security_policy: true}
     expect: fail
@@ -32,6 +34,6 @@ examples:
     facts: {security_policy: true}
     expect: unknown
     reason: >-
-      Withhold cargo_updates until this can be established. Dependency
-      automation includes Cargo updates.
+      Read the deployed configuration or an authoritative export before
+      deciding whether Cargo updates are covered.
 trial: report

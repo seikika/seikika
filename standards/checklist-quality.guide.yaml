@@ -24,7 +24,9 @@ examples:
       actionable: true
       self_contained: true
     expect: pass
-    reason: Findings identify a concrete repair.
+    reason: >-
+      The question points to a concrete loss and a repair another maintainer
+      could apply without consulting the author.
   - situation: >-
       The rule identifies an error but tells the author only to improve the
       code.
@@ -39,6 +41,6 @@ examples:
     facts: {testable: true, focused: true, self_contained: true}
     expect: unknown
     reason: >-
-      Withhold actionable until this can be established. Findings identify a
-      concrete repair.
+      Read the complete rule as delivered to reviewers. A truncated copy
+      cannot establish whether a finding would be actionable.
 trial: review

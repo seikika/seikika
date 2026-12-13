@@ -21,7 +21,9 @@ examples:
       stay untouched.
     facts: {files: 1, changes: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for changes.
+    reason: >-
+      A bounded scope keeps historical specimens byte-for-byte available to
+      replay while current manifests share a format.
   - situation: The check reports one maintained file needing a rewrite.
     facts: {files: 1, changes: 1}
     expect: fail
@@ -32,6 +34,5 @@ examples:
     facts: {files: 1}
     expect: unknown
     reason: >-
-      Withhold changes until this can be established. Number of eligible files
-      that require reformatting.
+      Run the reviewed Yamark release before attributing a diff to the author.
 trial: report

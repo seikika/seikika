@@ -22,7 +22,9 @@ examples:
       the recorded terms.
     facts: {terms_checked: true, intended_use_allowed: true}
     expect: pass
-    reason: The documented intended use is permitted under the reviewed terms.
+    reason: >-
+      Both intended uses were reviewed. Permission to run a tool locally can
+      leave redistribution rights unresolved.
   - situation: The team reviewed the license but it excludes this distribution.
     facts: {terms_checked: true, intended_use_allowed: false}
     expect: fail
@@ -33,6 +35,6 @@ examples:
     facts: {terms_checked: true}
     expect: unknown
     reason: >-
-      Withhold intended_use_allowed until this can be established. The
-      documented intended use is permitted under the reviewed terms.
+      Obtain the terms covering this account and use before proceeding. Public
+      documentation may describe a different plan.
 trial: review

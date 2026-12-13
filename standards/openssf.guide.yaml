@@ -20,7 +20,9 @@ examples:
   - situation: The selected check reports its native maximum of ten.
     facts: {score: 10}
     expect: pass
-    reason: The observed value of 10 meets the requirement of 10 for score.
+    reason: >-
+      Ten is the ceiling for this selected upstream check. It says nothing
+      about a different check or the whole repository.
   - situation: >-
       The check scored nine even though an internal review found additional
       evidence.
@@ -33,6 +35,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold score until this can be established. Native integer score from
-      zero through ten for this selected check.
+      Use an environment that can observe the check. Unsupported collection
+      provides no score.
 trial: report

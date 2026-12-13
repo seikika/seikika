@@ -22,7 +22,9 @@ examples:
       account reads state.
     facts: {process_time_bounded: true, sensitive_state_private: true}
     expect: pass
-    reason: Readers and producers stop at enforced execution limits.
+    reason: >-
+      Termination bounds resource use and account isolation limits exposure of
+      the saved state. Both controls matter after an interrupted run.
   - situation: The package reader times out but the producer has no enforced deadline.
     facts: {process_time_bounded: false, sensitive_state_private: true}
     expect: fail
@@ -31,6 +33,6 @@ examples:
     facts: {sensitive_state_private: true}
     expect: unknown
     reason: >-
-      Withhold process_time_bounded until this can be established. Readers and
-      producers stop at enforced execution limits.
+      Exercise cancellation on a supported platform. Completing a fast example
+      cannot demonstrate timeout behavior.
 trial: review

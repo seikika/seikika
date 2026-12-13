@@ -19,7 +19,9 @@ examples:
   - situation: All targets exit cleanly and produce no diagnostics.
     facts: {exitCode: 0, warnings: 0, errors: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for warnings.
+    reason: >-
+      Compiling tests and examples catches warnings outside the normal library
+      build. A clean run covers the selected lint policy only.
   - situation: >-
       The build wrapper returns success even though a warning remains in its
       diagnostic stream.
@@ -32,6 +34,6 @@ examples:
     facts: {exitCode: 0, errors: 0}
     expect: unknown
     reason: >-
-      Withhold warnings until this can be established. Number of warning
-      diagnostics for the selected crate.
+      Recover the full diagnostics or rerun with the same flags. A successful
+      build alone can hide warnings.
 trial: gate

@@ -24,7 +24,9 @@ examples:
       security_tests_run: true
       documented_commands_run: true
     expect: pass
-    reason: The candidate run executed the required security tests.
+    reason: >-
+      Discovery identifies what should run and the logs confirm the jobs
+      actually reached the acceptance checks.
   - situation: >-
       A job collects the suite and then skips execution under a branch
       condition.
@@ -44,6 +46,6 @@ examples:
       documented_commands_run: true
     expect: unknown
     reason: >-
-      Withhold security_tests_run until this can be established. The candidate
-      run executed the required security tests.
+      Retrieve execution results from the same job. Listing the tests leaves
+      open whether they ran.
 trial: review

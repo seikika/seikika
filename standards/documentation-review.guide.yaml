@@ -25,7 +25,9 @@ examples:
       status_clear: true
       sources_cited: true
     expect: pass
-    reason: Current behavior is distinguished from proposal or history.
+    reason: >-
+      The reader can separate the proposed behavior from the shipped workflow
+      and trace the decision that motivates it.
   - situation: >-
       An approved design is described as available even though rollout is
       pending.
@@ -42,6 +44,6 @@ examples:
     facts: {context_named: true, decisions_resolve: true, sources_cited: true}
     expect: unknown
     reason: >-
-      Withhold status_clear until this can be established. Current behavior is
-      distinguished from proposal or history.
+      Identify the published edition first. The branch draft and the page
+      reaching readers may disagree.
 trial: review

@@ -19,7 +19,9 @@ examples:
   - situation: The crate-level comment describes the verifier and its trust boundary.
     facts: {crate_doc: true}
     expect: pass
-    reason: The crate root contains documentation explaining its purpose.
+    reason: >-
+      A caller entering through the crate root can tell which inputs the
+      verifier trusts before choosing the API.
   - situation: >-
       A detailed README ships beside a crate with no crate-level
       documentation.
@@ -32,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold crate_doc until this can be established. The crate root
-      contains documentation explaining its purpose.
+      Resolve the actual entry point from the manifest before deciding whether
+      crate documentation is absent.
 trial: gate

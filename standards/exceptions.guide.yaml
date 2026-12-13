@@ -27,8 +27,8 @@ examples:
       unverified_mitigations: 0
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      unverified_mitigations.
+      The expiry limits how long the team accepts the risk. Retesting the
+      compensating control gives the owner a reason to rely on it today.
   - situation: >-
       A currently valid exception relies on a control that has never been
       checked.
@@ -45,6 +45,6 @@ examples:
     facts: {expired: 0, unnecessary: 0, longest_days: 90}
     expect: unknown
     reason: >-
-      Withhold unverified_mitigations until this can be established.
-      Compensating controls without current verification.
+      Check the current mitigation evidence before carrying the exception
+      forward. A future expiry alone cannot justify it.
 trial: review

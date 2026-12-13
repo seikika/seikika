@@ -25,7 +25,9 @@ examples:
       examples_accurate: true
       accessible: true
     expect: pass
-    reason: The reader can finish the stated task.
+    reason: >-
+      The reader can complete the task and recognize success using their own
+      input method. This supports the tested path only.
   - situation: >-
       Every command is correct but the final step requires undocumented
       access.
@@ -40,6 +42,6 @@ examples:
     facts: {audience_fit: true, examples_accurate: true, accessible: true}
     expect: unknown
     reason: >-
-      Withhold task_completion until this can be established. The reader can
-      finish the stated task.
+      Observe a representative reader attempting the task before inferring
+      whether the instructions work for that audience.
 trial: review

@@ -28,7 +28,10 @@ examples:
       limits_declared: true
       controls_fixed: true
     expect: pass
-    reason: The selected alternative represents credible existing practice.
+    reason: >-
+      The complete manual is a credible alternative. Freezing the decision
+      rule up front limits the temptation to select a favorable comparison
+      later.
   - situation: A feature-rich guide is compared only with an empty file.
     facts:
       task_declared: true
@@ -50,6 +53,6 @@ examples:
       controls_fixed: true
     expect: unknown
     reason: >-
-      Withhold rival_justified until this can be established. The selected
-      alternative represents credible existing practice.
+      Preserve both starting environments. A rival’s name cannot reveal which
+      examples or assistance its users received.
 trial: review

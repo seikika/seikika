@@ -1,4 +1,6 @@
 # Reading links only. Keep each source's own applicability, measurements and thresholds.
+local-code-review: [commit-review, change-review]
+release-retrospective: [release-learning, initiative-closure]
 maintainer-action-deps: [bounded-dependencies, permissions]
 maintainer-ci-reliability: [security-ci, review-outcome]
 maintainer-ci-security: [security-ci, security-review]
@@ -85,11 +87,7 @@ review-skill: [writing-review]
 user-cli: [cli-help, cli-examples, preview, refusal]
 user-mcp: [sdk-review, adapter-review]
 maintainer-product-security: [security-review, local-security, recovery]
-release-security:
-  - release-advisories
-  - release-learning
-  - security-ci
-  - security-review
+release-security: [release-advisories, security-ci, security-review]
 health-campaign: [initiative-closure]
 meta-assessment: [assessment-integrity, agreement]
 meta-campaign: [initiatives, initiative-closure]

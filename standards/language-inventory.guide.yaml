@@ -19,7 +19,9 @@ examples:
   - situation: Every maintained format has an explicit decision covering its files.
     facts: {unassigned: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for unassigned.
+    reason: >-
+      Each maintained file belongs to a stated policy. The team can review the
+      adequacy of each choice separately.
   - situation: A new file extension is tracked without an assignment.
     facts: {unassigned: 1}
     expect: fail
@@ -30,6 +32,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold unassigned until this can be established. Maintained source
-      files without an explicit checking assignment.
+      Enumerate the nested module and reconcile its files. A new format can
+      otherwise disappear from the review.
 trial: gate

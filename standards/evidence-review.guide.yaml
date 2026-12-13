@@ -25,7 +25,9 @@ examples:
       explanations_track_check: true
       meaningful_observations: true
     expect: pass
-    reason: The explanation names the actual deciding observations.
+    reason: >-
+      The reviewer can reconstruct the decision from the count and limit and
+      locate the cases that require attention.
   - situation: The report blames failing tests when the only breach was skipped tests.
     facts:
       terms_defined: true
@@ -39,6 +41,6 @@ examples:
     facts: {terms_defined: true, meaningful_observations: true}
     expect: unknown
     reason: >-
-      Withhold explanations_track_check until this can be established. The
-      explanation names the actual deciding observations.
+      Recover the measurements and the applicable clause. A verdict alone
+      cannot explain which observation changed the outcome.
 trial: review

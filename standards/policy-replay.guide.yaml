@@ -22,7 +22,9 @@ examples:
       An old exemption stays behind.
     facts: {same_receipt: true, changed_threshold: true, exempt_pinned: true}
     expect: pass
-    reason: The identical receipt was used for both threshold evaluations.
+    reason: >-
+      Holding the measurement fixed isolates the threshold change. The earlier
+      exception had authority only under its original edition.
   - situation: >-
       The team captured a new receipt after changing the threshold, keeping
       the exemption correctly pinned.
@@ -35,6 +37,6 @@ examples:
     facts: {changed_threshold: true, exempt_pinned: true}
     expect: unknown
     reason: >-
-      Withhold same_receipt until this can be established. The identical
-      receipt was used for both threshold evaluations.
+      Re-establish receipt identity before attributing different results to
+      policy. Two measurements could also explain the change.
 trial: gate

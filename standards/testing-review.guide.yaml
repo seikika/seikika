@@ -22,7 +22,9 @@ examples:
       meaningful_oracles: true
       reliable_execution: true
     expect: pass
-    reason: Assertions distinguish the intended behavior from a plausible defect.
+    reason: >-
+      The deliberate regression changes the test result. That links a
+      particular assertion to the risk of accepting stale evidence.
   - situation: A test asserts only that the verifier returned a value.
     facts:
       risk_coverage: true
@@ -36,6 +38,6 @@ examples:
     facts: {risk_coverage: true, reliable_execution: true}
     expect: unknown
     reason: >-
-      Withhold meaningful_oracles until this can be established. Assertions
-      distinguish the intended behavior from a plausible defect.
+      Inspect a critical assertion and challenge the behavior it protects. A
+      suite count cannot establish that link.
 trial: review

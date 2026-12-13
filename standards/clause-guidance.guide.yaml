@@ -23,8 +23,8 @@ examples:
     facts: {fix_words: 5, explained: true}
     expect: pass
     reason: >-
-      The observed value of 5 meets the requirement of at least 5 for
-      fix_words.
+      The reader can connect a specific action to the risk of publishing
+      unchecked artifacts. The word count only screens for thin guidance.
   - situation: The entire repair reads “Please fix the problem”.
     facts: {fix_words: 4, explained: true}
     expect: fail
@@ -35,6 +35,6 @@ examples:
     facts: {explained: true}
     expect: unknown
     reason: >-
-      Withhold fix_words until this can be established. Words in the repair
-      guidance.
+      Recover the source edition. The export may have lost an existing repair
+      during rendering.
 trial: gate

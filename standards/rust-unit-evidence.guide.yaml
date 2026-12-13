@@ -23,8 +23,8 @@ examples:
       incomplete_unit_targets: 0
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      incomplete_unit_targets.
+      The target roster accounts for the whole run. A passing integration
+      suite alone could leave this library untested.
   - situation: The library passes but the enabled binary target has no run summary.
     facts:
       executed_unit_tests: 1
@@ -36,7 +36,6 @@ examples:
     facts: {executed_unit_tests: 1, unit_failures: 0}
     expect: unknown
     reason: >-
-      Withhold incomplete_unit_targets until this can be established. Enabled
-      unit targets missing a complete run or reporting ignored, filtered or
-      measured cases.
+      Compare the declared targets with the run log. Missing binaries may
+      never have started.
 trial: report

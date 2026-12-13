@@ -20,8 +20,8 @@ examples:
     facts: {tests_per_kloc: 2}
     expect: pass
     reason: >-
-      The observed value of 2 meets the requirement of at least 2 for
-      tests_per_kloc.
+      This is exactly the floor. Read the assertions separately because two
+      copies of the same test can also reach it.
   - situation: An extra thousand lines land with no new tests, cutting density in half.
     facts: {tests_per_kloc: 1}
     expect: fail
@@ -32,6 +32,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold tests_per_kloc until this can be established. Declared tests
-      per thousand production code lines, rounded down.
+      Separate the generated lines and count production code again. The
+      denominator determines the answer.
 trial: report

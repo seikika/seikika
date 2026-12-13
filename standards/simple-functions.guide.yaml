@@ -22,8 +22,8 @@ examples:
     facts: {max_complexity: 15}
     expect: pass
     reason: >-
-      The observed value of 15 meets the requirement of at most 15 for
-      max_complexity.
+      The extracted transition and its caller are both within the target.
+      Count both to catch a transfer of complexity.
   - situation: The same measured maximum of 18 meets the ceiling of 30.
     facts: {max_complexity: 18}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold max_complexity until this can be established. Highest
-      cyclomatic complexity among counted production functions.
+      Measure production functions separately so a branch-heavy fixture cannot
+      decide a production result.
 trial: report

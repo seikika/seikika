@@ -19,7 +19,9 @@ examples:
   - situation: One selected test ran successfully with no failures or skips.
     facts: {passed: 1, failed: 0, skipped: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for skipped.
+    reason: >-
+      One successful execution rules out an empty run. Scope still depends on
+      the selected suite.
   - situation: One test passed but the only negative case was skipped.
     facts: {passed: 1, failed: 0, skipped: 1}
     expect: fail
@@ -30,6 +32,6 @@ examples:
     facts: {passed: 1, failed: 0}
     expect: unknown
     reason: >-
-      Withhold skipped until this can be established. Count explicitly
-      reported as skipped by this runner.
+      Recover the runner’s skip summary. A zero exit code can coexist with
+      skipped cases.
 trial: gate

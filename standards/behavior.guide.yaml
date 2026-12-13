@@ -22,7 +22,9 @@ examples:
       expected outcomes.
     facts: {passes: 1, unknowns: 1, untested: 0, disagreements: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for untested.
+    reason: >-
+      Changing one field while holding the rest valid exposes a comparison the
+      implementation accidentally ignores.
   - situation: >-
       Every failure of one requirement also trips a second one. Only the
       second has its own isolated case.
@@ -35,6 +37,6 @@ examples:
     facts: {passes: 1, unknowns: 1, disagreements: 0}
     expect: unknown
     reason: >-
-      Withhold untested until this can be established. Required fields lacking
-      an isolated failure.
+      Reconstruct the required fields from the exact clause edition before
+      deciding whether any isolated case is missing.
 trial: gate

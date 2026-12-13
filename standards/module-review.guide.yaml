@@ -22,7 +22,9 @@ examples:
       public_interfaces: true
       tools_independent: true
     expect: pass
-    reason: Portable logic needs no deployment-specific service.
+    reason: >-
+      Supplying bytes directly exercises the same decision in a process with
+      no storage service. Persistence can change independently.
   - situation: >-
       A public verification function opens a portal connection before
       comparing facts.
@@ -38,6 +40,6 @@ examples:
     facts: {public_interfaces: true, tools_independent: true}
     expect: unknown
     reason: >-
-      Withhold deployment_independent until this can be established. Portable
-      logic needs no deployment-specific service.
+      Inspect imports and run the implementation outside the host. A small
+      interface can still conceal a deployment dependency.
 trial: review

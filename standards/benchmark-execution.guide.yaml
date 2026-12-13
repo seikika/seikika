@@ -26,8 +26,8 @@ examples:
       sampling_met: true
     expect: pass
     reason: >-
-      At least three fresh runs per arm and phase or an evidenced
-      deterministic scoring path, with stricter registered minima honored.
+      Separate runs reduce dependence on one lucky session. The small sample
+      still limits claims about how often users would succeed.
   - situation: >-
       One operator gives three answers in the same conversation for a
       nondeterministic task.
@@ -43,7 +43,6 @@ examples:
     facts: {inputs_frozen: true, independent_adjudication: true}
     expect: unknown
     reason: >-
-      Withhold sampling_met until this can be established. At least three
-      fresh runs per arm and phase or an evidenced deterministic scoring path,
-      with stricter registered minima honored.
+      Recover distinct participant and phase records before counting
+      observations. Reusing one session can leak earlier answers.
 trial: review

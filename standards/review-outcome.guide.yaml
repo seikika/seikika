@@ -27,8 +27,9 @@ examples:
       closures_without_fresh_pass: 0
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      closures_without_fresh_pass.
+      The follow-up review examines the repaired subject and addresses the
+      original objection. Closing the ticket alone would leave that question
+      open.
   - situation: >-
       A maintainer marked a finding closed without rechecking the changed
       subject.
@@ -50,6 +51,6 @@ examples:
       findings_without_quotes: 0
     expect: unknown
     reason: >-
-      Withhold closures_without_fresh_pass until this can be established.
-      Closed findings lacking a new cited pass on the repaired artifact.
+      Retrieve the earlier findings to identify which closures still need
+      fresh evidence.
 trial: review

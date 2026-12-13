@@ -20,7 +20,9 @@ examples:
   - situation: Each match in the pinned scan has a documented disposition.
     facts: {unresolved: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for unresolved.
+    reason: >-
+      Each match has a traceable decision against a reproducible database. A
+      recorded exception still carries residual risk.
   - situation: An advisory is acknowledged for a different package version.
     facts: {unresolved: 1}
     expect: fail
@@ -29,6 +31,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold unresolved until this can be established. Matching advisories
-      without an applicable explanation for this candidate.
+      Recover the snapshot identity so another maintainer can reproduce which
+      advisories were knowable.
 trial: report

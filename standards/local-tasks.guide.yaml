@@ -25,8 +25,8 @@ examples:
     facts: {missing_tasks: 0, missing_task_docs: 0, toolchain_pinned: true}
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      missing_task_docs.
+      A successor can reach each operation through a documented entry point
+      with a known compiler version.
   - situation: >-
       Replay exists in the Makefile but its invocation is missing from the
       guide.
@@ -37,6 +37,6 @@ examples:
     facts: {missing_tasks: 0, toolchain_pinned: true}
     expect: unknown
     reason: >-
-      Withhold missing_task_docs until this can be established. Required tasks
-      without usage guidance.
+      Retrieve the instructions that accompany these tasks. A target name
+      alone cannot tell a newcomer which inputs it needs.
 trial: gate

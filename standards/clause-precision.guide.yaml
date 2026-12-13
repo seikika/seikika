@@ -22,7 +22,9 @@ examples:
       clause.
     facts: {specific_fix: true}
     expect: pass
-    reason: The repair identifies a concrete place or command to change.
+    reason: >-
+      The named field gives the maintainer a starting point they can inspect
+      and change in a review.
   - situation: The repair says to improve overall quality and try again.
     facts: {specific_fix: false}
     expect: fail
@@ -31,6 +33,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold specific_fix until this can be established. The repair
-      identifies a concrete place or command to change.
+      Check the documented invocation in its intended environment before
+      deciding whether the instruction is actionable.
 trial: report

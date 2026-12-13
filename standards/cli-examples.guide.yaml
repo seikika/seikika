@@ -21,7 +21,9 @@ examples:
       result.
     facts: {documented: true, exercised: true}
     expect: pass
-    reason: A real example or integration test invokes the command.
+    reason: >-
+      The command appears in a path the reader can follow and the run
+      demonstrates the documented result for this version.
   - situation: >-
       The command appears in the README but the only test calls the library
       directly.
@@ -32,6 +34,6 @@ examples:
     facts: {documented: true}
     expect: unknown
     reason: >-
-      Withhold exercised until this can be established. A real example or
-      integration test invokes the command.
+      Capture the executable path and invocation so the example can be tied to
+      the command under review.
 trial: gate

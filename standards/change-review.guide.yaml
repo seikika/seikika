@@ -27,7 +27,9 @@ examples:
       generated_current: true
       stale_rechecked: true
     expect: pass
-    reason: Invalidated reviews and checks have been repeated.
+    reason: >-
+      The repeated checks include the interaction between the base change and
+      the branch. Either change alone could have passed.
   - situation: >-
       The branch updates its base but relies on earlier approval of an
       affected file.
@@ -47,6 +49,6 @@ examples:
       generated_current: true
     expect: unknown
     reason: >-
-      Withhold stale_rechecked until this can be established. Invalidated
-      reviews and checks have been repeated.
+      Recover the reviewed revision before carrying a decision over to the
+      current branch.
 trial: review

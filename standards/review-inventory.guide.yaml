@@ -22,7 +22,9 @@ examples:
       accounted for.
     facts: {reported_files: 1, unreported_files: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for unreported_files.
+    reason: >-
+      The smallest group tests the boundary. Even a one-file language remains
+      visible when totals are reconciled independently.
   - situation: >-
       A second file in one language is missing despite every language
       appearing.
@@ -35,6 +37,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold unreported_files until this can be established. Total expected
-      files absent from the review report.
+      Obtain the expected file list from a separate source. The reviewer’s own
+      output cannot reveal files it never discovered.
 trial: review

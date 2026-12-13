@@ -22,8 +22,8 @@ examples:
     facts: {max_lines: 150}
     expect: pass
     reason: >-
-      The observed value of 150 meets the requirement of at most 150 for
-      max_lines.
+      Both ends count. Adding a line to this function would exceed the limit
+      even if the extra line contained only a brace.
   - situation: The body fits in 150 lines but the signature brings the span to 151.
     facts: {max_lines: 151}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold max_lines until this can be established. Largest inclusive line
-      span from a production function signature through its closing brace.
+      Recover the full span from the parsed source before counting. An
+      incomplete span can only give a lower bound.
 trial: report

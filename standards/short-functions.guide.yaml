@@ -20,8 +20,8 @@ examples:
     facts: {max_lines: 80}
     expect: pass
     reason: >-
-      The observed value of 80 meets the requirement of at most 80 for
-      max_lines.
+      The tighter target gives a reviewer a smaller unit to follow. A function
+      may meet the wider ceiling and miss this target.
   - situation: A 100-line function fits under the ceiling and still misses this target.
     facts: {max_lines: 100}
     expect: fail
@@ -32,6 +32,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold max_lines until this can be established. Largest inclusive line
-      span from a production function signature through its closing brace.
+      Find the longest individual function. Many short helpers can mask one
+      oversized routine.
 trial: report

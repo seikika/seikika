@@ -13,8 +13,10 @@ guidance linked at the source so the portal, report, and agent guidance can poin
 requirement. [Write standards as executable documentation](npm/site/src/content/docs/philosophy/index.md#write-standards-as-executable-documentation)
 
 Before editing, consult the [standards handbook](standards/README.md) and run
-`python3 -B verification/guide find PATH` for each affected checkout-relative path.
-Read the matched examples, evidence limits and reopen conditions. No match leaves scope
+`python3 -B verification/guide find PATH --brief` for each affected checkout-relative path.
+Use `python3 -B verification/guide show SLUG` to read the matched examples, evidence limits
+and reopen conditions. Check the current portal for enforcement. A foundation trial label
+records the original proposal. No match leaves scope
 undecided. For a new or changed standard, exercise its companion on a fresh reader and
 record disputed interpretations. Apply this to the handbook and its own checks too.
 Preserve failures and handoffs so the next session can challenge the decision.

@@ -28,8 +28,8 @@ examples:
       areas_without_standards: 0
     expect: pass
     reason: >-
-      The observed value of 3 meets the requirement of at most 3 for
-      open_per_area.
+      The busiest area has used its full allowance. Starting a fourth goal
+      there would require closing or deferring another one.
   - situation: A fourth urgent target is added before any existing goal closes.
     facts:
       target_defined: true
@@ -49,6 +49,6 @@ examples:
       areas_without_standards: 0
     expect: unknown
     reason: >-
-      Withhold open_per_area until this can be established. Largest number of
-      active goals in one area.
+      Map each active goal to its area before counting. A small
+      organization-wide total can still overload a single team.
 trial: review

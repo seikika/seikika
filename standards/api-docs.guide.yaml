@@ -22,8 +22,8 @@ examples:
     facts: {doc_percent: 80}
     expect: pass
     reason: >-
-      The observed value of 80 meets the requirement of at least 80 for
-      doc_percent.
+      The baseline allows twenty gaps here. Record which declarations remain
+      undocumented for the stricter publication review.
   - situation: One of the eighty documented items is replaced by a bare declaration.
     facts: {doc_percent: 79}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold doc_percent until this can be established. Whole percentage of
-      counted public declarations with documentation.
+      Choose the feature set and regenerate the public inventory before
+      computing either count.
 trial: report

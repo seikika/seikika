@@ -22,8 +22,8 @@ examples:
     facts: {counted: 100, percent: 90}
     expect: pass
     reason: >-
-      The observed value of 100 meets the requirement of at least 1 for
-      counted.
+      Including every maintained producer lets the owner locate the ten
+      unexecuted lines and choose the next test.
   - situation: An otherwise successful run collected no executable lines.
     facts: {counted: 0}
     expect: fail
@@ -34,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Reconcile the roster and regenerate the report before trusting either
-      count or percentage.
+      Check the coverage.py file list against the tracked roster, including
+      producers the tests never import.
 trial: report

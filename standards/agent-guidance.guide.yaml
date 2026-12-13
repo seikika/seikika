@@ -26,7 +26,9 @@ examples:
       hidden_controls: 0
       decision_link: true
     expect: pass
-    reason: Harness aliases lead back to one authoritative AGENTS.md.
+    reason: >-
+      A new session reaches the same decisions and test command regardless of
+      which supported entry file it reads.
   - situation: An alias contains a copied checklist that has begun to diverge.
     facts:
       canonical: false
@@ -46,6 +48,6 @@ examples:
       decision_link: true
     expect: unknown
     reason: >-
-      Withhold canonical until this can be established. Harness aliases lead
-      back to one authoritative AGENTS.md.
+      Inspect the other harness’s effective instructions before claiming there
+      is one authoritative source.
 trial: gate

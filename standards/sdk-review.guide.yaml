@@ -21,7 +21,9 @@ examples:
       types.
     facts: {entrypoint: true, public_items: true, reference_complete: true}
     expect: pass
-    reason: The reference covers the exported surface and resolves required links.
+    reason: >-
+      A first-time caller can move from the starting example to the public
+      types without guessing where errors are documented.
   - situation: All items have comments but the reference omits a public error type.
     facts: {entrypoint: true, public_items: true, reference_complete: false}
     expect: fail
@@ -30,6 +32,5 @@ examples:
     facts: {entrypoint: true, public_items: true}
     expect: unknown
     reason: >-
-      Withhold reference_complete until this can be established. The reference
-      covers the exported surface and resolves required links.
+      Build the missing module before assessing its public links and coverage.
 trial: review

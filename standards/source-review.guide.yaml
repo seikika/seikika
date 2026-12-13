@@ -26,7 +26,9 @@ examples:
       estimates_absent: true
       runnable_examples_verified: true
     expect: pass
-    reason: Runnable examples have retained execution results.
+    reason: >-
+      Retained command output lets another writer check whether the examples
+      support the opening recommendation.
   - situation: >-
       The writer copied a command from the upstream manual but never exercised
       it here.
@@ -48,6 +50,6 @@ examples:
       estimates_absent: true
     expect: unknown
     reason: >-
-      Withhold runnable_examples_verified until this can be established.
-      Runnable examples have retained execution results.
+      Repeat the examples on the named version and retain their output. A
+      plausible transcript needs a source.
 trial: review

@@ -25,7 +25,9 @@ examples:
       traversal_rejected: true
       duplicate_rejected: true
     expect: pass
-    reason: Repeated clause identities cannot silently replace each other.
+    reason: >-
+      Byte comparison protects the original definition while rejection tests
+      cover invalid bundles a normal round trip never exercises.
   - situation: >-
       Two differently named files carry the same clause ID and the second
       wins.
@@ -42,6 +44,6 @@ examples:
     facts: {roundtrip: true, tamper_rejected: true, traversal_rejected: true}
     expect: unknown
     reason: >-
-      Withhold duplicate_rejected until this can be established. Repeated
-      clause identities cannot silently replace each other.
+      Run the duplicate-ID control. A successful import of unique entries
+      cannot demonstrate collision handling.
 trial: gate

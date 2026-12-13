@@ -25,7 +25,9 @@ examples:
       failed_criteria_block: true
       suggestions_distinguished: true
     expect: pass
-    reason: The reviewed tree matches the committed candidate.
+    reason: >-
+      The trailer binds the decision to the same staged content. Even a small
+      subsequent edit would require a new review.
   - situation: An extra fix is staged after review while the original trailer remains.
     facts:
       reviewed_before_commit: true
@@ -43,6 +45,6 @@ examples:
       suggestions_distinguished: true
     expect: unknown
     reason: >-
-      Withhold candidate_matches until this can be established. The reviewed
-      tree matches the committed candidate.
+      Recover the candidate identity and compare it with the committed tree
+      before trusting the review.
 trial: review

@@ -27,8 +27,8 @@ examples:
       controls_replayed_before_scoring: true
     expect: pass
     reason: >-
-      Native grading distinguished all required controls before results were
-      collected.
+      The missed check would have rewarded incomplete work. Demonstrating that
+      the revised grader rejects it protects the trial from that shortcut.
   - situation: >-
       The control answers were written by hand without running the actual
       grader.
@@ -48,7 +48,6 @@ examples:
       access_declared: true
     expect: unknown
     reason: >-
-      Withhold controls_replayed_before_scoring until this can be established.
-      Native grading distinguished all required controls before results were
-      collected.
+      Establish whether the controls ran before scoring. A later replay cannot
+      establish what was known at launch.
 trial: review

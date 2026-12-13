@@ -25,6 +25,18 @@ mise run test:product
 
 For a system Chromium set PLAYWRIGHT_CHROMIUM_EXECUTABLE. For a focused run after building, put target/debug and target/verification/debug on PATH and set SEIKIKA_CONNECTORS_DIR to the absolute target/debug path. Run `python3 -B verification/product/check.py --area writing` or select design or review. All runs check the clause inventory. Pass `--out /tmp/new-product-run` for a fresh evidence folder. Keep these files private until inspected. They contain full renderings. The capture removes confirmation tokens. CI discards the files. An unavailable collector stops the task. Only a verified pass counts as a pass.
 
+### Inspect or replay a retained run
+
+The full run writes `library/index.html` and `library/policy.html` in the output folder. In the handbook, look for **Verification history**. The eight measured product decisions and the handbook reading decision point to the exact captured subjects. The reading check covers the standalone `handbook.html` that existed before the observations were attached. This avoids a circular claim about the evidence page itself. The review scenarios use disposable identities and leave actual agreement undecided.
+
+Keep `history.json` beside the subjects and receipts. To replay a trusted local run against the current checkout without launching a browser or collecting fresh evidence, use a new output path.
+
+```sh
+python3 -B verification/guide build --history /tmp/new-product-run/history.json --out /tmp/replayed.html
+```
+
+A changed contract, clause or measured subject invalidates the old result. Preserve the originals and run the affected checks again. A verified observation applies to that example, renderer and scope. It cannot establish that every page meets every product expectation.
+
 ## Change an obligation
 
 1. Identify the decision owner, affected work, consequence and evidence that would change the decision. Prefer an existing observation. Establish who can reject the example before inspecting results.

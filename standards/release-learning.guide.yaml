@@ -29,8 +29,8 @@ examples:
       release_records_complete: true
     expect: pass
     reason: >-
-      The observed value of 0 meets the requirement of 0 for
-      unaccounted_attempts.
+      The next release owner can trace why the retry was needed and check
+      whether the intervention worked.
   - situation: A polished retrospective documents only the successful retry.
     facts:
       accountable: true
@@ -52,6 +52,6 @@ examples:
       release_records_complete: true
     expect: unknown
     reason: >-
-      Withhold unaccounted_attempts until this can be established. Attempts in
-      the independent log missing from the retrospective.
+      Reconstruct the attempt history before marking it complete. The
+      successful release alone cannot account for abandoned attempts.
 trial: review

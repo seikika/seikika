@@ -30,7 +30,9 @@ examples:
       thresholds_justified: true
       covers_risk: true
     expect: pass
-    reason: The cheapest plausible shortcut fails the challenge.
+    reason: >-
+      The stale copy is a plausible false success. Rejecting it demonstrates
+      why restoring the right content matters beyond copying a file.
   - situation: >-
       Correct restoration is defined, but an unchallenged substitute can pass
       by claiming it restored the file.
@@ -54,6 +56,6 @@ examples:
       covers_risk: true
     expect: unknown
     reason: >-
-      Withhold hard_to_game until this can be established. The cheapest
-      plausible shortcut fails the challenge.
+      Try an independently chosen case that a superficial implementation would
+      accept before endorsing the design.
 trial: review

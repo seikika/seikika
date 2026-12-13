@@ -26,7 +26,9 @@ examples:
       tool_duplicates: 0
       stale_rules: 0
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for tool_duplicates.
+    reason: >-
+      A real affected file and a demonstrable defect explain why the reviewer
+      needs the question alongside automated checks.
   - situation: >-
       A reviewer is asked to reproduce a formatting decision already enforced
       by CI.
@@ -43,6 +45,6 @@ examples:
     facts: {unused_rules: 0, ineffective_rules: 0, stale_rules: 0}
     expect: unknown
     reason: >-
-      Withhold tool_duplicates until this can be established. Questions
-      repeating deterministic tool decisions.
+      Compare the questions with enforced checks to identify where human
+      judgment still changes the decision.
 trial: review

@@ -30,7 +30,9 @@ examples:
       bounded_inputs: true
       credentials_isolated: true
     expect: pass
-    reason: Observations cover this candidate revision.
+    reason: >-
+      The refusal case shows the candidate rejects a prohibited operation even
+      when the ordinary path works.
   - situation: The reviewer verified an earlier build before a late packaging edit.
     facts:
       tests_linked: true
@@ -50,6 +52,6 @@ examples:
       credentials_isolated: true
     expect: unknown
     reason: >-
-      Withhold confirmed_on_candidate until this can be established.
-      Observations cover this candidate revision.
+      Bind the tested build to the candidate revision. An earlier build may
+      implement different controls.
 trial: review

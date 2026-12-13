@@ -27,7 +27,9 @@ examples:
       limits: true
       prerequisites: true
     expect: pass
-    reason: The evidence contract can be implemented independently.
+    reason: >-
+      A second producer can work from the contract while the adopter can see
+      prerequisites and limitations before installation.
   - situation: The only definition of the measurements lives inside a private runner.
     facts:
       intent: true
@@ -49,6 +51,6 @@ examples:
       prerequisites: true
     expect: unknown
     reason: >-
-      Withhold portable until this can be established. The evidence contract
-      can be implemented independently.
+      Recover the field definitions and accepted shapes before deciding
+      whether another producer can implement them.
 trial: review

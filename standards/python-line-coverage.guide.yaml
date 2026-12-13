@@ -21,7 +21,9 @@ examples:
   - situation: Every measured production line ran under test.
     facts: {uncovered: 0}
     expect: pass
-    reason: The observed value of 0 meets the requirement of 0 for uncovered.
+    reason: >-
+      The tests reached each measured statement. Inspect assertions separately
+      to establish whether a wrong result would fail.
   - situation: >-
       The formatter displays 100 percent but one line in a large module never
       executed.
@@ -32,6 +34,6 @@ examples:
     facts: {}
     expect: unknown
     reason: >-
-      Withhold uncovered until this can be established. Number of counted
-      lines that did not execute.
+      Use raw statement and missing counts. A displayed percentage can hide an
+      unexecuted error handler.
 trial: report

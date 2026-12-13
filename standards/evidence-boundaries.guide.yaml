@@ -27,7 +27,9 @@ examples:
       stale_rejected: true
       missing_unknown: true
     expect: pass
-    reason: A previous run challenge cannot be reused.
+    reason: >-
+      Each substitution tests a different trust decision. Retaining an absent
+      subject prevents the population from shrinking to the successes.
   - situation: A signed statement from yesterday is accepted with a new run challenge.
     facts:
       wrong_key_rejected: true
@@ -47,6 +49,6 @@ examples:
       missing_unknown: true
     expect: unknown
     reason: >-
-      Withhold replay_rejected until this can be established. A previous run
-      challenge cannot be reused.
+      Recover the original challenge so a reply from another run cannot be
+      mistaken for the requested evidence.
 trial: gate
