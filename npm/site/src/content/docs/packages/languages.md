@@ -14,7 +14,7 @@ Add the package to your portal manifest. Every parameter is optional. Without `u
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/languages@v0.10.0
+  - package: github:seikika/seikika/packages/languages@v0.11.0
     with:
       exclude: [vendor, services/*/fixtures]
       units:
@@ -46,9 +46,9 @@ kindExtensions:
           .map(u, 'service:' + u.name)
 ```
 
-## Upgrade to 0.10
+## Upgrade an older manifest
 
-From Seikika 0.10, every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
+In Seikika 0.11, every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
 
 1. Add `languages: {}` to the manifest that includes the package.
 2. Read each count under `tokei`: `entity.tokei.code` where you read `entity.code`.
