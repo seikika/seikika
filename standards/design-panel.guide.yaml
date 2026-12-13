@@ -1,0 +1,91 @@
+title: Can people trust the answer and enjoy getting there?
+chapter: UX design
+clause: standards/design-panel.yaml
+contract: standards/design-panel.contract.yaml
+owner: Product design lead
+paths:
+  - npm/report-ui/
+  - npm/design/
+  - npm/ui/
+  - npm/ui-kit/
+  - npm/site/
+  - verification/product/design/
+  - verification/guide/reader.py
+  - verification/guide/reader.css
+  - verification/guide/portal.py
+  - docs/design/design-audit.md
+  - docs/design/report-ux.md
+  - docs/design/storybook-review.md
+  - docs/audits/
+  - plugins/seikika-operator/skills/design-audit/
+  - .seikika/standards/storybook.yaml
+scope: >-
+  Judge a rendered journey on a named build, including the handbook
+  itself. Start with the reader’s decision. Run the relevant probes, then
+  use the anchors in
+  plugins/seikika-operator/skills/design-audit/references/rubric.md. Zero
+  means absent or misleading, one requires help, two takes effort, three
+  succeeds with rough edges and four is effortless. Review the panel
+  alongside the individual scores. A stable two still needs work.
+implementation: verification/product/design/panel.py
+reopen: >-
+  Repeat after changing the decision, wording, interaction, viewport,
+  input method or evidence. Revisit an agent judgment if a real reader
+  struggles or reports a different experience.
+related:
+  - experience-quality
+  - product-excellence
+  - provisional
+  - restore
+  - focus
+  - layout
+  - reading
+  - agreement
+history:
+  - date: 2026-12-13
+    decision: >-
+      Keep the ten usability and four delight judgments from the design audit
+      together with the observable behaviors. Passing a comparison leaves
+      adoption and independent approval to the decision owner.
+examples:
+  - situation: >-
+      A progress view shows what the team earned and names the next attainable
+      step. A keyboard user returns to the same item. The progress median
+      rises from two to three and no target falls.
+    facts:
+      probes_passed: true
+      usability_dimensions: 10
+      delight_dimensions: 4
+      open_major: 0
+      targeted_declines: 0
+    expect: pass
+    reason: >-
+      The team can see a specific achievement without losing context. Delight
+      here comes from visible progress and a reversible action.
+  - situation: >-
+      A redesigned first screen looks polished, but the status qualifier falls
+      below the fold. First impression rises and the targeted honest states
+      median drops from three to two.
+    facts:
+      probes_passed: true
+      usability_dimensions: 10
+      delight_dimensions: 4
+      open_major: 0
+      targeted_declines: 1
+    expect: fail
+    reason: >-
+      Restore the qualifier beside the result. An improvement in J1 cannot
+      compensate for a U8 regression.
+  - situation: >-
+      Three reviewers score the new search experience. Focus returns
+      correctly, but the old study used a different task.
+    facts:
+      probes_passed: true
+      usability_dimensions: 10
+      delight_dimensions: 4
+      open_major: 0
+    expect: unknown
+    reason: >-
+      Publish the current ratings as a baseline. Keep the J2 judgment about
+      feedback separate from the focus measurement. Improvement needs a
+      comparable earlier panel.

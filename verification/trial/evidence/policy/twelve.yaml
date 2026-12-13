@@ -1,0 +1,8 @@
+id: https://example.org/standards/suite-health
+must: >-
+  At least twelve selected tests must pass and no selected test may fail
+  unexpectedly.
+why: An empty run or an unexpected failure calls for investigation.
+fix: Restore discovery and repair failures in the selected suite.
+evidence: https://example.org/evidence/test-counts/v2
+require: {passed: {min: 12}, failed: 0}

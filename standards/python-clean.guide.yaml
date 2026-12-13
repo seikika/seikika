@@ -1,0 +1,37 @@
+title: Which scripts did Ruff actually see?
+chapter: Coverage and tooling
+clause: verification/standards/python-clean.yaml
+contract: standards/python-lint.contract.yaml
+owner: Python tooling maintainer
+paths: [scripts/, verification/guide/, verification/product/writing/]
+scope: >-
+  One maintained Python tool roster at one revision. Compare reports only
+  across equivalent inclusion rules.
+implementation: .seikika/maintained-python-inventory.py
+reopen: Repeat when exclusions, generated files or the Ruff pin change.
+related: [language-inventory, python-line-report]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: Every maintained file was selected with no diagnostics.
+    facts: {files: 1, missing: 0, findings: 0}
+    expect: pass
+    reason: >-
+      The independent file list rules out a clean result caused by skipping a
+      producer. Inline suppression would also invalidate the result.
+  - situation: >-
+      Ruff checked one file cleanly but silently excluded a second maintained
+      script.
+    facts: {files: 1, missing: 1, findings: 0}
+    expect: fail
+    reason: Compare the file list with the roster before trusting a clean exit.
+  - situation: The checkout lacks the expected tracked-file list.
+    facts: {files: 1, findings: 0}
+    expect: unknown
+    reason: >-
+      Recover the tracked roster first. Lint output can only describe the
+      files Ruff saw.
+trial: report

@@ -1,0 +1,37 @@
+title: Can I type again without another Tab?
+chapter: UX design
+clause: verification/product/design/focus.yaml
+contract: standards/doc-search.contract.yaml
+owner: Report design lead
+paths: [npm/report-ui/, verification/product/design/]
+scope: >-
+  English report in Chromium with reduced motion and the pinned OpenFGA
+  fixture. Begin on the single Doc card filtered to level none at 1280 CSS
+  pixels.
+implementation: npm/report-ui/scripts/product.mjs
+reopen: Recheck when the clear button unmounts or the search input is recreated.
+related: [design-panel, restore, layout]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A button click by a pointer cannot establish keyboard
+      recovery. An unchanged count can mask a different set of rows.
+examples:
+  - situation: After clearing the miss, typing a letter immediately filters the list.
+    facts: {focus_on_editable_search: true}
+    expect: pass
+    reason: The active element is the search input and accepts the next character.
+  - situation: The list returns, but keyboard focus falls back to the page body.
+    facts: {focus_on_editable_search: false}
+    expect: fail
+    reason: >-
+      Restored results prove nothing about the next keystroke. Move focus
+      after the update.
+  - situation: >-
+      The activation was not recorded, so the next keystroke cannot be
+      attributed to recovery.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold focus_on_editable_search until this can be established. The
+      active element is the search input and accepts the next character.

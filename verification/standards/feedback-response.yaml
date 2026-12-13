@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/feedback-response
+must: >-
+  Demonstrate at least one answered objection. Acknowledge each case
+  within one day and decide within seven days, leaving none overdue. For
+  each rule, objections may cover at most ten percent of its subjects.
+why: >-
+  A silent journal cannot establish timely responses or identify widely
+  contested rules.
+fix: >-
+  Record response times and review the scope and evidence of each widely
+  contested rule.
+evidence: https://seikika.com/evidence/feedback/v1
+require:
+  answered_cases: {min: 1}
+  max_ack_seconds: {max: 86400}
+  max_decision_seconds: {max: 604800}
+  overdue_cases: 0
+  max_contested_percent: {max: 10}

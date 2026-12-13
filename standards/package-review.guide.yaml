@@ -1,0 +1,56 @@
+title: Can another team replace the producer?
+chapter: Sharing packages
+clause: verification/standards/package-review.yaml
+contract: standards/package-review.contract.yaml
+owner: Package acceptance reviewer
+paths: [packages/, verification/src/files.rs]
+scope: >-
+  The published bundle and a clean consumer checkout. Retain the package
+  digest, supported reader versions and installation assumptions.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review again when a dependency or required evidence version changes.
+related: [package-guide, adapter-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The package documents the contract and a second producer can supply the
+      same observations.
+    facts:
+      intent: true
+      portable: true
+      safe_defaults: true
+      compatible: true
+      limits: true
+      prerequisites: true
+    expect: pass
+    reason: >-
+      A second producer can work from the contract while the adopter can see
+      prerequisites and limitations before installation.
+  - situation: The only definition of the measurements lives inside a private runner.
+    facts:
+      intent: true
+      portable: false
+      safe_defaults: true
+      compatible: true
+      limits: true
+      prerequisites: true
+    expect: fail
+    reason: >-
+      Expose field meaning and scope so another consumer can implement the
+      interface.
+  - situation: The consumer cannot inspect the evidence format.
+    facts:
+      intent: true
+      safe_defaults: true
+      compatible: true
+      limits: true
+      prerequisites: true
+    expect: unknown
+    reason: >-
+      Recover the field definitions and accepted shapes before deciding
+      whether another producer can implement them.
+trial: review

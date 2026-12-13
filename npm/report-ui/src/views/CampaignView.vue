@@ -14,6 +14,7 @@ import LevelBadge from "../components/LevelBadge.vue";
 import RichText from "../components/RichText.vue";
 import RuleLink from "../components/RuleLink.vue";
 import { basisOf } from "../lib/basis";
+import { finish } from "../lib/portfolio";
 import { campaignState, includeProgress } from "../lib/campaigns";
 import { gapText } from "../lib/compare";
 import { entitySource } from "../lib/federation";
@@ -72,7 +73,7 @@ const view = computed(() => {
   const markCount = marks.length + (target < 100 ? 1 : 0);
   const track = c.track && D.tracks && D.tracks[c.track] ? D.tracks[c.track].title || c.track : c.track;
   return {
-    c, state, pct, target, days, each, marks, markCount, track,
+    c, plan: finish(c), state, pct, target, days, each, marks, markCount, track,
     heading: c.title || selected.value,
     owner: c.owner ? " · owned by " + c.owner.replace(/^group:/, "") : "",
     meetLine: " entities meet the goal · target " + target + "%" + (c.end ? " by " + c.end : "") + (days != null && days >= 0 ? " (" + plural(days, "day") + " left)" : "") + ". The bar turns green once it reaches the target.",
@@ -108,7 +109,7 @@ const gaps = computed(() => {
   const list = Object.entries(c.entities || {}).filter(pair => !pair[1].meeting).sort((a, b) => a[0].localeCompare(b[0]));
   if (view.value.state === "empty" || !list.length) return { list, size, lever: null, rows: [] };
   const needCounts: Record<string, number> = {};
-  const needFix: Record<string, { sc: string; def: Partial<RuleDef> }> = {};
+  const needFix: Record<string, { rule: string; sc: string; def: Partial<RuleDef> }> = {};
   for (const [id, entity] of list) {
     for (const g of entity.gaps || []) {
       const m = ATLEAST.exec(g);
@@ -116,8 +117,9 @@ const gaps = computed(() => {
       const score = m && ((D.scores || {})[m[1]] || {})[id];
       if (m && gsc && score)
         for (const r of blockers(gsc, score, m[2])) {
-          needCounts[r] = (needCounts[r] || 0) + 1;
-          needFix[r] = { sc: m[1], def: (gsc.rules || {})[r] || {} };
+          const key = JSON.stringify([m[1], r]);
+          needCounts[key] = (needCounts[key] || 0) + 1;
+          needFix[key] = { rule: r, sc: m[1], def: (gsc.rules || {})[r] || {} };
         }
     }
   }
@@ -160,7 +162,7 @@ const gaps = computed(() => {
   });
   const lever = common ? {
     card: needFix[common[0]].sc,
-    rule: common[0],
+    rule: needFix[common[0]].rule,
     def: needFix[common[0]].def,
     basis: basisOf(needFix[common[0]].def) as "measured" | "judged",
     blocks: " blocks " + common[1] + " of " + list.length + (list.length === 1 ? " entity" : " entities") + ". ",
@@ -182,6 +184,11 @@ const heading3 = computed(() => view.value.state === "empty" ? "Progress" : "Not
       <p v-if="view.c.description" class="lede"><RichText :text="view.c.description" /></p>
       <template v-if="view.state !== 'empty'">
         <p style="margin:8px 0 6px"><b>{{ (view.c.meeting || 0) + " of " + (view.c.inScope || 0) }}</b>{{ view.meetLine }}</p>
+        <p v-if="view.plan" class="completion">
+          <strong>{{ view.plan.needed ? view.plan.needed + ' more needed' : 'Target reached' }}</strong>
+          · {{ view.plan.required }} required at current scope · {{ view.plan.total - view.plan.met }} below goal
+          <span v-if="!view.plan.complete"> · Individual results incomplete</span>
+        </p>
         <p v-if="!view.since" class="sub" style="margin:0 0 6px">This report was built without a baseline (seikika report --baseline &lt;file&gt;), so the bar shows where the campaign stands today, not how far it has come since its starting point.</p>
         <p v-else class="sub" style="margin:0 0 6px"><b>{{ view.since.lead }}</b>{{ view.since.text }}</p>
       </template>
@@ -210,6 +217,7 @@ const heading3 = computed(() => view.value.state === "empty" ? "Progress" : "Not
           <p>{{ open.why }}</p>
         </details>
       </div>
+      <p v-else-if="!gaps.list.length && (!view.plan || view.plan.met !== view.plan.total)">No remaining items published. Completion cannot be verified here.</p>
       <div v-else-if="!gaps.list.length"><div class="empty good">✓ Every in-scope entity meets the goal.</div></div>
       <div v-else>
         <div v-if="gaps.lever" class="next" style="margin:0 0 10px"><b>{{ "Biggest lever: " }}</b><RuleLink :card="gaps.lever.card" :rule="gaps.lever.rule" />{{ " " }}<BasisBadge :basis="gaps.lever.basis" />{{ gaps.lever.blocks }}<RichText

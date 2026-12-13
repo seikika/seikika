@@ -1,0 +1,37 @@
+title: Can this function meet the shorter target?
+chapter: Rust engineering
+clause: verification/standards/short-functions.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Reassess when splitting would scatter an invariant across helpers.
+related: [function-size, simple-functions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: The longest function fits exactly eighty lines.
+    facts: {max_lines: 80}
+    expect: pass
+    reason: >-
+      The tighter target gives a reviewer a smaller unit to follow. A function
+      may meet the wider ceiling and miss this target.
+  - situation: A 100-line function fits under the ceiling and still misses this target.
+    facts: {max_lines: 100}
+    expect: fail
+    reason: >-
+      The 150-line ceiling is a separate decision. Split only where a cohesive
+      responsibility can move.
+  - situation: Only an average length is available.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Find the longest individual function. Many short helpers can mask one
+      oversized routine.
+trial: report

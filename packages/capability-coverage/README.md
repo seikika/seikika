@@ -2,7 +2,7 @@
 
 Show which files a team's implementations evaluated. The CLI compares **committed regular files at HEAD** with execution evidence and counts each file once per team and capability. Two teams can govern the same file independently. Each team can use several tools or change runners.
 
-The [JSON Schema](coverage.schema.json) describes the policy, input bundle and agent report. The CLI also verifies revision identity, relative paths, artifact digests and cross-record consistency.
+The [JSON Schema](coverage.schema.json) describes the policy, input bundle and agent report. The CLI also verifies revision identity, relative paths, cross-record consistency and records the digest of each input bundle.
 
 ## Declare a requirement
 
@@ -14,7 +14,7 @@ Save this in `.seikika/capabilities.json` at the checkout root. Commit it with t
 ]}
 ```
 
-Paths are case-sensitive and repository-relative. `**/` matches zero or more directories. Use unique team/capability pairs and identifiers made of letters, digits, periods, underscores or dashes. For a new language, use `seikika tools coverage` to discover tools and review new file types. Use `seikika tools find --format json` to see explicit runner declarations and their config locations.
+Paths are case-sensitive and repository-relative. `**/` matches zero or more directories. Use unique team/capability pairs and identifiers made of letters, digits, periods, underscores or dashes. For a new language, use `seikika tools coverage` to inventory and review new file types. For runner setup, cite the runner configuration itself.
 
 ## Collect from an existing runner
 
@@ -31,14 +31,29 @@ Each `seikika-check-runs/v1` bundle has a Git `revision` and a `runs` array. Giv
 ]}
 ```
 
-| Producer | Accepted execution evidence |
-| --- | --- |
-| **Qlty** | Set `provider: qlty`. Use a fresh, uncached, single-engine check and its unbaselined SARIF. Supply `{"kind":"qlty","sarif":ARTIFACT,"traces":[ARTIFACT],"verifiedFiles":["src/clean.py"]}`. The CLI correlates successful notification IDs with lint traces, engine and CLI versions and target lists. A finding proves evaluation of its file. A target alone stays `targeted`. Populate optional `verifiedFiles` only from independent evidence of the engine's effective selection for this invocation. The captured format was verified with Qlty 0.676.0 and Ruff 0.14.6. |
-| **MegaLinter** | Set `provider: megalinter`. Enable JSON_REPORTER. Supply `{"kind":"megalinter","report":ARTIFACT,"descriptor":"PYTHON_RUFF","workspace":"/github/workspace"}`. Use the effective descriptor and engine from the report. The reader handles the v10.2.0 JSON reporter's per-file mode. Successful check-only rows count. Batch rows with null outcomes stay targeted. Nonzero error rows stay unresolved because the JSON can represent a tool failure. Report versions in the bundle from the pinned producer. |
-| **pre-commit or direct Ruff** | Use the included hook below for a committed checkout. It captures Ruff's actual selection with the same arguments as the check, disables fixes and cache, records rule IDs and propagates lint findings. It reads the project's Ruff settings and uses `--ignore-noqa --force-exclude`. Review those options against your team's requirement. |
-| **Trunk, Super-Linter, direct Rust or bespoke** | Emit `outcomes` at the point where each tool finishes, with the real runner and engine names. Preserve upstream diagnostics. A job-level pass or hook filename list supplies no per-file evaluation. Use `targeted`, `skipped` or `error` until the engine establishes completion for that file. |
+Use `source.kind: outcomes` for every producer. Normalize native reports in
+the producing job. A file with a finding counts as evaluated. A target or
+job-level pass does not establish evaluation of a particular file. Use
+`targeted`, `skipped`, or `error` when the engine did not establish
+completion for that file. Preserve the native report for diagnostics and
+keep file-level and module-level results at their original scope.
 
-`ARTIFACT` is an object such as `{"path":"output/full.sarif","sha256":"<64 lowercase hex digits>"}`. Paths are relative to the bundle directory. With an active SARIF suppression the Qlty reader counts the file as evaluated and leaves the suppressed rule out of its active findings list. Keep the native SARIF to review severity and suppressions. This release measures file-scoped checks. Leave module-only results at their native granularity.
+### Migrate native-source bundles
+
+Direct Qlty and MegaLinter import was removed from the CLI. Existing bundles
+that already carry `outcomes` keep the same format.
+Export normalized outcomes from a JSON coverage report produced by the older
+CLI from trusted inputs. Keep the original report and artifacts for provenance.
+
+```sh
+jq '{
+  format: "seikika-check-runs/v1", revision,
+  runs: [.runs[] | .source = {
+    kind: "outcomes",
+    subjects: (.subjects | to_entries | map(.value + {path: .key}))
+  } | del(.subjects, .sourceKind, .bundleSha256)]
+}' old-coverage.json > outcomes.json
+```
 
 For a local pre-commit hook, vendor this package in `packages/capability-coverage` and install the team's pinned Ruff and pre-commit on PATH. Use this hook in CI against a committed checkout. Configure a fresh ignored output directory per job. pre-commit can split a hook into batches. Pass each output bundle with its own `--evidence` argument.
 
@@ -60,7 +75,7 @@ seikika tools coverage runs --evidence ci/bundle.json
 seikika tools coverage runs --evidence ci/bundle.json --format json --fail-on-gap
 ```
 
-The text table shows unique evaluations per implementation in parentheses. Overlapping implementations can sum to more than the covered file count. In versioned JSON, follow each requirement's `subjects[path]` entries to the run IDs in `runs`. The report includes versions, scope, status, adapter kind and the digest of the original bundle. Check `policySha256` before comparing two reports. A patch can cover only part of the full expected scope. An empty scope or missing evaluation fails the optional gate with exit 1. Invalid, stale or conflicting input exits 2. The native checks can still fail on findings when coverage is complete.
+The text table shows unique evaluations per implementation in parentheses. Overlapping implementations can sum to more than the covered file count. In versioned JSON, follow each requirement's `subjects[path]` entries to the run IDs in `runs`. The report includes versions, scope, status and the digest of the supplied bundle. Check `policySha256` before comparing two reports. A patch can cover only part of the full expected scope. An empty scope or missing evaluation fails the optional gate with exit 1. Invalid, stale or conflicting input exits 2. The native checks can still fail on findings when coverage is complete.
 
 Include the package in a repository portal at `.seikika/seikika.yaml`. Run from the checkout root with the same CLI on PATH.
 

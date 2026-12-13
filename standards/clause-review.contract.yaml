@@ -1,0 +1,19 @@
+id: https://seikika.com/evidence/clause-review/v1
+procedure: >-
+  Identify a real risk and challenge its definition with success,
+  misleading and unresolved cases. Review the threshold, try the fix and
+  trace the explanation back to named fields.
+insufficient: A passing fixture suite can encode the wrong outcome perfectly.
+unknown: >-
+  Withhold unsupported judgments when the risk, observations or
+  independent review are missing.
+fields:
+  one_concern: One coherent outcome motivates this clause.
+  measures_intent: The observations actually measure that outcome.
+  hard_to_game: The cheapest plausible shortcut fails the challenge.
+  fix_works: Trying the proposed repair corrects the defect.
+  thresholds_justified: The selected thresholds have a recorded rationale.
+  covers_risk: The cases cover the important failure modes.
+  terms_defined: Each measured term has a type, scope and meaning.
+  explanations_track_check: The explanation names the actual deciding observations.
+  meaningful_observations: The facts support the decision being claimed.

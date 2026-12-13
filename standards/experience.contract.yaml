@@ -1,0 +1,20 @@
+id: https://seikika.com/evidence/benchmark-experience/v1
+procedure: >-
+  Inspect assigned order and actual invocations for every participant.
+  Compare signed or hashed responses to the reveal time and check the
+  separate scoring record.
+insufficient: >-
+  A vote after a demo, a plausible critique before use or correctness
+  alone cannot establish preference.
+unknown: >-
+  Withhold missing exposure or masking observations. A known skipped trial
+  is false. Record recognition even when the participant guesses
+  incorrectly.
+fields:
+  complete_exposure: Every planned participant used every workflow they ranked.
+  balanced_order: Positions and pairwise order were balanced within the declared blocks.
+  identities_masked: The protocol concealed provider identity throughout use.
+  feedback_grounded: Each response cites work actually performed.
+  recognition_recorded: Post-use guesses and reasons were retained.
+  responses_sealed: Responses were fixed before unmasking.
+  independent_scoring: A separate reviewer scored masked work against held-out evidence.

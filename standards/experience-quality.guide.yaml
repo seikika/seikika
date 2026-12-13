@@ -1,0 +1,60 @@
+title: Can every reviewer complete the journey?
+chapter: UX design
+clause: standards/experience-quality.yaml
+contract: standards/experience-quality.contract.yaml
+owner: Product design lead
+paths:
+  - npm/report-ui/
+  - npm/ui/
+  - npm/ui-kit/
+  - npm/design/
+  - npm/site/
+  - verification/product/design/
+  - verification/guide/reader.py
+  - verification/guide/reader.css
+  - docs/design/design-audit.md
+scope: >-
+  One primary journey on one named build. Freeze the tasks and the benefit
+  before work. Judge each dimension separately. Three means success with
+  rough edges. Four means effortless. Report this trial alongside
+  comparison safety. It does not authorize a release.
+implementation: verification/product/design/quality.py
+reopen: >-
+  Repeat after changes to wording, controls, inputs, build or task.
+  Investigate any conflict with actual reader experience.
+related: [design-panel, product-excellence, restore]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Separate stable scores, absolute quality and observed human benefit.
+      Calibrate these thresholds before making them release requirements.
+examples:
+  - situation: Three maintainers complete the journey with minor rough edges.
+    facts:
+      complete_panel: true
+      probes_passed: true
+      open_major: 0
+      tasks_completed: true
+      minimum_usability: 3
+      minimum_delight: 3
+    expect: pass
+    reason: All fourteen medians reach three and the recorded traces show recovery.
+  - situation: Returning to the result takes effort in both rounds.
+    facts:
+      complete_panel: true
+      probes_passed: true
+      open_major: 0
+      tasks_completed: true
+      minimum_usability: 3
+      minimum_delight: 2
+    expect: fail
+    reason: The comparison can pass while the absolute floor fails.
+  - situation: Reviewers see only static pictures of a copy button.
+    facts:
+      probes_passed: true
+      open_major: 0
+      tasks_completed: true
+      minimum_usability: 3
+      minimum_delight: 3
+    expect: unknown
+    reason: Withhold J2 and panel completeness until each reviewer tries the action.

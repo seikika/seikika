@@ -3,7 +3,7 @@
 
 kinds:
   - name: DecisionGuard
-    title: Decision guard
+    title: Decision record evidence
     description: >-
       One thing a decision forbids and how a change that breaks it is caught:
       a check CI runs (measured), a criterion of a PR assessment route
@@ -24,7 +24,9 @@ kinds:
       statement:
         type: string
         description: The forbidden change, stated as what must stay true.
-      basis: {type: string, description: 'measured, judged or unguarded.'}
+      basis:
+        type: string
+        description: Guard, adopted clause, supersession or historical explanation.
       check:
         type: string
         description: For a measured guard, the file whose tests CI runs.
@@ -54,6 +56,16 @@ kinds:
         type: list
         items: string
         description: Policy files that never name the judged criterion.
+      disposition:
+        type: boolean
+        description: Does the reference have the right form for the selected disposition?
+        computed: >-
+          entity.scope.size() == 1 && entity.scope[0] != entity.decisionDoc &&
+          entity.reason.matches('[^[:space:]]') && (entity.basis == 'context' ||
+          (entity.basis == 'superseded' &&
+          entity.scope[0].matches('^docs/decisions/D[0-9A-Z]{26}[.]md$') &&
+          entity.scope[0] > entity.decisionDoc) || (entity.basis == 'standard' &&
+          entity.scope[0].matches('^(verification/)?standards/[a-z0-9-]+[.]yaml$')))
       caughtBy:
         type: string
         description: >-
@@ -90,6 +102,11 @@ kindExtensions:
     owner: group:maintainers
     description: The guards in .seikika/guards/ that protect a decision record.
     fields:
+      basis:
+        type: list
+        items: string
+        description: Evidence routes, empty while the decision awaits triage.
+        computed: inbound.guards.map(g, g.basis)
       guards:
         type: list
         items: string
@@ -98,14 +115,14 @@ kindExtensions:
 
 scorecards:
   - name: maintainer-decision-guard
-    title: Decision guards
+    title: Decision evidence integrity
     kind: DecisionGuard
     owner: group:maintainers
     track: maintainer
     description: >-
-      Each guard names the decision it protects, what it forbids, and a check
-      that exists and runs: a test CI runs, or a criterion the PR assessment
-      policy asks.
+      Resolve the evidence for a decision. A named guard can detect a breach.
+      A replacement, adopted standard or dated explanation records the change
+      of responsibility. Resolving a reference does not prove enforcement.
     rationale: >-
       A guard that names a missing file, a test no workflow runs or a
       criterion no route asks catches nothing, and the decision it claims to
@@ -133,12 +150,15 @@ scorecards:
         one sentence, not the whole decision record.
     - name: catches-something
       level: guarding
-      check: entity.caughtBy != ''
+      check: >-
+        (entity.caughtBy != '' || entity.disposition) && entity.decisionDoc ==
+        'docs/decisions/' + entity.decision + '.md'
       evidence: "['basis ' + entity.basis + ' without what it needs']"
       fix: >-
         Set `basis: measured` with the `check` file CI tests, `basis: judged`
         with the `route` and `policy` whose criterion is the guard's `name`, or
-        `basis: unguarded` with a `reason`.
+        cite the standard, replacement or historical context with a reason and
+        the single source path in .seikika/dispositions/.
       rationale: >-
         Deterministic first: a judged guard costs an assessment on every change
         in scope, so it is for what no check can decide, and an unguarded
@@ -161,35 +181,36 @@ scorecards:
     facets: {summary: public, details: public}
 
   - name: maintainer-decision-coverage
-    title: Decisions with guards
+    title: Decision dispositions
     kind: Doc
     owner: group:maintainers
     track: maintainer
     description: >-
-      Each decision record has at least one guard in .seikika/guards/, or a
-      guard saying why it can't have one.
+      Account for new decisions and the historical records already reviewed.
+      Untouched records before the adoption boundary stay in the catalog as
+      untriaged. They earn no pass and are not evidence of a breach.
     rationale: >-
-      A decision that nothing checks regresses silently when code drifts from
-      it; reviewers remember the recent ones and forget the rest. New
-      decisions must arrive guarded; older ones are covered as they are
-      touched.
+      A choice of implementation can become historical. Retain the reason and
+      successor. Only enduring obligations need protection.
     links:
     - title: Assessment trust
       url: https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md
-    levels: [guarded]
-    ratchet: {newEntitiesAtLeast: guarded}
+    levels: [accounted]
+    ratchet: {newEntitiesAtLeast: accounted}
     appliesTo: >-
       entity.path.startsWith('docs/decisions/') &&
-      entity.path.matches('/D[0-9A-Z]+\\.md$')
+      entity.path.matches('/D[0-9A-Z]+[.]md$') && (entity.guard.guards.size()
+      > 0 || entity.path >= 'docs/decisions/D01M9R6J82V1DHWVGAJTQFCND7H.md')
     rules:
-    - name: has-a-guard
-      level: guarded
+    - name: disposition
+      level: accounted
       check: entity.guard.guards.size() > 0
-      evidence: "['no guard in .seikika/guards/ names ' + entity.path]"
+      evidence: "['no decision evidence names ' + entity.path]"
       fix: >-
-        Add a guard to .seikika/guards/: a test CI runs (measured), a PR
-        assessment criterion (judged), or `basis: unguarded` with the reason.
+        Identify the enduring obligation in docs/decisions/. Link its adopted
+        clause, later decision or historical source in .seikika/dispositions/
+        with a reason, or protect a distinct breach in .seikika/guards/.
       rationale: >-
-        Guards are how a decision is kept, not just recorded; a decision with
-        none is a promise no check holds anyone to.
+        A disposition makes responsibility discoverable. The separate integrity
+        score checks references. Neither proves the obligation held.
     facets: {summary: public, details: public}

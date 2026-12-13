@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { withStudy } from "./src/lib/reader-study.mjs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import seikikaReport from '@seikika/astro-report';
 import { defineConfig } from 'astro/config';
@@ -15,6 +16,12 @@ const generated = new URL('./.generated/report.json', import.meta.url);
 const reportData = process.env.SEIKIKA_REPORT_DATA ||
   (existsSync(generated) ? generated : new URL('../report-ui/fixtures/s4s.json', import.meta.url));
 
+const publication = new URL('./.generated/reader-report.json', import.meta.url);
+if (!mountedNext) {
+  mkdirSync(new URL('./.generated/', import.meta.url), { recursive: true });
+  writeFileSync(publication, JSON.stringify(withStudy(JSON.parse(readFileSync(reportData, 'utf8')))));
+}
+
 export default defineConfig({
   site: 'https://seikika.com',
   base: mountedNext ? '/next' : '/',
@@ -22,7 +29,7 @@ export default defineConfig({
   cacheDir: `./node_modules/.astro-cache/${channel}`,
   integrations: [
     vue(),
-    ...(mountedNext ? [] : [seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
+    ...(mountedNext ? [] : [seikikaReport({ data: publication, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
     starlight({
       title: 'Seikika',
       head: channel === 'next' ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : [],
@@ -43,7 +50,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Start', collapsed: true, items: [
-              'start', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
+              'start', 'start/openclausespec', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
               'start/versions', 'start/troubleshooting',
             ] },
             { label: 'Operators', collapsed: true, items: [

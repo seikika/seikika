@@ -1,7 +1,6 @@
 """Exercise the installed CLI and a vendored package from a clean Git consumer."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -23,10 +22,6 @@ def invoke(root, *argv, expected=0):
 
 def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
-
-
-def artifact(root, name):
-    return {"path": name, "sha256": hashlib.sha256((root / name).read_bytes()).hexdigest()}
 
 
 def outcomes(*paths):
@@ -68,15 +63,12 @@ include:
         invoke(root, "git", *args)
     rev = invoke(root, "git", "rev-parse", "HEAD").strip()
     ci = root / "ci"
-    def qlty(stem):
-        return {"kind": "qlty", "sarif": artifact(ci, stem + ".sarif"),
-                "traces": [artifact(ci, stem + ".yaml")], "verifiedFiles": ["clean.py"]}
+    samples = json.loads((ci / "normalized-outcomes.json").read_text())
     invoke(root, "rustfmt", "--check", "lib.rs")
     rustfmt = invoke(root, "rustfmt", "--version").strip()
     runs = [
-        run("api", "qlty", "ruff", qlty("full"), version="0.14.6"),
-        run("infra", "megalinter", "ruff", {"kind":"megalinter","descriptor":"PYTHON_RUFF",
-            "workspace":"/project","report":artifact(ci,"mega.json")}),
+        run("api", "qlty", "ruff", samples["qlty-full"], version="0.14.6"),
+        run("infra", "megalinter", "ruff", samples["megalinter-full"]),
         run("web","trunk","eslint", outcomes("a.ts")),
         run("ops","super-linter","ruff", outcomes("clean.py","dirty.py")),
         run("custom","bespoke","names", outcomes("clean.py")),
@@ -103,7 +95,7 @@ include:
     assert api["dirty.py"] == {"state":"findings","rules":["ruff:F401"]}
     assert api["clean.py"]["state"] == "evaluated"
     write(root / "full.json",full)
-    runs[0]["source"] = qlty("patch")
+    runs[0]["source"] = samples["qlty-patch"]
     runs[0]["scope"] = "patch"
     partial = coverage(1)
     validator.validate(partial)
@@ -123,23 +115,14 @@ include:
     assert rows(coverage()) == rows(full)
     runs.pop(0)
     assert rows(coverage(1))["api"] == (0,2)
-    runs.insert(0,run("api","qlty","ruff",qlty("full"),version="0.14.6"))
+    runs.insert(0,run("api","qlty","ruff",samples["qlty-full"],version="0.14.6"))
     runs[0]["providerVersion"]="0.676.0"
-    del runs[0]["source"]["verifiedFiles"]
+    runs[0]["source"] = samples["qlty-targeted"]
     targeted=coverage(1)
+    validator.validate(targeted)
     assert rows(targeted)["api"]==(1,2)
     assert targeted["runs"]["api-ruff"]["subjects"]["clean.py"]=={"state":"targeted"}
-    for field, value in [("engineVersion", "wrong"), ("providerVersion", "wrong")]:
-        old = runs[0][field]
-        runs[0][field] = value
-        write(ci / "bundle.json", bundle)
-        invoke(root, "seikika", "tools", "coverage", "runs", "--evidence", "ci/bundle.json", expected=2)
-        runs[0][field] = old
-    for traces in [[], [artifact(ci, "patch.yaml")], [artifact(ci,"full.yaml")] * 2]:
-        runs[0]["source"]["traces"] = traces
-        write(ci / "bundle.json", bundle)
-        invoke(root, "seikika", "tools", "coverage", "runs", "--evidence", "ci/bundle.json", expected=2)
-    runs[0].update(source=qlty("patch"),scope="patch")
+    runs[0].update(source=samples["qlty-patch"],scope="patch")
     write(ci / "bundle.json", bundle)
     print("6 teams, 8 producer runs; full, patch, replacement, missing and target-only checks passed.")
 

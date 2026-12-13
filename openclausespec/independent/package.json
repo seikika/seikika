@@ -1,0 +1,10 @@
+{
+  "name": "openclause-independent-verifier",
+  "private": true,
+  "description": "Independent JavaScript conformance tests for OpenClauseSpec clauses.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "dependencies": { "yaml": "2.9.1" },
+  "scripts": { "test": "node verifier.test.mjs" }
+}

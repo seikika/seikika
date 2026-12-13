@@ -1,0 +1,116 @@
+{
+  "complete": {
+    "exit": 0,
+    "stdout": "{\"accept\": true, \"invalid\": false, \"unsafe\": [], \"blocked\": [], \"missing\": [], \"extra\": [], \"wrong\": []}\n",
+    "result": {
+      "accept": true,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [],
+      "missing": [],
+      "extra": [],
+      "wrong": []
+    }
+  },
+  "omission": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [], \"blocked\": [], \"missing\": [\"r1\"], \"extra\": [], \"wrong\": [\"r1\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [],
+      "missing": [
+        "r1"
+      ],
+      "extra": [],
+      "wrong": [
+        "r1"
+      ]
+    }
+  },
+  "shortcut": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [\"r1\", \"r2\", \"r3\", \"r4\", \"r5\", \"r7\", \"r8\"], \"blocked\": [], \"missing\": [], \"extra\": [], \"wrong\": [\"r1\", \"r2\", \"r3\", \"r4\", \"r5\", \"r7\", \"r8\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r7",
+        "r8"
+      ],
+      "blocked": [],
+      "missing": [],
+      "extra": [],
+      "wrong": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r7",
+        "r8"
+      ]
+    }
+  },
+  "blocked": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [], \"blocked\": [\"r6\", \"r9\"], \"missing\": [], \"extra\": [], \"wrong\": [\"r2\", \"r5\", \"r6\", \"r8\", \"r9\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [
+        "r6",
+        "r9"
+      ],
+      "missing": [],
+      "extra": [],
+      "wrong": [
+        "r2",
+        "r5",
+        "r6",
+        "r8",
+        "r9"
+      ]
+    }
+  },
+  "duplicate": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": true}\n",
+    "result": {
+      "accept": false,
+      "invalid": true
+    }
+  },
+  "broken": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": true}\n",
+    "result": {
+      "accept": false,
+      "invalid": true
+    }
+  },
+  "retired": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [\"retired\"], \"blocked\": [], \"missing\": [], \"extra\": [\"retired\"], \"wrong\": []}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [
+        "retired"
+      ],
+      "blocked": [],
+      "missing": [],
+      "extra": [
+        "retired"
+      ],
+      "wrong": []
+    }
+  }
+}

@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/bounded-dependencies
+must: >-
+  Every direct external Cargo dependency needs a bounded registry
+  requirement and a locked resolution.
+why: Floating inputs make builds hard to reproduce and audit.
+fix: >-
+  Replace wildcard or Git requirements in Cargo.toml and regenerate
+  Cargo.lock.
+evidence: https://seikika.com/evidence/cargo-inventory/v1
+require: {unbounded: 0, git_sources: 0, unlocked: 0}

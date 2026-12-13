@@ -1,0 +1,42 @@
+title: Can every public item explain itself?
+chapter: Rust engineering
+clause: verification/standards/complete-api-docs.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: >-
+  Inspect the new public surface after re-exports or generated bindings
+  change.
+related: [api-docs, sdk-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: The final public error variant receives its own explanation.
+    facts: {doc_percent: 100}
+    expect: pass
+    reason: >-
+      Callers need to understand failure variants as well as successful
+      returns. One missing item would still leave the public surface
+      incomplete.
+  - situation: >-
+      Ninety-nine of one hundred items are documented. The undocumented item
+      is the main entry point.
+    facts: {doc_percent: 99}
+    expect: fail
+    reason: >-
+      The lower documentation floor can pass while a caller still lacks
+      critical guidance.
+  - situation: Re-exported declarations cannot be resolved in this checkout.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Trace each export to its declaration. An unresolved item could conceal
+      the only missing explanation.
+trial: report

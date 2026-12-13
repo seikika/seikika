@@ -242,7 +242,7 @@ impl Lab {
             child: None,
             progress: vec![],
             deadline: None,
-            held_before: self.holds(ex).unwrap_or(false),
+            held_before: self.holds(ex).ok(),
         };
         run.confirm(at);
         let work = run.admit(at, ex.git());

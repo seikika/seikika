@@ -1,0 +1,56 @@
+{
+  "qlty-full": {
+    "kind": "outcomes",
+    "subjects": [
+      {
+        "path": "clean.py",
+        "state": "evaluated"
+      },
+      {
+        "path": "dirty.py",
+        "state": "findings",
+        "rules": [
+          "ruff:F401"
+        ]
+      }
+    ]
+  },
+  "qlty-patch": {
+    "kind": "outcomes",
+    "subjects": [
+      {
+        "path": "clean.py",
+        "state": "evaluated"
+      }
+    ]
+  },
+  "qlty-targeted": {
+    "kind": "outcomes",
+    "subjects": [
+      {
+        "path": "clean.py",
+        "state": "targeted"
+      },
+      {
+        "path": "dirty.py",
+        "state": "findings",
+        "rules": [
+          "ruff:F401"
+        ]
+      }
+    ]
+  },
+  "megalinter-full": {
+    "kind": "outcomes",
+    "subjects": [
+      {
+        "path": "clean.py",
+        "state": "evaluated"
+      },
+      {
+        "path": "dirty.py",
+        "state": "evaluated"
+      }
+    ]
+  }
+}

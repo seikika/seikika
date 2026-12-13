@@ -1,0 +1,1 @@
+Work only in /tmp/relay/56. Read TASK.md and implement this release. Use up to eight local tool calls, no network, peers or other directories. Return only completion or a blocker.

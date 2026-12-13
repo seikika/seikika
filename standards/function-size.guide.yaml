@@ -1,0 +1,39 @@
+title: Which function crosses the 150-line ceiling?
+chapter: Rust engineering
+clause: verification/standards/function-size.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Repeat after extraction or a change to span counting.
+related: [short-functions, function-complexity]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      The longest function occupies exactly 150 lines including its closing
+      brace.
+    facts: {max_lines: 150}
+    expect: pass
+    reason: >-
+      Both ends count. Adding a line to this function would exceed the limit
+      even if the extra line contained only a brace.
+  - situation: The body fits in 150 lines but the signature brings the span to 151.
+    facts: {max_lines: 151}
+    expect: fail
+    reason: >-
+      Measure from the signature. Extract a meaningful step before counting
+      again.
+  - situation: The parser could not locate the closing brace in a generated expansion.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Recover the full span from the parsed source before counting. An
+      incomplete span can only give a lower bound.
+trial: report

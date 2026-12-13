@@ -1,0 +1,20 @@
+id: https://seikika.com/evidence/decisions/v1
+procedure: >-
+  Reconcile the review roster with the immutable decision log. Distinguish
+  historical context and supersession from enduring obligations. Verify
+  the linked successor or adopted standard, including what it actually
+  covers. Resolve references and exercise the named breach or inspect the
+  reason that professional judgment remains necessary.
+insufficient: >-
+  A link to a passing build says nothing about whether it detects the
+  breach.
+unknown: >-
+  Omit conclusions about history when the superseded edition cannot be
+  inspected.
+fields:
+  missing_guards: >-
+    Live obligations without a tested standard, dedicated guard or justified
+    professional judgment. An unclassified record is pending review, not a
+    pass.
+  unresolved_checks: Named guard references that cannot be resolved.
+  history_preserved: The original decision remains recoverable after amendments.

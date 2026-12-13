@@ -58,56 +58,6 @@ fn command(installer: &str, id: &str, version: &str) -> Vec<String> {
     words.into_iter().map(str::to_owned).collect()
 }
 
-/// Files that show which installer a repository pins its tools with.
-const INSTALLER_FILES: &[(&str, &str)] = &[
-    ("mise.toml", "mise"),
-    (".mise.toml", "mise"),
-    (".tool-versions", "mise"),
-    ("aqua.yaml", "aqua"),
-    ("aqua.yml", "aqua"),
-    (".aqua.yaml", "aqua"),
-];
-
-/// The installers the repository around `root` uses, with the file that shows each: the nearest
-/// directory with one of [`INSTALLER_FILES`], looking up to the repository root (`.git`).
-fn repository_installers(root: &Path) -> Vec<(&'static str, String)> {
-    let Ok(start) = root.canonicalize() else {
-        return Vec::new();
-    };
-    for dir in start.ancestors() {
-        let found: Vec<(&'static str, String)> = INSTALLER_FILES
-            .iter()
-            .filter(|(file, _)| dir.join(file).is_file())
-            .map(|(file, installer)| (*installer, dir.join(file).display().to_string()))
-            .collect();
-        if !found.is_empty() || dir.join(".git").exists() {
-            return found;
-        }
-    }
-    Vec::new()
-}
-
-/// `seikika tools config` without `--for`: say which installer this repository uses, and the
-/// command for it, instead of clap's bare usage line.
-pub fn config_needs_installer(portal: &Path) -> ExitCode {
-    let root = match crate::install::manifest(portal) {
-        Ok((root, _)) => root,
-        Err(e) => return crate::install::fail(e),
-    };
-    let found = repository_installers(&root);
-    let message = match found.first() {
-        Some((installer, file)) => format!(
-            "--for names the installer whose input to print; this repository uses {installer} ({file}): seikika tools config --for {installer} {}",
-            portal.display()
-        ),
-        None => format!(
-            "--for names the installer whose input to print: mise, aqua or pypi (no mise.toml, .tool-versions or aqua.yaml found): seikika tools config --for mise {}",
-            portal.display()
-        ),
-    };
-    crate::install::fail(message)
-}
-
 /// `seikika tools config --for <installer>`: the installer's input, from the portal's pins.
 pub fn config(portal: &Path, installer: &str) -> ExitCode {
     let m = match crate::install::manifest(portal) {

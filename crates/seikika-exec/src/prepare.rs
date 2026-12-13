@@ -52,8 +52,8 @@ pub struct Prepared {
     pub token: String,
     /// Review of the proposed change is the approval (the executor, or the child's, is `change`).
     pub reviewed: bool,
-    /// The postcondition already held at preview (see `Run::held_before`).
-    pub held_before: bool,
+    /// The preview observation, if available (see [`Run::held_before`]).
+    pub held_before: Option<bool>,
 }
 
 /// Who asks, and from where.
@@ -95,27 +95,28 @@ fn preview_requirements(checked: &Checked, preview: &Preview) -> (Vec<String>, V
     (blockers, approvers)
 }
 
-/// Whether the action's postcondition holds before it runs; if so, warn that the run may change
-/// nothing and ends unverified.
-fn already_holds(
+/// A failed baseline evaluation leaves attribution open even if a later observation succeeds.
+fn baseline(
     action: &Action,
     entity: &Value,
     inputs: &Map<String, Value>,
     m: &Manifest,
     warnings: &mut Vec<String>,
-) -> bool {
-    let Some(e) = action.expect.as_ref() else {
-        return false;
+) -> Option<bool> {
+    let e = action.expect.as_ref()?;
+    let Ok(held) = run::postcondition_holds(e, entity, inputs, &m.policies, &json!({})) else {
+        warnings.push(
+            "Could not evaluate the postcondition before dispatch. A later match will leave this run unverified. Check the preview facts. Use has() only if absence means the condition is unmet.".into(),
+        );
+        return None;
     };
-    let held =
-        run::postcondition_holds(e, entity, inputs, &m.policies, &json!({})).unwrap_or(false);
     if held {
         warnings.push(format!(
             "the postcondition already holds ({}): running it may change nothing, and the run ends unverified",
             e.postcondition
         ));
     }
-    held
+    Some(held)
 }
 
 /// The facts the confirmation covers. The executor's plan travels with the run, so the
@@ -166,7 +167,7 @@ pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, 
         ..Preview::default()
     });
     let mut warnings = preview.warnings.clone();
-    let held_before = already_holds(action, &checked.entity, &inputs, m, &mut warnings);
+    let held_before = baseline(action, &checked.entity, &inputs, m, &mut warnings);
     let (blockers, approvers) = preview_requirements(&checked, &preview);
     let basis = basis_with_plan(&checked, &preview);
     let version = ctx.action_version.clone();
@@ -206,7 +207,8 @@ impl Prepared {
     pub fn doc(&self, portal: &str) -> Value {
         let a = &self.offered.action;
         json!({
-            "action": a.name, "action_version": self.version, "entity": self.entity, "portal": portal, "inputs": self.inputs,
+            "action": a.name, "action_version": self.version, "description": a.description,
+            "entity": self.entity, "portal": portal, "inputs": self.inputs,
             "effects": self.preview.effects, "warnings": self.warnings, "blockers": self.blockers,
             "approval": {"required": !self.approvers.is_empty(), "approvers": self.approvers,
                 "by_review": self.reviewed && !self.approvers.is_empty()},
@@ -305,5 +307,120 @@ impl Prepared {
             child: child["portal"].as_str().map(str::to_owned),
         };
         crate::grant::sign(&g, seed).map(Some)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use seikika_derive::Entity;
+    use seikika_model::manifest::Expect;
+    use std::time::Duration;
+
+    fn preview(condition: &str, before: Value) -> Prepared {
+        let manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name":"test", "owner":"team:a", "seikika":"*"},
+            "actions": [{
+                "name":"release", "kind":"Repository", "description":"Release",
+                "executor":{"type":"command","run":["release"]}, "inputs":{"type":"object"},
+                "expect":{"postcondition":condition, "within":"1s"}
+            }]
+        }))
+        .unwrap();
+        let mut snapshot = Derived::default();
+        snapshot.entities.insert(
+            "repository:a".into(),
+            Entity {
+                kind: "Repository".into(),
+                fields: before.as_object().unwrap().clone(),
+                provenance: Default::default(),
+                inbound: Default::default(),
+                records: vec![],
+            },
+        );
+        prepare(
+            &manifest,
+            &snapshot,
+            Request {
+                action: "release",
+                entity: Some("repository:a"),
+                inputs: Map::new(),
+                actor: "user:bob",
+                cwd: PathBuf::new(),
+                program: Path::new("seikika"),
+            },
+        )
+        .unwrap()
+    }
+
+    fn observe(prepared: &Prepared) -> Run {
+        struct After;
+        impl run::Observer for After {
+            fn observe(&mut self, _: &Run, _: &Expect) -> Result<(Value, String), String> {
+                Ok((json!({"ready": true, "revision": "new"}), "after".into()))
+            }
+        }
+        let run = prepared.new_run("r".into(), "user:bob", "cli".into(), "test", "before");
+        let mut restored: Run = serde_json::from_value(serde_json::to_value(run).unwrap()).unwrap();
+        restored.outputs = json!({"revision":"new"});
+        run::verify(
+            &mut restored,
+            prepared.offered.action.expect.as_ref().unwrap(),
+            &Map::new(),
+            &mut After,
+            Duration::ZERO,
+            false,
+        );
+        restored
+    }
+
+    #[test]
+    fn missing_preview_fact_cannot_prove_a_transition_when_it_appears() {
+        let prepared = preview("entity.ready", json!({}));
+        let run = observe(&prepared);
+        assert_eq!(run.state, "unverified", "{:?}", run.verification);
+        let result = run.verification.unwrap();
+        assert_eq!(result.get("held_before"), Some(&Value::Null));
+        assert_eq!(result["held"], true);
+        assert!(
+            run.events
+                .last()
+                .unwrap()
+                .note
+                .as_ref()
+                .unwrap()
+                .contains("unknown")
+        );
+        assert!(prepared.warnings.iter().any(|w| w.contains("unverified")));
+    }
+
+    #[test]
+    fn a_non_boolean_baseline_is_unknown_without_disclosing_the_value() {
+        let prepared = preview("entity.ready", json!({"ready":"sensitive"}));
+        assert!(prepared.held_before.is_none());
+        assert!(!prepared.warnings.join(" ").contains("sensitive"));
+        assert_eq!(observe(&prepared).state, "unverified");
+    }
+
+    #[test]
+    fn only_a_known_negative_baseline_allows_credit_after_reload() {
+        for (before, state) in [(true, "unverified"), (false, "succeeded")] {
+            let prepared = preview("entity.ready", json!({"ready":before}));
+            let run = observe(&prepared);
+            assert_eq!(run.state, state);
+            assert_eq!(run.verification.unwrap()["held_before"], before);
+        }
+    }
+
+    #[test]
+    fn an_output_guard_can_establish_an_explicit_baseline() {
+        let check = "entity.revision == outputs.revision";
+        let before = json!({"revision":"old"});
+        let unguarded = preview(check, before.clone());
+        assert_eq!(observe(&unguarded).state, "unverified");
+        let guarded = preview(&format!("has(outputs.revision) && {check}"), before);
+        assert_eq!(observe(&guarded).state, "succeeded");
+        assert!(guarded.warnings.is_empty());
     }
 }

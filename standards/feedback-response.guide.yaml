@@ -1,0 +1,56 @@
+title: Do objections receive a timely decision?
+chapter: Governance
+clause: verification/standards/feedback-response.yaml
+contract: standards/feedback.contract.yaml
+owner: Standards governance reviewer
+paths: [docs/decisions/, .github/ISSUE_TEMPLATE/]
+scope: >-
+  One independently enumerated policy portfolio and reporting period.
+  Identify the accountable decision maker, cutoff and affected teams
+  before counting outcomes.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recompute at the cutoff and whenever a pending case crosses a deadline.
+related: [feedback, governance-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      One case among ten subjects was acknowledged at one day and decided at
+      seven days.
+    facts:
+      answered_cases: 1
+      max_ack_seconds: 86400
+      max_decision_seconds: 604800
+      overdue_cases: 0
+      max_contested_percent: 10
+    expect: pass
+    reason: >-
+      One of ten reaches the objection limit exactly. The two elapsed times
+      also sit on their respective deadlines.
+  - situation: >-
+      An answered case was resolved one second after the seven-day deadline.
+      No cases remain pending.
+    facts:
+      answered_cases: 1
+      max_ack_seconds: 86400
+      max_decision_seconds: 604801
+      overdue_cases: 0
+      max_contested_percent: 10
+    expect: fail
+    reason: >-
+      Retain elapsed seconds before presentation rounding. A late answer is
+      still late.
+  - situation: Only a calendar date was recorded for the decision.
+    facts:
+      answered_cases: 1
+      max_ack_seconds: 86400
+      overdue_cases: 0
+      max_contested_percent: 10
+    expect: unknown
+    reason: >-
+      Recover times precise enough to determine elapsed days. Calendar dates
+      alone can place a case on either side of the deadline.
+trial: review

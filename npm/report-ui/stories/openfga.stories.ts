@@ -8,6 +8,10 @@ const r = routes(openfga, { track: "vs-spicedb", kind: "GoFile", scorecard: "go-
 export default { title: "Pages/OpenFGA" };
 
 export const Overview = page(openfga, r.overview);
+export const CheckMap = page(openfga, "overview?view=outcomes");
+export const CheckEvidence = page(openfga, "overview?view=outcomes&card=ci-security&outcome=fail&rule=pinned-to-sha");
+export const FilteredScorecard = page(openfga, "scorecard/ci-security?rule=pinned-to-sha");
+export const IncompleteChecks = page(openfga, "scorecard/ci-reliability");
 export const Tracks = page(openfga, r.tracks);
 export const Track = page(openfga, r.track);
 export const Catalog = page(openfga, r.catalog);

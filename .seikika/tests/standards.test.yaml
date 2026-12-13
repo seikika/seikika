@@ -907,7 +907,7 @@ assert:
       a skill's current review passes bronze, a gap stops it there, and an
       unreviewed skill is missing
     expect: >-
-      score('review-skill', 'skill:plugins/demo/focused').level == 'silver' &&
+      score('review-skill', 'skill:plugins/demo/focused').level == 'gold' &&
       score('review-skill',
       'skill:plugins/demo/focused').rules['current-review'] == 'pass' &&
       score('review-skill', 'skill:plugins/demo/focused').rules['no-gaps'] ==
@@ -2023,9 +2023,10 @@ assert:
       'decision-guard:measured').rules['resolves'] == 'pass' &&
       entity('decision-guard:measured').caughtBy == 'crates/x/src/contract.rs'
       && score('maintainer-decision-coverage',
-      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['has-a-guard']
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['disposition']
       == 'pass' && score('maintainer-decision-coverage',
-      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'guarded'
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level ==
+      'accounted'
   - name: a judged guard whose criterion no route asks catches nothing
     expect: >-
       score('maintainer-decision-guard',
@@ -2056,9 +2057,9 @@ assert:
   - name: a decision no guard names is not guarded
     expect: >-
       score('maintainer-decision-coverage',
-      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      'doc:docs/decisions/D01ZZZZZZZZZZZZZZZZZZZZZZZZ.md').level == 'none' &&
       score('maintainer-decision-coverage',
-      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
+      'doc:docs/decisions/D01ZZZZZZZZZZZZZZZZZZZZZZZZ.md').rules['disposition']
       == 'fail' && score('maintainer-decision-coverage',
       'doc:docs/design/dashboards.md').level == 'skipped'
   - name: a decision whose relative links resolve passes; a moved target fails
@@ -2068,11 +2069,11 @@ assert:
       == 'pass' && score('maintainer-decision-links',
       'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'bronze'
       && score('maintainer-decision-links',
-      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['links-resolve']
+      'doc:docs/decisions/D01ZZZZZZZZZZZZZZZZZZZZZZZZ.md').rules['links-resolve']
       == 'fail' && score('maintainer-decision-links',
-      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').evidence['links-resolve']
+      'doc:docs/decisions/D01ZZZZZZZZZZZZZZZZZZZZZZZZ.md').evidence['links-resolve']
       == ['../../portal/README.md'] && score('maintainer-decision-links',
-      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      'doc:docs/decisions/D01ZZZZZZZZZZZZZZZZZZZZZZZZ.md').level == 'none' &&
       score('maintainer-decision-links', 'doc:docs/v1-spec.md').level ==
       'skipped'
   # Languages: the package's kinds over tokei's records, and our extensions that connect them to
@@ -2311,3 +2312,23 @@ assert:
       entity('review-file:tests/cli.rs').excluded == 'default_path' &&
       !entity('review-file:tests/cli.rs').lead &&
       entity('review-file:tests/api.rs').lead
+  - name: only a successful current exercise supports observed skill use
+    expect: >-
+      score('review-skill',
+      'skill:plugins/demo/focused').rules['observed-use'] == 'pass' &&
+      score('review-skill',
+      'skill:plugins/demo/partial').rules['observed-use'] == 'fail' &&
+      score('review-skill', 'skill:plugins/demo/unsafe').rules['no-gaps'] ==
+      'fail' && entity('skill:plugins/demo/partial').trialState == 'stale' &&
+      entity('skill:plugins/demo/unsafe').trialState == 'untested'
+  - name: a failure on the same revision blocks gold even with a successful trial
+    expect: >-
+      entity('skill-trial:failure').outcome == 'failure' &&
+      entity('skill-trial:success').outcome == 'success' &&
+      entity('skill:plugins/demo/exercised').trialState == 'unresolved' &&
+      score('review-skill', 'skill:plugins/demo/exercised').level == 'silver'
+  - name: a decision may adopt an existing standard but cannot supersede itself
+    expect: >-
+      score('maintainer-decision-guard', 'decision-guard:adopt').level ==
+      'guarding' && score('maintainer-decision-guard',
+      'decision-guard:self').rules['catches-something'] == 'fail'

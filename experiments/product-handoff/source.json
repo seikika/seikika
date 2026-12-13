@@ -1,0 +1,14 @@
+{
+  "preview": {
+    "source": "utils.py",
+    "sha256": "6042767d60270e3c1b69c2b37b0b338850fd935cefb24d02dfc1f006389f6a6a"
+  },
+  "transfer": {
+    "source": "test.rs",
+    "sha256": "fca9b50e3f7ddb9466a69f682c2e624b2102c619f3fdd4e63e39a8bc1f2ac8e9"
+  },
+  "portal": {
+    "source": "openfga.json",
+    "sha256": "ea74018277fd440d83fe04de6f84f276a80241d0f1898061ebe1b156d49ee073"
+  }
+}

@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/writing-review
+must: >-
+  Review public guidance for audience fit, executable tasks, accurate
+  examples and accessibility.
+why: >-
+  A correct implementation still fails readers who cannot follow its
+  instructions.
+fix: >-
+  Walk through README.md in a clean checkout and cite the first misleading
+  step.
+evidence: https://seikika.com/evidence/writing/v1
+require:
+  audience_fit: true
+  task_completion: true
+  examples_accurate: true
+  accessible: true

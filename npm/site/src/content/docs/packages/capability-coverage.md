@@ -18,7 +18,7 @@ From the repository root, save your policy in `.seikika/capabilities.json`. For 
 ]}
 ```
 
-Collect a check-run bundle from CI for the commit you want to review. The package includes a pre-commit hook for Ruff and examples for Qlty, MegaLinter and custom producers. [Producer guide](https://github.com/seikika/seikika/tree/main/packages/capability-coverage)
+Collect a check-run bundle from CI for the commit you want to review. Write normalized per-file outcomes in the producing job. The package includes receipt producers for Ruff and Super-Linter. [Producer guide](https://github.com/seikika/seikika/tree/main/packages/capability-coverage)
 
 ```sh
 seikika tools coverage runs --evidence ci/bundle.json

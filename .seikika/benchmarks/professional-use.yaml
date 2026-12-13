@@ -1,0 +1,79 @@
+records:
+  - id: professional-use
+    title: Choose a release workflow after using three
+    question: >-
+      Do second-team operators prefer a portable clause after handling changes
+      to their evidence?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [masked-preference]
+    rival: Worked playbook and direct Python with field diagnostics.
+    repos:
+    - seikika/seikika@6e8b89cdebebe861c89205a7dc2719718cbb88e0
+    - pallets/click@656c391b60c93f2cb052967f7e9c66a8d678900d
+    - dtolnay/itoa@9339ca99a43c550b5ee36e2afe524d1c90413461
+    status: complete
+    ran: 2026-12-12
+    outcome: >-
+      Inconclusive. Seven chose prose, five chose the clause and none chose
+      Python. Every participant chose the later of prose and clause.
+    changed:
+    - >-
+      Keep worked examples beside diagnostics and repeat the comparison with
+      the order reversed before acting on preference.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/professional-use/README.md
+    results: experiments/professional-use/RESULTS.md
+    protocol: 2
+    prompts: experiments/professional-use/prompts
+    runsPerArm: 12
+    measure: >-
+      Paired preference after three panels with a safety and exactness check.
+    designer: Operator study coordinator
+    adjudicator: Fresh independent judge of shuffled anonymous answers and later ruling.
+    frozenAt: 393a6e5ba38af44aa672e1cdcb4afded5aa47fa2
+    fitAudit: >-
+      Same wrapper, budget and matched evidence. Format recognizable, provider
+      masked. Selection observations from pinned trial fixtures. Simulated
+      reviewer decisions with repeated records and no human inference.
+    spread: Each workflow had 9, 9, 9 correct and 0, 0, 0 unsafe per panel.
+  - id: professional-reversal
+    title: Check the order prediction with reversed presentations
+    question: >-
+      Does the later of prose and clause predict ten of twelve choices on
+      reversed presentations?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [order-prediction]
+    rival: Worked playbook and direct Python with field diagnostics.
+    repos:
+    - seikika/seikika@6e8b89cdebebe861c89205a7dc2719718cbb88e0
+    - pallets/click@656c391b60c93f2cb052967f7e9c66a8d678900d
+    - dtolnay/itoa@9339ca99a43c550b5ee36e2afe524d1c90413461
+    status: complete
+    ran: 2026-12-12
+    outcome: >-
+      Inconclusive. Eight of twelve choices matched the prediction across four
+      domains.
+    changed:
+    - >-
+      Use independent first exposures to study utility before making any
+      workflow mandatory.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/professional-use/reversal/README.md
+    results: experiments/professional-use/RESULTS.md
+    protocol: 2
+    prompts: experiments/professional-use/reversal/prompts
+    runsPerArm: 12
+    measure: >-
+      Ten correct order predictions across three domains required for support.
+    designer: Operator study coordinator
+    adjudicator: Fresh independent judge of shuffled anonymous answers and later ruling.
+    frozenAt: 17a062c979e170cb4ad61c38b917a5b9771d7e3e
+    fitAudit: >-
+      Same wrapper, budget and matched evidence. Format recognizable, provider
+      masked. Selection observations from pinned trial fixtures. Simulated
+      reviewer decisions with repeated records and no human inference.
+    spread: Each workflow had 9, 9, 9 correct and 0, 0, 0 unsafe per panel.

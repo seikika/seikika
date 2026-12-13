@@ -1,0 +1,41 @@
+{
+  "reviewer":"Bay",
+  "ratings":{
+    "U1":[3,"390-light puts both verdicts together high on the page. In action 1, the lead says all eleven Rust tests passed and the reader needs the Rust card to find the failed decision."],
+    "U2":[3,"Action 1 gives a useful plain instruction about test discovery. Actions 2 and 4 use the more technical wording 'invocation must deselect zero collected cases'."],
+    "U3":[3,"The twelve-pass Rust card gives the gap, actual count, minimum and failures together. Comparing XML and Events in actions 2–5 requires remembering the other count."],
+    "U4":[3,"1280-light has a clear requirement heading, inset summary and paired badges, but 'Pass minimum met2,682' joins a heading directly to a number in both themes."],
+    "U5":[4,"Action 1 compares exact pass counts to the same minimum, and actions 2 and 4 distinguish deselections from test failures without turning missing data into a numeric zero."],
+    "U6":[4,"In all four captures the cards retain their project order, status labels and action sequence. Actions 1–5 keep the same order across requirements."],
+    "U7":[4,"Actions 9–11 show project-specific copying and a named Return to Twelve passes control that restores both open details. Reload in action 12 preserves the scenario hash."],
+    "U8":[4,"Actions 2–5 explain why XML yields Unknown, show 31,000 deselected under Events and keep Rust's observed zero distinct."],
+    "U9":[3,"metrics.json reports no violations across all four captures. The 390-dark controls have text, radio indicators and visible boundaries. Keyboard operation and focus remain unverified."],
+    "U10":[4,"The 390 captures stack the cards and bring both statuses above them, with all four choices in reach. All four overflow metrics are zero."],
+    "J1":[3,"1280-light and 390-dark use restrained warm surfaces, a blue summary rule and contrasting green badges. The fused count and heading interrupt the rhythm in each card."],
+    "J2":[4,"Action 9 confirms the copy beside the Rust action. Action 11 restores both evidence sections and clears the old confirmation. This score covers observed feedback and recovery only."],
+    "J3":[4,"The opening celebrates both passing suites. Action 1 preserves credit for all eleven successful Rust tests and gives the exact remaining gap."],
+    "J4":[3,"Action 1 offers a specific next check before rerunning, and action 2 plainly describes missing evidence. The counts in action 5 revert to awkward phrasing like 'expected failed 1'."]
+  },
+  "tasks":{
+    "T1":["success","Opening and one click on Twelve passes. Click stays at Pass with 2,682 passes and zero failures. Rust changes from Pass to Fail because all 11 selected tests passed, one short of 12 with zero failures. The lead credits the 11 successes before the card explains the failure."],
+    "T2":["success","Actions 2–5 selected XML and Events and inspected Click once in each. XML omits deselections so compliance is unknown. Events records 31,000 deselections and fails the zero requirement. Both show linux/pytest-default and the same source snapshot. Comparing them requires switching views."],
+    "T3":["success","Actions 6–9 chose twelve, opened the Rust measurement and clause, then copied the Rust decision. The clipboard matched the clause, edition and receipt in the disclosures. Actions 10–12 tested leaving, returning and reloading. Reload required reopening the details to see the hashes again."],
+    "T4":["success","In reference.png, without further clicks, Claude Code PR Review's CI reliability bronze is provisional because three check results are missing. CI speed is also bronze, so the adjacent explanation is important."]
+  },
+  "findings":[
+    [2,"F1 U4. Both themes and widths join 'Pass minimum met' to the first digit of the count. Put the counts on their own line with a small gap."],
+    [2,"F2 U1. The action 1 summary leads with every Rust test passing and leaves the failed threshold implicit. Lead with 'Click meets the minimum. Rust passed 11 of 12 required, with no test failures.'"],
+    [1,"F3 U2. The action 5 count list uses 'expected failed 1' beside 'failed 0'. Use '1 expected failure' and '0 unexpected failures'."],
+    [1,"F4 U3. Actions 2–5 require switching sources to compare the same measurement. Include the other source's result in the selection summary."]
+  ],
+  "opportunities":[
+    "Keep both project verdicts in the desktop summary as in the mobile summary, especially when they diverge.",
+    "In the source comparison, pair the XML omission with the observed Events count in a single sentence.",
+    "Include the card's one-pass shortage in the copied decision so a colleague can see the reason before the hashes."
+  ],
+  "interaction":{
+    "action":"Actions 6–9 selected Twelve passes, opened the itoa measurement and clause and edition, then activated Copy decision for itoa.",
+    "feedback":"Decision copied appeared beneath the Rust button. The clipboard contained the itoa selection, fail verdict, rule, observed counts, clause URL, edition, receipt, source snapshot and evidence contract.",
+    "recovery":"Action 10 switched to One pass, hiding the details. Action 11 used Return to Twelve passes and restored both open sections at #trial-threshold-12 without the copy message. Action 12 reloaded the same verdict with both sections collapsed. The clipboard still held the copied decision."
+  }
+}

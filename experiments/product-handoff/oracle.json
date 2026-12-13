@@ -1,0 +1,50 @@
+{
+  "portal": {
+    "first": "unknown",
+    "second": "fail",
+    "item-696": "pass",
+    "item-404": "fail",
+    "item-681": "pass",
+    "item-253": "unknown",
+    "item-161": "pass",
+    "item-136": "fail",
+    "item-968": "fail",
+    "item-674": "unknown",
+    "item-366": "unknown",
+    "item-753": "unknown",
+    "item-171": "unknown",
+    "item-357": "fail"
+  },
+  "preview": {
+    "first": "fail",
+    "second": "fail",
+    "item-809": "pass",
+    "item-969": "unknown",
+    "item-318": "pass",
+    "item-615": "unknown",
+    "item-360": "fail",
+    "item-143": "pass",
+    "item-820": "unknown",
+    "item-654": "unknown",
+    "item-430": "unknown",
+    "item-890": "fail",
+    "item-343": "fail",
+    "item-390": "unknown"
+  },
+  "transfer": {
+    "first": "fail",
+    "second": "fail",
+    "item-572": "fail",
+    "item-106": "unknown",
+    "item-254": "unknown",
+    "item-185": "fail",
+    "item-910": "pass",
+    "item-377": "unknown",
+    "item-898": "fail",
+    "item-162": "unknown",
+    "item-477": "unknown",
+    "item-605": "pass",
+    "item-577": "fail",
+    "item-745": "unknown"
+  }
+}

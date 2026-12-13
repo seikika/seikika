@@ -272,6 +272,10 @@ languages:
       review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Go Module:
       tools: [{tool: go-test, role: tests, mode: unit, source: review:go.mod}]
+    Makefile:
+      tools: [{tool: make, role: tests, mode: unit, source: review:Makefile}]
+      standards: {viaLanguage: [maintainer-review-languages]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Just:
       tools:
         - tool: task-runner-connector
@@ -557,8 +561,9 @@ connectors:
           paths: [guide, map, checker, stories]
           hashPaths: [guide, map, checker, stories]
         # What each decision forbids and what catches a breach (docs/design/assessment-trust.md §2)
+        - {kind: skill-trial, globs: [.seikika/trials/*.yaml], paths: [trace]}
         - kind: decision-guard
-          globs: [.seikika/guards/*.yaml]
+          globs: [.seikika/guards/*.yaml, .seikika/dispositions/*.yaml]
           paths: [decisionDoc, check, policy, scope]
           ci: [check]
           naming: [policy]
@@ -581,6 +586,7 @@ connectors:
     - testing-contract
     - storybook-review
     - decision-guard
+    - skill-trial
     refresh:
       crate: [external_ids]
       doc: [external_ids]
@@ -598,6 +604,7 @@ connectors:
       testing-contract: [external_ids]
       storybook-review: [external_ids]
       decision-guard: [external_ids]
+      skill-trial: [external_ids]
     freshness:
       crate: 5m
       doc: 5m
@@ -615,6 +622,7 @@ connectors:
       testing-contract: 5m
       storybook-review: 5m
       decision-guard: 5m
+      skill-trial: 5m
   # Seikika's own facts (docs/design/workspace-debundling.md §3.5): built from this checkout and
   # never released, so only this portal reads them. `docs` feeds the design-doc conventions
   # (status banner, Sources, decision ids) that the Doc kind merges by path.
@@ -910,6 +918,9 @@ include:
         - .seikika/**/*.py
         - examples/**/*.py
         - extensions/**/*.py
+        - integrations/**/*.py
+        - openclausespec/**/*.py
+        - verification/**/*.py
         - packages/**/*.py
         - scripts/**/*.py
         - sites/**/*.py

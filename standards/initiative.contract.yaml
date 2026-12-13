@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/initiative/v1
+procedure: >-
+  List all active goals with their supporting standard, area, dates and
+  rationale. Compute the busiest area, longest planned duration and
+  maximum active overdue days. Check milestone and closure records.
+insufficient: A dashboard of only completed goals conceals overdue active work.
+unknown: >-
+  Omit maxima for unobserved populations. Zero overdue days requires
+  evidence that no active goal is overdue.
+fields:
+  target_defined: Each goal has a measurable target, area and dates.
+  rationale_linked: Each goal links to its motivating decision.
+  open_per_area: Largest number of active goals in one area.
+  days: Maximum planned duration in days.
+  areas_without_standards: Areas with a goal but no supporting standard.
+  missing_milestones_over_30_days: Goals longer than thirty days without a milestone.
+  days_overdue: Maximum days overdue across active goals.
+  met_still_open: Achieved goals still marked active.

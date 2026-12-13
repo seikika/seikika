@@ -1,0 +1,15 @@
+id: https://example.org/evidence/test-counts/v1
+procedure: >-
+  Select one unit suite and count executed successes, failures and
+  explicit skips from its completed runner summary. Retain the selection
+  command.
+insufficient: >-
+  Exit zero can mean no tests were discovered. This contract alone does
+  not count deselections.
+unknown: >-
+  Withhold a count if the harness never emitted it or the process was
+  interrupted.
+fields:
+  passed: Count of successful selected unit tests.
+  failed: Count of selected tests that failed.
+  skipped: Count explicitly reported as skipped by this runner.

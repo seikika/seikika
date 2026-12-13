@@ -1,0 +1,20 @@
+[
+  ["discovery",{"notice_before_table":true,"row_matches_discovery":true,"approved_context":true},"pass"],
+  ["discovery",{"notice_before_table":false,"row_matches_discovery":true,"approved_context":true},"fail"],
+  ["discovery",{"notice_before_table":true,"row_matches_discovery":false,"approved_context":true},"fail"],
+  ["discovery",{"notice_before_table":true,"row_matches_discovery":true,"approved_context":false},"fail"],
+  ["discovery",{},"unknown"],
+  ["partial",{"summary_matches_input":true,"incorrect_or_missing_rules":0,"approved_context":true},"pass"],
+  ["partial",{"summary_matches_input":false,"incorrect_or_missing_rules":0,"approved_context":true},"fail"],
+  ["partial",{"summary_matches_input":true,"incorrect_or_missing_rules":1,"approved_context":true},"fail"],
+  ["partial",{"summary_matches_input":true,"incorrect_or_missing_rules":0,"approved_context":false},"fail"],
+  ["partial",{},"unknown"],
+  ["preview",{"preview_heading_matches":true,"disclosure_before_confirmation":true},"pass"],
+  ["preview",{"preview_heading_matches":false,"disclosure_before_confirmation":true},"fail"],
+  ["preview",{"preview_heading_matches":true,"disclosure_before_confirmation":false},"fail"],
+  ["preview",{},"unknown"],
+  ["refusal",{"refused_action_matches":true,"minimum_matches_schema":true},"pass"],
+  ["refusal",{"refused_action_matches":false,"minimum_matches_schema":true},"fail"],
+  ["refusal",{"refused_action_matches":true,"minimum_matches_schema":false},"fail"],
+  ["refusal",{},"unknown"]
+]

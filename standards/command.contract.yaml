@@ -1,0 +1,16 @@
+id: https://seikika.com/evidence/command/v1
+procedure: >-
+  Enumerate public commands from the built parser. Inspect help
+  descriptions, compare the argument list with the reference and run each
+  documented example against the intended binary.
+insufficient: >-
+  Mentioning a command in a comment is neither documentation nor
+  execution.
+unknown: >-
+  Omit runtime evidence if the binary, inputs or relevant build options
+  were unavailable.
+fields:
+  help_chars: Character count of the meaningful command description.
+  undocumented_args: Public options or positional arguments without descriptions.
+  documented: The command appears in supported usage documentation.
+  exercised: A real example or integration test invokes the command.

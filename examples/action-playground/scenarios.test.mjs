@@ -232,3 +232,12 @@ test('confirmation retry after a crash reads only target changes actually publis
   assert.equal(published.run.snapshot, changed.run.snapshot);
   assert.equal(published.dispatches, 1);
 });
+
+test('a restored run without a negative baseline cannot claim the action worked', () => {
+  const state = run('database', 'preview submit finish first second');
+  delete state.run.held_before;
+  const next = advance(rules, examples.database, state, 'refresh');
+  assert.equal(next.state.phase, 'unverified');
+  assert.equal(next.state.run.verification.held_before, null);
+  assert.match(next.detail, /unknown before dispatch/);
+});

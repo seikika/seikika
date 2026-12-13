@@ -1,0 +1,6 @@
+id: https://example.org/standards/ready
+must: Confirm readiness.
+why: Preserve the release decision.
+fix: Check the source.
+evidence: https://example.org/observation/v1
+require: {ready: true, attempts: {min: 1}}

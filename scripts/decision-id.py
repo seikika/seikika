@@ -103,8 +103,8 @@ def main(argv: list[str]) -> int:
     print(decision)
     # stderr, so `id=$(python3 scripts/decision-id.py)` still captures only the id.
     print(
-        f"next: write docs/decisions/{decision}.md and cite it from a guard in .seikika/guards/ "
-        "(maintainer-decision-coverage regresses without one)",
+        f"next: write docs/decisions/{decision}.md with owner, alternatives, evidence and reopen trigger. "
+        "Cite a clause, successor or context in .seikika/dispositions/ or a specific breach in .seikika/guards/.",
         file=sys.stderr,
     )
     return 0

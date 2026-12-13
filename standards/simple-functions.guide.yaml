@@ -1,0 +1,39 @@
+title: Which functions miss the complexity target?
+chapter: Rust engineering
+clause: verification/standards/simple-functions.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: >-
+  Review the target if the state machine is clearer as a single exhaustive
+  match.
+related: [function-complexity, short-functions]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: The largest decision tree scores 15 after extracting a state transition.
+    facts: {max_complexity: 15}
+    expect: pass
+    reason: >-
+      The extracted transition and its caller are both within the target.
+      Count both to catch a transfer of complexity.
+  - situation: The same measured maximum of 18 meets the ceiling of 30.
+    facts: {max_complexity: 18}
+    expect: fail
+    reason: >-
+      The tighter goal is 15. Reuse the original measurement and report the
+      missed goal separately.
+  - situation: The only available value counts branches in test code as well.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Measure production functions separately so a branch-heavy fixture cannot
+      decide a production result.
+trial: report

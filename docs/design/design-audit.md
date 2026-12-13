@@ -14,6 +14,8 @@ as they ship.
 
 ## 1. Conclusion
 
+The [UX handbook](../../verification/product/design/README.md) connects this procedure and its original rating anchors to the browser checks, worked cases and executable [panel comparison](../../standards/design-panel.yaml). The four joy dimensions measure delight. Preserve each of them separately from usability. The first measurement establishes a baseline and cannot establish a change in medians.
+
 A UI change is judged in two tiers. **Probes** check what a machine can: every Storybook story,
 over fixtures from at least two reference portals, at 1280 and 390 px in light and dark, with no
 script error, no serious axe-core violation (WCAG 2.2 A and AA, so 24 px targets) and no sideways
@@ -21,13 +23,21 @@ scroll. They run in CI in under a minute. **A panel of three independent auditor
 rendered evidence, judges the rest against a fixed rubric and named reader tasks. The person or
 agent who made the change fixes but never scores.
 
-A round passes when:
+Before drawing a screen, name a reader, a benefit they could notice, a
+task that could disprove it and the usability risk. Reserve a task for trying
+the interaction, undoing it and explaining the feedback. Freeze the benefit
+and task with the brief. Keep a trace per reviewer. Ask what happened before
+asking for a preference. A screenshot-only panel leaves interaction quality
+unknown. [Record the three decisions](../../verification/product/design/README.md#three-decisions)
+separately, even when the comparison passes.
+
+A regression comparison passes when:
 
 - the probes pass;
 - no severity-3 or 4 finding is open;
 - on every dimension the round targeted, the panel's median did not fall.
 
-The loop stops when two passing rounds in a row raise no targeted median, or when every targeted
+The comparison loop stops when two passing rounds in a row raise no targeted median, or when every targeted
 dimension is at 4. A median over three auditors is the verdict, not any one score. In the report's
 second loop, which used one auditor per round and required that no dimension fall, a dimension
 fell in 14% of round-to-round comparisons and rose in 14% over 22 plateau rounds. A round with no
@@ -47,6 +57,44 @@ next round.
 | Prioritise and fix | Implementer | Severity 3–4 findings first, then joy that reinforces a task; each fix says whether it is the box's or a portal's |
 | Re-audit | A new panel each round, blind to earlier scores | Another median table, until the stop rule holds |
 | Publish | Implementer | `docs/audits/<surface>-<date>.md` |
+
+### Start from a decision the reader owns
+
+Write one row per job before choosing a chart. Capture the reader, the event that
+brought them here, the decision, what they already know, the costly wrong answer,
+the minimum evidence, the next action and what must survive interruption.
+A platform lead can be a first-time visitor in one portal and an expert in another.
+
+| Reader and trigger | Decision and misleading shortcut | Smallest useful interaction | Evidence of benefit |
+|---|---|---|---|
+| Executive opening a meeting | Where should we invest? A high pass rate can hide missing checks. | One number beside its denominator, evidence gaps and a printable handoff | The page still makes sense away from the app. |
+| Platform lead assigning work | Which queue is largest? A level count can reverse the ranking. | Sort a count matrix by the outcome they own | Name the right queue and distinguish volume from rate. |
+| Maintainer interrupted by a review | Which item can I repair? A rule title may hide unrelated findings. | Follow a branch to evidence and go Back | Recover the same rule, population and page without retyping. |
+| New contributor | What lives here? The largest kind can hide small libraries. | Switch directly to searchable inventory | Reach a named member in a second portal. |
+| Standards owner | Did the criteria hold? A polished standard can still fail in practice. | Separate meta-health, adoption and observed outcomes | Explain whose work the result describes. |
+| Operator recovering a request | Can I safely retry? Missing acknowledgement can look like failure. | Keep request identity and the last known state in view | Recover the existing run without a duplicate. |
+
+For each row sketch two plausible ways to answer. Try the simplest useful default,
+then a view that exposes a relationship or a tradeoff. Counts suit queues, a matrix
+suits comparisons, a tree suits paths to evidence and a graph suits dependencies
+with multiple parents. Keep a text route and a way back. Reject a view when it adds
+steps without changing what the reader can learn or hand off.
+
+Follow the decision through to the underlying evidence. For a linked count,
+compare member identities and qualifications across the landing view, alternate
+views, a copied link and reload. Include two different groups of the same size.
+For a suggested repair, sample each distinct class of finding the rule can emit,
+including the extremes. Check whether following the advice would address the
+observed problem. Record a mismatch against the source of the advice so every
+surface benefits from the correction.
+
+Audit breadth by listing entry points, empty and restricted states, exports and
+recovery paths alongside stories. Distinguish a link inventory, a rendering check,
+a task replay and a reader judgement. Then audit depth by spending independent
+reviews on consequential mistakes and repeated detours. In the next lap, try a
+counterexample such as a missing measurement, a waiver, a filtered return or an
+unfamiliar second portal. Keep simulation results separate from observed adoption.
+See the [worked audit](../audits/reader-journeys-2026-12-13.md).
 
 ## 2. Why this process, and not a checklist
 

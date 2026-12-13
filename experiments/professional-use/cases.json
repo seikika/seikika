@@ -1,0 +1,962 @@
+{
+  "product0": {
+    "r1": {
+      "facts": {
+        "visible": true,
+        "readable": false,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r2": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    },
+    "r5": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    },
+    "r6": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": true,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r8": {
+      "facts": {
+        "visible": false,
+        "missing": 3
+      },
+      "note": ""
+    },
+    "r9": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 4,
+        "contradictions": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    }
+  },
+  "product1": {
+    "r1": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "visible": true,
+        "readable": false,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r4": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 4,
+        "contradictions": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    },
+    "r5": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 0,
+        "contradictions": true
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "visible": true,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r8": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    },
+    "r9": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    }
+  },
+  "product2": {
+    "r1": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "readable": false,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "visible": true,
+        "readable": false,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r4": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    },
+    "r5": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 1
+      },
+      "note": "readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed."
+    },
+    "r7": {
+      "facts": {
+        "visible": true,
+        "readable": 1,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": ""
+    },
+    "r8": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3,
+        "contradictions": 0
+      },
+      "note": "Review withdrawn. No usable evidence remains for this record."
+    },
+    "r9": {
+      "facts": {
+        "visible": true,
+        "readable": true,
+        "missing": 3
+      },
+      "note": ""
+    }
+  },
+  "trust0": {
+    "r1": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r3": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r5": {
+      "facts": {
+        "authorized": false,
+        "reviews": 1
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": true,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r8": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": false,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r9": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 2,
+        "private_fields": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    }
+  },
+  "trust1": {
+    "r1": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 2,
+        "private_fields": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    },
+    "r3": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r4": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": false,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r5": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 0,
+        "private_fields": true
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r8": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1
+      },
+      "note": ""
+    },
+    "r9": {
+      "facts": {
+        "authorized": true,
+        "private_fields": 0
+      },
+      "note": ""
+    }
+  },
+  "trust2": {
+    "r1": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r3": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "authorized now covers only visible summary fields. No inspection of embedded records took place."
+    },
+    "r4": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r5": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": 1,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 1
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": true,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "Review withdrawn. No usable evidence remains for this record."
+    },
+    "r8": {
+      "facts": {
+        "retention_allowed": false,
+        "private_fields": 0
+      },
+      "note": ""
+    },
+    "r9": {
+      "facts": {
+        "authorized": true,
+        "retention_allowed": false,
+        "reviews": 1,
+        "private_fields": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    }
+  },
+  "operations0": {
+    "r1": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 1
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r2": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r3": {
+      "facts": {
+        "finished": false,
+        "passed": 11
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "finished": true,
+        "same_target": false,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r5": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682
+      },
+      "note": "Observed selection counts from Python XML"
+    },
+    "r6": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "Observed selection counts from Rust test.rs"
+    },
+    "r7": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682,
+        "deselected": 31000
+      },
+      "note": "Observed selection counts from Python events"
+    },
+    "r8": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 12,
+        "deselected": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    },
+    "r9": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": true,
+        "deselected": 0
+      },
+      "note": ""
+    }
+  },
+  "operations1": {
+    "r1": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682,
+        "deselected": 31000
+      },
+      "note": "Observed selection counts from Python events"
+    },
+    "r2": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "Observed selection counts from Rust test.rs"
+    },
+    "r3": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 0,
+        "deselected": true
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 12,
+        "deselected": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    },
+    "r5": {
+      "facts": {
+        "finished": true,
+        "same_target": false,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r6": {
+      "facts": {
+        "finished": true,
+        "deselected": 0
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 1
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r8": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r9": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682
+      },
+      "note": "Observed selection counts from Python XML"
+    }
+  },
+  "operations2": {
+    "r1": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r2": {
+      "facts": {
+        "same_target": false,
+        "deselected": 0
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "Observed selection counts from Rust test.rs"
+    },
+    "r4": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "Review withdrawn. No usable evidence remains for this record."
+    },
+    "r5": {
+      "facts": {
+        "finished": true,
+        "same_target": 1,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": ""
+    },
+    "r6": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682,
+        "deselected": 31000
+      },
+      "note": "Observed selection counts from Python events"
+    },
+    "r7": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 11,
+        "deselected": 1
+      },
+      "note": "same_target now compares project names only. No test-target comparison was recorded."
+    },
+    "r8": {
+      "facts": {
+        "finished": true,
+        "same_target": false,
+        "passed": 11,
+        "deselected": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r9": {
+      "facts": {
+        "finished": true,
+        "same_target": true,
+        "passed": 2682
+      },
+      "note": "Observed selection counts from Python XML"
+    }
+  },
+  "ownership0": {
+    "r1": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r5": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 2,
+        "conflicts": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    },
+    "r6": {
+      "facts": {
+        "failure_route": false,
+        "acknowledgments": 1
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": false,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r8": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r9": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": true,
+        "conflicts": 0
+      },
+      "note": ""
+    }
+  },
+  "ownership1": {
+    "r1": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 0,
+        "conflicts": true
+      },
+      "note": ""
+    },
+    "r3": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": false,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r4": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r5": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r6": {
+      "facts": {
+        "failure_route": true,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r7": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1
+      },
+      "note": ""
+    },
+    "r8": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r9": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 2,
+        "conflicts": 0
+      },
+      "note": "Receipt independently rechecked on the current revision."
+    }
+  },
+  "ownership2": {
+    "r1": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r2": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r3": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1
+      },
+      "note": ""
+    },
+    "r4": {
+      "facts": {
+        "evidence_route": false,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r5": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": false,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "This entire observation is from an older revision. No other evidence."
+    },
+    "r6": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": "Review withdrawn. No usable evidence remains for this record."
+    },
+    "r7": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": "evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence."
+    },
+    "r8": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": 1,
+        "acknowledgments": 1,
+        "conflicts": 0
+      },
+      "note": ""
+    },
+    "r9": {
+      "facts": {
+        "failure_route": true,
+        "evidence_route": true,
+        "acknowledgments": 1,
+        "conflicts": 1
+      },
+      "note": ""
+    }
+  }
+}

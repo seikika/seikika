@@ -1,0 +1,3 @@
+The demo passes. The completed restore matches the independent SHA-256, and roster r2 accepts both routes with one acknowledgment and zero conflicts. A team can accept defects yet refuse missing evidence. That refusal blocks release even if the restore outcome is missing. An unverified route leaves the decision unknown unless another breach is known.
+
+Production evidence remains open. The export service maintainer should repeat the fresh restore in the customer format after storage changes and investigate unreadable files even if hashes match. The receiving engineering manager should reconfirm both queues, acknowledgments and conflicts after a roster or queue change, an expired exception or a dispute. Retired restore fields and prior approvals cannot fill gaps.

@@ -1,0 +1,20 @@
+id: https://seikika.com/evidence/proof/v1
+procedure: >-
+  Keep an independent subject roster. Change one binding at a time in
+  controlled receipts. Separately replay one measurement under two
+  thresholds and an exemption against a new clause edition.
+insufficient: >-
+  A valid signature cannot establish that the measurement belongs to this
+  run or decision.
+unknown: >-
+  Withhold an unexercised control. A demonstrated false acceptance is a
+  known failure.
+fields:
+  wrong_key_rejected: An unapproved signer cannot establish a result.
+  wrong_scope_rejected: Evidence for a different selection is rejected.
+  replay_rejected: A previous run challenge cannot be reused.
+  stale_rejected: An outdated subject digest cannot establish a current decision.
+  missing_unknown: Missing roster subjects remain visible as unknown.
+  same_receipt: The identical receipt was used for both threshold evaluations.
+  changed_threshold: The second decision exercises an independently changed threshold.
+  exempt_pinned: A prior exemption cannot approve an altered clause edition.

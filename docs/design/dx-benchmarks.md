@@ -150,6 +150,8 @@ lessons that cut across them:
 benchmark has cost 0.5M–1.3M tokens per run, and protocol 2 needs three. Spend that on questions
 whose answer changes the plan. Cut phases rather than runs.
 
+For any claim about preference or ease of use, also follow [Require experience before preference](benchmark-authoring.md#require-experience-before-preference). Apply this to pilots and exploratory comparisons too. Collect feedback only after real use. Publish blind quality judgments separately from stated preferences.
+
 ### 4.1 Protocol 2
 
 Every benchmark with an agent in its scored path follows these rules
@@ -232,7 +234,7 @@ because its harness and its truth are reused.
 |---|---|
 | B1 | A shared harness (`experiments/harness/`) built from the box and security A/B harnesses: setup, tool pins, isolation, cost capture, take-it-out, export before delete |
 | B2 | Three runs per arm is now a rule (P2). Still to do: pass^k for anything we claim is reliable |
-| B3 | Independent adjudication is now a rule (P7). Still to do: blinding, where a second agent judges pooled, arm-anonymised claims and the two judgements are compared |
+| B3 | P7 requires independent adjudication. Comparative experience claims also require masked work, balanced use and sealed feedback (§4). |
 | B4 | Benchmarks for the user and package-author layers. Package-author `build-connector` is measured by [connector-ab](../../experiments/connector-ab/README.md): v1 failed C1 and C2, and the reruns are inconclusive. Diagnose→repair feedback is measured by [connector-repair-ab](../../experiments/connector-repair-ab/README.md) (D1–D3), a protocol-1 run. The user layer still has none of its own |
 | B5 | Rerun the box A/B after the rt-buddy friction fixes (L3), then the A + S arm of the security A/B, and native Scorecard against the kit |
 | B6 | Publish the catalog on the docs site, with each benchmark's bar and result side by side |

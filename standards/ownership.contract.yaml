@@ -1,0 +1,17 @@
+id: https://example.org/facts/ownership/v1
+procedure: >-
+  Trace a known defect and an unknown measurement through the current
+  roster. Check responses from the receiving team against the actual
+  request. Count remaining competing assignments.
+insufficient: >-
+  A team name in a directory, a forwarded email or an acknowledgment of
+  the previous roster cannot establish acceptance.
+unknown: >-
+  Omit a route when its destination cannot be inspected. Record false when
+  the queue explicitly refuses it. Keep known conflicts even with missing
+  information.
+fields:
+  failure_route: The destination accepts a known defect.
+  evidence_route: The destination accepts an evidence gap.
+  acknowledgments: Number of distinct receiving-team acknowledgments for this handoff.
+  conflicts: Number of unresolved competing assignments.

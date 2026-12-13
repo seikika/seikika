@@ -1,0 +1,32 @@
+id: https://seikika.com/evidence/design-panel/v1
+procedure: >-
+  Freeze the screens, tasks, rating anchors, comparison targets and
+  reference captures before review. Give three independent reviewers only
+  the rubric, tasks and rendered evidence. Keep each cited 0–4 rating,
+  task outcome and finding. Take the middle rating for each dimension
+  separately. Compare matching tasks and targets across rounds.
+insufficient: >-
+  A successful interaction, a passing accessibility probe, a beautiful
+  screenshot or a majority vote alone cannot establish design quality. An
+  agent panel cannot establish how real readers feel.
+unknown: >-
+  Withhold panel observations for an incomplete roster or missing
+  evidence. Leave the comparison absent on a first measurement or a
+  changed task. Record observed blockers even without a baseline.
+fields:
+  probes_passed: Every declared browser check passed on the reviewed build.
+  usability_dimensions: >-
+    Distinct dimensions with three cited ratings. U1 answer first, U2 reader
+    language, U3 recognition, U4 hierarchy, U5 data integrity, U6
+    consistency, U7 wayfinding, U8 honest states, U9 accessibility and U10
+    density and responsiveness.
+  delight_dimensions: >-
+    Distinct dimensions with three cited ratings. J1 first impression, J2
+    feel of use, J3 progress and pride, J4 voice. Retain all four medians
+    even when the review targets only one.
+  open_major: >-
+    Number of unresolved severity 3 or 4 findings across all reviewers. One
+    major objection is enough to block the round.
+  targeted_declines: >-
+    Number of predeclared dimensions whose median fell against the
+    comparable prior panel. A gain elsewhere cannot cancel a decline.

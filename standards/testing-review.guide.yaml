@@ -1,0 +1,43 @@
+title: Would the test catch the wrong answer?
+chapter: Architecture and testing
+clause: verification/standards/testing-review.yaml
+contract: standards/testing-review.contract.yaml
+owner: Independent engineering reviewer
+paths: [verification/tests/, tests/, .seikika/testing/]
+scope: >-
+  One candidate revision and its declared interfaces. Retain specific
+  imports, callers and exercised changes supporting each review decision.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen after changing the primary failure mode or test oracle.
+related: [tests, crate-tests]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: A stale receipt test fails when the digest comparison is removed.
+    facts:
+      risk_coverage: true
+      meaningful_oracles: true
+      reliable_execution: true
+    expect: pass
+    reason: >-
+      The deliberate regression changes the test result. That links a
+      particular assertion to the risk of accepting stale evidence.
+  - situation: A test asserts only that the verifier returned a value.
+    facts:
+      risk_coverage: true
+      meaningful_oracles: false
+      reliable_execution: true
+    expect: fail
+    reason: >-
+      The wrong decision could still return a value. Assert the expected
+      status and basis.
+  - situation: Only a total test count is available to the reviewer.
+    facts: {risk_coverage: true, reliable_execution: true}
+    expect: unknown
+    reason: >-
+      Inspect a critical assertion and challenge the behavior it protects. A
+      suite count cannot establish that link.
+trial: review

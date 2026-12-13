@@ -1,0 +1,50 @@
+title: Can we afford to refresh this review?
+chapter: Review and change control
+clause: verification/standards/review-budget.yaml
+contract: standards/review-design.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recount before adding subjects or criteria.
+related: [review-design, governance-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Four focused criteria applied to one hundred subjects cost four hundred
+      verdicts.
+    facts:
+      criteria: 4
+      verdicts: 400
+      one_question: true
+      guided: true
+      used: true
+    expect: pass
+    reason: >-
+      The refresh uses every available verdict. Adding a subject or question
+      would require narrowing the scope or reconsidering the budget.
+  - situation: The same review grows to 101 subjects.
+    facts:
+      criteria: 4
+      verdicts: 404
+      one_question: true
+      guided: true
+      used: true
+    expect: fail
+    reason: >-
+      Four hundred and four verdicts exceed this review limit. Narrow the
+      actual risk population.
+  - situation: The criteria are known but the roster size is missing.
+    facts: {criteria: 4, one_question: true, guided: true, used: true}
+    expect: unknown
+    reason: >-
+      Count eligible subjects as well as criteria. Four questions on ten files
+      and four on a thousand create very different loads.
+trial: review

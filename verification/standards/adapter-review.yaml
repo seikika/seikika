@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/adapter-review
+must: >-
+  Explain the tool and host roles, support independent execution and
+  justify any custom extraction before adding it.
+why: >-
+  An adapter that only works inside Seikika makes the tool harder to
+  replace.
+fix: >-
+  Document the standalone command and why existing report formats do not
+  suffice.
+evidence: https://seikika.com/evidence/architecture/v1
+require:
+  roles_named: true
+  standalone: true
+  existing_formats_considered: true

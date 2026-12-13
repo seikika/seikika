@@ -1,0 +1,6 @@
+Review a real internal developer portal as five readers, starting from the report homepage. Use Seikika and OpenFGA. Treat these as historical snapshots.
+T1 Executive. What one figure would you put in a meeting about OpenFGA's check outcomes? State the scope and denominator. What remains unverified?
+T2 Platform lead. Where do failed checks concentrate in OpenFGA? Name the highest-count scorecard, the count and a specific rule you would investigate.
+T3 Maintainer. Follow one of those failures to the affected work, find the remedy, return to your previous selection and report what was preserved.
+T4 Executive. Hand off a concise printable decision summary for OpenFGA. Can it stand alone on one page? What action would you take?
+T5 First-time visitor. On Seikika's own report, where is the largest concentration of failures in the work as distinct from meta-standards? Also find the Crate inventory. How easy is it to change perspective?

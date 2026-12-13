@@ -164,80 +164,20 @@ fn rejects_stale_misattributed_and_inconsistent_evidence() {
 }
 
 #[test]
-fn mega_batch_and_errors_yield_no_file_credit_and_corrupt_artifacts_fail() {
-    use sha2::{Digest, Sha256};
+fn accepts_opaque_producers_and_rejects_nonportable_sources() {
     let repo = Repo::new();
-    let mut b = repo.bundle();
-    b["runs"][0]["provider"] = json!("megalinter");
-    let report = json!({"linters":[{"name":"PYTHON_CUSTOM","is_active":true,"linter_name":"any","files_lint_results":[
-        {"file":"one.py","fixed":false,"status":null,"status_code":null},
-        {"file":"two.py","fixed":false,"status":"error","status_code":1}]}]});
-    let bytes = serde_json::to_vec(&report).unwrap();
-    fs::write(repo.root.path().join("mega.json"), &bytes).unwrap();
-    let sha: String = Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    b["runs"][0]["source"] = json!({"kind":"megalinter","descriptor":"PYTHON_CUSTOM","report":{"path":"mega.json","sha256":sha}});
-    let doc = repo.run(&b, 1);
-    assert_eq!(doc["runs"]["r"]["subjects"]["one.py"]["state"], "targeted");
-    assert_eq!(doc["runs"]["r"]["subjects"]["two.py"]["state"], "error");
-    b["runs"][0]["source"]["descriptor"] = json!("MISSING");
-    repo.run(&b, 2);
-    b["runs"][0]["source"]["descriptor"] = json!("PYTHON_CUSTOM");
-    fs::write(repo.root.path().join("mega.json"), "{}").unwrap();
-    repo.run(&b, 2);
-}
+    for provider in ["qlty", "megalinter", "custom-runner"] {
+        let mut b = repo.bundle();
+        b["runs"][0]["provider"] = json!(provider);
+        let interpreted = repo.run(&b, 0);
+        assert_eq!(interpreted["runs"]["r"]["sourceKind"], "outcomes");
+        assert_eq!(interpreted["requirements"][0]["evaluated"], 2);
+        assert_eq!(
+            interpreted["requirements"][0]["implementations"][format!("{provider} / any")],
+            2
+        );
 
-#[test]
-fn discovery_distinguishes_plugins_hooks_and_ci_environment_overrides() {
-    let repo = Repo::new();
-    for (path, text) in [
-        (
-            ".qlty/qlty.toml",
-            "[[plugin]]\nname='ruff'\n[[plugin]]\nname='off'\nmode='disabled'\n",
-        ),
-        (
-            ".trunk/trunk.yaml",
-            "lint: {enabled: [ruff@1, eslint@2], disabled: [eslint]}",
-        ),
-        (
-            ".pre-commit-config.yaml",
-            "repos: [{repo: local, hooks: [{id: check-mine}]}]",
-        ),
-        (".mega-linter.yml", "ENABLE_LINTERS: [PYTHON_RUFF]"),
-        (
-            ".github/workflows/check.yml",
-            "env: {VALIDATE_RUST: true, VALIDATE_PYTHON_RUFF: true}\njobs:\n  lint:\n    steps:\n      - uses: super-linter/super-linter/slim@v8\n        env: {VALIDATE_RUST: false}\n",
-        ),
-    ] {
-        let p = repo.root.path().join(path);
-        fs::create_dir_all(p.parent().unwrap()).unwrap();
-        fs::write(p, text).unwrap();
+        b["runs"][0]["source"] = json!({"kind":provider,"report":{"path":"native.json"}});
+        repo.run(&b, 2);
     }
-    let result = command(
-        repo.root.path(),
-        env!("CARGO_BIN_EXE_seikika"),
-        &["tools", "find", "--format", "json"],
-    );
-    assert!(result.status.success());
-    let doc: Value = serde_json::from_slice(&result.stdout).unwrap();
-    let providers = doc["providers"].as_array().unwrap();
-    for (name, want) in [
-        ("qlty", "ruff"),
-        ("trunk", "ruff"),
-        ("megalinter", "PYTHON_RUFF"),
-        ("super-linter", "PYTHON_RUFF"),
-        ("pre-commit", "check-mine"),
-    ] {
-        let provider = providers.iter().find(|p| p["name"] == name).unwrap();
-        assert_eq!(provider["declarations"], json!([want]));
-    }
-    let ruff = doc["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|t| t["tool"] == "ruff")
-        .unwrap();
-    assert!(ruff["next"].as_str().unwrap().contains("existing runner"));
 }

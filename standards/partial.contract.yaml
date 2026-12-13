@@ -1,0 +1,21 @@
+id: https://seikika.com/evidence/cli-writing/partial/v2
+procedure: >-
+  Supply a synthetic report for the current revision with one failure and
+  one unknown. Compare all displayed rule names, statuses, roles,
+  population and snapshot identifiers with the inputs.
+insufficient: >-
+  An accurate failure count can still conceal a rule that was never
+  evaluated.
+unknown: >-
+  Withhold a comparison if the report, snapshot or expected roster cannot
+  be recovered.
+fields:
+  summary_matches_input: >-
+    The summary reports incomplete evaluation, zero of one fully evaluated
+    and one failing subject.
+  incorrect_or_missing_rules: >-
+    Number of expected rules absent, duplicated or shown with a wrong
+    result.
+  approved_context: >-
+    The approved wording identifies checkout, policy, report and snapshot
+    and separates investigation responsibilities.

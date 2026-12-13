@@ -1,0 +1,41 @@
+records:
+  - id: tool-discovery-evidence
+    name: tool-discovery.evidence
+    decision: D01M9KCN6THBGZ755SK39TT3XXT
+    decisionDoc: docs/decisions/D01M9KCN6THBGZ755SK39TT3XXT.md
+    statement: >-
+      Checkout overview and policy coverage omit tool recommendations.
+    basis: measured
+    check: crates/seikika-cli/tests/standards_coverage.rs
+    scope: [crates/seikika-cli/src/coverage/standards.rs]
+  - id: overview-literal-references
+    name: tool-discovery.literal-references
+    decision: D01M9KDK9GQWFJD2ZPJMTZ349WS
+    decisionDoc: docs/decisions/D01M9KDK9GQWFJD2ZPJMTZ349WS.md
+    statement: >-
+      Checkout overview samples literal npm scripts, including unfamiliar
+      names, and reports their source pointers and total count.
+    basis: measured
+    check: crates/seikika-cli/tests/tools.rs
+    scope: [crates/seikika-cli/src/main.rs]
+  - id: overview-local-sources
+    name: tool-discovery.local-sources
+    decision: D01M9KVXW5GKA4BDB8FN214KF5S
+    decisionDoc: docs/decisions/D01M9KVXW5GKA4BDB8FN214KF5S.md
+    statement: >-
+      Checkout overview omits workflow references. A checkout containing
+      direct steps, reusable workflows and malformed workflow YAML still
+      produces the general inventory.
+    basis: measured
+    check: crates/seikika-cli/tests/standards_coverage.rs
+    scope: [crates/seikika-cli/src/coverage/standards/overview.rs]
+  - id: portable-run-outcomes
+    name: tool-discovery.portable-run-outcomes
+    decision: D01M9KWWKTH36FJNF9AENB75S6D
+    decisionDoc: docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md
+    statement: >-
+      Coverage accepts normalized per-file outcomes from any producer and
+      rejects native tool-specific source kinds.
+    basis: measured
+    check: crates/seikika-cli/tests/capability_coverage.rs
+    scope: [crates/seikika-cli/src/coverage/evidence.rs]

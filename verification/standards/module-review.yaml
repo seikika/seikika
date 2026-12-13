@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/module-review
+must: >-
+  Keep deployment assumptions and private module imports out of portable
+  code, and keep native tools usable independently.
+why: Runtime coupling makes it expensive to replace delivery mechanisms.
+fix: >-
+  Move deployment configuration out of core/ and use the public contract
+  instead.
+evidence: https://seikika.com/evidence/architecture/v1
+require:
+  deployment_independent: true
+  public_interfaces: true
+  tools_independent: true

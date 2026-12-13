@@ -1,0 +1,34 @@
+{
+  "format": "seikika/assessment/v1",
+  "profile": "0.3.0-draft.1",
+  "verifier": "seikika-core/0.1.0",
+  "clause": {
+    "id": "https://seikika.com/standards/design-panel",
+    "sha256": "a934b33991858335470fcb5b28a41579048efc3d962084d5831ab1ae07a98f55",
+    "must": "For a comparative design review, pass the declared browser checks, resolve major and catastrophic findings and preserve each targeted median. Three independent reviewers must judge usability and delight separately on the same rendered tasks.",
+    "why": "A faster shortcut can strand a keyboard user. A more attractive chart can make an uncertain result look final. A single average conceals both.",
+    "fix": "Inspect the lowest affected dimension and its cited task. Resolve the finding, rerun the probes and repeat the same tasks with a fresh panel.",
+    "evidence": "https://seikika.com/evidence/design-panel/v1"
+  },
+  "status": "fail",
+  "rows": [
+    {
+      "name": ".",
+      "expected_sha256": "22fc71dc837aecde22f7adab936d0a88655052c40e30310297e8b6c16a66b142",
+      "profile_sha256": "440e4768e04ce626f7b251fc0b86b5b66411656101102bde775256693a470d0e",
+      "receipt_sha256": "8579eae234f7e98d717fa3c28ae2a29d6529a5bdc44b8103e8e2fa32bd59ab55",
+      "facts": {
+        "delight_dimensions": 4,
+        "open_major": 6,
+        "probes_passed": true,
+        "usability_dimensions": 10
+      },
+      "basis": "evaluated",
+      "status": "fail",
+      "reasons": [
+        "open_major: expected 0, observed 6",
+        "missing targeted_declines"
+      ]
+    }
+  ]
+}

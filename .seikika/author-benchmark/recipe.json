@@ -5,6 +5,6 @@
   "scorecard": "benchmark-authoring",
   "rubric": "benchmark-claim-fit",
   "guide": "docs/design/benchmark-authoring.md",
-  "sections": ["Design before collecting outcomes", "Challenge the grader", "Review the permissible claim"],
+  "sections": ["Design before collecting outcomes", "Require experience before preference", "Challenge the grader", "Review the permissible claim"],
   "exampleEntity": "proposal:reference"
 }

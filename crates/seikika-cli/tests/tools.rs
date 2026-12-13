@@ -1,7 +1,4 @@
-//! The box's tools, end to end through the binary (D01M800DHD0Z1RTPH7CM46GZS3B,
-//! D01M801A9QNVCSBBJATYV721TCS): `seikika tools find` lists the tools a repository uses and
-//! which are in the box; `seikika tools config --for mise|aqua|pypi` and
-//! `seikika tools install --dry-run` derive each installer's input from the one pin.
+//! Verify portal tool installation and configuration through the public CLI.
 
 use std::path::Path;
 use std::process::Command;
@@ -78,53 +75,24 @@ fn repo(name: &str) -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!("seikika-tools-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     write(&root, ".seikika/seikika.yaml", PORTAL);
-    write(&root, "ruff.toml", "line-length = 100\n");
-    write(
-        &root,
-        ".github/actionlint.yaml",
-        "self-hosted-runner: {labels: []}\n",
-    );
-    write(
-        &root,
-        "package.json",
-        r#"{"devDependencies": {"eslint": "^9.0.0"}}"#,
-    );
-    write(
-        &root,
-        ".github/workflows/ci.yml",
-        "jobs:\n  lint:\n    steps:\n      - run: npx eslint .\n      - run: actionlint\n      - run: bash scripts/check-names.sh\n",
-    );
-    write(&root, "scripts/check-names.sh", "#!/bin/sh\n");
     root
 }
 
 #[test]
-fn find_lists_tools_in_and_out_of_the_box() {
-    let root = repo("find");
-    let (ok, out) = seikika(&["tools", "find", root.to_str().unwrap(), "--format", "json"]);
-    assert!(ok, "{out}");
-    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-    let status = |tool: &str| {
-        v["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|t| t["tool"] == tool)
-            .map(|t| t["status"].as_str().unwrap().to_owned())
-    };
-    // ruff: a connector runs it. actionlint: pinned, nothing runs it. eslint: used, not in the box.
-    assert_eq!(status("ruff").as_deref(), Some("in box"));
-    assert_eq!(status("actionlint").as_deref(), Some("pinned"));
-    assert_eq!(status("eslint").as_deref(), Some("candidate"));
-    assert_eq!(status("semgrep"), None);
-    assert_eq!(v["scripts"], serde_json::json!(["scripts/check-names.sh"]));
-    let (_, text) = seikika(&["tools", "find", root.to_str().unwrap()]);
+fn retired_tool_discovery_is_unavailable() {
+    let (ok, help) = seikika(&["tools", "--help"]);
+    assert!(ok, "{help}");
     assert!(
-        text.contains("[unchecked: run it and read the SARIF]"),
-        "{text}"
+        !help
+            .lines()
+            .any(|line| line.trim_start().starts_with("find "))
     );
-    assert!(text.contains("evidence, not a verdict"), "{text}");
-    let _ = std::fs::remove_dir_all(&root);
+    let (ok, output) = seikika(&["tools", "find", "--format", "json"]);
+    assert!(!ok, "{output}");
+    assert!(
+        output.contains("unrecognized subcommand 'find'"),
+        "{output}"
+    );
 }
 
 #[test]
@@ -198,27 +166,15 @@ fn report_warns_about_tools_off_their_pins() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
-/// `tools config` without `--for` names the installer the repository already uses, and the
-/// command for it, instead of clap's bare usage line (#318).
 #[test]
-fn config_without_for_names_this_repositorys_installer() {
+fn config_requires_an_explicit_installer_format() {
     let root = repo("config-installer");
-    std::fs::create_dir_all(root.join(".git")).unwrap();
     let portal = root.join(".seikika");
-    let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
-    assert!(!ok);
-    assert!(
-        out.contains("--for names the installer whose input to print: mise, aqua or pypi"),
-        "{out}"
-    );
     write(&root, "aqua.yaml", "packages: []\n");
     let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
     assert!(!ok);
-    assert!(
-        out.contains("this repository uses aqua (")
-            && out.contains("aqua.yaml): seikika tools config --for aqua "),
-        "{out}"
-    );
+    assert!(out.contains("--for <INSTALLER>"), "{out}");
+    assert!(!out.contains("aqua.yaml"), "{out}");
     let (ok, out) = seikika(&["tools", "config", "--for", "aqua", portal.to_str().unwrap()]);
     assert!(ok, "{out}");
     std::fs::remove_dir_all(root).unwrap();

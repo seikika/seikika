@@ -1,0 +1,21 @@
+id: https://seikika.com/evidence/doc-search/v1
+procedure: >-
+  Record the visible Doc identities, layout and filter. Enter a known
+  miss. Tab to Clear search, press Enter once and inspect the query, URL,
+  chip, results and active element. Try typing again.
+insufficient: >-
+  A button click by a pointer cannot establish keyboard recovery. An
+  unchanged count can mask a different set of rows.
+unknown: >-
+  Withhold downstream observations after an unavailable action. A missing
+  keyboard action on an observed empty state is a known defect.
+fields:
+  miss_status_zero: The status announces zero matches for the miss.
+  miss_results: Number of visible result cards after entering the miss.
+  clear_activated: A single Enter on Clear search activates it.
+  query_cleared: The input value becomes empty.
+  scope_retained: The layout, URL level and filter chip retain their original scope.
+  restored_ids_exact: >-
+    The complete visible identity set exactly matches the original filtered
+    set.
+  focus_on_editable_search: The active element is the search input and accepts the next character.

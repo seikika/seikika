@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/documentation-review
+must: >-
+  Design and example documents must identify their audience and lifecycle,
+  status, decisions and primary sources.
+why: Readers need to distinguish released behavior from experiments.
+fix: >-
+  Add the status and a link to the decision record in the affected
+  README.md.
+evidence: https://seikika.com/evidence/writing/v1
+require:
+  context_named: true
+  decisions_resolve: true
+  status_clear: true
+  sources_cited: true

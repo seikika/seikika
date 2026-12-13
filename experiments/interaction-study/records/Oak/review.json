@@ -1,0 +1,107 @@
+{
+  "reviewer": "Oak",
+  "ratings": {
+    "U1": [
+      3,
+      "1280-light and 390-dark show distinct Pass badges. The overall verdict follows both cards, below the controls and the requirement."
+    ],
+    "U2": [
+      3,
+      "1280-light states the pass rule plainly. Actions 2 and 4 identify XML and the event log only after selecting Missing count or Full count."
+    ],
+    "U3": [
+      2,
+      "Action 1 shows 11 passed and 0 failed. To see why itoa fails, I had to compare eleven against twelve in the heading. Actions 2 and 4 replace one source with the other."
+    ],
+    "U4": [
+      3,
+      "1280-dark gives the requirement strong weight and separates evidence links from counts. All four scenarios occupy the same grid even though the second row changes the question."
+    ],
+    "U5": [
+      4,
+      "1280-light and 390-dark compare exact counts with matching units and labels. Action 1 changes the threshold while preserving the measured values."
+    ],
+    "U6": [
+      4,
+      "Both themes at both widths keep project order, badge position and measurement labels consistent. Actions 1, 2 and 4 retain that order when the verdict changes."
+    ],
+    "U7": [
+      2,
+      "Action 8 exposed the receipt and edition together. No copy or share control appeared, the fragment stayed empty and action 9 closed both details."
+    ],
+    "U8": [
+      4,
+      "Action 2 explicitly calls missing XML deselections Unknown beside the Rust zero. Action 4 separately reports a Fail and 31,000 actual deselections."
+    ],
+    "U9": [
+      3,
+      "All four metric records report zero violations. Status words and radio selection are visible in both themes. Controls 5 and 6 have identical labels in action 8. Keyboard operation was untested."
+    ],
+    "U10": [
+      4,
+      "The two cards stack at 390 in both themes. The rule and controls stay legible and metrics show zero overflow in all four captures."
+    ],
+    "J1": [
+      3,
+      "1280-light has restrained warm surfaces and mint badges that remain distinct in 1280-dark. Repeated outlined boxes give the selector and results similar visual weight."
+    ],
+    "J2": [
+      2,
+      "Actions 6–8 updated the verdict and let both disclosures stay open. Action 9 collapsed both. Nothing in action 8 supported copying the decision."
+    ],
+    "J3": [
+      2,
+      "The 390-light view acknowledges both suites passing. Action 1 mentions eleven passes without saying one more would meet the new minimum."
+    ],
+    "J4": [
+      3,
+      "Action 2 directly explains why the question remains open. Action 8 gives generic advice about empty runs and repairing failures despite eleven passes and zero failures."
+    ]
+  },
+  "tasks": {
+    "T1": [
+      "success",
+      "Opening page and one click on Twelve passes. Click stays Pass with 2,682. itoa moves from Pass to Fail because 11 is one short of 12 with no failed tests. I had to calculate the shortfall."
+    ],
+    "T2": [
+      "success",
+      "Actions 2–5 selected Missing count and Full count and inspected Click under each. XML omits deselections so the result is Unknown. The event log records 31,000 excluded tests and fails the zero requirement. Both inspections show the same source snapshot. The selector omits the source names."
+    ],
+    "T4": [
+      "success",
+      "No clicks. In reference.png the CI reliability bronze is provisional because three check results are missing. The nearby CI speed bronze is separate. Repeated workflow paths take space but the explanation sits under the relevant badge."
+    ],
+    "T3": [
+      "partial",
+      "Actions 6–8 selected Twelve passes, expanded itoa and opened the clause. I transcribed the stable ID, edition and rust/test-integration receipt into answer.json. There was no share action. One pass closed the panels and the bridge did not return a Back result, so I could not verify recovery."
+    ]
+  },
+  "findings": [
+    [
+      3,
+      "U7. Action 8 offers no share control and exposes three long digests in separate sections. Add a project-specific copy action including the verdict, clause, edition, receipt and a link to the selected view."
+    ],
+    [
+      2,
+      "U2. In 390-light the last two options give no clue which source each uses. Label these XML and event log and name the zero-deselection rule above the pair."
+    ],
+    [
+      2,
+      "U3 and J4. Actions 1 and 8 show Fail with zero failed tests, then recommend repairing failures. Explain that Rust needs one more passing test to reach twelve and tailor the next step to that shortage."
+    ],
+    [
+      1,
+      "U9. The action 8 controls list contains two Inspect measurement entries. Include Click and itoa in the respective labels."
+    ]
+  ],
+  "opportunities": [
+    "Show “11 of 12 passed · 1 more needed” beside the Rust verdict.",
+    "Keep the XML omission and observed event count in a short comparison sentence beneath Click.",
+    "Confirm a successful copy with the project, threshold and a short receipt prefix so the reader can verify the handoff."
+  ],
+  "interaction": {
+    "action": "Actions 6–8 selected Twelve passes, then the Rust measurement and clause disclosures. Action 9 selected One pass and 10 requested Back.",
+    "feedback": "The Rust badge changed to Fail with 11 passed and 0 failed. The receipt and source snapshot appeared, then the stable ID and edition. No share control appeared and the clipboard remained empty.",
+    "recovery": "One pass restored both Pass verdicts and closed the evidence sections. The bridge produced no 10.json for Back, so restoration remains unverified due to the harness."
+  }
+}

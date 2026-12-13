@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/documentation
+must: >-
+  Current Markdown documents need headings and resolvable repository-local
+  file links.
+why: A reader must be able to follow instructions to the source and evidence.
+fix: >-
+  Restore the linked file or fix its path in the affected README.md or
+  guide.
+evidence: https://seikika.com/evidence/repository/v1
+require: {broken_links: 0, missing_titles: 0}

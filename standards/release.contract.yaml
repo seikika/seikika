@@ -1,0 +1,16 @@
+id: https://seikika.com/evidence/release/v1
+procedure: >-
+  Compare the retrospective with the independent release-attempt log
+  including aborted attempts. Inspect named owners, sources, revisions,
+  due dates, intervention outcomes and follow-ups.
+insufficient: A report covering only successful releases hides interrupted attempts.
+unknown: Withhold completeness when the original attempt log is inaccessible.
+fields:
+  accountable: Actions have accountable owners and due dates.
+  intervention: The effect of each intervention is assessed.
+  next_release: The next release has a concrete follow-up.
+  prior_learning: Earlier improvements were checked for effect.
+  unaccounted_attempts: Attempts in the independent log missing from the retrospective.
+  release_records_complete: >-
+    Recorded entries include their source, revision and required decision
+    context.

@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/package-review
+must: >-
+  A shared package must explain its intent, portable contract, safe
+  defaults, compatibility, limitations and prerequisites.
+why: >-
+  An adopter needs to replace a producer without reverse engineering its
+  environment.
+fix: >-
+  Publish an adoption guide beside the bundle and name incompatible
+  evidence versions.
+evidence: https://seikika.com/evidence/package-review/v1
+require:
+  intent: true
+  portable: true
+  safe_defaults: true
+  compatible: true
+  limits: true
+  prerequisites: true

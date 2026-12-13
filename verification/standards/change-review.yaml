@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/change-review
+must: >-
+  Use a focused change on a current base, check generated outputs and
+  rerun affected checks and invalidated assessments before merge.
+why: >-
+  A result from another revision cannot establish that the submitted
+  change works.
+fix: Refresh the candidate, evidence and generated files in the pull request.
+evidence: https://seikika.com/evidence/change/v1
+require:
+  focused: true
+  current_base: true
+  required_checks: true
+  generated_current: true
+  stale_rechecked: true

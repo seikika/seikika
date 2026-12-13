@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/governance/v1
+procedure: >-
+  Map standards to intended outcomes. Inspect overlapping reviews, refresh
+  cost and exceptions across the complete portfolio. Count all required
+  verdicts per refresh.
+insufficient: >-
+  A collection of individually small reviews may still overwhelm the same
+  team.
+unknown: >-
+  Withhold portfolio totals until all active reviews and subjects have
+  been enumerated.
+fields:
+  goals_served: Every active review supports an identified outcome.
+  judgments_necessary: Review effort addresses decisions requiring professional judgment.
+  duplicate_reviews: Repeated judgments on the same concern and subject.
+  review_cost_justified: Expected benefit warrants the reviewer effort.
+  exceptions_honest: Exceptions remain visible with their real scope.
+  total_verdicts: Total required judgments across the active portfolio per refresh.

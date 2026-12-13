@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/assessment-integrity
+must: >-
+  Name a qualified assessor, check quotations against the current source,
+  cite each verdict and suggest repairs for findings.
+why: A polished opinion is not independently auditable without evidence.
+fix: >-
+  Attach source locations, excerpts and a proposed repair to each review
+  finding.
+evidence: https://seikika.com/evidence/assessment/v1
+require:
+  named: true
+  qualified: true
+  quotes_verified: true
+  findings_cited: true
+  repairs_suggested: true
+  all_cited: true

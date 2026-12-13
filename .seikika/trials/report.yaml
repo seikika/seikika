@@ -1,0 +1,11 @@
+records:
+  - id: report-20261213
+    skill: plugins/seikika-operator/skills/report
+    revision: f84a5c03d5e7
+    task: Rebuild the Seikika Pages report at 5726b780 with the report skill.
+    expected: Reconcile skipped connectors with the machine report and the ratchet.
+    observed: >-
+      212 unknown results reconciled. This agent run does not measure
+      comparative benefit.
+    outcome: success
+    trace: docs/audits/portfolio-2026-12-13.md

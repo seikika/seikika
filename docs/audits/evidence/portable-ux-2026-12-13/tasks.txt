@@ -1,0 +1,7 @@
+Review three local reports, using only what the images show at 390 and 1280px in both themes. State exactly what a user can and cannot tell from the evidence. No live interaction is implied.
+T1 Team lead. In Verified obligations, how many subjects meet the requirement, how many count, and what is the requirement?
+T2 Maintainer. Compare itoa and pending in Verified obligations. What happened to each? What action should each owner take next?
+T3 Auditor. On the pending detail page, identify the applicable rule and edition and decide whether there is evidence to verify that the suite ran.
+T4 Rust maintainer. On the Seikika Rust page, which two awards hold, at which ceilings and supported by how many checks?
+T5 Workflow owner. On OpenFGA's Claude Code PR Review card which bronze result is reliable, and why?
+Use T1 through T5 and U1–U10 and J1–J4. Cite visible details and view for each judgment.

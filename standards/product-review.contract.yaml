@@ -1,0 +1,15 @@
+id: https://seikika.com/evidence/product-review/v1
+procedure: >-
+  Check the request, artifact digest, expiry, challenge, reviewer key and
+  signed note for each assigned role. Apply the clause per role, then
+  retain the entire roster in the rollup.
+insufficient: >-
+  A majority vote or signatures for a prior revision cannot establish
+  current agreement.
+unknown: >-
+  An unsure, missing, expired or untrusted decision supplies no fact.
+  Retain every other valid objection.
+fields:
+  accepted: >-
+    The assigned reviewer explicitly accepts this exact decision. A valid
+    objection supplies false.

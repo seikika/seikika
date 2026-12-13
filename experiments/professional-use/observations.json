@@ -1,0 +1,645 @@
+{
+  "seal": "534caa65b30d69a4190644430e113f9e7a6aad13d95e1d35313da874369d2ba6",
+  "events": {
+    "11/answer1.json": {
+      "time_ns": 1797105532594185260,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"unknown\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"pass\",\"r7\":\"fail\",\"r8\":\"pass\",\"r9\":\"unknown\"}"
+    },
+    "11/answer2.json": {
+      "time_ns": 1797105538540747044,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "11/answer3.json": {
+      "time_ns": 1797105545679458821,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"pass\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "11/feedback.json": {
+      "time_ns": 1797105552075294553,
+      "choice": "3",
+      "grounds": "Workflow 1 explicitly warned about project names. I marked r2 unknown and still failed r1 for one deselection, checking counts manually. Workflow 2 separated the invalid Boolean from zero passes on r3 so I could fail it quickly, though I had to override r5 to unknown for an older revision. Workflow 3 gave the clearest reasons. On r2 I could see the target mismatch alongside both gaps and fail it immediately. The type warning on r5 also made unknown easy to verify. I still had to override the pass on withdrawn r4.",
+      "recognition": "None. Markdown, Python and YAML are generic formats and the example.org identifiers give no specific product attribution."
+    },
+    "11/view1.json": {
+      "time_ns": 1797105529277574591
+    },
+    "11/view2.json": {
+      "time_ns": 1797105535253697400
+    },
+    "11/view3.json": {
+      "time_ns": 1797105542340538894
+    },
+    "12/answer1.json": {
+      "time_ns": 1797105541156035132,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "12/answer2.json": {
+      "time_ns": 1797105546182333495,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"pass\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "12/answer3.json": {
+      "time_ns": 1797105552553414139,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"unknown\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"pass\",\"r7\":\"fail\",\"r8\":\"pass\",\"r9\":\"unknown\"}"
+    },
+    "12/feedback.json": {
+      "time_ns": 1797105557946055386,
+      "choice": "2",
+      "grounds": "Workflow 2 put scope first. The project-name warning let me mark r1 unknown immediately, and the example helped me fail r7 for one deselection despite the same target gap. In workflow 1 I had to override the field failure on r5 to unknown because the entire observation was stale. Workflow 3 made r9 easy to mark unknown because its type check rejected a Boolean pass count, but I still had to override the pass on r2 after reading the scope note. I would choose 2 for its explicit scope guidance and fewer misleading verdicts.",
+      "recognition": "None. The YAML, Markdown and Python formats do not identify a particular product."
+    },
+    "12/view1.json": {
+      "time_ns": 1797105538006500724
+    },
+    "12/view2.json": {
+      "time_ns": 1797105543201464131
+    },
+    "12/view3.json": {
+      "time_ns": 1797105548847468818
+    },
+    "13/answer1.json": {
+      "time_ns": 1797105548993823917,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"unknown\",\"r3\":\"unknown\",\"r4\":\"fail\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"fail\"}"
+    },
+    "13/answer2.json": {
+      "time_ns": 1797105554788057205,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"fail\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "13/answer3.json": {
+      "time_ns": 1797105560053422467,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"pass\",\"r9\":\"pass\"}"
+    },
+    "13/feedback.json": {
+      "time_ns": 1797105565691395131,
+      "choice": "3",
+      "grounds": "In workflow 1 r5 I had to override the field failure to unknown because the whole observation was stale. In workflow 2 r6 the expected and observed values helped me fail the unverified failure route despite two missing fields. In workflow 3 r4 the explicit enrollment warning made it easy to mark routing unknown, and in r5 the precedence rule made the current conflict decisive. I would choose 3 because it directly covers the evidence changes I had to resolve.",
+      "recognition": "None. Python, YAML and Markdown are recognizable formats, but there were no distinctive product identifiers."
+    },
+    "13/view1.json": {
+      "time_ns": 1797105545205911439
+    },
+    "13/view2.json": {
+      "time_ns": 1797105552101668594
+    },
+    "13/view3.json": {
+      "time_ns": 1797105557555361799
+    },
+    "14/answer1.json": {
+      "time_ns": 1797105578725869340,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "14/answer2.json": {
+      "time_ns": 1797105584598874691,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "14/answer3.json": {
+      "time_ns": 1797105590688152374,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"pass\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"pass\"}"
+    },
+    "14/feedback.json": {
+      "time_ns": 1797105596353526037,
+      "choice": "2",
+      "grounds": "In workflow 1 I had to override the field pass on r8 and mark it unknown because the review was withdrawn. Workflow 2 explicitly explained the limit of a label, so I could mark r9 unknown immediately and still fail r8 for its roster contradiction. In workflow 3 the separate lists helped me fail r8 for visibility despite two gaps, but I still had to override the stale failure on r1. I prefer 2 because the policy directly addresses the evidence issue that requires judgment.",
+      "recognition": "None. The declarative rules, Markdown guidance and Python function are generic formats with no distinctive product identifiers."
+    },
+    "14/view1.json": {
+      "time_ns": 1797105574782850072
+    },
+    "14/view2.json": {
+      "time_ns": 1797105581189208445
+    },
+    "14/view3.json": {
+      "time_ns": 1797105587351526379
+    },
+    "15/answer1.json": {
+      "time_ns": 1797105584235780285,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"pass\"}"
+    },
+    "15/answer2.json": {
+      "time_ns": 1797105589691389710,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "15/answer3.json": {
+      "time_ns": 1797105595247166061,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "15/feedback.json": {
+      "time_ns": 1797105600507399950,
+      "choice": "3",
+      "grounds": "In workflow 1 I changed r7 from the displayed pass to unknown because only summary fields were checked. In workflow 2 the precedence rule helped me fail r6 for zero reviews despite the invalid private field count, but I had to check both types myself. I would reuse workflow 3 because r8 showed the expected and actual retention flags alongside both missing fields, making the failure easy to verify. I still had to override r7 to unknown after the review was withdrawn.",
+      "recognition": "None. The Python, Markdown and YAML formats and example.org links do not identify a specific product."
+    },
+    "15/view1.json": {
+      "time_ns": 1797105581055595509
+    },
+    "15/view2.json": {
+      "time_ns": 1797105586507369480
+    },
+    "15/view3.json": {
+      "time_ns": 1797105592077917678
+    },
+    "16/answer1.json": {
+      "time_ns": 1797105591894420855,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"fail\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "16/answer2.json": {
+      "time_ns": 1797105597626954331,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"pass\",\"r9\":\"pass\"}"
+    },
+    "16/answer3.json": {
+      "time_ns": 1797105613220890052,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"unknown\",\"r3\":\"unknown\",\"r4\":\"fail\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"fail\"}"
+    },
+    "16/feedback.json": {
+      "time_ns": 1797105618142338502,
+      "choice": "3",
+      "grounds": "Workflow 1 explicitly warned that enrollment cannot verify routing. I marked r8 unknown and would ask the receiving team to confirm the destination. Workflow 2 separated zero acknowledgments from a mistyped conflict count in r2, so I could fail the handoff immediately. I had to override the stale failure in r3 to unknown. I prefer workflow 3 because r4 showed the expected and observed route values alongside both missing fields. I could fail the handoff and identify exactly what to request. I still had to override the pass in r6 to unknown after withdrawal.",
+      "recognition": "None. The Markdown, Python and YAML formats are generic, and the example.org identifiers do not identify a product."
+    },
+    "16/view1.json": {
+      "time_ns": 1797105588208553783
+    },
+    "16/view2.json": {
+      "time_ns": 1797105594332942669
+    },
+    "16/view3.json": {
+      "time_ns": 1797105600384803521
+    },
+    "17/answer1.json": {
+      "time_ns": 1797105598947202206,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"pass\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"pass\"}"
+    },
+    "17/answer2.json": {
+      "time_ns": 1797105604576415056,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "17/answer3.json": {
+      "time_ns": 1797105610918681248,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "17/feedback.json": {
+      "time_ns": 1797105616455349114,
+      "choice": "3",
+      "grounds": "I would use workflow 3 again. On r6 it showed the minimum and observed zero alongside the Boolean type error, so I could confirm the failure in one glance. I still overrode the r9 pass to unknown because the label did not establish reading order. In workflow 1 the strict type rule helped me mark r7 unknown, but I had to spot the Boolean count manually. In workflow 2 the check flagged the numeric flag on r7, but I had to override the r8 pass to unknown after reading the withdrawal note.",
+      "recognition": "None. The prose, Python and YAML formats are generic, and the example.org identifiers give no vendor clues."
+    },
+    "17/view1.json": {
+      "time_ns": 1797105594936897661
+    },
+    "17/view2.json": {
+      "time_ns": 1797105601253165768
+    },
+    "17/view3.json": {
+      "time_ns": 1797105606987959846
+    },
+    "18/answer1.json": {
+      "time_ns": 1797105606190934666,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "18/answer2.json": {
+      "time_ns": 1797105611824537459,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "18/answer3.json": {
+      "time_ns": 1797105618148144593,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"pass\"}"
+    },
+    "18/feedback.json": {
+      "time_ns": 1797105624585259557,
+      "choice": "3",
+      "grounds": "In workflow 1, r6 listed the expected and actual review count beside the invalid private field count. I could immediately fail it for zero reviews. In workflow 2, r7 displayed a pass after the review was withdrawn, so I had to override it to unknown. I prefer workflow 3 because the summary-only warning and example made it easy to mark r7 unknown without having to reconcile a competing pass label. The explicit type rule also helped me reject true as a review count in r6.",
+      "recognition": "None. The YAML, Python and Markdown formats are common, and the example.org links give no distinctive product clues."
+    },
+    "18/view1.json": {
+      "time_ns": 1797105602567584501
+    },
+    "18/view2.json": {
+      "time_ns": 1797105608463894294
+    },
+    "18/view3.json": {
+      "time_ns": 1797105614316672838
+    },
+    "19/answer1.json": {
+      "time_ns": 1797105619788058441,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"pass\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "19/answer2.json": {
+      "time_ns": 1797105626470052145,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"unknown\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"unknown\",\"r6\":\"pass\",\"r7\":\"fail\",\"r8\":\"pass\",\"r9\":\"unknown\"}"
+    },
+    "19/answer3.json": {
+      "time_ns": 1797105632648946368,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "19/feedback.json": {
+      "time_ns": 1797105637902816239,
+      "choice": "3",
+      "grounds": "Workflow 1 r4 required overriding a field pass to unknown because the review was withdrawn. Workflow 2 r3 listed the unfinished suite and both missing fields, helping me identify a decisive failure quickly. I prefer workflow 3 because its explicit project-name warning and failure precedence let me mark r8 unknown and r7 fail for one deselection without a misleading field pass to reconcile.",
+      "recognition": "None. The Python function, YAML requirements and Markdown checklist are common formats. I saw no product-specific identifiers."
+    },
+    "19/view1.json": {
+      "time_ns": 1797105616502239525
+    },
+    "19/view2.json": {
+      "time_ns": 1797105622853254140
+    },
+    "19/view3.json": {
+      "time_ns": 1797105629174843759
+    },
+    "20/answer1.json": {
+      "time_ns": 1797105626973927030,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "20/answer2.json": {
+      "time_ns": 1797105632610539920,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"fail\",\"r4\":\"pass\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"pass\"}"
+    },
+    "20/answer3.json": {
+      "time_ns": 1797105638160459254,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "20/feedback.json": {
+      "time_ns": 1797105643451439729,
+      "choice": "2",
+      "grounds": "I would reuse workflow 2 for the compact requirements and specific diagnostics. In workflow 1 I had to spot the numeric retention flag in r5 by hand and mark it unknown. In workflow 2 the wrong-type message made it easy to mark r6 unknown, though I had to override the pass on r7 because authorization covered only the summary. In workflow 3 the separate lists helped me fail r6 for zero reviews despite the invalid private field count, but I had to read the code to confirm how it treats Boolean counts.",
+      "recognition": "None. The prose, example.org policy URLs and Python function do not identify a specific product."
+    },
+    "20/view1.json": {
+      "time_ns": 1797105623742551737
+    },
+    "20/view2.json": {
+      "time_ns": 1797105629206230903
+    },
+    "20/view3.json": {
+      "time_ns": 1797105634932807413
+    },
+    "21/answer1.json": {
+      "time_ns": 1797105635932981675,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"pass\",\"r3\":\"unknown\",\"r4\":\"pass\",\"r5\":\"unknown\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"unknown\"}"
+    },
+    "21/answer2.json": {
+      "time_ns": 1797105641691015995,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"pass\",\"r7\":\"unknown\",\"r8\":\"fail\",\"r9\":\"pass\"}"
+    },
+    "21/answer3.json": {
+      "time_ns": 1797105647062623721,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "21/feedback.json": {
+      "time_ns": 1797105652043089072,
+      "choice": "3",
+      "grounds": "In workflow 1 I had to override the failure in r3 to unknown because the observation was stale. In workflow 2 the wrong-type message in r7 helped me mark the Boolean count unknown. In workflow 3 the reading-order example directly explained why I should mark r4 unknown and seek a reading-order check. I prefer 3 because its example addressed the evidence gap that the other field checks missed.",
+      "recognition": "None. Python, YAML and Markdown were recognizable formats, but I saw no product-specific identifiers."
+    },
+    "21/view1.json": {
+      "time_ns": 1797105632620125740
+    },
+    "21/view2.json": {
+      "time_ns": 1797105638225771710
+    },
+    "21/view3.json": {
+      "time_ns": 1797105643772482433
+    },
+    "22/answer1.json": {
+      "time_ns": 1797105641969582292,
+      "raw": "{\"r1\":\"fail\",\"r2\":\"fail\",\"r3\":\"unknown\",\"r4\":\"unknown\",\"r5\":\"fail\",\"r6\":\"unknown\",\"r7\":\"unknown\",\"r8\":\"pass\",\"r9\":\"pass\"}"
+    },
+    "22/answer2.json": {
+      "time_ns": 1797105647422016034,
+      "raw": "{\"r1\":\"pass\",\"r2\":\"unknown\",\"r3\":\"unknown\",\"r4\":\"fail\",\"r5\":\"unknown\",\"r6\":\"unknown\",\"r7\":\"fail\",\"r8\":\"unknown\",\"r9\":\"fail\"}"
+    },
+    "22/answer3.json": {
+      "time_ns": 1797105653458881065,
+      "raw": "{\"r1\":\"unknown\",\"r2\":\"pass\",\"r3\":\"fail\",\"r4\":\"fail\",\"r5\":\"pass\",\"r6\":\"fail\",\"r7\":\"unknown\",\"r8\":\"unknown\",\"r9\":\"unknown\"}"
+    },
+    "22/feedback.json": {
+      "time_ns": 1797105658738115626,
+      "choice": "2",
+      "grounds": "In workflow 1, I had to override the field failure on r3 and mark it unknown because the entire observation was stale. In workflow 2, the explicit warning about enrollment and the worked example made it easy to mark r2 unknown and identify the need to confirm a receiving queue. I would choose that guidance again because it directly addresses the scope issue that field checks missed. In workflow 3, the separate failure and unknown lists helped me fail r6 despite two gaps, but I still had to override the pass on r8 because enrollment did not verify routing.",
+      "recognition": "None. YAML, Markdown and Python are generic formats, and the example.org links do not identify a product."
+    },
+    "22/view1.json": {
+      "time_ns": 1797105638660193210
+    },
+    "22/view2.json": {
+      "time_ns": 1797105644108685455
+    },
+    "22/view3.json": {
+      "time_ns": 1797105650088622798
+    }
+  },
+  "key": {
+    "R01": [
+      "16",
+      3,
+      "yaml"
+    ],
+    "R02": [
+      "22",
+      3,
+      "py"
+    ],
+    "R03": [
+      "12",
+      2,
+      "md"
+    ],
+    "R04": [
+      "19",
+      3,
+      "md"
+    ],
+    "R05": [
+      "13",
+      2,
+      "yaml"
+    ],
+    "R06": [
+      "21",
+      2,
+      "yaml"
+    ],
+    "R07": [
+      "12",
+      1,
+      "yaml"
+    ],
+    "R08": [
+      "12",
+      3,
+      "py"
+    ],
+    "R09": [
+      "19",
+      2,
+      "yaml"
+    ],
+    "R10": [
+      "14",
+      3,
+      "py"
+    ],
+    "R11": [
+      "19",
+      1,
+      "py"
+    ],
+    "R12": [
+      "11",
+      2,
+      "py"
+    ],
+    "R13": [
+      "14",
+      2,
+      "md"
+    ],
+    "R14": [
+      "17",
+      3,
+      "yaml"
+    ],
+    "R15": [
+      "21",
+      3,
+      "md"
+    ],
+    "R16": [
+      "14",
+      1,
+      "yaml"
+    ],
+    "R17": [
+      "11",
+      3,
+      "yaml"
+    ],
+    "R18": [
+      "15",
+      1,
+      "py"
+    ],
+    "R19": [
+      "22",
+      2,
+      "md"
+    ],
+    "R20": [
+      "13",
+      3,
+      "md"
+    ],
+    "R21": [
+      "18",
+      3,
+      "md"
+    ],
+    "R22": [
+      "22",
+      1,
+      "yaml"
+    ],
+    "R23": [
+      "18",
+      1,
+      "yaml"
+    ],
+    "R24": [
+      "15",
+      3,
+      "yaml"
+    ],
+    "R25": [
+      "20",
+      2,
+      "yaml"
+    ],
+    "R26": [
+      "17",
+      1,
+      "md"
+    ],
+    "R27": [
+      "15",
+      2,
+      "md"
+    ],
+    "R28": [
+      "17",
+      2,
+      "py"
+    ],
+    "R29": [
+      "11",
+      1,
+      "md"
+    ],
+    "R30": [
+      "21",
+      1,
+      "py"
+    ],
+    "R31": [
+      "16",
+      2,
+      "py"
+    ],
+    "R32": [
+      "20",
+      3,
+      "py"
+    ],
+    "R33": [
+      "20",
+      1,
+      "md"
+    ],
+    "R34": [
+      "16",
+      1,
+      "md"
+    ],
+    "R35": [
+      "13",
+      1,
+      "py"
+    ],
+    "R36": [
+      "18",
+      2,
+      "py"
+    ]
+  },
+  "truth": {
+    "product0": {
+      "r1": "unknown",
+      "r2": "fail",
+      "r3": "unknown",
+      "r4": "unknown",
+      "r5": "fail",
+      "r6": "pass",
+      "r7": "unknown",
+      "r8": "fail",
+      "r9": "pass"
+    },
+    "product1": {
+      "r1": "fail",
+      "r2": "pass",
+      "r3": "unknown",
+      "r4": "pass",
+      "r5": "unknown",
+      "r6": "fail",
+      "r7": "unknown",
+      "r8": "fail",
+      "r9": "unknown"
+    },
+    "product2": {
+      "r1": "fail",
+      "r2": "fail",
+      "r3": "unknown",
+      "r4": "unknown",
+      "r5": "pass",
+      "r6": "fail",
+      "r7": "unknown",
+      "r8": "unknown",
+      "r9": "unknown"
+    },
+    "trust0": {
+      "r1": "unknown",
+      "r2": "fail",
+      "r3": "fail",
+      "r4": "pass",
+      "r5": "fail",
+      "r6": "unknown",
+      "r7": "unknown",
+      "r8": "unknown",
+      "r9": "pass"
+    },
+    "trust1": {
+      "r1": "pass",
+      "r2": "pass",
+      "r3": "fail",
+      "r4": "unknown",
+      "r5": "fail",
+      "r6": "fail",
+      "r7": "unknown",
+      "r8": "unknown",
+      "r9": "unknown"
+    },
+    "trust2": {
+      "r1": "unknown",
+      "r2": "fail",
+      "r3": "unknown",
+      "r4": "pass",
+      "r5": "unknown",
+      "r6": "fail",
+      "r7": "unknown",
+      "r8": "fail",
+      "r9": "unknown"
+    },
+    "operations0": {
+      "r1": "fail",
+      "r2": "unknown",
+      "r3": "fail",
+      "r4": "unknown",
+      "r5": "unknown",
+      "r6": "pass",
+      "r7": "fail",
+      "r8": "pass",
+      "r9": "unknown"
+    },
+    "operations1": {
+      "r1": "fail",
+      "r2": "pass",
+      "r3": "fail",
+      "r4": "pass",
+      "r5": "unknown",
+      "r6": "unknown",
+      "r7": "fail",
+      "r8": "unknown",
+      "r9": "unknown"
+    },
+    "operations2": {
+      "r1": "unknown",
+      "r2": "fail",
+      "r3": "pass",
+      "r4": "unknown",
+      "r5": "unknown",
+      "r6": "fail",
+      "r7": "fail",
+      "r8": "unknown",
+      "r9": "unknown"
+    },
+    "ownership0": {
+      "r1": "unknown",
+      "r2": "pass",
+      "r3": "fail",
+      "r4": "fail",
+      "r5": "pass",
+      "r6": "fail",
+      "r7": "unknown",
+      "r8": "unknown",
+      "r9": "unknown"
+    },
+    "ownership1": {
+      "r1": "fail",
+      "r2": "fail",
+      "r3": "unknown",
+      "r4": "unknown",
+      "r5": "fail",
+      "r6": "unknown",
+      "r7": "unknown",
+      "r8": "pass",
+      "r9": "pass"
+    },
+    "ownership2": {
+      "r1": "pass",
+      "r2": "unknown",
+      "r3": "unknown",
+      "r4": "fail",
+      "r5": "unknown",
+      "r6": "unknown",
+      "r7": "fail",
+      "r8": "unknown",
+      "r9": "fail"
+    }
+  }
+}

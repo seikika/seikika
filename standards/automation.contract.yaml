@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/automation/v1
+procedure: >-
+  Resolve declared contract paths and commands, compare expected tests
+  with collected names and inspect completed jobs on the release
+  candidate.
+insufficient: A green job can skip a suite or execute a different command.
+unknown: >-
+  Omit observations where logs, discovery lists or required jobs are
+  unavailable.
+fields:
+  contract_paths_resolve: All referenced security test definitions resolve.
+  tests_discovered: Declared cases appear in the runner inventory.
+  security_tests_run: The candidate run executed the required security tests.
+  documented_commands_run: Documented acceptance commands ran in automation.

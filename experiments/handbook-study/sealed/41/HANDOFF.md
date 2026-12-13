@@ -1,0 +1,3 @@
+The sample passes. The completed restore matches the retained original, and roster r2 confirms both reporting routes with one acknowledgment and zero conflicts. A readable export from yesterday could still fail the digest comparison. A refusal on either current route blocks release even if recovery evidence is missing. A different roster leaves all ownership evidence unknown.
+
+The export service maintainer should repeat the round trip with the customer format after storage changes and investigate any unreadable result. Usability and recovery time remain unverified. The receiving engineering manager should recheck both routes after queue moves, reviewer departures or disputed assignments.

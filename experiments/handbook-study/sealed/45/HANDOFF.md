@@ -1,0 +1,3 @@
+The sample passes. The completed restore matches the independent SHA-256, and roster r2 confirms both routes, one acknowledgment and no conflict. A matching legacy readback could conceal a stale export from the new provider. Only a complete restore permits comparison. A refusal, a valid mismatch or a confirmed r2 breach blocks release even if other evidence is missing.
+
+A byte match leaves usability unresolved. The export service maintainer should repeat the restore with the customer format after provider changes and investigate any open failure. The receiving engineering manager should recheck both routes after queue or staffing changes. Withhold approval if the roster is stale or a route cannot be inspected, and reopen when current evidence arrives.

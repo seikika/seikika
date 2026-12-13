@@ -1,15 +1,14 @@
 <script setup lang="ts">
-/** The overview's numbers: checks passing, entities at the top level, scorecards with entities at none and campaigns on target (`tiles`). */
+/** The overview's numbers: entities at the top level, scorecards with entities at none and campaigns on target (`tiles`). */
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
-import CheckBar from "../components/CheckBar.vue";
 import KpiPips from "../components/KpiPips.vue";
 import MedalIcon from "../components/MedalIcon.vue";
 import { campaignStanding } from "../lib/campaigns";
 import { kindCount } from "../lib/kinds";
 import { known } from "../lib/levels";
 import { LADDER } from "../lib/rules";
-import { share as shareOf, type Summary } from "../lib/summary";
+import { type Summary } from "../lib/summary";
 import { andList, fmt } from "../lib/words";
 import type { ReportData } from "../types";
 
@@ -18,15 +17,6 @@ const view = computed(() => {
   const D = props.data;
   const S = props.summary;
   const campaigns = D.campaigns || {};
-  const c = S.checks;
-  const total = c.pass + c.vacuous + c.fail + c.unknown;
-  const checkParts = [
-    { cls: "pass", n: c.pass, name: "pass" },
-    { cls: "fail", n: c.fail, name: "fail" },
-    { cls: "unknown", n: c.unknown, name: "not run" },
-    { cls: "vacuous", n: c.vacuous, name: "not assessed" },
-  ];
-  const checkLine = checkParts.map(p => fmt(p.n) + " " + p.name).join(", ");
   const on = props.campaignNames.filter(n => campaignStanding(D, campaigns[n]) === "on").length;
   const debt = S.rows.filter(r => r.none > 0 && !r.compare).length;
   const scoredEntities = Object.keys(S.worst).length;
@@ -45,9 +35,7 @@ const view = computed(() => {
   }
   const bigKind = Object.entries(perKind).sort((a, b) => b[1] - a[1])[0];
   return {
-    total, checkParts, checkLine, on, debt, scoredEntities, topList,
-    pct: shareOf(c.pass, total),
-    checkLabel: checkLine + ", of " + fmt(total) + " checks",
+    on, debt, scoredEntities, topList,
     topMedal: topList[topList.length - 1] || "gold",
     golden: S.atTop.length,
     goldUnjudged: S.atTop.filter(id => unjudged.has(id)).length,
@@ -57,8 +45,7 @@ const view = computed(() => {
 </script>
 
 <template>
-  <div v-if="view.total || view.scoredEntities || campaignNames.length" class="tiles">
-    <a v-if="view.total" :href="hrefTo('scorecards')" class="tile good"><CheckBar :parts="view.checkParts" :label="view.checkLabel" /><div><strong>{{ view.pct + "%" }}</strong><span>{{ view.checkLine }}<small class="tile-note">{{ "of " + fmt(view.total) + " checks. The four counts add up to that total." }}</small></span></div></a>
+  <div v-if="view.scoredEntities || campaignNames.length" class="tiles">
     <a v-if="view.scoredEntities" :href="hrefTo('catalog')" class="tile "><MedalIcon :level="view.topMedal" :size="40" /><div><strong>{{ fmt(view.golden) }}</strong><span>{{ "of " + fmt(view.scoredEntities) + " scored entities are at the top level of every scorecard that rates them" }}<small
       v-if="view.topList.length > 1" class="tile-note">{{ "Top levels differ by scorecard: " + andList(view.topList) + "." }}</small><small v-if="view.goldUnjudged" class="tile-note">{{ fmt(view.goldUnjudged) + " of those still await an agent's assessment" }}</small><small
       v-if="view.kindNote" class="tile-note">{{ view.kindNote }}</small></span></div></a>

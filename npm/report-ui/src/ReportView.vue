@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import CheckHistory from "./views/CheckHistory.vue";
+import RelationshipPaths from "./views/RelationshipPaths.vue";
+import ReaderEvidence from "./views/ReaderEvidence.vue";
+import Briefing from "./views/ReportBriefing.vue";
+import OutcomeMap from "./views/OutcomeMap.vue";
+import { briefing } from "./lib/briefing";
+import VerificationSummary from "./views/VerificationSummary.vue";
+import VerificationDecision from "./views/VerificationDecision.vue";
+import { decisionFor } from "./lib/verification";
 import { hrefTo, currentRoute, go } from "./lib/nav";
 import { computed, ref, shallowRef, watch, watchPostEffect } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
@@ -38,7 +47,8 @@ import EntityFacts from "./views/EntityFacts.vue";
 import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
-import { hasBothRoles, sideReport } from "./lib/roles";
+import { finish } from "./lib/portfolio";
+import { campaignRole, hasBothRoles, sideReport } from "./lib/roles";
 import { kindRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
@@ -50,8 +60,14 @@ const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route;
 // The overview's verdict and numbers are about the work: with meta-standards in the portal, they
 // count only the standards' scorecards and the work's entities.
 const work = computed(() => hasBothRoles(props.data)
-  ? (() => { const side = sideReport(props.data, "standard"); return { data: side, summary: summarize(side) }; })()
+  ? (() => {
+    const side = sideReport(props.data, "standard");
+    side.campaigns = Object.fromEntries(Object.entries(props.data.campaigns ?? {})
+      .filter(([id]) => campaignRole(props.data, id) !== "meta"));
+    return { data: side, summary: summarize(side) };
+  })()
   : { data: props.data, summary: props.summary });
+const brief = computed(() => briefing(work.value.summary.rows));
 const emit = defineEmits<{ ready: [] }>();
 
 const entity = computed(() => {
@@ -67,6 +83,7 @@ const entity = computed(() => {
   }
   return overview.title === id ? { ...overview, title: shortId(id) } : overview;
 });
+const decision = computed(() => entity.value && decisionFor(props.data, entity.value.id));
 const mapId = computed(() => props.route.query?.view === "map" ? entity.value?.id : undefined);
 const previousMap = ref<string>();
 watch(mapId, (current, previous) => { previousMap.value = current ? previous : undefined; });
@@ -131,6 +148,7 @@ const displayId = computed(() => entity.value && (props.data.entitySources?.[ent
 const sources = computed(() => entity.value ? entitySourceKeys(props.data, entity.value.id) : []);
 const facts = ref<HTMLElement>();
 function showSourceFields() {
+  if (facts.value instanceof HTMLDetailsElement) facts.value.open = true;
   // The first field card's own heading ("Inventory fields"), else the section's question.
   const heading = facts.value?.querySelector<HTMLElement>('[data-section="fields"] .entity-question-blocks :is(h2, h3, h4)')
     ?? facts.value?.querySelector<HTMLElement>('[data-section="fields"] h3')
@@ -175,9 +193,18 @@ const pageSections = computed(() => pageSpec.value?.sections.map(section => sect
 const pageEntity = computed(() => entity.value ? extensionEntity(props.data, entity.value.id) : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
-  title: entity.value.title, service: service.value,
+  title: entity.value.title, query: props.route.query, service: service.value,
 } : undefined);
 // A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
+// A campaign's score as a standards document is independent of progress toward its goal.
+const goal = computed(() => {
+  const detail = entity.value && props.data.metaDetails?.[entity.value.id];
+  if (!pageSpec.value || detail?.kind !== "Campaign") return;
+  const campaign = props.data.campaigns?.[detail.name];
+  if (!campaign) return;
+  const meta = hasBothRoles(props.data) && campaignRole(props.data, detail.name) === "meta";
+  return { meta, plan: finish(campaign) };
+});
 const rosterRole = computed(() => entity.value && hasBothRoles(props.data) && kindRole(entity.value.kind, props.data.kinds) === "meta" ? "meta" : undefined);
 const scoredBy = computed(() => {
   const id = entity.value?.id;
@@ -187,15 +214,20 @@ const scoredBy = computed(() => {
 
 <template>
   <EntityConnections v-if="mapId && entity" :id="mapId" :key="mapId" :data="data" :summary="summary"
-    :name="entity.title" :scope="route.query?.scope" :previous="previousMap" />
-  <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec }">
-  <KindRoster v-if="pageSpec" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
+    :name="entity.title" :scope="route.query?.scope" :previous="previousMap" :origin="route.query?.entity" />
+  <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec && !goal }">
+  <KindRoster v-if="pageSpec && !goal" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
   <EntityPage :entity="entity" heading="h2" class="view report-entity"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
-      <code v-if="displayId !== entity.title">{{ displayId }}</code>
+      <div v-if="goal" class="campaign-progress">
+        <a :href="hrefTo(goal.meta ? 'campaigns?role=meta' : 'campaigns')">{{ goal.meta ? "Meta-standard campaigns" : "Campaigns" }}</a>
+        <strong v-if="goal.plan"> · {{ goal.plan.met }} of {{ goal.plan.total }} meet the goal · target {{ goal.plan.target }}% · {{ goal.plan.needed ? fmt(goal.plan.needed) + " more needed" : "On target" }}</strong>
+        <span v-else> · No measured progress</span>
+      </div>
+      <code v-if="!decision && displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
       <button v-if="scorecardScored !== undefined" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
@@ -204,9 +236,15 @@ const scoredBy = computed(() => {
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
-      <EntityLevelChips v-if="!data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
+      <VerificationDecision v-if="decision" :result="decision" detail />
+      <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>
+      <EntityLevelChips v-if="!decision && !data.publicCatalog" :data="data" :summary="summary" :id="entity.id" :no-totals="Boolean(pageSpec)" />
     </template>
-    <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
+    <component :is="decision ? 'details' : 'div'" v-if="pageSpec && blockContext" :key="entity.id" ref="facts" class="entity-body" :class="{ 'projection-details': decision }">
+      <template v-if="decision">
+        <summary>Scorecard, connections and source fields</summary>
+        <code>{{ entity.id }}</code>
+      </template>
       <template v-if="pageExtension">
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
         <ExtensionOutlet :key="entity.id" :extension="pageExtension" :entity-id="entity.id" :kind="entity.kind" :entity="pageEntity" :sections="pageSections">
@@ -216,7 +254,7 @@ const scoredBy = computed(() => {
       <EntityBody v-else :key="entity.id" :spec="pageSpec" :ctx="blockContext">
         <template #before><slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
       </EntityBody>
-    </div>
+    </component>
     <EntityFacts v-if="!pageSpec" :data="data" :id="entity.id" :kind="entity.kind" />
     <CatalogLayout v-if="!pageSpec" :entity-id="entity.id" :kind="entity.kind">
       <template #context>
@@ -276,14 +314,36 @@ const scoredBy = computed(() => {
       </template>
     </MetaCatalogDetails>
   </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
+    <OutcomeMap :data="work.data" :brief="brief" :query="route.query" />
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && !data.sources && !data.viewer && route.query?.view === 'history'" class="view">
+    <CheckHistory :key="data.portal" :data="data" />
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && !data.sources && route.query?.view === 'network'" class="view">
+    <RelationshipPaths :key="route.query?.edge" :data="data" :selection="route.query?.edge" />
+  </div>
+  <div v-else-if="overview && data.readerEvidence && route.query?.view === 'study'" class="view">
+    <ReaderEvidence :study="data.readerEvidence" />
+  </div>
   <div v-else-if="overview" class="view report-overview">
+    <VerificationSummary :data="data" />
+    <Briefing v-if="!data.publicCatalog && brief.sum.total" :brief="brief" :data="work.data" :scope="route.query?.scope"
+      :level="work.summary.repo?.floor" :mixed="hasBothRoles(data)" />
+    <OverviewLead v-if="!data.publicCatalog" :data="work.data" :summary="work.summary" />
     <HomeInventory :data="data" :summary="summary" :route="route">
       <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
     </HomeInventory>
-    <OverviewLead :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />
   </div>
   <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" v-bind="route.mode === 'catalog' ? { catalogIds } : {}" /></div>
   <div v-else class="view"><NotFound :message="notFound ?? ''" /></div>
 </template>
+
+<style scoped>
+.projection-details{min-width:0;overflow-wrap:anywhere}
+.projection-details>summary{cursor:pointer;padding:12px 0}
+.projection-details:not([open]){display:block}
+.projection-details>code{white-space:normal}
+</style>

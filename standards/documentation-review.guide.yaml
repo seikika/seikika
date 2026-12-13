@@ -1,0 +1,49 @@
+title: Is this design already in effect?
+chapter: Writing and documentation
+clause: verification/standards/documentation-review.yaml
+contract: standards/writing.contract.yaml
+owner: Independent documentation reviewer
+paths: [docs/, npm/site/src/content/docs/, README.md]
+scope: >-
+  One reader task and its source revision. Test the supported route as a
+  new reader, preserving the original examples and any observed confusion.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Revisit when an experiment graduates or a decision is superseded.
+related: [source-review, decision-guard]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The guide identifies its reader, cites the decision and labels the
+      feature as proposed.
+    facts:
+      context_named: true
+      decisions_resolve: true
+      status_clear: true
+      sources_cited: true
+    expect: pass
+    reason: >-
+      The reader can separate the proposed behavior from the shipped workflow
+      and trace the decision that motivates it.
+  - situation: >-
+      An approved design is described as available even though rollout is
+      pending.
+    facts:
+      context_named: true
+      decisions_resolve: true
+      status_clear: false
+      sources_cited: true
+    expect: fail
+    reason: >-
+      A decision to build does not prove deployment. State what a reader can
+      use today.
+  - situation: The review cannot determine which edition readers receive.
+    facts: {context_named: true, decisions_resolve: true, sources_cited: true}
+    expect: unknown
+    reason: >-
+      Identify the published edition first. The branch draft and the page
+      reaching readers may disagree.
+trial: review

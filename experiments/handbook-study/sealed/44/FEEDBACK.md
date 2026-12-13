@@ -1,0 +1,1 @@
+The desk.py ownership examples made it easy to distinguish an inaccessible evidence queue from one that explicitly refused reports. The output looks like a local collection of team standards because each entry pairs evidence rules with an owner and dated decisions. The source is unclear because the links and clause hashes display only [reference].

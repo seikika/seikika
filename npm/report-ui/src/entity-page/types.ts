@@ -24,6 +24,7 @@ export interface PageSpec {
 
 /** The entity a page is about, with the report around it. */
 export interface BlockContext {
+  query?: import("../lib/routes").Query;
   data: CatalogReport;
   summary: Summary;
   id: string;

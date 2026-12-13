@@ -1,0 +1,39 @@
+title: Has a second project used every stage?
+chapter: Lifecycle and delivery
+clause: verification/standards/workflow-adoption.yaml
+contract: standards/workflow-coverage.contract.yaml
+owner: Lifecycle owner
+paths:
+  - .seikika/sdlc/
+  - .seikika/standards/sdlc.yaml
+  - docs/design/maintainer-sdlc.md
+  - docs/design/package-author-sdlc.md
+scope: >-
+  The applicable maintainer or package-author workflow. Fix the stage
+  roster, selected projects and evidence window before assessing adoption.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recount after changing the workflow or dropping a reference project.
+related: [workflow-coverage, workflow-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: Each implemented stage has two independent reference projects.
+    facts: {unbuilt_stages: 0, minimum_references: 2}
+    expect: pass
+    reason: >-
+      Two distinct projects expose assumptions that replaying the same
+      repository twice would leave unchallenged.
+  - situation: One project has run a stage twice.
+    facts: {unbuilt_stages: 0, minimum_references: 1}
+    expect: fail
+    reason: Repeated execution on the same project cannot demonstrate transfer.
+  - situation: The trial logs omit project identities.
+    facts: {unbuilt_stages: 0}
+    expect: unknown
+    reason: >-
+      Recover project identities before counting independent adoptions.
+      Retries can produce several logs from one project.
+trial: review

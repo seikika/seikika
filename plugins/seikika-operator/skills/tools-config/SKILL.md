@@ -6,7 +6,7 @@ description: >-
 
 # seikika tools config
 
-1. Pass the portal and `--for mise`, `--for aqua` or `--for pypi`. Without `--for`, the command stops and names the installer the repository already uses (from `mise.toml`, `.tool-versions` or `aqua.yaml`).
+1. Pass the portal and `--for mise`, `--for aqua` or `--for pypi`. The format is required. Check the team’s installer configuration before choosing it.
 2. Put the output in the installer's file: mise.toml's `[tools]`, aqua.yaml's `packages`, or a requirements file.
 3. For mise, run `mise lock` so the lockfile records checksums. For aqua, pin the standard registry to a release in place of the placeholder.
 

@@ -1,0 +1,11 @@
+id: https://example.org/policy/product
+evidence: https://example.org/facts/product/v1
+must: >-
+  The offline report must show a provisional notice beside the score and
+  expose it in accessible reading order. The notice must identify at least
+  one missing result and match the current roster.
+why: A reader could triage an incomplete score as final.
+fix: >-
+  Place the notice immediately after the score in the reading order and
+  verify it with a screen reader.
+require: {visible: true, readable: true, missing: {min: 1}, contradictions: 0}

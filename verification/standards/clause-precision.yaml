@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/clause-precision
+must: >-
+  A repair must point to a file, command, field or other concrete place to
+  act.
+why: A general exhortation cannot guide a contributor to a fix.
+fix: Name the relevant path or command in the clause fix field.
+evidence: https://seikika.com/evidence/clause-authoring/v1
+require: {specific_fix: true}

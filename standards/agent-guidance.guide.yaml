@@ -1,0 +1,53 @@
+title: Which instructions should a new session follow?
+chapter: Repository practice
+clause: verification/standards/agent-guidance.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [AGENTS.md, CLAUDE.md, .agents/]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .seikika/standards/agent-docs.yaml
+reopen: Review when a harness or test command changes.
+related: [decision-guard, documentation]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      A short canonical guide links decisions and tests. Harness aliases point
+      back to it.
+    facts:
+      canonical: true
+      test_command: true
+      agent_lines: 200
+      hidden_controls: 0
+      decision_link: true
+    expect: pass
+    reason: >-
+      A new session reaches the same decisions and test command regardless of
+      which supported entry file it reads.
+  - situation: An alias contains a copied checklist that has begun to diverge.
+    facts:
+      canonical: false
+      test_command: true
+      agent_lines: 200
+      hidden_controls: 0
+      decision_link: true
+    expect: fail
+    reason: Replace the copy with a link to the authoritative instructions.
+  - situation: >-
+      A second harness loads instructions from a location outside the
+      inspected tree.
+    facts:
+      test_command: true
+      agent_lines: 200
+      hidden_controls: 0
+      decision_link: true
+    expect: unknown
+    reason: >-
+      Inspect the other harness’s effective instructions before claiming there
+      is one authoritative source.
+trial: gate

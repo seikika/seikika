@@ -1,0 +1,48 @@
+title: Who takes the next action?
+clause: experiments/professional-use/tools/ownership.yaml
+contract: standards/ownership.contract.yaml
+owner: Receiving engineering manager
+paths:
+  - experiments/professional-use/
+  - verification/product/
+  - npm/report-ui/
+  - standards/
+scope: >-
+  Use during a handoff where a product defect and an evidence gap can go
+  to different teams. This trial adopts the original example.org
+  definition.
+implementation: experiments/professional-use/tools/ownership.py
+reopen: >-
+  Recheck after a queue move, an expired exception, departure of an
+  approver or a disputed assignment. Escalate to the receiving manager.
+related: [provisional, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Trial interpretation. Keep separate issue and evidence routes even when
+      the same team handles both. Reconfirm after a reorganization.
+examples:
+  - situation: >-
+      The UI team accepts display defects and the data team confirms missing
+      runs.
+    facts:
+      failure_route: true
+      evidence_route: true
+      acknowledgments: 2
+      conflicts: 0
+    expect: pass
+    reason: Both reports have destinations and the receiving teams agree.
+  - situation: A dashboard owner accepts defects but explicitly refuses evidence gaps.
+    facts:
+      failure_route: true
+      evidence_route: false
+      acknowledgments: 1
+      conflicts: 0
+    expect: fail
+    reason: >-
+      The acknowledgment leaves one real queue uncovered. Route the gap
+      separately.
+  - situation: The team moved and access to the second queue is pending.
+    facts: {failure_route: true, acknowledgments: 1, conflicts: 0}
+    expect: unknown
+    reason: Ask for the new route. An inaccessible queue does not prove a refusal.

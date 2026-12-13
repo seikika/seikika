@@ -1,0 +1,37 @@
+title: Can automation read the decision?
+chapter: CLI and SDK
+clause: verification/standards/cli-json.yaml
+contract: standards/decision-command.contract.yaml
+owner: Command maintainer
+paths: [verification/src/, crates/seikika-cli/src/]
+scope: >-
+  One released command and its exact options, generated reference and
+  observed invocation. Inspect every public subcommand separately.
+implementation: verification/src/main.rs
+reopen: Recheck when introducing another verdict-producing command.
+related: [cli-help, evidence-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      The verify command exposes a JSON decision independently of its text
+      summary.
+    facts: {json_option: true}
+    expect: pass
+    reason: >-
+      A consumer can read the verdict without depending on the wording or
+      layout of the human summary.
+  - situation: A command prints a colored verdict and has no structured output option.
+    facts: {json_option: false}
+    expect: fail
+    reason: Consumers should not need to parse presentation text.
+  - situation: The test fixture never invokes the decision command.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Exercise the verdict-producing path. A JSON help example cannot
+      establish the shape of a decision.
+trial: gate

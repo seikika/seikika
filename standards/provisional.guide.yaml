@@ -1,0 +1,59 @@
+title: Which bronze can I trust?
+chapter: UX design
+clause: verification/product/design/provisional.yaml
+contract: standards/provisional.contract.yaml
+owner: Report design lead
+paths: [npm/report-ui/, verification/product/design/]
+scope: >-
+  Compare CI reliability and CI speed on the English Claude Code PR Review
+  card. Higher-level uncertainty alone must leave bronze clear.
+implementation: npm/report-ui/scripts/product.mjs
+reopen: >-
+  Reopen if labels move, locale or layout changes, assistive speech omits
+  the warning or a reader acts on the wrong result.
+related: [design-panel, ownership, recovery]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Design rationale. A badge on every bronze would hide which decision
+      needs more evidence. Screen reader interpretation remains an independent
+      review.
+examples:
+  - situation: Only reliability says provisional at both widths.
+    facts:
+      affected_bronze_390: true
+      control_bronze_390: true
+      affected_inline_provisional_390: true
+      control_inline_provisional_390: false
+      affected_bronze_1280: true
+      control_bronze_1280: true
+      affected_inline_provisional_1280: true
+      control_inline_provisional_1280: false
+    expect: pass
+    reason: >-
+      The missing bronze check affects reliability. Speed has an unresolved
+      higher level only.
+  - situation: A shared mobile component labels every bronze provisional.
+    facts:
+      affected_bronze_390: true
+      control_bronze_390: true
+      affected_inline_provisional_390: true
+      control_inline_provisional_390: true
+      affected_bronze_1280: true
+      control_bronze_1280: true
+      affected_inline_provisional_1280: true
+      control_inline_provisional_1280: false
+    expect: fail
+    reason: >-
+      The second card now understates a supported result. Scope the warning to
+      its level.
+  - situation: A screenshot shows the correct desktop pair only.
+    facts:
+      affected_bronze_1280: true
+      control_bronze_1280: true
+      affected_inline_provisional_1280: true
+      control_inline_provisional_1280: false
+    expect: unknown
+    reason: >-
+      Capture the phone layout before deciding. A narrow view may clip the
+      label.

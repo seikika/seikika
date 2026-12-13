@@ -7,6 +7,8 @@ sidebar:
 
 Start in a repository you already work on. You can do the first step with read access and the tools the team already uses. The [project charter](/philosophy/) explains why adoption starts with an audit. If you already have an expectation to try, [start the practice exercise](#1-create-a-portal).
 
+Want to share a requirement across languages? [Try a testing standard in Python and Rust](/start/openclausespec/). You can explore the decisions in your browser or run the draft verifier locally without setting up a portal.
+
 ## Audit your repository
 
 Your first result can fit in a review comment. Record one expectation, why it matters, the evidence you have today, who owns it, and what calls for a check or for judgment.

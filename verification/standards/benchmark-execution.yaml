@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/benchmark-execution
+must: >-
+  Freeze each comparison and use an independent adjudicator. Unless the
+  scored path is deterministic, require at least three fresh runs per arm
+  in every phase.
+why: >-
+  Changing inputs between arms or choosing one favorable run can reverse
+  the conclusion.
+fix: >-
+  Restore frozen inputs, run the missing trials and attach the independent
+  review to the report.
+evidence: https://seikika.com/evidence/benchmark-execution/v1
+require:
+  inputs_frozen: true
+  independent_adjudication: true
+  sampling_met: true

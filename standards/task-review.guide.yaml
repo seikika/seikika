@@ -1,0 +1,56 @@
+title: Can a caller predict task side effects?
+chapter: Lifecycle and delivery
+clause: verification/standards/task-review.yaml
+contract: standards/tasks.contract.yaml
+owner: Lifecycle owner
+paths: [mise.toml, verification/Makefile, scripts/]
+scope: >-
+  The applicable maintainer or package-author workflow. Fix the stage
+  roster, selected projects and evidence window before assessing adoption.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Review again when task arguments, platforms or effects change.
+related: [preview, workflow-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A portable documented task declares inputs and requires confirmation of
+      destructive effects.
+    facts:
+      portable: true
+      documented: true
+      safe_effects: true
+      inputs_declared: true
+      stable: true
+      unconfirmed_destructive_tasks: 0
+    expect: pass
+    reason: >-
+      The operator can inspect the proposed inputs and stop before data is
+      replaced. The same contract travels to another supported machine.
+  - situation: >-
+      The task explains that files will be replaced but proceeds
+      automatically.
+    facts:
+      portable: true
+      documented: true
+      safe_effects: true
+      inputs_declared: true
+      stable: true
+      unconfirmed_destructive_tasks: 1
+    expect: fail
+    reason: Require an explicit decision after the disclosure and before the effect.
+  - situation: The reviewer did not have the list of tasks that can replace files.
+    facts:
+      portable: true
+      documented: true
+      safe_effects: true
+      inputs_declared: true
+      stable: true
+    expect: unknown
+    reason: >-
+      Inventory the tasks with destructive effects and inspect their prompts
+      before making a safety claim.
+trial: review

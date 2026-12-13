@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/write-readme-refusal
+must: >-
+  Identify the rejected write-readme action, the text field and its exact
+  minimum length in characters when the supplied text is too short.
+why: >-
+  An ambiguous refusal or wrong minimum can trigger another unsuccessful
+  attempt.
+fix: >-
+  Identify the action in the heading and render the text field limit from
+  the declared schema.
+evidence: https://seikika.com/evidence/cli-writing/refusal/v1
+require: {refused_action_matches: true, minimum_matches_schema: true}

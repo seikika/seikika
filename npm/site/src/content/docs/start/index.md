@@ -7,6 +7,8 @@ Seikika helps a team decide whether a change meets its engineering standards. In
 
 ## Start with one task
 
+**Share a testing standard across Python and Rust.** [Try OpenClauseSpec](/start/openclausespec/) with two archived test runs, then write a local rule and share it with another team. Browse [Seikika’s standards handbook](/standards/handbook.html) for worked examples and exceptions.
+
 <ul class="task-choices">
 <li><strong>Audit CI across an organization</strong>Start with a group inventory, share a local report, and trace a failing project through remediation.<br><a href="/examples/">Explore the operator examples</a></li>
 <li><strong>Review a change in one repository</strong>Rename a file in a practice checkout. See which link breaks, why continuous integration (CI) would block the change, and what clears the finding.<br><a href="/start/quickstart/">Try the repository quickstart</a></li>

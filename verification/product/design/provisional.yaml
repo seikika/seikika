@@ -1,0 +1,21 @@
+id: https://seikika.com/standards/provisional-label
+must: >-
+  At 390 and 1280 CSS pixels, show provisional next to a workflow’s bronze
+  result with missing required checks. Leave a second bronze result
+  unqualified when only a higher level lacks evidence.
+why: >-
+  A hollow symbol alone leaves readers to infer whether they can rely on
+  the result.
+fix: >-
+  Render the provisional label inline at every width for the affected
+  level. Keep unrelated levels unqualified.
+evidence: https://seikika.com/evidence/workflow-pair/v2
+require:
+  affected_bronze_390: true
+  control_bronze_390: true
+  affected_inline_provisional_390: true
+  control_inline_provisional_390: false
+  affected_bronze_1280: true
+  control_bronze_1280: true
+  affected_inline_provisional_1280: true
+  control_inline_provisional_1280: false

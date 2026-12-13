@@ -1,0 +1,53 @@
+title: Would the grader reward a shortcut?
+chapter: Benchmark practice
+clause: verification/standards/benchmark-protocol.yaml
+contract: standards/benchmark-protocol.contract.yaml
+owner: Benchmark maintainer
+paths: [experiments/, .seikika/benchmarks/, .seikika/author-benchmark/]
+scope: >-
+  One pre-registered comparison. Separate observed task quality,
+  comparative preference and cost. Preserve failed attempts and prevent
+  private cases from reaching participants.
+implementation: docs/design/benchmark-authoring.md
+reopen: Recalibrate after changing an input, grading method or control.
+related: [benchmark-design, benchmark-execution]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A fresh reviewer catches a dropped ownership check and the revised
+      grader rejects it before launch.
+    facts:
+      claim_fit_reviewed: true
+      measurement_defined: true
+      access_declared: true
+      controls_replayed_before_scoring: true
+    expect: pass
+    reason: >-
+      The missed check would have rewarded incomplete work. Demonstrating that
+      the revised grader rejects it protects the trial from that shortcut.
+  - situation: >-
+      The control answers were written by hand without running the actual
+      grader.
+    facts:
+      claim_fit_reviewed: true
+      measurement_defined: true
+      access_declared: true
+      controls_replayed_before_scoring: false
+    expect: fail
+    reason: >-
+      Exercise the public entry point. A predicted rejection cannot certify
+      the measurement.
+  - situation: Control logs exist without timestamps relative to launch.
+    facts:
+      claim_fit_reviewed: true
+      measurement_defined: true
+      access_declared: true
+    expect: unknown
+    reason: >-
+      Establish whether the controls ran before scoring. A later replay cannot
+      establish what was known at launch.
+trial: review

@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/release-advisories/v1
+procedure: >-
+  Run live and pinned scans on identical shipped lockfiles. Compare the
+  union of matches with signed-off owner dispositions, preserving both
+  database identities.
+insufficient: >-
+  The latest database can add a finding that was absent at the last
+  scheduled review.
+unknown: >-
+  Omit the comparison if either run is unavailable. A completed scan of a
+  different candidate is a mismatch.
+fields:
+  live_and_pinned_compared: Both database views were compared on the same release inputs.
+  undisposed_advisories: Distinct findings across either view without a recorded decision.

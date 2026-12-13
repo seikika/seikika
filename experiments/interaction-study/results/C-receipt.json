@@ -1,0 +1,24 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": ".",
+      "digest": {
+        "sha256": "c03238c9f1cfd5e97e53077a1a658c1f7c98f56ca579ecce689cc86731393aab"
+      },
+      "annotations": {
+        "profile_sha256": "9e30dbf5fb4dd1a4223f40e7c75a0b273cac286a6aa7c0c437a3dfb24ae14553"
+      }
+    }
+  ],
+  "predicateType": "https://seikika.com/evidence/experience-quality/v1",
+  "predicate": {
+    "complete_panel": true,
+    "interaction_median": 4,
+    "minimum_delight": 3,
+    "minimum_usability": 3,
+    "open_major": 0,
+    "probes_passed": true,
+    "tasks_completed": true
+  }
+}

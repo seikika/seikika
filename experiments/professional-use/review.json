@@ -1,0 +1,15 @@
+{
+  "review": {
+    "ADVISORY.md": "b5baa4e9328d21496ab75b62c4265e0d42654483047f3469cea26fdf10651649",
+    "QUALITY.md": "edc9451ee36d0b054674bbe745d7b0ae155a1f32f2bd42bff336b5f524d572c2",
+    "USE.md": "b84863b2ab30c735d2e3fa16b79012791b997d8c3a43e075a4873421c84a28a0",
+    "ADJUDICATION.md": "bc373c9126d6537acab5364e31e2887a0616cc812d0c53dc7e46c8f77d2859b2",
+    "observations.json": "94ad16f8e83ab1ace25791df8913659a6c439e9833d8d860a455d997aca7af09",
+    "schedule.json": "418318daa96ccaa118842b11fd983990450fa742e6e67d1fd16f31f44bcfe9cc"
+  },
+  "facts": {
+    "identities_masked": true,
+    "feedback_grounded": true,
+    "independent_scoring": true
+  }
+}

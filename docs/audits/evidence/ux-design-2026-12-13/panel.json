@@ -1,0 +1,391 @@
+{
+  "current": {
+    "brief": "78f8ea8599c9a46d6f1840243651ba75bca29ad06597678e0f702f25a53de0d4",
+    "render": "82621d6d559e3ec142b12241ce2595f31bebca1de2a0d6ce173f47c84e9576e2",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "A",
+        "ratings": {
+          "U1": [
+            3,
+            "Seikika Overview leads with a clear share bar on both widths. Rust 53.9% is small beside five peers, and Workflow mobile opens on controls alone."
+          ],
+          "U2": [
+            3,
+            "Overview explains programming and markup bytes. OpenFGA Workflow gives readable titles, then repeats the file path as both a technical ID and ordinary text."
+          ],
+          "U3": [
+            2,
+            "Rust desktop labels Standardized and Bronze up front. Only How well-made is it? explains both are the maximum, after two 25-row tables."
+          ],
+          "U4": [
+            2,
+            "Overview desktop devotes four rows to missing profile chips before the single Needs attention line. Rust gives View connections greater prominence than the path to check evidence."
+          ],
+          "U5": [
+            3,
+            "Overview lengths and labels agree with Rust's 53.9%. Rust desktop says Against 44 other languages yet highest of 20 for share, with no local explanation of that subset."
+          ],
+          "U6": [
+            3,
+            "OpenFGA keeps the same document and red status through the layout switch, but the outlined lowercase none badge becomes plain capitalized None in Grid."
+          ],
+          "U7": [
+            4,
+            "OpenFGA desktop Doc shows breadcrumb, highlighted Doc, query and removable lowest-level chip. Clear search restores the scoped result, which also survives the switch to Grid."
+          ],
+          "U8": [
+            4,
+            "OpenFGA's Claude card specifies 3 missing check results beside provisional reliability. Doc quotes the unmatched query and shows 0 of 18 with filters intact."
+          ],
+          "U9": [
+            3,
+            "Both metrics files show zero serious axe nodes and one moderate region node per view. The recovery focus ring is clear. Rust has five small targets and its desktop language list uses color-only dots for rank."
+          ],
+          "U10": [
+            2,
+            "Metrics show zero mobile overflow and paged Rust tables. Yet Rust mobile clips the second scorecard name and OpenFGA mobile places both recovery links below the fold."
+          ],
+          "J1": [
+            3,
+            "The dark masthead, warm panels and slim segmented Overview bar give the report character. The full Workflow view settles into eleven nearly identical blocks."
+          ],
+          "J2": [
+            3,
+            "The keyboard recovery crop confirms focus and a restored count. Grid retains scope but moves Filter from beside search to a new row below the chip."
+          ],
+          "J3": [
+            3,
+            "Overview full shows 10 of 13 standards toward silver, names the cap and counts wins. Rust's two top-level results are explicit only deep in the page."
+          ],
+          "J4": [
+            3,
+            "What is the code written in? is direct. No entities match quotes the search, but uses a generic noun on a page that otherwise calls them docs."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Rust leads at 53.9% of programming and markup bytes. Read the longest segment and first legend item on Overview, zero clicks or scrolling on either width. The small legend gives the winner the same weight as the rest."
+          ],
+          "T2": [
+            "success",
+            "Follow Rust once from Overview, then scroll about six desktop screens to How well-made is it? Both applicable scorecards are at their maximum. Languages under AI review is Standardized with 6 of 6 passing. Programming language standards is Bronze with 1 of 1 passing. Maintained language checks is out of scope. The collapsed rows leave specific checks unseen. The main obstacle is the distance from the badges to the evidence."
+          ],
+          "T3": [
+            "success",
+            "Scroll one desktop viewport from Workflow to row two, rightmost card, or down to the sixth mobile card. CI speed has an unqualified bronze for this snapshot. CI reliability has a dotted bronze marked provisional with 3 missing check results. The duplicate paths slow scanning for the result rows."
+          ],
+          "T4": [
+            "success",
+            "From the empty Doc search, focus and activate Clear search once. Check Implementation (docs/check/README.md, 1 broken link) returns, 1 of 18, with Lowest level none retained. The blue outline shows the next typed character goes to Search docs by name. Grid also retains the result. The adjacent Clear filters option is equally prominent despite changing scope."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "A1 open · U3. Rust desktop separates both badges from their ceilings and pass counts by two large tables. Put top level, pass counts and the out-of-scope scorecard beside the badges, with a jump to the check rows."
+          ],
+          [
+            3,
+            "A2 open · U10. Rust mobile truncates Programming language standards in both themes. Allow the scorecard name to wrap beneath its level."
+          ],
+          [
+            2,
+            "A3 open · U10. Mobile Doc shows the failed query but neither recovery action in the first viewport. Condense the navigation and place Clear search beside the query."
+          ],
+          [
+            2,
+            "A4 open · U5. Rust's highest of 20 follows Against 44 other languages. State how many have measured shares and why others are excluded."
+          ],
+          [
+            2,
+            "A5 open · U9. Rust's language rail distinguishes ranks by dot color. Add a text or shape cue and review the five small targets flagged in Rust metrics for 24 px sizing or sufficient spacing."
+          ],
+          [
+            2,
+            "A6 open · U4. OpenFGA Workflow repeats each YAML path above its scores. Show it once and offer the full ID on demand."
+          ],
+          [
+            2,
+            "A7 open · U1. Overview gives the 351-file shortfall more visual weight than the leading share. Put Rust and 53.9% together in the heading and collapse the missing-profile list."
+          ],
+          [
+            1,
+            "A8 open · U6. OpenFGA Doc changes none from a pill to bare text in Grid. Reuse the compact status badge in the cell."
+          ],
+          [
+            1,
+            "A9 open · J2. Switching Doc to Grid moves Filter. Keep it anchored beside search in both layouts."
+          ],
+          [
+            1,
+            "A10 open · J4. Empty Doc says entities. Use docs and label the scoped recovery action Clear search and keep filters."
+          ]
+        ],
+        "opportunities": [
+          "Use the Overview share bar as a visual link to Rust by highlighting the same segment on keyboard focus and pointer hover.",
+          "Give Rust a compact achievement line reading All 7 applicable checks passed across both scorecards.",
+          "Let readers preview the scoped recovery with Show 1 matching doc beside Clear search when that count is known."
+        ]
+      },
+      {
+        "reviewer": "B",
+        "ratings": {
+          "U1": [
+            3,
+            "Seikika Overview opens with the language bar and Rust 53.9% at both widths. Rust shows both levels immediately but omits their ceilings."
+          ],
+          "U2": [
+            3,
+            "Overview explains what counts as code. Workflow gives a human title, then repeats a machine identifier and nearly identical path."
+          ],
+          "U3": [
+            2,
+            "Rust names three scorecards beside two awards. Only the lower quality table says Bronze is the top level and gives pass counts."
+          ],
+          "U4": [
+            2,
+            "Rust places two 25-row relationship tables between the medals and their proof. The prominent View connections button directs attention to those lists."
+          ],
+          "U5": [
+            3,
+            "Overview's largest segment matches Rust 53.9%. Rust detail's chart says 'highest of 20' under 'Against 44 other languages' without explaining eligibility."
+          ],
+          "U6": [
+            2,
+            "Check Implementation shows 'none' in an outlined pill on Cards and plain red 'None' in the recorded Grid. Rust's medals also switch to pills lower down."
+          ],
+          "U7": [
+            3,
+            "Doc keeps its lowest-level chip, 1 of 18 and the same result across Cards and Grid. Both recovery links are below the mobile empty-state fold."
+          ],
+          "U8": [
+            4,
+            "The Claude Code card explicitly flags three missing CI reliability results beside dotted bronze. Doc names the failed query and filters alongside 0 of 18."
+          ],
+          "U9": [
+            3,
+            "All five metrics summaries report zero serious axe nodes but 1–5 small targets and a moderate region issue each. Recovery shows a blue focus ring."
+          ],
+          "U10": [
+            2,
+            "No measured mobile overflow. At 390×844 the Rust bronze scope ends in 'langu…' and OpenFGA's workflow list starts below the viewport."
+          ],
+          "J1": [
+            3,
+            "The dark masthead, warm canvas, segmented language bar and medals give Seikika character. OpenFGA’s eleven near-identical cards have little visual variation."
+          ],
+          "J2": [
+            3,
+            "The recorded recovery moves focus to the cleared search field. Grid highlights the selected layout and keeps the result, though the filter control moves."
+          ],
+          "J3": [
+            3,
+            "Seikika's status panel credits eight gold standards and shows 10 of 13 toward silver. It follows the long Inventory section."
+          ],
+          "J4": [
+            3,
+            "'What is the code written in?' addresses the reader directly. 'No entities match' feels generic inside Doc, where the search already says 'docs'."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Rust leads with 53.9% of programming and markup bytes. Read the longest segment and first legend entry on Overview, no scroll or click. The percentage is smaller than the adjacent profile coverage figure."
+          ],
+          "T2": [
+            "success",
+            "Follow Rust from Overview, then scroll past the related units and files to 'How well-made is it?' Rust reached both ceilings, Standardized on Languages under AI review (6/6 pass) and Bronze on Programming language standards (1/1 pass). Maintained language checks is outside scope. Individual check reasons are collapsed. The two long tables separate the proof from the awards."
+          ],
+          "T3": [
+            "success",
+            "Scroll to the sixth Workflow card, second row at right on desktop. CI speed has a solid bronze with no caveat and is the result to use now. CI reliability has dotted bronze and 'Provisional · 3 missing check results'. The biggest obstacle is finding the card among repeated paths, particularly on mobile."
+          ],
+          "T4": [
+            "success",
+            "From the empty Doc results, keyboard-activate Clear search once. The recording shows Check Implementation (docs/check/README.md), one broken link, 1 of 18 and Lowest level none still applied. The blue outline shows the next typed character goes to Search docs by name. Grid retains that result. Clear filters has equal prominence and could be mistaken for the intended action."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "B1 open U3/U4. Rust's top-level meaning and 6/6 and 1/1 evidence follow 50 relationship rows. Put ceilings, pass counts and a jump to check details beside each award."
+          ],
+          [
+            3,
+            "B2 open U10. Rust's second badge truncates the scorecard on both mobile themes. Wrap the full scope below the award."
+          ],
+          [
+            2,
+            "B3 open U7/U10. Mobile Doc ends at the empty message before either recovery action. Collapse secondary navigation and place Clear search beside the query."
+          ],
+          [
+            2,
+            "B4 open U5. Rust compares its share with 20 under a 44-peer heading. State which languages qualify and how many have measured shares."
+          ],
+          [
+            2,
+            "B5 open U2. Workflow repeats paths above the ratings. Show the path once and put the full identifier in details."
+          ],
+          [
+            2,
+            "B6 open U6. Doc changes the none badge into plain text in Grid. Keep the same shape, label and casing across layouts."
+          ],
+          [
+            2,
+            "B7 open U9. Five small targets on Rust and one to three on each other view warrant checking spacing and enlarging hit areas to 24 px. Address the region warning on each view."
+          ],
+          [
+            1,
+            "B8 open J4. Doc says 'No entities match'. Name the documents and retained level directly."
+          ]
+        ],
+        "opportunities": [
+          "Lead Overview with 'Rust accounts for 53.9% of code' linked to the matching bar segment and language page.",
+          "Give Rust a compact 'Top level on both applicable scorecards' line linking to its seven passing checks.",
+          "Replace the repeated Doc filter sentence after recovery with 'Check Implementation is back. Lowest level is still none.'"
+        ]
+      },
+      {
+        "reviewer": "C",
+        "ratings": {
+          "U1": [
+            3,
+            "Seikika Overview leads with Rust 53.9% at both widths. Rust detail shows two medals immediately but only later says both are top levels."
+          ],
+          "U2": [
+            3,
+            "Overview explains the byte measure and exclusions. OpenFGA Workflow repeats a machine ID and a near-identical path under each human title."
+          ],
+          "U3": [
+            2,
+            "Rust desktop says 3 scorecards above two medals. Only the later table relates top levels to pass counts. Workflow's '11 none' lacks a local definition."
+          ],
+          "U4": [
+            2,
+            "Rust full view puts 'How well-made is it?' beneath two 25-row lists, far from the verdict. Overview lists 18 profile gaps before repository status."
+          ],
+          "U5": [
+            3,
+            "Overview's proportional segments and exact percentages agree. Rust desktop compares against 44 other languages but says 'highest of 20' without explaining the subset."
+          ],
+          "U6": [
+            2,
+            "OpenFGA Check Implementation changes from a hollow-dot 'none' badge in Cards to plain red 'None' in Grid. Filter also moves."
+          ],
+          "U7": [
+            3,
+            "Doc shows a breadcrumb, active level, counts and distinct clear actions. Scope survives Grid. On mobile the recovery links fall below the fold."
+          ],
+          "U8": [
+            4,
+            "Claude card explicitly flags 3 missing checks on reliability. Empty Doc names the query and filters with 0 of 18. Rust separates out-of-scope checks."
+          ],
+          "U9": [
+            3,
+            "All metrics report zero serious axe nodes but 1–5 small targets per view and a moderate region issue. Recovered search has a visible focus outline."
+          ],
+          "U10": [
+            2,
+            "All metrics show zero mobile overflow, yet Rust truncates the Bronze scope and mobile Workflow shows no card at 390×844. Overview spans 12,193 px."
+          ],
+          "J1": [
+            3,
+            "Seikika's warm paper, dark masthead and multicolor language bar create a focal point. OpenFGA's repeated equal-weight cards have less rhythm."
+          ],
+          "J2": [
+            3,
+            "Keyboard recovery visibly restores focus and one result. The Grid transition preserves the chip and result but relocates Filter."
+          ],
+          "J3": [
+            3,
+            "Overview full view credits eight gold standards and shows 10 of 13 toward silver. Rust's top-level achievement is buried below related files."
+          ],
+          "J4": [
+            3,
+            "'What is the code written in?' is direct. Doc's 'No entities match' and footer on grid fields speak in catalog terminology."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "No click or scroll. Overview's longest segment and first legend entry show Rust at 53.9% of programming and markup bytes. The small percentage competes with bold profile statistics."
+          ],
+          "T2": [
+            "success",
+            "Follow Rust from Overview and scroll past related units and files to 'How well-made is it?' Both applicable scorecards reached their top level. Languages under AI review is Standardized (6/6 pass), Programming language standards is Bronze (1/1 pass). Maintained language checks is out of scope. The distance to the evidence makes Bronze easy to underrate."
+          ],
+          "T3": [
+            "success",
+            "Scroll to Workflow row two, rightmost card on desktop, sixth card on mobile. Rely on CI speed's solid bronze. CI reliability's dotted bronze says 'Provisional · 3 missing check results'. Repeated file paths slow the scan."
+          ],
+          "T4": [
+            "success",
+            "From the empty Doc view, tab to Clear search and activate it. Check Implementation returns with one broken link, 1 of 18 docs, Lowest level none intact. The focus outline puts the next typed character in Search docs by name. Grid retains the result and scope. Clear filters is equally prominent and would change scope."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "C1 open U4. Rust's two top levels and pass counts are explained only after two long related lists. Put counts and top-level wording beside the medals and link to the checks."
+          ],
+          [
+            3,
+            "C2 open U3. Workflow shows '11 none' over cards with bronze and gold. Label the summary as each workflow's lowest level across scorecards."
+          ],
+          [
+            2,
+            "C3 open U10. Mobile navigation pushes Doc recovery actions and all Workflow cards below the fold. Collapse secondary navigation and put Clear search beside the query."
+          ],
+          [
+            2,
+            "C4 open U10. Rust mobile clips 'Programming langu…' on Bronze. Let scope names wrap beneath the level."
+          ],
+          [
+            2,
+            "C5 open U5. Rust compares 44 peers but ranks share among 20. Name the qualifying population beside the rank."
+          ],
+          [
+            2,
+            "C6 open U9. Metrics flag up to five small targets on Rust and one moderate region issue per view. Check target spacing, enlarge hit areas and place ungrouped content in landmarks."
+          ],
+          [
+            2,
+            "C7 open U6. Doc loses its badge shape and moves Filter in Grid. Reuse the badge and keep Filter anchored to search."
+          ],
+          [
+            2,
+            "C8 open U2. Workflow cards repeat the YAML path. Show the path once and tuck the raw identifier into details."
+          ],
+          [
+            1,
+            "C9 open J4. Doc calls documents 'entities' in the empty state. Name docs and preview how many will return after clearing search."
+          ]
+        ],
+        "opportunities": [
+          "Turn the Overview legend leader into a linked takeaway, 'Rust leads with 53.9% of code bytes'.",
+          "Celebrate Rust's two top levels with a compact 'All 7 checks passed' link to the breakdown.",
+          "Make the provisional workflow note expandable so owners can see which three results are missing in place."
+        ]
+      }
+    ]
+  }
+}

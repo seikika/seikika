@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/permissions/v1
+procedure: >-
+  Record the tool identity, terms version, intended operation and
+  distribution model. Obtain the applicable license or agreement and
+  record a qualified determination.
+insufficient: >-
+  Access to a public repository does not settle hosted-service or
+  redistribution terms.
+unknown: >-
+  Withhold authorization when terms, use or decision authority remain
+  unclear.
+fields:
+  terms_checked: Applicable license, service terms and agreements were examined.
+  intended_use_allowed: The documented intended use is permitted under the reviewed terms.

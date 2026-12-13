@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/product-review
+must: >-
+  Every assigned reviewer must explicitly accept the proposed product
+  decision for the same artifact and review request.
+why: A dissent or an unavailable review cannot establish agreement.
+fix: >-
+  Read each reviewer's evidence, rationale and next action. Resolve
+  objections and request a new review of any changed artifact.
+evidence: https://seikika.com/evidence/product-review/v1
+require: {accepted: true}

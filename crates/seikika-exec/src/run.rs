@@ -517,7 +517,7 @@ mod tests {
             child: None,
             progress: vec![],
             deadline: None,
-            held_before: false,
+            held_before: Some(false),
         }
     }
 
@@ -609,7 +609,7 @@ mod tests {
             ),
         ] {
             let mut run = run();
-            run.held_before = held_before;
+            run.held_before = Some(held_before);
             run.deadline = Some(0);
             let expect = Expect {
                 postcondition: postcondition.into(),

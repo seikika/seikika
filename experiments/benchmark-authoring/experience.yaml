@@ -1,0 +1,23 @@
+id: https://seikika.com/standards/benchmark-experience
+must: >-
+  For a comparative preference claim, have participants use every compared
+  workflow on matched tasks before giving feedback. Mask provider
+  identities, balance order, link feedback to work, record recognition and
+  seal responses before revealing assignments. Judge quality
+  independently.
+why: >-
+  Reputation, presentation order and a plausible description can produce a
+  preference without any experience of the work or evidence of better
+  results.
+fix: >-
+  Preserve incomplete attempts. Withhold the blind preference claim until
+  a new balanced round has verifiable use and independent masked scoring.
+evidence: https://seikika.com/evidence/benchmark-experience/v1
+require:
+  complete_exposure: true
+  balanced_order: true
+  identities_masked: true
+  feedback_grounded: true
+  recognition_recorded: true
+  responses_sealed: true
+  independent_scoring: true

@@ -1,0 +1,40 @@
+title: Does the failure give a next step?
+chapter: Authoring standards
+clause: verification/standards/clause-guidance.yaml
+contract: standards/clause-authoring.contract.yaml
+owner: Standards maintainers
+paths: [standards/, verification/standards/, openclausespec/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/guide/test_guide.py
+reopen: Revisit after shortening or translating guidance.
+related: [clause-precision, publication]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      The rationale names the risk and the repair says “Run tests before
+      publishing artifacts”.
+    facts: {fix_words: 5, explained: true}
+    expect: pass
+    reason: >-
+      The reader can connect a specific action to the risk of publishing
+      unchecked artifacts. The word count only screens for thin guidance.
+  - situation: The entire repair reads “Please fix the problem”.
+    facts: {fix_words: 4, explained: true}
+    expect: fail
+    reason: >-
+      Four vague words leave the repair underspecified. Name a concrete
+      action.
+  - situation: The export retained the obligation but dropped its repair text.
+    facts: {explained: true}
+    expect: unknown
+    reason: >-
+      Recover the source edition. The export may have lost an existing repair
+      during rendering.
+trial: gate

@@ -52,6 +52,15 @@ export async function checkPublicGuides(page, origin, root) {
     if (path === '/report/' || path === '/demo/organization/') continue;
     const anchors = [...fragments.keys()].filter(Boolean);
     if (!anchors.length) continue;
+    if (path === '/standards/verification.html') {
+      for (const hash of anchors) {
+        assert.equal(hash, '#catalog/Verification?view=cards');
+        await page.goto(new URL(path + hash, origin).href);
+        await page.locator('.kind-card').filter({ hasText: 'itoa' }).waitFor();
+        assert.equal(await page.locator('.kind-card').count(), 4);
+      }
+      continue;
+    }
     const ids = await page.evaluate(html => Array.from(new DOMParser().parseFromString(html, 'text/html')
       .querySelectorAll('[id]'), element => element.id), await response.text());
     for (const hash of anchors) assert(ids.includes(decodeURIComponent(hash.slice(1))),

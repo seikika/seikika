@@ -1,0 +1,10 @@
+id: https://seikika.com/evidence/decision-command/v1
+procedure: >-
+  Identify commands that return verification decisions. Inspect parser
+  support for JSON output and exercise a decision in that format.
+insufficient: >-
+  A command printing a key or digest is outside the decision-command
+  population.
+unknown: Omit the observation if the command could not be loaded.
+fields:
+  json_option: The selected decision command exposes structured JSON output.

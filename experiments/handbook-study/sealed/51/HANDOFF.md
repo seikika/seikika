@@ -1,0 +1,5 @@
+The sample passes. The completed restore matches the independent SHA-256, roster r2 confirms both routes with an acknowledgment and no conflicts, and access2 accepted edition next. At 390 and 1280 CSS pixels both results show bronze. Only reliability carries the inline provisional warning because speed lacks evidence only at a higher level.
+
+A mobile warning on both rows fails even with a perfect desktop view. Missing mobile evidence leaves the decision unknown unless another breach is known. Visual observations alone cannot establish contrast or spoken output. Obtain the current accessibility review independently. An objection blocks release and the expired waiver carries no weight.
+
+The report design lead should reopen after layout, label or locale changes, a missed spoken warning or reader confusion. The receiving engineering manager should retrace defect and evidence routes after queue or approver changes. The export service maintainer should repeat recovery after storage changes and investigate any unreadable export. Matching bytes leave usability and recovery time unresolved.

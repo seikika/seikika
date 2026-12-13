@@ -1034,6 +1034,10 @@ fn shell_quote(s: &str) -> String {
 
 pub(crate) fn preview_md(name: &str, entity: &str, portal: &str, p: &Value, next: &str) -> String {
     let mut s = format!("Preview: {name} on {entity} (portal {portal})\n");
+    if let Some(description) = p["description"].as_str().filter(|d| !d.trim().is_empty()) {
+        s.push_str(description.trim());
+        s.push('\n');
+    }
     let fx = p["effects"].as_array().cloned().unwrap_or_default();
     s.push_str(&format!("Effects ({}):\n", fx.len()));
     for e in &fx {
@@ -1449,6 +1453,25 @@ mod remote {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn preview_leads_with_the_authored_effect_and_accepts_older_servers() {
+        let effect = "Confirming replaces the deployment configuration.";
+        let mut p = serde_json::json!({"description":effect});
+        let render = |p: &serde_json::Value| {
+            super::preview_md("deploy", "service:api", "acme", p, "run --confirm token")
+        };
+        let text = render(&p);
+        assert_eq!(text.lines().nth(1), Some(effect));
+        assert!(text.ends_with("run --confirm token\n"));
+        p["blockers"] = serde_json::json!(["Needs approval"]);
+        let blocked = render(&p);
+        assert!(blocked.contains(effect) && !blocked.contains("--confirm"));
+        assert_eq!(
+            render(&serde_json::json!({})).lines().nth(1),
+            Some("Effects (0):")
+        );
+    }
+
     #[test]
     fn only_an_observed_run_exits_zero_among_finished_ones() {
         assert_eq!(super::exit_code("succeeded"), 0);

@@ -1,0 +1,29 @@
+id: https://seikika.com/evidence/experience-quality/v1
+procedure: >-
+  Freeze the required tasks, render, J2 opportunity and reader benefit
+  before review. Reuse the design panel's three independent judgments. For
+  each reviewer retain a distinct interaction trace on that render, the
+  task, action, feedback and recovery. The design lead must inspect trace
+  contents, hashes, scope and independence before accepting them. A
+  separate owner reviews the human trial against the frozen benefit.
+insufficient: >-
+  A stable score, a count of dimensions, a screenshot, a scripted click or
+  a simulated preference alone cannot establish the reader benefit.
+  Digests identify records. They cannot establish honest attribution.
+unknown: >-
+  Withhold the interaction score and panel completeness without all three
+  traces. Withhold benefit without a reviewed human observation on this
+  task, brief and render. Preserve known failures even in a partial panel.
+fields:
+  complete_panel: >-
+    All fourteen medians are supported, including three traces on the frozen
+    task.
+  probes_passed: Every declared browser check passed on this build.
+  open_major: Number of unresolved severity three or four findings.
+  tasks_completed: Every reviewer completed every frozen required task.
+  minimum_usability: Lowest observed usability median on the zero to four scale.
+  minimum_delight: Lowest observed delight median. Omit J2 until its traces are available.
+  interaction_median: Median J2 rating after three reviewers exercised the journey.
+  reader_benefit: >-
+    The owner found the declared benefit in observed human use of the same
+    journey.

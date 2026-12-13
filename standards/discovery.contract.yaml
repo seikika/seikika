@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/cli-writing/discovery/v2
+procedure: >-
+  Capture package.json coverage without a report. Compare the approved
+  introduction, row and instructions in reading order. Bind the displayed
+  checkout, path and policy to the run.
+insufficient: A zero failure count cannot establish any checks ran.
+unknown: >-
+  Omit a comparison when the selected checkout or expected policy cannot
+  be reconstructed.
+fields:
+  notice_before_table: >-
+    The notice explains missing outcomes and how to generate and supply a
+    report before the table.
+  row_matches_discovery: The selected row shows zero evaluations and zero observed failures.
+  approved_context: >-
+    The introduction identifies the selected path, HEAD and policy without
+    unsupported claims.

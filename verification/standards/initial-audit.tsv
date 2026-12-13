@@ -1,0 +1,701 @@
+original_line	item	original	proposed	finding	assessment
+2	single-source	agent-guidance	agent-guidance	qualified	Single canonical file now required. Even a forwarding alias fails.
+3	links-resolve	documentation	documentation	supported	Intent supported by documentation
+4	has-commands	agent-guidance	agent-guidance	supported	Intent supported by agent-guidance
+5	within-budget	agent-guidance	agent-guidance	supported	Intent supported by agent-guidance
+6	names-the-decision-log	decision-guard	agent-guidance+decision-guard	gap	A guarded decision need not be discoverable from AGENTS.md. Require a link to the decision record.
+7	checks-run-in-ci	security-ci	security-ci	qualified	Acceptance automation replaces the legacy GitHub workflow.
+8	no-hardcoded-secrets	secret-hygiene	secret-hygiene	supported	Intent supported by secret-hygiene
+9	no-hidden-instructions	agent-guidance	agent-guidance	gap	Hidden Unicode controls are sampled. Markdown comments and several invisible character classes escape the adapter.
+10	ready	!comparison	!comparison	retired	Surface removed under comparison
+11	catalog-readable	!comparison	!comparison	retired	Surface removed under comparison
+12	get-latency	!comparison	!comparison	retired	Surface removed under comparison
+13	get-throughput	!comparison	!comparison	retired	Surface removed under comparison
+14	list-latency	!comparison	!comparison	retired	Surface removed under comparison
+15	list-throughput	!comparison	!comparison	retired	Surface removed under comparison
+16	recovery	!comparison	!comparison	retired	Surface removed under comparison
+17	idle-memory	!comparison	!comparison	retired	Surface removed under comparison
+18	loaded-memory	!comparison	!comparison	retired	Surface removed under comparison
+19	install-size	!comparison	!comparison	retired	Surface removed under comparison
+20	adopter-files	!comparison	!comparison	retired	Surface removed under comparison
+21	adopter-lines	!comparison	!comparison	retired	Surface removed under comparison
+22	anonymous-read	!comparison	!comparison	retired	Surface removed under comparison
+23	forged-identity	!comparison	!comparison	retired	Surface removed under comparison
+24	anonymous-mcp	!comparison	!comparison	retired	Surface removed under comparison
+25	client-cannot-delete	!comparison	!comparison	retired	Surface removed under comparison
+26	loopback-by-default	!comparison	!comparison	retired	Surface removed under comparison
+27	owner-only-fields	!comparison	!comparison	retired	Surface removed under comparison
+28	extension-process-isolated	!comparison	!comparison	retired	Surface removed under comparison
+29	extension-credential-isolated	!comparison	!comparison	retired	Surface removed under comparison
+30	packages	!comparison	!comparison	retired	Surface removed under comparison
+31	known-vulnerabilities	!comparison	!comparison	retired	Surface removed under comparison
+32	high-vulnerabilities	!comparison	!comparison	retired	Surface removed under comparison
+33	provenance	!comparison	!comparison	retired	Surface removed under comparison
+34	offline-validate	!comparison	!comparison	retired	Surface removed under comparison
+35	change-preview	!comparison	!comparison	retired	Surface removed under comparison
+36	upgrade-lines	!comparison	!comparison	retired	Surface removed under comparison
+37	rollback-steps	!comparison	!comparison	retired	Surface removed under comparison
+38	repo-scoped	!comparison	!comparison	retired	Surface removed under comparison
+39	federation	!comparison	!comparison	retired	Surface removed under comparison
+40	mcp-by-default	!comparison	!comparison	retired	Surface removed under comparison
+41	tools-list-size	!comparison	!comparison	retired	Surface removed under comparison
+42	get-entity-size	!comparison	!comparison	retired	Surface removed under comparison
+43	any-language	!comparison	!comparison	retired	Surface removed under comparison
+44	without-rebuild	!comparison	!comparison	retired	Surface removed under comparison
+45	catalog-browse	!comparison	!comparison	retired	Surface removed under comparison
+46	ownership	!comparison	!comparison	retired	Surface removed under comparison
+47	graph	!comparison	!comparison	retired	Surface removed under comparison
+48	docs-search	!comparison	!comparison	retired	Surface removed under comparison
+49	docs	!comparison	!comparison	retired	Surface removed under comparison
+50	templates	!comparison	!comparison	retired	Surface removed under comparison
+51	scorecards	!comparison	!comparison	retired	Surface removed under comparison
+52	api-docs	!comparison	!comparison	retired	Surface removed under comparison
+53	kubernetes	!comparison	!comparison	retired	Surface removed under comparison
+54	notifications	!comparison	!comparison	retired	Surface removed under comparison
+55	permission-rule	!comparison	!comparison	retired	Surface removed under comparison
+56	mcp-read	!comparison	!comparison	retired	Surface removed under comparison
+57	community	!comparison	!comparison	retired	Surface removed under comparison
+58	declared	benchmark-design	benchmark-design	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+59	paths-exist	benchmark-results	benchmark-results	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+60	has-a-rival	benchmark-design	benchmark-design	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+61	pre-registered	benchmark-design	benchmark-design	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+62	open-source-pinned	benchmark-design	benchmark-design	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+63	says-why	benchmark-design	benchmark-design	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+64	method-registered	benchmark-design	benchmark-design	gap	Design needs independent reviewer registration and an explicit protocol for non-deterministic runs.
+65	results-recorded	benchmark-results	benchmark-results	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+66	closes-the-loop	benchmark-results	benchmark-results	qualified	Retain registration, pinned subjects, acceptance bar and follow-up. Define the protocol explicitly for real comparative runs.
+67	sound-method	benchmark-design	benchmark-design+benchmark-results	gap	Completed runs also need independent adjudication, per-arm replication and frozen inputs.
+68	has-help	cli-help	cli-help	supported	Intent supported by cli-help
+69	documented	cli-examples	cli-examples	supported	Intent supported by cli-examples
+70	args-described	cli-help	cli-help	supported	Intent supported by cli-help
+71	exercised	cli-examples	cli-examples	qualified	A textual test reference is weaker than evidence the scenario ran.
+72	has-help	cli-help	cli-help	supported	Intent supported by cli-help
+73	structured-output	cli-json	cli-json	qualified	The decision commands replace the two legacy CLI surfaces.
+74	args-described	cli-help	cli-help	supported	Intent supported by cli-help
+75	exercised	cli-examples	cli-examples	qualified	A textual test reference is weaker than evidence the scenario ran.
+76	has-skill	!skills	!skills	retired	Surface removed under skills
+77	described	!portal	!portal	retired	Surface removed under portal
+78	annotated	!portal	!portal	retired	Surface removed under portal
+79	inputs-described	!portal	!portal	retired	Surface removed under portal
+80	documented	!portal	!portal	retired	Surface removed under portal
+81	contract-tested	!portal	!portal	retired	Surface removed under portal
+82	described	!connector	!connector	retired	Surface removed under connector
+83	config-documented	!connector	!connector	retired	Surface removed under connector
+84	speaks-the-protocol	!connector	!connector	retired	Surface removed under connector
+85	public-guide	!connector	!connector	retired	Surface removed under connector
+86	names-its-kinds	!connector	!connector	retired	Surface removed under connector
+87	closes-snapshots	!connector	!connector	retired	Surface removed under connector
+88	reports-missing-ids	!connector	!connector	retired	Surface removed under connector
+89	has-tests	!connector	!connector	retired	Surface removed under connector
+90	exercised-in-ci	!connector	!connector	retired	Surface removed under connector
+91	no-hardcoded-secrets	!connector	!connector	retired	Surface removed under connector
+92	reported	rust-line-report	rust-line-report	qualified	Retains the language-specific producer and zero uncovered lines target. Maintained source scope changed.
+93	lines-covered	rust-line-coverage	rust-line-coverage	qualified	Retains the language-specific producer and zero uncovered lines target. Maintained source scope changed.
+94	reported	python-line-report	python-line-report	qualified	Retains the language-specific producer and zero uncovered lines target. Maintained source scope changed.
+95	lines-covered	python-line-coverage	python-line-coverage	qualified	Retains the language-specific producer and zero uncovered lines target. Maintained source scope changed.
+96	reported	!language	!language	retired	Surface removed under language
+97	lines-covered	!language	!language	retired	Surface removed under language
+98	crate-docs	crate-docs	crate-docs	supported	Intent supported by crate-docs
+99	has-tests	crate-tests	crate-tests	qualified	The collector detects assertion gaps heuristically.
+100	tests-scale-with-code	test-density	test-density	supported	Intent supported by test-density
+101	tests-pass	tests+crate-tests	tests+crate-tests	qualified	Even explained skips now fail the test gate.
+102	clippy-clean	clippy-clean	clippy-clean	supported	Intent supported by clippy-clean
+103	public-api-documented	api-docs	api-docs	qualified	An absent public declaration denominator now leaves the percentage unknown.
+104	no-huge-functions	function-size	function-size	supported	Intent supported by function-size
+105	bounded-complexity	function-complexity	function-complexity	supported	Intent supported by function-complexity
+106	fully-documented	complete-api-docs	complete-api-docs	qualified	An absent public declaration denominator now leaves the percentage unknown.
+107	short-functions	short-functions	short-functions	supported	Intent supported by short-functions
+108	simple-functions	simple-functions	simple-functions	supported	Intent supported by simple-functions
+109	few-unwraps	panic-budget	panic-budget	supported	Intent supported by panic-budget
+110	no-open-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+111	assessed	review-outcome	review-outcome	supported	Intent supported by review-outcome
+112	passes-review	review-outcome	review-outcome+assessment-integrity	remap	A clean review needs citations as well as a current outcome.
+113	no-doubts	review-outcome	review-outcome	supported	Intent supported by review-outcome
+114	one-responsibility	crate-review	crate-review+crate-docs	remap	Pair the single-purpose review with the crate documentation obligation.
+115	small-contract	crate-review	crate-review+crate-boundaries	remap	Public contract size and private access are different questions.
+116	replaceable-defaults	crate-review	crate-review	supported	Intent supported by crate-review
+117	tests-match-risk	crate-review	crate-review	supported	Intent supported by crate-review
+118	version-bounded	bounded-dependencies	bounded-dependencies	supported	Intent supported by bounded-dependencies
+119	from-a-registry	bounded-dependencies	bounded-dependencies	supported	Intent supported by bounded-dependencies
+120	locked	bounded-dependencies	bounded-dependencies	supported	Intent supported by bounded-dependencies
+121	one-version	single-version	single-version	supported	Intent supported by single-version
+122	shared-is-inherited	shared-dependencies	shared-dependencies	supported	Intent supported by shared-dependencies
+123	links-resolve	documentation	documentation	supported	Intent supported by documentation
+124	names-sdlc-layer	documentation-review	documentation-review	qualified	Context, decisions, status and sources now need review of maintained documentation.
+125	cited-decisions-exist	documentation-review	documentation-review	qualified	Context, decisions, status and sources now need review of maintained documentation.
+126	status-banner	documentation-review	documentation-review	qualified	Context, decisions, status and sources now need review of maintained documentation.
+127	cites-sources	documentation-review	documentation-review	qualified	Context, decisions, status and sources now need review of maintained documentation.
+128	links-resolve	documentation	documentation	supported	Intent supported by documentation
+129	has-a-heading	documentation	documentation	supported	Intent supported by documentation
+130	links-resolve	documentation	documentation	supported	Intent supported by documentation
+131	says-how-to-check	example-guides	example-guides	supported	Intent supported by example-guides
+132	cites-the-design	example-guides	example-guides	supported	Intent supported by example-guides
+133	no-hardcoded-secrets	secret-hygiene	secret-hygiene	supported	Intent supported by secret-hygiene
+134	names-the-breach	decision-guard	decision-guard	qualified	Decision records replace the guard catalog. Current review permits a documented judgment where automation is unsuitable.
+135	catches-something	decision-guard	decision-guard	qualified	Decision records replace the guard catalog. Current review permits a documented judgment where automation is unsuitable.
+136	resolves	decision-guard	decision-guard	qualified	Decision records replace the guard catalog. Current review permits a documented judgment where automation is unsuitable.
+137	has-a-guard	decision-guard	decision-guard	qualified	Decision records replace the guard catalog. Current review permits a documented judgment where automation is unsuitable.
+138	checks-every-file	!language	!language	retired	Applies only to absent Dockerfile, Go, OpenFGA, Perl and jq subjects.
+139	checks-pass	!language	!language	retired	Applies only to absent Dockerfile, Go, OpenFGA, Perl and jq subjects.
+140	acyclic	crate-boundaries	crate-boundaries	supported	Intent supported by crate-boundaries
+141	deployment-independent	module-review	module-review	supported	Intent supported by module-review
+142	public-entrypoints	crate-boundaries+module-review	crate-boundaries+module-review	supported	Intent supported by crate-boundaries+module-review
+143	deployment-links	!deployment	!deployment	retired	Surface removed under deployment
+144	otel-crate-present	!deployment	!deployment	retired	Surface removed under deployment
+145	service-name-documented	!deployment	!deployment	retired	Surface removed under deployment
+146	metric-catalog-complete	!deployment	!deployment	retired	Surface removed under deployment
+147	prom-endpoint	!deployment	!deployment	retired	Surface removed under deployment
+148	structured-logs	!deployment	!deployment	retired	Surface removed under deployment
+149	operator-monitor-alerts	!deployment	!deployment	retired	Surface removed under deployment
+150	assessed-monitor	!deployment	!deployment	retired	Surface removed under deployment
+151	otlp-export-tested	!deployment	!deployment	retired	Surface removed under deployment
+152	named	!language	!language	retired	Surface removed under language
+153	publish-intent	!language	!language	retired	Surface removed under language
+154	version-bounded	!language	!language	retired	Surface removed under language
+155	from-a-registry	!language	!language	retired	Surface removed under language
+156	locked	!language	!language	retired	Surface removed under language
+157	has-a-check	!language	!language	retired	Surface removed under language
+158	described	!language	!language	retired	Surface removed under language
+159	engines-declared	!language	!language	retired	Surface removed under language
+160	ci-installs-from-the-lockfile	!language	!language	retired	Surface removed under language
+161	no-hardcoded-secrets	!language	!language	retired	Surface removed under language
+162	manifest-valid	!skills	!skills	retired	Surface removed under skills
+163	portable-components	!skills	!skills	retired	Surface removed under skills
+164	mcp-declared	!skills	!skills	retired	Surface removed under skills
+165	stdio-command	!skills	!skills	retired	Surface removed under skills
+166	no-secret-headers	!skills	!skills	retired	Surface removed under skills
+167	paths-stay-inside	!skills	!skills	retired	Surface removed under skills
+168	no-hardcoded-secrets	!skills	!skills	retired	Surface removed under skills
+169	checks-in-ci	security-ci	security-ci	supported	Intent supported by security-ci
+170	executable-evidence	security-review	security-ci+security-review	remap	Combine linked tests and actual release automation evidence.
+171	release-review	security-review	security-review	supported	Intent supported by security-review
+172	dependabot	supply-chain	supply-chain	qualified	Cargo is the only retained dependency ecosystem.
+173	workflows-have-owners	!workflow	!workflow	retired	Surface removed under workflow
+174	code-scanning-pinned	!workflow	!workflow	retired	Surface removed under workflow
+175	constituents-at-least-bronze	!levels	!levels	retired	Surface removed under levels
+176	constituents-at-least-silver	!levels	!levels	retired	Surface removed under levels
+177	constituents-at-least-gold	!levels	!levels	retired	Surface removed under levels
+178	draft-2020-12	!schema	!schema	retired	Surface removed under schema
+179	has-id	!schema	!schema	retired	Surface removed under schema
+180	described	!schema	!schema	retired	Surface removed under schema
+181	titled	!schema	!schema	retired	Surface removed under schema
+182	wired-in	!schema	!schema	retired	Surface removed under schema
+183	local-refs	!schema	!schema	retired	Surface removed under schema
+184	no-hardcoded-secrets	!schema	!schema	retired	Surface removed under schema
+185	has-entry-point	sdk-review	sdk-review	qualified	SDK review is scoped to the public Rust library.
+186	documented-items	sdk-review	sdk-review	qualified	SDK review is scoped to the public Rust library.
+187	reference-complete	sdk-review	sdk-review	qualified	SDK review is scoped to the public Rust library.
+188	status-known	workflow-coverage	workflow-coverage	qualified	Stage evidence is now reviewed in aggregate. The 20-character proxy is removed.
+189	has-exit-criterion	workflow-coverage	workflow-coverage	qualified	Stage evidence is now reviewed in aggregate. The 20-character proxy is removed.
+190	documented	workflow-coverage	workflow-coverage	qualified	Stage evidence is now reviewed in aggregate. The 20-character proxy is removed.
+191	has-exit-check	workflow-coverage	workflow-coverage	qualified	Stage evidence is now reviewed in aggregate. The 20-character proxy is removed.
+192	agent-operable	workflow-review	workflow-coverage+workflow-review	remap	Check both declared commands and their usability.
+193	automated	workflow-coverage	workflow-coverage+security-ci	remap	Documenting an exit alone cannot establish CI ran it.
+194	beyond-one-reference	workflow-adoption	workflow-adoption	supported	Intent supported by workflow-adoption
+195	built	workflow-adoption	workflow-adoption+workflow-coverage	remap	A complete stage also needs its gaps accounted for.
+196	stages-declared	workflow-coverage	workflow-coverage	supported	Intent supported by workflow-coverage
+197	nothing-missing	workflow-coverage	workflow-coverage	supported	Intent supported by workflow-coverage
+198	every-stage-built	workflow-adoption	workflow-adoption	supported	Intent supported by workflow-adoption
+199	no-open-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+200	assessed	review-outcome	review-outcome	supported	Intent supported by review-outcome
+201	passes-review	review-outcome	review-outcome+assessment-integrity	remap	A clean review needs citations as well as a current outcome.
+202	no-doubts	review-outcome	review-outcome	supported	Intent supported by review-outcome
+203	executable-exit	workflow-review	workflow-review	supported	Intent supported by workflow-review
+204	agent-can-complete	workflow-review	workflow-review	supported	Intent supported by workflow-review
+205	reuses-artifacts	workflow-review	workflow-review	supported	Intent supported by workflow-review
+206	decoupled-from-core	workflow-review	workflow-review	supported	Intent supported by workflow-review
+207	fast-feedback	workflow-review	workflow-review	supported	Intent supported by workflow-review
+208	titled	!site	!site	retired	Surface removed under site
+209	described	!site	!site	retired	Surface removed under site
+210	links-resolve	!site	!site	retired	Surface removed under site
+211	reachable	!site	!site	retired	Surface removed under site
+212	no-hardcoded-secrets	!site	!site	retired	Surface removed under site
+213	current-release	!site	!site	retired	Surface removed under site
+214	short-commands	!site	!site	retired	Surface removed under site
+215	plain-words	!site	!site	retired	Surface removed under site
+216	unique-title	!site	!site	retired	Surface removed under site
+217	valid-frontmatter	!skills	!skills	retired	Surface removed under skills
+218	description-says-when	!skills	!skills	retired	Surface removed under skills
+219	third-person	!skills	!skills	retired	Surface removed under skills
+220	has-procedure	!skills	!skills	retired	Surface removed under skills
+221	has-example	!skills	!skills	retired	Surface removed under skills
+222	links-resolve	!skills	!skills	retired	Surface removed under skills
+223	within-body-budget	!skills	!skills	retired	Surface removed under skills
+224	portable-paths	!skills	!skills	retired	Surface removed under skills
+225	states-boundaries	!skills	!skills	retired	Surface removed under skills
+226	has-evals	!skills	!skills	retired	Surface removed under skills
+227	no-hidden-instructions	!skills	!skills	retired	Surface removed under skills
+228	no-hardcoded-secrets	!skills	!skills	retired	Surface removed under skills
+229	one-level-deep	!skills	!skills	retired	Surface removed under skills
+230	current-review	!skills	!skills	retired	Surface removed under skills
+231	no-gaps	!skills	!skills	retired	Surface removed under skills
+232	routes-precisely	!skills	!skills	retired	Surface removed under skills
+233	steps-reach-outcome	!skills	!skills	retired	Surface removed under skills
+234	forbids-the-shortcut	!skills	!skills	retired	Surface removed under skills
+235	evals-discriminate	!skills	!skills	retired	Surface removed under skills
+236	public-guide	package-review	package-review	gap	The remediation mentions publication but the requirements do not establish an accessible guide.
+237	scope-declared	!site	!site	retired	Surface removed under site
+238	evidence-resolves	!site	!site	retired	Surface removed under site
+239	limits-declared	!site	!site	retired	Surface removed under site
+240	reader-navigation	!site	!site	retired	Surface removed under site
+241	task-and-state-coverage	!site	!site	retired	Surface removed under site
+242	responsive-and-accessible	!site	!site	retired	Surface removed under site
+243	evidence-honesty	!site	!site	retired	Surface removed under site
+244	evidence-resolves	security-ci	security-ci	supported	Intent supported by security-ci
+245	ci-discovers-tests	security-ci	security-ci	supported	Intent supported by security-ci
+246	current-review	review-outcome	review-outcome	supported	Intent supported by review-outcome
+247	risks-addressed	testing-review	testing-review+review-outcome	remap	Review of risks should also require a clean outcome.
+248	risk-coverage	testing-review	testing-review	supported	Intent supported by testing-review
+249	meaningful-oracles	testing-review	testing-review	supported	Intent supported by testing-review
+250	reliable-execution	testing-review	testing-review	supported	Intent supported by testing-review
+251	audience-fit	writing-review	writing-review	supported	Intent supported by writing-review
+252	task-completion	writing-review	writing-review	supported	Intent supported by writing-review
+253	example-accuracy	writing-review	writing-review	supported	Intent supported by writing-review
+254	accessibility	writing-review	writing-review	supported	Intent supported by writing-review
+255	explicit-task	benchmark-design	benchmark-design	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+256	defined-measurement	benchmark-design	benchmark-design	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+257	comparison-declared	benchmark-design	benchmark-design	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+258	controls-registered	benchmark-design	benchmark-design	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+259	replay-declared	benchmark-results	benchmark-design+benchmark-results	gap	Grade the positive, target-miss and broken controls and record a successful replay before scoring.
+260	grader-survives-challenges	benchmark-results	benchmark-design+benchmark-results	gap	Grade the positive, target-miss and broken controls and record a successful replay before scoring.
+261	claim-task-alignment	benchmark-design	benchmark-design	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+262	grader-validity	benchmark-results	benchmark-design+benchmark-results	gap	Grade the positive, target-miss and broken controls and record a successful replay before scoring.
+263	fairness-and-replay	benchmark-design+benchmark-results	benchmark-design+benchmark-results	gap	Specify the measurement unit, claim fit, held-out access, shared conditions and distinct controls in the pre-run protocol.
+264	no-observed-test-failures	tests	tests	gap	The adapter counts libtest summaries across all targets. A doctest or integration pass can mask an absent unit suite.
+265	evidence-complete	tests	tests	gap	The adapter counts libtest summaries across all targets. A doctest or integration pass can mask an absent unit suite.
+266	suggests-fixes	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+267	assessor-named	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+268	quotes-hold	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+269	qualified-assessor	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+270	cites-for-findings	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+271	cites-everything	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+272	explains-fix	clause-guidance	clause-guidance	supported	Intent supported by clause-guidance
+273	explains-why	clause-guidance	clause-guidance	supported	Intent supported by clause-guidance
+274	tested	behavior	behavior	supported	Intent supported by behavior
+275	decided-on-fixtures	behavior	behavior	supported	Intent supported by behavior
+276	both-outcomes-on-fixtures	behavior	behavior	supported	Intent supported by behavior
+277	no-nested-loops	!cel	!cel	retired	Surface removed under cel
+278	readable	clause-review	!cel	remap	The CEL node limit has no surviving expression tree. Keep general clause clarity under review.
+279	always-explains	evidence-review	evidence-review	supported	Intent supported by evidence-review
+280	evidence-tracks-check	evidence-review	evidence-review	supported	Intent supported by evidence-review
+281	pins-both-outcomes	behavior	behavior	supported	Intent supported by behavior
+282	fix-names-a-place	clause-precision	clause-precision	supported	Intent supported by clause-precision
+283	tested	behavior	behavior	supported	Intent supported by behavior
+284	every-level-has-rules	!levels	!levels	retired	Surface removed under levels
+285	described	clause-guidance	clause-guidance	qualified	Description moves to mandatory must and why fields. Review guidance still needs source selection.
+286	explains-why	clause-guidance	clause-guidance	supported	Intent supported by clause-guidance
+287	fixtures-show-the-ladder	!levels	!levels	retired	Surface removed under levels
+288	every-rule-tested	behavior	behavior	supported	Intent supported by behavior
+289	fixtures-reach-every-level	!levels	!levels	retired	Surface removed under levels
+290	in-track	!levels	!levels	retired	Surface removed under levels
+291	concise-title	!levels	!levels	retired	Surface removed under levels
+292	short-levels	!levels	!levels	retired	Surface removed under levels
+293	in-fixtures	!kinds	!kinds	retired	Surface removed under kinds
+294	tested	!kinds	!kinds	retired	Surface removed under kinds
+295	described	!kinds	!kinds	retired	Surface removed under kinds
+296	fields-within-budget	!kinds	!kinds	retired	Surface removed under kinds
+297	fields-described	!kinds	!kinds	retired	Surface removed under kinds
+298	populated-in-fixtures	!kinds	!kinds	retired	Surface removed under kinds
+299	described	!kinds	!kinds	retired	Surface removed under kinds
+300	has-shape	!kinds	!kinds	retired	Surface removed under kinds
+301	computed-readable	!kinds	!kinds	retired	Surface removed under kinds
+302	records-mapped	!connector	!connector	retired	Surface removed under connector
+303	has-fixtures	!connector	!connector	retired	Surface removed under connector
+304	freshness-declared	!connector	!connector	retired	Surface removed under connector
+305	refreshable	!connector	!connector	retired	Surface removed under connector
+306	no-open-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+307	assessed	review-outcome	review-outcome	supported	Intent supported by review-outcome
+308	passes-review	review-outcome	review-outcome+assessment-integrity	remap	A clean review needs citations as well as a current outcome.
+309	no-doubts	review-outcome	review-outcome	supported	Intent supported by review-outcome
+310	no-open-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+311	assessed	review-outcome	review-outcome	supported	Intent supported by review-outcome
+312	passes-review	review-outcome	review-outcome+assessment-integrity	remap	A clean review needs citations as well as a current outcome.
+313	no-doubts	review-outcome	review-outcome	supported	Intent supported by review-outcome
+314	described	clause-guidance	clause-guidance	qualified	Description moves to mandatory must and why fields. Review guidance still needs source selection.
+315	in-use	review-budget	review-budget	supported	Intent supported by review-budget
+316	guided	review-budget	review-budget	supported	Intent supported by review-budget
+317	one-question	review-budget	review-budget	supported	Intent supported by review-budget
+318	short	review-budget	review-budget	supported	Intent supported by review-budget
+319	within-budget	review-budget	review-budget	supported	Intent supported by review-budget
+320	judgement-only	review-design	review-design	supported	Intent supported by review-design
+321	discriminates	review-design	review-design	qualified	Distinguishing outcomes remains a human review, without the old always-pass counter.
+322	needs-judgement	review-design	review-design	supported	Intent supported by review-design
+323	answerable	review-design	review-design	supported	Intent supported by review-design
+324	covers-the-risks	review-design	review-design	supported	Intent supported by review-design
+325	fails-when-it-should	review-design	review-design	supported	Intent supported by review-design
+326	right-grain	review-design	review-design	qualified	Right scope and staleness still require judgment. Whole-checkout binding invalidates unrelated edits as well.
+327	stable-subject	review-design	review-design	qualified	Right scope and staleness still require judgment. Whole-checkout binding invalidates unrelated edits as well.
+328	one-concern	clause-review	clause-review	supported	Intent supported by clause-review
+329	rules-measure-intent	clause-review	clause-review	supported	Intent supported by clause-review
+330	hard-to-game	clause-review	clause-review	supported	Intent supported by clause-review
+331	fixes-lead-to-pass	clause-review	clause-review	supported	Intent supported by clause-review
+332	levels-justified	clause-review	clause-review	supported	Intent supported by clause-review
+333	covers-the-concern	clause-review	clause-review	supported	Intent supported by clause-review
+334	current-question	review-outcome	review-outcome	supported	Intent supported by review-outcome
+335	shows-evidence	assessment-integrity	assessment-integrity	gap	Citing findings does not force a nonempty supporting quotation.
+336	has-standards	language-inventory	language-inventory	supported	Intent supported by language-inventory
+337	scores-standards	behavior	behavior	supported	Intent supported by behavior
+338	scores-every-part	language-inventory	behavior+governance-review	remap	Every adopted clause is subject to behavior checks. Governance reviews the broader portfolio, not source extensions.
+339	judges-each-chain-once	governance-review	governance-review	supported	Intent supported by governance-review
+340	within-budget	governance-review	governance-review	supported	Intent supported by governance-review
+341	charter-adopted	feedback	feedback	gap	Require a published hearing route, timed handling, at least one answered case and at most 10% contested subjects per rule.
+342	answered-on-time	feedback	feedback	gap	Require a published hearing route, timed handling, at least one answered case and at most 10% contested subjects per rule.
+343	rules-heard	feedback	feedback	gap	Require a published hearing route, timed handling, at least one answered case and at most 10% contested subjects per rule.
+344	no-open-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+345	assessed	review-outcome	review-outcome	supported	Intent supported by review-outcome
+346	passes-review	review-outcome	review-outcome	supported	Intent supported by review-outcome
+347	serves-the-goals	governance-review	governance-review	supported	Intent supported by governance-review
+348	judges-what-needs-it	governance-review	governance-review+review-design	remap	Review assignment needs coverage as well as avoiding repeated judgments.
+349	judges-at-the-root	governance-review	governance-review+review-design	remap	Review assignment needs coverage as well as avoiding repeated judgments.
+350	worth-its-cost	governance-review	governance-review	supported	Intent supported by governance-review
+351	honest-exceptions	governance-review	governance-review	supported	Intent supported by governance-review
+352	described	initiatives	initiatives	supported	Intent supported by initiatives
+353	has-scorecards	initiatives	initiatives	gap	Require each retained improvement area to name a supporting standard.
+354	explains-why	initiatives	initiatives	supported	Intent supported by initiatives
+355	focused	initiatives	initiatives	supported	Intent supported by initiatives
+356	in-track	initiatives	initiatives	supported	Intent supported by initiatives
+357	described	initiatives	initiatives	supported	Intent supported by initiatives
+358	dated	initiatives	initiatives	supported	Intent supported by initiatives
+359	bounded	initiatives	initiatives	supported	Intent supported by initiatives
+360	has-milestone	initiatives	initiatives	supported	Intent supported by initiatives
+361	closed-on-time	initiatives	initiatives	supported	Intent supported by initiatives
+362	closes-when-met	initiatives	initiatives	supported	Intent supported by initiatives
+363	not-lapsed	exceptions	exceptions	supported	Intent supported by exceptions
+364	still-needed	exceptions	exceptions	supported	Intent supported by exceptions
+365	bounded	exceptions	exceptions	supported	Intent supported by exceptions
+366	mitigated-is-checked	exceptions	exceptions	supported	Intent supported by exceptions
+367	reviewable	review-coverage	review-coverage	gap	Zero unreadable files alone can pass an empty report. Require positive coverage and an independent denominator.
+368	tests-reviewed	review-coverage	review-coverage	supported	Intent supported by review-coverage
+369	generated-skipped	review-coverage	review-coverage	supported	Intent supported by review-coverage
+370	language-checklist	review-configuration	review-coverage	remap	Use generic_only in the actual review coverage receipt.
+371	keeps-system-rules	review-configuration	review-configuration	supported	Intent supported by review-configuration
+372	project-standards	review-coverage	review-coverage	supported	Intent supported by review-coverage
+373	matches-files	review-checklists	review-checklists	supported	Intent supported by review-checklists
+374	takes-effect	review-checklists	review-checklists	supported	Intent supported by review-checklists
+375	readable	checklist-quality	review-configuration	gap	Require a real file at most 524288 bytes in the project review configuration.
+376	keeps-system-rules	review-configuration	review-configuration	supported	Intent supported by review-configuration
+377	defers-to-tools	review-checklists	review-checklists	supported	Intent supported by review-checklists
+378	owned	review-configuration	review-configuration	supported	Intent supported by review-configuration
+379	compiled-from-standards	!compiler	!compiler	retired	Surface removed under compiler
+380	testable-criteria	checklist-quality	checklist-quality	supported	Intent supported by checklist-quality
+381	leaves-tools-alone	review-checklists	review-checklists	supported	Intent supported by review-checklists
+382	project-specific	review-coverage	checklist-quality+review-coverage	remap	Project-specific criteria are checklist quality as well as file coverage.
+383	actionable-findings	checklist-quality	checklist-quality	supported	Intent supported by checklist-quality
+384	self-contained	checklist-quality	checklist-quality	supported	Intent supported by checklist-quality
+385	actionlint-clean	!workflow	!workflow	retired	Surface removed under workflow
+386	no-high-findings	!workflow	!workflow	retired	Surface removed under workflow
+387	least-privilege-token	!workflow	!workflow	retired	Surface removed under workflow
+388	pinned-to-sha	!workflow	!workflow	retired	Surface removed under workflow
+389	no-medium-findings	!workflow	!workflow	retired	Surface removed under workflow
+390	no-write-tokens-on-risky-triggers	!workflow	!workflow	retired	Surface removed under workflow
+391	zizmor-clean	!workflow	!workflow	retired	Surface removed under workflow
+392	main-not-stuck-red	!workflow	!workflow	retired	Surface removed under workflow
+393	still-running	!workflow	!workflow	retired	Surface removed under workflow
+394	fail-rate-under-20	!workflow	!workflow	retired	Surface removed under workflow
+395	failures-visible	!workflow	!workflow	retired	Surface removed under workflow
+396	every-job-has-timeout	!workflow	!workflow	retired	Surface removed under workflow
+397	fail-rate-under-10	!workflow	!workflow	retired	Surface removed under workflow
+398	fail-rate-under-5	!workflow	!workflow	retired	Surface removed under workflow
+399	cancels-superseded-runs	!workflow	!workflow	retired	Surface removed under workflow
+400	fast-feedback	!workflow	!workflow	retired	Surface removed under workflow
+401	pinned-everywhere	!workflow	!workflow	retired	Surface removed under workflow
+402	ten	openssf	openssf	supported	Intent supported by openssf
+403	shellcheck-clean	!language	!language	retired	Surface removed under language
+404	shfmt-clean	!language	!language	retired	Surface removed under language
+405	failure-handling	!language	!language	retired	Surface removed under language
+406	guarded-side-effects	!language	!language	retired	Surface removed under language
+407	documented-contract	!language	!language	retired	Surface removed under language
+408	behaviour-tested	!language	!language	retired	Surface removed under language
+409	justified-suppressions	!language	!language	retired	Surface removed under language
+410	described	task-review	task-review	supported	Intent supported by task-review
+411	no-deprecated	!runner	!runner	retired	Surface removed under runner
+412	portable	task-review	task-review	supported	Intent supported by task-review
+413	short-body	!runner	!runner	retired	Surface removed under runner
+414	named-in-groups	!runner	!runner	retired	Surface removed under runner
+415	stable-features	task-review	task-review	supported	Intent supported by task-review
+416	stage-command	workflow-coverage	workflow-coverage	supported	Intent supported by workflow-coverage
+417	args-declared	task-review	task-review	supported	Intent supported by task-review
+418	inputs-declared	task-review	task-review	supported	Intent supported by task-review
+419	destructive-confirmed	task-review	task-review	gap	Documenting destructive effects does not require confirmation before execution.
+420	config-valid	!runner	!runner	retired	Surface removed under runner
+421	runner-pinned	local-tasks	!runner	remap	A Rust toolchain pin does not pin the former task runner or its CI installer.
+422	no-deprecated-settings	!runner	!runner	retired	Surface removed under runner
+423	one-entry-point	local-tasks	local-tasks	supported	Intent supported by local-tasks
+424	ci-calls-tasks	security-ci	security-ci	qualified	Interpret documented_commands_run as the named Make targets, including commands named in AGENTS.md.
+425	docs-name-tasks	local-tasks	local-tasks	supported	Intent supported by local-tasks
+426	formatted	!runner	!runner	retired	Surface removed under runner
+427	stable-settings	task-review	task-review	supported	Intent supported by task-review
+428	stage-tasks	workflow-coverage	workflow-coverage	supported	Intent supported by workflow-coverage
+429	locked	bounded-dependencies	!runner	remap	The source requires mise.lock and locked tool installs. Cargo.lock covers different inputs.
+430	caches-ignored	!runner	!runner	retired	Surface removed under runner
+431	parameters-described	!parameters	!parameters	retired	Surface removed under parameters
+432	examples-match-contract	package-review	!parameters	remap	The examples were invocations of a removed parameterized include contract.
+433	no-dead-parameters	!parameters	!parameters	retired	Surface removed under parameters
+434	semver-version	!parameters	!parameters	retired	Surface removed under parameters
+435	ships-its-own-code	!parameters	!parameters	retired	Surface removed under parameters
+436	tested-at-contract	package-integrity	behavior+package-integrity	remap	Definition tests and bundle integrity protect different boundaries.
+437	prerequisites-named	package-review	package-review	supported	Intent supported by package-review
+438	deprecations-point-forward	package-review	!parameters	remap	This is a rule about deprecated package parameters. No corresponding parameters exist.
+439	current-review	review-outcome	review-outcome	supported	Intent supported by review-outcome
+440	no-gaps	review-outcome	review-outcome	supported	Intent supported by review-outcome
+441	names-intent	package-review	package-review	qualified	The shared definition now states intent directly, with no adopter parameter interface.
+442	survives-a-rewrite	package-review	package-review	supported	Intent supported by package-review
+443	safe-defaults	package-review	package-review	supported	Intent supported by package-review
+444	compatibility-stated	package-review	package-review	supported	Intent supported by package-review
+445	limits-stated	package-review	package-review	supported	Intent supported by package-review
+446	no-findings	python-clean	python-clean	supported	Intent supported by python-clean
+447	no-findings	advisories	advisories	supported	Intent supported by advisories
+448	reviewed-before-commit	commit-review	commit-review	supported	Intent supported by commit-review
+449	accountable	release-learning	release-learning	gap	Accountability must identify the release attempt, owner, source, revision and due date.
+450	intervention	release-learning	release-learning	supported	Intent supported by release-learning
+451	next-release	release-learning	release-learning	supported	Intent supported by release-learning
+452	prior-learning	release-learning	release-learning	supported	Intent supported by release-learning
+453	clippy-clean	clippy-clean	clippy-clean	supported	Intent supported by clippy-clean
+454	Binary-Artifacts	openssf	openssf	supported	Intent supported by openssf
+455	Dangerous-Workflow	openssf	openssf	supported	Intent supported by openssf
+456	Dependency-Update-Tool	openssf	openssf	supported	Intent supported by openssf
+457	Fuzzing	openssf	openssf	supported	Intent supported by openssf
+458	License	openssf	openssf	supported	Intent supported by openssf
+459	Packaging	openssf	openssf	supported	Intent supported by openssf
+460	Pinned-Dependencies	openssf	openssf	supported	Intent supported by openssf
+461	SAST	openssf	openssf	supported	Intent supported by openssf
+462	Security-Policy	openssf	openssf	supported	Intent supported by openssf
+463	Token-Permissions	openssf	openssf	supported	Intent supported by openssf
+464	Rust	crate-tests+rust-format+clippy-clean	rust-format+clippy-clean+tests+crate-tests+rust-line-report+rust-line-coverage	remap	Include coverage and source metrics in addition to format, lint and actual test execution.
+465	TypeScript	!language	!language	retired	Surface removed under language
+466	JavaScript	!language	!language	retired	Surface removed under language
+467	Vue	!language	!language	retired	Surface removed under language
+468	Astro	!language	!language	retired	Surface removed under language
+469	Python	python-clean+python-line-report	python-clean+python-line-report	supported	Intent supported by python-clean+python-line-report
+470	Shell	!language	!language	retired	Surface removed under language
+471	CSS	!language	!language	retired	Surface removed under language
+472	Go	!language	!language	retired	Surface removed under language
+473	Go Module	!language	!language	retired	Surface removed under language
+474	Just	!language	!language	retired	Surface removed under language
+475	CEL	!language	!language	retired	Surface removed under language
+476	YAML	yaml-format+behavior	yaml-format+behavior	qualified	Yamark now excludes frozen trial and shared definitions.
+477	JSON	behavior+review-configuration+policy-replay	language-inventory+behavior+review-configuration+policy-replay	remap	JSON consumers changed from npm, plugin and schema files to review, example and replay files. Include syntax checking.
+478	TOML	bounded-dependencies	language-inventory+bounded-dependencies+advisories	remap	Retain Cargo advisory checks alongside manifest and dependency policy. The mise dialect is gone.
+479	Markdown	documentation	documentation+agent-guidance+decision-guard+example-guides	remap	Include the retained Markdown dialects for agents, decisions and examples.
+480	MDX	!language	!language	retired	Surface removed under language
+481	OpenFGA	!language	!language	retired	Surface removed under language
+482	Dockerfile	!language	!language	retired	Surface removed under language
+483	Perl	!language	!language	retired	Surface removed under language
+484	jq	!language	!language	retired	Surface removed under language
+485	HCL	!language	!language	retired	Surface removed under language
+486	maintainer	crate-tests+bounded-dependencies	tests+crate-tests+clippy-clean+python-clean+bounded-dependencies	remap	Code quality spans Rust, Python and the dependency inventory.
+487	delivery	supply-chain	supply-chain+openssf	remap	Cargo settings and native OpenSSF checks both remain.
+488	docs	documentation	documentation+agent-guidance+example-guides+writing-review	remap	Guidance, examples and writing remain alongside local links.
+489	product-security	security-review	security-review+security-ci	remap	Release controls keep executable checks alongside independent review.
+490	operator	cli-help	cli-help+cli-examples+cli-json	remap	Only the CLI remains. Cover its examples and decision format too.
+491	standards	behavior	behavior+clause-review+assessment-integrity	remap	Combine governance examples with independent review of standards and evidence.
+492	evidence	assessment-integrity	workflow-coverage+benchmark-design+benchmark-results	remap	Evidence here means lifecycle coverage and comparative benchmarks.
+493	vs-backstage	!comparison	!comparison	retired	Surface removed under comparison
+494	skill-silver	!skills	!skills	retired	Surface removed under skills
+495	cli-skill-coverage	!skills	!skills	retired	Surface removed under skills
+496	close-review-findings	review-outcome	review-outcome	supported	Intent supported by review-outcome
+497	review-standard-coverage	review-coverage	clause-review+assessment-integrity+review-outcome	remap	The subjects are standards and their rules, not code files selected for OCR.
+498	sharpen-rubrics	review-design	review-design+assessment-integrity+review-outcome	remap	The campaign needs current cited reviews, not only well-designed questions.
+499	ci-security-gold	!workflow	!workflow	retired	Surface removed under workflow
+500	product-security-evidence	security-ci	security-ci+security-review	remap	The campaign requires a current review as well as executable evidence.
+501	reduce-module-coupling	crate-boundaries	crate-boundaries+module-review	remap	Keep deployment independence and semantic review with the dependency check.
+502	raise-line-coverage	rust-line-coverage+python-line-coverage	rust-line-coverage+python-line-coverage	qualified	Retain Rust and Python zero uncovered line targets. JavaScript subjects are gone.
+503	thiserror/one-version	!obsolete	!obsolete	retired	Surface removed under obsolete
+504	guards-resolve	decision-guard	decision-guard	qualified	Decision records replace the guard catalog. Current review permits a documented judgment where automation is unsuitable.
+505	quotes-checked-verbatim	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+506	current-assessments-quote-truly	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+507	quotes-hold-scored	assessment-integrity	assessment-integrity	supported	Intent supported by assessment-integrity
+508	revisions-decide-what-is-due	review-outcome	!assessment	remap	The criterion revision and rename protocol is absent. Changes now invalidate whole-snapshot evidence.
+509	revisions-end-to-end	review-outcome	!assessment	remap	The criterion revision and rename protocol is absent. Changes now invalidate whole-snapshot evidence.
+510	rewordings-keep-meaning	decision-guard	!assessment	remap	The criterion revision and rename protocol is absent. Changes now invalidate whole-snapshot evidence.
+511	findings-keep-their-id	review-outcome	!assessment	remap	There is no legacy per-criterion stable finding identifier.
+512	findings-close-by-a-fresh-pass	review-outcome	review-outcome+assessment-integrity	gap	Require a new cited reassessment before closing each finding, with evidence of deletions and edited verdicts.
+513	passes-re-read-the-subject	review-outcome	review-outcome+assessment-integrity	gap	Require a new cited reassessment before closing each finding, with evidence of deletions and edited verdicts.
+514	findings-scored	assessment-integrity	review-outcome+assessment-integrity+exceptions	gap	Support due-state, a nonempty quote and expiring exceptions together.
+515	calibration-scores-runs	assessment-integrity	!assessment	remap	Blinded, versioned calibration runs and expected-answer controls are absent. Generic qualification remains separately.
+516	calibration-end-to-end	assessment-integrity	!assessment	remap	Blinded, versioned calibration runs and expected-answer controls are absent. Generic qualification remains separately.
+517	qualified-assessor-scored	assessment-integrity	assessment-integrity	qualified	The signer must still be qualified. No calibration result is inferred from a public key.
+518	skill-reviews-stale-with-any-file	!skills	!skills	retired	Surface removed under skills
+519	skill-reviews-scored	!skills	!skills	retired	Surface removed under skills
+520	calibration-labels-not-tuned	assessment-integrity	!assessment	remap	Blinded, versioned calibration runs and expected-answer controls are absent. Generic qualification remains separately.
+521	criteria-ask-for-judgement	review-design	review-design	supported	Intent supported by review-design
+522	backstage-compat-stable-seams	!portal	!portal	retired	Surface removed under portal
+523	map-rules-over-every-entry	!portal	!portal	retired	Surface removed under portal
+524	catalog-maps-keep-declarations-and-observations-separate	adapter-review	!portal	remap	The catalog schema and observed graph views were removed.
+525	ci-changes-jobs-classified	!workflow	!workflow	retired	Surface removed under workflow
+526	ci-changes-selects-inputs	!workflow	!workflow	retired	Surface removed under workflow
+527	connector-rules-without-io	!connector	!connector	retired	Surface removed under connector
+528	connector-delivery-holds	!connector	!connector	retired	Surface removed under connector
+529	interrupted-runs-fail-effect-unknown	!connector	!connector	retired	Surface removed under connector
+530	released-hosts-accept-sdk-messages	!connector	!connector	retired	Surface removed under connector
+531	features-only-after-welcome	!connector	!connector	retired	Surface removed under connector
+532	numbered-batches-apply-once	!connector	!connector	retired	Surface removed under connector
+533	no-credentials-on-the-wire	!connector	!connector	retired	Surface removed under connector
+534	actions-run-once	!connector	!connector	retired	Surface removed under connector
+535	actions-run-what-was-confirmed	!connector	!connector	retired	Surface removed under connector
+536	executor-v1-stays-deleted	!connector	!connector	retired	Surface removed under connector
+537	adapters-never-act	!connector	!connector	retired	Surface removed under connector
+538	adapters-delete-only-after-a-complete-read	!connector	!connector	retired	Surface removed under connector
+539	decision-links-resolve	documentation	documentation	supported	Intent supported by documentation
+540	docs-islands-have-browser-tests	!site	!site	retired	Surface removed under site
+541	docs-sandboxes-edit-in-codemirror	!site	!site	retired	Surface removed under site
+542	standings-verdict-first	!portal	!portal	retired	Surface removed under portal
+543	standings-four-outcomes	policy-replay	behavior+evidence-boundaries	remap	Behavior examples and missing-evidence checks preserve uncertainty. The previous level display was removed.
+544	federal-results-stay-authoritative	evidence-boundaries	evidence-boundaries	qualified	Adopter authority now derives from a pinned verifier key, with no authority hierarchy.
+545	federal-comparisons-require-matching-version	policy-replay	!portal	remap	No peer-comparison screen or federal definition resolver remains.
+546	friction-labels-agree	!portal	!workflow	remap	GitHub issue labels and namespaces belong to the removed reporting script and forms.
+547	friction-key-looked-up-first	feedback	feedback	qualified	The replacement checks duplicates, without automatically opening or merging issues.
+548	health-findings-own-namespace	!portal	!workflow	remap	GitHub issue labels and namespaces belong to the removed reporting script and forms.
+549	tokei-counts-linked	!kinds	!kinds	retired	Surface removed under kinds
+550	language-names-are-linguist	!kinds	!kinds	retired	Surface removed under kinds
+551	language-and-unit-core-fed	!kinds	!kinds	retired	Surface removed under kinds
+552	language-standards-use-file-policy	language-inventory	language-inventory	gap	An extension allowlist cannot prove per-file applicability, complete tool coverage or absence of findings.
+553	maintained-language-evidence-covers-inventory	language-inventory	language-inventory	gap	An extension allowlist cannot prove per-file applicability, complete tool coverage or absence of findings.
+554	language-ratchets-require-inventory	!levels	!levels	retired	Surface removed under levels
+555	tokei-counts-land-on-units	!kinds	!kinds	retired	Surface removed under kinds
+556	ocr-rates-the-core-language	review-coverage	!kinds	remap	The legacy core Language entity and Linguist slug identity no longer exist.
+557	package-contract-package-token	!parameters	!parameters	retired	Surface removed under parameters
+558	package-contract-scored	package-review	!parameters	remap	The old package token and local file leakage rule applies to parameterized package implementations only.
+559	package-tests-credit-unchanged-definitions	behavior	behavior	qualified	Shared clauses are retested locally. Upstream fixture credit is no longer inherited.
+560	changed-definitions-lose-credit	behavior+package-integrity	behavior+package-integrity	qualified	Changed definitions require fresh behavior tests, and the bundle pin protects bytes.
+561	oci-moved-tag-refused	package-integrity	package-integrity	qualified	A changed bundle must not satisfy the old content digest.
+562	oci-mirror-untrusted	evidence-boundaries	package-integrity	remap	An independent content digest protects packages from untrusted mirrors.
+563	oci-layer-stays-inside-the-package	package-integrity	package-integrity	qualified	Bundle extraction accepts only definition files inside the selected directory.
+564	oci-spec-pins-a-version	!oci	!oci	retired	Surface removed under oci
+565	port-delegation-reserves-uncertain-submissions	!portal	!portal	retired	Surface removed under portal
+566	port-workflows-block-unversioned-trigger-by-default	!portal	!portal	retired	Surface removed under portal
+567	port-exchange-is-scoped-to-one-mount	!portal	!portal	retired	Surface removed under portal
+568	identity-pinned-sources	!portal	!portal	retired	Surface removed under portal
+569	identity-tokens-dropped	!portal	!portal	retired	Surface removed under portal
+570	identity-optional-evidence	!portal	!portal	retired	Surface removed under portal
+571	schema-contract-compatibility	!portal	!portal	retired	Surface removed under portal
+572	schema-contract-store	!portal	!portal	retired	Surface removed under portal
+573	schema-contract-migration-safety	!portal	!portal	retired	Surface removed under portal
+574	schema-contract-postgres	!portal	!portal	retired	Surface removed under portal
+575	dx-proxy-policy	!portal	!portal	retired	Surface removed under portal
+576	dx-proxy-token	!portal	!portal	retired	Surface removed under portal
+577	schema-contract-moved	!portal	!portal	retired	Surface removed under portal
+578	identity-pin-via-and-verifier	!portal	!portal	retired	Surface removed under portal
+579	grant-names-its-child	!portal	!portal	retired	Surface removed under portal
+580	approver-account-ids	!portal	!portal	retired	Surface removed under portal
+581	baseline-stores-no-skipped-only-entities	!levels	!levels	retired	Surface removed under levels
+582	ratchet-explicit-finding-identity	!levels	!levels	retired	Surface removed under levels
+583	report-cache-key-covers-the-checkout	!cache	!cache	retired	Surface removed under cache
+584	research-log-one-file-per-entry	source-review	!journal	remap	One dated file per research-log entry is a removed directory convention.
+585	reserved-kinds-decided	!kinds	!kinds	retired	Surface removed under kinds
+586	reserved-kinds-described	!kinds	!kinds	retired	Surface removed under kinds
+587	reserved-kinds-not-redeclared	!kinds	!kinds	retired	Surface removed under kinds
+588	reserved-kinds-needed-by-core	!kinds	!kinds	retired	Surface removed under kinds
+589	reserved-kinds-expand-contract	!kinds	!kinds	retired	Surface removed under kinds
+590	reserved-kinds-deprecation-warns	!kinds	!kinds	retired	Surface removed under kinds
+591	reserved-kinds-bound-not-fed	!kinds	!kinds	retired	Surface removed under kinds
+592	reserved-kinds-pages-keep-questions	!kinds	!kinds	retired	Surface removed under kinds
+593	reserved-kinds-facts-only	!kinds	!kinds	retired	Surface removed under kinds
+594	reserved-kinds-packages-judge	!kinds	!kinds	retired	Surface removed under kinds
+595	reserved-kinds-membership-tuples	!kinds	!kinds	retired	Surface removed under kinds
+596	reserved-kinds-interactions-grant-nothing	!kinds	!kinds	retired	Surface removed under kinds
+597	package-meta-kinds-are-meta	!kinds	!kinds	retired	Surface removed under kinds
+598	meta-scoring-cards-are-meta	!kinds	!kinds	retired	Surface removed under kinds
+599	reserved-work-kinds-are-standard	!kinds	!kinds	retired	Surface removed under kinds
+600	a-cards-own-role-wins	!kinds	!kinds	retired	Surface removed under kinds
+601	review-rules-compiled	!compiler	!compiler	retired	Surface removed under compiler
+602	review-rules-format	review-configuration	!compiler	remap	The compiler-specific ordered sections, examples and naming scheme are no longer generated.
+603	review-rules-shellcheck-bats	!language	!language	retired	Surface removed under language
+604	review-coverage-rust-merged	review-configuration	!compiler	remap	The retired Rust recipe compiler cannot be attested by a file-existence check.
+605	review-coverage-missing-report	review-coverage	review-coverage	gap	Require positive observed review coverage for each maintained language.
+606	review-coverage-tests-included	review-coverage	review-coverage	supported	Intent supported by review-coverage
+607	review-rules-blocking	commit-review	commit-review+review-outcome	gap	Record that a failed criterion blocks the change and distinguish nonblocking suggestions.
+608	review-coverage-evidence-by-kind	!kinds	!kinds	retired	Surface removed under kinds
+609	rust-coverage-crates-listed	rust-line-report	rust-line-report	qualified	Locked workspace enumeration replaces the explicit inventory of coverage crates.
+610	site-pages-current-release	!site	!site	retired	Surface removed under site
+611	site-pages-commands	!site	!site	retired	Surface removed under site
+612	site-pages-filler	!site	!site	retired	Surface removed under site
+613	site-pages-review-rule	!site	!site	retired	Surface removed under site
+614	surface-reads-as-its-caller	!portal	!portal	retired	Surface removed under portal
+615	surface-credential-ends-with-the-answer	!portal	!portal	retired	Surface removed under portal
+616	surface-answers-cannot-run-script	!portal	!portal	retired	Surface removed under portal
+617	listed-relations-are-visible	!portal	!portal	retired	Surface removed under portal
+618	task-runners-ci-calls-tasks	security-ci	security-ci	qualified	Interpret documented_commands_run as the named Make targets, including commands named in AGENTS.md.
+619	task-runners-stage-tasks	workflow-coverage	workflow-coverage	supported	Intent supported by workflow-coverage
+620	task-runners-agents-md-runs-in-ci	security-ci	security-ci	qualified	Interpret documented_commands_run as the named Make targets, including commands named in AGENTS.md.
+621	task-runners-portable-bodies	task-review	task-review	qualified	Task portability is retained as an independent review rather than a one-command syntax rule.
+622	third-party-use-requires-confirmed-permission	permissions	permissions	supported	Intent supported by permissions
+623	tool-discovery-evidence	!discovery	!discovery	retired	Surface removed under discovery
+624	overview-literal-references	!discovery	!discovery	retired	Surface removed under discovery
+625	overview-local-sources	!discovery	!discovery	retired	Surface removed under discovery
+626	portable-run-outcomes	!discovery	!discovery	retired	This concerns the removed per-file coverage import interface, not the current neutral receipt format.
+627	workspace-record-kinds-frozen	!connector	!connector	retired	Surface removed under connector
+628	moved-keys-fail-loudly	!connector	!connector	retired	Surface removed under connector
+629	core-declares-the-split-connectors	!connector	!connector	retired	Surface removed under connector
+630	github-token-only-to-federation	!connector	!connector	retired	Surface removed under connector
+631	mutation-plan-diff	!mutation	!mutation	retired	Surface removed under mutation
+632	mutation-manifest-entries	!mutation	!mutation	retired	Surface removed under mutation
+633	mutation-report-standing	!mutation	!mutation	retired	The report UI mutation contract is retired. Unknown evidence is covered separately by behavior and evidence-boundaries.
+634	mutation-grid-summary	!mutation	!mutation	retired	Surface removed under mutation
+635	reference-derivation	!portal	!portal	retired	Surface removed under portal
+636	scorecard-ratchet	!levels	!levels	retired	Surface removed under levels
+637	action-lifecycle	!portal	!portal	retired	Surface removed under portal
+638	module-coupling	crate-boundaries	crate-boundaries+module-review	remap	Combine static checks with the architecture review for deployment dependencies.
+639	storybook-review-map	!site	!site	retired	Surface removed under site
+640	product-security-deployment-defaults	!portal	!portal	retired	Surface removed under portal
+641	product-security-connector-isolation	!portal	!portal	retired	Surface removed under portal
+642	product-security-shared-publication	package-integrity	!portal	remap	Atomic replicated catalog and authorization generation publication has no equivalent in file bundles.
+643	product-security-action-admission	!portal	!portal	retired	Surface removed under portal
+644	release-dependency-impact	advisories+security-review	!workflow	remap	The changeset release graph, publication order and preview/apply semantics belong to the old release workflow.
+645	release-host-recovery	!portal	!workflow	remap	Release upload recovery belongs to the removed hosted publishing workflow.
+646	docs-connector-sandbox	!portal	!site	remap	The browser controls, layouts and accessibility tests have no subject in this CLI.
+647	docs-federation-simulators	evidence-boundaries	!site	remap	The browser controls, layouts and accessibility tests have no subject in this CLI.
+648	docs-standards-playground	!portal	!site	remap	The browser controls, layouts and accessibility tests have no subject in this CLI.
+649	docs-cli-reference	cli-examples	!site	remap	The browser controls, layouts and accessibility tests have no subject in this CLI.
+650	product-security-identity-provisioning	!portal	!portal	retired	Surface removed under portal
+651	product-security-credential-transport	security-review	!deployment	remap	Remote signing, secret managers, remote actions and database transport no longer exist here.
+652	product-security-data-visibility	!portal	!portal	retired	Surface removed under portal
+653	product-security-resource-limits	security-review	security-review	gap	Verify both time and size budgets for local package/process readers and privacy of sensitive state.
+654	product-security-dependency-advisories	advisories	advisories+security-review	gap	A pinned offline database cannot establish comparison with a live scan or disposition by a release owner.
+655	maintainer/plan	change-review	decision-guard+documentation-review	remap	A plan requires a preserved decision and its supporting documentation.
+656	maintainer/build	local-tasks	local-tasks	qualified	Documented local targets and a pinned toolchain are supplemented by actual build execution during local checks.
+657	maintainer/test	tests	tests+rust-format+clippy-clean+behavior	remap	Map all retained test, format, lint and behavior obligations.
+658	maintainer/verify	workflow-coverage	workflow-coverage+security-ci	remap	The retained exit is acceptance in CI.
+659	maintainer/design-review	module-review	!site	remap	This stage specifically tested the hosted UI and blind visual panel. Architecture review is separate.
+660	maintainer/release	release-learning+security-review	release-learning+security-review	qualified	The retained stage concerns the release decision and its follow-up. Attestation and upload recovery are excluded.
+661	maintainer/monitor	!deployment	!levels	remap	The actual exit is a scorecard ratchet and recorded baseline changes.
+662	operator/author	clause-guidance	behavior+clause-guidance	remap	Adopted definitions must parse and demonstrate behavior as well as explain intent.
+663	operator/build-connector	!connector	!connector	retired	Surface removed under connector
+664	operator/validate	behavior	behavior	supported	Intent supported by behavior
+665	operator/test	behavior	behavior	supported	Intent supported by behavior
+666	operator/plan	change-review	policy-replay+change-review	remap	Local policy replay replaces comparing a deployed portal plan before review.
+667	operator/preview	!portal	!portal	retired	Surface removed under portal
+668	operator/deploy	!portal	!portal	retired	Surface removed under portal
+669	operator/verify	workflow-coverage	!deployment	remap	Verification was of a deployed portal. There is no deployed portal to verify.
+670	operator/monitor	!deployment	!deployment	retired	Surface removed under deployment
+671	package-author/author	clause-guidance	behavior+clause-guidance	remap	Adopted definitions must parse and demonstrate behavior as well as explain intent.
+672	package-author/build-connector	!connector	!connector	retired	Surface removed under connector
+673	package-author/test	behavior	behavior+package-review	remap	Local examples replace the per-release and platform matrix. A compatibility claim needs independent review.
+674	package-author/package	package-integrity	package-integrity	qualified	Retain content-addressed roundtrip. Repacking determinism is not measured here.
+675	package-author/distribute	package-review	package-integrity+package-review	remap	Distribution now consists of digest-pinned bundles and a guide. Hosted publication and OCI are excluded.
+676	package-author/adopt	policy-replay	policy-replay	qualified	Compare changed policy outcomes on the same receipt. Fleet rollout automation is excluded.
+677	user/discover	!portal	!portal	retired	Surface removed under portal
+678	user/build	!portal	!portal	retired	Surface removed under portal
+679	user/test	!portal	!portal	retired	Surface removed under portal
+680	user/deploy	!portal	!portal	retired	Surface removed under portal
+681	user/monitor	!portal	!portal	retired	Surface removed under portal
+682	branching	change-review	change-review	supported	Intent supported by change-review
+683	permissions	permissions	permissions	qualified	Terms must be checked for the intended use. Preserve the decision and recheck material changes.
+684	commit	commit-review	commit-review	supported	Intent supported by commit-review
+685	benchmarks	benchmark-design+benchmark-results	benchmark-design+benchmark-results	qualified	The adoption protocol still needs the original independent and strongest-rival conditions.
+686	generated	change-review	change-review	supported	Intent supported by change-review
+687	friction	feedback	feedback	qualified	Retain recording feedback and avoiding duplicates. The issue tool itself has been removed.
+688	assessments	change-review	change-review	qualified	The new policy asks for invalidated assessments before merge rather than batched release preflight.
+689	yaml	yaml-format	yaml-format	supported	Intent supported by yaml-format
+690	decisions	decision-guard	decision-guard	qualified	The original record is preserved without the former directory and ULID conventions.
+691	sources	source-review	source-review	supported	Intent supported by source-review
+692	estimates	source-review	source-review	supported	Intent supported by source-review
+693	runnable-examples	source-review	source-review	supported	Intent supported by source-review
+694	writing	writing-review	source-review+documentation+sdk-review+writing-review	remap	Include source order, local links and SDK guidance alongside the writing review.
+695	tools	adapter-review	adapter-review	supported	Intent supported by adapter-review
+696	simple-deployment	!deployment	!deployment	retired	Surface removed under deployment
+697	agent-sdlc	workflow-review	workflow-review+workflow-coverage	remap	Only repository and definition-sharing lifecycle stages remain.
+698	replaceable-components	module-review	module-review+crate-review	remap	The replaceable-defaults question is explicit in crate design review.
+-	maintainer-openssf-ten	-	openssf	missing	Imported campaign in the pinned package fragment.
+-	maintainer-advisories-zero	-	advisories	missing	Imported campaign in the pinned package fragment.
+-	maintainer-python-zero	-	python-clean	missing	Imported campaign in the pinned package fragment.

@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/source-review
+must: >-
+  Lead with conclusions, prefer primary sources, label uncertainty, omit
+  time estimates and record the results of runnable examples.
+why: Readers need to distinguish observations from expectations.
+fix: >-
+  Cite the original source and link the example command and results in the
+  guide.
+evidence: https://seikika.com/evidence/writing/v1
+require:
+  primary_sources: true
+  uncertainty_labeled: true
+  conclusions_first: true
+  estimates_absent: true
+  runnable_examples_verified: true

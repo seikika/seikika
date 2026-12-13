@@ -1,0 +1,55 @@
+title: Can I reconstruct every verdict?
+chapter: Review and change control
+clause: verification/standards/assessment-integrity.yaml
+contract: standards/assessment.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recheck when the reviewer, text or source revision changes.
+related: [review-outcome, agreement]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A qualified assessor supports approvals and objections with verified
+      excerpts.
+    facts:
+      named: true
+      qualified: true
+      quotes_verified: true
+      findings_cited: true
+      repairs_suggested: true
+      all_cited: true
+    expect: pass
+    reason: >-
+      A successor can check the quotations on the reviewed revision and see
+      the basis for favorable and unfavorable decisions alike.
+  - situation: Failures are well documented but all positive decisions lack citations.
+    facts:
+      named: true
+      qualified: true
+      quotes_verified: true
+      findings_cited: true
+      repairs_suggested: true
+      all_cited: false
+    expect: fail
+    reason: An approval is also a claim. Supply evidence for each positive judgment.
+  - situation: The reviewer supplied a summary without the verdict register.
+    facts:
+      named: true
+      qualified: true
+      quotes_verified: true
+      findings_cited: true
+      repairs_suggested: true
+    expect: unknown
+    reason: >-
+      Recover each verdict with its source. A summary can hide an unsupported
+      approval or a missing citation.
+trial: review

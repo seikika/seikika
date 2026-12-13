@@ -1,0 +1,16 @@
+id: https://seikika.com/standards/workflow-coverage
+must: >-
+  Declare the applicable lifecycle stages, their status, documentation,
+  commands, exit criteria and outstanding gaps.
+why: >-
+  Without an explicit boundary teams mistake a prototype for a released
+  workflow.
+fix: >-
+  Record the stage, exit check, unresolved commands and limits in
+  README.md.
+evidence: https://seikika.com/evidence/workflow-coverage/v1
+require:
+  missing_stages: 0
+  missing_exit_checks: 0
+  unresolved_commands: 0
+  undocumented_gaps: 0

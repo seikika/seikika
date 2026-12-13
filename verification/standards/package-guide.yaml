@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/package-guide
+must: >-
+  Make the adoption guide accessible to the intended consumer and verify
+  its example against the distributed bundle.
+why: An author can rely on unpublished files that the consumer cannot obtain.
+fix: >-
+  Publish the guide with the bundle and run its example in a clean
+  consumer checkout.
+evidence: https://seikika.com/evidence/package-review/v1
+require: {guide_accessible: true, example_verified: true}

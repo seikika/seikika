@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/search-focus
+must: >-
+  After one keyboard activation of Clear search on a miss, focus must
+  return to the editable search field.
+why: >-
+  A disappearing button can leave a keyboard user without a predictable
+  next keystroke.
+fix: >-
+  Hold a reference to the input and focus it when clearing the query after
+  the list updates.
+evidence: https://seikika.com/evidence/doc-search/v1
+require: {focus_on_editable_search: true}

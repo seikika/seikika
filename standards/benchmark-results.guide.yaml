@@ -1,0 +1,58 @@
+title: Can someone reproduce the loss?
+chapter: Benchmark practice
+clause: verification/standards/benchmark-results.yaml
+contract: standards/benchmark.contract.yaml
+owner: Benchmark maintainer
+paths: [experiments/, .seikika/benchmarks/, .seikika/author-benchmark/]
+scope: >-
+  One pre-registered comparison. Separate observed task quality,
+  comparative preference and cost. Preserve failed attempts and prevent
+  private cases from reaching participants.
+implementation: docs/design/benchmark-authoring.md
+reopen: >-
+  Reopen if a replay differs or an independent reviewer finds a
+  counterexample.
+related: [benchmark-execution, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A neutral reader reconstructs the tie from every submission and finds
+      the recorded follow-up.
+    facts:
+      artifacts_resolve: true
+      replayable: true
+      challenges_survived: true
+      published: true
+      followed_up: true
+    expect: pass
+    reason: >-
+      The published artifacts let a reader reproduce an inconvenient tie and
+      see what the team will try next. The tie leaves preference open.
+  - situation: >-
+      All scores are published but the grader cannot reproduce them from the
+      retained artifacts.
+    facts:
+      artifacts_resolve: true
+      replayable: false
+      challenges_survived: true
+      published: true
+      followed_up: true
+    expect: fail
+    reason: >-
+      Keep the native result, inputs and exact command together. Investigate
+      the discrepancy before drawing a conclusion.
+  - situation: A replay has not yet been attempted.
+    facts:
+      artifacts_resolve: true
+      challenges_survived: true
+      published: true
+      followed_up: true
+    expect: unknown
+    reason: >-
+      Replay from the retained submissions before claiming reproducibility. A
+      published total can conceal a scoring error.
+trial: review

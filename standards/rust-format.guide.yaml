@@ -1,0 +1,39 @@
+title: Will the formatter change the checkout?
+chapter: Rust engineering
+clause: verification/standards/rust-format.yaml
+contract: standards/rust-tools.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/Makefile
+reopen: Recheck when pinning a new toolchain or adding a target.
+related: [clippy-clean, yaml-format]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: The pinned formatter checks all members without a diff.
+    facts: {format_exit: 0}
+    expect: pass
+    reason: >-
+      The workspace check includes targets outside the default crate.
+      Formatting just the file you changed can miss a second target.
+  - situation: >-
+      An editor saved a clean file but the workspace check found a difference
+      in another target.
+    facts: {format_exit: 1}
+    expect: fail
+    reason: >-
+      The workspace exit code includes the other target. Format it and repeat
+      the same selection.
+  - situation: The selected Rust toolchain could not be installed.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Install the pinned version and rerun the workspace check. A clean diff
+      from another formatter cannot settle this.
+trial: gate

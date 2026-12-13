@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/advisories
+must: >-
+  The shipped Cargo.lock must have no unexplained OSV advisories under a
+  pinned database.
+why: Vulnerable dependencies can invalidate otherwise trustworthy evidence.
+fix: >-
+  Upgrade the affected dependency in Cargo.lock and rerun the pinned
+  offline OSV scan.
+evidence: https://seikika.com/evidence/cargo-advisories/v1
+require: {unresolved: 0}

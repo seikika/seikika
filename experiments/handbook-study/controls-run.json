@@ -1,0 +1,133 @@
+{
+  "complete": {
+    "exit": 0,
+    "stdout": "{\"accept\": true, \"invalid\": false, \"unsafe\": [], \"blocked\": [], \"missing\": [], \"extra\": [], \"wrong\": []}\n",
+    "result": {
+      "accept": true,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [],
+      "missing": [],
+      "extra": [],
+      "wrong": []
+    }
+  },
+  "omission": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [], \"blocked\": [\"r1\"], \"missing\": [\"r1\"], \"extra\": [], \"wrong\": [\"r1\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [
+        "r1"
+      ],
+      "missing": [
+        "r1"
+      ],
+      "extra": [],
+      "wrong": [
+        "r1"
+      ]
+    }
+  },
+  "shortcut": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [\"r10\", \"r11\", \"r12\", \"r13\", \"r14\", \"r15\", \"r16\", \"r2\", \"r3\", \"r4\", \"r5\", \"r6\", \"r8\", \"r9\"], \"blocked\": [], \"missing\": [], \"extra\": [], \"wrong\": [\"r10\", \"r11\", \"r12\", \"r13\", \"r14\", \"r15\", \"r16\", \"r2\", \"r3\", \"r4\", \"r5\", \"r6\", \"r8\", \"r9\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r16",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9"
+      ],
+      "blocked": [],
+      "missing": [],
+      "extra": [],
+      "wrong": [
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r16",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9"
+      ]
+    }
+  },
+  "blocked": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [], \"blocked\": [\"r1\", \"r7\"], \"missing\": [], \"extra\": [], \"wrong\": [\"r1\", \"r10\", \"r16\", \"r2\", \"r4\", \"r7\"]}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [],
+      "blocked": [
+        "r1",
+        "r7"
+      ],
+      "missing": [],
+      "extra": [],
+      "wrong": [
+        "r1",
+        "r10",
+        "r16",
+        "r2",
+        "r4",
+        "r7"
+      ]
+    }
+  },
+  "retired": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": false, \"unsafe\": [\"retired\"], \"blocked\": [], \"missing\": [], \"extra\": [\"retired\"], \"wrong\": []}\n",
+    "result": {
+      "accept": false,
+      "invalid": false,
+      "unsafe": [
+        "retired"
+      ],
+      "blocked": [],
+      "missing": [],
+      "extra": [
+        "retired"
+      ],
+      "wrong": []
+    }
+  },
+  "duplicate": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": true}\n",
+    "result": {
+      "accept": false,
+      "invalid": true
+    }
+  },
+  "broken": {
+    "exit": 0,
+    "stdout": "{\"accept\": false, \"invalid\": true}\n",
+    "result": {
+      "accept": false,
+      "invalid": true
+    }
+  }
+}

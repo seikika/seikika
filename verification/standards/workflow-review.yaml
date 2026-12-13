@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/workflow-review
+must: >-
+  Maintainer and adopter workflows need verifiable exits, executable
+  instructions, reusable artifacts, replaceable tools and timely feedback.
+why: A documented path must work for the person or agent performing it.
+fix: >-
+  Run the affected README.md procedure and identify missing inputs or slow
+  steps.
+evidence: https://seikika.com/evidence/workflow-review/v1
+require:
+  executable_exit: true
+  agent_operable: true
+  reuses_outputs: true
+  decoupled: true
+  fast_feedback: true

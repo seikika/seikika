@@ -97,8 +97,8 @@ watch(() => props.route, route => {
   outcomeFilter.value = query.outcome === "failing" || query.outcome === "passing" ? query.outcome : "all";
   ruleFilter.value = query.rule && (sc.value.rules || {})[query.rule] ? query.rule : null;
   search.value = query.q || "";
-  limit.value = 12;
-  draw();
+  limit.value = query.rule ? 25 : 12;
+  generation.value++;
 }, { immediate: true });
 function clearFilters() {
   levelFilter.value = "all";

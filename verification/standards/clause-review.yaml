@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/clause-review
+must: >-
+  Review each obligation for coherence, fidelity, resistance to gaming, an
+  effective fix, justified thresholds and risk coverage.
+why: >-
+  Passing examples alone cannot establish that a standard protects the
+  right outcome.
+fix: >-
+  Challenge the clause with a counterexample and record the resulting
+  decision in review.
+evidence: https://seikika.com/evidence/clause-review/v1
+require:
+  one_concern: true
+  measures_intent: true
+  hard_to_game: true
+  fix_works: true
+  thresholds_justified: true
+  covers_risk: true

@@ -168,7 +168,7 @@
   },
   "npm/report-ui/src/lib/summary.ts": {
     "no-var": {
-      "count": 53
+      "count": 52
     }
   },
   "npm/report-ui/src/lib/text.ts": {

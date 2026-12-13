@@ -1,0 +1,41 @@
+title: Did every enabled unit target run?
+chapter: Rust engineering
+clause: verification/standards/rust-unit-evidence.yaml
+contract: standards/rust-unit-counts.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Repeat after adding a binary or changing feature selection.
+related: [crate-tests, tests]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: One enabled library target runs its only test successfully.
+    facts:
+      executed_unit_tests: 1
+      unit_failures: 0
+      incomplete_unit_targets: 0
+    expect: pass
+    reason: >-
+      The target roster accounts for the whole run. A passing integration
+      suite alone could leave this library untested.
+  - situation: The library passes but the enabled binary target has no run summary.
+    facts:
+      executed_unit_tests: 1
+      unit_failures: 0
+      incomplete_unit_targets: 1
+    expect: fail
+    reason: A passing library cannot cover a missing binary. Run the second harness.
+  - situation: The build system did not supply the enabled target roster.
+    facts: {executed_unit_tests: 1, unit_failures: 0}
+    expect: unknown
+    reason: >-
+      Compare the declared targets with the run log. Missing binaries may
+      never have started.
+trial: report

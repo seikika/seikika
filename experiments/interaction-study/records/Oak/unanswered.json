@@ -1,0 +1,5 @@
+{
+  "action": "back",
+  "index": 10,
+  "observation": "Bridge did not return a screen. Withhold interaction trace."
+}

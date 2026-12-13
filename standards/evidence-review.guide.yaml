@@ -1,0 +1,46 @@
+title: Does the explanation match the decision?
+chapter: Authoring standards
+clause: verification/standards/evidence-review.yaml
+contract: standards/clause-review.contract.yaml
+owner: Standards maintainers
+paths: [standards/, verification/standards/, openclausespec/]
+scope: >-
+  One exact clause edition, its contract and worked examples. Check
+  structure mechanically and ask a fresh reader to challenge the intended
+  outcome.
+implementation: verification/guide/test_guide.py
+reopen: Review whenever mappings, field meanings or failure messages change.
+related: [producer, clause-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The decision cites the observed number of skipped cases and the exact
+      zero limit.
+    facts:
+      terms_defined: true
+      explanations_track_check: true
+      meaningful_observations: true
+    expect: pass
+    reason: >-
+      The reviewer can reconstruct the decision from the count and limit and
+      locate the cases that require attention.
+  - situation: The report blames failing tests when the only breach was skipped tests.
+    facts:
+      terms_defined: true
+      explanations_track_check: false
+      meaningful_observations: true
+    expect: fail
+    reason: >-
+      The remedy for a skipped case differs from the remedy for a failed case.
+      Cite the deciding field.
+  - situation: Only the status survived without the underlying measurements.
+    facts: {terms_defined: true, meaningful_observations: true}
+    expect: unknown
+    reason: >-
+      Recover the measurements and the applicable clause. A verdict alone
+      cannot explain which observation changed the outcome.
+trial: review

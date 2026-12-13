@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/crate-boundaries
+must: >-
+  Crate dependencies must be acyclic, keep runtime adapters out of the
+  verifier and use public entry points.
+why: >-
+  Consumers should be able to embed verification without acquiring the CLI
+  or its runtime.
+fix: >-
+  Inspect cargo metadata and remove adapter dependencies and private
+  source imports from core/src.
+evidence: https://seikika.com/evidence/cargo-inventory/v1
+require: {cycles: 0, core_runtime_edges: 0, private_imports: 0}

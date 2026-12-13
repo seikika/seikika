@@ -1,0 +1,10 @@
+id: https://seikika.com/standards/sdk-review
+must: >-
+  The public Rust library must describe how to start, document its API and
+  keep references complete.
+why: >-
+  An independent implementation should not rely on the CLI source for
+  undocumented assumptions.
+fix: Check core/src/lib.rs and run cargo doc --no-deps for the library.
+evidence: https://seikika.com/evidence/sdk/v1
+require: {entrypoint: true, public_items: true, reference_complete: true}

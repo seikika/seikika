@@ -1,0 +1,10 @@
+id: https://seikika.com/evidence/local-security/v1
+procedure: >-
+  Observe controlled timeouts of readers and producers. Inspect
+  operating-system access to their state using the intended local
+  identities. Retain the platform and boundary.
+insufficient: A successful fast run says nothing about the timeout path.
+unknown: Omit controls whose operating-system behavior was never exercised.
+fields:
+  process_time_bounded: Readers and producers stop at enforced execution limits.
+  sensitive_state_private: Only the intended operating-system identity can read sensitive state.

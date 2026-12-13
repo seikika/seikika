@@ -1,0 +1,48 @@
+title: Were the runs independent?
+chapter: Benchmark practice
+clause: verification/standards/benchmark-execution.yaml
+contract: standards/benchmark-execution.contract.yaml
+owner: Benchmark maintainer
+paths: [experiments/, .seikika/benchmarks/, .seikika/author-benchmark/]
+scope: >-
+  One pre-registered comparison. Separate observed task quality,
+  comparative preference and cost. Preserve failed attempts and prevent
+  private cases from reaching participants.
+implementation: docs/design/benchmark-authoring.md
+reopen: Reopen after an assignment leak, drop-out or mid-round change.
+related: [benchmark-results, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      Three fresh participants per arm and phase used the same frozen inputs
+      and a separate judge scored the artifacts.
+    facts:
+      inputs_frozen: true
+      independent_adjudication: true
+      sampling_met: true
+    expect: pass
+    reason: >-
+      Separate runs reduce dependence on one lucky session. The small sample
+      still limits claims about how often users would succeed.
+  - situation: >-
+      One operator gives three answers in the same conversation for a
+      nondeterministic task.
+    facts:
+      inputs_frozen: true
+      independent_adjudication: true
+      sampling_met: false
+    expect: fail
+    reason: >-
+      The repetition is within one participant. Preserve the attempts and run
+      a separately registered round.
+  - situation: The session identifiers were discarded at collection.
+    facts: {inputs_frozen: true, independent_adjudication: true}
+    expect: unknown
+    reason: >-
+      Recover distinct participant and phase records before counting
+      observations. Reusing one session can leak earlier answers.
+trial: review

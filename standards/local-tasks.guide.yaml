@@ -1,0 +1,42 @@
+title: Can another maintainer reproduce the local checks?
+chapter: Repository practice
+clause: verification/standards/local-tasks.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths:
+  - verification/Makefile
+  - verification/rust-toolchain.toml
+  - verification/README.md
+scope: >-
+  The portable verification workspace uses Make. The root project
+  documents its own mise entry points.
+implementation: verification/Makefile
+reopen: Revisit after renaming Make targets or changing the toolchain.
+related: [task-review, workflow-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      The pinned workspace exposes documented build, test, verification and
+      replay commands.
+    facts: {missing_tasks: 0, missing_task_docs: 0, toolchain_pinned: true}
+    expect: pass
+    reason: >-
+      A successor can reach each operation through a documented entry point
+      with a known compiler version.
+  - situation: >-
+      Replay exists in the Makefile but its invocation is missing from the
+      guide.
+    facts: {missing_tasks: 0, missing_task_docs: 1, toolchain_pinned: true}
+    expect: fail
+    reason: A task hidden in build logic is hard to reproduce from a fresh checkout.
+  - situation: The checkout lacks the task documentation subtree.
+    facts: {missing_tasks: 0, toolchain_pinned: true}
+    expect: unknown
+    reason: >-
+      Retrieve the instructions that accompany these tasks. A target name
+      alone cannot tell a newcomer which inputs it needs.
+trial: gate

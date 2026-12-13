@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/companion-publication
+must: >-
+  Publish each adopted obligation with its scope, accountable owner,
+  implementation, decision history, reopen conditions and a defined
+  evidence contract. Demonstrate a success, a convincing failure and a
+  boundary with insufficient evidence.
+why: >-
+  A successor can reproduce the threshold while repeating the error that
+  first motivated the standard.
+fix: >-
+  Ask a new maintainer to decide the disputed case. Record what they
+  needed, fill the evidence gaps and replay all three decisions.
+evidence: https://seikika.com/evidence/companion-inspection/v1
+require:
+  context_present: true
+  contract_defined: true
+  outcomes_demonstrated: 3
+  disagreements: 0

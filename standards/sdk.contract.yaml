@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/sdk/v1
+procedure: >-
+  Use the public library from a clean consumer. Follow its first example
+  and trace each exported item through the generated reference.
+insufficient: >-
+  Internal crate tests can pass even when the public imports in a guide
+  are unavailable.
+unknown: >-
+  Omit judgments for features or reference pages the reviewer could not
+  inspect.
+fields:
+  entrypoint: A caller can find a working first invocation.
+  public_items: Public items explain their intended use.
+  reference_complete: The reference covers the exported surface and resolves required links.

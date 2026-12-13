@@ -1,0 +1,22 @@
+id: https://seikika.com/evidence/handbook-reader/v1
+procedure: >-
+  Build a fresh handbook and an independent JSON export from the same
+  sources. For each adopted rule, follow its keyboard link, read visible
+  content, open facts and emulate print in Chromium at both widths.
+insufficient: >-
+  A matching page title, a DOM text search or a desktop screenshot alone
+  cannot establish that anyone can reach the underlying facts.
+unknown: >-
+  Withhold unsupported facts if the browser or export is unavailable. A
+  measured clipping or missing page is a defect.
+fields:
+  reachable: >-
+    Each navigation link reveals exactly its page and the first fact
+    disclosure opens from the keyboard.
+  parity: >-
+    Visible obligation, reasons, examples, repair, evidence text and field
+    meanings match the agent export after whitespace folding.
+  responsive: >-
+    Opening the first fact set causes no horizontal page overflow at either
+    sampled width.
+  printable: Every adopted standard is visible together under print media.

@@ -1,0 +1,37 @@
+title: What does a green unit run prove?
+chapter: Rust engineering
+clause: verification/standards/tests.yaml
+contract: standards/test-counts.contract.yaml
+owner: Rust crate maintainer
+paths: [verification/examples/, verification/tests/, tests/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/examples/unittest_counts.py
+reopen: Recheck the selection when suites are renamed, split or filtered.
+related: [rust-unit-evidence, testing-review]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: One selected test ran successfully with no failures or skips.
+    facts: {passed: 1, failed: 0, skipped: 0}
+    expect: pass
+    reason: >-
+      One successful execution rules out an empty run. Scope still depends on
+      the selected suite.
+  - situation: One test passed but the only negative case was skipped.
+    facts: {passed: 1, failed: 0, skipped: 1}
+    expect: fail
+    reason: >-
+      A documented skip still misses the zero-skip requirement. Exercise the
+      missing case.
+  - situation: The adapter did not report a skip count.
+    facts: {passed: 1, failed: 0}
+    expect: unknown
+    reason: >-
+      Recover the runner’s skip summary. A zero exit code can coexist with
+      skipped cases.
+trial: gate

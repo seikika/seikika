@@ -1,0 +1,36 @@
+title: Is every pinned finding explained?
+chapter: Supply chain and release
+clause: verification/standards/advisories.yaml
+contract: standards/cargo-advisories.contract.yaml
+owner: Release maintainer
+paths: [Cargo.lock, verification/Cargo.lock, osv-scanner.toml]
+scope: >-
+  One release candidate with independently identified sources, tool
+  versions and review authority. Local demonstrations cannot establish
+  production controls.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Repeat after a lock or database update.
+related: [release-advisories, supply-chain]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: Each match in the pinned scan has a documented disposition.
+    facts: {unresolved: 0}
+    expect: pass
+    reason: >-
+      Each match has a traceable decision against a reproducible database. A
+      recorded exception still carries residual risk.
+  - situation: An advisory is acknowledged for a different package version.
+    facts: {unresolved: 1}
+    expect: fail
+    reason: The decision must cover the version actually shipped.
+  - situation: The database identity is absent from the scan log.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Recover the snapshot identity so another maintainer can reproduce which
+      advisories were knowable.
+trial: report

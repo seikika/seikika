@@ -1,0 +1,37 @@
+title: How many tests accompany the code?
+chapter: Rust engineering
+clause: verification/standards/test-density.yaml
+contract: standards/rust-source.contract.yaml
+owner: Rust crate maintainer
+paths: [crates/, verification/src/, verification/core/src/]
+scope: >-
+  One production crate at the selected revision. Keep source metrics
+  separate from what the test runner actually executed.
+implementation: verification/standards/README.md
+reopen: Repeat when generated code or test directories move.
+related: [crate-tests, rust-line-coverage]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: Two tests accompany one thousand production lines.
+    facts: {tests_per_kloc: 2}
+    expect: pass
+    reason: >-
+      This is exactly the floor. Read the assertions separately because two
+      copies of the same test can also reach it.
+  - situation: An extra thousand lines land with no new tests, cutting density in half.
+    facts: {tests_per_kloc: 1}
+    expect: fail
+    reason: >-
+      The test count stayed constant while its denominator doubled. Add
+      behavior-focused cases.
+  - situation: The count includes generated sources whose size is unknown.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Separate the generated lines and count production code again. The
+      denominator determines the answer.
+trial: report

@@ -1,0 +1,3 @@
+Only recovery applies this month. The sample passes because a fresh restore succeeded and its readback SHA-256 matches the independent original. A listed backup can return yesterday’s export under the right filename. A valid digest mismatch after a successful restore fails, as does an explicit failed restore even without digests.
+
+The export service maintainer should obtain any missing restore outcome or malformed or missing digest before clearing an unknown result. No production restore evidence was supplied. Repeat the round trip in the customer format after storage changes and escalate if matching bytes still cannot be opened.

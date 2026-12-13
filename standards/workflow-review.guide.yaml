@@ -1,0 +1,57 @@
+title: Can the next stage use the previous result?
+chapter: Lifecycle and delivery
+clause: verification/standards/workflow-review.yaml
+contract: standards/workflow-review.contract.yaml
+owner: Lifecycle owner
+paths:
+  - .seikika/sdlc/
+  - .seikika/standards/sdlc.yaml
+  - docs/design/maintainer-sdlc.md
+  - docs/design/package-author-sdlc.md
+scope: >-
+  The applicable maintainer or package-author workflow. Fix the stage
+  roster, selected projects and evidence window before assessing adoption.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen after a failed handoff or a tool replacement.
+related: [task-review, workflow-coverage]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      An independent operator picks up the prior receipt and verifies the
+      exit.
+    facts:
+      executable_exit: true
+      agent_operable: true
+      reuses_outputs: true
+      decoupled: true
+      fast_feedback: true
+    expect: pass
+    reason: >-
+      The receiving operator can verify the handoff without relying on the
+      previous operator’s memory.
+  - situation: >-
+      A stage discards the receipt and requires the next operator to collect
+      it again.
+    facts:
+      executable_exit: true
+      agent_operable: true
+      reuses_outputs: false
+      decoupled: true
+      fast_feedback: true
+    expect: fail
+    reason: Retain the original evidence and make the transfer explicit.
+  - situation: The second stage has never been attempted.
+    facts:
+      executable_exit: true
+      agent_operable: true
+      decoupled: true
+      fast_feedback: true
+    expect: unknown
+    reason: >-
+      Have a successor consume the artifact in the next stage. Producing a
+      file alone cannot establish a usable handoff.
+trial: review

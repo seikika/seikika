@@ -325,12 +325,18 @@ a.factor[aria-current=true]{box-shadow:0 0 0 1px var(--accent)}
 .ering{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 /* Each scorecard's level as a small chip under the entity's name: the entity stays the heading. */
 .lvchips{margin-top:10px}.lvchips ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.lvchips li{min-width:0;max-width:100%}
-.lvchip{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:2px 10px 2px 4px;border:1px solid var(--line);border-left:3px solid var(--lv-fill,var(--line));border-radius:999px;background:var(--card);color:var(--fg);font-size:13px;line-height:1.3;text-decoration:none}
-.lvchip:hover{background:var(--tint)}.lvchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.lvchip>svg{flex:none}.lvchip-level{font-weight:650;text-transform:capitalize;color:var(--lv-ink,var(--muted));white-space:nowrap}
-.lvchip-top{color:var(--pass)}.lvchip-card{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}.lvchip[data-state=provisional] .lvchip-level::after{content:" (unconfirmed)";font-weight:500;text-transform:none;color:var(--muted)}
-.lvchip[data-state=unrun]{border-style:dotted}.lvchip[data-state=unrun] .lvchip-level{text-transform:none}
+.lvchip{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;overflow-wrap:anywhere;min-width:0;padding:6px 12px;border:1px solid var(--line);border-left:3px solid var(--lv-fill,var(--line));border-radius:10px;background:var(--card);color:var(--fg);font-size:13px;line-height:1.4}
+.lvchips a{display:inline-block;min-height:24px;line-height:1.5;padding:2px 0;max-width:100%;overflow-wrap:anywhere}
+.lvchips a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lvchip-card{color:var(--fg);font-weight:600;text-decoration-color:var(--line)}
+.lvchip-card:hover{text-decoration-color:currentColor}
+.lvchip-evidence{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;max-width:100%}
+.lvchip-level{display:inline-flex;align-items:center;gap:4px;font-weight:650;text-transform:capitalize;color:var(--lv-ink,var(--muted));min-width:0}
+.lvchip-level svg{flex:none}
+.lvchip-top{color:var(--pass);font-weight:600}
+.lvchip[data-state=provisional]{border-style:dashed;border-left-style:solid}
+.lvchip[data-state=unrun]{border-style:dotted}
+@media (max-width:580px){.lvchips li{width:100%}}
 .lvchips-total{margin:6px 0 0;font-size:12px}
 .elevel{display:flex;align-items:center;gap:12px;flex:0 1 auto;min-width:0;max-width:100%}
 .elevel>div{min-width:0;overflow-wrap:anywhere}
@@ -630,6 +636,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kind-card-summary{margin:0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .kind-card-levels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
   .kind-card-levels li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .kind-card-levels .pillwrap{max-width:60%}
   .kind-card-sc{min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kind-card-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px 12px;margin:auto 0 0;padding-top:8px;border-top:1px solid var(--line)}
   .kind-card-facts dt{font-size:12px;color:var(--muted);line-height:1.3}
@@ -786,9 +793,9 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .entity-definition-lead{font-size:16px;line-height:1.45}.entity-definition-why{color:var(--fg)}
   .entity-definition-level{font-weight:650;text-transform:capitalize}
   .entity-definition-level[data-level=bronze]{color:var(--bronze-ink)}.entity-definition-level[data-level=silver]{color:var(--silver-ink)}.entity-definition-level[data-level=gold]{color:var(--gold-ink)}
-  .entity-definition-rules{margin-top:14px;display:grid;gap:10px}
+  .entity-definition-rules{margin-top:14px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
   .entity-definition-rules h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--muted)}
-  .entity-definition-rules ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .entity-definition-rules ul{grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;display:grid;gap:6px}
   .entity-definition-rules li{padding:6px 10px;border-left:3px solid var(--line);font-size:14px;line-height:1.45}
   .entity-definition-rules li>a{font-weight:600}
   .entity-definition-fix{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
@@ -858,4 +865,17 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kcard-s b{flex:none;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
   .kcard-s b.kcard-all{color:var(--pass)}
   .kcard-s b.kcard-few{color:var(--fail)}
+}
+
+@scope (.seikika-report) {
+  [data-bucket="pass"] { --hue:var(--pass); }
+  [data-bucket="fail"] { --hue:var(--fail); }
+  [data-bucket="unknown"] { --hue:var(--unknown); }
+  [data-bucket="vacuous"] { --hue:var(--accent); }
+  [data-bucket="waived"] { --hue:var(--muted); }
+
+  /* Only the overview has a standalone executive print edition. */
+  @media print {
+    :scope:has(.report-overview > .briefing):not(:has(.include-inventory:checked)) :is(.sk-shell-bar,.report-main > :not(#report-body),#report-body > :not(.report-overview),.report-overview > :not(.briefing)) { display:none; }
+  }
 }

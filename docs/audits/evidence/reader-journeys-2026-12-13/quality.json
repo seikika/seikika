@@ -1,0 +1,390 @@
+{
+  "current": {
+    "brief": "8fe13d9fbe7eadd3eac5931b358ea9550eb1df336933dccaae2fb09457d6ffc1",
+    "render": "f55905a04f67db69538cabe52995d163aaf1142ad4090eec71791ebc91d7bd9c",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "Pine",
+        "ratings": {
+          "U1": [
+            4,
+            "openfga-1280-light and s4s-390-dark lead with 88% and 90%, explicit pass counts, denominators and outstanding checks."
+          ],
+          "U2": [
+            3,
+            "Action 16 explains who uses meta-standards. Action 14 lists opaque doc identifiers twice per row instead of decision names."
+          ],
+          "U3": [
+            3,
+            "Action 1 explains map intensity beside the counts. s4s-1280-light puts bronze beside 90% with no definition of how a level differs from pass rate."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-light directs attention from 88% to the ranked bars to Investigate. s4s-390-light puts over 370 px of header, navigation and gaps before the summary."
+          ],
+          "U5": [
+            3,
+            "Both 1280 views use proportional ranked bars with aligned counts. In s4s-390-light the single waiver is indistinguishable in the stack, though the legend gives the exact count."
+          ],
+          "U6": [
+            2,
+            "Actions 20 and 23 split bronze into two separately clickable counts of 3 and 19 but the 19 link applies a combined bronze filter for 22."
+          ],
+          "U7": [
+            3,
+            "Actions 9–10 restore the selected rule after Back and reload. Action 8 gives Catalog / Workflow breadcrumbs without a direct link to the filtered map."
+          ],
+          "U8": [
+            3,
+            "Actions 1–2 separate 66 unrun from failures and show missing connector data. Actions 21–22 give a useful empty search and reset. Action 23 loses assessment status when narrowing results."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports axe [] for all eight captures. All summary outcomes are text-labelled. The 390 px screenshots show tightly spaced inline links. Keyboard focus and target bounds remain unverified."
+          ],
+          "U10": [
+            2,
+            "metrics.json has zero overflow in every view but Seikika is 26,472 px tall on mobile and 12,566 on desktop. Action 13 has 590 controls. The first decision link sits below the s4s-390-dark viewport."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light and s4s-1280-dark use a distinctive warm palette, clear number scale and restrained bars. Density accelerates into small tags in the language panel."
+          ],
+          "J2": [
+            3,
+            "Actions 7–10 update the rule heading and item list and restore both on return. Actions 23–24 retain the active filter across views, but the initial count jumps from 19 to 22."
+          ],
+          "J3": [
+            3,
+            "Action 8 shows earned CI speed bronze, two obstacles to security bronze and the strongest metrics. OpenFGA overview emphasizes behind-target campaigns without showing distance to target."
+          ],
+          "J4": [
+            3,
+            "Action 21 echoes the query and offers Clear search. Action 4 speaks directly about a fix but names a different severity from the first listed issue."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Zero clicks for OpenFGA #10. Work standards shows 88% explicitly passed, 1,141 of 1,304 applicable rule-item checks across 10 scorecards. 97 failed and 66 were not run. One click on Not run reveals 55 CI reliability and 11 CI speed checks. Limitation: the exclusion policy is clearer in print."
+          ],
+          "T2": [
+            "success",
+            "Zero clicks for the largest scorecard, CI security with 28 failed checks. One click on that bar confirms Zizmor clean affects 10 workflows and No high findings affects six. Investigate the six high-severity cases first. The default suggests volume first."
+          ],
+          "T3": [
+            "success",
+            "Three clicks from overview via CI security, No high findings and Claude Code PR Review. The workflow needs the high-severity line 3 trigger finding addressed and rechecked per the Zizmor guidance under Reach bronze on CI security. Back restored the failed outcome, scorecard and selected six-item rule. The detail opens with unrelated checks ahead of the selected remedy."
+          ],
+          "T4": [
+            "success",
+            "One click on Print brief / PDF (12). print.txt has one nonempty page identifying OpenFGA #10, scope, exclusions, ranked failures and a decision. Triage CI security starting with Zizmor severity and collect the 66 missing results before sign-off. No date appears alongside the snapshot number."
+          ],
+          "T5": [
+            "success",
+            "Seikika #22 gives Decisions with guards, 231 failures, at a glance. One click confirms Has a guard. Meta-standards leads to 18 meta-scorecards with a direct switch back to 53 work standards. Two clicks from overview via Browse inventory and Crate reveal 40 Rust crates. Switching is easy once Inventory is recognized as Catalog."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "P1, U2, OpenFGA actions 4–5. Zizmor clean asks for low and informational fixes, yet its first workflow shows only a high finding. The rule tests every finding except unpinned-uses. Align remedy and rationale with the full test and surface high-severity follow-up beside that evidence."
+          ],
+          [
+            3,
+            "P2, U6, Seikika actions 20, 23–24. Selecting the 19 bronze not assessed count returns 22 bronze crates in Cards and Grid. Preserve both assessment status and level in the filter and URL, or offer one clearly labelled combined bronze control."
+          ],
+          [
+            2,
+            "P3, U10, s4s-390-light and metrics.json. Navigation occupies nearly half the initial screen and the 26,472 px page buries Investigate below the fold. Collapse secondary navigation on phones and offer a compact inventory preview with a link to all kinds."
+          ],
+          [
+            2,
+            "P4, U7, OpenFGA action 8. The workflow starts from Catalog and the remedy list begins with CI reliability even when opened from a security failure. Link directly to the selected result and include a return to the filtered map."
+          ],
+          [
+            2,
+            "P5, U2, Seikika action 14. Affected decisions show a long doc identifier and the same path in the evidence. Lead with the decision title and keep a single copyable path."
+          ],
+          [
+            2,
+            "P6, U3, openfga-1280-light says Filter 16 kinds while action 0 lists 19 inventory kinds for the same 1,343 entities. Label the sidebar subset or use a shared total."
+          ]
+        ],
+        "opportunities": [
+          "Show the next campaign milestone beside the number behind target when the data supports it.",
+          "Give the selected workflow a visible return marker in the restored list so maintainers can continue with the next item.",
+          "Add the snapshot date and a compact reference to the selected check map on the printed brief."
+        ]
+      },
+      {
+        "reviewer": "Birch",
+        "ratings": {
+          "U1": [
+            4,
+            "openfga-1280-light and openfga-390-dark lead with 88% checks passed, raw denominator and all three outcomes."
+          ],
+          "U2": [
+            3,
+            "s4s-1280-light uses plain scorecard titles. Action 13 instead lists opaque doc: IDs and action 21 leads with zizmor-clean."
+          ],
+          "U3": [
+            3,
+            "Action 1 explains row colour and sorting. The waiver and inclusion policy in print.txt is missing beside the counts on s4s-1280-light."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-dark clearly separates magnitude and failure ranking. s4s-390-light spends 376 px on navigation and spacing before the summary."
+          ],
+          "U5": [
+            4,
+            "s4s-1280-dark shows 231, 98 and 69 against a shared baseline with proportionate lengths. Action 1 explains how row shares differ from raw volume."
+          ],
+          "U6": [
+            3,
+            "Both 1280 dark views keep the same outcome order and marks. OpenFGA calls the collection Catalog and Inventory, with 16 filter kinds and 19 inventory kinds in action 0."
+          ],
+          "U7": [
+            3,
+            "Actions 6–9 retain the precise rule through Back and reload. Action 7's Catalog / Workflow breadcrumb omits the originating check."
+          ],
+          "U8": [
+            4,
+            "Actions 1 and 4 distinguish zero counts and 55 unrun checks. The workflow explains which three checks leave its level unconfirmed and what happens if they pass."
+          ],
+          "U9": [
+            3,
+            "metrics.json shows empty axe results across eight conditions. openfga-390-light has tight inline outcome links and labels beyond colour. Keyboard focus was not established."
+          ],
+          "U10": [
+            3,
+            "metrics.json shows no overflow. Action 13 paginates 231 failures in tens. s4s-390-dark retains the verdict but the investigation link is below the fold and the overview spans 26,472 px."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light pairs a charcoal masthead and warm surfaces with a strong numeral and spare bars. Dense text links compete in the lower panel."
+          ],
+          "J2": [
+            3,
+            "Actions 1–3 visibly move the descending arrow and open the largest rule. Actions 8–9 restore selection. The entity page loses the rule context."
+          ],
+          "J3": [
+            3,
+            "s4s-1280-light gives prominence to 10,293 passes and bronze. Action 4 names the two-rule gap to bronze, but the overview offers no next milestone."
+          ],
+          "J4": [
+            3,
+            "Action 4 says what the unconfirmed rating needs in plain language. Action 13 repeats opaque file paths instead of descriptive decision names."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "OpenFGA overview, no scroll. Snapshot #10 passed 88% (1,141 of 1,304 applicable rule-item checks across 10 work scorecards), 97 failed and 66 unverified. One click on Not run (action 1) shows CI reliability 55 and CI speed 11. The brief clarifies that skips and comparisons are excluded."
+          ],
+          "T2": [
+            "success",
+            "Overview, no scroll. CI security leads with 28 of 97 failures. Failed then CI security × Failed (actions 2–3 from the map) confirms Zizmor clean affects 10 items. Count alone does not establish urgency."
+          ],
+          "T3": [
+            "success",
+            "Overview > CI security > Pinned to SHA > claude-code-review.yaml > browser Back. The referenced third-party workflow at line 18 needs a full commit SHA. Actions 6–9 show identical filtered results after Back and reload. The initially suggested Zizmor remedy did not explain this workflow's high findings, so I checked another rule."
+          ],
+          "T4": [
+            "success",
+            "Overview > Print brief / PDF (11). print.txt has one nonempty page with OpenFGA, snapshot, counts, scope, caveats and action. Triage the 10 Zizmor items by severity in CI security and require the 66 outstanding checks before sign-off. Snapshot number lacks a date."
+          ],
+          "T5": [
+            "success",
+            "Seikika #22 overview > Decisions with guards (13) confirms Has a guard accounts for 231 of 786 work failures. Overview > Meta-standards > 53 work standards (15–16) explicitly separates 18 meta-scorecards. Overview > Code > Crate (18) finds 40 crates. Direct links are easy, but the reverse switch lands on the scorecard list rather than the overview."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "B01, U2. Actions 3, 4, 20 and 21. Zizmor clean advises fixing low and informational findings. The first workflow has high findings only, and the displayed predicate covers every severity except an excluded rule. Align the remedy with the predicate and lead with the relevant severity for each workflow."
+          ],
+          [
+            2,
+            "B02, U7. Actions 6–7. Opening a specific failure lands at a general workflow with several ratings and no check-map breadcrumb. Link to the selected finding and add a return link carrying scorecard and rule."
+          ],
+          [
+            2,
+            "B03, U10. s4s-390-light and dark. Navigation takes nearly half the viewport, pushing Investigate off screen. Collapse secondary navigation behind a labelled menu."
+          ],
+          [
+            2,
+            "B04, U2. Action 13 repeats machine paths for 231 decisions. Lead with decision titles and show each path once as secondary text."
+          ],
+          [
+            2,
+            "B05, U3. s4s-1280-light shows a waiver beside passes. Only print.txt spells out how waivers and unchecked outcomes count. Offer the same explanation beside Checks passed."
+          ],
+          [
+            1,
+            "B06, U6. openfga-1280-light and action 0. Filter 16 kinds and Inventory 19 kinds differ without an adjacent explanation. Label the filter's scope."
+          ]
+        ],
+        "opportunities": [
+          "Pair the passed count with a short, evidence-backed next milestone for the nearest campaign.",
+          "Show the selected rule and a return link above its matched evidence on each workflow.",
+          "Give the printable brief a snapshot date and a short reference to the exact filtered report for later review."
+        ]
+      },
+      {
+        "reviewer": "Cedar",
+        "ratings": {
+          "U1": [
+            4,
+            "openfga-390-light and openfga-1280-dark lead with 88% and 1,141 of 1,304 alongside the three separate outcomes."
+          ],
+          "U2": [
+            3,
+            "16–17 explain work and meta-standards in terms of who uses them. Action 14 uses near-identical machine paths as decision names."
+          ],
+          "U3": [
+            3,
+            "Action 1 states how to read row colour and shows counts. The meaning of bronze in s4s-1280-light takes a trip to the scorecards."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-light clearly separates the outcome and ranking. s4s-390-light spends the first 345 px on header and navigation."
+          ],
+          "U5": [
+            4,
+            "Both 1280 screenshots show aligned, descending failure bars with explicit counts and a separate proportional outcome bar keyed to counts."
+          ],
+          "U6": [
+            2,
+            "21 and 24 show seikika-derive's Rust crates rating as bronze. The card says provisional with two missing results, while the grid row just says Bronze."
+          ],
+          "U7": [
+            4,
+            "6, 9 and 10 had identical route and body after Back and Reload. 22–23 offered Clear search and restored all 40 crates."
+          ],
+          "U8": [
+            3,
+            "Action 7 explains which three checks block confirmation. Action 22 shows 0 of 40 and repeats the search. Action 24 leaves some dashes and provisional ratings unexplained in rows."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports empty axe arrays on all eight captures. Outcomes have text labels in both themes. s4s-1280-light has a dense strip of small linked file counts. Keyboard and target sizes unverified."
+          ],
+          "U10": [
+            3,
+            "14 pages 231 affected items ten at a time. metrics.json shows zero overflow but the Seikika phone page reaches 26,472 px and s4s-390-dark puts Investigate below the fold."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light and s4s-1280-dark show a recognizable striped mark, warm neutrals and clear type scale. Repetitive link clusters compete with the main action."
+          ],
+          "J2": [
+            4,
+            "6–10 change the group, expose the exact checks, and recover the same selection on return. 22–23 respond to an empty search with an immediate way out."
+          ],
+          "J3": [
+            3,
+            "7 names the attained CI speed bronze and two-rule gap on CI security. The overview shows campaigns behind target without a comparable milestone achieved."
+          ],
+          "J4": [
+            3,
+            "3 explains why the largest group opened. 16 says which readers belong here. 17's phrase 'with an entity at none' takes rereading."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Zero clicks, OpenFGA overview snapshot #10. 88% passed, 1,141 explicit passes of 1,304 applicable rule-item checks across 10 work scorecards. 97 failed and 66 were not run. One click on Not run (1) shows 55 CI reliability and 11 CI speed outstanding. The brief explains exclusions better than the homepage."
+          ],
+          "T2": [
+            "success",
+            "Zero clicks to see CI security with 28 of 97 failed checks. One click on that bar (3) confirms Zizmor clean with 10 affected items, plus No high findings with 6. Largest counts does not communicate severity."
+          ],
+          "T3": [
+            "success",
+            "Four clicks from home via CI security, No high findings, Claude Code PR Review workflow and CI security checks (3, 6–8). The workflow has a high-severity trigger finding at line 3. The fix directs the maintainer to resolve high-severity zizmor findings, with an offline check and audit reference. Back and Reload restored the six-item group (9–10). The workflow required reopening the relevant check section."
+          ],
+          "T4": [
+            "success",
+            "One click on Print brief / PDF (12). print.txt contains one nonempty page with project, snapshot, outcomes, scope and decision. Review CI security first, triage the ten Zizmor clean items by severity and run the 66 outstanding checks before sign-off. A recipient must find the check map manually."
+          ],
+          "T5": [
+            "success",
+            "Seikika #22 landing (13) shows Decisions with guards at 231 of 786 failures. One click confirms Has a guard on 231 items (14). Meta-standards (16) shows 18 separate scorecards and links back to 53 work scorecards (17). From home, Browse inventory then Crate (20–21) shows 40 crates. Grid is a single click (24). Easy switching, though the work scorecard list highlights a different ranking by entities at none."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "C1, U3. The suggested Zizmor clean fix at 3 addresses low and informational findings, but the first workflow shows only a high finding. The check in 4 spans multiple severities. Align the remedy with the full rule scope and distinguish overlapping severity groups."
+          ],
+          [
+            3,
+            "C2, U6. At 21 seikika-derive has provisional Rust crates bronze with two missing checks. At 24 the row text drops that qualification. Include confirmation status and missing count in grid cells and accessible names."
+          ],
+          [
+            2,
+            "C3, U2. At 14 the ten decision links are near-identical IDs followed by repeated paths. Lead with the decision title and keep the path available underneath."
+          ],
+          [
+            2,
+            "C4, U10. In both s4s-390 screenshots the navigation occupies over a third of the screen and pushes the investigation link below the fold. Keep overview and catalog visible and fold secondary navigation into a menu."
+          ],
+          [
+            2,
+            "C5, U7. The path from 6 to 7 opens a general workflow record. Another click at 8 is needed to expose the matching check. Carry the selected rule into the workflow view and open that section."
+          ]
+        ],
+        "opportunities": [
+          "Show the most recent verified milestone beside the campaign gap when history is available.",
+          "Offer a copyable link to the selected rule and its affected items for handing off an investigation.",
+          "Add a brief, plain-language explanation of what would move a bronze repository to silver beside its level."
+        ]
+      }
+    ]
+  },
+  "interaction_task": "T3",
+  "interactions": {
+    "pine": {
+      "render": "f55905a04f67db69538cabe52995d163aaf1142ad4090eec71791ebc91d7bd9c",
+      "task": "T3",
+      "trace": "c74176c2f904ed605f94a3ac7602b5b6f8eddb119ea7cd783d5e7b52b1a9250c",
+      "action": "From OpenFGA #10 choose CI security, then No high findings, then Claude Code PR Review (actions 4, 7, 8).",
+      "feedback": "The rule panel changed from 10 to six items and named line 3 for the first workflow. The detail showed 3 of 7 security checks passed and two blockers to bronze. The relevant fix appears after the reliability section.",
+      "recovery": "Browser Back (9) restored outcome=fail, card=ci-security and rule=no-high-findings with six items. Reload (10) retained those values. Scroll and focus restoration were not measured."
+    },
+    "birch": {
+      "render": "f55905a04f67db69538cabe52995d163aaf1142ad4090eec71791ebc91d7bd9c",
+      "task": "T3",
+      "trace": "a09ee67be6aa494b836c895636ec344adcdf0806896f750da4e66f122e359612",
+      "action": "Actions 2–9. Sort by Failed, open CI security 28, inspect the first Zizmor workflow, go Back, choose Pinned to SHA and reopen claude-code-review.yaml.",
+      "feedback": "The largest group opened automatically. Pinned to SHA replaced ten results with two, named the full-commit remedy, and identified the first workflow's reference at line 18. Opening that item showed its general workflow view.",
+      "recovery": "Back at action 8 and reload at 9 restored outcome=fail, card=ci-security and rule=pinned-to-sha. Both rendered body texts matched action 6 exactly. Scroll position was not verified."
+    },
+    "cedar": {
+      "render": "f55905a04f67db69538cabe52995d163aaf1142ad4090eec71791ebc91d7bd9c",
+      "task": "T3",
+      "trace": "7fd6c6418a418e193475fc24960205664652dce6b4932e977fabac267004e5ce",
+      "action": "CI security → No high findings → claude-code-review.yaml → CI security checks (3, 6, 7, 8).",
+      "feedback": "The heading changed to six affected items, with the remedy and workflow evidence. The workflow showed 3 of 7 passed. Expanding the section exposed the failed bronze rule and its Fix and Why text.",
+      "recovery": "Browser Back (9), then Reload (10), preserved outcome=fail, card=ci-security and rule=no-high-findings. The captured bodies in 6, 9 and 10 match exactly. Scroll and focus were not measured."
+    }
+  }
+}

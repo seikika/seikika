@@ -1,0 +1,13 @@
+id: https://example.org/standards/clause-behavior
+must: >-
+  Each clause must demonstrate a pass, an unknown and an isolated failure
+  for each requirement. All examples must agree with their expected
+  decisions.
+why: >-
+  A clause can look correct even when one of its requirements never
+  affects a decision.
+fix: >-
+  Add the missing examples or resolve the disagreement between the rule
+  and its expected behavior.
+evidence: https://example.org/evidence/clause-examples/v1
+require: {passes: {min: 1}, unknowns: {min: 1}, untested: 0, disagreements: 0}

@@ -292,7 +292,22 @@ export interface LifecyclePlan {
   checks: {entity: string | null; scorecard: string; rule: string | null; outcome: string; held?: boolean; blocked: boolean}[];
 }
 
+export interface ReaderStudy {
+  name: string;
+  audience: string;
+  evidence: string;
+  attempts: number;
+  successes: number;
+  dimensions: { label: string; before: number; after: number }[];
+  verdicts: { name: string; status: string }[];
+  cautions: string;
+  backlog?: { id: string; title: string }[];
+  trials?: Record<string, number>;
+}
+
 export interface ReportData {
+  readerEvidence?: ReaderStudy;
+  editionNote?: string;
   lifecycle?: LifecyclePlan;
   portal: string;
   portalName?: string;

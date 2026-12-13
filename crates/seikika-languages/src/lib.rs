@@ -23,7 +23,7 @@ mod records;
 pub mod resolve;
 pub mod units;
 
-pub use records::records;
+pub use records::{ProgrammingLanguage, programming_languages, records, share as detectable_share};
 pub use resolve::{Resolution, Resolver, Status};
 
 use std::io::Read;

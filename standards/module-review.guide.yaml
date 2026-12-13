@@ -1,0 +1,45 @@
+title: Can a module leave the deployment behind?
+chapter: Architecture and testing
+clause: verification/standards/module-review.yaml
+contract: standards/architecture.contract.yaml
+owner: Independent engineering reviewer
+paths: [verification/core/, verification/src/, crates/]
+scope: >-
+  One candidate revision and its declared interfaces. Retain specific
+  imports, callers and exercised changes supporting each review decision.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recheck when adding configuration, storage or host dependencies.
+related: [adapter-review, crate-boundaries]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: The verifier accepts supplied bytes and runs without a database.
+    facts:
+      deployment_independent: true
+      public_interfaces: true
+      tools_independent: true
+    expect: pass
+    reason: >-
+      Supplying bytes directly exercises the same decision in a process with
+      no storage service. Persistence can change independently.
+  - situation: >-
+      A public verification function opens a portal connection before
+      comparing facts.
+    facts:
+      deployment_independent: false
+      public_interfaces: true
+      tools_independent: true
+    expect: fail
+    reason: >-
+      Move the fetch to the caller and pass the observation across the
+      boundary.
+  - situation: The review contains only an interface declaration.
+    facts: {public_interfaces: true, tools_independent: true}
+    expect: unknown
+    reason: >-
+      Inspect imports and run the implementation outside the host. A small
+      interface can still conceal a deployment dependency.
+trial: review

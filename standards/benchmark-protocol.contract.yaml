@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/benchmark-protocol/v1
+procedure: >-
+  Before scoring, trace the proposed task to the claim. Independently
+  replay the actual grading interface on a valid response, a plausible
+  near miss and broken input. Retain the access plan and raw outputs.
+insufficient: A static JSON receipt may have been copied from the expected answers.
+unknown: >-
+  Withhold the affected judgment if timing, reviewer independence or
+  native outputs cannot be verified.
+fields:
+  claim_fit_reviewed: >-
+    An independent reviewer challenged whether the task measures the
+    intended claim.
+  measurement_defined: The unit, conditions, observations and threshold are explicit.
+  access_declared: Participants and judges have declared access boundaries.
+  controls_replayed_before_scoring: >-
+    Native grading distinguished all required controls before results were
+    collected.

@@ -3,10 +3,13 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
+import VerificationSummary from "./VerificationSummary.vue";
+import { decisionFor } from "../lib/verification";
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
-import { hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
+import { targetKinds } from "../lib/scorecard-target";
+import { countsFor, hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
 import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -14,10 +17,11 @@ import RichText from "../components/RichText.vue";
 import RoleNote from "../components/RoleNote.vue";
 import { kindParts } from "../lib/bars";
 import { enc } from "../lib/href";
-import { kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
+import { kindCount, kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
-import { levelPath } from "../lib/level-filter";
+import type { Part } from "../lib/bars";
+import { levelPath, segmentEvidence } from "../lib/level-filter";
 import type { Summary } from "../lib/summary";
 import { andList, fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
@@ -42,10 +46,10 @@ const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
 const setAside = computed(() => side.value && selected.value ? setAsideFor(D.value, selected.value) : []);
 const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
 // Each segment and count of the kind's bar opens the list at that level, keeping the rest of the address.
-function levelHref(level: string) {
+function levelHref(level: string, part: Part) {
   const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   params.delete("level");
-  const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level);
+  const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level, segmentEvidence(kind.value.levels, part));
   return path.includes("level=") ? hrefTo(path) : undefined;
 }
 const collectionHref = (name: string) => hrefTo("catalog?" + new URLSearchParams({ collection: name }));
@@ -86,7 +90,11 @@ const kind = computed(() => {
   const nScored = ids.filter(id => props.summary.worst[id]).length;
   const partial = scored.value[k] && nScored < ids.length;
   return {
+    decisions: ids.length > 0 && ids.every(id => decisionFor(D.value, id)),
     title: kindTitle(D.value, k),
+    combinesLevels: Object.entries(D.value.scorecards || {}).filter(([name, card]) =>
+      targetKinds(card).includes(k) && !D.value.comparisons?.[name] && countsFor(D.value, k, name)).length > 1,
+    singular: kindCount(D.value, k, 1).replace(/^1 /, ""),
     description: kindDescription(D.value, k),
     crumb: " / " + (named ? named + " / " : "") + kindTitle(D.value, k),
     count: (named ? named + " · " : "") + plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (partial ? " · " + fmt(nScored) + " scored · " + fmt(ids.length - nScored) + " not scored" : ""),
@@ -135,16 +143,23 @@ const kind = computed(() => {
       <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a>{{ kind.crumb }}</nav>
       <div class="head">
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
-        <span class="sub">{{ kind.count }}</span>
+        <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
+      <VerificationSummary v-if="kind.decisions" :kind="selected" :data="data" />
+      <template v-else>
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
-      <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" :href-for="levelHref" /><PartsLegend :parts="kind.levels" :href-for="levelHref" /></div>
+      <div v-if="kind.levels.length">
+        <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
+        <LevelBar :parts="kind.levels" :href-for="levelHref" />
+        <PartsLegend :parts="kind.levels" :href-for="levelHref" />
+      </div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
+      </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
-      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
+      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState" @search="search" />
     </section>
   </div>
   </template>

@@ -1,0 +1,41 @@
+records:
+  - id: interaction-study
+    title: Carry the right testing decision into review
+    question: >-
+      Can maintainers produce more exact handoffs with reversible decisions
+      and copyable evidence than with a polished comparison alone?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [decision-handoff]
+    rival: Original comparison and the same comparison with visual improvements.
+    repos:
+    - seikika/seikika@4f36dc893eee0b3649b54d0a8f7142465b147403
+    - pallets/click@656c391b60c93f2cb052967f7e9c66a8d678900d
+    - dtolnay/itoa@9339ca99a43c550b5ee36e2afe524d1c90413461
+    status: complete
+    ran: 2026-12-13
+    outcome: >-
+      Inconclusive. All nine handoffs were exact. The candidate passed the
+      quality floor but failed three comparison dimensions.
+    changed:
+    - >-
+      Retain separate decisions for comparison safety, journey quality and
+      observed human benefit. Exercise restoration and exact citation.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/interaction-study/README.md
+    results: experiments/interaction-study/RESULTS.md
+    protocol: 2
+    prompts: experiments/interaction-study/prompts
+    runsPerArm: 3
+    measure: Exact handoffs with no unsafe approvals or unresolved major findings.
+    designer: Product design lead
+    adjudicator: Independent blinded narrative review and deterministic evidence grader.
+    frozenAt: edda259b5d4c9c79c44e0300d22c1d1dd7e5e2f8
+    fitAudit: >-
+      Corrected contradictory approvals and duplicate keys before scoring.
+      Identical archived rows and one isolated first exposure per reader.
+      Browser bridge and simulated clipboard limit real-world inference.
+    spread: >-
+      Three exact handoffs in each arm. Four incomplete Back observations
+      across the controls. No unsafe approval.

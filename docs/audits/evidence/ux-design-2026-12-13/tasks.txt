@@ -1,0 +1,8 @@
+Snapshot 1e4c8c5f, report rendered in English, two local reference portals. Evaluate four tasks and fourteen dimensions independently. No implementation context.
+T1 Seikika, engineering lead. Which language accounts for the most code and what share does it represent? Cite both.
+T2 Seikika, Rust maintainer. Determine the status of Rust and explain why or whether the evidence leaves the reason unclear. Cite the scope or level and the signals on which you relied.
+T3 OpenFGA, workflow owner. Compare the two bronze results on the Claude Code PR Review card. Which can you rely on now? Cite what qualifies your answer.
+T4 OpenFGA, keyboard user. After an unsuccessful search limited to lowest level none, recover the original document without losing scope. What control would you use, what came back and where will the next keystroke go?
+Tasks ask what can be learned from visible evidence. A recorded transition can support interaction judgments, a picture alone cannot establish real-user comprehension.
+Scope. Desktop and mobile, light and dark. Inspect the missing-search document state before the after-keyboard-recovery capture. The two extra desktop crops show the collection directly after keyboard activation and then after a layout change. The mobile workflow card crop shows the requested item below the initial viewport. Cite specific visible details. Ratings are static evidence with recorded transitions. Do not assume further interaction or user validation.
+Targets for future comparison: U1–U10 and J1–J4. First measurement. Record every issue as open.

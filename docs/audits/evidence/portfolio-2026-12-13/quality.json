@@ -1,0 +1,398 @@
+{
+  "current": {
+    "brief": "20699c725f23b694abf0cae39c30a9cac0d04ea62a6fda452e689a00a58daa3b",
+    "render": "15ddf52a5452d714bc10fb2a3f7731e430c672ff6422f9c8a96becdcec6f51d3",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "Sand",
+        "ratings": {
+          "U1": [
+            3,
+            "openfga-1280-light.png and s4s-1280-light.png pair 88% and 92% with explicit counts and Needs attention. Both 390-light views lose the status and almost all of the queue."
+          ],
+          "U2": [
+            3,
+            "20 explains campaign plainly. 16 mixes usesAction with Uses action and 15 leads with raw workflow paths."
+          ],
+          "U3": [
+            3,
+            "openfga-1280-dark.png keeps the check unit and denominator beside the legend. The significance of the Zizmor link only became clear after opening CI security at 28."
+          ],
+          "U4": [
+            3,
+            "s4s-1280-light.png gives the pass rate, failure ranking and Bronze distinct emphasis. The study shares a dense strip of links with navigation and print controls."
+          ],
+          "U5": [
+            4,
+            "openfga-1280-light.png ranks 28, 23 and 21 by aligned proportional lengths. s4s-1280-dark.png supplies exact counts for even the smallest segments. 1 explicitly distinguishes row share from count."
+          ],
+          "U6": [
+            2,
+            "15 presents the source as workflow:.github/workflows/codeql.yml and 16 labels the same source CodeQL Advanced. Returning through 17 requires matching the filename in the breadcrumb to the title."
+          ],
+          "U7": [
+            3,
+            "17–18 provide a named return to the previous entity. 12–13 restore a filtered view. 16 opens a destination with several incoming workflows and no marker identifying the selected row."
+          ],
+          "U8": [
+            4,
+            "2 identifies missing connector evidence, 23 explicitly withholds a trend, and 25 separates completed tasks from failed approval. Each states what the evidence supports."
+          ],
+          "U9": [
+            3,
+            "metrics.json shows empty axe results across all eight cases. Both openfga-390 themes pair status colors with words. The supplied actions do not establish keyboard focus order or touch target sizes."
+          ],
+          "U10": [
+            2,
+            "metrics.json reports no overflow, but mobile heights reach 13,339 and 27,112 px. In s4s-390-light.png the first card starts below 400 px and the primary investigation link is off screen. 2 paginates evidence."
+          ],
+          "J1": [
+            3,
+            "s4s-1280-light.png pairs a bronze medal with warm paper tones and a strong numeral. s4s-1280-dark.png retains that hierarchy. The mobile navigation has large uneven gaps."
+          ],
+          "J2": [
+            3,
+            "5 confirms the save in words and in the count, 13 restores the queue and 18 restores the focus entity. 7 removes a view immediately with no visible undo."
+          ],
+          "J3": [
+            4,
+            "24 celebrates eight gold and two silver standards, quantifies the next milestone and names its blocker. 21 records the gap and lack of movement since the baseline."
+          ],
+          "J4": [
+            3,
+            "23 explains the absence of a trend plainly and 25 tempers the success claim. 15 includes ‘1 failed checks’ and 20 repeats the same gap twice on every card."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "0 clicks for the ranking in openfga-1280-light.png. CI security leads with 28 failed checks. Two clicks at 1–2 show 55 of 66 unrun checks belong to CI reliability with no GitHub Actions data. One click from Overview at 28 confirms actual findings and Zizmor clean as the largest rule with 10. The landing link does not identify its parent queue."
+          ],
+          "T2": [
+            "success",
+            "4 clicks, 15–18. Trace relationships, trace the CodeQL row, follow the incoming CodeQL Advanced link from actions/checkout, then Return to actions/checkout. The workflow uses that action. Matching the path in the list to the workflow name in the graph took effort."
+          ],
+          "T3": [
+            "success",
+            "2 clicks at 20–21. OpenSSF Scorecard: every check at 10 is 9/11, or 82%, against 100%. License and Pinned-Dependencies must both reach 10. Owner and record metadata precede the remaining work."
+          ],
+          "T4": [
+            "success",
+            "13 actions at 1–13 including filling, showing the link, removing, saving again and reloading. Missing CI data restored CI reliability · 55 not run. Saved names and addresses stay in this browser. Links carry selection and URL filters, including potentially sensitive queries, and use the recipient’s data (3, 13). Removal had no visible undo (7)."
+          ],
+          "T5": [
+            "success",
+            "1 click, 23. Withhold a repository trend because no earlier measurement is selected and #10 is only an identifier. The separate campaign baseline at 21 shows no change since 2026-11-25, two checks still short by two points total. The obstacle is the need for a prior exported file for the broader comparison."
+          ],
+          "T6": [
+            "success",
+            "1 click from Seikika, 24–25. Product & design study assessed report navigation for executives, platform leads, maintainers and first-time visitors using simulated readers. Despite 15/15 completions, three defects and low consistency blocked approval. Agents cannot establish human adoption. The landing link advertises only completion."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "F1 U6/U7. 15–16 replace a named path with CodeQL Advanced among ten incoming connections and show only three. Preserve the selected source, display both title and path and reveal its row first."
+          ],
+          [
+            2,
+            "F2 U10/U1. In both 390-light PNGs multirow navigation and saved views push the verdict and investigation below the viewport. Collapse secondary navigation and put the status beside the percentage."
+          ],
+          [
+            2,
+            "F3 U3. openfga-1280-light.png switches from a 28-check queue to 10 items without identifying their relation. Label the action as the largest rule within CI security, confirmed at 28."
+          ],
+          [
+            2,
+            "F4 U8. The 15/15 link at 24 omits the failed approval at 25. Include the historical verdict alongside completion."
+          ],
+          [
+            2,
+            "F5 U7. 7 immediately deletes the local view and offers no undo. Retain a temporary restore action beside the removal message."
+          ],
+          [
+            1,
+            "F6 J4. 15 shows ‘1 failed checks’ and 20 repeats ‘2 entities to go’ as ‘2 more needed’. Apply singular wording and use one gap count per card."
+          ]
+        ],
+        "opportunities": [
+          "Pair the pass rate with a short achievement drawn from the strongest completed scorecard.",
+          "Show the selected relationship as a compact sentence above the destination’s incoming list.",
+          "Add a preview of the queue and snapshot beside each saved name so readers recognize their work."
+        ]
+      },
+      {
+        "reviewer": "Peak",
+        "ratings": {
+          "U1": [
+            3,
+            "openfga-1280-light.png gives 88% and Needs attention a strong hierarchy. On openfga-390-light.png the status is below the fold."
+          ],
+          "U2": [
+            3,
+            "17 defines campaigns and 18 explains the goal, though 'passes Ten' and the raw campaign ID demand translation."
+          ],
+          "U3": [
+            3,
+            "1 labels the outcome columns and explains colour. In openfga-1280-dark.png the term 'track’s ring' has no adjacent ring or scale."
+          ],
+          "U4": [
+            3,
+            "s4s-1280-light.png ranks failures prominently but Product & design study is buried in a second row of similarly styled links."
+          ],
+          "U5": [
+            3,
+            "openfga-1280-dark.png shows accurately ordered, labelled bars for 28, 23 and 21. On s4s-390-dark.png the single waiver is practically invisible in the bar, though counted underneath."
+          ],
+          "U6": [
+            3,
+            "1–3 preserve outcome wording. The same workflow is labelled by file ID at 3, then by display name at 12–13, with both available at 12."
+          ],
+          "U7": [
+            2,
+            "14–15 provide a named return and 11 restores a selected scorecard. The campaign search at 26–30 silently drops on reload even after saving."
+          ],
+          "U8": [
+            4,
+            "2 explains missing data. 21 explains why a trend cannot be inferred, and 23 separates task completion from approval."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports no axe findings on all eight captures. openfga-390-light.png includes text for every colour. Keyboard and target sizes were not independently tested."
+          ],
+          "U10": [
+            2,
+            "metrics.json shows zero overflow, but Seikika reaches 27,112 px on mobile. In s4s-390-light.png the largest failure only just appears at the bottom."
+          ],
+          "J1": [
+            3,
+            "s4s-1280-dark.png uses a medal, warm tint and oversized number to break up the repeated panels."
+          ],
+          "J2": [
+            3,
+            "6 confirms saving immediately, 14 offers a named return, and 15 restores the starting entity. The loss of search state in 30 undercuts that confidence."
+          ],
+          "J3": [
+            4,
+            "22 credits eight gold and two silver standards, quantifies 10 of 13 toward silver and identifies the cap. 18 gives progress since the baseline."
+          ],
+          "J4": [
+            3,
+            "2 advises running the missing check, and 23 explains study limits directly. The repeated 'track' language on openfga-1280-light.png is harder to follow."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Visible immediately in openfga-1280-light.png. CI security leads with 28 failures. Three verification clicks (1–3) show 66 unrun checks overall, e.g. no connector data for a reliability rule, versus a detected finding for the same workflow. Obstacle was differentiating the 10-item rule shortcut from its 28-check parent."
+          ],
+          "T2": [
+            "success",
+            "Five clicks from Overview via Investigate, workflow, View connections, dependency, Return. The equivalent path from the reopened queue is at 11–15. Claude Code PR Review uses auth0/auth0-ai-pr-analyzer-gh-action, outgoing from workflow and incoming to dependency. 15 restored the workflow. The file ID initially obscures its name."
+          ],
+          "T3": [
+            "success",
+            "Two clicks at 17–18, Active campaigns then OpenSSF Scorecard: every check at 10. Nine of eleven qualify. Both License and Pinned-Dependencies must reach 10 for 100%. The campaign metadata precedes the progress section."
+          ],
+          "T4": [
+            "success",
+            "From Overview one click into CI security, then expand, name, save, show link, Overview, reload, expand, reopen (4–11 starting at the equivalent queue). The browser stores names and addresses. Links carry selection and URL filters and use the recipient’s data. The main obstacle is identifying filters outside the URL, as seen at 26–30."
+          ],
+          "T5": [
+            "success",
+            "One click from Overview at 21. No earlier snapshot selected, so #10 cannot establish a trend. An earlier export is needed. Separately 18 shows unchanged campaign shortfall since 2026-11-25. The absence of a report baseline limits comparison."
+          ],
+          "T6": [
+            "success",
+            "One click from Seikika at 22–23. Product & design study simulated executive, platform lead, maintainer and first-time visitor. Three defects and low consistency blocked historical approval despite 15/15 tasks. This agent study cannot establish human adoption. The link highlights completion alone."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "F1 U7. At 26–29 the coverage search returned one of nine and Save confirmed success. The address stayed #campaigns and reload at 30 showed all nine. Include the query in the saved state or explicitly warn that this search is excluded."
+          ],
+          [
+            2,
+            "F2 U10. s4s-390-light.png and openfga-390-dark.png devote roughly 300–345 px to header and navigation, pushing the verdict below the fold. Collapse secondary navigation and move print below the verdict."
+          ],
+          [
+            2,
+            "F3 U1. The 15/15 teaser at 22 omits the failed excellence decision at 23. Pair completion with the historical verdict on the entry link."
+          ],
+          [
+            2,
+            "F4 U3. openfga-1280-light.png refers to a track’s ring twice with no scale in view. State the current and projected values with a link to the track."
+          ],
+          [
+            1,
+            "F5 J4. At 17 and 25 the same shortfall is printed twice for 100% goals. Combine identical counts into one line."
+          ]
+        ],
+        "opportunities": [
+          "Place a short achievement next to the pass count, such as Seikika’s eight gold standards.",
+          "Show the next campaign milestone and how many subjects remain on a single progress line.",
+          "Preview the active selection and included filters under each saved name so returning readers can recognize their work."
+        ]
+      },
+      {
+        "reviewer": "Iris",
+        "ratings": {
+          "U1": [
+            3,
+            "openfga-1280-light.png and s4s-1280-dark.png give prominent pass rates, counts, failed queues and Needs attention. In both 390-light images the queue barely starts and the status is below the fold."
+          ],
+          "U2": [
+            3,
+            "Action 19 defines campaigns plainly. Actions 14–16 still ask readers to translate workflow:.github/workflows/codeql.yml into CodeQL Advanced and usesAction into Uses action."
+          ],
+          "U3": [
+            3,
+            "openfga-1280-light.png pairs counts with denominators and a unit. Action 20 explains current scope. Action 30 introduces campaign quality levels ahead of the target without immediately distinguishing the two."
+          ],
+          "U4": [
+            3,
+            "s4s-1280-light.png leads with the pass rate, ranked failures and medal. The study is one of six similarly styled destination links. Action 30 puts progress below metadata and two other scores."
+          ],
+          "U5": [
+            3,
+            "Both 1280-light images scale the ranked bars to the leader and label exact counts. The one waiver among 11,681 checks in s4s-1280-light.png is too small for reliable visual comparison, though its label remains available."
+          ],
+          "U6": [
+            2,
+            "Actions 29–30 switch from 9 work campaigns ordered by target attainment to 12 mixed campaigns ordered by weakest rating. Previously on-target titles now say none. Actions 14–16 also switch endpoint names."
+          ],
+          "U7": [
+            3,
+            "Actions 12 and 17 restored the selected view and starting entity. Action 30 switched the campaign list’s scope, order and breadcrumb without a visible scope choice in the list."
+          ],
+          "U8": [
+            4,
+            "Actions 2, 4, 22 and 27 explicitly distinguish missing connector data, failed checks, absent comparison data and a waiver, with guidance on each."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports empty axe lists for all eight renders. Light and dark mobile screenshots use text alongside colour, with densely spaced inline count links. Keyboard focus and hit areas were not verified."
+          ],
+          "U10": [
+            2,
+            "metrics.json reports zero overflow but mobile heights of 13,339 and 27,112 px. s4s-390-light.png uses nearly half the screen before the summary and leaves the primary investigation link below it. Actions 2 and 15 do limit long lists."
+          ],
+          "J1": [
+            3,
+            "s4s-1280-dark.png has a clear type hierarchy, warm medal and restrained status colours. In s4s-390-dark.png the long block of navigation dominates the opening."
+          ],
+          "J2": [
+            4,
+            "Actions 7, 10–12 and 16–17 show immediate confirmation, persistent named views, an explicit return link and a working browser Back."
+          ],
+          "J3": [
+            3,
+            "Action 23 credits eight gold and two silver standards and explains the bronze cap. Action 20 states how far the campaign has come. Action 30 obscures the earlier on-target wins with none labels."
+          ],
+          "J4": [
+            3,
+            "Actions 5 and 22 clearly explain disclosure and comparison limits. Action 14 says ‘1 failed checks’ and action 20 refers to a ‘described portal’ before the goal."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "CI security leads with 28 failed checks, including 10 Zizmor clean failures. The separate 66 not run include 55 CI reliability checks missing live evidence, e.g. the GitHub Actions connector supplied no data for Fail rate under 10. openfga-1280-light.png and actions 1–4. Zero clicks for ranking, two for missing evidence and two to return and verify a failure. The reason requires a drill-down."
+          ],
+          "T2": [
+            "success",
+            "CodeQL Advanced uses actions/checkout. This is incoming to checkout and outgoing from CodeQL Advanced. Four actions from landing, 14–17, via Trace relationships, Trace connections, CodeQL Advanced and Back to checkout. Hardest part was matching the file path to its workflow title."
+          ],
+          "T3": [
+            "success",
+            "OpenSSF Scorecard: every check at 10 is 9/11, 82%. License and Pinned-Dependencies must both reach 10 to hit 100%. Two clicks, actions 19–20. Administrative fields precede the remaining list."
+          ],
+          "T4": [
+            "success",
+            "Security failures restored CI security · 28 failed. Saved names and addresses stay in this browser. The selection and URL filters, potentially including search text, travel with the link into the recipient’s data. Actions 4–12, nine interactions including entering the name, displaying the link and reloading. Reopening requires expanding Saved views again."
+          ],
+          "T5": [
+            "success",
+            "One click, action 22. No earlier work snapshot is selected, so #10 cannot show a trend. A previous export is needed. Separately the OpenSSF campaign in action 20 records no change since 2026-11-25, with two checks still short. The limitation is baseline availability."
+          ],
+          "T6": [
+            "success",
+            "One click on Product & design study, actions 23–24. Two panels of three agents simulated executives, platform leads, maintainers and first-time visitors. The second panel completed 15/15, but three defects and low consistency blocked approval. Simulation cannot establish human adoption or time savings. The landing link highlights completion alone."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "I1 U6/U7. Actions 29–30 change the nine-work-campaign list into 12 mixed campaigns, label on-target campaigns ‘none’ and put quality scores above goal progress. Preserve the originating list and order, lead with target attainment and separately label campaign quality."
+          ],
+          [
+            2,
+            "I2 U10/U1. Both 390-light screenshots place four or more navigation rows and print controls ahead of the result. The first failure barely fits. Collapse secondary navigation and move printing after investigation on phones."
+          ],
+          [
+            2,
+            "I3 U2. Actions 14–16 replace raw IDs with titles mid-trace and repeat ‘Workflow · Uses action · Workflow’. Use one title and relationship verb throughout, with the path as secondary text."
+          ],
+          [
+            2,
+            "I4 U4. Actions 23–24 show 15/15 tasks on the study link while approval failed. Add the historical approval outcome beside completion to prevent overreading the score."
+          ],
+          [
+            1,
+            "I5 J4. Action 14 says ‘1 failed checks’. Use singular for one."
+          ]
+        ],
+        "opportunities": [
+          "Add a compact credit for the number of campaigns already on target beside the behind-target count.",
+          "Make the saved-view confirmation include its name and active selection so readers can recognize it on return.",
+          "Show the last real campaign gain beside the remaining count when a baseline records improvement."
+        ]
+      }
+    ]
+  },
+  "interaction_task": "T4",
+  "interactions": {
+    "sand": {
+      "render": "15ddf52a5452d714bc10fb2a3f7731e430c672ff6422f9c8a96becdcec6f51d3",
+      "task": "T4",
+      "trace": "a84a743b2c1e48221317b0ef521c18e9bad38f44f522103e0d8e3d623174f846",
+      "action": "At step 9 I saved Missing CI data again after testing removal.",
+      "feedback": "The panel showed Saved on this device, a count of 1, the name and a Remove control.",
+      "recovery": "At 10–13 I returned to Overview, reloaded, expanded Saved views and chose the name. The 55 unrun CI reliability checks reappeared with Fail rate under 10 selected."
+    },
+    "peak": {
+      "render": "15ddf52a5452d714bc10fb2a3f7731e430c672ff6422f9c8a96becdcec6f51d3",
+      "task": "T4",
+      "trace": "de0cf300e8bad5f56f00b478bb2f7b86c327009143c6cade01556c8d72852bc2",
+      "action": "6 clicked Save view after naming the CI security queue Check review at 5.",
+      "feedback": "Saved views increased to one, Saved on this device appeared and Check review was listed beside Remove.",
+      "recovery": "8 returned to Overview, 9 reloaded, 10 expanded the saved list and 11 reopened CI security with 28 failed and Zizmor clean selected."
+    },
+    "iris": {
+      "render": "15ddf52a5452d714bc10fb2a3f7731e430c672ff6422f9c8a96becdcec6f51d3",
+      "task": "T4",
+      "trace": "126f06f0ee2a84ccc1bc656c6d539eb19ba3e802ae5242161ff37d0b3ef9129e",
+      "action": "Action 7 selected Save view after naming the CI security failure queue Security failures.",
+      "feedback": "Saved on this device appeared. The count rose to one and the name and Remove control appeared.",
+      "recovery": "Actions 9–12 returned to Overview, reloaded, expanded Saved views and selected Security failures. The original filtered URL, 28 failures and 10 Zizmor items returned."
+    }
+  }
+}

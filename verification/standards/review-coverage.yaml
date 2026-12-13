@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/review-coverage
+must: >-
+  Review maintained source and tests with the relevant project checklist,
+  excluding generated artifacts.
+why: An incomplete review inventory hides entire classes of changes.
+fix: >-
+  Inspect the review candidate and correct coverage in
+  .opencodereview/rule.json.
+evidence: https://seikika.com/evidence/review-coverage/v1
+require:
+  unreviewable: 0
+  skipped_tests: 0
+  generated_reviewed: 0
+  generic_only: 0
+  missing_project_rules: 0

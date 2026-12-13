@@ -1,0 +1,28 @@
+id: https://seikika.com/evidence/review-coverage/v1
+procedure: >-
+  Independently enumerate maintained files by language, including tests
+  and excluding generated outputs. Compare with actual review assignments.
+  Inspect which project rules fired and challenge each checklist with a
+  representative failure.
+insufficient: >-
+  A large reviewed percentage can hide an entire language or all of its
+  tests.
+unknown: >-
+  Omit population measures when the independent inventory is missing. A
+  known omitted language contributes zero to the minimum.
+fields:
+  unreviewable: Maintained files that cannot receive the required review.
+  skipped_tests: Maintained test files omitted from review.
+  generated_reviewed: Generated artifacts included in the review workload.
+  generic_only: Files receiving only generic checks despite requiring project guidance.
+  missing_project_rules: Required project checks absent from applicable assignments.
+  unused_rules: Review rules reaching no intended files.
+  ineffective_rules: Rules that miss their representative breach.
+  tool_duplicates: Questions repeating deterministic tool decisions.
+  stale_rules: Rules referring to superseded policy.
+  reported_files: Smallest reviewed file count among expected languages.
+  unreported_files: Total expected files absent from the review report.
+  testable: The reviewer can observe a definite breach.
+  focused: Questions target specific project risks.
+  actionable: Findings identify a concrete repair.
+  self_contained: Instructions supply the necessary context without hidden assumptions.

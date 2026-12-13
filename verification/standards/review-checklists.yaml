@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/review-checklists
+must: >-
+  Every review rule must reach actual files, defer deterministic checks to
+  tools and reflect the adopted clauses.
+why: Inactive and stale instructions give reviewers false confidence.
+fix: >-
+  Compare review selection and checklist content with standards/ and fix
+  the rule mapping.
+evidence: https://seikika.com/evidence/review-coverage/v1
+require:
+  unused_rules: 0
+  ineffective_rules: 0
+  tool_duplicates: 0
+  stale_rules: 0

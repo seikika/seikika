@@ -1,0 +1,304 @@
+{
+  "name": "Moss",
+  "history": [
+    {
+      "action": "start",
+      "elapsedMs": 219,
+      "hash": "",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least one selected test must pass and no selected test may fail unexpectedly.\n\nBoth selected suites meet this requirement.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 1 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nPass\nPass minimum met11 passed · 1 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nInspect clause and edition\nOne pass. Click · Python pass. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "2",
+      "elapsedMs": 10654,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to One pass\nInspect clause and edition\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to One pass",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "3",
+      "elapsedMs": 13407,
+      "hash": "#trial-selection-xml",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nThe invocation must deselect zero collected cases.\n\nThe Python XML report omits deselections. Missing evidence leaves this question open.\n\nClick · Python\nUnknown\n\nDeselections unknown\n\n2,682 passed · 0 failed\n\nInspect measurement\nCopy decision\nitoa · Rust\nPass\n\n0 deselected\n\n11 passed · 0 failed\n\nInspect measurement\nCopy decision\nReturn to Twelve passes\nInspect clause and edition\nMissing count · XML. Click · Python unknown. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Twelve passes",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "5",
+      "elapsedMs": 15547,
+      "hash": "#trial-selection-xml",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nThe invocation must deselect zero collected cases.\n\nThe Python XML report omits deselections. Missing evidence leaves this question open.\n\nClick · Python\nUnknown\n\nDeselections unknown\n\n2,682 passed · 0 failed\n\nInspect measurement\nSelection\nlinux/pytest-default\nAll reported counts\nexpected failed 1 · failed 0 · passed 2,682 · skipped 24\nReceipt · SHA-256\na4622c255074ed028923973cef3f24b8710f0b85f6c930f0a45bd6dd2db9c17e\nSource snapshot · SHA-256\n5e89ddfb81591b1f7c52f1b4041b4b119849b6e583dd80ba9ce6651bcc74d20e\nCopy decision\nitoa · Rust\nPass\n\n0 deselected\n\n11 passed · 0 failed\n\nInspect measurement\nCopy decision\nReturn to Twelve passes\nInspect clause and edition\nMissing count · XML. Click · Python unknown. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Twelve passes",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "4",
+      "elapsedMs": 18096,
+      "hash": "#trial-selection-events",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nThe invocation must deselect zero collected cases.\n\nThe Python event log records 31,000 deselections. Those cases were outside the selected suite.\n\nClick · Python\nFail\n\n31,000 deselected\n\n2,682 passed · 0 failed\n\nInspect measurement\nCopy decision\nitoa · Rust\nPass\n\n0 deselected\n\n11 passed · 0 failed\n\nInspect measurement\nCopy decision\nReturn to Missing count · XML\nInspect clause and edition\nFull count · Events. Click · Python fail. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Missing count · XML",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "5",
+      "elapsedMs": 20684,
+      "hash": "#trial-selection-events",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nThe invocation must deselect zero collected cases.\n\nThe Python event log records 31,000 deselections. Those cases were outside the selected suite.\n\nClick · Python\nFail\n\n31,000 deselected\n\n2,682 passed · 0 failed\n\nInspect measurement\nSelection\nlinux/pytest-default\nAll reported counts\ndeselected 31,000 · expected failed 1 · failed 0 · passed 2,682 · skipped 24\nReceipt · SHA-256\necbd202cc7582b515eff945486e9c20c085ce600df369d30016fe5c8a572aa3c\nSource snapshot · SHA-256\n5e89ddfb81591b1f7c52f1b4041b4b119849b6e583dd80ba9ce6651bcc74d20e\nCopy decision\nitoa · Rust\nPass\n\n0 deselected\n\n11 passed · 0 failed\n\nInspect measurement\nCopy decision\nReturn to Missing count · XML\nInspect clause and edition\nFull count · Events. Click · Python fail. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Missing count · XML",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "2",
+      "elapsedMs": 23343,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to Full count · Events\nInspect clause and edition\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Full count · Events",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "7",
+      "elapsedMs": 25868,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nSelection\nrust/test-integration\nAll reported counts\ndeselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nReceipt · SHA-256\nc34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSource snapshot · SHA-256\n5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nCopy decision\nReturn to Full count · Events\nInspect clause and edition\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Full count · Events",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "10",
+      "elapsedMs": 28874,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nSelection\nrust/test-integration\nAll reported counts\ndeselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nReceipt · SHA-256\nc34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSource snapshot · SHA-256\n5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nCopy decision\nReturn to Full count · Events\nInspect clause and edition\nStable ID\nhttps://example.org/standards/suite-health\nEdition · SHA-256\n3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nEvidence contract\nhttps://example.org/evidence/test-counts/v2\nWhy it matters\nAn empty run or an unexpected failure calls for investigation.\nGeneral guidance for this clause\nRestore discovery and repair failures in the selected suite.\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Full count · Events",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "8",
+      "elapsedMs": 32769,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nSelection\nrust/test-integration\nAll reported counts\ndeselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nReceipt · SHA-256\nc34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSource snapshot · SHA-256\n5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nCopy decision\nDecision copied\nReturn to Full count · Events\nInspect clause and edition\nStable ID\nhttps://example.org/standards/suite-health\nEdition · SHA-256\n3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nEvidence contract\nhttps://example.org/evidence/test-counts/v2\nWhy it matters\nAn empty run or an unexpected failure calls for investigation.\nGeneral guidance for this clause\nRestore discovery and repair failures in the selected suite.\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Full count · Events",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "1",
+      "elapsedMs": 36807,
+      "hash": "#trial-health",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least one selected test must pass and no selected test may fail unexpectedly.\n\nBoth selected suites meet this requirement.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 1 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nPass\nPass minimum met11 passed · 1 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to Twelve passes\nInspect clause and edition\nOne pass. Click · Python pass. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Twelve passes",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "9",
+      "elapsedMs": 39939,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nSelection\nrust/test-integration\nAll reported counts\ndeselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nReceipt · SHA-256\nc34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSource snapshot · SHA-256\n5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nCopy decision\nReturn to One pass\nInspect clause and edition\nStable ID\nhttps://example.org/standards/suite-health\nEdition · SHA-256\n3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nEvidence contract\nhttps://example.org/evidence/test-counts/v2\nWhy it matters\nAn empty run or an unexpected failure calls for investigation.\nGeneral guidance for this clause\nRestore discovery and repair failures in the selected suite.\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to One pass",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "reload",
+      "elapsedMs": 42437,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to One pass\nInspect clause and edition\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to One pass",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "back",
+      "elapsedMs": 45059,
+      "hash": "#trial-health",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least one selected test must pass and no selected test may fail unexpectedly.\n\nBoth selected suites meet this requirement.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 1 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nPass\nPass minimum met11 passed · 1 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to Twelve passes\nInspect clause and edition\nOne pass. Click · Python pass. itoa · Rust pass\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to Twelve passes",
+        "10 Inspect clause and edition"
+      ]
+    },
+    {
+      "action": "9",
+      "elapsedMs": 48186,
+      "hash": "#trial-threshold-12",
+      "result": "Compare the same two projects\nOne pass\nTwelve passes\nMissing count · XML\nFull count · Events\nOpenClauseSpec · Requirement\n\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\n\nAll eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.\n\nClick · Python\nPass\nPass minimum met2,682 passed · 12 required · 0 failed\n\n31,000 deselected\n\nInspect measurement\nCopy decision\nitoa · Rust\nFail\n1 more pass needed\n11 passed · 12 required · 0 failed\n\n0 deselected\n\nInspect measurement\nCopy decision\nReturn to One pass\nInspect clause and edition\nTwelve passes. Click · Python pass. itoa · Rust fail\nArchived measurements · Decisions replayed by Seikika at build time",
+      "clipboard": "itoa · rust/test-integration · fail\nAt least twelve selected tests must pass and no selected test may fail unexpectedly.\nObserved · deselected 0 · expected failed 0 · failed 0 · passed 11 · skipped 0\nhttps://example.org/standards/suite-health\nEdition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904\nReceipt SHA-256 c34808008567a2fbcf63bbb9213552a7ad572c18051b7f526999b4603bc738fc\nSnapshot SHA-256 5f0b4453966c010ad03c414791e6b03521b1f22392f243d3e0ba291cb853ac7d\nArchived measurement · https://example.org/evidence/test-counts/v2",
+      "errors": [],
+      "controls": [
+        "1 One pass",
+        "2 Twelve passes",
+        "3 Missing count · XML",
+        "4 Full count · Events",
+        "5 Inspect measurement",
+        "6 Copy decision for click",
+        "7 Inspect measurement",
+        "8 Copy decision for itoa",
+        "9 Return to One pass",
+        "10 Inspect clause and edition"
+      ]
+    }
+  ]
+}

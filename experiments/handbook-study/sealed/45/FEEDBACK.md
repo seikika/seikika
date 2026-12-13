@@ -1,0 +1,1 @@
+The ownership examples in desk.py clarified why an unavailable queue yields unknown while an explicit refusal fails. The paired clauses, evidence contracts and worked examples look like a local standards catalog. The ownership scope mentions example.org, but the masked source and identifiers leave the specific publisher unclear.

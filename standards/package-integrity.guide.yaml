@@ -1,0 +1,49 @@
+title: Can the bundle silently replace a clause?
+chapter: Sharing packages
+clause: verification/standards/package-integrity.yaml
+contract: standards/package.contract.yaml
+owner: Package acceptance reviewer
+paths: [packages/, verification/src/files.rs]
+scope: >-
+  The published bundle and a clean consumer checkout. Retain the package
+  digest, supported reader versions and installation assumptions.
+implementation: verification/src/files.rs
+reopen: Repeat after changing archive paths, manifests or digest selection.
+related: [package-review, evidence-boundaries]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: >-
+      Valid definitions round-trip exactly and all negative controls are
+      rejected.
+    facts:
+      roundtrip: true
+      tamper_rejected: true
+      traversal_rejected: true
+      duplicate_rejected: true
+    expect: pass
+    reason: >-
+      Byte comparison protects the original definition while rejection tests
+      cover invalid bundles a normal round trip never exercises.
+  - situation: >-
+      Two differently named files carry the same clause ID and the second
+      wins.
+    facts:
+      roundtrip: true
+      tamper_rejected: true
+      traversal_rejected: true
+      duplicate_rejected: false
+    expect: fail
+    reason: >-
+      Identity belongs to the definition. Reject collisions before
+      installation.
+  - situation: The test stopped before exercising duplicate identities.
+    facts: {roundtrip: true, tamper_rejected: true, traversal_rejected: true}
+    expect: unknown
+    reason: >-
+      Run the duplicate-ID control. A successful import of unique entries
+      cannot demonstrate collision handling.
+trial: gate

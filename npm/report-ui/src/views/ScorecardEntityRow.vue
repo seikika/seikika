@@ -31,7 +31,7 @@ function toggle(event: Event) {
       <LevelBadge v-if="score.level === 'skipped'" :level="score.level" />
       <LevelPill v-else :level="score.level" :unassessed="unjudged" :unrun="unrunIn(sc, score)" :quiet="!unjudged" />
       <span class="name">{{ short.replace(/[^\s\-/]+$/, "") }}<span :class="/[^\s\-/]{25,}$/.test(short) ? 'tail long' : 'tail'">{{ tail }}<span class="chev">›</span></span><small v-if="short !== id" :title="id">{{ id }}</small></span>
-      <ScorecardEntityTally :sc="sc" :active="active" :score="score" />
+      <ScorecardEntityTally :unjudged="unjudged" :sc="sc" :active="active" :score="score" />
     </summary>
     <div v-if="built" class="ent-body">
       <NextStep :sc="sc" :score="score" />

@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/package/v1
+procedure: >-
+  Pack and install controlled definitions. Compare installed bytes with
+  the source, then independently challenge content integrity, path
+  constraints and duplicate identities in disposable directories.
+insufficient: >-
+  A successful happy-path installation cannot demonstrate refusal
+  behavior.
+unknown: Withhold results for any negative control that did not execute.
+fields:
+  roundtrip: All valid definitions return byte for byte.
+  tamper_rejected: Changed bundle content fails the pinned digest check.
+  traversal_rejected: An out-of-directory entry cannot be installed.
+  duplicate_rejected: Repeated clause identities cannot silently replace each other.

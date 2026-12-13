@@ -9,6 +9,9 @@ import { plural } from "../lib/words";
 
 const props = defineProps<{ level: string; unassessed?: boolean; unrun?: readonly string[] | null; quiet?: boolean }>();
 const vacuous = computed(() => props.unassessed ? "unjudged" : props.unrun?.length ? "unrun" : "");
+const qualification = computed(() => props.unassessed
+  ? "not assessed"
+  : "Provisional · " + plural(props.unrun?.length ?? 0, "missing check result"));
 const why = computed(() => {
   const unrun = props.unrun ?? [];
   return props.unassessed
@@ -19,6 +22,6 @@ const why = computed(() => {
 
 <template>
   <LevelBadge v-if="!vacuous" :level="level" />
-  <span v-else class="pillwrap" :title="why"><LevelBadge :level="level" :vacuous="vacuous" :label="'level ' + level + ', ' + (unassessed ? 'not assessed' : 'provisional')" /><span
-    :class="['unassessed-tag', quiet ? 'quiet' : '', unassessed ? '' : 'unrun']" aria-hidden="true"><span v-if="!quiet && unassessed" class="vhatch" aria-hidden="true"></span>{{ unassessed ? " not assessed" : "provisional: not run" }}</span></span>
+  <span v-else class="pillwrap" :title="why"><LevelBadge :level="level" :vacuous="vacuous" :label="'level ' + level + ', ' + qualification" /><span
+    :class="['unassessed-tag', quiet ? 'quiet' : '', unassessed ? '' : 'unrun']" aria-hidden="true"><span v-if="!quiet && unassessed" class="vhatch" aria-hidden="true"></span>{{ qualification }}</span></span>
 </template>

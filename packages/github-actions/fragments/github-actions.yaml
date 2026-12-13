@@ -334,13 +334,14 @@ scorecards:
         f.severity + ' ' + f.rule + ' at line ' + string(f.line) + ': ' +
         f.message)
       fix: >-
-        Resolve or explicitly ignore (with a reason) zizmor's low and
-        informational findings.
+        Review every listed finding, starting with high severity. Resolve each
+        one or document why a specific exception is safe. Handle unpinned
+        dependencies under the separate pinning rule.
       rationale: >-
-        Low and informational findings are weak signals one by one, but each
-        fixed or ignored with a written reason lets a reviewer tell a known
-        trade-off from an oversight. That is polish beyond the direct risks, so
-        it is gold.
+        This rule covers all severities. A clean result requires every finding
+        to be resolved or explicitly justified, including the low and
+        informational findings left after higher risks are addressed. The
+        separate pinning rule accounts for unpinned uses.
     facets: {summary: public, details: public}
 
   # Reliability: whether CI can be trusted to say "green means good". Run history comes from the

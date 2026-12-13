@@ -1,0 +1,176 @@
+[
+  {
+    "action": "start",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Saved views (0) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "4",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown",
+    "body": "Saved views (0) · Save or share this view\n← Overview\nOpenFGA · #10\nCheck map\n\n10 scorecards · 1,304 checks. Stronger colour means a larger share of that row. Sort by outcome below. Choose a cell to see rules and evidence.\n\nFailed · 97\nNot run · 66 ↓\nPassed · 1,141\nScorecard\tFailed\tNot run\tPassed\nCI reliability\t\nCI reliability ·\nFailed\n11\n\t\nCI reliability ·\nNot run\n55\n\t\nCI reliability ·\nPassed\n11\n\nCI speed\t\nCI speed ·"
+  },
+  {
+    "action": "8",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (0) · Save or share this view\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate under 10 11\nFail rate under 20 11\nFail rate under 5 11\nMain not stuck red 11\nStill running 11\nFail rate under 10 · 11 items\n\nRun the missing check before relying on this result.\n\nRule and rationale →\nFull scorecard →\nworkflow:"
+  },
+  {
+    "action": "1",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (0) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate under 10 11\nFail rate under 20 1"
+  },
+  {
+    "action": "fill 2 Missing CI data",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (0) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate under 10 11\nFail rate under 20 1"
+  },
+  {
+    "action": "3",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\nSaved on this device.\n\nMissing CI data\nRemove\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens firs"
+  },
+  {
+    "action": "4",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\nCopy this link \n\nSaved on this device.\n\nMissing CI data\nRemove\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest "
+  },
+  {
+    "action": "7",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (0) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\nCopy this link \n\nView removed.\n\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate u"
+  },
+  {
+    "action": "fill 2 Missing CI data",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (0) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\nCopy this link \n\nView removed.\n\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate u"
+  },
+  {
+    "action": "3",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\nCopy this link \n\nSaved on this device.\n\nMissing CI data\nRemove\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest "
+  },
+  {
+    "action": "8",
+    "status": "ok",
+    "route": "openfga.html#overview",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\nMissing CI data\nRemove\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use "
+  },
+  {
+    "action": "reload",
+    "status": "ok",
+    "route": "openfga.html#overview",
+    "body": "Saved views (1) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "1",
+    "status": "ok",
+    "route": "openfga.html#overview",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\nMissing CI data\nRemove\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use "
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "Saved views (1) · Save or share this view\n\nNames and addresses stay in this browser. A link carries the selection and URL filters. It opens the recipient’s copy of the data. Check for sensitive search terms first.\n\nSave view\nShow link\n\nMissing CI data\nRemove\n← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate under 10 "
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Saved views (1) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "14",
+    "status": "ok",
+    "route": "openfga.html#overview?view=network",
+    "body": "Saved views (1) · Save or share this view\n← Overview\nRelationships\n\nChoose a relationship to see which items connect. Counts cover published connections. A failed check belongs to the item shown. It may be unrelated to the connection.\n\nWorkflow → Action dependency\nUses action · 52\nUnit → Language\nPrimary language · 2\nUnit → Unit\nParent · 1\nField → Kind\nField of · 89\nRule → Scorecard\nRule of · 57\nWORKFLOW · USES ACTIO"
+  },
+  {
+    "action": "14",
+    "status": "ok",
+    "route": "openfga.html#entity/action%3Aactions%2Fcheckout?view=map",
+    "body": "Saved views (1) · Save or share this view\nCatalog / Action dependency / checkout\nEntity connections\nactions/checkout\n\nAction dependency · Direct connections · Snapshot 10\n\nOpen record\nFind a connection\n\n3 of 10 visible connections shown\n\nIN FOCUS\nactions/checkout\nAction dependency\nINCOMING 10\nusesAction\nCheck Markdown links ›\nWorkflow · Uses action · Workflow\nOpenFGA\nCheck Markdown links → usesAction → actions/checko"
+  },
+  {
+    "action": "7",
+    "status": "ok",
+    "route": "openfga.html#entity/workflow%3A.github%2Fworkflows%2Fcodeql.yml?view=map&scope=",
+    "body": "Saved views (1) · Save or share this view\nCatalog / Workflow / codeql.yml\nEntity connections\nCodeQL Advanced\n\nWorkflow · Direct connections · Snapshot 10\n\nOpen record\n‹ Return to actions/checkout\nFind a connection\n\n2 of 2 visible connections shown\n\nIN FOCUS\nCodeQL Advanced\nWorkflow\nINCOMING 0\n\nNone visible\n\nOUTGOING 2\nusesAction\nactions/checkout ›\nAction dependency · Uses action\nOpenFGA\nCodeQL Advanced → usesAction →"
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#entity/action%3Aactions%2Fcheckout?view=map&scope=",
+    "body": "Saved views (1) · Save or share this view\nCatalog / Action dependency / checkout\nEntity connections\nactions/checkout\n\nAction dependency · Direct connections · Snapshot 10\n\nOpen record\n‹ Return to CodeQL Advanced\nFind a connection\n\n3 of 10 visible connections shown\n\nIN FOCUS\nactions/checkout\nAction dependency\nINCOMING 10\nusesAction\nCheck Markdown links ›\nWorkflow · Uses action · Workflow\nOpenFGA\nCheck Markdown links →"
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Saved views (1) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#campaigns",
+    "body": "Saved views (1) · Save or share this view\nCampaigns\nBehind target first\n\nA campaign is a time-boxed push: a goal on some scorecards, a target share of entities meeting it, and a date.\n\nSearch campaigns\nStanding\nAny standing\nBehind target\nOn target\nNot scored yet\n\n4 campaigns\n\nCards\nGrid\n82%\ntarget 100%\nOpenSSF Scorecard: every check at 10\n2 entities to go\n2 more needed at current scope\n\nEvery Scorecard check at its m"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#entity/campaign%3Aopenfga%2Fopenfga-openssf-ten",
+    "body": "Saved views (1) · Save or share this view\nCampaigns 4\n«\nFold campaigns\nGo files within 800 lines: no file over 800 lines\nNo panics outside tests: to zero\nNo staticcheck findings: to zero\nOpenSSF Scorecard: every check at 10\nCatalog / Campaign / openfga-openssf-ten\nOpenSSF Scorecard: every check at 10\ncampaign:openfga/openfga-openssf-ten\nCampaign · as of snapshot 10\nView connections\n\nOwner openfga-maintainers (portal "
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Saved views (1) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "15",
+    "status": "ok",
+    "route": "openfga.html#overview?view=history",
+    "body": "Saved views (1) · Save or share this view\n← Overview\nCompare snapshots\n\nOpenFGA · Work checks only. Save a baseline today and open it in a later report. The file includes item IDs and rule definitions. Keep it with the project.\n\nRevision or date\nExport snapshot\nEarlier snapshot\n\nNo earlier measurement selected. A snapshot number alone cannot establish a trend. Campaigns can have their own recorded starting counts."
+  },
+  {
+    "action": "s4s",
+    "status": "ok",
+    "route": "s4s.html",
+    "body": "Saved views (0) · Save or share this view\nWork standards · Snapshot #22\nPrint brief / PDF\n92%\nChecks passed\n10,732 of 11,681\n685\nFailed\n212\nNot run\n51\nNot assessed\n1\nWaived\n10,732\nPassed\n\nOne check per rule and item across 53 scorecards. Repository level bronze. Meta-standards scored separately.\n\nWork campaigns · 2 behind target\n\nFAILED · LARGEST COUNTS\nSkill review\n211\nCrates, reviewed by agents\n92\nSkill file qualit"
+  },
+  {
+    "action": "18",
+    "status": "ok",
+    "route": "s4s.html#overview?view=study",
+    "body": "Saved views (0) · Save or share this view\n← Overview\nProduct & design study\n\nReport navigation · 13 December 2026 · OpenFGA #10 and Seikika #22. Historical assessment before the follow-up repairs.\n\nTwo panels of three agents simulated an executive, platform lead, maintainer and first-time visitor. Each attempted five tasks.\n\n15 / 15\nTasks completed\nFail\nDesign comparison\nFail\nExperience quality\nFail\nProduct excellenc"
+  },
+  {
+    "action": "3",
+    "status": "ok",
+    "route": "",
+    "body": "(outside report)"
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Saved views (1) · Save or share this view\nWork standards · Snapshot #10\nPrint brief / PDF\n\nOpenFGA v1.23.0 · Historical example with updated repair guidance. Live CI history was skipped. Comparisons use the recorded evidence.\n\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28"
+  },
+  {
+    "action": "7",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=fail&card=ci-security",
+    "body": "Saved views (1) · Save or share this view\n← Overview\nAll scorecards\nOpenFGA · #10\nCI security · 28 failed\n\nChoose a rule to see the affected items. The largest group opens first.\n\nZizmor clean 10\nNo medium findings 9\nNo high findings 6\nPinned to SHA 2\nNo write tokens on risky triggers 1\nZizmor clean · 10 items\n\nHow to fix it · Review every listed finding, starting with high severity. Resolve each one or document why "
+  }
+]

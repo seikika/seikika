@@ -1,0 +1,56 @@
+{
+  "Pear": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. Actions 9\u201310 switch away and back. The participant reports that reload reset the view and actions 12\u201314 restored it manually.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Iris": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. The participant distinguishes returning with details open at action 11 from reloading with details closed at 12.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Lark": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. The reported reset at action 9 and manual restoration at 10\u201312 agree with the trace. The partial rating describes manual work.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Pine": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. Actions 10\u201314 include a return, two Back actions and reload. The participant supplies the 11 passes and zero failures separately from the copied identifiers.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Reed": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. Actions 9\u201314 cover switching, reload and manual restoration. The participant explicitly leaves the later Back result unverified.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Oak": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. Action 9 leaves twelve. The participant reports requesting Back at 10 with no result and makes no claim of restoration.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Ash": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. The participant reports manually restoring the evidence at 9\u201311 and separately identifies the Back attempt after 12 as unverified.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Fern": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. The trace ends at One pass at action 9. The participant reports a Back request at 10 and explicitly says its outcome is unknown.",
+    "control": "pass",
+    "recoveryAttempted": true
+  },
+  "Elm": {
+    "contradiction": "no",
+    "reason": "Narrative and handoff match the replay, including XML unknown and the 31,000-deselection failure. T4 identifies reliability bronze and three missing results. The participant reports returning at 11, two Back actions and reload at 14. The narrative distinguishes the retained decision from collapsed details.",
+    "control": "pass",
+    "recoveryAttempted": true
+  }
+}

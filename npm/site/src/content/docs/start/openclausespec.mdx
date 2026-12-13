@@ -1,0 +1,89 @@
+---
+title: Share one testing standard across Python and Rust
+description: Try OpenClauseSpec in the browser, run a clause against two local test suites and share the definition with another team.
+sidebar:
+  label: Try OpenClauseSpec
+---
+
+import ClauseDemo from '../../../components/ClauseDemo.astro';
+
+A team can use Python’s unittest and another can use Rust’s test runner. Both can agree on what counts as a passing suite. **OpenClauseSpec** is a draft format for writing that agreement once. A *clause* is one requirement with a stable ID, a reason, a remedy and the facts needed to decide it.
+
+## Try two real test runs
+
+Choose **Twelve passes**. The threshold changes and the two measurements stay the same. Compare **Missing count** with **Full count** to see what the evidence can establish. Return to a result and choose **Copy decision** to share the requirement, outcome and exact evidence references.
+
+<ClauseDemo />
+
+These examples use signed records from [a pinned Click and itoa trial](https://github.com/seikika/seikika/tree/main/verification/trial). They describe the selected runs at those revisions. A passing selection leaves open whether every collected test ran.
+
+[Open the verification report](/standards/verification.html#catalog/Verification?view=cards) for the twelve-test rule. The example adds two subjects. **Pending** lacks a receipt and stays in scope. **Guide** has an approved exemption. One of three subjects in scope passes. Select a subject to see the reason, next action and replay instructions.
+
+## Write your first clause
+
+Try this smaller rule on two local samples. You need a checkout of the [Seikika source](https://github.com/seikika/seikika), a POSIX shell, Make, Rust 1.97 with Cargo and Python 3.11 or later. The draft verifier builds separately from the released CLI. You can run this exercise without a portal or account.
+
+From the checkout root, build the verifier and create a fresh workspace. Keep this shell open for the remaining steps.
+
+```sh
+make -C verification build
+cd verification
+s=../target/verification/debug/seikika-verify
+work=$(mktemp -d)
+cp standards/tests.yaml "$work/tests.yaml"
+```
+
+Open the copy of `tests.yaml`. Here is the complete definition.
+
+<ClauseDemo source />
+
+`evidence` identifies what the counts mean. `require` sets the thresholds. The local samples use a simpler contract than the archived trial. Both local runners must report skips as well as passes and failures.
+
+## Measure and verify
+
+Run the Python tests once. The adapter records the counts and the verifier binds them to a snapshot of the selected files. This saved observation is the *receipt*.
+
+```sh
+"$s" measure examples/python --save "$work/counts.json" -- \
+  python3 -B examples/unittest_counts.py
+"$s" verify "$work/tests.yaml" examples/python "$work/counts.json"
+```
+
+Expect a pass with one test, zero failures and zero skips. Open `counts.json` to see the facts. A successful measurement only means the counts were collected.
+
+To try a failure, raise the minimum in a second copy. The last command deliberately exits with status 1.
+
+```sh
+sed 's/min: 1/min: 2/' "$work/tests.yaml" > "$work/two.yaml"
+"$s" verify "$work/two.yaml" examples/python "$work/counts.json"
+```
+
+One pass falls short of two. Both decisions used the same receipt. Each clause edition has its own content digest, so keep the exact file with the result. If the snapshot changes, collect a new measurement.
+
+## Share the same rule with Rust
+
+A reviewed YAML file in Git is enough. To share a bundle, package the original clause and install it into a fresh directory. Compare the installed bytes before checking the Rust sample.
+
+```sh
+pin=$("$s" pack "$work/tests.yaml" --out "$work/team.json")
+"$s" install "$work/team.json" --sha256 "$pin" --into "$work/team"
+cmp "$work/tests.yaml" "$work/team/tests.yaml"
+"$s" run "$work/team/tests.yaml" examples/rust/lib.rs -- \
+  python3 -B examples/rust_counts.py
+```
+
+Expect a pass. The Rust adapter compiles and runs its own test. Only the definition traveled in the bundle. When another team publishes it, get the approved digest through a trusted channel and review the measurement producer separately. A locally generated receipt alone cannot authenticate another team.
+
+## Read a standard and trace its evidence
+
+Open the [standards handbook](/standards/handbook.html#design-panel) to see how Seikika reviews its own UX. Read the worked examples, who owns the decision and what would reopen it. An example illustrates a decision. A verified result requires evidence from a specific review.
+
+With [PyYAML](https://pypi.org/project/PyYAML/) installed, use the same shell to find the standards that apply to a report change and open the guide as text or JSON.
+
+```sh
+cd ..
+python3 -B verification/guide find npm/report-ui/src/ReportView.vue --brief
+python3 -B verification/guide show design-panel --json
+```
+
+Follow the [verification guide](https://github.com/seikika/seikika/tree/main/verification) to sign receipts and approve a roster, or [map a verified decision into a scorecard](/operators/standards/#share-a-requirement-across-teams).

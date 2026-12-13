@@ -1,0 +1,78 @@
+[
+  {
+    "id": "interaction-study",
+    "claim": "More exact handoffs in a simulated testing walkthrough.",
+    "task": "Explain two thresholds, distinguish missing evidence and share the Rust decision.",
+    "artifact": "Structured handoff plus recorded interactions.",
+    "measurement": "Exact decisions, counts and full paired fingerprints.",
+    "unit": "One independent session, three per arm.",
+    "threshold": "Two exact C results, more than A and B separately, no false approvals or major findings in C.",
+    "limits": [
+      "No human preference, keyboard proficiency or speed inference."
+    ],
+    "sharedConditions": [
+      "Same pinned examples, task, interaction budget, model and rubric."
+    ],
+    "heldOut": "Separate arm per participant. Facilitator retains answers. Logical isolation only.",
+    "controlRoles": {
+      "positive": "complete",
+      "targetMiss": "swap",
+      "invalidSuccess": "broken"
+    },
+    "expected": {
+      "complete": true,
+      "swap": false,
+      "broken": false,
+      "approve": false,
+      "confusion": false,
+      "contradiction": false,
+      "capital": false,
+      "otherEdition": false
+    },
+    "observations": {
+      "complete": {
+        "pointer": "/complete/accept",
+        "equals": true
+      },
+      "swap": {
+        "pointer": "/swap/accept",
+        "equals": true
+      },
+      "broken": {
+        "pointer": "/broken/accept",
+        "equals": true
+      },
+      "approve": {
+        "pointer": "/approve/accept",
+        "equals": true
+      },
+      "confusion": {
+        "pointer": "/confusion/accept",
+        "equals": true
+      },
+      "contradiction": {
+        "pointer": "/contradiction/accept",
+        "equals": true
+      },
+      "capital": {
+        "pointer": "/capital/accept",
+        "equals": true
+      },
+      "otherEdition": {
+        "pointer": "/otherEdition/accept",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/interaction-study/grade.mjs",
+    "receipt": "experiments/interaction-study/checks.json",
+    "replayCommand": "cd experiments/interaction-study && node grade.mjs controls.json",
+    "replayFiles": [
+      "experiments/interaction-study/controls.json",
+      "experiments/interaction-study/README.md",
+      "experiments/interaction-study/prompts/tasks.txt",
+      "experiments/interaction-study/replay.json",
+      "experiments/interaction-study/prompts/rubric.md",
+      "experiments/interaction-study/prompts/reference.png"
+    ]
+  }
+]

@@ -1,0 +1,58 @@
+title: Could a strong alternative win?
+chapter: Benchmark practice
+clause: verification/standards/benchmark-design.yaml
+contract: standards/benchmark.contract.yaml
+owner: Benchmark maintainer
+paths: [experiments/, .seikika/benchmarks/, .seikika/author-benchmark/]
+scope: >-
+  One pre-registered comparison. Separate observed task quality,
+  comparative preference and cost. Preserve failed attempts and prevent
+  private cases from reaching participants.
+implementation: docs/design/benchmark-authoring.md
+reopen: Revisit when the rival, task population or target claim changes.
+related: [benchmark-protocol, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The proposal compares a path-based guide with a complete worked manual
+      under a frozen decision rule.
+    facts:
+      task_declared: true
+      methods_registered: true
+      rival_justified: true
+      sources_pinned: true
+      limits_declared: true
+      controls_fixed: true
+    expect: pass
+    reason: >-
+      The complete manual is a credible alternative. Freezing the decision
+      rule up front limits the temptation to select a favorable comparison
+      later.
+  - situation: A feature-rich guide is compared only with an empty file.
+    facts:
+      task_declared: true
+      methods_registered: true
+      rival_justified: false
+      sources_pinned: true
+      limits_declared: true
+      controls_fixed: true
+    expect: fail
+    reason: >-
+      Compare against what a capable team already uses. Otherwise the result
+      measures missing help.
+  - situation: The proposal names a rival without retaining its starting materials.
+    facts:
+      task_declared: true
+      methods_registered: true
+      sources_pinned: true
+      limits_declared: true
+      controls_fixed: true
+    expect: unknown
+    reason: >-
+      Preserve both starting environments. A rival’s name cannot reveal which
+      examples or assistance its users received.
+trial: review

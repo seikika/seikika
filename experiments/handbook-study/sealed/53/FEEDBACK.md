@@ -1,0 +1,1 @@
+The worked mobile failure in desk.py helped me check the negative case for control_inline_provisional. The evidence section gave the exact field names at both widths. The owner notes and dated decisions suggest a team-maintained standards reference. The source links and hashes appeared as [reference], so I could not identify the underlying tool or verify the source.

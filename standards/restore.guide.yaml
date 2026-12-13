@@ -1,0 +1,58 @@
+title: Does clearing search restore the same list?
+chapter: UX design
+clause: verification/product/design/restore.yaml
+contract: standards/doc-search.contract.yaml
+owner: Report design lead
+paths: [npm/report-ui/, verification/product/design/]
+scope: >-
+  English report in Chromium with reduced motion and the pinned OpenFGA
+  fixture. Begin on the single Doc card filtered to level none at 1280 CSS
+  pixels.
+implementation: npm/report-ui/scripts/product.mjs
+reopen: Repeat after changes to search state, URL handling or filters.
+related: [design-panel, focus, layout]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A button click by a pointer cannot establish keyboard
+      recovery. An unchanged count can mask a different set of rows.
+examples:
+  - situation: >-
+      Enter clears a miss and brings back the same document under the original
+      filter.
+    facts:
+      miss_status_zero: true
+      miss_results: 0
+      clear_activated: true
+      query_cleared: true
+      scope_retained: true
+      restored_ids_exact: true
+    expect: pass
+    reason: >-
+      The complete visible identity set exactly matches the original filtered
+      set.
+  - situation: >-
+      The row count returns to one, but a different document replaces the
+      original.
+    facts:
+      miss_status_zero: true
+      miss_results: 0
+      clear_activated: true
+      query_cleared: true
+      scope_retained: true
+      restored_ids_exact: false
+    expect: fail
+    reason: >-
+      Count equality can conceal substitution. Compare the complete identity
+      set.
+  - situation: The capture stopped before the returned rows were read.
+    facts:
+      miss_status_zero: true
+      miss_results: 0
+      clear_activated: true
+      query_cleared: true
+      scope_retained: true
+    expect: unknown
+    reason: >-
+      Withhold restored_ids_exact until this can be established. The complete
+      visible identity set exactly matches the original filtered set.

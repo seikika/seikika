@@ -1,0 +1,17 @@
+id: https://seikika.com/standards/producer-fidelity
+must: >-
+  Before trusting a producer, compare its measurements with independent
+  observations of a success, a deceptive near miss, missing evidence and a
+  known failure.
+why: >-
+  A valid field name and signature cannot establish how a producer
+  obtained the value.
+fix: >-
+  Compare raw facts with independent observations, isolate the deceptive
+  proxy and rerun the same cases on any replacement.
+evidence: https://seikika.com/evidence/producer-fidelity/v1
+require:
+  success_preserved: true
+  counterexample_rejected: true
+  boundary_preserved: true
+  failure_preserved: true

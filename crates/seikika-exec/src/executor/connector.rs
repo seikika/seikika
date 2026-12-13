@@ -449,7 +449,7 @@ mod tests {
             child: None,
             progress: vec![],
             deadline: None,
-            held_before: false,
+            held_before: Some(false),
         }
     }
 

@@ -1,0 +1,118 @@
+# Reading links only. Keep each source's own applicability, measurements and thresholds.
+local-code-review: [commit-review, change-review]
+release-retrospective: [release-learning, initiative-closure]
+maintainer-action-deps: [bounded-dependencies, permissions]
+maintainer-ci-reliability: [security-ci, review-outcome]
+maintainer-ci-security: [security-ci, security-review]
+maintainer-ci-speed: [workflow-review]
+maintainer-openssf: [openssf, evidence-review]
+maintainer-supply-chain: [supply-chain, release-advisories]
+maintainer-agent-doc: [agent-guidance, secret-hygiene]
+maintainer-decision-links: [decision-guard, documentation-review]
+maintainer-docs: [documentation, source-review]
+maintainer-example: [example-guides, writing-review]
+maintainer-site: [writing-review, source-review]
+maintainer-benchmark:
+  - benchmark-design
+  - benchmark-protocol
+  - benchmark-execution
+  - benchmark-results
+  - experience
+benchmark-authoring: [benchmark-design, benchmark-protocol]
+review-sdlc-stage: [workflow-review]
+sdlc-layer: [workflow-adoption]
+sdlc-stage: [workflow-coverage, workflow-adoption]
+maintainer-advisories: [advisories, release-advisories]
+maintainer-connector: [adapter-review, module-review]
+maintainer-crate:
+  - crate-docs
+  - crate-tests
+  - test-density
+  - api-docs
+  - complete-api-docs
+  - function-size
+  - short-functions
+  - function-complexity
+  - simple-functions
+  - panic-budget
+  - clippy-clean
+  - rust-format
+maintainer-decision-coverage: [decision-guard]
+maintainer-decision-guard: [decision-guard]
+maintainer-dependency:
+  - bounded-dependencies
+  - single-version
+  - shared-dependencies
+maintainer-js-coverage: [testing-review, language-inventory]
+maintainer-language-checks: [language-inventory]
+maintainer-module-coupling: [crate-boundaries, module-review]
+maintainer-observability: [evidence-review, workflow-review]
+maintainer-package: [package-review, supply-chain]
+maintainer-package-contract: [package-review, package-guide]
+maintainer-package-contract-review: [package-review, assessment-integrity]
+maintainer-py-coverage: [python-line-report, python-line-coverage]
+maintainer-python: [python-clean]
+maintainer-repo: [governance-review, change-review, yaml-format]
+maintainer-review-languages: [review-inventory, review-coverage]
+maintainer-review-rules:
+  - review-checklists
+  - review-configuration
+  - checklist-quality
+  - commit-review
+maintainer-rust-coverage:
+  - rust-line-report
+  - rust-line-coverage
+  - rust-unit-evidence
+maintainer-schema: [evidence-review, package-review]
+maintainer-sdk-docs: [sdk-review]
+maintainer-shell: [task-review, local-security]
+maintainer-standard-package: [package-guide, package-integrity]
+maintainer-storybook-review:
+  - design-panel
+  - reading
+  - agreement
+  - provisional
+  - layout
+  - restore
+  - focus
+maintainer-task-runner: [local-tasks]
+maintainer-task-runner-tasks: [task-review]
+maintainer-testing: [tests, testing-review, rust-unit-evidence]
+review-crate: [crate-review]
+review-testing: [testing-review]
+cli-skill: [cli-help, cli-examples]
+maintainer-plugin: [package-guide, package-review]
+maintainer-skill: [agent-guidance, writing-review]
+operator-cli: [cli-help, cli-examples, cli-json, discovery, partial]
+review-skill: [writing-review]
+user-cli: [cli-help, cli-examples, preview, refusal]
+user-mcp: [sdk-review, adapter-review]
+maintainer-product-security: [security-review, local-security, recovery]
+release-security: [release-advisories, security-ci, security-review]
+health-campaign: [initiative-closure]
+meta-assessment: [assessment-integrity, agreement]
+meta-campaign: [initiatives, initiative-closure]
+meta-connector: [adapter-review, producer]
+meta-field: [evidence-review]
+meta-finding: [review-outcome]
+meta-kind: [language-inventory, evidence-review]
+meta-language: [language-inventory]
+meta-portal: [governance-review, feedback-response]
+meta-rubric: [review-design, review-budget]
+meta-rule: [behavior, clause-guidance, clause-precision, publication]
+meta-scorecard: [clause-review, evidence-boundaries]
+meta-track: [governance-review, ownership]
+meta-voice: [feedback, feedback-response]
+meta-waiver: [exceptions, policy-replay]
+review-portal: [governance-review]
+review-rubric: [review-design]
+review-scorecard: [clause-review, evidence-review]
+vs-backstage-agent-surface: [benchmark-protocol, cli-json]
+vs-backstage-capabilities: [benchmark-design]
+vs-backstage-change-safety: [benchmark-results, change-review]
+vs-backstage-extensibility: [benchmark-design, adapter-review]
+vs-backstage-footprint: [benchmark-execution]
+vs-backstage-org-fit: [benchmark-results, ownership]
+vs-backstage-performance: [benchmark-execution, evidence-review]
+vs-backstage-security: [benchmark-design, security-review]
+vs-backstage-supply-chain: [benchmark-design, supply-chain]

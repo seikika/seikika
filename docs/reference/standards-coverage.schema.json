@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Seikika standards coverage v1",
+  "title": "Seikika standards coverage v2",
   "type": "object",
-  "required": ["format", "head", "base", "path", "policy", "evidence", "summary", "scorecards", "tools", "files"],
+  "required": ["format", "head", "base", "path", "policy", "evidence", "summary", "scorecards", "fileTypes", "files"],
   "properties": {
-    "format": {"const": "seikika-standards-coverage/v1"},
+    "format": {"const": "seikika-standards-coverage/v2"},
     "head": {"$ref": "#/$defs/nullableString"},
     "base": {"$ref": "#/$defs/nullableString"},
     "path": {"$ref": "#/$defs/nullableString"},
@@ -24,25 +24,24 @@
     },
     "summary": {
       "allOf": [{"$ref": "#/$defs/counts"}],
-      "required": ["files", "withAssignment", "withoutAssignment", "candidateOnly"],
+      "required": ["files", "withAssignment", "withoutAssignment"],
       "properties": {
         "files": {"$ref": "#/$defs/count"}, "withAssignment": {"$ref": "#/$defs/count"},
-        "withoutAssignment": {"$ref": "#/$defs/count"}, "candidateOnly": {"$ref": "#/$defs/count"}
+        "withoutAssignment": {"$ref": "#/$defs/count"}
       }
     },
     "scorecards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/counts"}},
     "fileTypes": {
       "type": "object",
       "additionalProperties": {
-        "type": "object", "required": ["count", "inScope", "example", "tools", "introduced", "review"],
+        "type": "object", "required": ["count", "inScope", "example", "introduced", "review"],
         "properties": {
           "count": {"$ref": "#/$defs/count"}, "inScope": {"$ref": "#/$defs/count"}, "example": {"type": "string"},
-          "tools": {"$ref": "#/$defs/strings"}, "introduced": {"type": ["boolean", "null"]},
+          "introduced": {"type": ["boolean", "null"]},
           "review": {"$ref": "#/$defs/nullableString"}
         }
       }
     },
-    "tools": {"type": "object", "additionalProperties": {"$ref": "#/$defs/tool"}},
     "files": {"type": "array", "items": {"$ref": "#/$defs/file"}}
   },
   "$defs": {
@@ -57,19 +56,10 @@
     },
     "strings": {"type": "array", "items": {"type": "string"}},
     "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "tool": {
-      "type": "object", "required": ["role", "patterns", "source", "about", "guidance", "signals", "example", "count"],
-      "properties": {
-        "role": {"enum": ["tester", "linter", "formatter", "security"]},
-        "patterns": {"$ref": "#/$defs/strings"}, "source": {"type": "string", "format": "uri"},
-        "about": {"type": "string"}, "guidance": {"$ref": "#/$defs/nullableString"},
-        "signals": {"$ref": "#/$defs/strings"}, "example": {"type": "string"}, "count": {"$ref": "#/$defs/count"}
-      }
-    },
     "file": {
-      "type": "object", "required": ["path", "recommendations", "excluded", "observations"],
+      "type": "object", "required": ["path", "excluded", "observations"],
       "properties": {
-        "path": {"type": "string"}, "recommendations": {"$ref": "#/$defs/strings"},
+        "path": {"type": "string"},
         "excluded": {"$ref": "#/$defs/strings"}, "observations": {"type": "array", "items": {"$ref": "#/$defs/observation"}}
       }
     },

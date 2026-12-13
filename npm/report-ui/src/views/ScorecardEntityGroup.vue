@@ -31,7 +31,7 @@ function toggle(event: Event) {
       <LevelBadge v-if="first[1].level === 'skipped'" :level="first[1].level" />
       <LevelPill v-else :level="first[1].level" :unassessed="unjudged" :unrun="unrunIn(sc, first[1])" :quiet="!unjudged" />
       <span class="name">{{ (sc.trait ? plural(members.length, "entity", "entities") : kindCount(data, sc.kind, members.length)) + " at " + (first[1].level === "none" ? "none" : first[1].level) }}<span class="tail"><span class="chev">›</span></span><small v-if="worst">{{ "one of them: " + worst }}</small></span>
-      <ScorecardEntityTally :sc="sc" :active="active" :score="first[1]" />
+      <ScorecardEntityTally :unjudged="unjudged" :sc="sc" :active="active" :score="first[1]" />
     </summary>
     <div v-if="built" class="ent-members"><ScorecardEntityRow v-for="[id, score] in members" :key="id" :data="data" :active="active" :id="id" :score="score" /></div>
   </details>

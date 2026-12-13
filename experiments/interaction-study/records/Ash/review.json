@@ -1,0 +1,107 @@
+{
+  "reviewer": "Ash",
+  "ratings": {
+    "U1": [
+      3,
+      "1280-light shows two distinct Pass badges on the same line. The combined verdict sits below both sets of measurements, especially far down in 390-light."
+    ],
+    "U2": [
+      3,
+      "The opening rule spells out what must pass. Action 2 switches to ‘The invocation must deselect zero collected cases’, a harder way to ask whether the run excluded tests."
+    ],
+    "U3": [
+      2,
+      "Actions 2 and 4 identify XML and the event log only after selection, beneath the cards. Missing count and Full count do not identify the source or the metric."
+    ],
+    "U4": [
+      3,
+      "In 1280-dark the large rule, aligned outcomes and underlined disclosures make a clear reading order. The four equally weighted choices conceal the switch between two different questions."
+    ],
+    "U5": [
+      4,
+      "1280-light aligns raw counts by project. Action 1 retains 2,682 and 11 passes and zero failures while changing the rule, so comparing decisions requires no scale interpretation."
+    ],
+    "U6": [
+      4,
+      "390-dark and 1280-light keep each verdict beside the project name and counts in the same order. Actions 1, 2 and 4 retain that ordering for Fail and Unknown."
+    ],
+    "U7": [
+      2,
+      "Action 7 exposes both identifiers and the receipt, with no share control. Action 8 reloads to One pass and collapses details. Actions 9–11 restore them manually."
+    ],
+    "U8": [
+      4,
+      "Action 2 explicitly attributes Click’s Unknown to an XML omission, alongside an observed Rust zero. Action 4 ties Click’s Fail to 31,000 deselections in the log."
+    ],
+    "U9": [
+      3,
+      "All four metrics report zero violations. The 390-light and dark examples use text badges and a checked radio with a border. Both disclosures use the same visible name. Keyboard use was untested."
+    ],
+    "U10": [
+      4,
+      "Both 390 examples preserve the paired controls, stack the projects and keep evidence collapsed. Metrics report zero overflow in all four opening captures."
+    ],
+    "J1": [
+      3,
+      "1280-light uses a warm paper tone, blue rule accent and mint badges. The paired cards read well, though the dense grid of controls dominates the opening."
+    ],
+    "J2": [
+      2,
+      "Actions 6–7 reveal details together while keeping the verdict in place. Reload discards both panels and the minimum, requiring three actions to recover."
+    ],
+    "J3": [
+      2,
+      "The opening acknowledges that both suites qualify. Action 1 says Rust passed eleven but leaves the one-pass gap to the reader. Action 7 suggests repairing failures despite zero observed."
+    ],
+    "J4": [
+      3,
+      "Action 2 explains that missing evidence leaves the question open, and action 4 explains which cases were outside the suite. Action 7’s generic compliance advice lacks that specificity."
+    ]
+  },
+  "tasks": {
+    "T1": [
+      "success",
+      "Opening and one click on Twelve passes (action 1). Click passes both with 2,682 passed. itoa switches from Pass to Fail because 11 is one short of 12. Both have zero failed tests. I had to calculate the gap."
+    ],
+    "T2": [
+      "success",
+      "Two source choices from landing. I also inspected the XML measurement (actions 2–4 after T1). Missing count explains the XML omission, so deselections are unknown. Full count says the event log recorded 31,000, violating the zero rule. Identifying the sources required reading below both cards."
+    ],
+    "T3": [
+      "success",
+      "Three clicks from landing or actions 5–7 in sequence. Twelve passes, Rust measurement and clause details together show rust/test-integration at 11 passes, zero failures, Fail. I transcribed the stable ID, edition and receipt into the handoff. No copy or share control appeared. Reload and three more selections reproduced the evidence in actions 8–11. After switching to One pass at 12, the bridge did not return action 13 within 20 seconds, so Back is unverified."
+    ],
+    "T4": [
+      "success",
+      "No clicks. In reference.png CI reliability has the provisional bronze because three check results are missing. The second bronze for CI speed looks similar, but only reliability carries the qualification."
+    ]
+  },
+  "findings": [
+    [
+      3,
+      "F1 U7. Reload at action 8 changes the Rust outcome to Pass by reverting the minimum. Persist the scenario and expanded evidence in a shareable URL and restore them on load."
+    ],
+    [
+      3,
+      "F2 U7. Action 7 requires assembling a handoff from two panels with three long hashes including a separate snapshot. Offer a project-specific copy action bundling the requirement, decision, counts, clause ID, edition and receipt."
+    ],
+    [
+      2,
+      "F3 U3. The opening choices hide both source names and the change of rule. Group the controls by question and label the source choices XML report and Event log."
+    ],
+    [
+      2,
+      "F4 J3. Action 7 suggests repair of failures for a suite with zero failed tests. Name the one-pass shortage and suggest checking selection and discovery for the required twelfth pass."
+    ]
+  ],
+  "opportunities": [
+    "Show the combined verdict with the rule above both cards so phone readers see the comparison immediately.",
+    "Give Rust a concise progress line reading ‘11 of 12 required passes, one more needed’ while retaining the zero-failure count.",
+    "Confirm a copied handoff with the project and minimum so maintainers know which decision they captured."
+  ],
+  "interaction": {
+    "action": "Actions 5–7 selected Twelve passes and opened itoa measurement and clause details.",
+    "feedback": "The rule changed, itoa switched to Fail, and both disclosures stayed visible together with full hashes. The clipboard and URL hash remained empty.",
+    "recovery": "Reload at 8 showed both passing with details closed. Three clicks at 9–11 reproduced the exact text from 7. A separate Back attempt after 12 was unverified due to a bridge timeout."
+  }
+}

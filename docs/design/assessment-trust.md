@@ -29,7 +29,21 @@ judges can be trusted. This design closes the five problems in that order of ris
 | Nothing says how far to trust an assessor | Assessors are identified; rubrics carry calibration cases an assessor must agree with | 6 |
 | Skills and rules had no rubric | `skill-quality`, built with the above from its first commit; rules stay parts of `scorecard-quality` | 6.3 |
 
-## 2. Decisions are kept by guards
+## 2. Separate the record from the obligation
+
+[D01M9R6J82V1DHWVGAJTQFCND7H](../decisions/D01M9R6J82V1DHWVGAJTQFCND7H.md)
+changes the coverage policy. Record the owner, alternatives, source, decision,
+consequences and reopen trigger. Cite the prior record and state which part survives.
+Use a disposition with one source and a reason for a supersession, historical context
+or adoption by a standard. Keep a separate guard for a distinct enduring breach.
+The ledger reuses the decision evidence connector. Only measured and judged entries
+claim protection. Review the outstanding historical roster on changes to that area.
+
+The skill file rating describes packaging. Skill review reaches gold only with a
+current cited review and successful use of that skill revision. Record a task and
+expected outcome before execution. Retain the actual output and adverse attempts in
+the trial log. A task success cannot establish comparative benefit or human adoption.
+
 
 A **guard** is one thing a decision forbids, stated as what must stay true, and what catches a
 change that breaks it (D01M92BWVB63N28XT73VD7BR2V0). Guards live in `.seikika/guards/*.yaml`,
@@ -50,7 +64,7 @@ Two maintainer scorecards hold guards to account:
 | Scorecard | Kind | Rules | Ratchet |
 |---|---|---|---|
 | `maintainer-decision-guard` | DecisionGuard | `names-the-breach` (a decision id and a statement), `catches-something` (the basis has its check, route or reason), `resolves` (the files exist, CI runs the check, the policy names the criterion) | New guards must pass |
-| `maintainer-decision-coverage` | Doc, decision records only | `has-a-guard` | New decisions must arrive guarded; older ones are covered as they are touched |
+| `maintainer-decision-coverage` | New records and previously classified decisions | `disposition` | Account for new decisions. Unclassified earlier records stay in the inventory. |
 
 ### 2.1 The reserved-kind decisions
 
@@ -263,7 +277,9 @@ its first commit: a revision and a passing and failing example on each criterion
 
 The maintainer connector's skill record gains `hash`, a digest of every text file in the skill's
 directory, so a review goes stale when the evals or a linked reference change, not only SKILL.md.
-`review-skill` scores the review (`current-review` at bronze, `no-gaps` at silver) and is advisory.
+`review-skill` scores the review and is advisory. Bronze needs a current review.
+Silver also requires no gaps. Gold adds observed use of that skill revision.
+A successful exercise is necessary but cannot outweigh a failed attempt on the same revision.
 
 The nine cases in `.seikika/calibration/skill-quality/` cover a pass and a fail of each criterion.
 Their descriptions say what a case shows, never its verdict. The PR route `calibration` runs

@@ -1,0 +1,8 @@
+id: urn:uuid:bd46b5d2-56ac-44e5-a82f-c3c5ea3fb001
+must: >-
+  The selected unit suite must pass at least one test and have no failures
+  or skips.
+why: A green exit can hide an empty or disabled suite.
+fix: Restore test discovery, enable skipped tests and fix failing cases.
+evidence: https://example.org/evidence/test-counts/v1
+require: {passed: {min: 1}, failed: 0, skipped: 0}

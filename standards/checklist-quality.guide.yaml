@@ -1,0 +1,46 @@
+title: Would two reviewers recognize the same breach?
+chapter: Review and change control
+clause: verification/standards/checklist-quality.yaml
+contract: standards/review-coverage.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Revisit when findings repeatedly need clarification.
+related: [review-design, review-checklists]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: A reviewer can identify a lost error and explain how to preserve it.
+    facts:
+      testable: true
+      focused: true
+      actionable: true
+      self_contained: true
+    expect: pass
+    reason: >-
+      The question points to a concrete loss and a repair another maintainer
+      could apply without consulting the author.
+  - situation: >-
+      The rule identifies an error but tells the author only to improve the
+      code.
+    facts:
+      testable: true
+      focused: true
+      actionable: false
+      self_contained: true
+    expect: fail
+    reason: Name the expected behavior and where the author can restore it.
+  - situation: The reviewer received the rule without its repair guidance.
+    facts: {testable: true, focused: true, self_contained: true}
+    expect: unknown
+    reason: >-
+      Read the complete rule as delivered to reviewers. A truncated copy
+      cannot establish whether a finding would be actionable.
+trial: review

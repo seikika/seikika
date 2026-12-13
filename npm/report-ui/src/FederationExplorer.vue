@@ -45,15 +45,19 @@ watch(() => props.storageKey, key => {
       if (Array.isArray(saved.filters)) filters.value = saved.filters.filter((f: { field?: unknown; value?: unknown; op?: unknown } | null) =>
         f && typeof f.field === "string" && typeof f.value === "string" && (f.op === undefined || (typeof f.op === "string" && Object.hasOwn(OPERATORS, f.op))));
       if (typeof saved.kind === "string") kind.value = saved.kind;
-      if (typeof saved.search === "string") search.value = saved.search;
       mode.value = ["relationships", "entities"].includes(saved.mode) ? saved.mode : "map";
       relation.value = typeof saved.relation === "string" ? saved.relation : ""; reverse.value = saved.reverse === true;
+      // Older views included private search text. Discard it even if no layout changes follow.
+      if (Object.hasOwn(saved, "search")) {
+        delete saved.search;
+        localStorage.setItem(key + ".view", JSON.stringify(saved));
+      }
     }
   } catch { /* Storage is optional in offline and restricted browsers. */ }
 }, { immediate: true });
-watch([groups, kind, search, mode, relation, reverse, filters, columnOrder, columnVisibility, pinnedColumns], () => {
+watch([groups, kind, mode, relation, reverse, filters, columnOrder, columnVisibility, pinnedColumns], () => {
   try { localStorage.setItem(props.storageKey + ".view", JSON.stringify({
-    groups: groups.value, kind: kind.value, search: search.value, mode: mode.value,
+    groups: groups.value, kind: kind.value, mode: mode.value,
     filters: filters.value, relation: relation.value, reverse: reverse.value,
     columnOrder: columnOrder.value, columnVisibility: columnVisibility.value, pinned: pinnedColumns.value,
   })); } catch { /* Memory still works. */ }
@@ -181,7 +185,7 @@ defineExpose({ browse });
       <template v-else>
         <label v-if="pageMembers" class="page-members"><input v-model="thisPage" type="checkbox" /> Limit to entities on this page</label>
         <div class="explorer-filters">
-          <label>Find in view <input v-model="search" type="search" /></label>
+          <label>Find in view <input v-model="search" type="search" autocomplete="off" /></label>
           <label>Kind <select v-model="kind"><option value="">All kinds</option><option v-for="k in kinds" :key="k">{{ k }}</option></select></label>
           <CascadeSelect label="Filter by" placeholder="Choose a property" :nodes="filterNodes" :model-value="filterSelection" @update:model-value="addCascadeFilter" />
           <label>Group by <select aria-label="Add grouping" @change="addGroup"><option value="">Add property…</option>

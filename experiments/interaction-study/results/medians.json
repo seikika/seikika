@@ -1,0 +1,30 @@
+{
+  "medians": {
+    "U1": 3,
+    "U2": 3,
+    "U3": 3,
+    "U4": 3,
+    "U5": 3,
+    "U6": 3,
+    "U7": 3,
+    "U8": 4,
+    "U9": 3,
+    "U10": 3,
+    "J1": 3,
+    "J2": 4,
+    "J3": 3,
+    "J4": 3
+  },
+  "declines": [
+    "U5",
+    "U6",
+    "U10"
+  ],
+  "facts": {
+    "probes_passed": true,
+    "open_major": 0,
+    "usability_dimensions": 10,
+    "delight_dimensions": 4,
+    "targeted_declines": 3
+  }
+}

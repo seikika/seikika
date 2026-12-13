@@ -66,10 +66,10 @@ pub struct Run {
     /// Epoch seconds by which verification must succeed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deadline: Option<u64>,
-    /// The postcondition already held when the run was previewed, so observing it later does not
-    /// show this run's effect.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub held_before: bool,
+    /// The preview postcondition. Only an observed false can establish a later transition.
+    /// A missing value (including on older stored runs) supplies no baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_before: Option<bool>,
 }
 
 /// States in which a run has finished and cannot accept another approval.
@@ -450,22 +450,31 @@ impl Run {
                 return Work::Wait;
             }
         };
-        self.verification =
-            Some(json!({"postcondition": condition, "held": holds, "snapshot": snapshot}));
-        match observation(self.held_before, holds) {
-            Observation::Waiting => return Work::Observe,
-            result => {
-                self.verification = Some(
-                    json!({"postcondition": condition, "held": true, "snapshot": snapshot,
-                    "after_secs": elapsed, "held_before": self.held_before}),
-                );
-                if result == Observation::HeldBefore {
-                    self.record(at, "unverified", None, Some("the postcondition already held before the run, so observing it does not show the run's effect".into()));
-                } else {
-                    self.record(at, "succeeded", None, None);
-                }
+        let (state, note) = match observation(self.held_before, holds) {
+            Observation::Waiting => {
+                self.verification =
+                    Some(json!({"postcondition": condition, "held": false, "snapshot": snapshot}));
+                return Work::Observe;
             }
-        }
+            Observation::Verified => ("succeeded", None),
+            Observation::HeldBefore => (
+                "unverified",
+                Some(
+                    "the postcondition already held before the run, so observing it does not show the run's effect",
+                ),
+            ),
+            Observation::UnknownBaseline => (
+                "unverified",
+                Some(
+                    "the postcondition holds now but its value before the run was unknown, so the run's effect is unverified",
+                ),
+            ),
+        };
+        self.verification = Some(
+            json!({"postcondition": condition, "held": true, "snapshot": snapshot,
+            "after_secs": elapsed, "held_before": self.held_before}),
+        );
+        self.record(at, state, None, note.map(str::to_owned));
         Work::Wait
     }
 

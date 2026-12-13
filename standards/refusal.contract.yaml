@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/cli-writing/refusal/v1
+procedure: >-
+  Submit short as the text argument in the fixture and compare the refusal
+  to the resolved schema for the selected action.
+insufficient: A generic invalid input message leaves the user to guess the repair.
+unknown: >-
+  Withhold the minimum comparison when the correct schema edition cannot
+  be identified.
+fields:
+  refused_action_matches: The diagnostic names write-readme and its text field.
+  minimum_matches_schema: >-
+    The message names the exact minimum length in characters from the active
+    schema.

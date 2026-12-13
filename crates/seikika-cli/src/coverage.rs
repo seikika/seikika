@@ -1,6 +1,6 @@
 //! A team owns a capability and a Git scope. CI supplies evidence from any implementation.
 mod evidence;
-mod providers;
+pub(crate) mod standards;
 
 use clap::ValueEnum;
 use evidence::{Observation, Run};
@@ -239,6 +239,58 @@ fn build(opts: &Options) -> Result<Coverage, String> {
         requirements: rows,
         runs,
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RunSummary {
+    pub id: String,
+    pub capability: String,
+    pub provider: String,
+    pub engine: String,
+    engine_version: String,
+    provider_version: String,
+    pub scope: evidence::Scope,
+    pub status: evidence::Status,
+    pub evaluated_files: usize,
+    pub files_with_findings: usize,
+    pub files_without_evaluation: usize,
+    pub bundle_path: PathBuf,
+    bundle_sha256: String,
+}
+
+/// Summarize explicitly supplied, revision-matched run receipts without applying portal policy.
+pub(crate) fn run_summaries(
+    root: &Path,
+    bundles: &[PathBuf],
+    revision: &str,
+) -> Result<Vec<RunSummary>, String> {
+    Ok(evidence::load(root, bundles, revision)?
+        .into_values()
+        .map(|run| {
+            let evaluated_files = run.subjects.values().filter(|o| o.evaluated()).count();
+            let files_with_findings = run
+                .subjects
+                .values()
+                .filter(|o| o.state == evidence::State::Findings)
+                .count();
+            RunSummary {
+                id: run.id,
+                capability: run.capability,
+                provider: run.provider,
+                engine: run.engine,
+                engine_version: run.engine_version,
+                provider_version: run.provider_version,
+                scope: run.scope,
+                status: run.status,
+                evaluated_files,
+                files_with_findings,
+                files_without_evaluation: run.subjects.len() - evaluated_files,
+                bundle_path: run.bundle_path,
+                bundle_sha256: run.bundle_sha256,
+            }
+        })
+        .collect())
 }
 
 pub(crate) fn run(opts: Options) -> ExitCode {

@@ -1,0 +1,39 @@
+title: Is the LLVM source coverage report usable?
+chapter: Coverage and tooling
+clause: verification/standards/rust-line-report.yaml
+contract: standards/rust-coverage.contract.yaml
+owner: Rust tooling maintainer
+paths: [crates/, verification/core/src/, verification/src/]
+scope: >-
+  One production Rust crate at one revision. Compare reports only across
+  equivalent inclusion rules.
+implementation: verification/standards/README.md
+reopen: Rebuild when filters, source roots or coverage instrumentation change.
+related: [rust-line-coverage, tests]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      The scoped report counts one hundred executable lines and measures
+      ninety executed.
+    facts: {counted: 100, percent: 90}
+    expect: pass
+    reason: >-
+      The complete LLVM report makes the ten uncovered lines visible. They
+      remain work for the separate execution target.
+  - situation: An otherwise successful run collected no executable lines.
+    facts: {counted: 0}
+    expect: fail
+    reason: >-
+      A zero denominator cannot establish report coverage. Check the source
+      selection.
+  - situation: One expected source file was omitted from the export.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Reconcile the LLVM export against the production roster. An omitted file
+      might contain every uncovered line.
+trial: report

@@ -1,0 +1,728 @@
+{
+  "previous": {
+    "brief": "b28fc98dc9a10de881ba1477da612ce081f7bb0b861bc29b7688612f4981bb27",
+    "render": "70ca30e0900db030d38f429dd6808c3f1efb0da9203d3a502b9f734fffe3810c",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "G",
+        "ratings": {
+          "U1": [
+            2,
+            "Verification leads with 4 entities and a scope exception. Rust shows both top awards immediately at 390 and 1280."
+          ],
+          "U2": [
+            2,
+            "Verification cards repeat hashes twice above Subject and expose not_applicable. OpenFGA uses readable workflow titles."
+          ],
+          "U3": [
+            2,
+            "Verification needs the fourth card to connect checked to pass. Rust pairs each award with ceiling and passing count."
+          ],
+          "U4": [
+            2,
+            "Pending desktop gives a hash the largest type and shows unknown as an ordinary field. OpenFGA repeats paths above results."
+          ],
+          "U5": [
+            2,
+            "Verification bar accurately divides four records 2/1/1 but merges unavailable and failed in red and includes the exemption in its length."
+          ],
+          "U6": [
+            3,
+            "Both themes preserve badge colors and text. Rust Bronze changes from a medal in the summary to a dot in the score table."
+          ],
+          "U7": [
+            3,
+            "Rust desktop highlights language and shows a breadcrumb. Pending has a return link but sibling links are clipped hashes."
+          ],
+          "U8": [
+            2,
+            "OpenFGA spells out three missing results. Pending shows red None and 0 of 1 passed above unknown and unavailable."
+          ],
+          "U9": [
+            2,
+            "Metrics show zero serious axe nodes but five small Rust targets. Pending edition text overlaps its label in both 390px themes. Keyboard behavior unverified."
+          ],
+          "U10": [
+            2,
+            "Pending has 274px mobile overflow. Rust preserves both awards and pages related files, though the full page spans 8,308px."
+          ],
+          "J1": [
+            2,
+            "Rust medals and accent borders stand out in both themes. Verification cards are dominated by repeated blue hashes."
+          ],
+          "J2": [
+            2,
+            "Rust highlights the selected row and offers downward check links. Pending has a breadcrumb. Static frames cannot establish feedback or speed."
+          ],
+          "J3": [
+            3,
+            "Rust celebrates both top awards with medals and counts. Verification puts the only pass below the desktop fold."
+          ],
+          "J4": [
+            2,
+            "OpenFGA explains provisional status concretely. Verification gives the same repair instruction to passing, exempt, unknown and failed subjects."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Read Verification counts and scope note, then scroll once on desktop to confirm click passed. 1 of 3 scored subjects meets Compliance with the approved clause for suite-health. Guide is exempt. The bar includes all 4 and gives no detailed pass criteria."
+          ],
+          "T2": [
+            "partial",
+            "Compare the first two desktop cards and scroll slightly for Guidance. itoa failed evaluation, so investigate and repair suite failures and rerun. pending lacks evidence, so obtain run results or rerun before diagnosing. These actions are inferred because both cards give identical guidance."
+          ],
+          "T3": [
+            "success",
+            "On pending desktop read What is it?, then scroll to Every field. Applies Yes, https://example.org/standards/suite-health, approved edition 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. Evidence unavailable leaves execution unverified. The mobile edition overlaps its label."
+          ],
+          "T4": [
+            "success",
+            "Read both Rust summary cards without scrolling at either width. Languages under AI review earned Standardized, 6/6. Programming language standards earned Bronze, 1/1. Both say Top level, resolving the potential ambiguity of Bronze."
+          ],
+          "T5": [
+            "success",
+            "Scroll one desktop screen to row two, rightmost card, also shown in the mobile crop. CI speed has unqualified Bronze. CI reliability Bronze is provisional with 3 missing check results. The similar badges require reading the qualifier. Underlying speed checks are not shown."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "U8/U2 Verification repeats repair advice even for click and guide. Use decision-specific actions and separate missing evidence from evaluated failure."
+          ],
+          [
+            3,
+            "U10/U9 Pending mobile overlaps the approved edition and clips identifiers. Stack labels above wrapping values and constrain breadcrumb width."
+          ],
+          [
+            3,
+            "U1/U5 Verification shows 1 checked among four segments. Lead with 1 of 3 meeting the named requirement and separate exempt subjects."
+          ],
+          [
+            3,
+            "U4/U7 Verification links and sibling navigation use hashes. Lead with the subject and decision and move IDs into details."
+          ],
+          [
+            2,
+            "U3 OpenFGA requires comparing two Bronze treatments. Put Provisional directly beside the award and retain the missing count."
+          ],
+          [
+            2,
+            "U9 Metrics flag 1–5 small targets per pictured page. Enlarge hit areas to at least 24px and verify focus visibility."
+          ]
+        ],
+        "opportunities": [
+          "Name click beside the team pass count and link to its evidence.",
+          "Let workflow owners jump from the provisional label to the three missing checks.",
+          "Give Rust maintainers a shareable two-award summary with both ceilings and counts."
+        ]
+      },
+      {
+        "reviewer": "H",
+        "ratings": {
+          "U1": [
+            2,
+            "Verification at both widths leads with an exclusion. The fraction passing must be built from '1 checked' and '3 scored'. Rust shows both awards immediately."
+          ],
+          "U2": [
+            1,
+            "Verification desktop repeats a hash as each title and ID. 'not_applicable' and 'none' leave readers decoding outcomes."
+          ],
+          "U3": [
+            2,
+            "Workflow explains lowest-level aggregation beside the bar. Verification requires scrolling to click's card to equate checked with pass."
+          ],
+          "U4": [
+            2,
+            "Pending desktop repeats the hash in four places above Subject. Rust gives each medal a prominent, labelled row."
+          ],
+          "U5": [
+            2,
+            "Verification's proportional bar correctly shows 2/1/1 across all four, but its red half merges failed and unknown and its yellow quarter includes the exempt subject in the denominator."
+          ],
+          "U6": [
+            3,
+            "Both catalogs use consistent red none badges and labelled counts. Rust changes from medal and Top level to a lowercase pill in the full table."
+          ],
+          "U7": [
+            3,
+            "Pending and Rust show Catalog breadcrumbs and highlighted selections. Pending's desktop sibling list offers only clipped hashes."
+          ],
+          "U8": [
+            1,
+            "Pending shows red None and 0 of 1 passed above unknown and unavailable. The catalog gives itoa's evaluated failure the same badge and advice."
+          ],
+          "U9": [
+            2,
+            "Metrics show zero serious axe nodes but 4 small targets in Verification and 5 on Rust. Pending edition text overlaps at 390px in both themes. Keyboard access is untested."
+          ],
+          "U10": [
+            1,
+            "Pending has 274px mobile overflow and colliding field text. Rust fits both awards and pages related rows, though its desktop page spans 8308px."
+          ],
+          "J1": [
+            2,
+            "Both themes have restrained surfaces and distinct Rust medals. Duplicate IDs and uniformly weighted cards dominate Verification."
+          ],
+          "J2": [
+            2,
+            "Rust highlights selection and underlines downward pass links. Pending shows a return breadcrumb. Static frames cannot establish hover, focus or speed."
+          ],
+          "J3": [
+            3,
+            "Rust celebrates two Top level medals with passed counts. Verification's only top badge sits on the last card with no clear next step for the others."
+          ],
+          "J4": [
+            2,
+            "Pending asks 'What is it?' in plain language, but Verification repeats identical repair instructions even for the pass and exemption."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Verification desktop, no clicks and one scroll. The legend and totals give 1 checked of 3 scored. The last card confirms click passed the approved suite-health clause, and guide is exempt. The rule text itself is absent. Matching checked to pass takes work."
+          ],
+          "T2": [
+            "partial",
+            "Verification desktop, scroll slightly to read both cards. itoa failed an evaluation and should repair failures then rerun. pending is unknown because evidence is unavailable, so obtain run evidence or rerun first. Those next steps are inferred because both cards give identical discovery and repair advice."
+          ],
+          "T3": [
+            "success",
+            "Follow pending's 39e7… link, then scroll to Every field on desktop. Applies is Yes for https://example.org/standards/suite-health, approved edition 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. Evidence unavailable means execution cannot be verified. No separate rule ID is shown. At 390px the edition overlaps its label."
+          ],
+          "T4": [
+            "success",
+            "Rust, no clicks or scrolling at either width. Languages under AI review reaches Standardized with 6/6 passed. Programming language standards reaches Bronze with 1/1 passed. Both say Top level. The only distraction is the third, out-of-scope scorecard."
+          ],
+          "T5": [
+            "success",
+            "Workflow, scroll one desktop viewport to row two, right card. The mobile card confirms CI speed has the unqualified bronze. CI reliability is provisional with 3 missing check results. The similar badge colors require reading the note. No underlying check records are shown."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "H1 U8. Verification groups pending with itoa under red none and prescribes repairs for both. Separate missing evidence from evaluated failure and give each owner a distinct next action."
+          ],
+          [
+            3,
+            "H2 U10. Pending at 390px clips identifiers and overlaps Approved edition in both themes. Stack labels over wrapped values and constrain breadcrumbs."
+          ],
+          [
+            3,
+            "H3 U1. Verification emphasizes the excluded entity. Lead with 1 of 3 passing the approved suite-health clause and list the exemption separately."
+          ],
+          [
+            3,
+            "H4 U2. Verification repeats hashes in titles and navigation. Use subject names and decisions there, keeping the full ID available on demand."
+          ],
+          [
+            2,
+            "H5 U9. Rust has five small targets and Verification has four. Increase hit areas to at least 24px per side."
+          ],
+          [
+            2,
+            "H6 U4. Workflow cards duplicate the YAML path before each score. Show one path and line up score labels with badges."
+          ]
+        ],
+        "opportunities": [
+          "Name click beside its pass in the Verification summary so the lead can recognize the successful owner immediately.",
+          "Let auditors copy the clause and approved edition together with visible confirmation on pending.",
+          "Give Rust a shareable two-award summary retaining the ceilings and check counts."
+        ]
+      },
+      {
+        "reviewer": "I",
+        "ratings": {
+          "U1": [
+            2,
+            "Verification at both widths leads with one exclusion. Finding one pass among three scored requires connecting the legend to the last card."
+          ],
+          "U2": [
+            1,
+            "Verification desktop cards repeat long hashes twice before naming pending or itoa. The guide decision reads not_applicable."
+          ],
+          "U3": [
+            2,
+            "Rust at both widths pairs counts with ceilings. Verification leaves checked undefined and truncates the scorecard name on cards."
+          ],
+          "U4": [
+            2,
+            "OpenFGA desktop separates scores from job counts well. Verification gives its largest linked text to IDs and buries decisions."
+          ],
+          "U5": [
+            2,
+            "Verification desktop bar accurately divides four items 2/1/1 but merges unknown with fail and includes an exemption in the visual denominator."
+          ],
+          "U6": [
+            3,
+            "OpenFGA mobile and desktop repeat bronze and none badges consistently. Rust full view changes the medal to a dot in the lower table."
+          ],
+          "U7": [
+            3,
+            "Rust desktop highlights the selected language and provides a breadcrumb and filter. Pending's adjacent verification links are clipped hashes."
+          ],
+          "U8": [
+            1,
+            "Pending desktop says red None and 0 of 1 passed above unknown and unavailable. OpenFGA clearly flags three missing checks."
+          ],
+          "U9": [
+            2,
+            "Metrics show zero serious axe nodes, five small targets on Rust and four on Verification. Pending mobile text overlaps. Keyboard behavior is unobserved."
+          ],
+          "U10": [
+            1,
+            "Pending mobile has 274 px overflow and an obscured edition in both themes. Rust keeps both awards visible despite 8,308 px page height."
+          ],
+          "J1": [
+            2,
+            "Rust desktop medals and compact charts add character. Verification at both widths devotes the first card heading to an opaque hash."
+          ],
+          "J2": [
+            2,
+            "OpenFGA desktop highlights Cards and Workflow. Rust shows links down to checks. Static frames cannot establish focus, timing or reversibility."
+          ],
+          "J3": [
+            3,
+            "Rust mobile and desktop celebrate both top levels with medals and pass counts. Verification hides the sole success in row two."
+          ],
+          "J4": [
+            1,
+            "Verification full desktop repeats the same repair advice for a pass, exemption, failure and unknown. Owners must infer which part applies."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "partial",
+            "Verification desktop, scroll one screen. Of three scored, only click passes (checked). Guide is exempt. The scope note names Compliance with the approved clause, and cards identify suite-health. Exact acceptance criteria are absent, and the legend never defines checked."
+          ],
+          "T2": [
+            "partial",
+            "Verification desktop, scroll slightly to read both first-row cards. itoa was evaluated and failed, so investigate and fix suite failures. pending is unknown with evidence unavailable, so restore discovery and collect a run result. These actions are inferred from identical guidance. Neither the failure nor the missing evidence source is specified."
+          ],
+          "T3": [
+            "success",
+            "From Verification follow the first hash to pending, then scroll to Every field on desktop. Applies is Yes for https://example.org/standards/suite-health, approved edition 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. Evidence unavailable means execution cannot be verified. The mobile edition overlaps its label."
+          ],
+          "T4": [
+            "success",
+            "Rust header, no scrolling at either width. Languages under AI review reaches Standardized with 6/6 passed. Programming language standards reaches Bronze with 1/1 passed. Both say Top level. Bronze could otherwise sound intermediate."
+          ],
+          "T5": [
+            "success",
+            "OpenFGA Workflow, scroll one desktop screen to row two, rightmost card. Mobile card confirms CI speed is the unqualified bronze. CI reliability is provisional with three missing check results. The repeated bronze wording invites confusion, and raw results are unseen."
+          ]
+        },
+        "findings": [
+          [
+            4,
+            "F1 U8. Verification gives pending and itoa identical red none badges. Separate unknown from evaluated failure in the summary, badges and detail."
+          ],
+          [
+            4,
+            "F2 U10. Pending mobile overlaps the edition label and clips identifiers in both themes. Stack labels above values and wrap all identifiers."
+          ],
+          [
+            3,
+            "F3 U1. Verification shows one checked without a pass criterion. Lead with one of three in scope passing, the actual rule and the exemption separately."
+          ],
+          [
+            3,
+            "F4 U2. Verification titles and adjacent links repeat hashes. Lead with subjects and put full IDs in optional details."
+          ],
+          [
+            3,
+            "F5 J4. Verification repeats repair guidance even for click and guide. Give each owner a decision-specific action supported by available evidence."
+          ],
+          [
+            2,
+            "F6 U9. Rust and Verification metrics show small targets. Enlarge the hit areas and verify keyboard focus."
+          ],
+          [
+            2,
+            "F7 U4. Rust full desktop places check details after two long tables. Put them near the medals and collapse related lists."
+          ]
+        ],
+        "opportunities": [
+          "Name click alongside the compliance count so the team immediately sees its success.",
+          "Give maintainers a one-click copy of the subject, decision and next step for a handoff.",
+          "Offer auditors a compact copyable citation with clause, edition, snapshot and evidence status."
+        ]
+      }
+    ]
+  },
+  "current": {
+    "brief": "b28fc98dc9a10de881ba1477da612ce081f7bb0b861bc29b7688612f4981bb27",
+    "render": "59091d6c1cb44373ce19f33a4276c098ef5eb7f86eb6d40ac91fd512916f077f",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "reviewer": "J",
+        "ratings": {
+          "U1": [
+            3,
+            "Verification leads with ‘1 of 3 in scope passed’ at both widths. OpenFGA leaves the verdict to a small ‘11 none’ under a red bar."
+          ],
+          "U2": [
+            3,
+            "Pending defines Unknown as missing evidence. Verification’s itoa uses ‘passed: expected >= 12, observed 11’ and unexplained ‘discovery’."
+          ],
+          "U3": [
+            3,
+            "Rust puts Top level and passing fractions beside both awards. OpenFGA labels provisional bronze explicitly but leaves regular bronze implicit."
+          ],
+          "U4": [
+            3,
+            "Verification’s large numerator and rule precede controls. OpenFGA mobile spends nearly half the screen on navigation and Schema map."
+          ],
+          "U5": [
+            3,
+            "OpenFGA explains its lowest-level aggregation. Rust dark desktop says ‘Against 44 other languages’ and ‘highest of 20’ without explaining the subset."
+          ],
+          "U6": [
+            3,
+            "Pending keeps the dashed Unknown badge across screens. Rust shows Bronze as a medal above and a lowercase dot badge in the full-page table."
+          ],
+          "U7": [
+            3,
+            "Pending has a Catalog / Verification / pending breadcrumb at both widths and selected peers on desktop. No direct share control is visible."
+          ],
+          "U8": [
+            3,
+            "Verification distinguishes excluded, unknown and failed. The itoa card recommends repairing failures despite zero failed tests."
+          ],
+          "U9": [
+            3,
+            "All four target views report zero serious axe nodes and one moderate region issue each. Small targets range from one to five. Keyboard behavior is unseen."
+          ],
+          "U10": [
+            3,
+            "All target metrics show zero mobile overflow. Rust pages 443 files in groups of 25, yet spans 8,308 px. Neither catalog shows a card in the mobile fold."
+          ],
+          "J1": [
+            3,
+            "Rust’s gold and copper medal panels stand out against cream and charcoal. The repeated OpenFGA cards have less visual rhythm."
+          ],
+          "J2": [
+            2,
+            "Pending desktop highlights the selected peer and shows a return breadcrumb. No screenshots demonstrate focus, hover feedback, speed or transitions."
+          ],
+          "J3": [
+            3,
+            "Rust celebrates both ceilings with medals and passed counts. Verification leaves itoa’s one-pass gap for the reader to calculate."
+          ],
+          "J4": [
+            3,
+            "Pending specifies the signed measurement to collect. The itoa advice to ‘repair failures’ sounds generic given the visible counts."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Read the Verification summary without scrolling at either width. One of three in scope passes. At least 12 selected tests must pass with zero unexpected failures among selected tests. The fourth subject is explicitly exempt, resolving the competing catalog count."
+          ],
+          "T2": [
+            "success",
+            "Compare adjacent Verification cards in the desktop fold. On mobile, scroll past filters, as the cards are outside the capture. itoa failed the rule with 11 passes and zero failures. Check selection and discovery, restore coverage and rerun for at least 12 passes. The cause is unproven despite generic repair advice. pending is unknown. Collect a signed measurement for this revision and selection and verify again."
+          ],
+          "T3": [
+            "success",
+            "Follow pending from Verification, one link. The detail fold at both widths shows https://example.org/standards/suite-health requiring at least 12 selected passes and zero unexpected selected failures. Approved SHA-256 is 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. Unknown · Missing evidence leaves execution unverified either way. The digest wraps on mobile, complicating transcription."
+          ],
+          "T4": [
+            "success",
+            "Read the Rust medals without scrolling in either theme or size. Languages under AI review reaches its Standardized ceiling with 6/6 checks. Programming language standards reaches its Bronze ceiling with 1/1. Bronze might sound intermediate, but Top level is explicit. Maintained language checks is outside scope."
+          ],
+          "T5": [
+            "success",
+            "Scroll one desktop viewport to row two, rightmost card. The mobile card crop agrees. CI speed has ordinary bronze. CI reliability is provisional bronze with three missing check results. CI security is none. Speed’s standing is inferred from the unqualified badge, and its underlying checks are unseen. The mobile scroll distance is unknown."
+          ]
+        },
+        "findings": [
+          [
+            2,
+            "F1 U8. Verification itoa reports zero failed tests but advises repairs. State that one more selected pass is required and suggest checking discovery before rerunning."
+          ],
+          [
+            2,
+            "F2 U10. OpenFGA mobile shows no first card, and the Claude card repeats its path. Collapse secondary navigation and display one path."
+          ],
+          [
+            2,
+            "F3 U3. Claude Code PR Review leaves CI speed confidence implicit. Pair each bronze with its evidence status when known."
+          ],
+          [
+            2,
+            "F4 U5. Rust desktop compares against 44 others but ranks share against 20. Explain the eligible comparison group beside the chart."
+          ],
+          [
+            2,
+            "F5 U9. Rust metrics flag five small targets. Increase hit areas to at least 24 px and retest both themes."
+          ],
+          [
+            1,
+            "F6 U6. Rust full view changes award styling between summary and score table. Reuse the medal and capitalization."
+          ]
+        ],
+        "opportunities": [
+          "Offer a copyable verification summary including the pass count, requirement and exempt count.",
+          "Give provisional workflow awards a direct link to the three missing checks.",
+          "Let an auditor copy the clause and full approved hash together with a brief copied confirmation."
+        ]
+      },
+      {
+        "reviewer": "K",
+        "ratings": {
+          "U1": [
+            3,
+            "Verification leads with ‘1 of 3 in scope passed’ at both widths. OpenFGA mobile buries ‘11 none’ beneath navigation and explanatory text."
+          ],
+          "U2": [
+            3,
+            "Pending explains the rule in plain words. The itoa card switches to ‘passed: expected >= 12’ and ‘restore discovery’."
+          ],
+          "U3": [
+            3,
+            "Rust pairs each award with its ceiling and denominator. OpenFGA explains the lowest-level count but leaves ‘none’ undefined."
+          ],
+          "U4": [
+            3,
+            "Verification desktop puts the headline above the breakdown and actions. Workflow cards repeat the path twice above each verdict."
+          ],
+          "U5": [
+            3,
+            "OpenFGA’s full-width red bar matches all 11 minima. Rust desktop’s tiny share histogram says ‘highest of 20’ under ‘Against 44 other languages’ without explaining the subset."
+          ],
+          "U6": [
+            3,
+            "Pending keeps its dashed Unknown badge from card to detail. Rust changes Bronze from a medal to a lowercase pill in the full scorecard."
+          ],
+          "U7": [
+            3,
+            "Pending shows the Verification breadcrumb on both widths and a selected sibling on desktop. Rust’s counts suggest jumps down, with no visible return by the scorecard."
+          ],
+          "U8": [
+            3,
+            "Verification separates unknown and excluded subjects. Claude flags three missing results. The itoa instruction to repair failures conflicts with zero failed tests."
+          ],
+          "U9": [
+            3,
+            "All four views report zero serious axe nodes and a moderate region issue. Rust has five small targets. Keyboard behavior is unobserved."
+          ],
+          "U10": [
+            3,
+            "All four views measure zero mobile overflow. Rust pages 443 related files in groups of 25 but still spans 8,308 desktop pixels."
+          ],
+          "J1": [
+            3,
+            "Rust’s warm light surface, dark counterpart and medal accents are distinctive. OpenFGA full repeats eleven similar boxes."
+          ],
+          "J2": [
+            2,
+            "Pending desktop highlights the current item and offers a return breadcrumb. The frames cannot establish focus, hover, speed or restoration."
+          ],
+          "J3": [
+            3,
+            "Rust celebrates both top levels and seven passing checks. OpenFGA’s all-red summary hides individual wins until the cards."
+          ],
+          "J4": [
+            3,
+            "Pending gives a concrete signed-measurement instruction. OpenFGA’s ‘11 none’ and repeated workflow IDs feel mechanical."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Verification summary, no scrolling at either width. One of three in scope passed. At least 12 selected tests must pass with zero unexpected failures. The fourth verification is explicitly exempt, resolving the count difference."
+          ],
+          "T2": [
+            "success",
+            "Compare adjacent desktop cards without scrolling. Both are below the mobile fold. itoa failed the threshold with 11 passes and zero failures. Check test discovery and rerun the selected suite. The advice to repair failures is unsupported. Pending is unknown. Collect a signed measurement for this revision and selection, then verify again."
+          ],
+          "T3": [
+            "success",
+            "Follow pending once from Verification. Both detail views show https://example.org/standards/suite-health and approved SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. At least 12 selected passes and zero unexpected failures are required. ‘Unknown · Missing evidence’ leaves execution unverified. The hash wraps on mobile."
+          ],
+          "T4": [
+            "success",
+            "Read Rust’s two award blocks without scrolling at either width. Languages under AI review reached Standardized, its ceiling, with 6/6. Programming language standards reached Bronze, its ceiling, with 1/1. The third scorecard is explicitly outside scope."
+          ],
+          "T5": [
+            "success",
+            "Scroll one desktop viewport to row two, rightmost card. The mobile card crop agrees. CI speed has the unqualified bronze. CI reliability is provisional with three missing check results. Speed’s supporting checks are unseen, so confidence rests on the badge distinction."
+          ]
+        },
+        "findings": [
+          [
+            2,
+            "K1 U8. The itoa card suggests repairing failures despite zero failed tests. State the one-pass deficit and ask the owner to check selection and discovery before rerunning."
+          ],
+          [
+            2,
+            "K2 U10. OpenFGA mobile shows no workflow card above the fold. Collapse secondary navigation and display each path only once."
+          ],
+          [
+            2,
+            "K3 U5. Rust’s 20-language share comparison appears under a 44-peer heading. Name the eligibility rule beside the plot."
+          ],
+          [
+            2,
+            "K4 U9. Metrics count five small targets on Rust, two on Workflow and one on each Verification view. Enlarge hit areas to at least 24 px and address the shared region warning."
+          ],
+          [
+            1,
+            "K5 U6. Rust’s award header and detailed scorecard style Bronze differently. Reuse the same level badge."
+          ]
+        ],
+        "opportunities": [
+          "Let readers jump from each Verification outcome count to its subjects and return to the full set.",
+          "Offer a copyable audit citation combining pending’s rule, edition and snapshot with a brief copied confirmation.",
+          "Show Rust’s seven passing checks as one compact shareable achievement with both award names."
+        ]
+      },
+      {
+        "reviewer": "L",
+        "ratings": {
+          "U1": [
+            3,
+            "Verification leads with 1 of 3 and Rust shows both awards at both widths. Workflow uses a small '11 none' under a red bar."
+          ],
+          "U2": [
+            3,
+            "Verification spells out the threshold clearly. Workflow repeats each path with a workflow: prefix and leaves 'none' undefined."
+          ],
+          "U3": [
+            3,
+            "Rust pairs Top level with each check total. Claude’s provisional badge explains the gap, but the solid badge has no explicit assurance label."
+          ],
+          "U4": [
+            3,
+            "Verification desktop’s bold verdict and separated actions scan well. OpenFGA mobile devotes the first 385 px to navigation and Schema map."
+          ],
+          "U5": [
+            3,
+            "Workflow explicitly counts each item once at its lowest level. Rust desktop says 'Against 44 other languages' then 'highest of 20' without explaining the subset."
+          ],
+          "U6": [
+            3,
+            "Pending repeats the dashed Unknown badge on both pages. Rust’s Bronze medal becomes a lowercase dot badge in the lower table and Workflow."
+          ],
+          "U7": [
+            3,
+            "Pending shows a return breadcrumb and desktop sibling selection. Workflow shows Cards selected and search. Filter persistence is untested."
+          ],
+          "U8": [
+            3,
+            "Verification separates unknown and exempt from fail, but itoa says 'repair failures' alongside 0 failed."
+          ],
+          "U9": [
+            3,
+            "All four pictured views report zero serious axe nodes, one moderate region issue each and 1–5 small targets. Pending uses words and outlines. Keyboard behavior is unseen."
+          ],
+          "U10": [
+            3,
+            "Zero mobile overflow in all four views. Rust pages 443 reviewed files in groups of 25, yet its desktop page spans 8,308 px. Workflow mobile shows no cards above the fold."
+          ],
+          "J1": [
+            3,
+            "Rust’s medal accents, warm surfaces and dark theme have character. OpenFGA full view repeats nearly identical cards."
+          ],
+          "J2": [
+            2,
+            "Pending highlights the current subject and provides return links. Still images cannot establish hover, focus, transitions or speed."
+          ],
+          "J3": [
+            3,
+            "Rust celebrates both ceilings with medals and totals. Workflow shows bronze but no distance to the next level."
+          ],
+          "J4": [
+            3,
+            "Pending asks for a signed measurement for this revision and selection. The itoa 'expected >= 12, observed 11' reads like a diagnostic."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "No clicks or scrolling at either width. Verification summary shows 1 of 3 in scope passed. At least 12 selected tests must pass with zero unexpected failures. The fourth subject is explicitly exempt, resolving the different catalog total."
+          ],
+          "T2": [
+            "success",
+            "No clicks or scrolling on desktop. Compare the first two Verification cards. itoa failed the threshold with 11 passes and 0 failures. Check discovery and selection, then rerun with at least 12 passing. Pending lacks evidence. Collect a signed measurement for this revision and selection and verify again. 'Repair failures' distracts from the shortfall. Mobile requires scrolling beyond the capture."
+          ],
+          "T3": [
+            "success",
+            "One link from Verification to pending, then no detail scrolling at either width. Clause https://example.org/standards/suite-health requires at least 12 selected passes and zero unexpected failures. Approved edition SHA-256 3818210bcbb6805be9196e0d74fb800f96e3de5f800ab956dccea2a4d5188904. Unknown · Missing evidence leaves execution unverifiable. The long digest wraps on mobile."
+          ],
+          "T4": [
+            "success",
+            "No clicks or scrolling. Rust’s two medal panels show Languages under AI review at Standardized, 6/6 passed, and Programming language standards at Bronze, 1/1 passed. Both explicitly say Top level. The third scorecard is outside scope, explaining the count."
+          ],
+          "T5": [
+            "success",
+            "One desktop scroll to Workflow row two, rightmost card. Mobile crop confirms CI speed has solid bronze. CI reliability is provisional with 3 missing check results. Security has none. Speed’s standing is inferred from the unqualified badge, with no underlying check count shown."
+          ]
+        },
+        "findings": [
+          [
+            2,
+            "U8. Verification’s itoa card suggests repairing failures despite zero failed tests. State 'One more selected test must pass' and suggest checking discovery before rerunning."
+          ],
+          [
+            2,
+            "U3. Claude’s CI speed relies on an unqualified badge. Add a short confirmation label or check count where supported."
+          ],
+          [
+            2,
+            "U10. Workflow mobile spends nearly half the screen on navigation and the cards repeat paths. Collapse secondary navigation and show one path."
+          ],
+          [
+            2,
+            "U5. Rust’s share ranking shifts from 44 peers to 20 entries. Name the eligible comparison set."
+          ],
+          [
+            2,
+            "U9. Rust reports five small targets and all pictured views flag a moderate region issue. Enlarge controls to 24 px and check landmark coverage."
+          ]
+        ],
+        "opportunities": [
+          "Show the remaining pass count beside each unmet threshold.",
+          "Offer a copyable clause and edition citation on pending with brief copy confirmation.",
+          "Let Rust maintainers share a compact two-award summary with both totals and snapshot number."
+        ]
+      }
+    ]
+  }
+}

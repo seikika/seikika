@@ -1,0 +1,16 @@
+id: https://seikika.com/evidence/exceptions/v1
+procedure: >-
+  Enumerate active exceptions with owners, affected subjects, approved
+  dates and edition. Reassess necessity and inspect evidence that each
+  compensating control still works.
+insufficient: >-
+  An accepted exception never turns an underlying failed measurement into
+  a pass.
+unknown: >-
+  Omit duration or mitigation facts when the approval history is missing.
+  Keep observed expired cases visible.
+fields:
+  expired: Exceptions past their authorized end date.
+  unnecessary: Exceptions no longer needed for this scope.
+  longest_days: Maximum authorized exception duration in days.
+  unverified_mitigations: Compensating controls without current verification.

@@ -1,0 +1,38 @@
+title: Which YAML is safe to reformat?
+chapter: Coverage and tooling
+clause: verification/standards/yaml-format.yaml
+contract: standards/yamark.contract.yaml
+owner: Repository tooling maintainer
+paths: [yamark.toml, scripts/check-yaml.py, .seikika/standards/, standards/]
+scope: >-
+  Tracked YAML enrolled by the repository formatter. Preserve the exact
+  bytes of excluded specimens.
+implementation: scripts/check-yaml.py
+reopen: Review the exclusions when introducing a new specimen directory.
+related: [language-inventory, behavior]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory records this as a reporting target. Investigate
+      a miss with the owner.
+examples:
+  - situation: >-
+      A maintained manifest matches the pinned style while frozen specimens
+      stay untouched.
+    facts: {files: 1, changes: 0}
+    expect: pass
+    reason: >-
+      A bounded scope keeps historical specimens byte-for-byte available to
+      replay while current manifests share a format.
+  - situation: The check reports one maintained file needing a rewrite.
+    facts: {files: 1, changes: 1}
+    expect: fail
+    reason: >-
+      Format that file and review the diff. Preserve frozen conformance
+      inputs.
+  - situation: A different formatter version produced the only diff.
+    facts: {files: 1}
+    expect: unknown
+    reason: >-
+      Run the reviewed Yamark release before attributing a diff to the author.
+trial: report

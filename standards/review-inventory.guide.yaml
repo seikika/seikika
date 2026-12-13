@@ -1,0 +1,42 @@
+title: Has a whole language disappeared from review?
+chapter: Review and change control
+clause: verification/standards/review-inventory.yaml
+contract: standards/review-coverage.contract.yaml
+owner: Review program maintainer
+paths: [.opencodereview/, .seikika/assessments/, packages/local-code-review/]
+scope: >-
+  One review cycle on a named candidate. Retain the independent roster,
+  relevant excerpts, reviewer authority, unresolved questions and proposed
+  repairs.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Repeat when a language enters or leaves the maintained set.
+related: [review-coverage, language-inventory]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The smallest language has one reviewed file and every expected file is
+      accounted for.
+    facts: {reported_files: 1, unreported_files: 0}
+    expect: pass
+    reason: >-
+      The smallest group tests the boundary. Even a one-file language remains
+      visible when totals are reconciled independently.
+  - situation: >-
+      A second file in one language is missing despite every language
+      appearing.
+    facts: {reported_files: 1, unreported_files: 1}
+    expect: fail
+    reason: >-
+      Presence of a language alone cannot establish file coverage. Join
+      against file identities.
+  - situation: The independent file roster is unavailable.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Obtain the expected file list from a separate source. The reviewer’s own
+      output cannot reveal files it never discovered.
+trial: review

@@ -1,0 +1,40 @@
+{
+  "reviewer": "Moss",
+  "ratings": {
+    "U1": [3, "1280-light clearly states both suites meet the requirement. At step 1 the lead says all eleven Rust tests passed. The rule failure and shortage only become explicit in the Rust card."],
+    "U2": [3, "Step 1 explains the next check in plain language. The step 2 requirement uses 'invocation' and 'deselect' before describing what exclusion means in step 4."],
+    "U3": [3, "Step 1 puts counts, minimum and shortage together. At steps 2 and 4 readers need to remember the other source's result to compare them."],
+    "U4": [3, "1280-dark makes the requirement prominent and tucks evidence under clear links, but 'Pass minimum met11' runs the explanation straight into the count."],
+    "U5": [4, "Step 1 gives directly comparable passed, required and failed counts in matching units, including the exact shortfall. Steps 3 and 5 separate expected failures from failures."],
+    "U6": [3, "1280-light and 390-dark use consistent project badges, names and actions. In step 1 the passing count joins its label while the failing count has its own line."],
+    "U7": [4, "Step 11 restored the twelve-pass scenario and both expanded details with one named Return control. Reload in step 12 kept the scenario, and Back in step 13 restored One pass."],
+    "U8": [4, "Steps 2–5 explicitly distinguish Click's missing XML count from the measured 31,000 in Events and Rust's observed zero. Each verdict matches the evidence."],
+    "U9": [3, "All four metrics entries report zero violations. The 390-light buttons and text badges work without color cues. Both 390 captures show shallow disclosure links, with target size and keyboard behavior unverified."],
+    "U10": [4, "390-light and 390-dark stack the projects and add both verdicts above the cards. Each copy action stays with its project, and all four overflow metrics are zero."],
+    "J1": [3, "1280-light and 1280-dark share warm surfaces, a blue rule and distinctive mint badges. The crowded pass-count line distracts from the otherwise measured rhythm."],
+    "J2": [4, "Step 9 confirmed copying beside the Rust action and the clipboard contained the matching evidence. Step 11 restored both open sections while clearing temporary feedback. This score covers observed interaction only."],
+    "J3": [4, "The 390-light summary credits both passes. Step 1 credits all eleven successful Rust tests and gives the exact gap and a practical discovery check."],
+    "J4": [3, "Step 2's 'Missing evidence leaves this question open' is clear and reassuring. Step 8's general advice to repair failures feels distant from the actual zero-failure Rust example."]
+  },
+  "tasks": {
+    "T1": ["success", "Landing and one click on Twelve passes, step 1. Both pass at one. Click still passes with 2,682 at twelve. All 11 selected itoa tests passed with zero failures, leaving it one short. The lead highlights the successful tests, so I checked the Rust card for the rule verdict."],
+    "T2": ["success", "Steps 2–5 selected XML then Events and opened each Click measurement. XML omits the count, leaving the result unknown. Events records 31,000 deselections and fails the zero requirement. The same selection and snapshot appear in both. Comparing counts required switching views and reopening details."],
+    "T3": ["success", "Steps 6–9 selected Twelve passes, expanded Rust measurement and clause, then copied itoa's decision. The clipboard matched the clause, edition and Rust receipt. Steps 10–14 checked Return, reload and Back. The handoff requires combining the observed count and rule to recover the shortage."],
+    "T4": ["success", "Separate reference.png, zero clicks. Claude Code PR Review's CI reliability bronze is provisional because three check results are missing. CI speed also shows bronze, so I used the adjacent provisional text to identify the affected row."]
+  },
+  "findings": [
+    [2, "F1 U1. At step 1 the lead emphasizes that all eleven Rust tests passed and leaves the failed minimum to the card. Lead with 'Click meets the minimum. Rust is one pass short. All 11 selected tests passed.'"],
+    [2, "F2 U4. Both cards in all four captures fuse 'Pass minimum met' with the count. Give the counts their own line as in the step 1 failure state."],
+    [1, "F3 U2. Steps 2 and 4 use 'The invocation must deselect zero collected cases.' Try 'The test run must include every collected test case.'"]
+  ],
+  "opportunities": [
+    "Include '1 more pass needed' alongside the Rust verdict in copied decisions so the recipient can grasp the gap immediately.",
+    "Place a short comparison beneath Click's source verdict, such as 'XML omits this count. Events records 31,000 deselections.'",
+    "Label the two pairs of choices by their purpose, such as 'Minimum passes' and 'Evidence for exclusions', to signal when the reader is changing the question."
+  ],
+  "interaction": {
+    "action": "Steps 6–9 selected Twelve passes, opened itoa's measurement and the clause, then activated Copy decision for itoa.",
+    "feedback": "Step 9 displayed 'Decision copied' beside the Rust action. The isolated clipboard contained itoa, rust/test-integration, fail, the twelve-pass rule, observed counts, stable ID, edition, receipt, snapshot and evidence contract.",
+    "recovery": "Steps 10–11 switched to One pass then used Return to Twelve passes. The hash, verdict and both expanded sections came back. The confirmation cleared while the clipboard remained intact. Reload at step 12 kept the scenario with disclosures closed. Back and Return at steps 13–14 reached One pass then Twelve passes again."
+  }
+}

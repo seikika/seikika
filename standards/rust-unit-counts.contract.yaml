@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/rust-unit-counts/v1
+procedure: >-
+  Enumerate enabled library and binary unit targets with Cargo. Capture
+  each harness summary independently, including ignored, filtered and
+  measured cases. Compare against that roster.
+insufficient: >-
+  A successful integration target cannot stand in for an omitted library
+  harness.
+unknown: >-
+  Withhold counts when the expected roster is unavailable. Count a known
+  missing target as incomplete.
+fields:
+  executed_unit_tests: Number of unit cases actually executed across enabled targets.
+  unit_failures: Number of unsuccessful unit cases.
+  incomplete_unit_targets: >-
+    Enabled unit targets missing a complete run or reporting ignored,
+    filtered or measured cases.

@@ -71,13 +71,17 @@ pub fn parse_git(spec: &str) -> Option<GitSpec> {
 
 /// `SEIKIKA_CACHE_DIR`, else `$XDG_CACHE_HOME/seikika`, else `~/.cache/seikika`.
 pub fn cache_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("SEIKIKA_CACHE_DIR") {
-        return d.into();
+    cache_dir_from(|key| std::env::var_os(key))
+}
+
+fn cache_dir_from(get: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
+    if let Some(dir) = get("SEIKIKA_CACHE_DIR") {
+        return dir.into();
     }
-    if let Some(d) = std::env::var_os("XDG_CACHE_HOME") {
-        return PathBuf::from(d).join("seikika");
+    if let Some(dir) = get("XDG_CACHE_HOME") {
+        return PathBuf::from(dir).join("seikika");
     }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    let home = get("HOME").or_else(|| get("USERPROFILE"));
     PathBuf::from(home.unwrap_or_default()).join(".cache/seikika")
 }
 
@@ -544,6 +548,31 @@ fn guidance_section<'a>(body: &'a str, section: &str) -> Result<&'a str, String>
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn package_and_connector_cache_precedence_is_independent_of_the_test_host() {
+        let vars = [
+            ("SEIKIKA_CACHE_DIR", "custom"),
+            ("XDG_CACHE_HOME", "xdg"),
+            ("HOME", "home"),
+            ("USERPROFILE", "profile"),
+        ];
+        for (start, expected) in [
+            (0, "custom"),
+            (1, "xdg/seikika"),
+            (2, "home/.cache/seikika"),
+            (3, "profile/.cache/seikika"),
+            (4, ".cache/seikika"),
+        ] {
+            let dir = cache_dir_from(|key| {
+                vars[start..]
+                    .iter()
+                    .find(|(name, _)| *name == key)
+                    .map(|(_, value)| value.into())
+            });
+            assert_eq!(dir, PathBuf::from(expected));
+        }
+    }
 
     #[test]
     fn guidance_uses_stable_markers_and_rejects_ambiguous_sections() {

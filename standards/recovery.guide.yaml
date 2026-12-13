@@ -1,0 +1,43 @@
+title: Can we actually recover the export?
+clause: standards/recovery.yaml
+contract: standards/recovery.contract.yaml
+owner: Export service maintainer
+paths: [verification/guide/recover.py, standards/recovery.yaml]
+scope: >-
+  One file from an offline export. Permissions, directory metadata,
+  usability and recovery time need separate review.
+implementation: verification/guide/recover.py
+reopen: >-
+  Repeat with the actual customer format after a storage change. Escalate
+  if restored bytes still cannot be opened.
+related: [ownership, publication]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Pilot decision. Require the round trip after identifying the stale-file
+      counterexample. A byte match still leaves the recovery experience open.
+  - date: 2026-12-13
+    decision: >-
+      Three maintainers in the handoff study had to translate identical into a
+      comparison. For a digest adapter, take the original SHA-256 from the
+      trusted export and the readback SHA-256 from the fresh destination.
+      Require two lowercase 64-character hexadecimal strings and a confirmed
+      restore before comparing. Withhold identical if either digest is
+      malformed. A known failed restore still fails.
+examples:
+  - situation: A compressed export expands to the original including its final newline.
+    facts: {restored: true, identical: true}
+    expect: pass
+    reason: A round trip preserved the complete content.
+  - situation: The provider returned a readable export from the previous run.
+    facts: {restored: true, identical: false}
+    expect: fail
+    reason: >-
+      Size and filename matched. The last record differed. Block release and
+      recreate the export.
+  - situation: A file opens but the independent original was lost.
+    facts: {restored: true}
+    expect: unknown
+    reason: >-
+      There is no baseline for comparison. Ask the owner to retain a new
+      original.

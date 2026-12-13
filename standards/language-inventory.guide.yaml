@@ -1,0 +1,37 @@
+title: Which file has no checking policy?
+chapter: Repository practice
+clause: verification/standards/language-inventory.yaml
+contract: standards/repository.contract.yaml
+owner: Repository maintainers
+paths: [.seikika/coverage.json, .seikika/standards/language-checks.yaml]
+scope: >-
+  One tracked checkout. Count every applicable file in the selected
+  population and record exclusions before reviewing the results.
+implementation: .seikika/standards/language-checks.yaml
+reopen: Review at the first use of each new format.
+related: [python-clean, yaml-format]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory proposed this gate. Consult the active portal
+      for current enforcement.
+examples:
+  - situation: Every maintained format has an explicit decision covering its files.
+    facts: {unassigned: 0}
+    expect: pass
+    reason: >-
+      Each maintained file belongs to a stated policy. The team can review the
+      adequacy of each choice separately.
+  - situation: A new file extension is tracked without an assignment.
+    facts: {unassigned: 1}
+    expect: fail
+    reason: >-
+      Classify the file and document the relevant evidence before relying on
+      coverage.
+  - situation: The scanner did not enumerate files in a nested module.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Enumerate the nested module and reconcile its files. A new format can
+      otherwise disappear from the review.
+trial: gate

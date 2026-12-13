@@ -1,0 +1,49 @@
+title: Can a successor tell when a stage is done?
+chapter: Lifecycle and delivery
+clause: verification/standards/workflow-coverage.yaml
+contract: standards/workflow-coverage.contract.yaml
+owner: Lifecycle owner
+paths:
+  - .seikika/sdlc/
+  - .seikika/standards/sdlc.yaml
+  - docs/design/maintainer-sdlc.md
+  - docs/design/package-author-sdlc.md
+scope: >-
+  The applicable maintainer or package-author workflow. Fix the stage
+  roster, selected projects and evidence window before assessing adoption.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Recheck after adding a lifecycle stage or renaming a task.
+related: [workflow-review, workflow-adoption]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      All applicable stages have status, commands, exit checks and disclosed
+      gaps.
+    facts:
+      missing_stages: 0
+      missing_exit_checks: 0
+      unresolved_commands: 0
+      undocumented_gaps: 0
+    expect: pass
+    reason: >-
+      A successor can identify the next action and tell where the evidence
+      ends, including stages with known gaps.
+  - situation: The release stage has instructions but no completion check.
+    facts:
+      missing_stages: 0
+      missing_exit_checks: 1
+      unresolved_commands: 0
+      undocumented_gaps: 0
+    expect: fail
+    reason: A command tells a reader what to try. Add a test for the outcome.
+  - situation: Exit criteria are stored in an inaccessible system.
+    facts: {missing_stages: 0, unresolved_commands: 0, undocumented_gaps: 0}
+    expect: unknown
+    reason: >-
+      Retrieve the conditions for leaving the stage. A completed command may
+      still leave required outcomes unverified.
+trial: review

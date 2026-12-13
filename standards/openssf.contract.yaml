@@ -1,0 +1,13 @@
+id: https://seikika.com/evidence/openssf/v1
+procedure: >-
+  Select an OpenSSF check by its native name and record the repository
+  revision, Scorecard version, environment and raw check output. Compare
+  that check alone.
+insufficient: >-
+  An aggregate score or a locally recognized fuzz job cannot replace the
+  upstream check value.
+unknown: >-
+  Omit unsupported, unavailable or inconclusive scores. Do not convert a
+  sentinel into zero.
+fields:
+  score: Native integer score from zero through ten for this selected check.

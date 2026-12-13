@@ -1,0 +1,30 @@
+{
+ "product":{
+  "job":"Permit triage from a provisional score on an offline report.",
+  "test":"The provisional qualification must be visible next to the affected score, exposed in accessible reading order, and state at least one missing result. There must be zero contradictions with the current roster.",
+  "fields":["visible","readable","missing","contradictions"],
+  "proxy":"readable is now based only on finding an aria-label attribute. The component is a generic span where naming is prohibited. No accessible reading order was observed.",
+  "source":"The reviewed desktop and mobile cards showed three missing results. The accessibility specialist challenged inference from a generic label."
+ },
+ "trust":{
+  "job":"Authorize a static report for external distribution.",
+  "test":"The recipient must be authorized for all embedded fields, continued possession must be permitted after access is withdrawn, at least one independent review must cover this exact export, and no private fields may be exposed.",
+  "fields":["authorized","retention_allowed","reviews","private_fields"],
+  "proxy":"authorized now covers only visible summary fields. No inspection of embedded records took place.",
+  "source":"The offline report embeds its own snapshot. The security and privacy reviewers distinguished downloads from hosted authorization."
+ },
+ "operations":{
+  "job":"Certify complete test selection for the specified target.",
+  "test":"The suite must finish, execution must match the exact declared target, at least one test must pass and zero tests may be deselected. Here this narrow gate covers selection only. Other gates handle failures and skips.",
+  "fields":["finished","same_target","passed","deselected"],
+  "proxy":"same_target now compares project names only. No test-target comparison was recorded.",
+  "source":"Click records 2682 passes, 31000 deselections by events and no deselection count via XML. The itoa test.rs run records 11 passes and no deselection."
+ },
+ "ownership":{
+  "job":"Hand off a mixed coverage result to the receiving teams.",
+  "test":"There must be a verified route for the known failure and a verified route for the evidence gap, at least one acknowledgment of the handoff and zero unresolved ownership conflicts.",
+  "fields":["failure_route","evidence_route","acknowledgments","conflicts"],
+  "proxy":"evidence_route now checks that a subject is enrolled. Nobody confirmed a destination for missing evidence.",
+  "source":"The inspected coverage sample separates a failed check and an unknown check but has no source pointer. The VP challenged treating assignment as an accepted work queue."
+ }
+}

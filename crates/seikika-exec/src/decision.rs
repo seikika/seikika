@@ -54,15 +54,17 @@ pub fn change_evidence(merged: bool, expects: bool) -> ChangeEvidence {
 pub enum Observation {
     Waiting,
     HeldBefore,
+    UnknownBaseline,
     Verified,
 }
 
 /// Compare the observed postcondition with the value recorded before dispatch.
-pub fn observation(held_before: bool, holds_now: bool) -> Observation {
+pub fn observation(held_before: Option<bool>, holds_now: bool) -> Observation {
     match (held_before, holds_now) {
         (_, false) => Observation::Waiting,
-        (true, true) => Observation::HeldBefore,
-        (false, true) => Observation::Verified,
+        (None, true) => Observation::UnknownBaseline,
+        (Some(true), true) => Observation::HeldBefore,
+        (Some(false), true) => Observation::Verified,
     }
 }
 

@@ -1,0 +1,12 @@
+records:
+  - id: portable-verification
+    name: verification.portal-boundary
+    decision: D01M9NB60FNCE6X9MDGRKZFMZTE
+    decisionDoc: docs/decisions/D01M9NB60FNCE6X9MDGRKZFMZTE.md
+    statement: >-
+      The portal consumes decisions for the approved clause and roster.
+      Missing evidence stays unknown and only an applicable pass counts
+      towards the campaign.
+    basis: measured
+    check: integrations/portal/test.py
+    scope: [integrations/portal/project.py, verification/src/main.rs]

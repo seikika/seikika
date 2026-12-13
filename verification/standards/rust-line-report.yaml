@@ -1,0 +1,8 @@
+id: https://seikika.com/standards/rust-line-report
+must: >-
+  Each crate must have an LLVM line coverage report for production
+  sources.
+why: Test counts alone do not establish which code ran.
+fix: Install llvm-tools for the pinned toolchain and rerun make standards.
+evidence: https://seikika.com/evidence/rust-coverage/v1
+require: {counted: {min: 1}, percent: {max: 100}}

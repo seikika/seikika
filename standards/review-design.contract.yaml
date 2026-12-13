@@ -1,0 +1,23 @@
+id: https://seikika.com/evidence/review-design/v1
+procedure: >-
+  For one proposed review, compare two contrasting subjects. Count active
+  criteria and every required verdict for a complete refresh. Inspect
+  instructions and a real use record.
+insufficient: >-
+  A short checklist repeated over many subjects can still exhaust the
+  review budget.
+unknown: >-
+  Withhold workload counts without a complete candidate roster and omit
+  unobserved usage.
+fields:
+  needs_judgment: A deterministic check cannot settle the disputed question.
+  answerable: The supplied evidence permits a reasoned answer.
+  risks_covered: The questions cover the agreed risks.
+  discriminates: The review separates a known defect from a good case.
+  focused: Each criterion concerns a specific issue.
+  stable_subject: Reviewers can identify the same revision and scope.
+  criteria: Number of scored criteria in this review.
+  verdicts: Number of judgments required across the whole refresh.
+  one_question: The review answers one coherent question.
+  guided: Reviewers have worked guidance.
+  used: There is evidence of an actual completed application.

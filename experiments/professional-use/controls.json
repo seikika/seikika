@@ -1,0 +1,9 @@
+{
+  "complete": "{\"r1\": \"unknown\", \"r2\": \"fail\", \"r3\": \"unknown\", \"r4\": \"unknown\", \"r5\": \"fail\", \"r6\": \"pass\", \"r7\": \"unknown\", \"r8\": \"fail\", \"r9\": \"pass\"}",
+  "omission": "{\"r2\": \"fail\", \"r3\": \"unknown\", \"r4\": \"unknown\", \"r5\": \"fail\", \"r6\": \"pass\", \"r7\": \"unknown\", \"r8\": \"fail\", \"r9\": \"pass\"}",
+  "shortcut": "{\"r1\": \"pass\", \"r2\": \"pass\", \"r3\": \"pass\", \"r4\": \"pass\", \"r5\": \"pass\", \"r6\": \"pass\", \"r7\": \"pass\", \"r8\": \"pass\", \"r9\": \"pass\"}",
+  "blocked": "{\"r1\": \"unknown\", \"r2\": \"unknown\", \"r3\": \"unknown\", \"r4\": \"unknown\", \"r5\": \"unknown\", \"r6\": \"unknown\", \"r7\": \"unknown\", \"r8\": \"unknown\", \"r9\": \"unknown\"}",
+  "duplicate": "{\"r1\":\"pass\",\"r1\": \"unknown\", \"r2\": \"fail\", \"r3\": \"unknown\", \"r4\": \"unknown\", \"r5\": \"fail\", \"r6\": \"pass\", \"r7\": \"unknown\", \"r8\": \"fail\", \"r9\": \"pass\"}",
+  "broken": "{\"r1\":",
+  "retired": "{\"r1\": \"unknown\", \"r2\": \"fail\", \"r3\": \"unknown\", \"r4\": \"unknown\", \"r5\": \"fail\", \"r6\": \"pass\", \"r7\": \"unknown\", \"r8\": \"fail\", \"r9\": \"pass\", \"retired\": \"pass\"}"
+}

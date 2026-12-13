@@ -83,7 +83,7 @@ async function violations(page) {
   return page.evaluate(async () => {
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
     // The islands only: Starlight's own markup is checked with the rest of the site.
-    const r = await window.axe.run({ include: ["astro-island"] }, { resultTypes: ["violations"], runOnly: { type: "tag", values: tags } });
+    const r = await window.axe.run({ include: [document.querySelector(".clause-lab") ? ".clause-lab" : document.querySelector(".decision") ? ".decision" : "astro-island"] }, { resultTypes: ["violations"], runOnly: { type: "tag", values: tags } });
     return r.violations.filter(v => v.impact === "serious" || v.impact === "critical")
       .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(" ")).join(", ")}`);
   });
@@ -99,6 +99,114 @@ async function fits(page, path) {
 
 const tabCount = (page, label) => page.getByRole("tab", { name: new RegExp(`^${label} \\(`) });
 const countIn = async (locator) => (await locator.textContent()).match(/\((\d+)(?:\/(\d+))?\)/).slice(1).map(Number);
+
+await check("OpenClauseSpec compares archived measurements", "start/openclausespec/", async page => {
+  await page.goto(origin);
+  await page.getByRole("link", { name: /Try one standard in Python and Rust/ }).click();
+  await page.waitForURL(origin + "start/openclausespec/");
+  const lab = page.locator(".clause-lab");
+  const cases = JSON.parse(readFileSync(join(generated, "portable.json"), "utf8"));
+  const expected = [["pass", "pass"], ["pass", "fail"], ["unknown", "pass"], ["fail", "pass"]];
+  assert.equal(cases.length, expected.length);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await lab.getByRole("radio").first().check();
+    await lab.getByRole("radio").first().focus();
+    for (const [i, trial] of cases.entries()) {
+      if (i) await page.keyboard.press("ArrowRight");
+      const panel = lab.locator(`[data-replay="${trial.id}"]:visible`);
+      await panel.waitFor();
+      assert.equal(await panel.getAttribute("data-replay"), trial.id);
+      assert.deepEqual(await panel.locator(".outcome").allTextContents(), expected[i]);
+      assert.deepEqual(trial.rows.map(row => row.status), expected[i]);
+      assert.equal(await panel.locator(".must").textContent(), trial.clause.must);
+      const receipt = panel.locator("article details").first();
+      await receipt.locator("summary").press("Enter");
+      assert.ok((await receipt.innerText()).includes(trial.rows[0].receipt_sha256));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await receipt.locator("summary").press("Enter");
+      await lab.getByRole("radio").nth(i).focus();
+    }
+  }
+});
+
+await check("OpenClauseSpec restores the exact decision and recovers from denied copy", "start/openclausespec/", async page => {
+  const cases = JSON.parse(readFileSync(join(generated, "portable.json"), "utf8"));
+  const trial = cases.find(c => c.id === "threshold-12");
+  const rust = trial.rows.find(r => r.name === "itoa");
+  const lab = page.locator(".clause-lab");
+  const button = lab.getByRole("button", {name:"Copy decision for itoa"});
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({width:390, height:844});
+  await lab.getByRole("radio", {name:"Twelve passes"}).check();
+  assert.match(page.url(), /#trial-threshold-12$/);
+  await page.reload();
+  const result = lab.locator('[data-replay="threshold-12"]:visible');
+  await result.waitFor();
+  assert.match(await result.innerText(), /1 more pass needed/);
+  assert.match(await result.innerText(), /Rust falls one pass short/);
+  assert.match(await result.innerText(), /Pass minimum met\s+2,682/);
+  assert.equal(await result.locator('summary[aria-label="Inspect measurement for itoa"]').count(), 1);
+  await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{configurable:true,
+    value:{writeText:async text=>sessionStorage.setItem("decision",text)}}));
+  await button.press("Enter");
+  await lab.getByText("Decision copied", {exact:true}).waitFor();
+  const copied = await page.evaluate(()=>sessionStorage.getItem("decision"));
+  for (const value of [trial.clause.id, trial.clause.sha256, rust.receipt_sha256, rust.expected_sha256, "fail"]) {
+    assert.ok(copied.includes(value));
+  }
+  assert.ok(!copied.includes(cases[0].clause.sha256));
+  assert.match(copied, /passed 11/);
+  assert.match(copied, /failed 0/);
+  assert.ok(!copied.includes("127.0.0.1"));
+  await lab.getByRole("radio", {name:"Missing count"}).check();
+  await lab.getByRole("button",{name:"Return to Twelve passes"}).press("Enter");
+  await lab.locator('input[value="threshold-12"]:focus').waitFor({state:"attached"});
+  assert.equal(await page.evaluate(()=>document.activeElement.value), "threshold-12");
+  assert.equal(await lab.getByText("Decision copied").count(), 0);
+  await page.goBack();
+  assert.equal(await lab.locator("[data-replay]:visible").getAttribute("data-replay"),"selection-xml");
+  await page.goForward();
+  await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{value:{
+    writeText:async()=>{throw new Error("denied");}
+  }}));
+  await button.press("Enter");
+  const manual = lab.getByRole("textbox", {name:"itoa decision text"});
+  await manual.waitFor();
+  assert.equal(await manual.inputValue(), copied);
+  assert.ok(await manual.evaluate(el=>el.selectionEnd - el.selectionStart === el.value.length));
+  assert.equal(await lab.getByText("Decision copied").count(), 0);
+});
+
+await check("OpenClauseSpec keeps missing evidence distinct from a failure", "standards/verification.html", async page => {
+  await page.goto(origin + "start/openclausespec/");
+  await page.locator('main a[href="/standards/handbook.html#design-panel"]').click();
+  await page.locator("article#design-panel:visible h1").waitFor();
+  await page.goto(origin + "standards/verification.html");
+  await page.getByRole("link", { name: /Inspect decisions/ }).click();
+  const cards = page.locator(".kind-card");
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 4);
+  assert.match(await page.locator(".verification-summary").innerText(), /1 of 3 in scope passed/);
+  const pending = cards.filter({ hasText: "pending" });
+  assert.match(await pending.innerText(), /Unknown · Missing evidence/);
+  const shortfall = await cards.filter({ hasText: "itoa" }).innerText();
+  assert.match(shortfall, /11 passed · 0 failed/);
+  assert.match(shortfall, /expected >= 12, observed 11/);
+  assert.match(shortfall, /Check test discovery and selection/);
+  assert.doesNotMatch(shortfall, /repair failures/);
+  assert.doesNotMatch(await cards.filter({ hasText: "guide" }).innerText(), /repair failures/);
+  await page.getByRole("button", { name: "Grid", exact: true }).click();
+  await page.getByRole("table").getByText("unknown", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await pending.getByRole("link").press("Enter");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const details = page.locator(".decision details");
+  await details.locator("summary").press("Enter");
+  assert.match(await details.innerText(), /seikika-verify assess/);
+  assert.doesNotMatch(await details.innerText(), /Measurement receipt/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
 
 await check("workbench runs a card and resyncs", "connector-sandbox/", async page => {
   const cards = page.getByRole("group", { name: "Test cards" }).getByRole("button");

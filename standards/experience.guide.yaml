@@ -1,0 +1,61 @@
+title: Did people try both options?
+clause: experiments/benchmark-authoring/experience.yaml
+contract: standards/experience.contract.yaml
+owner: Benchmark maintainer
+paths: [experiments/, .seikika/benchmarks/, verification/guide/]
+scope: >-
+  Apply before making a comparative preference claim. Independent first
+  encounters can test task outcomes only. Ask each participant about their
+  own experience.
+implementation: experiments/professional-use/verify_use.py
+reopen: >-
+  Revisit if tool identities leak, participants drop out or presentation
+  order predicts the result. Retain all attempted work.
+related: [publication, ownership]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The earlier professional trial showed a strong order effect. Use
+      independent first exposures for the next utility comparison. Withhold
+      preference claims.
+examples:
+  - situation: >-
+      All participants use both options in balanced order and submit sealed
+      feedback before reveal.
+    facts:
+      complete_exposure: true
+      balanced_order: true
+      identities_masked: true
+      feedback_grounded: true
+      recognition_recorded: true
+      responses_sealed: true
+      independent_scoring: true
+    expect: pass
+    reason: >-
+      This supports reporting the observed choices with recognition and order
+      caveats.
+  - situation: The winning option was always shown last.
+    facts:
+      complete_exposure: true
+      balanced_order: false
+      identities_masked: true
+      feedback_grounded: true
+      recognition_recorded: true
+      responses_sealed: true
+      independent_scoring: true
+    expect: fail
+    reason: >-
+      Learning and fatigue are alternatives to preference. Repeat with
+      balanced order.
+  - situation: The last invocation log was lost.
+    facts:
+      balanced_order: true
+      identities_masked: true
+      feedback_grounded: true
+      recognition_recorded: true
+      responses_sealed: true
+      independent_scoring: true
+    expect: unknown
+    reason: >-
+      Preserve the artifact. Withhold the paired claim until use can be
+      established.

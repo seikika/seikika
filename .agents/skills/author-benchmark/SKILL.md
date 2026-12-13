@@ -25,33 +25,39 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:b1c83291d8971b6169354bcb465951b3d71f9ccc09025eeef6c85cb4a5d2bd5a`.
+Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:348b2f1695205ba99852fce04dafc633c3487ad722ed287d59a3c261aa13be18`.
 
 Entity kind `BenchmarkProposal`. Scorecard owner `group:maintainers`.
 Track `evidence`.
 
 - **explicit-task** (designed)
   Passes when `entity.claim != '' && entity.task != '' && entity.artifact != '' && entity.limits.size() > 0`.
+  Why: A polished submission can mask a task that never required the behavior under study. State what the artifact can establish and where that claim ends.
   On failure: State the proposed claim, bounded task, observable artifact and at least one excluded inference.
 
 - **defined-measurement** (designed)
   Passes when `entity.measurement != '' && entity.unit != '' && entity.threshold != ''`.
+  Why: Choosing the unit or cutoff after seeing results can turn one favorable example into an apparent win.
   On failure: Name the measurement procedure, unit/conditions and decision threshold before collecting outcomes.
 
 - **comparison-declared** (registered)
   Passes when `entity.sharedConditions.size() > 0 && entity.heldOut != ''`.
+  Why: Extra setup help or access to the answer key can explain an apparent advantage even when the competing methods perform equally well.
   On failure: Declare the common inputs, resources and decision procedure and who can see private material.
 
 - **controls-registered** (registered)
   Passes when `entity.designGaps.size() == 0`.
+  Why: A grader can reject broken input yet reward a plausible shortcut. Separate controls reveal which distinction it actually makes.
   On failure: Register distinct target-miss, broken and positive controls, their expected outcomes and pointers to native results.
 
 - **replay-declared** (registered)
   Passes when `entity.replayGaps.size() == 0 && entity.replayCommand != ''`.
+  Why: A saved decision can outlive its grader. Another maintainer needs the exact inputs and invocation to investigate a disputed score.
   On failure: Save the grader and its inputs in the checkout and identify the command and working conditions to replay them.
 
 - **grader-survives-challenges** (challenged)
   Passes when `entity.designGaps.size() == 0 && entity.resultGaps.size() == 0`.
+  Why: A control listed on paper cannot show that the real grading interface detects the defect. Inspect the observed decisions before spending a trial on that measure.
   On failure: Run the native grader, retain its observations and investigate each control whose measured outcome disagrees.
 
 ## Assessment
@@ -74,6 +80,19 @@ Complete the following guide checks separately. A passing score covers the autom
 2. State the claim you would allow after a win and the claim you would have to abandon after a loss. Trace the chain from the participant's task through the submitted artifact to the grader's observable. Name the unit, threshold, target population and a concrete limitation. Freeze the rule before seeing comparative results.
 3. Create a proposal at `benchmark/proposals.json`. Save the shared conditions and what differs between arms, who holds unseen material, who adjudicates, the starting revision and how to reproduce the observation. Explicitly identify an open calibration as open. Hold model access, time/tool budgets, domain information and stopping conditions constant when comparing agents.
 4. Save the proposed design. Find the runnable `seikika skills check` command at the top of the installed skill. From the checkout root, replace its example entity with `proposal:` followed by the actual `id` in your proposal file. Run it and inspect `level`, `findings` and `manualReview`. Exit 1 at designed or registered identifies unfinished checks, including a missing native receipt before calibration. Correct the named finding and rerun the same command; the advisory verdict is separate.
+
+## Require experience before preference
+
+For comparative experience claims in benchmarks, pilots and experiments, the study owner applies the [experience clause](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/experience.yaml). Discovery interviews and design speculation can generate hypotheses. They cannot count as use, preference or effectiveness evidence.
+
+1. Freeze a realistic job, changes in evidence, a strong alternative and matched examples. Include a tempting false approval, an ambiguous case and a genuine success. Keep the oracle outside participant packets. Predeclare which errors matter, ties, invalid attempts, carryover and when the claim must be withheld.
+2. Use neutral labels and rotate order and task variants. Hide brands, assignment and sponsor intent without hiding actual tradeoffs. Keep instructions, access and budgets comparable. Have each participant use every alternative they rate. If masking changes the product experience, narrow the claim to the layer actually exercised.
+3. Retain the assigned roster, observed invocations, inputs, artifacts, failures and costs where available. Ask for concrete evidence of help or friction, including a location or action for each workflow, a choice or tie, and suspected identities with reasons. Capture guesses after use. Lock the responses before revealing identities. Report recognition, leaks and missing exposure. Never substitute a hypothetical preference for a failed attempt.
+4. Have a separate judge compare masked work against independent evidence. Separate observed correctness, perceived utility and measured cost. Report order effects, ties, uncertainty and deviations. A brand leak voids a fully blind claim. Incomplete use precludes a complete paired claim. Preserve the original outcomes when fixing the product. A diagnostic replay does not change the scored result.
+
+For the next crossover, balance both absolute position and which alternative comes later in each pair. With three methods, use all six orders within a block where practical. Check variant difficulty, repeated evidence and how often the first method is chosen. Freeze any order hypothesis before testing it on a fresh group. If learning may dominate, use separate participants for independent first-use outcomes. Never ask them to rank options they did not use.
+
+Record one Boolean per clause requirement across the full planned roster. Use false for a documented violation and omit unknown facts. Audit the receipts and reviewer decisions independently. A passing checklist cannot prove that someone was unaware of the brand.
 
 ## Challenge the grader
 

@@ -1,0 +1,16 @@
+id: https://seikika.com/evidence/workflow-coverage/v1
+procedure: >-
+  Enumerate expected stages independently. Check each stage record against
+  documentation and executable exits, then count distinct reference
+  projects that demonstrated each implemented stage.
+insufficient: A stage named in a plan has no demonstrated usage by itself.
+unknown: >-
+  Omit coverage when scope is missing. An expected stage with no usage has
+  zero references.
+fields:
+  missing_stages: Applicable stages without a record.
+  missing_exit_checks: Stages without a way to verify completion.
+  unresolved_commands: Declared commands that cannot be resolved.
+  undocumented_gaps: Known implementation gaps omitted from the record.
+  unbuilt_stages: Applicable stages still awaiting implementation.
+  minimum_references: Smallest distinct reference-project count across the stages.

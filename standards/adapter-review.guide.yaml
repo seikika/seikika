@@ -1,0 +1,45 @@
+title: Why do we need a custom adapter?
+chapter: Architecture and testing
+clause: verification/standards/adapter-review.yaml
+contract: standards/architecture.contract.yaml
+owner: Independent engineering reviewer
+paths: [verification/examples/, extensions/, packages/]
+scope: >-
+  One candidate revision and its declared interfaces. Retain specific
+  imports, callers and exercised changes supporting each review decision.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Revisit when the upstream tool adds an export or revises its format.
+related: [module-review, producer]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      The reviewer demonstrated standalone collection and documented why the
+      native format omits a needed fact.
+    facts:
+      roles_named: true
+      standalone: true
+      existing_formats_considered: true
+    expect: pass
+    reason: >-
+      The native sample identifies exactly which observation the adapter must
+      add. Independent execution leaves the original tool usable.
+  - situation: >-
+      A custom parser duplicates a field already available in native JSON
+      without checking that output.
+    facts:
+      roles_named: true
+      standalone: true
+      existing_formats_considered: false
+    expect: fail
+    reason: Compare native exports before adopting a parsing dependency.
+  - situation: No native output sample is available for this tool version.
+    facts: {roles_named: true, standalone: true}
+    expect: unknown
+    reason: >-
+      Capture this version’s native output first. A missing field in an older
+      release may already be available.
+trial: review

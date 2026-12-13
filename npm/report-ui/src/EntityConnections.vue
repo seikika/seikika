@@ -10,7 +10,7 @@ import { catalogEntityPath } from "./lib/routes";
 import { plural } from "./lib/words";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 
-const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; name: string; scope?: string; previous?: string }>();
+const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; name: string; scope?: string; previous?: string; origin?: string }>();
 const query = ref("");
 const observed = computed(() => entityConnections(props.data, props.id, props.summary.kindOf, props.scope));
 const ambiguousNames = computed(() => {
@@ -30,6 +30,7 @@ const filtered = computed(() => {
 const directions = ["incoming", "outgoing"] as const;
 const lanes = computed(() => directions.map(direction => {
   const rows = filtered.value.filter(edge => edge.direction === direction);
+  if (props.origin) rows.sort((a,b) => Number(b.peer === props.origin) - Number(a.peer === props.origin));
   return { direction, rows: rows.slice(0, 3), count: rows.length };
 }));
 const shown = computed(() => lanes.value.reduce((total, lane) => total + lane.rows.length, 0));
@@ -123,7 +124,8 @@ function sentence(edge: Connection) {
               <div class="edge" aria-hidden="true"><span>{{ edge.relation }}</span></div>
               <a class="peer" :href="entityMapHref(edge.peer, scope)">
                 <strong>{{ edge.name }} <span aria-hidden="true">›</span></strong>
-                <small v-if="ambiguousNames.has(edge.name)">{{ edge.peer }}</small>
+                <small v-if="edge.peer === origin">Selected connection</small>
+                <small v-if="edge.peer === origin || ambiguousNames.has(edge.name)">{{ edge.peer }}</small>
                 <small>{{ edge.kind }} · {{ edge.label }}</small>
                 <small>{{ edge.source }}</small>
                 <small class="mobile-edge">{{ sentence(edge) }}</small>

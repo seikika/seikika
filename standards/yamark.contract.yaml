@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/yamark/v1
+procedure: >-
+  Use scripts/check-yaml.py to compare tracked maintained YAML with the
+  pinned formatter. Verify inventory exclusions and keep frozen fixtures
+  unchanged.
+insufficient: >-
+  Rewriting a specimen to pass formatting destroys its value as a parser
+  control.
+unknown: >-
+  Withhold changes if the pinned version or tracked roster cannot be
+  confirmed.
+fields:
+  files: Number of eligible YAML files scanned.
+  changes: Number of eligible files that require reformatting.

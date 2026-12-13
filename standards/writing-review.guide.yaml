@@ -1,0 +1,47 @@
+title: Can the intended reader finish the task?
+chapter: Writing and documentation
+clause: verification/standards/writing-review.yaml
+contract: standards/writing.contract.yaml
+owner: Independent documentation reviewer
+paths: [docs/, npm/site/src/content/docs/, README.md]
+scope: >-
+  One reader task and its source revision. Test the supported route as a
+  new reader, preserving the original examples and any observed confusion.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Reopen when a reader fails despite following the steps.
+related: [source-review, reading]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A new user follows the supported path with their input method and
+      verifies the result.
+    facts:
+      audience_fit: true
+      task_completion: true
+      examples_accurate: true
+      accessible: true
+    expect: pass
+    reason: >-
+      The reader can complete the task and recognize success using their own
+      input method. This supports the tested path only.
+  - situation: >-
+      Every command is correct but the final step requires undocumented
+      access.
+    facts:
+      audience_fit: true
+      task_completion: false
+      examples_accurate: true
+      accessible: true
+    expect: fail
+    reason: Provide the missing prerequisite or a supported alternative path.
+  - situation: No one from the intended audience has attempted the task.
+    facts: {audience_fit: true, examples_accurate: true, accessible: true}
+    expect: unknown
+    reason: >-
+      Observe a representative reader attempting the task before inferring
+      whether the instructions work for that audience.
+trial: review

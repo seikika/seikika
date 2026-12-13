@@ -1,0 +1,1 @@
+Running python3 desk.py before editing helped distinguish a failed restore from a missing baseline. The stale export example made it clear why the inventory check had to go. The structured guide, clause, and evidence contract look like a team standards catalog. The source and identifiers appeared as [reference], so I could not identify the underlying publisher.

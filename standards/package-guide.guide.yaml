@@ -1,0 +1,37 @@
+title: Does the published example work away from home?
+chapter: Sharing packages
+clause: verification/standards/package-guide.yaml
+contract: standards/package-review.contract.yaml
+owner: Package acceptance reviewer
+paths: [packages/, verification/src/files.rs]
+scope: >-
+  The published bundle and a clean consumer checkout. Retain the package
+  digest, supported reader versions and installation assumptions.
+implementation: verification/standards/MEASUREMENTS.md
+reopen: Rerun on every distribution layout change.
+related: [package-integrity, cli-examples]
+history:
+  - date: 2026-12-13
+    decision: >-
+      The foundation inventory calls for an independent judgment. Retain the
+      reviewer’s evidence and any dissent.
+examples:
+  - situation: >-
+      A clean consumer follows the released guide and verifies the shipped
+      bundle.
+    facts: {guide_accessible: true, example_verified: true}
+    expect: pass
+    reason: >-
+      The example exercises the files an adopter receives. Local authoring
+      files can hide a missing release dependency.
+  - situation: The example succeeds in the source tree but fails after installation.
+    facts: {guide_accessible: true, example_verified: false}
+    expect: fail
+    reason: Check for an undeclared fixture or a checkout-relative import.
+  - situation: The consumer cannot fetch the selected release.
+    facts: {guide_accessible: true}
+    expect: unknown
+    reason: >-
+      Test with the intended consumer’s access to the named version. A source
+      checkout may contain files omitted from the release.
+trial: review

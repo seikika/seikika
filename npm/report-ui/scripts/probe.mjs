@@ -265,10 +265,15 @@ const contracts = {
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
-    await page.getByRole("link", { name: "Check recent runs for this target" }).waitFor();
+    const history = page.getByRole("link", { name: "Check recent runs for this target" });
+    await history.waitFor();
     assert.equal(await page.getByText("run:demo", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Check run status" }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Submit for approval" }).count(), 0);
+    await history.press("Enter");
+    const runs = page.locator(".action-run-view");
+    await runs.getByRole("heading", { name: "Run history", exact: true }).waitFor();
+    await runs.getByText("Run target · service:checkout", { exact: true }).waitFor();
   },
   "hosted-portal--scoped-search-changed": async (page) => {
     await page.getByText("Search results changed", { exact: true }).waitFor();
@@ -422,8 +427,40 @@ const contracts = {
     await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
   },
+  "states-no-data-yet--overview": async page => {
+    const body = page.locator("#report-body");
+    assert.equal(await body.locator("h2").first().innerText(), "Not scored yet");
+    assert.equal(await body.locator(".briefing").count(), 0);
+  },
+  "pages-openfga--check-map": async page => {
+    const first = page.locator(".outcomes tbody tr").first();
+    assert.match(await first.innerText(), /CI security/);
+    await first.getByRole("link", { name: "CI security · Failed 28" }).waitFor();
+  },
+  "pages-openfga--check-evidence": async page => {
+    const branch = page.locator(".branch");
+    assert.match(await branch.innerText(), /How to fix it/);
+    assert.equal(await branch.locator("li").count(), 2);
+    assert.match(await branch.locator("ul").innerText(), /release.yaml/);
+  },
+  "pages-seikika-for-seikika--check-evidence": async page => {
+    assert.match(await page.locator(".tree").innerText(), /11–20 of 231/);
+  },
+  "pages-openfga--filtered-scorecard": async page => {
+    await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+    // The longest recommendation previously enlarged the entire grid in wider system fonts.
+    await page.addStyleTag({ content: "#report-body .entity-definition-rules * { font-family: monospace !important }" });
+    await page.locator(".entity-definition-rules").first().waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+  },
+  "pages-openfga--incomplete-checks": async page => {
+    const rows = await page.locator(".tally").allTextContents();
+    assert.ok(rows.some(t => t.includes("not run")));
+    assert.ok(!rows.some(t => t.includes("all pass") && t.includes("not run")));
+  },
   "pages-seikika-for-seikika--overview": async (page) => {
-    // The home leads with the inventory: each kind names its first members, and a search narrows them.
+    await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
+    // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
     await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
     const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });
@@ -444,6 +481,31 @@ const contracts = {
       await meta.press("Enter");
       await views.waitFor({ state: "hidden" });
     }
+    await body.getByRole("link", { name: "Browse inventory", exact: true }).click();
+    await body.getByRole("heading", { name: "Catalog", exact: true }).waitFor();
+    await body.getByRole("searchbox", { name: "Search kinds or entities" }).fill("seikika-cli");
+    await crates.getByRole("link", { name: /seikika-cli$/ }).waitFor();
+    await crates.locator(".kcard-n").getByText(/^1 of [0-9]+$/).waitFor();
+    await page.evaluate(() => { location.hash = "campaigns"; });
+    const search = body.getByRole("searchbox", { name: "Search campaigns" });
+    await search.fill("coverage");
+    await body.getByLabel("Standing", { exact: true }).selectOption("off");
+    await page.waitForURL(url => url.hash.includes("q=coverage") && url.hash.includes("filter=off"));
+    await body.locator(".saved summary").click();
+    const name = "Coverage " + page.viewportSize().width;
+    await body.getByLabel("View name", { exact: true }).fill(name);
+    await body.getByRole("button", { name: "Save view", exact: true }).click();
+    const saved = body.locator(".saved a").filter({ hasText: name }).first();
+    const href = await saved.getAttribute("href");
+    assert.match(href, /q=coverage/);
+    await search.fill("");
+    await page.waitForURL(url => !url.hash.includes("q=coverage"));
+    await saved.click();
+    await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().waitFor();
+    assert.equal(await search.inputValue(), "coverage");
+    await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().click();
+    await body.locator(".campaign-progress").getByText(/meet the goal/).waitFor();
+    assert.equal(await body.locator(".entity-shell.has-roster").count(), 0);
   },
   "pages-seikika-for-seikika--languages": async (page) => {
     // The work's list: the language profile's own meta-standard rates Rust too, but sets no level here.
@@ -464,6 +526,22 @@ const contracts = {
     assert.ok(meta >= 0 && chips.slice(meta).every(c => c.startsWith("Meta-standard · ")), JSON.stringify(chips));
     // Its level keeps the meta-standard's own word, not the standard's.
     assert.match(await body.locator(".lvchip").filter({ hasText: "Meta-standard · " }).first().locator(".lvchip-level").innerText(), /^Bronze/i);
+    // A short ladder can end at bronze. Show its ceiling and proof without a trip past relationships.
+    assert.deepEqual(chips, ["Languages under AI review", "Meta-standard · Programming language standards"]);
+    assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
+      link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
+      getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    for (const [i, passed] of [6, 1].entries()) {
+      const chip = body.locator(".lvchip").nth(i);
+      assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");
+      const proof = chip.locator(".lvchip-count");
+      assert.ok((await proof.innerText()).startsWith(`${passed} of ${passed} passed`));
+      await proof.press("Enter");
+      await body.locator(".rc-row[open] summary:focus .rc-name b").waitFor();
+      assert.deepEqual(await body.locator(".rc-row[open] summary:focus .rc-name b").allInnerTexts(),
+        [chips[i].replace(/^Meta-standard · /, "")]);
+    }
     // Each extension's facts read in its owner's words, never as a machine name.
     await body.getByText("Reviewed by Open Code Review: Reviewed files").first().waitFor();
     await body.getByText("Lines, counted by tokei: Code lines").first().waitFor();
@@ -481,6 +559,15 @@ const contracts = {
     await card.getByText("Line coverage", { exact: true }).waitFor();
     assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
     assert.equal(await page.locator("#report-body").getByText("No scorecard rates this kind.").count(), 0);
+    const cohort = page.getByRole("link", { name: "19 bronze not assessed" });
+    await cohort.press("Enter");
+    await page.getByText("19 of 40 crates", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Grid", exact: true }).click();
+    await page.locator(".grid-count").filter({ hasText: "19 of 40 rows" }).waitFor();
+    await page.getByRole("button", { name: "Stop filtering to lowest level bronze · Not assessed" }).click();
+    await page.locator(".grid-count").filter({ hasText: "40 of 40 rows" }).waitFor();
+    const row = page.locator("tr").filter({ hasText: "seikika-derive" }).first();
+    assert.match(await row.innerText(), /Provisional · 2 missing check results/);
   },
   "pages-seikika-for-seikika--catalog-kind-grid": async (page) => {
     const grid = page.locator("#report-body");
@@ -495,7 +582,7 @@ const contracts = {
     await op.selectOption("gt");
     await grid.locator(".sk-filter [data-value]").first().fill("5000");
     const status = await grid.locator(".grid-count").innerText();
-    assert.match(status, /match the filter/, status);
+    assert.match(status, /match(?:es)? the filter/, status);
     const [shown, total] = status.match(/([\d,]+) of ([\d,]+) rows/).slice(1).map(n => Number(n.replaceAll(",", "")));
     assert.ok(shown > 0 && shown < total, status);
   },

@@ -76,6 +76,30 @@
         "state": "populated"
       },
       {
+        "id": "pages-openfga--check-map",
+        "name": "Find the largest cluster of failures",
+        "note": "Platform lead \u00b7 Compare counts with within-row proportions",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--check-evidence",
+        "name": "Find a repair",
+        "note": "Maintainer \u00b7 Trace a selected rule to files and evidence",
+        "state": "populated"
+      },
+      {
+        "id": "pages-seikika-for-seikika--check-map",
+        "name": "Separate missing evidence from exceptions",
+        "note": "Reviewer \u00b7 Five distinct outcomes across work standards",
+        "state": "populated"
+      },
+      {
+        "id": "pages-seikika-for-seikika--check-evidence",
+        "name": "Resume a large queue",
+        "note": "Maintainer \u00b7 Open a shared second page",
+        "state": "populated"
+      },
+      {
         "id": "hosted-portal--campaign",
         "name": "Follow a campaign",
         "note": "Hosted portal \u00b7 progress",
@@ -236,6 +260,66 @@
         "name": "No assessment references",
         "note": "Assessment \u00b7 references unavailable in this snapshot",
         "state": "empty"
+      }
+    ]
+  },
+  {
+    "title": "Trace responsibility across teams",
+    "purpose": "A platform owner distinguishes a declared dependency from a live connection and checks which source can speak for it.",
+    "scenarios": [
+      {
+        "id": "pages-catalog-maps--installation-schema",
+        "name": "Inspect declared relationships",
+        "note": "A schema describes possible edges",
+        "state": "populated"
+      },
+      {
+        "id": "pages-catalog-maps--workflow-relationships",
+        "name": "Trace a workflow dependency",
+        "note": "An observation names a direct connection",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--parent-view",
+        "name": "Check a federated source",
+        "note": "Parent portal with child evidence",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--restricted-viewer",
+        "name": "Check the visibility boundary",
+        "note": "Restricted parent view",
+        "state": "restricted"
+      }
+    ]
+  },
+  {
+    "title": "Start without a score",
+    "purpose": "A new operator finds the next command and checks what can be concluded before results arrive.",
+    "scenarios": [
+      {
+        "id": "states-no-data-yet--overview",
+        "name": "Diagnose an empty run",
+        "note": "First-run recovery before inventory",
+        "state": "empty"
+      },
+      {
+        "id": "states-comparison-not-measured-yet--compare",
+        "name": "Read an unmeasured comparison",
+        "note": "Neither competitor has won",
+        "state": "empty"
+      },
+      {
+        "id": "documentation--cli-commands",
+        "name": "Find a command",
+        "note": "CLI and MCP reference",
+        "state": "populated"
+      },
+      {
+        "id": "documentation--public-npm-packages",
+        "name": "Find a package",
+        "note": "Purpose and public package links",
+        "state": "populated"
       }
     ]
   }
