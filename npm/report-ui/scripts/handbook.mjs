@@ -26,6 +26,7 @@ try {
       await link.focus();
       await page.keyboard.press("Enter");
       const article = page.locator(`article#${slug}`);
+      await article.waitFor();
       predicate.reachable &&= await article.isVisible() && await page.locator("article:visible").count() === 1;
       const content = await article.innerText();
       for (const text of [guide.title, guide.owner, guide.scope, guide.reopen, clause.id, clause.must, clause.why, clause.fix,
@@ -49,6 +50,7 @@ try {
       const summary = article.locator(".case summary").first();
       await summary.focus();
       await page.keyboard.press("Enter");
+      await article.locator(".case pre").first().waitFor();
       predicate.reachable &&= await article.locator(".case pre").first().isVisible();
       predicate.responsive &&= await page.evaluate(() => document.body.scrollWidth <= innerWidth);
       await page.keyboard.press("Enter");

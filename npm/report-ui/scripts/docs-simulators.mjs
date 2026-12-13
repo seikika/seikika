@@ -114,7 +114,8 @@ await check("OpenClauseSpec compares archived measurements", "start/openclausesp
     await lab.getByRole("radio").first().focus();
     for (const [i, trial] of cases.entries()) {
       if (i) await page.keyboard.press("ArrowRight");
-      const panel = lab.locator("[data-replay]:visible");
+      const panel = lab.locator(`[data-replay="${trial.id}"]:visible`);
+      await panel.waitFor();
       assert.equal(await panel.getAttribute("data-replay"), trial.id);
       assert.deepEqual(await panel.locator(".outcome").allTextContents(), expected[i]);
       assert.deepEqual(trial.rows.map(row => row.status), expected[i]);
@@ -140,7 +141,8 @@ await check("OpenClauseSpec restores the exact decision and recovers from denied
   await lab.getByRole("radio", {name:"Twelve passes"}).check();
   assert.match(page.url(), /#trial-threshold-12$/);
   await page.reload();
-  const result = lab.locator("[data-replay]:visible");
+  const result = lab.locator('[data-replay="threshold-12"]:visible');
+  await result.waitFor();
   assert.match(await result.innerText(), /1 more pass needed/);
   assert.match(await result.innerText(), /Rust falls one pass short/);
   assert.match(await result.innerText(), /Pass minimum met\s+2,682/);
@@ -159,6 +161,7 @@ await check("OpenClauseSpec restores the exact decision and recovers from denied
   assert.ok(!copied.includes("127.0.0.1"));
   await lab.getByRole("radio", {name:"Missing count"}).check();
   await lab.getByRole("button",{name:"Return to Twelve passes"}).press("Enter");
+  await lab.locator('input[value="threshold-12"]:focus').waitFor({state:"attached"});
   assert.equal(await page.evaluate(()=>document.activeElement.value), "threshold-12");
   assert.equal(await lab.getByText("Decision copied").count(), 0);
   await page.goBack();

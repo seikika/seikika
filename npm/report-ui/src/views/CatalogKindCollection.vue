@@ -92,7 +92,7 @@ const rows = computed<KindRow[]>(() => all.value
     // Markdown headings can include invisible instructions for a table of contents.
     // Normalize only the displayed Doc title. Keep the original fields for inspection.
     const rawTitle = typeof fields.title === "string" ? fields.title : "";
-    const label = props.kind === "Doc" ? rawTitle.replace(/<!--[\s\S]*?-->/g, "").trim() : rawTitle;
+    const label = props.kind === "Doc" ? rawTitle.split("<!--", 1)[0].trim() : rawTitle;
     const named = label || (typeof fields.name === "string" && fields.name ? fields.name : shortId(original ?? id));
     const summary = fieldValue(fields, display.value.summary);
     const cells = cellsOf(id);

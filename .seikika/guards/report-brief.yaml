@@ -10,6 +10,6 @@ records:
     basis: measured
     check: npm/report-ui/scripts/probe.mjs
     scope:
-    - npm/report-ui/src/views/Briefing.vue
+    - npm/report-ui/src/views/ReportBriefing.vue
     - npm/report-ui/src/views/OutcomeMap.vue
     - npm/report-ui/src/views/ScorecardEntityTally.vue

@@ -509,6 +509,7 @@ const contracts = {
       const proof = chip.locator(".lvchip-count");
       assert.ok((await proof.innerText()).startsWith(`${passed} of ${passed} passed`));
       await proof.press("Enter");
+      await body.locator(".rc-row[open] summary:focus .rc-name b").waitFor();
       assert.deepEqual(await body.locator(".rc-row[open] summary:focus .rc-name b").allInnerTexts(),
         [chips[i].replace(/^Meta-standard · /, "")]);
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Briefing from "./views/Briefing.vue";
+import Briefing from "./views/ReportBriefing.vue";
 import OutcomeMap from "./views/OutcomeMap.vue";
 import { briefing } from "./lib/briefing";
 import VerificationSummary from "./views/VerificationSummary.vue";
