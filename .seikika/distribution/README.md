@@ -59,8 +59,8 @@ fails the gate. Rebuild after changes to the guide map or the site. The report
 shows repair evidence. No registry credentials or outbound requests are needed
 for scoring a built checkout.
 
-On 2026-12-13 the Stable 0.11.0 build passed for 72 of 72 subjects. Cargo metadata
-and package lists covered 34 crates. Local npm tarballs and Python wheel and
+On 2026-12-13 the Stable 0.11.0 build passed for 74 of 74 subjects. Cargo metadata
+and package lists covered 36 crates. Local npm tarballs and Python wheel and
 source archive checks confirmed the links. These are pre-publication observations.
 After release, check the registry-rendered README and homepage and follow the
 return link. Record blocked access separately from a broken destination.

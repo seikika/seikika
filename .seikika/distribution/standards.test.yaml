@@ -3,7 +3,9 @@ assert:
   - name: A foreign source fails bronze even with both links
     expect: score('distribution-discovery','artifact:wrong-source').level == 'none'
   - name: A missing guide stops at bronze
-    expect: score('distribution-discovery','artifact:missing-guide').level == 'bronze'
+    expect: >-
+      score('distribution-discovery','artifact:missing-guide').level ==
+      'bronze'
   - name: A one-way link stops at silver
     expect: score('distribution-discovery','artifact:no-return').level == 'silver'
   - name: The complete journey earns gold
