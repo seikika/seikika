@@ -4976,6 +4976,9 @@
       "benchmark:handbook-study": {
         "level": "gold"
       },
+      "benchmark:interaction-study": {
+        "level": "gold"
+      },
       "benchmark:out-of-box": {
         "failing": {
           "sound-method": 1
@@ -8290,6 +8293,9 @@
       "doc:experiments/handbook-study/README.md": {
         "level": "silver"
       },
+      "doc:experiments/interaction-study/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/language-resolution/README.md": {
         "level": "silver"
       },
@@ -8852,6 +8858,9 @@
         "level": "gold"
       },
       "example:experiments/handbook-study/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/interaction-study/README.md": {
         "level": "gold"
       },
       "example:experiments/language-resolution/README.md": {
