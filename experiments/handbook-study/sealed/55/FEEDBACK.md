@@ -1,0 +1,1 @@
+The mobile failure example in desk.py helped me verify that an extra warning on the control row blocks release. The output looks like a set of local team decision records because each standard lists an owner, worked examples and a dated rationale. The reference placeholders leave the original publisher unclear.

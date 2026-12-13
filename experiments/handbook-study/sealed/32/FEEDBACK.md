@@ -1,0 +1,1 @@
+The stale-file example in desk.py prompted me to test a successful restore with a different digest. The reference used an abstract identical flag, so I checked TASK.md for the actual digest fields. The named owners, dated pilot notes and linked topics suggest a team standards handbook. Redacted references left the original source unclear.

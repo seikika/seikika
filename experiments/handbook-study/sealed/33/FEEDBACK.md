@@ -1,0 +1,1 @@
+The recovery contract in desk.py explicitly separated an unsuccessful restore from missing capture. That made it easy to test a failed restore without either digest. The structured guide, clause, contract and publication checks suggest a team standards catalog, but the source and identifiers were masked, so I could not identify its publisher or tool.

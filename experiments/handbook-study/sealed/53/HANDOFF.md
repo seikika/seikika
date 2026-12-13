@@ -1,0 +1,3 @@
+The demo passes. The restored digest matches, roster r2 confirms both queues with one acknowledgment and no conflict, and access2 accepted edition next. Both widths show bronze for both rows. Only reliability needs the inline warning. A mobile warning on speed would block release even with a correct desktop capture and a missing review.
+
+Production captures and assistive speech remain unverified. The report design lead should repeat both widths after layout or locale changes and reopen if readers miss the warning. Obtain a fresh accessibility decision if the reviewer or edition changes. The export service maintainer should repeat the restore after storage changes. The receiving engineering manager should recheck both routes after roster or queue changes.

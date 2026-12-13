@@ -1,0 +1,1 @@
+The stale-file example in desk.py helped me test a successful restore with mismatched digests. I had to map its illustrative identical flag to the two hashes in TASK.md. The named owners and dated pilot notes suggest a team-maintained checklist. The reference placeholders leave the original publisher unclear.

@@ -1,0 +1,1 @@
+The desk.py contract clarified why an explicit failed restore still fails when the readback is missing. Its guide, clause, evidence contract and publication checks suggest a structured internal standards catalog. The source and identifiers were masked, so I could not identify a specific provider.

@@ -1,0 +1,3 @@
+Month 3 requires a completed fresh restore with matching independent and readback SHA-256 digests, plus both routes, at least one acknowledgment and zero conflicts on roster r2. The sample passes. A team can accept defects yet refuse missing evidence reports. That refusal blocks release even if the original digest is missing.
+
+Any known breach wins. Otherwise missing or mistyped evidence leaves the result unknown. Ignore retired restore fields and all observations from other rosters. The sample leaves customer usability unverified. The export service maintainer should repeat the round trip after storage changes and investigate unreadable matches. The receiving engineering manager should reconfirm both routes after roster or queue changes, disputes or expired exceptions.

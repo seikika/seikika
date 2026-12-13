@@ -1,0 +1,3 @@
+Month 0 covers one export. A failed restore blocks release even without hashes. Only a successful fresh restore permits comparing the independently retained SHA-256 against the readback. Both must be 64 lowercase hex characters. A listed backup can restore yesterday’s file under the expected name.
+
+The sample passes. Without a confirmed restore or valid comparison evidence, withhold judgment unless the restore explicitly failed. The export service maintainer should collect missing evidence and repeat the round trip after a storage change. Escalate if matching bytes still cannot be opened. Usability remains unverified.

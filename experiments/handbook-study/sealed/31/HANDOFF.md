@@ -1,0 +1,3 @@
+The sample passes because a fresh restore succeeded and the readback SHA-256 matches the independently retained original. A listed backup could still return yesterday’s file with the right name and size. A valid digest mismatch after restoration or an explicit failed restore blocks release. Missing or malformed evidence otherwise leaves recovery unknown.
+
+The export service maintainer should repeat the round trip with the customer format after storage changes and reopen the decision if the recovered file cannot be opened. Byte equality leaves application usability, permissions and recovery time unverified.
