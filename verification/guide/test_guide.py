@@ -93,9 +93,9 @@ def test_publication(tmp):
     run(*base, 'init', 'first-guide', 'standards/reading.yaml', code=1)
     # Independently chosen positive, overlapping, neighboring and future paths.
     routing = {
-        'npm/report-ui/new.ts': {'design-panel', 'provisional', 'ownership', 'focus', 'layout', 'restore'},
-        'npm/ui-kit/Next.vue': {'design-panel'},
-        'verification/guide/reader.css': {'design-panel', 'publication', 'reading', 'experience', 'python-clean', 'python-line-report', 'python-line-coverage'},
+        'npm/report-ui/new.ts': {'design-panel', 'experience-quality', 'product-excellence', 'provisional', 'ownership', 'focus', 'layout', 'restore'},
+        'npm/ui-kit/Next.vue': {'design-panel', 'experience-quality', 'product-excellence'},
+        'verification/guide/reader.css': {'design-panel', 'experience-quality', 'product-excellence', 'publication', 'reading', 'experience', 'python-clean', 'python-line-report', 'python-line-coverage'},
         'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer',
                                           'python-clean', 'python-line-coverage', 'python-line-report'},
         'experiments/next/README.md': {'experience', 'benchmark-design', 'benchmark-results',

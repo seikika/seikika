@@ -71,3 +71,27 @@ The subject contains the actual bundled template, client code and snapshot. The 
 [Browser controls](../../../npm/report-ui/scripts/product-check.mjs) exercise zero matches from filters, keyboard recovery, transparent or clipped qualifications and over-qualification. The visibility test samples the center of each word after bringing its row into view. It checks geometry, opacity, simple transparency and occlusion. A passing sample leaves contrast, partial clipping, assistive speech, reader interpretation and other locales open. The [behavior vectors](vectors.json) exercise the comparisons only.
 
 For visual review, ask a developer to decide which bronze they can rely on, explain what zero covers and recover their previous subset using their own input method. Capture the exact snapshot, rendering, viewport, answer, observation and any objection. A mistaken reading merits review even when all checks pass. Local requirements for focus restoration and uncertainty wording reflect these tasks. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) informs keyboard operation, focus order, reflow and status messages. This sample cannot certify accessibility.
+
+## Three decisions
+
+Freeze the journey and delight hypothesis before design. For example, a maintainer can return to a stricter threshold and share its exact decision without retyping a digest. Challenge it by switching editions just before copying. A pleasant confirmation of the wrong result is a failure.
+
+| Decision | Evidence | What remains open |
+| --- | --- | --- |
+| [Regression safety](../../../standards/design-panel.yaml) | Comparable panels and no targeted decline | A stable one still passes this comparison. |
+| [Experience quality](../../../standards/experience-quality.yaml) | All required tasks, three traces, all fourteen medians at least three and no major findings or failed probes | A three still allows rough edges. |
+| [Product excellence](../../../standards/product-excellence.yaml) | The same floor, an effortless J2 median and independently reviewed human benefit | This first trial targets interaction. Only claim the observed benefit on the reviewed journey. |
+
+A comparison stopping rule cannot close the other two questions. Record a specific repair, owner and next observation for a failure or unknown. These two new checks are advisory while we calibrate them. A design lead still owns acceptance.
+
+Supply the current panel in `current` and its preregistered task ID in `interaction_task`. Keep every trace and the independent benefit review on that task. Add an `interactions` map keyed by each reviewer's case-folded name. Each entry has the `render` digest, `task`, SHA-256 of the retained `trace`, and descriptions of the `action`, `feedback` and `recovery`. Omit the entry if evidence is missing. Never reconstruct a trace from screenshots. A failed recovery is an observation. Preserve it in the task outcome and score.
+
+The separate optional `benefit` review names the same `render`, `brief` and `task`, an `owner`, an `evidence` digest, a `finding`, a boolean `confirmed` and a `source` of `human` or `simulation`. The owner must be outside the panel and retain a separate human record. Before accepting a human claim, the owner checks consent, attribution, the original task, contrary cases and the trace contents against the digests. These local observations are unauthenticated. A string saying human cannot establish identity. Keep restricted records private. The [test cases](test_panel.py) use synthetic records for both paths.
+
+```sh
+for rule in experience-quality product-excellence; do
+  seikika-verify run "standards/$rule.yaml" "$TRIAL" \
+    --profile standards/experience-quality.contract.yaml --json -- \
+    python3 -B verification/product/design/quality.py
+done
+```

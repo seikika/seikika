@@ -32,7 +32,15 @@ reopen: >-
   Repeat after changing the decision, wording, interaction, viewport,
   input method or evidence. Revisit an agent judgment if a real reader
   struggles or reports a different experience.
-related: [provisional, restore, focus, layout, reading, agreement]
+related:
+  - experience-quality
+  - product-excellence
+  - provisional
+  - restore
+  - focus
+  - layout
+  - reading
+  - agreement
 history:
   - date: 2026-12-13
     decision: >-

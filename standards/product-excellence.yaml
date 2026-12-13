@@ -1,0 +1,20 @@
+id: https://seikika.com/standards/product-excellence
+must: >-
+  Meet the experience floor, earn an effortless interaction rating and
+  demonstrate the promised benefit in observed human use.
+why: >-
+  A simulated success can conceal a frustrating experience for the person
+  who must repeat the task.
+fix: >-
+  Observe the named task with readers, review contrary evidence and retest
+  the interaction that failed to deliver the promised benefit.
+evidence: https://seikika.com/evidence/experience-quality/v1
+require:
+  complete_panel: true
+  probes_passed: true
+  open_major: 0
+  tasks_completed: true
+  minimum_usability: {min: 3}
+  minimum_delight: {min: 3}
+  interaction_median: 4
+  reader_benefit: true

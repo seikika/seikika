@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from panel import DIMENSIONS, assess, unique
+from quality import quality
 
 HERE = Path(__file__).resolve().parent
 STD = HERE.parents[2] / "standards"
@@ -25,13 +26,15 @@ def fixture():
 
 
 class Panel(unittest.TestCase):
-    def verify(self, record, expected):
+    def verify(self, record, expected, slug="design-panel"):
+        adapter = "panel" if slug == "design-panel" else "quality"
+        contract = "design-panel" if adapter == "panel" else "experience-quality"
         with tempfile.TemporaryDirectory() as folder:
             subject = Path(folder) / "panel.json"
             subject.write_text(json.dumps(record))
-            proc = subprocess.run([CLI, "run", STD / "design-panel.yaml", subject,
-                                   "--profile", STD / "design-panel.contract.yaml", "--json",
-                                   "--", sys.executable, "-B", HERE / "panel.py"], capture_output=True)
+            proc = subprocess.run([CLI, "run", STD / f"{slug}.yaml", subject,
+                                   "--profile", STD / f"{contract}.contract.yaml", "--json",
+                                   "--", sys.executable, "-B", HERE / f"{adapter}.py"], capture_output=True)
             self.assertEqual(proc.returncode, {"pass": 0, "fail": 1, "unknown": 2}[expected], proc.stderr)
             self.assertEqual(json.loads(proc.stdout)["status"], expected)
 
@@ -65,6 +68,50 @@ class Panel(unittest.TestCase):
         self.verify(record, "unknown")
         current["reviews"][0]["findings"].append([3, "The error cannot be recovered."])
         self.verify(record, "fail")
+
+    def test_activity_does_not_establish_quality(self):
+        record = fixture()
+        for panel in record.values():
+            for r in panel["reviews"]:
+                r["ratings"]["J2"][0] = 1
+        self.verify(record, "pass")
+        current = record["current"]
+        trial = dict(current=current, interaction_task="T3")
+        self.verify(trial, "unknown", "experience-quality")
+        limited = deepcopy(trial)
+        for review in limited["current"]["reviews"]:
+            review["ratings"]["J3"][0] = 1
+        self.verify(limited, "fail", "experience-quality")
+        trial["interactions"] = {
+            f"c{i}": dict(render=current["render"], task="T3", trace=str(i) * 64,
+                          action="copy", feedback="confirmation", recovery="back")
+            for i in range(3)}
+        self.verify(trial, "fail", "experience-quality")
+        for r in current["reviews"]:
+            r["ratings"]["J2"][0] = 4
+        self.verify(trial, "pass", "experience-quality")
+        self.verify(trial, "unknown", "product-excellence")
+        benefit = dict(render=current["render"], brief=current["brief"], task="T3",
+                       evidence="d" * 64, source="simulation", owner="lead",
+                       finding="Transferred the matching edition", confirmed=True)
+        trial["benefit"] = benefit
+        self.verify(trial, "unknown", "product-excellence")
+        benefit["source"] = "human"
+        self.verify(trial, "pass", "product-excellence")
+        for wrong in [dict(task="T1"), dict(owner=" C2 "), dict(evidence="0" * 64)]:
+            with self.assertRaises(ValueError):
+                quality(dict(trial, benefit=benefit | wrong))
+        benefit["confirmed"] = False
+        self.verify(trial, "fail", "product-excellence")
+        benefit["brief"] = "f" * 64
+        with self.assertRaises(ValueError):
+            quality(trial)
+        del trial["benefit"]
+        current["reviews"][0]["tasks"]["T1"][0] = "partial"
+        self.verify(trial, "fail", "experience-quality")
+        trial["interactions"]["c1"]["trace"] = "0" * 64
+        with self.assertRaises(ValueError):
+            quality(trial)
 
     def test_invalid_input(self):
         with self.assertRaises(ValueError):

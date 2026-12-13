@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/experience-quality
+must: >-
+  Complete each required task, clear the browser checks and major findings
+  and reach at least three on every usability and delight median.
+why: >-
+  An unchanged low score can pass a comparison while people still need
+  help with the same task.
+fix: >-
+  Inspect the lowest median and the recorded task, repair its friction and
+  repeat the journey with independent reviewers.
+evidence: https://seikika.com/evidence/experience-quality/v1
+require:
+  complete_panel: true
+  probes_passed: true
+  open_major: 0
+  tasks_completed: true
+  minimum_usability: {min: 3}
+  minimum_delight: {min: 3}

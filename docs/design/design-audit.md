@@ -23,13 +23,21 @@ scroll. They run in CI in under a minute. **A panel of three independent auditor
 rendered evidence, judges the rest against a fixed rubric and named reader tasks. The person or
 agent who made the change fixes but never scores.
 
-A round passes when:
+Before drawing a screen, name a reader, a benefit they could notice, a
+task that could disprove it and the usability risk. Reserve a task for trying
+the interaction, undoing it and explaining the feedback. Freeze the benefit
+and task with the brief. Keep a trace per reviewer. Ask what happened before
+asking for a preference. A screenshot-only panel leaves interaction quality
+unknown. [Record the three decisions](../../verification/product/design/README.md#three-decisions)
+separately, even when the comparison passes.
+
+A regression comparison passes when:
 
 - the probes pass;
 - no severity-3 or 4 finding is open;
 - on every dimension the round targeted, the panel's median did not fall.
 
-The loop stops when two passing rounds in a row raise no targeted median, or when every targeted
+The comparison loop stops when two passing rounds in a row raise no targeted median, or when every targeted
 dimension is at 4. A median over three auditors is the verdict, not any one score. In the report's
 second loop, which used one auditor per round and required that no dimension fall, a dimension
 fell in 14% of round-to-round comparisons and rose in 14% over 22 plateau rounds. A round with no

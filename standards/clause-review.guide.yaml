@@ -5,9 +5,10 @@ contract: standards/clause-review.contract.yaml
 owner: Standards maintainers
 paths: [standards/, verification/standards/, openclausespec/]
 scope: >-
-  One exact clause edition, its contract and worked examples. Check
-  structure mechanically and ask a fresh reader to challenge the intended
-  outcome.
+  One exact clause edition, its contract and worked examples. Try a case
+  where the activity completes but the promised outcome fails. Repeat with
+  the outcome unobserved. Preserve both challenges. Check structure
+  mechanically and ask a fresh reader to challenge the intended outcome.
 implementation: verification/guide/test_guide.py
 reopen: >-
   Reopen whenever a producer earns credit for a result the owner would
