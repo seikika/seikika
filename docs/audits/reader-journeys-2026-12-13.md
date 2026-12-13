@@ -41,7 +41,7 @@ contradiction to call it a defect.
 | 1 | New operator or public visitor | The unscored fixture put inventory ahead of setup. The public catalog rendered singular counts as plurals. | Promoted first-run guidance and fixed the counts. Keep public catalogs free of private check summaries. |
 | 1 | Signed-in owner or guest | The Acme home showed 1 of 1 passed while a separate status still needed attention. | Put active campaign standing beside outcomes. Test the next handoff from the selected campaign to its owner. |
 | 1 | Reviewer assessing a historical judgement | Failed review, missing references, rubric and federated run stories exercise different evidence states. | Next replay a stale rubric against a new edition. Require the reviewer to identify which evidence can still count. |
-| 1 | Operator with interrupted dispatch | The static action shell looks similar before and during an uncertain dispatch. A screenshot cannot establish safe retry. | Replay lost acknowledgement and session expiry. Require one run identity, no duplicate and an explanation of what is known. |
+| 1 | Operator with interrupted dispatch | The static action shell looks similar before and during an uncertain dispatch. A screenshot cannot establish safe retry. | The keyboard replay reached the correct target history at both widths. Test two similar submissions against an actual run store before claiming duplicate prevention. |
 | 1 | Team lead tracing ownership | Parent and restricted views share the same opening headings. The schema map and observed workflow map answer different questions. | Linked both journeys in the review board. Test whether a lead can name the visible source without inferring absent relationships. Keep the existing graph for real edges. |
 | 2 | Standards steward | Meta health already explains well-formedness. Standard decisions show issuer and revision. | Trace one exception from assignment to the right appeal reviewer. Keep this separate from work success. |
 | 2 | Initiative sponsor | Tracks rank share at the top level. Campaigns name goals. An unmeasured comparison already withholds a winner. | Try a named remaining-work list for one nearly complete goal. Avoid a trend until two comparable snapshots exist. |
@@ -51,8 +51,19 @@ contradiction to call it a defect.
 
 The design system, typography, branding, component states and the review board receive
 rendering checks. The board now connects six journeys to 48 examples. Its scenario
-list is a curated sample. The highest priority unresolved experiment is interrupted
-dispatch because an attractive retry control can create a second side effect.
+list is a curated sample. The highest priority unresolved experiment is
+recovering an uncertain request when several runs look alike.
+
+### A separate recovery lap
+
+In the hosted fixture the first submission received a receipt. A second received a
+503 response. The prior receipt disappeared and the view withheld Submit. At both
+widths, Enter on the history link opened the run list scoped to `service:checkout`.
+[The probe](../../npm/report-ui/scripts/probe.mjs) now checks this through the
+destination. It passed in both colour schemes at both widths. The fixture returns a
+fixed run list and cannot prove server-side deduplication or the second run's identity.
+Use two similar intents, lose one acknowledgement, then ask an operator to reconcile
+the request with one real record before deciding whether to resubmit.
 
 ## What changed in the evidence
 

@@ -265,10 +265,15 @@ const contracts = {
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
     await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
-    await page.getByRole("link", { name: "Check recent runs for this target" }).waitFor();
+    const history = page.getByRole("link", { name: "Check recent runs for this target" });
+    await history.waitFor();
     assert.equal(await page.getByText("run:demo", { exact: true }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Check run status" }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Submit for approval" }).count(), 0);
+    await history.press("Enter");
+    const runs = page.locator(".action-run-view");
+    await runs.getByRole("heading", { name: "Run history", exact: true }).waitFor();
+    await runs.getByText("Run target · service:checkout", { exact: true }).waitFor();
   },
   "hosted-portal--scoped-search-changed": async (page) => {
     await page.getByText("Search results changed", { exact: true }).waitFor();
