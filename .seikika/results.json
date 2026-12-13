@@ -8266,6 +8266,9 @@
       "doc:experiments/graphify-monorepo-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/handbook-study/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/language-resolution/README.md": {
         "level": "silver"
       },
@@ -8825,6 +8828,9 @@
         "level": "gold"
       },
       "example:experiments/graphify-monorepo-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/handbook-study/README.md": {
         "level": "gold"
       },
       "example:experiments/language-resolution/README.md": {
