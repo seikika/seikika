@@ -1,5 +1,7 @@
 # storybook
 
+[Check component coverage in Storybook](https://seikika.com/packages/storybook/).
+
 Check Storybook setup in React and React Native Web projects. The package scores configuration, dependencies, accessibility tooling, telemetry settings, and CI.
 The Seikika package adds checks to your portal using records from the workspace connector.
 

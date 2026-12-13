@@ -4,6 +4,9 @@
 # portal:  FROM ghcr.io/<owner>/seikika:<version>  then  COPY portal/ /portal/
 # Digest for debian:bookworm-slim (multi-arch index); OpenSSF Pinned-Dependencies.
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+LABEL org.opencontainers.image.source="https://github.com/seikika/seikika"
+LABEL org.opencontainers.image.url="https://seikika.com/"
+LABEL org.opencontainers.image.documentation="https://seikika.com/operators/deploy/"
 ARG TARGETARCH
 ARG OPENFGA_VERSION=1.22.1
 ARG OPENFGA_SHA256_amd64=80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a

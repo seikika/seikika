@@ -1,5 +1,7 @@
 # seikika-connector-singer
 
+[Read records from a Singer tap](https://seikika.com/connectors/singer/).
+
 A tool in the box: the standard slot for Singer output, as SARIF is for findings. It runs an
 unmodified [Singer](https://github.com/singer-io/getting-started) tap as a subprocess and
 translates what the tap prints into Seikika connector messages. Extraction stays the tap's; the

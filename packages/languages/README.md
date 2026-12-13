@@ -1,5 +1,7 @@
 # Languages
 
+[Add line counts to a language or unit](https://seikika.com/packages/languages/).
+
 This operator SDLC package is the box for language statistics. It adds tokei's line counts to the
 reserved `Language` kind as `tokei.*` fields, and to the reserved `Unit` kind for each directory
 its `units` name. The core decides which languages a checkout has, with GitHub Linguist's rules

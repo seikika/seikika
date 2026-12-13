@@ -1,5 +1,7 @@
 # Local Open Code Review
 
+[Require a local review before committing](https://seikika.com/packages/local-code-review/).
+
 Maintainers review the staged diff before each commit, resolve findings,
 and record the review in a Git trailer. This package carries the result
 into Seikika. The reviewer runs Alibaba Open Code Review (OCR) locally.

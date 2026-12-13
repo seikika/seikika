@@ -1,5 +1,7 @@
 # seikika-connector-workspace
 
+[Collect files and manifests from a local checkout](https://seikika.com/connectors/workspace/).
+
 Reads a local checkout and reports facts such as Rust workspace members, Markdown links,
 and GitHub Actions workflows. It reads files only and never uses the network. Child portals and
 GitHub organizations moved to [seikika-connector-federation](../seikika-connector-federation/README.md),

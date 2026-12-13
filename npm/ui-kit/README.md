@@ -1,5 +1,7 @@
 # @seikika/ui
 
+[Choose Vue components for a catalog view](https://seikika.com/authors/npm/).
+
 Build entity and scorecard pages with the Seikika portal's shared Vue components. Use a build tool that handles TypeScript and Vue single-file components. In Astro, configure the Astro Vue integration before importing the components. Import the theme once and wrap the content in `.seikika-ui`, or use `PageFrame` to supply the wrapper.
 
 ```astro

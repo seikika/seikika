@@ -28,5 +28,5 @@ seikika connector records --portal . --name seikika-assessments
 ```
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)
-- [Operator guide](https://seikika.com/connectors/assessments/)
+- [Load a recorded assessment into a scorecard](https://seikika.com/connectors/assessments/)
 - [Connector source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-assessments/src)

@@ -1,5 +1,7 @@
 # Repository catalog
 
+[Build a catalog of repositories](https://seikika.com/packages/repository-catalog/).
+
 Map one GitLab or GitHub connector's inventory to `Repository` entities. Build the CLI and selected connector from the same checkout. Vendor this package or pin it with the normal package workflow. [Package guide](../../npm/site/src/content/docs/packages/repository-catalog.md)
 
 For GitLab, use a token with `read_api`. This inventory includes active projects visible within the group scope, including subgroups and shared projects.

@@ -1,5 +1,7 @@
 # sarif: a Seikika package
 
+[Turn SARIF findings into a baseline](https://seikika.com/packages/sarif/).
+
 **Box or tool:** this package is the box's **SARIF slot as one include**
 ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)). It carries an existing tool,
 any tool that prints SARIF 2.1.0, and gives it:

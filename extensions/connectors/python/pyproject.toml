@@ -18,6 +18,7 @@ classifiers = [
 ]
 
 [project.urls]
+Homepage = "https://seikika.com/reference/sdks/"
 Documentation = "https://seikika.com/reference/sdks/"
 Repository = "https://github.com/seikika/seikika/tree/main/extensions/connectors/python"
 Issues = "https://github.com/seikika/seikika/issues"

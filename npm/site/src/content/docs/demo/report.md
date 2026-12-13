@@ -1,6 +1,6 @@
 ---
 title: This repository, scored
-description: The Seikika catalog and scorecard report, published as an Astro integration.
+description: Explore Seikika’s standalone HTML report and check how a documentation page earned its score.
 ---
 
 This is the snapshot Seikika publishes from its own repository. You can inspect the same checks maintainers use when reviewing a docs change.

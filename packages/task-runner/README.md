@@ -1,5 +1,7 @@
 # Task runner standard
 
+[Inspect the tasks exposed by a project](https://seikika.com/packages/task-runner/).
+
 This package is a tool in the box ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)):
 `list-tasks.py` asks each runner for its own task listing and prints NDJSON records for the
 `builtin:runner` connector. Taken out of the box, it is the same command with the same output.

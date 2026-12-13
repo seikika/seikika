@@ -11,8 +11,15 @@ const proof = [
   { label: 'Save a baseline', detail: 'Record the findings you have today in Git.', href: '/start/quickstart/#2-check-the-setup-and-record-a-baseline', sarif: true },
   { label: 'Catch new findings', detail: 'Compare the next change with that baseline in CI. Show the author what appeared and where to look.', href: '/operators/ci/' },
 ];
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Seikika',
+  url: Astro.site?.href,
+};
 ---
 
+{channel === 'stable' && <script type="application/ld+json" is:inline set:html={JSON.stringify(website)} />}
 <div class="project-home">
   <header class="home-header home-wrap">
     <a class="home-brand" href="/" aria-label="Seikika home">

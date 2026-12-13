@@ -17,8 +17,7 @@ cargo install seikika-verify --version 0.1.0 --locked
 seikika-verify --version
 ```
 
-Expect `seikika-verify 0.1.0`. The [worked example](https://seikika.com/start/openclausespec/)
-uses Python and Rust test suites. Use `measure` to run a **trusted** command and
+Expect `seikika-verify 0.1.0`. [Check a requirement against Python and Rust test results](https://seikika.com/start/openclausespec/). Use `measure` to run a **trusted** command and
 save a receipt. Use `verify` to evaluate that receipt against a clause.
 Keep unsigned receipts local. When accepting another producer's statement,
 require its signature and select the trusted public key and expected subject

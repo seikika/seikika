@@ -9,6 +9,8 @@ license: MIT
 
 # Work with repository standards
 
+[Configure the repository skill and Git hooks](https://seikika.com/agents/repository-workflow/).
+
 1. From the Git root, find the portal, baseline and check commands used by CI. The examples assume
    `.seikika/` and `.seikika/results.json`. Read `AGENTS.md`, workflow definitions and existing hook
    configuration. If the repository has no portal, audit an existing requirement with the team

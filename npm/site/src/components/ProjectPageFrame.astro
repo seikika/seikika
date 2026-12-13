@@ -12,3 +12,22 @@ import HomePage from './HomePage.astro';
     <slot />
   </PageFrame>
 )}
+
+{Astro.url.pathname === '/404/' && (
+  <script is:inline>
+    // GitHub Pages serves this document for bookmarks into the former path-routed report.
+    const legacy = location.pathname.match(/^\/report\/(catalog|entity|tracks?|campaigns?|scorecards?|rule|compare|assessments?|rubrics?|actions?|meta|overview)(?:\/(.*?))?\/?$/);
+    if (legacy) {
+      const [, section, raw = ''] = legacy;
+      const split = section === 'rule' ? raw.indexOf('/') + 1 : 0;
+      let id = raw;
+      try {
+        id = raw.slice(0, split) + encodeURIComponent(decodeURIComponent(raw.slice(split)));
+      } catch {
+        // Leave malformed escapes on the normal 404 page.
+        id = null;
+      }
+      if (id !== null) location.replace('/report/#' + section + (id ? '/' + id : '') + location.search);
+    }
+  </script>
+)}

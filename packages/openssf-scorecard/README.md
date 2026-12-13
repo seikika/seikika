@@ -1,5 +1,7 @@
 # openssf-scorecard: a Seikika package
 
+[Import an OpenSSF Scorecard result](https://seikika.com/packages/openssf-scorecard/).
+
 **Box or tool:** this package is a **kit**. It carries an existing standard and its tool, OpenSSF
 Scorecard, as they are ([openssf-template.md](../../docs/design/openssf-template.md)). The checks,
 their 0–10 scores, reasons, details and documentation are OpenSSF's. The box adds only:

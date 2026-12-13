@@ -1,5 +1,7 @@
 # Seikika
 
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
 Seikika helps people and agents make good software by testing and improving the standards they use.
 Start with what a team already checks, inspect the evidence, and share the standards that work.
 Good standards say what applies, explain why, and give teams a way to check and follow them.

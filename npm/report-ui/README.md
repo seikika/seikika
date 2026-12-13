@@ -1,5 +1,7 @@
 # @seikika/astro-report
 
+[Publish a snapshot in an Astro site](https://seikika.com/operators/publish/).
+
 Publish a Seikika catalog and scorecard snapshot in an Astro site. In your Astro project, install `@seikika/astro-report` and its Astro and Vue peers. Generate a snapshot with `seikika report <portal> -o web --out generated`, then add the integration to your Astro configuration.
 
 ```js

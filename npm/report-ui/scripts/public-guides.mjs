@@ -33,7 +33,6 @@ export async function checkPublicGuides(page, origin, root) {
     const article = page.locator(path === '/' ? 'main' : 'main .sl-markdown-content').first();
     assert.equal(await article.count(), 1, path + ' needs a rendered article');
     const links = await article.locator('a[href]').evaluateAll(items => items
-      .filter(link => !link.closest('#organization-report-root'))
       .map(link => link.getAttribute('href')));
     for (const href of links) {
       const target = new URL(href, url);
@@ -49,7 +48,7 @@ export async function checkPublicGuides(page, origin, root) {
   for (const [path, fragments] of destinations) {
     const response = await page.request.get(new URL(path, origin).href);
     assert.equal(response.status(), 200, 'Missing local destination ' + path);
-    if (path === '/report/' || path === '/demo/organization/') continue;
+    if (path === '/report/' || path === '/organization-report/') continue;
     const anchors = [...fragments.keys()].filter(Boolean);
     if (!anchors.length) continue;
     if (path === '/standards/verification.html') {

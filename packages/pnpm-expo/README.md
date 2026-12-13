@@ -1,5 +1,7 @@
 # pnpm-expo
 
+[Check an Expo app in a pnpm workspace](https://seikika.com/packages/pnpm-expo/).
+
 Check pnpm workspace and Expo app setup in a monorepo. The package compares toolchain settings and checks the workspace and Expo project configuration.
 The Seikika package adds checks to your portal using records from the workspace connector.
 

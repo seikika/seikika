@@ -39,6 +39,7 @@ def test_cargo_changelog() -> None:
         cl = (work / "CHANGELOG.md").read_text(encoding="utf-8")
         assert "## 0.2.0" in cl
         assert "demo cargo bump" in cl
+        assert "## 0.2.0\n\n[Install the CLI and matching connectors](https://seikika.com/start/install/)." in cl
         pending = [
             p
             for p in (work / ".changeset").iterdir()

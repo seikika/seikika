@@ -1,5 +1,7 @@
 # Seikika report action
 
+[Add a standards check to pull requests](https://seikika.com/operators/ci/).
+
 Score a repository against its Seikika standards on every push and pull request, and fail when
 anything gets worse than the committed baseline: a ratchet, in the manner of Betterer
 ([docs/design/ratchets.md](../../docs/design/ratchets.md)). It needs no server, no database and no

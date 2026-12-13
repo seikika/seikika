@@ -1,5 +1,7 @@
 # file-size: a Seikika package
 
+[Set a file size limit and record the first baseline](https://seikika.com/packages/file-size/).
+
 **Files over a line limit are violations.** One `include` gives a repository the standard, a
 ratchet and a campaign:
 

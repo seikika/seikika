@@ -1,5 +1,7 @@
 # Port catalog implementation
 
+[Map a Port blueprint into the catalog](https://seikika.com/packages/port/).
+
 This operator SDLC package maps Port records into Seikika's catalog and evaluates the implementation against independent standards. Include the package once and declare one `builtin:port` connector per installation with `port-blueprint`, `port-entity`, `port-action`, and `port-scorecard` records. Choose the team responsible for handling findings with the `owner` parameter. [Connector README](../../crates/seikika-connector-port/README.md)
 
 ```yaml

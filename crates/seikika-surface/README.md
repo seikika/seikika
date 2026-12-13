@@ -41,5 +41,5 @@ crate. `seikika-surface-echo`, built here, is the smallest surface; `tests/proxy
 behind `seikika serve` and checks what crosses the boundary. The first product surface is
 [seikika-surface-backstage](../seikika-surface-backstage/README.md).
 
-- [Operator guide](https://seikika.com/operators/surfaces/)
+- [Declare a surface in a portal](https://seikika.com/operators/surfaces/)
 - [Source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-surface/src)

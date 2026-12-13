@@ -1,5 +1,7 @@
 # seikika-connector-runner
 
+[Turn command output into records](https://seikika.com/connectors/runner/).
+
 Runs configured local tools and feeds their results into Seikika. It can collect test
 output, lint findings, or records printed as newline-delimited JSON.
 

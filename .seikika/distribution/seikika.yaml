@@ -1,0 +1,74 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: distribution
+  title: Public distribution discovery
+  owner: group:maintainers
+  seikika: "0.1"
+tracks: [{name: discovery, title: Distribution discovery, owner: group:maintainers}]
+connectors:
+  - name: distribution
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: distribution
+      root: .
+      jobs:
+        - name: discovery
+          command: [python3, -B, .seikika/distribution/collect.py]
+          kinds: [artifact]
+          parse: ndjson
+    records: [artifact]
+kinds:
+  - name: Distribution
+    description: One public distribution and the Stable guide that leads readers back to it.
+    identityFrom: [connector:distribution]
+    sources: {default: [connector:distribution]}
+    display:
+      groupBy: channel
+      facts: [channel, guide, listing]
+    fields:
+      name: {type: string}
+      channel: {type: string}
+      path: {type: string}
+      listing: {type: string}
+      guide: {type: string}
+      metadataGaps: {type: list, items: string}
+      guideGaps: {type: list, items: string}
+      adoptionGaps: {type: list, items: string}
+    map:
+      - from: distribution/artifact
+        id: "'artifact:' + record.name"
+        set: record
+scorecards:
+  - name: distribution-discovery
+    kind: Distribution
+    title: Find and use a Seikika distribution
+    owner: group:maintainers
+    track: discovery
+    description: Verify a public distribution against its listing metadata, instructions and rendered Stable guide.
+    rationale: Readers arriving from a registry must be able to identify the project and find the matching release or source.
+    links:
+      - title: Distribution discovery standard
+        url: https://github.com/seikika/seikika/tree/main/.seikika/distribution
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: gold}
+    rules:
+      - name: official-metadata
+        level: bronze
+        check: entity.metadataGaps.size() == 0
+        evidence: entity.metadataGaps
+        rationale: The listing must identify the project through the fields its publisher supports.
+        fix: Match the manifest homepage and repository to the guide and source in the distribution inventory.
+      - name: stable-guide
+        level: silver
+        check: entity.guideGaps.size() == 0
+        evidence: entity.guideGaps
+        rationale: A source file or preview URL may be missing from the release readers use.
+        fix: Link the public README to a rendered Stable guide with its own canonical URL.
+      - name: first-task-and-return
+        level: gold
+        check: entity.adoptionGaps.size() == 0
+        evidence: entity.adoptionGaps
+        rationale: A reader needs a concrete first task and a way back to the correct package.
+        fix: Use the reviewed task as link text and restore the guide's anchor to this distribution.
+tests: [standards.test.yaml]

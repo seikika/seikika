@@ -1,5 +1,7 @@
 # github-actions: a Seikika package
 
+[Check a workflow for security findings](https://seikika.com/packages/github-actions/).
+
 GitHub Actions security, reliability and supply-chain standards (docs/design/github-actions-standards.md,
 D70), packaged as data (D89). It is the first package extracted from Seikika for Seikika, which includes
 it like any consumer.

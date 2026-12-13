@@ -1,5 +1,7 @@
 # Set up Seikika
 
+[Install the Seikika CLI in a workflow](https://seikika.com/start/install/).
+
 Put the CLI and the workspace and runner connectors on `PATH` for later steps in this job.
 Check out the consumer repository separately. Pass exactly one input.
 

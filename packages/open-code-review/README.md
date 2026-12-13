@@ -1,5 +1,7 @@
 # Open Code Review configuration standard
 
+[Check which files have review rules](https://seikika.com/packages/open-code-review/).
+
 The package scores how
 [Open Code Review](https://github.com/alibaba/open-code-review) (OCR)
 would review each language in a repository, and whether each project

@@ -1,0 +1,30 @@
+---
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import routes from '../data/site-routes.json';
+import { data as organization } from '../lib/organization';
+import { standalone } from '../lib/report-edition.mjs';
+
+export function getStaticPaths() {
+  if (process.env.SEIKIKA_DOCS_CHANNEL === 'next') return [];
+  const paths = [routes.report, routes.previousReport];
+  if (organization) paths.push(routes.organization);
+  return paths.map(path => ({ params: { snapshot: path.slice(1) } }));
+}
+
+const path = '/' + Astro.params.snapshot;
+const headers = { 'Content-Type': 'text/html; charset=utf-8' };
+if (path === routes.previousReport) {
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="robots" content="noindex"><title>Seikika report</title>
+    <script>location.replace('/report/' + location.search + location.hash)</script>
+    <meta http-equiv="refresh" content="0; url=/report/"></head>
+    <body><a href="/report/">Open the Seikika report</a></body></html>`, { headers });
+}
+
+const data = path === routes.organization ? organization :
+  JSON.parse(readFileSync('.generated/reader-report.json', 'utf8'));
+if (!data?.catalog || !data.scorecards || !data.scores) throw new Error(`Invalid report for ${path}`);
+const html = standalone(data, resolve('../..')).replace('</head>', '<meta name="robots" content="noindex"></head>');
+return new Response(html, { headers });
+---

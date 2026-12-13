@@ -1,5 +1,7 @@
 # seikika-connect-core
 
+[Check a connector’s scan and lookup messages](https://seikika.com/reference/connector-protocol/).
+
 Holds the rules of Seikika's connector control channel without any I/O: the command hub
 (coalescing, delivery leases and redelivery, concurrency and rate limits, deadlines and
 cancel), the stdio session handshake and batching, message validation with fix hints,
