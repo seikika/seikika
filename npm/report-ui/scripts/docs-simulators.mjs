@@ -141,7 +141,11 @@ await check("OpenClauseSpec keeps missing evidence distinct from a failure", "st
   assert.match(await page.locator(".verification-summary").innerText(), /1 of 3 in scope passed/);
   const pending = cards.filter({ hasText: "pending" });
   assert.match(await pending.innerText(), /Unknown · Missing evidence/);
-  assert.match(await cards.filter({ hasText: "itoa" }).innerText(), /11 passed/);
+  const shortfall = await cards.filter({ hasText: "itoa" }).innerText();
+  assert.match(shortfall, /11 passed · 0 failed/);
+  assert.match(shortfall, /expected >= 12, observed 11/);
+  assert.match(shortfall, /Check test discovery and selection/);
+  assert.doesNotMatch(shortfall, /repair failures/);
   assert.doesNotMatch(await cards.filter({ hasText: "guide" }).innerText(), /repair failures/);
   await page.getByRole("button", { name: "Grid", exact: true }).click();
   await page.getByRole("table").getByText("unknown", { exact: true }).first().waitFor();

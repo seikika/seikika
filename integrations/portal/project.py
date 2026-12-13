@@ -26,6 +26,8 @@ def display_fields(clause, row):
             fields[dest] = row[source]
     if status in ("pass", "fail") and clause["evidence"] == "https://example.org/evidence/test-counts/v2":
         facts = row["facts"]
+        if status == "fail" and facts.get("failed") == 0:
+            fields["guidance"] = "Check test discovery and selection, then rerun the suite."
         fields["observed"] = [f"{facts[k]:,} {k.replace('expected_failed', 'expected failures')}" for k in (
             "passed", "failed", "skipped", "deselected", "expected_failed"
         ) if k in facts]

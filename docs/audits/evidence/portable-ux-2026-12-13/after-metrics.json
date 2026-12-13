@@ -1,0 +1,130 @@
+{
+  "url": "http://127.0.0.1:18926/portal.html",
+  "summary": {
+    "catalog_Verification_view_cards": {
+      "monoShare": 0,
+      "distinctFontSizes": 8,
+      "distinctHues": 4,
+      "foldWords": 165,
+      "headings": 6,
+      "interactive": 25,
+      "smallTargets": 1,
+      "svg": 5,
+      "pageHeight": 1262,
+      "mobileOverflow": 0,
+      "axeSeriousNodes": 0,
+      "axe": "region:moderatex1"
+    },
+    "entity_verification_3A39e7db2c4137a760687754c6d6387b20ac9b85061e66384da0524699f56302d2": {
+      "monoShare": 0.146,
+      "distinctFontSizes": 10,
+      "distinctHues": 6,
+      "foldWords": 198,
+      "headings": 6,
+      "interactive": 55,
+      "smallTargets": 1,
+      "svg": 25,
+      "pageHeight": 800,
+      "mobileOverflow": 0,
+      "axeSeriousNodes": 0,
+      "axe": "region:moderatex1"
+    }
+  },
+  "metrics": {
+    "catalog_Verification_view_cards": {
+      "textChars": 1268,
+      "monoChars": 0,
+      "fontSizes": {
+        "15px": 311,
+        "17px": 20,
+        "12px": 133,
+        "13px": 276,
+        "20px": 12,
+        "28px": 22,
+        "14px": 473,
+        "16px": 21
+      },
+      "fontWeights": {
+        "400": 932,
+        "550": 42,
+        "600": 44,
+        "650": 124,
+        "700": 87,
+        "760": 39
+      },
+      "hues": {
+        "0": 5,
+        "30": 43,
+        "150": 4,
+        "210": 10
+      },
+      "foldWords": 165,
+      "headings": 6,
+      "interactive": 25,
+      "svg": 5,
+      "smallTargets": 1,
+      "pageHeight": 1262,
+      "monoShare": 0,
+      "distinctFontSizes": 8,
+      "distinctHues": 4,
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "mobileOverflow": 0
+    },
+    "entity_verification_3A39e7db2c4137a760687754c6d6387b20ac9b85061e66384da0524699f56302d2": {
+      "textChars": 3876,
+      "monoChars": 565,
+      "fontSizes": {
+        "15px": 1421,
+        "17px": 72,
+        "12px": 381,
+        "13px": 1310,
+        "11.5px": 80,
+        "20px": 7,
+        "18px": 152,
+        "14px": 375,
+        "13.8px": 77,
+        "11px": 1
+      },
+      "fontWeights": {
+        "400": 2610,
+        "500": 52,
+        "550": 189,
+        "600": 270,
+        "650": 500,
+        "700": 195,
+        "760": 60
+      },
+      "hues": {
+        "0": 6,
+        "30": 61,
+        "60": 8,
+        "150": 2,
+        "210": 10,
+        "270": 2
+      },
+      "foldWords": 198,
+      "headings": 6,
+      "interactive": 55,
+      "svg": 25,
+      "smallTargets": 1,
+      "pageHeight": 800,
+      "monoShare": 0.146,
+      "distinctFontSizes": 10,
+      "distinctHues": 6,
+      "axe": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "mobileOverflow": 0
+    }
+  }
+}

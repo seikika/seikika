@@ -53,6 +53,7 @@ def check_projection():
     assert {row["edition"] for row in decisions.values()} == {command[-2]}
     assert len({row["guidance"] for row in decisions.values()}) == 4
     assert decisions["itoa"]["observed"][0] == "11 passed"
+    assert "Check test discovery and selection" in decisions["itoa"]["guidance"]
     assert "31,000 deselected" in decisions["click"]["observed"]
     assert decisions["guide"]["exemptionOwner"] == "docs"
     assert decisions["pending"]["reasons"] == ["Evidence unavailable"]
