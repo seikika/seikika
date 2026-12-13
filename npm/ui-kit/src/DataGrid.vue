@@ -351,9 +351,9 @@ function meta(columnId: string) {
 function shown(columnId: string, row: T) {
   return meta(columnId)?.value(row);
 }
-function linkContext(columnId: string, row: T) {
+function cellContext(columnId: string, row: T) {
   const column = meta(columnId);
-  return column?.catalog || column?.href ? column.context?.(row) : undefined;
+  return column?.context?.(row);
 }
 /** The records under a group row. `getLeafRows` also returns the nested group rows. */
 function leavesOf(row: Row<typeof features, GridRecord>) {
@@ -612,8 +612,8 @@ const columnsOpen = ref(false);
                 <time v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.time?.(row.original as T)" :datetime="meta(cell.column.id)!.time!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</time>
                 <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(shown(cell.column.id, row.original as T)) }}</template>
                 <!-- Prefer path boundaries to splitting filenames. Keep the exact text for copying. -->
-                <small v-if="!row.getIsGrouped() && linkContext(cell.column.id, row.original as T)">
-                  <template v-for="(part, index) in linkContext(cell.column.id, row.original as T)?.split(/(?<=\/)/)" :key="index"><wbr v-if="index" />{{ part }}</template>
+                <small v-if="!row.getIsGrouped() && cellContext(cell.column.id, row.original as T)">
+                  <template v-for="(part, index) in cellContext(cell.column.id, row.original as T)?.split(/(?<=\/)/)" :key="index"><wbr v-if="index" />{{ part }}</template>
                 </small>
               </template>
             </td>

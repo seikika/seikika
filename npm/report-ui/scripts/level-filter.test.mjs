@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { filterRows } from "../../ui-kit/src/data-grid.ts";
-import { LOWEST, levelCondition, levelOf, levelPath, queryWithLevel, withLevel } from "../src/lib/level-filter.ts";
+import { EVIDENCE, evidenceOf, evidenceState, segmentEvidence, LOWEST, levelCondition, levelOf, levelPath, queryWithLevel, withLevel } from "../src/lib/level-filter.ts";
 
 const column = { id: LOWEST, header: "Lowest level", type: "level", levels: ["none", "bronze", "silver", "gold"], value: row => row.lowest };
 const rows = [{ id: "a", lowest: "gold" }, { id: "b", lowest: "bronze" }, { id: "c", lowest: undefined }, { id: "d", lowest: "gold" }];
@@ -39,4 +39,20 @@ test("bar links open the kind's list at the level, keeping its query", () => {
   assert.equal(levelPath("catalog/Doc", "platinum"), "catalog/Doc");
   assert.equal(queryWithLevel({ view: "cards", q: "x" }, "gold"), "view=cards&q=x&level=gold");
   assert.equal(queryWithLevel({ view: "cards", level: "gold" }, undefined), "view=cards");
+});
+
+test("a split bar keeps the exact evidence cohort, a whole-level link clears it", () => {
+  const parts = [{ level: "bronze" }, { level: "bronze", hollow: true }, { level: "gold", unrun: true }];
+  const selected = segmentEvidence(parts, parts[1]);
+  const filters = withLevel([], "bronze", selected);
+  const items = ["", "hollow", "unrun"].map((status, i) => ({ ...rows[1], id: String(i), status }));
+  const evidence = { id: EVIDENCE, header: "Evidence", value: row => evidenceState(row.status) };
+  assert.deepEqual(filterRows(items, [column, evidence], filters).map(r => r.id), ["1"]);
+  assert.equal(evidenceOf(filters), "Not assessed");
+  assert.equal(levelPath("catalog/Crate", "bronze", selected), "catalog/Crate?level=bronze&evidence=Not+assessed");
+  assert.equal(queryWithLevel({ level: "bronze", evidence: selected, q: "a" }, undefined), "q=a");
+  assert.equal(segmentEvidence(parts, parts[2]), undefined);
+  assert.equal(segmentEvidence(parts), undefined);
+  assert.deepEqual(withLevel(filters, "bronze"), [levelCondition("bronze")]);
+  assert.deepEqual(withLevel(filters, ""), []);
 });

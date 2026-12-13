@@ -26,7 +26,8 @@ import { enc } from "../lib/href";
 import { hrefTo } from "../lib/nav";
 import { catalogEntityPath, kindListPath, type Route } from "../lib/routes";
 import { idsOnSide } from "../lib/roles";
-import { levelPath } from "../lib/level-filter";
+import type { Part } from "../lib/bars";
+import { levelPath, segmentEvidence } from "../lib/level-filter";
 import { LADDER } from "../lib/rules";
 import type { Summary } from "../lib/summary";
 import { firstSentence, fmt, plural, unscoredSentence } from "../lib/words";
@@ -108,8 +109,8 @@ function tile(k: string, group: Group, q = "") {
   const title = kindTitle(D.value, k);
   const list = kindListPath(k, props.side, props.data.kinds);
   // Each count, and each segment of the bar, opens the kind's list at that level.
-  const levelHref = (level: string) => {
-    const path = levelPath(list, level);
+  const levelHref = (level: string, part?: Part) => {
+    const path = levelPath(list, level, segmentEvidence(parts, part));
     return path === list ? undefined : hrefTo(path);
   };
   const kindHit = !q || matches(q, title, k, description, group.title);

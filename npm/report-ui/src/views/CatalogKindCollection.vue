@@ -25,7 +25,7 @@ import { kindNoun, kindTitle } from "../lib/kinds";
 import { fill, ownLevel } from "../lib/levels";
 import { useListLayout } from "../lib/list-layout";
 import { matches } from "../lib/list-filter";
-import { LOWEST, LOWEST_LEVELS, isLowestLevel, levelOf, queryWithLevel, withLevel } from "../lib/level-filter";
+import { EVIDENCE, evidenceOf, evidenceState, LOWEST, LOWEST_LEVELS, isLowestLevel, levelOf, queryWithLevel, withLevel } from "../lib/level-filter";
 import { hrefTo } from "../lib/nav";
 import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
@@ -39,6 +39,7 @@ const props = defineProps<{
   data: CatalogReport; kind: string; route: Route; q: string; catalogIds?: ReadonlySet<string>;
   /** Each entity's weakest level across the scorecards that rate it, as the kind's bar counts it. */
   worst?: Readonly<Record<string, string>>;
+  worstState?: ReadonlyMap<string, string>;
 }>();
 const emit = defineEmits<{ search: [value: string] }>();
 
@@ -126,11 +127,20 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     visible: false,
     value: (row: KindRow) => row.lowest ?? undefined,
     sortValue: (row: KindRow) => row.lowest ? (LOWEST_LEVELS as readonly string[]).indexOf(row.lowest) : undefined,
+  } satisfies DataGridColumn<KindRow>, {
+    id: EVIDENCE, header: "Lowest level evidence", group: "Scorecards", size: 180, visible: false,
+    value: (row: KindRow) => row.lowest ? evidenceState(props.worstState?.get(row.id)) : undefined,
   } satisfies DataGridColumn<KindRow>] : []),
   ...cards.value.map((n, index): DataGridColumn<KindRow> => ({
     id: "sc:" + n, header: title(D.value, n), group: "Scorecards", size: 150, presentation: "level", type: "level", levels: levelOrder(n),
     visible: !decisions.value && index < 4,
     value: row => row.cells[index].level ?? undefined,
+    context: row => {
+      const cell = row.cells[index];
+      if (!cell.level) return;
+      if (cell.unassessed) return "Not assessed";
+      if (cell.unrun.length) return "Provisional · " + plural(cell.unrun.length, "missing check result");
+    },
     sortValue: row => row.cells[index].level ? levelOrder(n).indexOf(row.cells[index].level!) : undefined,
   })),
   ...display.value.fields.map((field): DataGridColumn<KindRow> => ({
@@ -167,10 +177,10 @@ const { grouping, columnOrder, columnVisibility, pinned, filters, match, sorting
 // reader may since have removed, so following the same link again would otherwise do nothing.
 // The address is the only home of the level: a saved view that kept one from an earlier link drops
 // it when the address names none, so the plain list is never quietly narrowed to one level.
-function applyLevel(level: string | undefined) {
+function applyLevel(level: string | undefined, evidence?: string) {
   if (isLowestLevel(level)) {
-    if (levelOf(filters.value) !== level) {
-      filters.value = withLevel(filters.value, level);
+    if (levelOf(filters.value) !== level || evidenceOf(filters.value) !== evidence || match.value !== "all") {
+      filters.value = withLevel(filters.value, level, evidence);
       match.value = "all";
     }
   } else if (levelOf(filters.value)) filters.value = withLevel(filters.value, "");
@@ -179,10 +189,11 @@ function followed() {
   const live = currentRoute().slice(1);
   const at = live.indexOf("?");
   if ((at < 0 ? live : live.slice(0, at)) !== "catalog/" + enc(props.kind)) return;
-  applyLevel(new URLSearchParams(at < 0 ? "" : live.slice(at + 1)).get("level") ?? undefined);
+  const params = new URLSearchParams(at < 0 ? "" : live.slice(at + 1));
+  applyLevel(params.get("level") ?? undefined, params.get("evidence") ?? undefined);
 }
 onMounted(() => {
-  applyLevel(props.route.query?.level);
+  applyLevel(props.route.query?.level, props.route.query?.evidence);
   addEventListener("hashchange", followed);
   addEventListener("popstate", followed);
 });
@@ -195,11 +206,19 @@ watch(filters, value => {
   const at = live.indexOf("?");
   const query = Object.fromEntries(new URLSearchParams(at < 0 ? "" : live.slice(at + 1)));
   const level = levelOf(value);
-  if ((query.level || undefined) === level) return;
-  const search = queryWithLevel(Object.keys(query).length ? query : props.route.query, level);
+  const evidence = level ? evidenceOf(value) : undefined;
+  if ((query.level || undefined) === level && query.evidence === evidence) return;
+  const search = queryWithLevel(Object.keys(query).length ? query : props.route.query, level, evidence);
   replaceRoute("catalog/" + enc(props.kind) + (search ? "?" + search : ""));
 }, { deep: true });
 const lowestFilter = computed(() => levelOf(filters.value));
+const levelLabel = computed(() => {
+  const level = lowestFilter.value;
+  if (!level) return "";
+  const text = level === "unscored" ? "not scored" : ownLevel(props.data, props.kind, level);
+  const state = evidenceOf(filters.value);
+  return state ? text + " · " + state : text;
+});
 const filterableColumns = computed(() => columns.value.filter(column => column.filterable !== false && column.aggregate !== "sum-series"));
 const filtersOpen = ref(false);
 
@@ -248,8 +267,8 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
     </template>
     <template #notice>
       <p v-if="lowestFilter" class="kind-level-chip"><span class="sub">Lowest level</span>
-        <button type="button" class="kind-chip" :aria-label="'Stop filtering to ' + (lowestFilter === 'unscored' ? 'unscored entities' : 'lowest level ' + lowestFilter)" @click="filters = withLevel(filters, '')">
-          <span :class="['dot', { unscored: lowestFilter === 'unscored' }]" :style="lowestFilter === 'unscored' ? undefined : { background: fill(lowestFilter) }" aria-hidden="true"></span>{{ lowestFilter === "unscored" ? "not scored" : ownLevel(data, kind, lowestFilter) }} <span aria-hidden="true">×</span></button>
+        <button type="button" class="kind-chip" :aria-label="'Stop filtering to lowest level ' + levelLabel" @click="filters = withLevel(filters, '')">
+          <span :class="['dot', { unscored: lowestFilter === 'unscored' }]" :style="lowestFilter === 'unscored' ? undefined : { background: fill(lowestFilter) }" aria-hidden="true"></span>{{ levelLabel }} <span aria-hidden="true">×</span></button>
       </p>
     </template>
     <template #empty="{ clearSearch, focusSearch }">

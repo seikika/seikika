@@ -529,6 +529,15 @@ const contracts = {
     await card.getByText("Line coverage", { exact: true }).waitFor();
     assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
     assert.equal(await page.locator("#report-body").getByText("No scorecard rates this kind.").count(), 0);
+    const cohort = page.getByRole("link", { name: "19 bronze not assessed" });
+    await cohort.press("Enter");
+    await page.getByText("19 of 40 crates", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Grid", exact: true }).click();
+    await page.locator(".grid-count").filter({ hasText: "19 of 40 rows" }).waitFor();
+    await page.getByRole("button", { name: "Stop filtering to lowest level bronze · Not assessed" }).click();
+    await page.locator(".grid-count").filter({ hasText: "40 of 40 rows" }).waitFor();
+    const row = page.locator("tr").filter({ hasText: "seikika-derive" }).first();
+    assert.match(await row.innerText(), /Provisional · 2 missing check results/);
   },
   "pages-seikika-for-seikika--catalog-kind-grid": async (page) => {
     const grid = page.locator("#report-body");

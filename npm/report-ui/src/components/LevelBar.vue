@@ -13,13 +13,13 @@ import { useGrown } from "../lib/motion";
 const props = defineProps<{
   parts: readonly (Part & { label?: string })[]; cls?: string; label?: string;
   /** The address listing the entities at a level, or undefined where there is none to open. */
-  hrefFor?: (level: string) => string | undefined;
+  hrefFor?: (level: string, part: Part) => string | undefined;
 }>();
 const grown = useGrown();
 const shown = computed(() => props.parts.filter(p => p.level !== "skipped"));
 const name = (p: Part & { label?: string }) => p.label || p.level;
 const aria = computed(() => props.label || shown.value.map(p => p.n + " " + name(p) + (p.hollow ? " not assessed" : p.unrun ? " provisional" : "")).join(", ") || "no entities scored yet");
-const linked = computed(() => Boolean(props.hrefFor) && shown.value.some(p => props.hrefFor!(p.level)));
+const linked = computed(() => Boolean(props.hrefFor) && shown.value.some(p => props.hrefFor!(p.level, p)));
 function segment(p: Part & { label?: string }) {
   const base = { flexGrow: grown.value ? p.n : 0, flexBasis: 0 };
   if (p.hollow) return { class: "hollow", style: { ...base, "--seg": fill(p.level) }, title: name(p) + ": " + p.n + ", not assessed by an agent yet" };
@@ -28,7 +28,7 @@ function segment(p: Part & { label?: string }) {
   return { class: undefined, style: { ...base, background: fill(p.level) }, title: name(p) + ": " + p.n };
 }
 function link(p: Part & { label?: string }) {
-  const href = props.hrefFor?.(p.level);
+  const href = props.hrefFor?.(p.level, p);
   if (!href) return segment(p);
   const s = segment(p);
   return { ...s, "data-href": href, title: s.title + " (click to open the list)" };

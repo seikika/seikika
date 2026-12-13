@@ -20,7 +20,8 @@ import { enc } from "../lib/href";
 import { kindCount, kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
-import { levelPath } from "../lib/level-filter";
+import type { Part } from "../lib/bars";
+import { levelPath, segmentEvidence } from "../lib/level-filter";
 import type { Summary } from "../lib/summary";
 import { andList, fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
@@ -45,10 +46,10 @@ const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
 const setAside = computed(() => side.value && selected.value ? setAsideFor(D.value, selected.value) : []);
 const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
 // Each segment and count of the kind's bar opens the list at that level, keeping the rest of the address.
-function levelHref(level: string) {
+function levelHref(level: string, part: Part) {
   const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   params.delete("level");
-  const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level);
+  const path = levelPath("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""), level, segmentEvidence(kind.value.levels, part));
   return path.includes("level=") ? hrefTo(path) : undefined;
 }
 const collectionHref = (name: string) => hrefTo("catalog?" + new URLSearchParams({ collection: name }));
@@ -158,7 +159,7 @@ const kind = computed(() => {
       <p v-else class="sub">No scorecard rates this kind.</p>
       </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
-      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" @search="search" />
+      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState" @search="search" />
     </section>
   </div>
   </template>
