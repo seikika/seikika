@@ -9,6 +9,7 @@ import { daysLeft } from "../lib/status";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { finish } from "../lib/portfolio";
 import { campaignRole } from "../lib/roles";
 import { trackTitle } from "../lib/tracks";
 import { firstSentence } from "../lib/words";
@@ -46,6 +47,7 @@ const view = computed(() => {
         : { cls: "pill bad", text: plural(state === "empty" ? toGo : (c.inScope || 0) - (c.meeting || 0), "entity", "entities") + " to go" };
   return {
     drawn, drawnPct, drawnEach, target, status,
+    plan: finish(c),
     title: c.title || props.name,
     blurb: c.description ? firstSentence(c.description).replace(/`/g, "") : "",
     track: c.track ? trackTitle(props.data, c.track) : "",
@@ -58,6 +60,7 @@ const view = computed(() => {
   <a :href="hrefTo('campaign/' + enc(name))" :class="['card', { 'sk-meta-surface': role === 'meta' }]" :data-role="role === 'meta' ? 'meta' : undefined" :aria-current="current ? 'true' : undefined">
     <GoalBar :state="view.drawn" :pct="view.drawnPct" :target="view.target" :each="view.drawnEach" />
     <div><div class="t">{{ view.title }}</div><div class="s"><span :class="view.status.cls">{{ view.status.text }}</span>{{ view.tail }}</div>
+      <div v-if="view.plan?.needed" class="s"><b>{{ view.plan.needed }} more needed</b> at current scope</div>
       <template v-if="detailed"><p v-if="view.blurb" class="s card-blurb">{{ view.blurb }}</p><div v-if="view.track || role === 'meta'" class="s"><RoleMark v-if="role === 'meta'" role="meta" />{{ view.track ? "Track: " + view.track : "" }}</div></template></div>
   </a>
 </template>

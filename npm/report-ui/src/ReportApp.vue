@@ -22,6 +22,8 @@ import { ruleTitles } from "./lib/rules";
 import { campaignNamesSorted, summarize } from "./lib/summary";
 import { tracksSorted } from "./lib/tracks";
 import { fmt, plural } from "./lib/words";
+import { routingMode } from "./lib/nav";
+import SavedViews from "./views/SavedViews.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
 import ActionRunView from "./ActionRunView.vue";
@@ -655,6 +657,9 @@ onUnmounted(() => {
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
+          <SavedViews v-if="!pending && !data.publicCatalog && !actionsMode && !extra && !props.embedded"
+            :storage="'seikika.saved.v1:' + JSON.stringify([routingMode(), data.portalName, data.portal, data.organization, data.viewer, data.viewerMethod, scope])"
+            :page="hash" />
           <FederalStandards v-if="!pending && (route.mode === 'overview' || route.mode === 'scorecards')" :data="data" />
           <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
             <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">{{ "The " + plural(roleCounts(located).standard, "standard") + " that rate the work →" }}</a></p>

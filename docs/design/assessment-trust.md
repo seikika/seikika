@@ -277,7 +277,9 @@ its first commit: a revision and a passing and failing example on each criterion
 
 The maintainer connector's skill record gains `hash`, a digest of every text file in the skill's
 directory, so a review goes stale when the evals or a linked reference change, not only SKILL.md.
-`review-skill` scores the review (`current-review` at bronze, `no-gaps` at silver) and is advisory.
+`review-skill` scores the review and is advisory. Bronze needs a current review.
+Silver also requires no gaps. Gold adds observed use of that skill revision.
+A successful exercise is necessary but cannot outweigh a failed attempt on the same revision.
 
 The nine cases in `.seikika/calibration/skill-quality/` cover a pass and a fail of each criterion.
 Their descriptions say what a case shows, never its verdict. The PR route `calibration` runs

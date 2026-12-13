@@ -248,6 +248,11 @@ try {
     await page.getByRole("navigation", { name: "Report sections" }).waitFor({ state: "hidden" });
     await page.getByRole("searchbox", { name: "Search kinds or entities" }).waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Grid" }).waitFor({ state: "hidden" });
+    await repositoryLevels.waitFor({ state: "hidden" });
+    await page.locator(".briefing .paper").first().waitFor();
+    await page.emulateMedia({ media: "screen" });
+    await page.getByLabel("Include inventory in print").check();
+    await page.emulateMedia({ media: "print" });
     await repositoryLevels.waitFor();
     await docLevels.waitFor();
     assert.equal(await repositoryLevels.innerText(), screenRepository, "print retains the Repository level counts");

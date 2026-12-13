@@ -93,3 +93,58 @@ From the repository root:
 - `pnpm docs:build` includes the report and Storybook in the docs artifact.
 
 Fixtures in `fixtures/` come from Seikika for Seikika, the OpenFGA portal, and the repository starter. Run `pnpm --filter @seikika/astro-report fixtures` to regenerate them with the pinned Seikika tooling.
+
+## Review a checkout without installing a portal
+
+In a Seikika source checkout with the workspace dependencies installed, run
+`pnpm build` and `cargo build --locked`. The following repository tools use
+Node 24 and the local CLI. Set `SEIKIKA_BIN` to its absolute path if it is outside
+`target/debug`. Start from a local checkout that you have permission to inspect.
+
+```sh
+reader=npm/report-ui/scripts/reader.mjs
+node "$reader" first ../project ../review my-team.project
+node "$reader" snapshot ../review/report.json revision-one > ../first.json
+```
+
+Choose an unused output directory. Open its standalone `index.html`. The starter
+reads repository hygiene and Markdown links using the built-in workspace connector.
+It does not execute the target's portal or install packages. Inspect the evidence,
+including paths and ownership, before sharing any file. Use the same unique project
+name for later revisions. If you need test results, CI history or code-specific
+checks, adopt a reviewed portal and run `seikika report PATH -o web --out DIRECTORY`
+from the target checkout. First-look scores do not describe engineering quality
+outside the two starter scorecards.
+
+## Carry a review between runs
+
+Save a view to remember its route in this browser. The link carries URL filters.
+A recipient needs access to the report. A local fragment works with a copy of
+the HTML. Names and filters may be sensitive on shared devices. Remove saved
+views after the review. Only use snapshots from a trusted source.
+
+In **Compare snapshots**, export a file with a revision label and open that file
+in a later report. You can keep these files with private build artifacts. They
+contain item IDs and rule definitions. The browser neither uploads nor stores
+the earlier file. A portal name is a matching key, not authenticated identity.
+Compare like collections from the same project. Changes to a connector, test
+environment or evidence quality can alter results even if a rule is unchanged.
+
+The same operations work in a terminal. These examples use the checked-in
+historical OpenFGA report for the first two commands. The final commands expect
+a second collection from the first checkout.
+
+```sh
+example=npm/report-ui/fixtures/openfga.json
+node "$reader" relationships "$example" action:actions/cache
+node "$reader" campaigns "$example" go-panics-zero
+node "$reader" first ../project ../second-review my-team.project
+node "$reader" snapshot ../second-review/report.json revision-two > ../second.json
+node "$reader" compare ../first.json ../second.json
+```
+
+The campaign count is the number of additional subjects needed at the current
+scope, rounding the target up. The list includes everyone below the goal. One
+subject can need several repairs. If the target is below 100%, choose which
+subjects to address. The relationship view shows only published connections,
+so a missing edge cannot establish independence.

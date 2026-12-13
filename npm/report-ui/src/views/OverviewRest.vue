@@ -128,11 +128,12 @@ async function toggleAttention() {
       </details>
     </section>
     <section v-if="campaignNames.length">
-      <div class="head"><h2>Campaigns</h2><span class="sub">Goals with a target, behind target first; a bar turns green once it passes its target mark</span></div>
+      <div class="head"><h2>Campaigns</h2><span class="sub">{{ hasBothRoles(data) ? "Work and meta-standards · " : "" }}Goals behind target first</span></div>
       <div class="cards"><CampaignCard v-for="n in campaignNames" :key="n" :data="data" :name="n" /></div>
     </section>
     <section v-if="tracks.sorted.length">
-      <div class="head"><h2>Tracks</h2><a :href="hrefTo('tracks')">All tracks →</a></div>
+      <div class="head"><h2>Tracks</h2><a :href="hrefTo('tracks')">{{ hasBothRoles(data) ? "Work tracks" : "All tracks" }} →</a>
+        <a v-if="hasBothRoles(data)" :href="hrefTo('tracks?role=meta')">Meta-standard tracks →</a></div>
       <p class="lede">{{ tracks.lede }}</p>
       <TrackStrip :data="data" :summary="summary" :shown="tracks.sorted" label="Tracks" lead />
     </section>

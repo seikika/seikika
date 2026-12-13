@@ -37,6 +37,7 @@ function printBrief() { window.print(); }
       <h2>{{ category }} <span v-if="data.snapshot != null">· Snapshot #{{ data.snapshot }}</span></h2>
       <button type="button" class="sk-button" data-size="sm" @click="printBrief">Print brief / PDF</button>
     </div>
+    <p v-if="data.editionNote">{{ data.editionNote }}</p>
     <p v-if="scope">{{ data.sources?.[scope]?.title ?? scope }}</p>
     <div class="spread">
       <div>
@@ -57,7 +58,7 @@ function printBrief() { window.print(); }
           <template v-if="level">Repository level <b>{{ level }}</b>.</template>
           <template v-if="mixed">{{ ' Meta-standards scored separately.' }}</template>
         </p>
-        <p v-if="campaignLine"><a :href="hrefTo('campaigns')">Active campaigns</a> · {{ campaignLine }}</p>
+        <p v-if="campaignLine"><a :href="hrefTo('campaigns')">{{ mixed ? "Work campaigns" : "Active campaigns" }}</a> · {{ campaignLine }}</p>
       </div>
       <div :data-bucket="priority" class="leaders">
         <h3>{{ labels[priority] }} · largest counts</h3>
@@ -70,8 +71,12 @@ function printBrief() { window.print(); }
       </div>
     </div>
     <div class="paths">
+      <label><input class="include-inventory" type="checkbox" /> Include inventory in print</label>
       <a :href="mapHref(scope)">Explore check map →</a>
       <a :href="hrefTo('catalog')">Browse inventory</a>
+      <a v-if="!data.sources && Object.values(data.entities ?? {}).some(item => item.relations?.out?.length)" :href="hrefTo('overview?view=network')">Trace relationships</a>
+      <a v-if="!data.sources && !data.viewer" :href="hrefTo('overview?view=history')">Compare snapshots</a>
+      <a v-if="data.readerEvidence" :href="hrefTo('overview?view=study')">Product &amp; design study · {{ data.readerEvidence.successes }}/{{ data.readerEvidence.attempts }} tasks</a>
       <a v-if="mixed" :href="hrefTo('scorecards?role=meta')">Meta-standards</a>
       <a v-if="!campaignLine && Object.keys(data.campaigns ?? {}).length" :href="hrefTo('campaigns')">Campaigns</a>
     </div>

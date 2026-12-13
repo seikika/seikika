@@ -6,6 +6,7 @@ import type { AssessmentFilters } from "./assessments";
 
 export interface Query extends AssessmentFilters {
   evidence?: string;
+  edge?: string;
   card?: string;
   page?: string;
   collection?: string;
@@ -44,7 +45,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus", "card", "page", "evidence"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus", "card", "page", "evidence", "edge"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);

@@ -477,6 +477,11 @@ const contracts = {
       await meta.press("Enter");
       await views.waitFor({ state: "hidden" });
     }
+    await body.getByRole("link", { name: "Browse inventory", exact: true }).click();
+    await body.getByRole("heading", { name: "Catalog", exact: true }).waitFor();
+    await body.getByRole("searchbox", { name: "Search kinds or entities" }).fill("seikika-cli");
+    await crates.getByRole("link", { name: /seikika-cli$/ }).waitFor();
+    await crates.locator(".kcard-n").getByText(/^1 of [0-9]+$/).waitFor();
   },
   "pages-seikika-for-seikika--languages": async (page) => {
     // The work's list: the language profile's own meta-standard rates Rust too, but sets no level here.

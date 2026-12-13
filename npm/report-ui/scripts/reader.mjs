@@ -1,0 +1,58 @@
+// Repository operator entrypoint. Reads exports without opening a service or loading repository plugins.
+import { execFileSync } from "node:child_process";
+import { rmSync, mkdtempSync, readFileSync, writeFileSync, realpathSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve, basename } from "node:path";
+import { register } from "node:module";
+import { fileURLToPath } from "node:url";
+import { standalone } from "../../site/src/lib/report-edition.mjs";
+register("./ts-resolve.mjs", import.meta.url);
+const { capture, changes, finish, connections, network } = await import("../src/lib/portfolio.ts");
+
+const [action, file, key, name] = process.argv.slice(2);
+const read = path => JSON.parse(readFileSync(path, "utf8"));
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+
+function first() {
+  const cwd = realpathSync(file);
+  const target = resolve(key);
+  const portal = name || basename(cwd);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(portal)) throw new Error("Supply a stable project name");
+  // Keep the CLI, its connectors and the starter manifest outside the reviewed tree.
+  const cli = process.env.SEIKIKA_BIN ? realpathSync(process.env.SEIKIKA_BIN) : join(root, "target/debug/seikika");
+  const temp = mkdtempSync(join(tmpdir(), "seikika-reader-"));
+  let data;
+  try {
+    execFileSync(cli, ["report", join(root, "examples/repo-portal-starter"), "-o", "web", "--out", temp],
+    { cwd, stdio: ["ignore", "ignore", "inherit"] });
+    data = read(join(temp, "report.json"));
+  } finally {
+    rmSync(temp, {recursive:true,force:true});
+  }
+  data.portalName = data.portal = portal;
+  data.editionNote = "First look · Repository hygiene and Markdown links. No project commands ran. Tests, security and language quality are outside this sample.";
+  const html = standalone(data);
+  mkdirSync(target);
+  writeFileSync(join(target, "report.json"), JSON.stringify(data), { flag: "wx" });
+  writeFileSync(join(target, "index.html"), html, { flag: "wx" });
+  return { portal, report: join(target,"index.html"), scorecards: Object.keys(data.scorecards) };
+}
+
+function run() {
+  if (action === "first" && file && key) return first();
+  if (!file) throw new Error("Expected a report file or a checkout");
+  if (action === "compare" && key) return changes(read(file), read(key));
+  const data = read(file);
+  if (action === "snapshot" && key) return capture(data,key);
+  if (action === "relationships") return key ? connections(data,key) :
+    network(data).map(({source,relation,target,pairs}) => ({ source, relation, target, count:pairs.size, example:pairs.values().next().value }));
+  if (action === "campaigns") {
+    const campaigns = data.campaigns ?? {};
+    if (key && !Object.hasOwn(campaigns,key)) throw new Error("Unknown campaign");
+    return Object.entries(campaigns).filter(([id]) => !key || key === id)
+      .map(([id,c]) => ({ id, owner:c.owner, draft:c.draft, plan:finish(c) }));
+  }
+  throw new Error("Choose first CHECKOUT OUTPUT [NAME], relationships REPORT [ITEM], campaigns REPORT [NAME], snapshot REPORT LABEL or compare OLD NEW");
+}
+
+console.log(JSON.stringify(run(),null,2));

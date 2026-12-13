@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CheckHistory from "./views/CheckHistory.vue";
+import RelationshipPaths from "./views/RelationshipPaths.vue";
+import ReaderEvidence from "./views/ReaderEvidence.vue";
 import Briefing from "./views/ReportBriefing.vue";
 import OutcomeMap from "./views/OutcomeMap.vue";
 import { briefing } from "./lib/briefing";
@@ -23,7 +26,7 @@ import { kindRated, kindTitle } from "./lib/kinds";
 import { fmt, plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
-import { noFacts, summarize, type Summary } from "./lib/summary";
+import { summarize, type Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
 import HomeInventory from "./views/HomeInventory.vue";
@@ -44,7 +47,7 @@ import EntityFacts from "./views/EntityFacts.vue";
 import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
-import { hasBothRoles, sideReport } from "./lib/roles";
+import { campaignRole, hasBothRoles, sideReport } from "./lib/roles";
 import { kindRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
@@ -56,7 +59,12 @@ const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route;
 // The overview's verdict and numbers are about the work: with meta-standards in the portal, they
 // count only the standards' scorecards and the work's entities.
 const work = computed(() => hasBothRoles(props.data)
-  ? (() => { const side = sideReport(props.data, "standard"); return { data: side, summary: summarize(side) }; })()
+  ? (() => {
+    const side = sideReport(props.data, "standard");
+    side.campaigns = Object.fromEntries(Object.entries(props.data.campaigns ?? {})
+      .filter(([id]) => campaignRole(props.data, id) !== "meta"));
+    return { data: side, summary: summarize(side) };
+  })()
   : { data: props.data, summary: props.summary });
 const brief = computed(() => briefing(work.value.summary.rows));
 const emit = defineEmits<{ ready: [] }>();
@@ -293,15 +301,23 @@ const scoredBy = computed(() => {
   <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
     <OutcomeMap :data="work.data" :brief="brief" :query="route.query" />
   </div>
+  <div v-else-if="overview && !data.publicCatalog && !data.sources && !data.viewer && route.query?.view === 'history'" class="view">
+    <CheckHistory :key="data.portal" :data="data" />
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && !data.sources && route.query?.view === 'network'" class="view">
+    <RelationshipPaths :key="route.query?.edge" :data="data" :selection="route.query?.edge" />
+  </div>
+  <div v-else-if="overview && data.readerEvidence && route.query?.view === 'study'" class="view">
+    <ReaderEvidence :study="data.readerEvidence" />
+  </div>
   <div v-else-if="overview" class="view report-overview">
     <VerificationSummary :data="data" />
     <Briefing v-if="!data.publicCatalog && brief.sum.total" :brief="brief" :data="work.data" :scope="route.query?.scope"
       :level="work.summary.repo?.floor" :mixed="hasBothRoles(data)" />
-    <OverviewLead v-if="!data.publicCatalog && noFacts(work.summary)" :data="work.data" :summary="work.summary" />
+    <OverviewLead v-if="!data.publicCatalog" :data="work.data" :summary="work.summary" />
     <HomeInventory :data="data" :summary="summary" :route="route">
       <template v-if="!data.publicCatalog" #status><OverviewStatusLine :data="work.data" :summary="work.summary" /></template>
     </HomeInventory>
-    <OverviewLead v-if="!data.publicCatalog && !noFacts(work.summary)" :data="work.data" :summary="work.summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />
   </div>

@@ -83,6 +83,8 @@ a.card .s{font-size:13px;color:var(--muted);margin-top:3px}
 .pill.good{background:color-mix(in srgb,var(--pass) 16%,transparent);color:var(--pass)}
 .pill.bad{background:color-mix(in srgb,var(--fail) 14%,transparent);color:var(--fail)}.pill.unknown{background:transparent;border:1px dashed var(--unknown);color:var(--unknown)}.pill.neutral{background:var(--tint);border:1px solid var(--line);color:var(--muted)}
 input[type=search]{width:100%;margin:10px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.filters .seg,.filters .chip-filter{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
+.filters .seg button{min-width:0;overflow-wrap:anywhere}
 .filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 4px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-right:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.seg button::first-letter{text-transform:uppercase}
@@ -876,6 +878,6 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 
   /* Only the overview has a standalone executive print edition. */
   @media print {
-    :scope:has(.report-overview > .briefing) :is(.sk-shell-bar,.report-main > :not(#report-body),#report-body > :not(.report-overview),.report-overview > :not(.briefing)) { display:none; }
+    :scope:has(.report-overview > .briefing):not(:has(.include-inventory:checked)) :is(.sk-shell-bar,.report-main > :not(#report-body),#report-body > :not(.report-overview),.report-overview > :not(.briefing)) { display:none; }
   }
 }
