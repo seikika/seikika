@@ -1,0 +1,45 @@
+title: Whose approval still counts?
+chapter: Product decisions
+clause: verification/product/review/agreement.yaml
+contract: standards/product-review.contract.yaml
+owner: Product review coordinator
+paths:
+  - verification/product/review/
+  - verification/product/design/
+  - verification/product/writing/
+scope: >-
+  One proposed product decision on an immutable artifact. The operator
+  chooses authorized independent reviewers and verifies all assigned
+  roles.
+implementation: verification/product/review/review.py
+reopen: >-
+  Request a fresh decision after a change of artifact, scope, reviewer or
+  expiry.
+related: [provisional, ownership]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A majority vote or signatures for a prior revision
+      cannot establish current agreement.
+examples:
+  - situation: >-
+      An assigned reviewer signs acceptance for the unchanged artifact and
+      request.
+    facts: {accepted: true}
+    expect: pass
+    reason: >-
+      The assigned reviewer explicitly accepts this exact decision. A valid
+      objection supplies false.
+  - situation: The accessibility reviewer objects even though the designer accepts.
+    facts: {accepted: false}
+    expect: fail
+    reason: >-
+      One valid objection blocks agreement. Retain its reasoning and next
+      action.
+  - situation: A reviewer left and their only note covers the old edition.
+    facts: {}
+    expect: unknown
+    reason: >-
+      Withhold accepted until this can be established. The assigned reviewer
+      explicitly accepts this exact decision. A valid objection supplies
+      false.

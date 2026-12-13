@@ -1,0 +1,48 @@
+title: Did the grid change my selection?
+chapter: Report design
+clause: verification/product/design/layout.yaml
+contract: standards/doc-layout.contract.yaml
+owner: Report design lead
+paths: [npm/report-ui/, verification/product/design/]
+scope: >-
+  English report in Chromium with reduced motion and the pinned OpenFGA
+  fixture. Begin on the single Doc card filtered to level none at 1280 CSS
+  pixels.
+implementation: npm/report-ui/scripts/product.mjs
+reopen: Recheck after changing the count component or layout switch.
+related: [restore, provisional]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A total of eighteen alone cannot show which document
+      matched.
+examples:
+  - situation: >-
+      Cards and grid show the same one of eighteen docs with the expected
+      link.
+    facts:
+      cards_count_correct: true
+      grid_count_correct: true
+      cards_ids_exact: true
+      grid_ids_exact: true
+    expect: pass
+    reason: Grid header reports the same matching and total counts.
+  - situation: Grid shows the correct link but its header says eighteen of eighteen.
+    facts:
+      cards_count_correct: true
+      grid_count_correct: false
+      cards_ids_exact: true
+      grid_ids_exact: true
+    expect: fail
+    reason: >-
+      The count describes the visible selection. Recompute it from the same
+      filter in both layouts.
+  - situation: The grid did not finish loading during capture.
+    facts:
+      cards_count_correct: true
+      cards_ids_exact: true
+      grid_ids_exact: true
+    expect: unknown
+    reason: >-
+      Withhold grid_count_correct until this can be established. Grid header
+      reports the same matching and total counts.

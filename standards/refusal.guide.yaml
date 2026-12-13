@@ -1,0 +1,44 @@
+title: How can I repair a rejected input?
+chapter: Command writing
+clause: verification/product/writing/refusal.yaml
+contract: standards/refusal.contract.yaml
+owner: CLI technical product owner
+paths:
+  - verification/product/writing/
+  - crates/seikika-cli/src/run.rs
+  - examples/federated-actions/repo/
+scope: >-
+  English write-readme action in a disposable checkout using the federated
+  action fixture. Approval of the words does not authorize a write.
+implementation: verification/product/writing/measure.py
+reopen: Recheck after a schema constraint or localization change.
+related: [preview, discovery]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A generic invalid input message leaves the user to
+      guess the repair.
+examples:
+  - situation: >-
+      The refusal identifies the text field and the required twenty
+      characters.
+    facts: {refused_action_matches: true, minimum_matches_schema: true}
+    expect: pass
+    reason: >-
+      The message names the exact minimum length in characters from the active
+      schema.
+  - situation: >-
+      The command correctly refuses the edit but says ten characters will
+      suffice.
+    facts: {refused_action_matches: true, minimum_matches_schema: false}
+    expect: fail
+    reason: >-
+      A stale minimum sends the developer into another failed attempt. Use the
+      resolved schema.
+  - situation: The diagnostic was retained without the schema version it came from.
+    facts: {refused_action_matches: true}
+    expect: unknown
+    reason: >-
+      Withhold minimum_matches_schema until this can be established. The
+      message names the exact minimum length in characters from the active
+      schema.

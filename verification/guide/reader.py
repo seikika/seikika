@@ -17,7 +17,7 @@ def observation(item):
 
 def markdown(page):
     g, c, d = (page[key] for key in ('guide', 'clause', 'contract'))
-    lines = [f"# {g['title']} ({page['slug']})", c['must'], f"Owner — {g['owner']}", g['scope'],
+    lines = [f"# {g['title']} ({page['slug']})", g['chapter'], c['must'], f"Owner — {g['owner']}", g['scope'],
              c['why'], f"Repair — {c['fix']}", f"Reopen — {g['reopen']}"]
     if 'matched' in page:
         lines.append("Matched — " + ', '.join(page['matched']))
@@ -43,7 +43,7 @@ def article(page, pages, number):
     g, c, d = (page[key] for key in ('guide', 'clause', 'contract'))
     e = escape
     slug = page['slug']
-    out = [f'<article id="{slug}" tabindex="-1"><header><small>STANDARD {number:02} / {len(pages):02}</small>',
+    out = [f'<article id="{slug}" tabindex="-1"><header><small>{e(g["chapter"])} · {number:02} / {len(pages):02}</small>',
            f'<h1>{e(g["title"])}</h1><p class="lead">{e(c["must"])}</p>',
            f'<p class="owner">Owned by {e(g["owner"])}</p></header>',
            f'<section><h2>Why it matters</h2><p>{e(c["why"])}</p>',
@@ -87,8 +87,13 @@ def article(page, pages, number):
 
 def render(pages):
     css = Path(__file__).with_name('reader.css').read_text()
-    links = ''.join(f'<a href="#{s}"><span>{i:02}</span>{escape(p["guide"]["title"])}</a>'
-                    for i, (s, p) in enumerate(pages.items(), 1))
+    links = ''
+    chapter = None
+    for i, (s, p) in enumerate(pages.items(), 1):
+        if p['guide']['chapter'] != chapter:
+            chapter = p['guide']['chapter']
+            links += f'<h3>{escape(chapter)}</h3>'
+        links += f'<a href="#{s}"><span>{i:02}</span>{escape(p["guide"]["title"])}</a>'
     articles = ''.join(article(p, pages, i) for i, p in enumerate(pages.values(), 1))
     highlights = ''.join(f'body:has(#{s}:target) nav a[href="#{s}"]' + '{background:#245650;color:white}'
                          for s in pages)
@@ -97,4 +102,4 @@ def render(pages):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Standards handbook</title><style>{css}{highlights}</style></head>
 <body><nav id="contents" aria-label="Standards"><small>FIELD GUIDE</small>
-<h2>Standards<br>handbook</h2>{links}</nav><main>{articles}</main></body></html>"""
+<h2>Standards<br>handbook</h2><a href="#first-guide">Skip to reading ↓</a>{links}</nav><main id="first-guide" tabindex="-1">{articles}</main></body></html>"""

@@ -1,0 +1,44 @@
+title: What would this action replace?
+chapter: Command writing
+clause: verification/product/writing/preview.yaml
+contract: standards/preview.contract.yaml
+owner: CLI technical product owner
+paths:
+  - verification/product/writing/
+  - crates/seikika-cli/src/run.rs
+  - examples/federated-actions/repo/
+scope: >-
+  English write-readme action in a disposable checkout using the federated
+  action fixture. Approval of the words does not authorize a write.
+implementation: verification/product/writing/measure.py
+reopen: Review changed side effects, portal routing or confirmation wording.
+related: [refusal, recovery]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. A warning printed only after the action cannot inform
+      consent.
+examples:
+  - situation: >-
+      The preview identifies the repository and explains how to retain the old
+      README before confirmation.
+    facts: {preview_heading_matches: true, disclosure_before_confirmation: true}
+    expect: pass
+    reason: >-
+      Approved disclosure covers replacement, preservation and the limits of
+      verification before confirmation.
+  - situation: The warning is accurate but appears after the confirmation prompt.
+    facts:
+      preview_heading_matches: true
+      disclosure_before_confirmation: false
+    expect: fail
+    reason: The user needs the consequence before deciding whether to proceed.
+  - situation: >-
+      Separate transcript fragments show the warning and prompt without their
+      order.
+    facts: {preview_heading_matches: true}
+    expect: unknown
+    reason: >-
+      Withhold disclosure_before_confirmation until this can be established.
+      Approved disclosure covers replacement, preservation and the limits of
+      verification before confirmation.

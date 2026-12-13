@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/doc-layout/v1
+procedure: >-
+  Filter the pinned Doc collection to level none. Record the one expected
+  entity out of eighteen. Switch from cards to grid without resetting
+  state and compare the header and links in each layout.
+insufficient: A total of eighteen alone cannot show which document matched.
+unknown: >-
+  Omit a layout if it could not be displayed or the baseline fixture
+  differs.
+fields:
+  cards_count_correct: Card header reports one matching document out of eighteen.
+  grid_count_correct: Grid header reports the same matching and total counts.
+  cards_ids_exact: Card links identify precisely the expected document.
+  grid_ids_exact: Grid links identify precisely the expected document.

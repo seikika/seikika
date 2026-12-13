@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/cli-writing/preview/v1
+procedure: >-
+  Capture the action preview before confirmation. Compare the operation,
+  entity and portal, then locate the reviewed replacement warning and
+  preservation advice relative to confirmation.
+insufficient: A warning printed only after the action cannot inform consent.
+unknown: >-
+  Withhold if the intended target or complete interaction order is
+  unavailable.
+fields:
+  preview_heading_matches: The heading names the requested action, repository and portal.
+  disclosure_before_confirmation: >-
+    Approved disclosure covers replacement, preservation and the limits of
+    verification before confirmation.

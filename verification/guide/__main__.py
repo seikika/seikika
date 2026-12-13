@@ -70,10 +70,13 @@ def main():
     init = subs.add_parser('init', help='start two sidecars for an existing portable clause')
     init.add_argument('slug')
     init.add_argument('clause')
-    for name in ('find', 'show', 'build', 'check', 'export'):
+    for name in ('find', 'show', 'build', 'check', 'export', 'list'):
         sub = subs.add_parser(name)
         if name == 'find':
             sub.add_argument('path')
+            sub.add_argument('--brief', action='store_true', help='list matches without full examples')
+        if name == 'list':
+            sub.add_argument('query', nargs='?', default='', help='search titles, text, fields and identifiers')
         if name == 'show':
             sub.add_argument('slug')
         if name == 'build':
@@ -105,7 +108,10 @@ def main():
         with args.out.open('x', encoding='utf-8') as out:
             out.write(html)
         return 0
-    if args.action == 'find':
+    if args.action == 'list':
+        selected = [page for page in pages.values()
+                    if args.query.casefold() in markdown(page).casefold()]
+    elif args.action == 'find':
         local(root, args.path)
         selected = []
         for page in pages.values():
@@ -117,6 +123,13 @@ def main():
     else:
         require(args.slug in pages, f"choose from {', '.join(pages)}")
         selected = [pages[args.slug]]
+    if args.action == 'list' or getattr(args, 'brief', False):
+        rows = [dict(slug=p['slug'], title=p['guide']['title'], chapter=p['guide']['chapter'],
+                     id=p['clause']['id'], owner=p['guide']['owner'], matched=p.get('matched', []))
+                for p in selected]
+        print(json.dumps(rows, indent=2) if args.json else '\n'.join(
+            f"{r['slug']}  {r['chapter']} · {r['title']}" for r in rows))
+        return 0 if rows else 2
     if args.json:
         print(json.dumps(selected if args.action == 'find' else selected[0], indent=2))
     else:

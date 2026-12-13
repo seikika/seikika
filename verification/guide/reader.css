@@ -1,8 +1,9 @@
 * { box-sizing: border-box }
 body { margin: 0 auto; max-width: 1160px; background: #faf9f5; color: #1b3535; display: grid; grid-template-columns: 268px minmax(0,1fr); font: 17px/1.56 system-ui,sans-serif; overflow-wrap: anywhere }
 nav { padding: 46px 18px; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto }
+nav h3 { font-size: .94rem; margin-top: 1.8rem; color: #175f58 }
 nav h2 { font-size: 2rem; margin: .5rem 0 2rem }
-nav a, .related { display: flex; gap: .6rem; padding: 14px 8px; border-top: 1px solid #cccfc8; text-decoration: none; font-size: 1rem; font-weight: 600 }
+nav a, .related { display: flex; gap: .6rem; padding: 9px 8px; border-top: 1px solid #cccfc8; text-decoration: none; font-size: 1rem; font-weight: 600 }
 nav span, time { font: 14px/1.7 monospace }
 a, summary, small { color: #175f58 }
 a:hover, summary:hover { text-decoration: underline }
@@ -31,7 +32,7 @@ summary { cursor: pointer; font-weight: 600; padding: .45rem 0 }
 dd { margin: .1rem 0 1rem }
 @media (max-width: 760px) {
   body, .case { display: block }
-  nav { position: static; padding: 1rem; max-height: none }
+  nav { position: static; padding: 1rem; max-height: 42vh }
   nav h2 { margin: .25rem 0 1rem }
   nav a { padding: 10px }
   article { padding: 26px 18px }
@@ -47,7 +48,7 @@ dd { margin: .1rem 0 1rem }
   nav, article > a { display: none }
   html body main article { display: block !important; padding: 0; min-height: 0; break-before: page }
   h1 { font-size: 27pt }
-  .case, aside, details { break-inside: avoid }
+  .case, aside, details, article > section:last-of-type { break-inside: avoid }
   section { padding: 0 }
   h2,h3,dt { break-after: avoid }
   details::details-content { content-visibility: visible }

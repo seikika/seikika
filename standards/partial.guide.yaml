@@ -1,0 +1,53 @@
+title: Which failure can I act on now?
+chapter: Command writing
+clause: verification/product/writing/partial.yaml
+contract: standards/partial.contract.yaml
+owner: CLI technical product owner
+paths:
+  - verification/product/writing/
+  - crates/seikika-cli/src/coverage/
+  - crates/seikika-cli/src/coverage.rs
+scope: >-
+  English package.json coverage output captured from the built command
+  against the selected checkout and policy. This is a fixture-level copy
+  check.
+implementation: verification/product/writing/measure.py
+reopen: >-
+  Revisit when reporting partial evaluations or changing the investigation
+  routes.
+related: [discovery, ownership]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Review boundary. An accurate failure count can still conceal a rule that
+      was never evaluated.
+examples:
+  - situation: >-
+      The command names the failed check and separately routes the unknown
+      observation.
+    facts:
+      summary_matches_input: true
+      incorrect_or_missing_rules: 0
+      approved_context: true
+    expect: pass
+    reason: >-
+      The observed value of 0 meets the requirement of 0 for
+      incorrect_or_missing_rules.
+  - situation: The summary is correct but the unknown rule disappears from the list.
+    facts:
+      summary_matches_input: true
+      incorrect_or_missing_rules: 1
+      approved_context: true
+    expect: fail
+    reason: >-
+      Losing one rule hides a follow-up even when the totals agree. Name both
+      outcomes once.
+  - situation: >-
+      Only a cropped summary remains and the detailed rows cannot be
+      inspected.
+    facts: {summary_matches_input: true, approved_context: true}
+    expect: unknown
+    reason: >-
+      Withhold incorrect_or_missing_rules until this can be established.
+      Number of expected rules absent, duplicated or shown with a wrong
+      result.

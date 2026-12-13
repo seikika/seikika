@@ -56,7 +56,10 @@ def slug_ok(slug):
 
 
 def validate_context(root, g, slugs, slug):
-    keys(g, 'title clause contract owner paths scope implementation reopen related history examples')
+    require(isinstance(g, dict), 'expected guide mapping')
+    g.setdefault('chapter', 'Handbook')
+    require(text(g['chapter']), 'missing chapter')
+    keys(g, 'chapter title clause contract owner paths scope implementation reopen related history examples')
     for name in ('title', 'owner', 'scope', 'reopen'):
         require(text(g[name]), f'fill in {name}')
     require(local(root, g['implementation']).is_file(), 'implementation missing')
@@ -73,7 +76,7 @@ def validate_context(root, g, slugs, slug):
         require(text(event['decision']), 'missing decision')
 
 
-def inspect(root, slug, slugs, policy):
+def inspect(root, slug, slugs, policy, definitions):
     source = f'standards/{slug}.guide.yaml'
     guide = local(root, source)
     g = load(guide)
@@ -81,10 +84,12 @@ def inspect(root, slug, slugs, policy):
     clause = local(root, g['clause'])
     contract = local(root, g['contract'])
     c = REF['load_clause'](clause.read_bytes())
-    d = load(contract)
+    if contract not in definitions:
+        definitions[contract] = load(contract)
+    d = definitions[contract]
     keys(d, 'id fields procedure insufficient unknown')
     require(isinstance(d['fields'], dict), 'field dictionary required')
-    defined = (c['evidence'] == d['id'] and c['require'].keys() == d['fields'].keys()
+    defined = (c['evidence'] == d['id'] and c['require'].keys() <= d['fields'].keys()
                and all(text(s) for s in [d['procedure'], d['insufficient'], d['unknown'], *d['fields'].values()]))
     outcomes, disagreements = set(), 0
     require(isinstance(g['examples'], list), 'expected example list')
@@ -116,18 +121,28 @@ def catalog(root):
     require(len(roster) == len(set(roster)) and files == set(roster),
             f'adoption list and guides differ: {files ^ set(roster)}')
     policy = REF['load_clause'](POLICY.read_bytes())
-    pages, ids, contracts = {}, set(), {}
+    pages, ids, contracts, definitions, types = {}, set(), {}, {}, {}
     for slug in roster:
         try:
-            page = inspect(root, slug, files, policy)
+            page = inspect(root, slug, files, policy, definitions)
             c = page['clause']
             require(c['id'] not in ids, 'duplicate clause')
             ids.add(c['id'])
-            prev = contracts.setdefault(c['evidence'], page['contract'])
-            require(prev == page['contract'], 'conflicting contract definitions')
+            prev = contracts.setdefault(c['evidence'], page['sha256']['contract'])
+            require(prev == page['sha256']['contract'], 'conflicting contract editions')
+            for key, rule in c['require'].items():
+                flag = type(rule) is bool
+                require(types.setdefault((c['evidence'], key), flag) == flag,
+                        f'conflicting type for shared observation {key}')
             pages[slug] = page
         except (OSError, TypeError, ValueError, AttributeError, yaml.YAMLError) as e:
             raise ValueError(f'{slug}: {e}') from e
+    # Retain the digest of the entire shared contract. A reader sees the
+    # fields that actually decide this clause, never a sibling's thresholds.
+    for page in pages.values():
+        contract, clause = page['contract'], page['clause']
+        fields = {k: v for k, v in contract['fields'].items() if k in clause['require']}
+        page['contract'] = dict(contract, fields=fields)
     return pages
 
 

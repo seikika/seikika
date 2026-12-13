@@ -52,7 +52,15 @@ def test_publication(tmp):
     test_behavior(pages)
     require({'publication', 'experience', 'recovery', 'ownership', 'provisional', 'producer', 'reading'} <= pages.keys(),
             'review required handbook coverage')
+    published = [p['guide']['clause'] for p in pages.values()]
+    product = {str(p.relative_to(ROOT)) for p in (ROOT / 'verification/product').rglob('*.yaml')}
+    require(product == {p for p in published if p.startswith('verification/product/')},
+            'complete the product handbook for every current definition')
+    require(pages['focus']['sha256']['contract'] == pages['restore']['sha256']['contract'],
+            'keyboard actions must share the search contract')
     for page in pages.values():
+        require(page['contract']['fields'].keys() == page['clause']['require'].keys(),
+                'a sibling requirement leaked into the guide')
         require(page['publication']['status'] == 'pass', page)
         for case in page['guide']['examples']:
             require(REF['evaluate']((ROOT / page['guide']['clause']).read_bytes(),
@@ -60,7 +68,7 @@ def test_publication(tmp):
     base = [*GUIDE, '--root', ROOT]
     # Independently chosen positive, overlapping, neighboring and future paths.
     routing = {
-        'npm/report-ui/new.ts': {'provisional', 'ownership'},
+        'npm/report-ui/new.ts': {'provisional', 'ownership', 'focus', 'layout', 'restore'},
         'verification/guide/recover.py': {'publication', 'recovery', 'experience', 'reading', 'producer'},
         'experiments/next/README.md': {'experience'},
         'AGENTS.md': {'publication'},
@@ -83,6 +91,15 @@ def test_publication(tmp):
     shutil.copyfile(ROOT / 'standards/adopted.yaml', tmp / 'standards/adopted.yaml')
     base = [*GUIDE, '--root', tmp]
     run(*base, 'check')
+    search = json.loads(run(*base, 'list', 'focus_on_editable_search', '--json'))
+    require([hit['slug'] for hit in search] == ['focus'], 'search must follow the reader projection')
+    duplicate = tmp / 'standards/another.contract.yaml'
+    duplicate.write_bytes((tmp / 'standards/doc-search.contract.yaml').read_bytes() + b'\n')
+    focus = tmp / 'standards/focus.guide.yaml'
+    saved = focus.read_text()
+    focus.write_text(saved.replace('doc-search.contract.yaml', 'another.contract.yaml'))
+    run(*base, 'check', code=1)
+    focus.write_text(saved)
     (tmp / 'escape').symlink_to(ROOT, target_is_directory=True)
     run(*base, 'find', 'escape/AGENTS.md', code=1)
     source = tmp / 'standards/publication.guide.yaml'

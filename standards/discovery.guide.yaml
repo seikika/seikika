@@ -1,0 +1,49 @@
+title: Did coverage actually run?
+chapter: Command writing
+clause: verification/product/writing/discovery.yaml
+contract: standards/discovery.contract.yaml
+owner: CLI technical product owner
+paths:
+  - verification/product/writing/
+  - crates/seikika-cli/src/coverage/
+  - crates/seikika-cli/src/coverage.rs
+scope: >-
+  English package.json coverage output captured from the built command
+  against the selected checkout and policy. This is a fixture-level copy
+  check.
+implementation: verification/product/writing/measure.py
+reopen: Review any new assurance language or changed coverage columns.
+related: [partial, preview]
+history:
+  - date: 2026-12-13
+    decision: Review boundary. A zero failure count cannot establish any checks ran.
+examples:
+  - situation: The introduction explains missing evidence before the row of zeros.
+    facts:
+      notice_before_table: true
+      row_matches_discovery: true
+      approved_context: true
+    expect: pass
+    reason: >-
+      The introduction identifies the selected path, HEAD and policy without
+      unsupported claims.
+  - situation: >-
+      A clean introductory message says it is safe to merge because no
+      failures were observed.
+    facts:
+      notice_before_table: true
+      row_matches_discovery: true
+      approved_context: false
+    expect: fail
+    reason: >-
+      An unmeasured checkout cannot justify release advice. State which report
+      is needed.
+  - situation: >-
+      The capture omits the selected commit and there is no independent
+      checkout record.
+    facts: {notice_before_table: true, row_matches_discovery: true}
+    expect: unknown
+    reason: >-
+      Withhold approved_context until this can be established. The
+      introduction identifies the selected path, HEAD and policy without
+      unsupported claims.
