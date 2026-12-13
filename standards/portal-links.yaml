@@ -12,6 +12,7 @@ maintainer-decision-links: [decision-guard, documentation-review]
 maintainer-docs: [documentation, source-review]
 maintainer-example: [example-guides, writing-review]
 maintainer-site: [writing-review, source-review]
+distribution-discovery: [package-guide, writing-review]
 maintainer-benchmark:
   - benchmark-design
   - benchmark-protocol

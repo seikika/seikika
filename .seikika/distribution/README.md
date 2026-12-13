@@ -48,7 +48,7 @@ so the [Pages workflow](../../.github/workflows/pages.yml) runs this focused
 
 ```sh
 pnpm docs:build
-python3 -B .seikika/distribution/verify.py
+mise run check:distribution
 seikika report .seikika/distribution --all
 ```
 

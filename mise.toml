@@ -853,6 +853,11 @@ env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 run = "pnpm check:cli-docs"
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:distribution"]
+description = "Verify public distribution metadata and links to and from Stable guides (after build:docs)"
+run = "python3 -B .seikika/distribution/verify.py"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."check:standards-compiler"]
 description = "Compare the standards playground's generated files with the native CLI (after build:docs)"
 run = "node npm/site/scripts/standards-data.mjs --check-native"
