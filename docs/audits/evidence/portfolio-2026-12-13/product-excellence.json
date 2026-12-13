@@ -1,0 +1,39 @@
+{
+  "format": "seikika/assessment/v1",
+  "profile": "0.3.0-draft.1",
+  "verifier": "seikika-core/0.1.0",
+  "clause": {
+    "id": "https://seikika.com/standards/product-excellence",
+    "sha256": "94119f5f50e920336429f68e371291f049b4a55113d805df344d3099f75cbf2b",
+    "must": "Meet the experience floor, earn an effortless interaction rating and demonstrate the promised benefit in observed human use.",
+    "why": "A simulated success can conceal a frustrating experience for the person who must repeat the task.",
+    "fix": "Observe the named task with readers, review contrary evidence and retest the interaction that failed to deliver the promised benefit.",
+    "evidence": "https://seikika.com/evidence/experience-quality/v1"
+  },
+  "status": "fail",
+  "rows": [
+    {
+      "name": ".",
+      "expected_sha256": "c2bd3fcb6ccde61076a3e6809243f83833c49ace7d80a3fdcb02cb50a94c0d82",
+      "profile_sha256": "9e30dbf5fb4dd1a4223f40e7c75a0b273cac286a6aa7c0c437a3dfb24ae14553",
+      "receipt_sha256": "2b85fd256baaf3511334a45d8192676d7d38ad3f4241474473f0523c1a7bcf49",
+      "facts": {
+        "complete_panel": true,
+        "interaction_median": 3,
+        "minimum_delight": 3,
+        "minimum_usability": 2,
+        "open_major": 3,
+        "probes_passed": true,
+        "tasks_completed": true
+      },
+      "basis": "evaluated",
+      "status": "fail",
+      "reasons": [
+        "interaction_median: expected 4, observed 3",
+        "minimum_usability: expected >= 3, observed 2",
+        "open_major: expected 0, observed 3",
+        "missing reader_benefit"
+      ]
+    }
+  ]
+}

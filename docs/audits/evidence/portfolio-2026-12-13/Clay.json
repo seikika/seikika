@@ -1,0 +1,188 @@
+[
+  {
+    "action": "start",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Work standards · Snapshot #10\nPrint brief / PDF\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28\nNo panics outside tests\n23\nGo files within 800 lines\n21\nInvestigate “Zizmor clean” · 10 items →\nExplore check map →\nBrowse inventory\nWhat is the code written in?\nAll 16 languages"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=fail&card=ci-security",
+    "body": "← Overview\nAll scorecards\nOpenFGA · #10\nCI security · 28 failed\n\nChoose a rule to see the affected items. The largest group opens first.\n\nZizmor clean 10\nNo medium findings 9\nNo high findings 6\nPinned to SHA 2\nNo write tokens on risky triggers 1\nZizmor clean · 10 items\n\nHow to fix it · Resolve or explicitly ignore (with a reason) zizmor's low and informational findings.\n\nRule and rationale →\nFull scorecard →\nworkflow"
+  },
+  {
+    "action": "34",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes&outcome=unknown&card=ci-reliability",
+    "body": "← Overview\nAll scorecards\nOpenFGA · #10\nCI reliability · 55 not run\n\nChoose a rule to see the affected items. The largest group opens first.\n\nFail rate under 10 11\nFail rate under 20 11\nFail rate under 5 11\nMain not stuck red 11\nStill running 11\nFail rate under 10 · 11 items\n\nRun the missing check before relying on this result.\n\nRule and rationale →\nFull scorecard →\nworkflow:.github/workflows/claude-code-review.yaml\n"
+  },
+  {
+    "action": "11",
+    "status": "ok",
+    "route": "openfga.html#entity/workflow%3A.github%2Fworkflows%2Fcodeql.yml",
+    "body": "Workflows 11\n«\nFold workflows\nFilter workflows\nCheck Markdown links\n, none\nClaude Code PR Review\n, none\nCodeQL Advanced\n, none\nCreate openfga/helm-charts Release PR\n, none\nMain\n, none\nnightly release\n, none\nPull Request\n, none\nrelease\n, none\nScorecard supply-chain security\n, none\ntag-generation\n, none\nUpdate unreleased section in CHANGELOG\n, none\n\nWeakest first.\n\nCatalog / Workflow / codeql.yml\nCodeQL Advanced\nworkfl"
+  },
+  {
+    "action": "23",
+    "status": "ok",
+    "route": "openfga.html#entity/workflow%3A.github%2Fworkflows%2Fcodeql.yml?view=map",
+    "body": "Catalog / Workflow / codeql.yml\nEntity connections\nCodeQL Advanced\n\nWorkflow · Direct connections · Snapshot 10\n\nOpen record\nFind a connection\n\n2 of 2 visible connections shown\n\nIN FOCUS\nCodeQL Advanced\nWorkflow\nINCOMING 0\n\nNone visible\n\nOUTGOING 2\nusesAction\nactions/checkout ›\nAction dependency · Uses action\nOpenFGA\nCodeQL Advanced → usesAction → actions/checkout\nusesAction\ngithub/codeql-action ›\nAction dependency ·"
+  },
+  {
+    "action": "6",
+    "status": "ok",
+    "route": "openfga.html#entity/action%3Agithub%2Fcodeql-action?view=map&scope=",
+    "body": "Catalog / Action dependency / codeql-action\nEntity connections\ngithub/codeql-action\n\nAction dependency · Direct connections · Snapshot 10\n\nOpen record\n‹ Return to CodeQL Advanced\nFind a connection\n\n3 of 3 visible connections shown\n\nIN FOCUS\ngithub/codeql-action\nAction dependency\nINCOMING 3\nusesAction\nCodeQL Advanced ›\nWorkflow · Uses action · Workflow\nOpenFGA\nCodeQL Advanced → usesAction → github/codeql-action\nusesAc"
+  },
+  {
+    "action": "4",
+    "status": "ok",
+    "route": "openfga.html#entity/workflow%3A.github%2Fworkflows%2Fcodeql.yml?view=map&scope=",
+    "body": "Catalog / Workflow / codeql.yml\nEntity connections\nCodeQL Advanced\n\nWorkflow · Direct connections · Snapshot 10\n\nOpen record\n‹ Return to github/codeql-action\nFind a connection\n\n2 of 2 visible connections shown\n\nIN FOCUS\nCodeQL Advanced\nWorkflow\nINCOMING 0\n\nNone visible\n\nOUTGOING 2\nusesAction\nactions/checkout ›\nAction dependency · Uses action\nOpenFGA\nCodeQL Advanced → usesAction → actions/checkout\nusesAction\ngithub/co"
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Work standards · Snapshot #10\nPrint brief / PDF\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28\nNo panics outside tests\n23\nGo files within 800 lines\n21\nInvestigate “Zizmor clean” · 10 items →\nExplore check map →\nBrowse inventory\nWhat is the code written in?\nAll 16 languages"
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#campaigns",
+    "body": "Campaigns\nBehind target first\n\nA campaign is a time-boxed push: a goal on some scorecards, a target share of entities meeting it, and a date.\n\nSearch campaigns\nStanding\nAny standing\nBehind target\nOn target\nNot scored yet\n\n4 campaigns\n\nCards\nGrid\n82%\ntarget 100%\nOpenSSF Scorecard: every check at 10\n2 entities to go\n\nEvery Scorecard check at its maximum.\n\nTrack: CI and supply chain\n92%\ntarget 100%\nNo panics outside tes"
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#entity/campaign%3Aopenfga%2Fopenfga-openssf-ten",
+    "body": "Campaigns 4\n«\nFold campaigns\nGo files within 800 lines: no file over 800 lines\nNo panics outside tests: to zero\nNo staticcheck findings: to zero\nOpenSSF Scorecard: every check at 10\nCatalog / Campaign / openfga-openssf-ten\nOpenSSF Scorecard: every check at 10\ncampaign:openfga/openfga-openssf-ten\nCampaign · as of snapshot 10\nView connections\n\nOwner openfga-maintainers (portal owner)\n\nWHAT IS IT?\n\nCampaign. A time-boun"
+  },
+  {
+    "action": "7",
+    "status": "ok",
+    "route": "openfga.html#catalog",
+    "body": "Schema map\n\nCatalog\n1,343 entities in 19 kinds and 5 groups\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities.\n\nnone\nbronze\nsilver\ngold\nnot scored: out of every scorecard's scope, or none has run on it\nSearch kinds or entities\n\n19 kinds\n\nCards\nGrid\nGO CODE\n1,083 en"
+  },
+  {
+    "action": "5",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\nFilter\n\n286 Go files\n\nCards\nGrid\nrun.go\ngo-file-size:cmd/run/run.go\nGo files within 800 lines\nnone\nLines\n1,284\ninternal/check/check.go\ngo-file-size:internal/check/check.go\nGo files within 800 lines\nnone\nLines\n1,152\ngraph/check."
+  },
+  {
+    "action": "8",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?view=grid",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n286 Go files\n\nCards\nGrid\nFilter\n\nGo files: 286 of 286 rows\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\nrun.go\tNone\t1,284\ninternal/check/check.go\tNone\t1,152\ngraph/che"
+  },
+  {
+    "action": "8",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?view=grid",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n286 Go files\n\nCards\nGrid\nFilter\n\nGo files: 286 of 286 rows\n\nColumns\n\nAdd condition\n\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\nrun.go\tNone\t1,284\ninternal/check/check.go\tNone"
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Work standards · Snapshot #10\nPrint brief / PDF\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28\nNo panics outside tests\n23\nGo files within 800 lines\n21\nInvestigate “Zizmor clean” · 10 items →\nExplore check map →\nBrowse inventory\nWhat is the code written in?\nAll 16 languages"
+  },
+  {
+    "action": "10",
+    "status": "ok",
+    "route": "openfga.html#overview?view=outcomes",
+    "body": "← Overview\nOpenFGA · #10\nCheck map\n\n10 scorecards · 1,304 checks. Stronger colour means a larger share of that row. Sort by outcome below. Choose a cell to see rules and evidence.\n\nFailed · 97 ↓\nNot run · 66\nPassed · 1,141\nScorecard\tFailed\tNot run\tPassed\nCI security\t\nCI security ·\nFailed\n28\n\t\n0\n\t\nCI security ·\nPassed\n49\n\nNo panics outside tests\t\nNo panics outside tests ·\nFailed\n23\n\t\n0\n\t\nNo panics outside tests ·\nPass"
+  },
+  {
+    "action": "1",
+    "status": "ok",
+    "route": "openfga.html#overview",
+    "body": "Work standards · Snapshot #10\nPrint brief / PDF\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28\nNo panics outside tests\n23\nGo files within 800 lines\n21\nInvestigate “Zizmor clean” · 10 items →\nExplore check map →\nBrowse inventory\nWhat is the code written in?\nAll 16 languages"
+  },
+  {
+    "action": "238",
+    "status": "ok",
+    "route": "openfga.html#catalog",
+    "body": "Schema map\n\nCatalog\n1,343 entities in 19 kinds and 5 groups\n\nEverything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities.\n\nnone\nbronze\nsilver\ngold\nnot scored: out of every scorecard's scope, or none has run on it\nSearch kinds or entities\n\n19 kinds\n\nCards\nGrid\nGO CODE\n1,083 en"
+  },
+  {
+    "action": "1",
+    "status": "ok",
+    "route": "openfga.html#catalog?view=map",
+    "body": "Catalog / Schema map\nSchema map\n\nOpenFGA · 24 kinds · 7 visible declarations\n\nFollow a declaration from its source kind to its target. Select either kind to inspect its neighborhood.\n\nFind a kind or relation\nDECLARED RELATIONSHIPS\nAction\nactsOn →\nUp to one target per source\nKind\nAssessment\nassessesPortal →\nUp to one target per source\nDescribed portal\nAssessment\nassessesRubric →\nUp to one target per source\nRubric\nAsse"
+  },
+  {
+    "action": "s4s",
+    "status": "ok",
+    "route": "s4s.html",
+    "body": "Work standards · Snapshot #22\nPrint brief / PDF\n90%\nChecks passed\n10,293 of 11,405\n786\nFailed\n206\nNot run\n119\nNot assessed\n1\nWaived\n10,293\nPassed\n\nOne check per rule and item across 53 scorecards. Repository level bronze. Meta-standards scored separately.\n\nActive campaigns · 5 behind target\n\nFAILED · LARGEST COUNTS\nDecisions with guards\n231\nCrates, reviewed by agents\n98\nSkill review\n69\nInvestigate “Has a guard” · 231"
+  },
+  {
+    "action": "388",
+    "status": "ok",
+    "route": "s4s.html#catalog/Product",
+    "body": "Schema map\n\nCatalog\n / SDLC and evidence / Product\nProduct\nSDLC and evidence · 2 entities\n\nA product measured by experiments/backstage-compare: one run of its harness\n(The program that runs something: an agent harness (such as Claude Code, Cursor or Codex) runs an agent, and a benchmark harness runs and times the products it compares.)\n, at one commit, on one corpus.\n\nCompared rather than levelled: see how they stand"
+  },
+  {
+    "action": "3",
+    "status": "ok",
+    "route": "s4s.html#compare",
+    "body": "HEAD TO HEAD\nSeikika vs Backstage\n\nAhead on 8 of 9 factors, behind on 1, by the strict count. Behind on Capabilities (7 of 13 rules): API docs, Community, Docs, Docs search, Kubernetes, Notifications and Templates. If your teams rely on those, start with Capabilities.\n\nWidest lead: files the adopter keeps in their repository for a first portal, 22× fewer (Seikika 2 files, Backstage 44 files).\n\nWidest gap: contributor"
+  },
+  {
+    "action": "52",
+    "status": "ok",
+    "route": "s4s.html#entity/track%3Aseikika%2Fvs-backstage",
+    "body": "Tracks 9\n«\nFold tracks\nCode quality\n, silver\nAgainst Backstage\n, gold\nCI and supply chain\n, gold\nDocs people and agents read\n, gold\nOperator experience\n, gold\nProduct security\n, gold\nProving value\n, gold\nRepository basics\n, gold\nStandards that check themselves\n, gold\n\nWeakest first.\n\nMeta-catalog / Track / vs-backstage\nAgainst Backstage\ntrack:seikika/vs-backstage\nTrack · 1 scorecard · as of snapshot 22\nTracks are wel"
+  },
+  {
+    "action": "openfga",
+    "status": "ok",
+    "route": "openfga.html",
+    "body": "Work standards · Snapshot #10\nPrint brief / PDF\n88%\nChecks passed\n1,141 of 1,304\n97\nFailed\n66\nNot run\n1,141\nPassed\n\nOne check per rule and item across 10 scorecards.\n\nActive campaigns · 4 behind target\n\nFAILED · LARGEST COUNTS\nCI security\n28\nNo panics outside tests\n23\nGo files within 800 lines\n21\nInvestigate “Zizmor clean” · 10 items →\nExplore check map →\nBrowse inventory\nWhat is the code written in?\nAll 16 languages"
+  },
+  {
+    "action": "37",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n286 Go files\n\nCards\nGrid\nFilter\n\nGo files: 286 of 286 rows\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\nrun.go\tNone\t1,284\ninternal/check/check.go\tNone\t1,152\ngraph/che"
+  },
+  {
+    "action": "3",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n21 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 21 of 286 rows · 21 match the filter\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\nrun.go\tNo"
+  },
+  {
+    "action": "fill 5 check",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none&q=check",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n6 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 6 of 30 rows · 6 match the filter\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\ninternal/chec"
+  },
+  {
+    "action": "reload",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none&q=check",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n6 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 6 of 30 rows · 6 match the filter\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines\n⋮⋮\n\ninternal/chec"
+  },
+  {
+    "action": "10",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none&q=check",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n6 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 6 of 30 rows · 6 match the filter\n\nColumns\nColumns\n\nShow, order, pin to the start, or group rows by a column.\n\nGo file\n↑\n↓\nPinned\nDescription\n↑\n↓\nPin\nLo"
+  },
+  {
+    "action": "19",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none&q=check",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n6 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 6 of 30 rows · 6 match the filter\n\nColumns\nColumns\n\nShow, order, pin to the start, or group rows by a column.\n\nGo file\n↑\n↓\nPinned\nDescription\n↑\n↓\nPin\nLo"
+  },
+  {
+    "action": "reload",
+    "status": "ok",
+    "route": "openfga.html#catalog/GoFile?level=none&q=check",
+    "body": "Schema map\n\nCatalog\n / Go code / Go file\nGo file\nGoFile\nGo code · 286 entities\n\nA file measured by the go-file-size standard (lines per file).\n\n21\nnone\n265\nwithin-limit\nSearch Go files by name\n\n6 of 286 Go files\n\nCards\nGrid\n\nLowest level\nnone\n×\n\nFilter · 1\n\nGo files: 6 of 30 rows · 6 match the filter\n\nColumns\nGo file\nEntity\n\t\nScorecards\n\t\nKey facts\n\n\nGo file\n⋮⋮\n\t\nLowest level\n⋮⋮\n\t\nGo files within 800 lines\n⋮⋮\n\t\nLines"
+  }
+]

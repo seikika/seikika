@@ -1,0 +1,37 @@
+{
+  "format": "seikika/assessment/v1",
+  "profile": "0.3.0-draft.1",
+  "verifier": "seikika-core/0.1.0",
+  "clause": {
+    "id": "https://seikika.com/standards/experience-quality",
+    "sha256": "8e86ff5e47aeef048b19d402b7e6326fe543f84f1febc325b143199d63349f65",
+    "must": "Complete each required task, clear the browser checks and major findings and reach at least three on every usability and delight median.",
+    "why": "An unchanged low score can pass a comparison while people still need help with the same task.",
+    "fix": "Inspect the lowest median and the recorded task, repair its friction and repeat the journey with independent reviewers.",
+    "evidence": "https://seikika.com/evidence/experience-quality/v1"
+  },
+  "status": "fail",
+  "rows": [
+    {
+      "name": ".",
+      "expected_sha256": "c2bd3fcb6ccde61076a3e6809243f83833c49ace7d80a3fdcb02cb50a94c0d82",
+      "profile_sha256": "9e30dbf5fb4dd1a4223f40e7c75a0b273cac286a6aa7c0c437a3dfb24ae14553",
+      "receipt_sha256": "2b85fd256baaf3511334a45d8192676d7d38ad3f4241474473f0523c1a7bcf49",
+      "facts": {
+        "complete_panel": true,
+        "interaction_median": 3,
+        "minimum_delight": 3,
+        "minimum_usability": 2,
+        "open_major": 3,
+        "probes_passed": true,
+        "tasks_completed": true
+      },
+      "basis": "evaluated",
+      "status": "fail",
+      "reasons": [
+        "minimum_usability: expected >= 3, observed 2",
+        "open_major: expected 0, observed 3"
+      ]
+    }
+  ]
+}

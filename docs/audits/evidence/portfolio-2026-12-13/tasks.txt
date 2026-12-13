@@ -1,0 +1,6 @@
+1. On OpenFGA identify the largest failure queue and distinguish an unrun check from a failure.
+2. Follow one visible relationship, state its direction and get back to the starting entity.
+3. Name an unfinished campaign, how many subjects must change to hit its target and which ones remain.
+4. Save a working view, reopen it, and explain what is local and what travels with a link.
+5. Compare two measurements. Identify a change or correctly withhold a comparison and explain why.
+6. On Seikika find the product study, its audience and a reason to withhold a claim of excellence.

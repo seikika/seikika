@@ -1,0 +1,395 @@
+{
+  "current": {
+    "brief": "20699c725f23b694abf0cae39c30a9cac0d04ea62a6fda452e689a00a58daa3b",
+    "render": "f55905a04f67db69538cabe52995d163aaf1142ad4090eec71791ebc91d7bd9c",
+    "targets": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U6",
+      "U7",
+      "U8",
+      "U9",
+      "U10",
+      "J1",
+      "J2",
+      "J3",
+      "J4"
+    ],
+    "probes": true,
+    "reviews": [
+      {
+        "ratings": {
+          "U1": [
+            3,
+            "openfga-1280-light.png and s4s-390-light.png show 88% and 90% with denominators and leading failures immediately. The actual Needs attention verdict sits below the first screen in both full captures."
+          ],
+          "U2": [
+            3,
+            "openfga-1280-light.png uses direct labels such as Checks passed. Actions 5–6 expose usesAction beside Uses action, and action 16 calls two checks entities."
+          ],
+          "U3": [
+            3,
+            "Action 2 explains the row-based heat scale, action 16 gives 9 of 11 plus target, but openfga-full.png separates the inventory legend by several screens from workflow and group bars."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-dark.png pairs a large rate with ranked failure bars. In s4s-full.png a sprawling inventory separates these priorities from the repository's path to silver."
+          ],
+          "U5": [
+            3,
+            "openfga-1280-light.png scales 28, 23 and 21 accurately. In s4s-1280-light.png the one waiver cannot be read from the bar at its scale, though its label preserves the count."
+          ],
+          "U6": [
+            2,
+            "s4s-390-light.png lists 7 tracks and 9 campaigns. s4s-full.png shows 8 tracks and 12 campaigns, and action 18 lists 9 tracks. Scope changes are hard to reconcile."
+          ],
+          "U7": [
+            2,
+            "Actions 5–7 give a named return and direction. Actions 9–13 and 23–29 show filters and remembered preferences, but no visible way to name a view or tell which settings a colleague gets."
+          ],
+          "U8": [
+            3,
+            "Action 3 explicitly attributes unrun checks to missing connector data. Action 4 describes three missing checks while action 3 lists five for that workflow. The narrower bronze scope takes care to interpret."
+          ],
+          "U9": [
+            3,
+            "metrics.json reports empty axe arrays in all eight cases. openfga-390-dark.png pairs labels with colour. Compact missing-profile links in openfga-1280-light.png look smaller than 24 px high, and focus order is unverified."
+          ],
+          "U10": [
+            2,
+            "metrics.json shows zero horizontal overflow, but mobile heights of 13,018 and 26,472 px. s4s-390-light.png spends about 376 px on navigation and spacing before the summary."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light.png and s4s-1280-dark.png have a recognizable masthead, warm neutrals and strong numerals. s4s-full.png settles into repeated cards."
+          ],
+          "J2": [
+            3,
+            "Actions 5–7 update direction and return destination promptly. Actions 28–29 retain a changed column but give no explicit persistence feedback."
+          ],
+          "J3": [
+            3,
+            "Action 16 quantifies progress since the baseline. s4s-full.png highlights eight gold standards and the blockers to silver, several screens down."
+          ],
+          "J4": [
+            3,
+            "Action 3 gives a specific instruction before relying on missing data. Action 16 explains what will count as progress but also uses awkward copy such as Described yes and fails Ten."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "0 clicks for the answer, 3 to inspect examples. OpenFGA has 28 CI security failures, including 10 Zizmor clean failures. The 66 unrun checks lack a result, including 55 CI reliability checks missing GitHub Actions data. See openfga-1280-light.png and actions 1–3. Main friction is switching from a rule to an outcome before selecting another scorecard."
+          ],
+          "T2": [
+            "success",
+            "7 clicks including T1. Actions 4–7 show Claude Code PR Review → usesAction → auth0/auth0-ai-pr-analyzer-gh-action, outgoing from the workflow and incoming at the dependency. Return to Claude Code PR Review restored the starting map. The raw relationship identifier adds some reading."
+          ],
+          "T3": [
+            "success",
+            "2 clicks from Overview, Active campaigns then OpenSSF Scorecard (actions 15–16). Every check at 10 is at 9/11, 82% against 100%. Both License and Pinned-Dependencies need to reach 10. General record metadata precedes the remaining checks."
+          ],
+          "T4": [
+            "partial",
+            "Actions 8–13 tried Catalog → 21 none → Grid → Filter → Columns → reload. Actions 23–29 reopened and changed the grid. The link contains level=none and can include view=grid. The browser remembered Grid even without view, and the Description column survived reload with no URL change. I found no named save or reopen control or explanation in these views."
+          ],
+          "T5": [
+            "success",
+            "2 clicks via Active campaigns → OpenSSF Scorecard. Action 16 explicitly reports no change between the 2026-11-25 baseline and snapshot 10, with two checks short and a total gap of two points. The baseline sits in prose under progress. No general snapshot picker surfaced."
+          ],
+          "T6": [
+            "partial",
+            "2 clicks through Against Backstage → Open the comparison in actions 18–19. Teams evaluating a developer portal should weigh seven capability deficits and a single-machine test despite an 8/9 lead. A separate inventory drill into Portal design review map (action 21) explicitly names designers, product partners and maintainers. Its 3/3 checks verify the index, leaving user needs and independent review untested. Neither destination was explicitly identified as the product study."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "R1 · U7. Actions 9–13, 23–29. Changes persist without telling readers what is shared, and I could not find a named save action in the grid. Add Save view, saved views and a link summary beside Filters."
+          ],
+          [
+            3,
+            "R2 · U6. s4s-390-light.png, s4s-full.png and action 18 give 7, 8 and 9 tracks and 9 versus 12 campaigns. Label each scope at the count and reconcile totals across navigation and lists."
+          ],
+          [
+            3,
+            "R3 · U4/U7. Actions 17–21. The nearest study candidates are a rival comparison and a Storybook plan deep in inventory. Provide a direct Product study link with audience, evidence and limits together."
+          ],
+          [
+            2,
+            "R4 · U1/U10. s4s-full.png and metrics.json. Inventory precedes the explanation of the bronze ceiling on a 26,472 px mobile page. Bring the verdict and next action into the opening summary and collapse the inventory by default."
+          ],
+          [
+            2,
+            "R5 · U8. Actions 3–4. Five CI reliability rules have no data for the same workflow whose record calls out three missing checks. State how many are missing overall and which three block bronze."
+          ],
+          [
+            2,
+            "R6 · J3/U7. Action 16. Baseline progress is confined to campaign prose. Surface the measured dates and change in the list and provide a path to measurement history."
+          ],
+          [
+            1,
+            "R7 · U2. Actions 5–6. Show Uses action first and move usesAction to secondary detail."
+          ]
+        ],
+        "reviewer": "Rail",
+        "opportunities": [
+          "Show a small progress note next to each campaign target, such as “9 of 11 at 10 · unchanged since Nov 25.” Celebrate the next check that reaches 10 by naming it there. See action 16.",
+          "After a grid change, offer a quiet confirmation such as “Description saved in this browser.” Let readers preview the shared filter and row count before copying a link. See actions 23–29.",
+          "Pair the Seikika bronze badge with “8 standards already at gold” and a direct link to the remaining steps toward silver. See s4s-full.png."
+        ]
+      },
+      {
+        "ratings": {
+          "U1": [
+            3,
+            "openfga-1280-light.png and s4s-390-dark.png put 88% and 90% beside counts and ranked failures. The explicit Needs attention verdict sits below the first viewport in both full screenshots."
+          ],
+          "U2": [
+            3,
+            "Actions 8–9 define campaign and give human check titles. Actions 1 and 4 still foreground workflow paths and usesAction."
+          ],
+          "U3": [
+            3,
+            "openfga-1280-dark.png shows counts, a denominator and the unit of a check. Action 27 presents 6 of 286 and 6 of 30 without naming the two populations."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-light.png gives the check total and failed counts clear priority. Both full screenshots place the detailed status and next steps after a very long inventory."
+          ],
+          "U5": [
+            3,
+            "s4s-1280-dark.png compares 231, 98 and 69 using aligned, proportional bars. openfga-full.png uses tiny red and gold dots for individual inventory levels."
+          ],
+          "U6": [
+            3,
+            "Light and dark 1280 screenshots keep outcome colors and layout stable. s4s-390-light.png says Campaigns 9 while s4s-full.png shows 7 of 12 campaigns on target without immediately reconciling scope."
+          ],
+          "U7": [
+            2,
+            "Actions 4–6 offer a named return to the source. Actions 24–30 restore filters and columns but provide no visible saved view list or local versus shared explanation."
+          ],
+          "U8": [
+            3,
+            "Actions 1–2 and 15 separate failures from missing connector results and show explicit zeroes. s4s-full.png counts 68 unassessed skills under At none, requiring close reading of the hatching."
+          ],
+          "U9": [
+            3,
+            "metrics.json shows empty axe arrays for all eight views. Both mobile images label outcomes in words, but openfga-full.png uses only dot color for individual file status. Keyboard behavior unverified."
+          ],
+          "U10": [
+            2,
+            "metrics.json shows zero overflow in all eight cases. Seikika reaches 26,472 px on mobile, where the navigation consumes the first 345 px and pushes two of three queues below the fold (s4s-390-light.png)."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light.png and s4s-1280-dark.png pair the strong masthead and large figures with restrained color. Repeating inventory cards dominate both full screenshots."
+          ],
+          "J2": [
+            3,
+            "Actions 4–6 give immediate focus changes and a named return. Actions 25–27 show live counts and preserved state. Focus and transitions were not visible in the numbered output."
+          ],
+          "J3": [
+            4,
+            "s4s-full.png shows eight gold standards, the next silver threshold, its blocker and successful campaigns. Action 9 names the baseline and exact remaining work."
+          ],
+          "J4": [
+            3,
+            "Actions 2 and 9 give direct advice on missing data and next progress. Action 5 repeats Workflow · Uses action · Workflow and the raw relationship identifier."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "0 clicks for counts in openfga-1280-light.png, 2 for evidence in actions 1–2. CI security has 28 failures, including 10 Zizmor clean. Of 97 failures and 66 unrun checks overall, 55 unrun CI reliability checks lack GitHub Actions data. Missing evidence does not establish a violation. Obstacle is distinguishing 28 checks from 10 items."
+          ],
+          "T2": [
+            "success",
+            "6 clicks from overview via CI security, CI reliability Not run, codeql.yml, View connections, github/codeql-action and Return to CodeQL Advanced (actions 1–6). The workflow CodeQL Advanced uses github/codeql-action, outgoing at the workflow and incoming at the dependency. The initial workflow link uses a raw path."
+          ],
+          "T3": [
+            "success",
+            "2 clicks via Active campaigns and OpenSSF Scorecard (actions 8–9). Every check at 10 is 9/11 or 82% against 100%. License and Pinned-Dependencies both need to improve. The remaining names appear below administrative details."
+          ],
+          "T4": [
+            "partial",
+            "Go file, Grid, lowest level none, type check, Columns, Lowest level and reload (actions 11–12, 24–30). The URL carries level=none&q=check. The column choice persisted locally without changing the URL. I recovered the six rows after reload but found no named save or reopen control in the available catalog or grid controls."
+          ],
+          "T5": [
+            "success",
+            "2 clicks via Active campaigns and OpenSSF (actions 8–9). Since the 2026-11-25 baseline the report explicitly says no change, still two checks short and two points short at snapshot 10. I would withhold a trend in overall pass rate because the overview shows only one snapshot (action 0). The baseline is buried in campaign detail."
+          ],
+          "T6": [
+            "partial",
+            "2 clicks via Product and see how they stand, then a third to Against Backstage (actions 19–22). Seikika vs Backstage addresses teams evaluating a portal and explicitly calls coding agents a primary portal audience. A strict 8/9 lead is unweighted, with 7 of 13 capability rules behind and only single-replica tests. I found no distinct study audience statement beyond these clues. Comparison in mobile navigation does not identify the study."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "F1 U7. Actions 24–30 persisted column choices locally and filters in the URL without visible guidance or a named save and reopen control. Add Save view and Copy link alongside Grid and state what each preserves."
+          ],
+          [
+            3,
+            "F2 U4/U10. Both full screenshots put the detailed status and next step below inventory. Seikika mobile reaches 26,472 px (metrics.json). Put the verdict and next step in the opening summary and collapse inventory by default."
+          ],
+          [
+            3,
+            "F3 U2/U7. Seikika exposes Product, Comparison and Against Backstage (actions 19–22), with no clear audience statement for a product study. Link directly to the study and identify its intended reader, limits and supporting evidence together."
+          ],
+          [
+            2,
+            "F4 U3. Action 27 shows 6 of 286 and 6 of 30 on the same grid. Say 30 names match search, 6 also meet the level filter, 286 total."
+          ],
+          [
+            2,
+            "F5 U6. s4s-390-light.png says Campaigns 9 and s4s-full.png shows 7 of 12. Label the scope of both counts, including separately counted meta campaigns."
+          ],
+          [
+            2,
+            "F6 U9. openfga-full.png shows individual file levels through red or gold dots. Add a text or symbol cue for each item."
+          ],
+          [
+            2,
+            "F7 U7. Actions 0 and 19 identify a snapshot but offer no obvious historical comparison. Action 9 supplies a campaign baseline. Surface the available baseline or explain why a previous result cannot be compared beside the snapshot number."
+          ],
+          [
+            1,
+            "F8 J4. Actions 4–5 redundantly render usesAction, Uses action and a full path. Lead with a single directional sentence and reserve raw identifiers for details."
+          ]
+        ],
+        "reviewer": "Clay",
+        "opportunities": [
+          "Show the nearest campaign milestone beside Active campaigns. For OpenFGA, make “2 checks to go” a shortcut to License and Pinned-Dependencies (actions 8–9).",
+          "Keep a short clickable trail above the connection map, such as “CodeQL Advanced → uses → github/codeql-action”. Preserve the previous focus and search when the reader returns (actions 4–6).",
+          "After a grid reload, briefly confirm “6 matches restored” beside the filter count and show which column choices were remembered on this device (actions 25–30)."
+        ]
+      },
+      {
+        "ratings": {
+          "U1": [
+            4,
+            "openfga-1280-light.png and s4s-390-dark.png make the check pass percentage, numerator, denominator and largest failure obvious at entry."
+          ],
+          "U2": [
+            3,
+            "Actions 5 and 6 define a campaign and show remaining work in plain terms. Action 10 repeats usesAction alongside Uses action."
+          ],
+          "U3": [
+            3,
+            "Actions 2, 6 and 9 supply a chart key, goal denominator and outcome symbols. Action 28 makes readers piece together why a 100% campaign has a failed rule."
+          ],
+          "U4": [
+            3,
+            "openfga-1280-dark.png separates totals and ranked queues well. Both full PNGs put the overall status and next steps after a large inventory."
+          ],
+          "U5": [
+            3,
+            "s4s-1280-light.png uses labeled proportional bars with a common origin. openfga-1280-light.png visibly overstates the tiny language tail relative to Go's 99.8%."
+          ],
+          "U6": [
+            2,
+            "Action 24 calls one plan gold in the list and Ready in the record. s4s-390-light.png lists 9 campaigns, action 28 lists 12, and actions 29–30 explain the split only later."
+          ],
+          "U7": [
+            2,
+            "Actions 10–12 show a clear return path. Actions 16–19 restore a filter on reload without visible save controls. In actions 28–30 the campaigns breadcrumb opens a list that excludes the selected campaign."
+          ],
+          "U8": [
+            4,
+            "Actions 1–3 separate actual findings from missing data and prescribe running missing checks. Actions 6 and 28 distinguish no change and no remaining work."
+          ],
+          "U9": [
+            3,
+            "metrics.json shows empty axe arrays on all eight landings. openfga-390-light.png and s4s-390-dark.png pair text with color. Small profile links in openfga-1280-light.png and unverified keyboard paths limit confidence."
+          ],
+          "U10": [
+            2,
+            "metrics.json records zero overflow, but 26,472px mobile height for Seikika. s4s-390-light.png spends 376px before the first card and s4s-full.png puts goals far below inventory."
+          ],
+          "J1": [
+            3,
+            "openfga-1280-light.png and s4s-1280-dark.png pair a restrained masthead and distinctive oversized figures with crisp bars. The repeated inventory in s4s-full.png loses rhythm."
+          ],
+          "J2": [
+            3,
+            "Actions 10–12 offer immediate context and a named return control. Action 17 updates the count and URL. Action 29 unexpectedly switches campaign scope."
+          ],
+          "J3": [
+            4,
+            "Action 28 credits 31 of 31, shows the shortfall falling from 2 to 0 and explicitly confirms success. Action 6 shows remaining work by name."
+          ],
+          "J4": [
+            3,
+            "Action 3 tells readers when to rerun checks. Action 22 gives team-specific advice about missing capabilities. Action 6 still uses abstract phrases like entities short."
+          ]
+        },
+        "tasks": {
+          "T1": [
+            "success",
+            "Zero clicks to identify CI security with 28 of 97 failed checks (openfga-1280-light.png). Three clicks to verify via actions 1–3. Zizmor clean has 10 recorded failures. CI reliability's 55 unrun checks lack GitHub Actions data, so no failure can be inferred. The reason requires drilling down."
+          ],
+          "T2": [
+            "success",
+            "Scroll to Main in Workflow inventory, then four clicks including Main, View connections, actions/cache and Return to Main (9–12). Main uses actions/cache, outgoing from Main and incoming to the dependency. Choosing a connected record takes guesswork. The campaign map was empty (7)."
+          ],
+          "T3": [
+            "success",
+            "Two clicks from Active campaigns through OpenSSF Scorecard (5–6). Every check at 10 is 9/11 against 100%. Both License and Pinned-Dependencies must improve. The goal sits below metadata."
+          ],
+          "T4": [
+            "partial",
+            "Scroll to Workflow, click Workflow and Grid, enter main, reload (15–18). The route #catalog/Workflow?view=grid&q=main preserved grid and query with 1 of 11 matching. I found no way to name and reopen a local save or verify local-only settings in the supplied controls, including Filter (19)."
+          ],
+          "T5": [
+            "success",
+            "One long scroll and one click on Workflows with no unexplained zizmor finding (27–28). From 2026-11-25 to snapshot 22 the shortfall dropped from 2 to 0, with 31/31 now meeting the goal. The campaign quality scorecards precede this change. This compares the campaign's stated baseline only."
+          ],
+          "T6": [
+            "success",
+            "Long scroll and one click on Portal design review map in Storybook review plan (23–24). Designers, product partners and maintainers compare portal journey states. Ready verifies paths and labels, leaving real user needs and state fidelity untested. Audience and limitations are buried under Every field. The separate Seikika vs Backstage study targets portal evaluators and reports seven capability gaps (21–22)."
+          ]
+        },
+        "findings": [
+          [
+            3,
+            "F1 U7. Actions 15–19 show a reproducible filtered URL but no discoverable named save, reopen or local storage explanation in the tested controls. Put Save view and Copy link beside the grid with explicit scope."
+          ],
+          [
+            3,
+            "F2 U7. Campaigns 12 on a work campaign routes to just three meta-standard campaigns, omitting that campaign (28–30). Return to its own list and label combined counts."
+          ],
+          [
+            3,
+            "F3 U10. Inventory precedes overall status and goals on both full PNGs. Seikika mobile spans 26,472px (metrics.json). Put status, progress and study shortcuts before a collapsed inventory."
+          ],
+          [
+            2,
+            "F4 U3. Ready and gold appear above limitations and audience in the Portal design review map (24). State that readiness checks link coverage beside the verdict and surface the intended reviewers there."
+          ],
+          [
+            2,
+            "F5 U4. A failed milestone rule precedes the achieved workflow goal (28). Lead with goal attainment and label the secondary campaign administration checks."
+          ],
+          [
+            2,
+            "F6 U5. In openfga-1280-light.png tiny segments and separators occupy visibly more than the 0.2% language remainder. Group tiny shares and use the text key for exact values."
+          ],
+          [
+            1,
+            "F7 J4. Action 10 repeats usesAction twice per edge in addition to Uses action. Keep readable verbs on arrows and tuck the identifier into details."
+          ]
+        ],
+        "reviewer": "Elm",
+        "opportunities": [
+          "Show a small progress note on campaign cards when a goal is reached, such as “2 remaining at the start → all 31 meet the goal” for the workflow campaign (28). Use the existing baseline and omit the note when no baseline exists.",
+          "Reward exploration with a highlighted return path. After Return to Main, briefly outline the actions/cache connection and restore focus to that row so readers can continue from where they left off (10–12).",
+          "Give returning readers a compact confirmation when a shared grid reopens, such as “Restored Grid · main · 1 of 11 workflows” with a Clear search action (17–18). Reuse the result count line to keep the grid uncluttered."
+        ]
+      }
+    ]
+  }
+}
