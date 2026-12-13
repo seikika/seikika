@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: a151d82685e4
+subjectHash: c305f4533689
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
