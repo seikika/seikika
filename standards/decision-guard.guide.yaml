@@ -3,7 +3,7 @@ chapter: Governance
 clause: verification/standards/decision-guard.yaml
 contract: standards/decisions.contract.yaml
 owner: Standards governance reviewer
-paths: [docs/decisions/, .seikika/guards/, AGENTS.md]
+paths: [docs/decisions/, .seikika/guards/, .seikika/dispositions/, AGENTS.md]
 scope: >-
   One independently enumerated policy portfolio and reporting period.
   Identify the accountable decision maker, cutoff and affected teams
@@ -14,9 +14,21 @@ related: [governance-review, behavior]
 history:
   - date: 2026-12-13
     decision: >-
+      D01M9R6J82V1DHWVGAJTQFCND7H distinguishes a continuing obligation from a
+      historical choice. An explicit source is required for both.
+  - date: 2026-12-13
+    decision: >-
       The foundation inventory calls for an independent judgment. Retain the
       reviewer’s evidence and any dissent.
 examples:
+  - situation: >-
+      A later decision changes only the first screen of a scored report. The
+      reviewer checks the successor and exercises the retained inventory link.
+    facts: {missing_guards: 0, unresolved_checks: 0, history_preserved: true}
+    expect: pass
+    reason: >-
+      The successor preserves the original rationale. The remaining navigation
+      obligation already has a test. A duplicate guard would add no coverage.
   - situation: >-
       A later amendment cites the original and demonstrates the guard on a
       known breach.

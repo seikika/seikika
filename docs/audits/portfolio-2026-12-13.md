@@ -33,3 +33,20 @@ project's own assessment available for scrutiny.
 Success requires the correct scope and a traceable answer. A guessed reason, lost
 selection or inference about a hidden relationship is a miss. Report unsuccessful
 attempts and score usability and delight separately.
+
+### Report skill exercise
+
+At 5726b780 the maintainer agent followed the operator report skill for a Pages
+rebuild. The expected result was agreement between the verdict and the two skipped
+connector populations in the web report. This was a first-party exercise.
+
+```sh
+seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json -o web --out /tmp/next/before
+```
+
+```text
+baseline: no regressions; 212 rule outcome(s) unknown (excused by --skip, or not gating), not compared
+not checked: --skip github-actions leaves 132 rule outcome(s) unknown in maintainer-ci-reliability, maintainer-ci-speed
+not checked: --skip runner leaves 80 rule outcome(s) unknown in maintainer-crate
+coverage maintainer-python: complete (160/160 expected subjects evaluated)
+```

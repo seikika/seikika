@@ -473,9 +473,9 @@ Scorecard `maintainer-example` over `Example` entities, owned by group:maintaine
 | `cites-the-design` | gold | measured | `entity.citesDesign` | An example that does not point at its design drifts from it unnoticed, and a reader cannot tell which of the two to believe. | Link the write-up at the design doc (`docs/design/<topic>.md`) or the decision (`docs/decisions/<id>.md`) it demonstrates, so the example is not a second source of truth. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Examples are published with the repository and copied verbatim, so a credential in one is exposed to every reader and can end up reused in their own setup. | Remove the credential in the evidence. An example is copied and read by agents. |
 
-## Decision guards
+## Decision evidence integrity
 
-Each guard names the decision it protects, what it forbids, and a check that exists and runs: a test CI runs, or a criterion the PR assessment policy asks.
+Resolve the evidence for a decision. A named guard can detect a breach. A replacement, adopted standard or dated explanation records the change of responsibility. Resolving a reference does not prove enforcement.
 
 **Why:** A guard that names a missing file, a test no workflow runs or a criterion no route asks catches nothing, and the decision it claims to protect can regress unnoticed. Decisions were checked only for form until guards existed (docs/clean-room-assessments.md §3.7).
 
@@ -486,24 +486,24 @@ Scorecard `maintainer-decision-guard` over `DecisionGuard` entities, owned by gr
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
-| `catches-something` | guarding | measured | `entity.caughtBy != ''` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or `basis: unguarded` with a `reason`. |
+| `catches-something` | guarding | measured | `(entity.caughtBy != '' \|\| entity.disposition) && entity.decisionDoc == 'docs/decisions/' + entity.decision + '.md'` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or cite the standard, replacement or historical context with a reason and the single source path in .seikika/dispositions/. |
 | `resolves` | guarding | measured | `entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0` | Checks get renamed and routes get edited; a guard that names what is no longer there looks like protection and is none. | Point the guard at the decision file, a check CI runs and a route criterion that exist; rename or remove the guard with the check. |
 
-## Decisions with guards
+## Decision dispositions
 
-Each decision record has at least one guard in .seikika/guards/, or a guard saying why it can't have one.
+Account for new decisions and the historical records already reviewed. Untouched records before the adoption boundary stay in the catalog as untriaged. They earn no pass and are not evidence of a breach.
 
-**Why:** A decision that nothing checks regresses silently when code drifts from it; reviewers remember the recent ones and forget the rest. New decisions must arrive guarded; older ones are covered as they are touched.
+**Why:** A choice of implementation can become historical. Retain the reason and successor. Only enduring obligations need protection.
 
 See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
 
 Scorecard `maintainer-decision-coverage` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
-Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+\\.md$')`.
+Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+[.]md$') && (entity.guard.guards.size() > 0 || entity.path >= 'docs/decisions/D01M9R6J82V1DHWVGAJTQFCND7H.md')`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `has-a-guard` | guarded | measured | `entity.guard.guards.size() > 0` | Guards are how a decision is kept, not just recorded; a decision with none is a promise no check holds anyone to. | Add a guard to .seikika/guards/: a test CI runs (measured), a PR assessment criterion (judged), or `basis: unguarded` with the reason. |
+| `disposition` | accounted | measured | `entity.guard.guards.size() > 0` | A disposition makes responsibility discoverable. The separate integrity score checks references. Neither proves the obligation held. | Identify the enduring obligation in docs/decisions/. Link its adopted clause, later decision or historical source in .seikika/dispositions/ with a reason, or protect a distinct breach in .seikika/guards/. |
 
 ## Maintained language checks
 
@@ -780,7 +780,7 @@ Scorecard `maintainer-site` over `SitePage` entities, owned by group:maintainers
 | `plain-words` | gold | measured | `entity.fillerWords.size() == 0` | Filler such as "simply", "very" and "powerful" adds length without information, and "simply" tells a reader who is stuck that the step should have been easy. The style guide bans these words; this rule keeps them out. [Writing for this site](https://seikika.com/maintainers/writing/) | Delete the word or replace it with the fact it stands for: say how fast, which failure, what it checks. "In order to" is "to". |
 | `unique-title` | gold | measured | `!entity.duplicateTitle` | Two pages with one title look the same wherever titles are listed, so readers open the wrong one or assume one is a duplicate. | Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart. |
 
-## Agent skills
+## Skill file quality
 
 Each agent skill we ship: loadable, followable, honest about its limits and free of hidden instructions or credentials (D72, docs/design/skill-standards.md).
 
@@ -819,7 +819,8 @@ Scorecard `review-skill` over `Skill` entities, owned by group:maintainers. `sei
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | A review of an earlier version judged files an agent no longer loads. | Brief the skill (`seikika assess brief skill:DIR --portal .seikika --rubric skill-quality`), read it as an agent would, and write the review with a quote for each verdict. |
-| `no-gaps` | silver | judged | `entity.reviewGaps.size() == 0` | Each gap is a task an agent will misroute, a step it cannot complete, a shortcut it may take or an eval that cannot tell. | Fix the skill where the review fails or is unsure, then re-assess it; never edit a verdict to pass. |
+| `no-gaps` | silver | judged | `entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0` | Each gap is a task an agent will misroute, a step it cannot complete, a shortcut it may take or an eval that cannot tell. | Fix the skill where the review fails or is unsure, then re-assess it; never edit a verdict to pass. |
+| `observed-use` | gold | measured | `entity.trialState == 'demonstrated'` | Plausible instructions can fail in use. A successful exercise supports that task only. Comparative benefit needs a controlled study. | Run the skill on a real target. Preserve the task, acceptance condition, revision, result and trace in .seikika/trials/. Keep failed runs and retry after repairing the skill. |
 
 ## First-party standards packages
 

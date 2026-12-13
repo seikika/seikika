@@ -17,6 +17,7 @@ kinds:
         - {field: triggerCues, label: Trigger cues}
         - {field: boundaryCues, label: Boundary cues}
         - {field: evalCases, label: Eval cases}
+        - {field: trialState, label: Observed use}
       groupBy: plugin
     fields:
       path: {type: string}
@@ -46,6 +47,18 @@ kinds:
         description: >-
           Digest of the skill's text files, so its skill-quality review goes stale
           when any of them changes.
+      trialState:
+        type: string
+        description: >-
+          A current failure overrides success. Missing and stale runs remain
+          distinct.
+        computed: >-
+          inbound.triedSkill.size() == 0 ? 'untested' :
+          !inbound.triedSkill.exists(t, t.revision == entity.hash) ? 'stale' :
+          inbound.triedSkill.exists(t, t.revision == entity.hash && (t.outcome !=
+          'success' || t.missingPaths.size() != 0 || t.task == '' || t.expected ==
+          '' || t.observed == '' || t.trace == '' || t.revision == '')) ?
+          'unresolved' : 'demonstrated'
       reviewState:
         type: string
         description: Whether the current skill was reviewed against skill-quality.
@@ -79,6 +92,37 @@ kinds:
          'supportFiles': record.supportFiles, 'lastChange': record.lastChange,
          'hash': has(record.hash) ? record.hash : ''}
 
+  - name: SkillTrial
+    title: Skill trial
+    description: A recorded attempt using a specific skill revision on a real task.
+    identityFrom: [connector:workspace]
+    display:
+      summary: observed
+      facts: [revision, task, expected, outcome, trace, missingPaths]
+    fields:
+      revision: {type: string, description: Digest of the exercised skill.}
+      task: {type: string, description: Task and target given to the reader.}
+      expected:
+        type: string
+        description: Independently checkable acceptance condition.
+      observed: {type: string, description: Observed result and limits.}
+      trace: {type: string, description: Retained evidence of execution.}
+      outcome: {type: string, description: Success or an unresolved outcome.}
+      missingPaths:
+        type: list
+        items: string
+        description: Missing trace files.
+    relations: {triedSkill: {to: Skill, many: false}}
+    sources: {default: [connector:workspace]}
+    map:
+    - from: workspace/skill-trial
+      id: "'skill-trial:' + record.id"
+      set: >-
+        {'revision': record.revision, 'task': record.task, 'expected':
+        record.expected, 'observed': record.observed, 'trace': record.trace,
+        'outcome': record.outcome, 'missingPaths': record.missingPaths}
+      relations: {triedSkill: "['skill:' + record.skill]"}
+
 kindExtensions:
   - kind: Assessment
     namespace: s4s
@@ -99,7 +143,7 @@ scorecards:
   # Gold is "it states its limits, has eval cases, and nothing hostile is hiding in the files".
   # Live with/without-skill runs are not a rule: they need a model and they vary (D71).
   - name: maintainer-skill
-    title: Agent skills
+    title: Skill file quality
     kind: Skill
     description: >-
       Each agent skill we ship: loadable, followable, honest about its limits
@@ -344,7 +388,7 @@ scorecards:
       url: https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#63-a-rubric-for-skills-none-for-rules
     owner: group:maintainers
     track: operator
-    levels: [bronze, silver]
+    levels: [bronze, silver, gold]
     # Advisory: most skills are unreviewed, and a review goes stale whenever a skill file changes.
     ratchet: {advisory: true}
     rules:
@@ -360,14 +404,27 @@ scorecards:
         A review of an earlier version judged files an agent no longer loads.
     - name: no-gaps
       level: silver
-      check: entity.reviewGaps.size() == 0
-      evidence: entity.reviewGaps
+      check: entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0
+      evidence: >-
+        entity.reviewState == 'fresh' ? entity.reviewGaps : ['cannot establish
+        gaps from a ' + entity.reviewState + ' review']
       fix: >-
         Fix the skill where the review fails or is unsure, then re-assess it;
         never edit a verdict to pass.
       rationale: >-
         Each gap is a task an agent will misroute, a step it cannot complete, a
         shortcut it may take or an eval that cannot tell.
+    - name: observed-use
+      level: gold
+      check: entity.trialState == 'demonstrated'
+      evidence: "['observed use: ' + entity.trialState]"
+      fix: >-
+        Run the skill on a real target. Preserve the task, acceptance condition,
+        revision, result and trace in .seikika/trials/. Keep failed runs and
+        retry after repairing the skill.
+      rationale: >-
+        Plausible instructions can fail in use. A successful exercise supports
+        that task only. Comparative benefit needs a controlled study.
     facets: {summary: public, details: public}
 
 rubrics:

@@ -1,0 +1,17 @@
+records:
+  - id: inventory-first
+    name: summary first when scored
+    decision: D01M8ZPNRGWN5AA8JPPFZ3Z3PHF
+    decisionDoc: docs/decisions/D01M8ZPNRGWN5AA8JPPFZ3Z3PHF.md
+    statement: Keep inventory reachable. Scored reports now lead with outcomes.
+    basis: superseded
+    reason: The reader audit changed the starting decision on scored reports.
+    scope: [docs/decisions/D01M9R2YQ71SVAFYARSECDSPJN8.md]
+  - id: decision-lifecycle
+    name: decision lifecycle
+    decision: D01M9R6J82V1DHWVGAJTQFCND7H
+    decisionDoc: docs/decisions/D01M9R6J82V1DHWVGAJTQFCND7H.md
+    statement: Account for the obligation once and preserve its original decision.
+    basis: standard
+    reason: The adopted governance standard now owns disposition and breach review.
+    scope: [verification/standards/decision-guard.yaml]

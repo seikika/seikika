@@ -1,7 +1,8 @@
 id: https://seikika.com/standards/decision-guard
 must: >-
-  Each engineering decision must name a breach, a working guard or reason
-  for judgment, and preserve the original record.
+  Preserve each engineering decision. Cite the successor or source for
+  historical context. For a live obligation, identify the breach and link
+  a tested standard, dedicated check or justified judgment.
 why: An undocumented reversal can weaken standards without review.
 fix: >-
   Add a dated decision with sources, checks and the prior edition to the
