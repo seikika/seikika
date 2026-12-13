@@ -108,6 +108,7 @@ async function visit(name,arm) {
       if (!existsSync(request)) break;
       action = readFileSync(request,"utf8").trim();
       if (action === "back") await page.goBack();
+      else if (action === "forward") await page.goForward();
       else if (action === "reload") await page.reload();
       else if (/^[1-9][0-9]?$/.test(action) && Number(action) <= await controls.count()) {
         const control = controls.nth(Number(action)-1);
@@ -117,6 +118,16 @@ async function visit(name,arm) {
           await control.locator("..").locator("[role=status]").filter({hasText:/copied|manually/}).waitFor();
         }
       } else throw Error("Unknown browser action " + action);
+    }
+    if (await lab.count() === 0) {
+      // Back can legitimately leave an example with no earlier in-page state.
+      // Preserve the departure and offer a route forward instead of timing out.
+      const state = {action, elapsedMs:Date.now()-begin, hash:new URL(page.url()).hash,
+        result:"Outside the example. Use forward to return.", clipboard:"", errors, controls:["forward"]};
+      history.push(state);
+      save(join(dir,"trace.json"),{name,history});
+      save(join(dir,i+".json"),state);
+      continue;
     }
     const names = await controls.evaluateAll(nodes=>nodes.map(n=>n.labels?.[0]?.innerText ??
       n.getAttribute("aria-label") ?? n.innerText));

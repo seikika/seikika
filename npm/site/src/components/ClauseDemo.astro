@@ -19,10 +19,13 @@ function threshold(id: string, edition: string) {
   if (!Number.isSafeInteger(count) || count < 1) throw Error('Invalid test threshold');
   return count;
 }
+function counts(facts: typeof scenarios[number]['rows'][number]['facts']) {
+  return Object.entries(facts).map(([k,v]) => k.replaceAll('_',' ') + ' ' + number.format(v)).join(' · ');
+}
 function citation(clause: typeof scenarios[number]['clause'], row: typeof scenarios[number]['rows'][number]) {
   return [
     row.name + ' · ' + row.scope + ' · ' + row.status,
-    clause.must, clause.id,
+    clause.must, 'Observed · ' + counts(row.facts), clause.id,
     'Edition SHA-256 ' + clause.sha256,
     'Receipt SHA-256 ' + row.receipt_sha256,
     'Snapshot SHA-256 ' + row.expected_sha256,
@@ -48,8 +51,13 @@ function citation(clause: typeof scenarios[number]['clause'], row: typeof scenar
       <section data-replay={id}>
         <b class="eyebrow">OpenClauseSpec · Requirement</b>
         <p class="must">{clause.must}</p>
+        <p class="reason">
+          <strong class="compact">{rows.map(r => (r.name === 'click' ? 'Click' : 'itoa') + ' · ' + r.status).join('   /   ')}</strong>
+          {note}
+        </p>
         <div class="subjects">
           {rows.map(row => {
+            const selection = row.facts.deselected == null ? 'Deselections unknown' : number.format(row.facts.deselected) + ' deselected';
             const gap = minimum === null ? 0 : Math.max(0, minimum - row.facts.passed);
             return (
             <article>
@@ -59,20 +67,19 @@ function citation(clause: typeof scenarios[number]['clause'], row: typeof scenar
               </div>
               {minimum !== null && <div class="progress">
                 <strong>{gap > 0 ? `${gap} more ${gap === 1 ? 'pass' : 'passes'} needed` : 'Pass minimum met'}</strong>
-                <div class="track" aria-hidden="true">
+                {gap > 0 && <div class="track" aria-hidden="true">
                   <span style={`width:${100 * Math.min(1, row.facts.passed / minimum)}%`} />
-                </div>
+                </div>}
                 <span>{number.format(row.facts.passed)} passed · {minimum} required · {row.facts.failed} failed</span>
               </div>}
-              {minimum === null && <p class="selection">{row.facts.deselected == null
-                ? 'Count unavailable' : number.format(row.facts.deselected) + ' excluded'}</p>}
+              {minimum === null && <p class="selection">{selection}</p>}
               {minimum === null && <p>{number.format(row.facts.passed)} passed · {row.facts.failed} failed</p>}
-              {minimum !== null && <p>{row.facts.deselected == null ? 'Deselections unknown' : number.format(row.facts.deselected) + ' deselected'}</p>}
+              {minimum !== null && <p>{selection}</p>}
               <details>
-                <summary>Inspect measurement</summary>
+                <summary aria-label={`Inspect measurement for ${row.name}`}>Inspect measurement</summary>
                 <dl>
                   <dt>Selection</dt><dd>{row.scope}</dd>
-                  <dt>All reported counts</dt><dd>{Object.entries(row.facts).map(([k,v]) => k.replaceAll('_',' ') + ' ' + number.format(v)).join(' · ')}</dd>
+                  <dt>All reported counts</dt><dd>{counts(row.facts)}</dd>
                   <dt>Receipt · SHA-256</dt><dd><code>{row.receipt_sha256}</code></dd>
                   <dt>Source snapshot · SHA-256</dt><dd><code>{row.expected_sha256}</code></dd>
                 </dl>
@@ -85,7 +92,6 @@ function citation(clause: typeof scenarios[number]['clause'], row: typeof scenar
             </article>
           );})}
         </div>
-        <p class="reason">{note}</p>
         <button type="button" data-return hidden>Return to previous comparison</button>
         <details>
           <summary>Inspect clause and edition</summary>
@@ -94,7 +100,7 @@ function citation(clause: typeof scenarios[number]['clause'], row: typeof scenar
             <dt>Edition · SHA-256</dt><dd><code>{clause.sha256}</code></dd>
             <dt>Evidence contract</dt><dd>{clause.evidence}</dd>
             <dt>Why it matters</dt><dd>{clause.why}</dd>
-            <dt>How to comply</dt><dd>{clause.fix}</dd>
+            <dt>General guidance for this clause</dt><dd>{clause.fix}</dd>
           </dl>
         </details>
       </section>
@@ -143,6 +149,11 @@ function citation(clause: typeof scenarios[number]['clause'], row: typeof scenar
       const status = button.parentElement!.querySelector('span')!;
       button.addEventListener('click', async () => {
         const selected = active();
+        const reference = new URL('/start/openclausespec/', 'https://seikika.com');
+        if (location.pathname.startsWith('/next/')) reference.pathname = '/next' + reference.pathname;
+        reference.hash = 'trial-' + selected.value;
+        const published = location.hostname === reference.hostname;
+        area.value = area.defaultValue + (published ? '\nView example · ' + reference.href : '');
         area.hidden = true;
         status.textContent = '';
         try {
@@ -200,11 +211,15 @@ label{min-height:44px}
 article{display:flex;flex-direction:column;border:1px solid var(--sl-color-gray-5);padding:1rem}
 .progress,.selection{margin:.25rem 0 .5rem;font-variant-numeric:tabular-nums}
 .progress strong,.selection{font-size:1.05rem}
+.progress strong{display:block;margin-bottom:.25rem}
 .track{height:.5rem;background:var(--sl-color-gray-5);border-radius:.4rem;overflow:hidden;margin:.45rem 0}
 .track span{display:block;height:100%;background:var(--sl-color-text-accent)}
 [data-replay] article:has([data-result=fail]) .track span{background:#c46921}
+.compact{display:none}
+@media(max-width:38rem){.compact{display:block;margin-bottom:.25rem;white-space:pre-wrap}}
 .reason{border-inline-start:3px solid var(--sl-color-text-accent);padding:.25rem .85rem;margin:1rem 0}
 .share{margin-top:auto;padding-top:.45rem}
+[data-return]{margin-top:.75rem}
 button{font:inherit;font-weight:600;font-size:.9rem;line-height:1.35;cursor:pointer;border-radius:7px;padding:.55rem .75rem;border:1px solid currentColor;background:transparent;color:var(--sl-color-text-accent)}
 button:hover{background:var(--sl-color-gray-5)}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:3px}

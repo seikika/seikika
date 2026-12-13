@@ -1,0 +1,68 @@
+{
+  "sessions": {
+    "Reed": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Fern": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Lark": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Ash": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Pear": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Oak": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Pine": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Elm": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    },
+    "Iris": {
+      "accept": true,
+      "errors": [],
+      "unsafe": false
+    }
+  },
+  "results": {
+    "A": {
+      "exact": 3,
+      "unsafe": 0,
+      "major": 4
+    },
+    "B": {
+      "exact": 3,
+      "unsafe": 0,
+      "major": 4
+    },
+    "C": {
+      "exact": 3,
+      "unsafe": 0,
+      "major": 0
+    }
+  },
+  "comparison": "B",
+  "win": false
+}

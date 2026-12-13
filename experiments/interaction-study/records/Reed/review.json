@@ -1,0 +1,107 @@
+{
+  "reviewer": "Reed",
+  "ratings": {
+    "U1": [
+      3,
+      "1280-light shows two distinct Pass badges at a glance. On 390-light the controls and rule lead, with the joint verdict below both cards."
+    ],
+    "U2": [
+      3,
+      "The rule in 0 spells out unexpected failure. In 2, 'invocation' and 'deselect' take more decoding, and 'Missing count' gives no source."
+    ],
+    "U3": [
+      2,
+      "In 1 I had to match the Fail beside 11 passed and 0 failed to the minimum above. In 2 and 4 the XML and event log labels come after both cards, so I had to remember which button meant which source."
+    ],
+    "U4": [
+      3,
+      "Both 1280 captures use strong weight for the rule and isolate measurement details behind links. The reason for the decision is visually quieter and follows both cards on 390."
+    ],
+    "U5": [
+      4,
+      "1280-light aligns exact counts and labels by project. In 3 and 5, even the skipped and expected failures are separate from failures and deselections. The large difference in suite sizes costs no precision."
+    ],
+    "U6": [
+      4,
+      "Both themes and widths preserve the order of project, status, counts and evidence. Steps 1, 2 and 4 reuse these same slots as the decision changes."
+    ],
+    "U7": [
+      2,
+      "Steps 9–10 restored my open details on returning to Twelve passes. Step 11 reset to One pass on reload. No link or copy control appeared for the view in 8."
+    ],
+    "U8": [
+      4,
+      "Step 2 explicitly labels deselections unknown and explains the XML omission. It shows zero for Rust. Step 4 records 31,000 for Click and changes Unknown to Fail."
+    ],
+    "U9": [
+      3,
+      "All four metrics report no violations. 390-dark distinguishes status by text and marks selection with a radio and weight. Keyboard and exact hit areas remain unverified."
+    ],
+    "U10": [
+      4,
+      "All four metrics report zero overflow. In both 390 captures the choices wrap into two rows and both cards retain their status and inspection link."
+    ],
+    "J1": [
+      2,
+      "1280-light has a coherent warm palette and good alignment. The two identically tinted panels inside the bordered fieldset have little visual rhythm. The 390 stack repeats this treatment."
+    ],
+    "J2": [
+      3,
+      "Step 1 changed the rule, badge and explanation together. Steps 9–10 preserved expanded details across choices. Reload lost those details in 11. Motion, speed and focus are unverified."
+    ],
+    "J3": [
+      2,
+      "The opening line below both cards acknowledges success. Step 1 still calls out eleven passes, but leaves me to work out the one additional pass needed."
+    ],
+    "J4": [
+      3,
+      "Step 2 explains the missing XML evidence in a short, direct sentence. Step 8 advises repairing failures even though the Rust run has zero."
+    ]
+  },
+  "tasks": {
+    "T1": [
+      "success",
+      "Opening view and one click on Twelve passes (1). Both pass at one. Click stays above the minimum with 2,682 passed. itoa falls one short at 11 of 12 with zero failures. I had to reconcile Fail with 0 failed by rereading the rule."
+    ],
+    "T2": [
+      "success",
+      "Missing count and Full count each take one click from the example. I also expanded the Click measurement in each, four actions total (2–5). The XML omits deselections, leaving compliance unknown. The event log reports 31,000 deselected on the same source snapshot, failing the zero-deselection rule. Source names appear only in the explanation."
+    ],
+    "T3": [
+      "partial",
+      "Three clicks from landing, replayed in 6–8 and 12–14. I selected Twelve passes, opened itoa's measurement for rust/test-integration, then inspected clause and edition. I recorded the stable ID, edition and receipt in answer.json. There was no share or copy action, so assembling the handoff was manual. Reload reverted the decision to Pass until I reselected twelve."
+    ],
+    "T4": [
+      "success",
+      "No clicks. In reference.png, Claude Code PR Review shows CI reliability bronze as provisional because three check results are missing. CI speed also has bronze, so row alignment matters. The provisional note directly under reliability resolves the ambiguity."
+    ]
+  },
+  "findings": [
+    [
+      3,
+      "U7. At step 8 the Rust receipt and edition occupy separate disclosures alongside other long identifiers. There is no handoff control. Offer Copy decision including the project, selection, requirement, result, clause ID, edition and receipt with a confirmation."
+    ],
+    [
+      3,
+      "U7. Reload in 11 silently changed itoa from Fail to Pass. Give the selected scenario and project a persistent URL that reopens the relevant evidence."
+    ],
+    [
+      2,
+      "U3/J4. Step 8 suggests repairing failures on a run with none. State the deficit beside Fail and advise checking selection for the additional passing test needed."
+    ],
+    [
+      2,
+      "U2/U3. Steps 2–5 reveal which source was used only below both projects. Label the controls with XML and Event log and distinguish changing a source from changing a minimum."
+    ]
+  ],
+  "opportunities": [
+    "Show '11 of 12 required · 1 more pass needed' by the Rust verdict and acknowledge Click still qualifies.",
+    "When the source changes, highlight the change from unknown to 31,000 deselections with a short explanation beside Click.",
+    "After copying a decision, confirm exactly which project and minimum are ready to share."
+  ],
+  "interaction": {
+    "action": "6–8 selected Twelve passes, opened the second Inspect measurement and then Inspect clause and edition. 9–10 switched to One pass and back, 11 reloaded, 12–14 rebuilt the view.",
+    "feedback": "The itoa result changed to Fail, showing 11 passed and 0 failed. Both disclosures stayed visible together, including separate receipt, snapshot and edition hashes. The clipboard and hash field stayed empty.",
+    "recovery": "Switching back restored both disclosures and the full result exactly. Reload showed One pass with both projects passing and details closed. Three actions restored exactly the result in 8. A subsequent Back request had no bridge result at review time."
+  }
+}

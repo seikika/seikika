@@ -140,7 +140,11 @@ await check("OpenClauseSpec restores the exact decision and recovers from denied
   await lab.getByRole("radio", {name:"Twelve passes"}).check();
   assert.match(page.url(), /#trial-threshold-12$/);
   await page.reload();
-  assert.match(await lab.locator("[data-replay]:visible").innerText(), /1 more pass needed/);
+  const result = lab.locator("[data-replay]:visible");
+  assert.match(await result.innerText(), /1 more pass needed/);
+  assert.match(await result.innerText(), /Rust falls one pass short/);
+  assert.match(await result.innerText(), /Pass minimum met\s+2,682/);
+  assert.equal(await result.locator('summary[aria-label="Inspect measurement for itoa"]').count(), 1);
   await page.evaluate(() => Object.defineProperty(navigator,"clipboard",{configurable:true,
     value:{writeText:async text=>sessionStorage.setItem("decision",text)}}));
   await button.press("Enter");
@@ -150,6 +154,9 @@ await check("OpenClauseSpec restores the exact decision and recovers from denied
     assert.ok(copied.includes(value));
   }
   assert.ok(!copied.includes(cases[0].clause.sha256));
+  assert.match(copied, /passed 11/);
+  assert.match(copied, /failed 0/);
+  assert.ok(!copied.includes("127.0.0.1"));
   await lab.getByRole("radio", {name:"Missing count"}).check();
   await lab.getByRole("button",{name:"Return to Twelve passes"}).press("Enter");
   assert.equal(await page.evaluate(()=>document.activeElement.value), "threshold-12");

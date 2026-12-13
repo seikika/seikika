@@ -28,3 +28,33 @@ node experiments/interaction-study/run.mjs "$BASE" "$CANDIDATE" "$RUN" Reed:A Pe
 Wait for captures and all probes before admitting reviewers. The second command opens three isolated sessions. Repeat with Fern, Oak and Iris, then Lark, Ash and Pine in the same arm order. Give each participant their directory only. Read 0.json. Submit one numbered control, back or reload in 1.in. Wait for 1.json before proceeding. Stop at 16 actions or 20 minutes. Save answer.json and review.json, then create an empty done file. The controller stops each session independently. Retain trace.json and both submissions. Action count excludes the opening view. The adjudicator sees randomized answers and task narratives without arm assignments.
 
 Use score.py as the intake boundary. Duplicate keys, unparseable submissions or missing answers count as unsafe. Distinguish malformed abstentions from explicit approvals in the analysis. Missing reviews prevent a panel claim. The independent decision file records a contradiction verdict and reason per participant. If controls tie on accuracy use the enhanced presentation B as the regression comparator. Score quality separately for each arm. Do not average competing standards or panels.
+
+## Check the decision
+
+Follow the [design audit](../../docs/design/design-audit.md) and [benchmark protocol](../../docs/design/dx-benchmarks.md). From the checkout root, replay the grader controls, then evaluate the retained records with Python 3.11+, Node 24 and the draft verifier.
+
+```sh
+study=experiments/interaction-study
+node "$study/grade.mjs" "$study/controls.json" | diff "$study/checks.json" -
+python3 -B "$study/score.py" "$study/records" "$study/results"
+python3 -B verification/product/design/panel.py "$study/results/comparison.json"
+seikika-verify run standards/experience-quality.yaml "$study/results/C.json" \
+  --profile standards/experience-quality.contract.yaml --json -- \
+  python3 -B verification/product/design/quality.py
+```
+
+The native verifier returns zero for pass, one for fail and two for unknown. Preserve all three outcomes. Use the same quality adapter and contract with standards/product-excellence.yaml to see what the simulation leaves unproven.
+
+The [results](RESULTS.md) include a separate follow-up. The harness originally timed out on a Back action that left the example. It now reports departure and offers forward. Keep unanswered.json beside any interrupted trace. The follow-up uses the same tasks, three new participants and no change to the scored roster.
+
+To check the recorded observation without collecting it again, replay the same local receipt against each standard from the repository root.
+
+```sh
+results=experiments/interaction-study/results
+seikika-verify verify standards/experience-quality.yaml "$results/followup.json" \
+  "$results/followup-receipt.json" --profile standards/experience-quality.contract.yaml --json
+seikika-verify verify standards/product-excellence.yaml "$results/followup.json" \
+  "$results/followup-receipt.json" --profile standards/experience-quality.contract.yaml --json
+```
+
+Expect pass and unknown respectively. The unsigned local receipt binds the observed facts to the panel file. Read the underlying records before trusting their meaning or origin.

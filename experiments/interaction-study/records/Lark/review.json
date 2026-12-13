@@ -1,0 +1,41 @@
+{
+  "reviewer": "Lark",
+  "ratings": {
+    "U1": [3,"1280-light shows both Pass badges together. In 390-light the requirement takes three lines and the combined verdict follows both cards."],
+    "U2": [3,"Action 2 explains the missing Python XML field plainly. The Missing count and Full count controls in 1280-light leave the reader to discover what is counted."],
+    "U3": [2,"At action 8 I had to compare eleven passes with the threshold above both projects and identify the Rust receipt separately from the source hash and edition."],
+    "U4": [3,"1280-dark ranks the requirement above paired cards and tucks the hashes behind disclosures. The verdict sentence below the cards has much less emphasis."],
+    "U5": [4,"1280-light aligns exact counts, including both deselection totals. Actions 1 and 4 retain the passed and failed counts when the decision changes."],
+    "U6": [4,"All four captures preserve project order, text badges and measurement disclosures even when stacked. Actions 2 and 4 put Unknown and Fail in the same place."],
+    "U7": [2,"At action 8 the hash was empty and no control shared the view. Action 9 reset the minimum and closed details. Actions 10–12 restored them manually."],
+    "U8": [4,"Action 2 says Deselections unknown for Click and 0 deselected for itoa. Action 4 shows the specific count and the resulting failure."],
+    "U9": [3,"All four metrics entries show zero violations. 390-dark has text status and a marked radio with an outlined target. Both disclosure names are identical in the action 0 list. Keyboard use remains unverified."],
+    "U10": [4,"Both 390 captures wrap the choices into two rows and stack the two verdicts with their actions. Metrics report zero overflow in all four captures."],
+    "J1": [3,"1280-light uses warm surfaces, blue links and mint badges. The badges also stand out on 390-dark. The enclosing fieldset gives most of the page the same visual weight."],
+    "J2": [2,"Actions 7 and 8 reveal evidence in place while preserving the other panel. Action 9 loses both panels and the selected verdict. No share feedback appeared."],
+    "J3": [2,"The opening summary credits both suites. Action 1 gives eleven passes but leaves the reader to work out how close Rust is. Action 8 suggests repairing failures despite zero failed tests."],
+    "J4": [3,"Action 2 explains why the question stays open. At action 8 the generic advice about an empty run and repairs poorly fits the measured Rust suite."]
+  },
+  "tasks": {
+    "T1": ["success","The opening view showed both passing. One click on Twelve passes at action 1 kept Click passing with 2,682 and changed itoa to Fail with 11 passed and 0 failed. I had to calculate the one-pass shortage."],
+    "T2": ["success","Actions 2–5 selected Missing count and Full count and inspected Click each time. XML omitted deselections so the decision was unknown. The event log recorded 31,000 deselected, failing the zero-deselection rule. I had to try both controls to learn their sources."],
+    "T3": ["partial","Actions 6–8 returned to Twelve passes and opened itoa measurement and clause details. I recorded the stable ID, edition and rust/test-integration receipt in answer.json. No share or copy control was available. Reload and three more clicks restored the text manually at actions 9–12."],
+    "T4": ["success","In reference.png, with no interaction, CI reliability has provisional bronze because three check results are missing. The note wraps under the badge. CI speed has a separate bronze without that note."]
+  },
+  "findings": [
+    [3,"F1 U7. Action 8 has no share control and reload at 9 changes the Rust verdict from Fail to Pass. Encode the selected requirement and open evidence in a restorable link and offer a copyable decision containing the stable ID, edition and receipt."],
+    [2,"F2 U3 and J3. The action 8 advice focuses on empty runs and repairing failures even though all eleven Rust tests passed. Show 11 of 12 required and advise checking whether an additional eligible test should run."],
+    [2,"F3 U2. Actions 2 and 4 reveal the source only below the projects. Name the controls XML and Event log and label the requirement they test."],
+    [1,"F4 U9. Action 0 lists two identical Inspect measurement controls. Include the project name in each accessible name so a reader can distinguish them out of context."]
+  ],
+  "opportunities": [
+    "Summarize the decision change above the projects with Click still passing and Rust one pass short.",
+    "Keep the Click measurement open when switching sources and highlight the newly available deselection count.",
+    "Confirm a successful copy with the Rust project name, selected minimum and short receipt prefix so the maintainer can check what was shared."
+  ],
+  "interaction": {
+    "action": "At actions 6–8 I selected Twelve passes, opened the second Inspect measurement and then Inspect clause and edition.",
+    "feedback": "The Rust card showed Fail with 11 passed and 0 failed. The receipt and source snapshot appeared, then the stable ID and edition appeared alongside the still-open measurement. The hash and clipboard stayed empty and there was no share control.",
+    "recovery": "Reload at action 9 reverted to one pass, both projects passing and both details closed. Repeating the three choices at 10–12 reproduced the entire action 8 text including both hashes."
+  }
+}

@@ -18,9 +18,9 @@ try {
   run('python3', '-B', 'verification/trial/replay.py', verifier, evidence, trials);
   const scenarios = [
     ['health', 'One pass', 'Both selected suites meet this requirement.'],
-    ['threshold-12', 'Twelve passes', 'All eleven selected Rust tests passed. Check which tests the runner discovered before repeating the run.'],
-    ['selection-xml', 'Missing count', 'The Python XML report omits deselections. Missing evidence leaves this question open.'],
-    ['selection-events', 'Full count', 'The Python event log records 31,000 deselections. Those cases were outside the selected suite.'],
+    ['threshold-12', 'Twelve passes', 'Rust falls one pass short. All eleven selected tests passed. Check which tests the runner discovered.'],
+    ['selection-xml', 'Missing count · XML', 'The Python XML report omits deselections. Missing evidence leaves this question open.'],
+    ['selection-events', 'Full count · Events', 'The Python event log records 31,000 deselections. Those cases were outside the selected suite.'],
   ].map(([id, title, note]) => {
     const { clause, rows } = JSON.parse(readFileSync(join(trials, id + '.json'), 'utf8'));
     return { id, title, note, clause, rows };

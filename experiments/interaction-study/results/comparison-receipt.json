@@ -1,0 +1,22 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": ".",
+      "digest": {
+        "sha256": "a8293fc6394a8129ef2ef1125646f950f2c2f9962db5b1eeb3d7c72e2eaa5769"
+      },
+      "annotations": {
+        "profile_sha256": "440e4768e04ce626f7b251fc0b86b5b66411656101102bde775256693a470d0e"
+      }
+    }
+  ],
+  "predicateType": "https://seikika.com/evidence/design-panel/v1",
+  "predicate": {
+    "delight_dimensions": 4,
+    "open_major": 0,
+    "probes_passed": true,
+    "targeted_declines": 3,
+    "usability_dimensions": 10
+  }
+}
