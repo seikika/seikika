@@ -501,6 +501,8 @@ const contracts = {
     await search.fill("");
     await page.waitForURL(url => !url.hash.includes("q=coverage"));
     await saved.click();
+    // The same card is visible before hashchange restores the saved filters.
+    await page.waitForFunction(input => input.value === "coverage", await search.elementHandle());
     await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().waitFor();
     assert.equal(await search.inputValue(), "coverage");
     await body.locator(".campaign-cards a").filter({ hasText: "Raise line coverage" }).first().click();
