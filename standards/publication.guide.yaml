@@ -1,0 +1,48 @@
+title: Teach the next maintainer how to decide
+clause: standards/publication.yaml
+contract: standards/publication.contract.yaml
+owner: Maintainers responsible for standards
+paths: [standards/, verification/guide/, AGENTS.md]
+scope: >-
+  Apply to every guide in this handbook, including this page. Raw portable
+  clauses outside the adoption list remain independently usable.
+implementation: verification/guide/catalog.py
+reopen: >-
+  Revisit when a reader follows the page and still approves a misleading
+  substitute, when a path moves or when the measurement procedure changes.
+related: [recovery, experience]
+history:
+  - date: 2026-12-13
+    decision: >-
+      Maintainer proposal. Require an unresolved case after seeing that a
+      short clause can omit why a tempting shortcut fails. Reader
+      comprehension remains an open professional question.
+examples:
+  - situation: >-
+      A new reviewer can reproduce all three decisions and trace their
+      sources.
+    facts:
+      context_present: true
+      contract_defined: true
+      outcomes_demonstrated: 3
+      disagreements: 0
+    expect: pass
+    reason: >-
+      These checks establish minimum publication coverage. Ask the reader to
+      try a fourth case.
+  - situation: Three examples all reproduce the same success.
+    facts:
+      context_present: true
+      contract_defined: true
+      outcomes_demonstrated: 1
+      disagreements: 0
+    expect: fail
+    reason: >-
+      An example count would miss the absent near miss and the unresolved
+      boundary.
+  - situation: >-
+      The reviewer has decision counts but cannot inspect the field
+      definitions.
+    facts: {context_present: true, outcomes_demonstrated: 3, disagreements: 0}
+    expect: unknown
+    reason: Request the exact contract before relying on an earlier review.

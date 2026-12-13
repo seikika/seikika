@@ -1,0 +1,20 @@
+id: https://seikika.com/evidence/workflow-pair/v2
+procedure: >-
+  Build the report from the pinned OpenFGA fixture. In Chromium bring each
+  row into view at each width. Sample label geometry, visibility and
+  occlusion on its own row.
+insufficient: >-
+  A matching word elsewhere on the page, color alone or a passing desktop
+  capture cannot establish the pair. Center samples do not prove contrast.
+unknown: >-
+  Omit observations where the fixture or row cannot be identified. Do not
+  infer a clear control from a missing card.
+fields:
+  affected_bronze_390: CI reliability shows bronze at 390 CSS pixels.
+  control_bronze_390: CI speed shows bronze at 390 CSS pixels.
+  affected_inline_provisional_390: CI reliability shows provisional on the bronze row at 390 CSS pixels.
+  control_inline_provisional_390: CI speed shows provisional on the bronze row at 390 CSS pixels.
+  affected_bronze_1280: CI reliability shows bronze at 1280 CSS pixels.
+  control_bronze_1280: CI speed shows bronze at 1280 CSS pixels.
+  affected_inline_provisional_1280: CI reliability shows provisional on the bronze row at 1280 CSS pixels.
+  control_inline_provisional_1280: CI speed shows provisional on the bronze row at 1280 CSS pixels.

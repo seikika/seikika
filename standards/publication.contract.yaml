@@ -1,0 +1,17 @@
+id: https://seikika.com/evidence/companion-inspection/v1
+procedure: >-
+  Inspect one enrolled guide against its exact clause and contract.
+  Resolve sources and related guides locally. Replay the annotated fact
+  sets with the reference reader.
+insufficient: >-
+  A passing example repeated three times says nothing about the other
+  outcomes. Field presence cannot establish that an explanation would help
+  a successor.
+unknown: >-
+  Withhold measurements if a source cannot be read or the reader cannot
+  decide the input. Stop publication on invalid or missing sources.
+fields:
+  context_present: All required local context and decision notes are present and linked.
+  contract_defined: The contract ID matches and every required field has a meaning.
+  outcomes_demonstrated: Number of distinct expected outcomes reproduced.
+  disagreements: Number of examples whose expected and computed outcomes differ.

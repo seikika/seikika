@@ -1,0 +1,61 @@
+# Who can rely on this standard?
+
+A clause is short enough to share unchanged. A teammate inheriting the work needs to know **what someone could get wrong**. Start with the decision at risk. For example, a green backup job can coexist with an unusable restore. Ask the next on-call engineer to recover yesterday’s bytes. A link to a runbook cannot answer that question.
+
+We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. This is a repository-first maintainer pilot. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
+
+## Before changing the product
+
+From the checkout root with Python 3.11+ and the project's PyYAML installed, use the affected path, including planned files. Read every match. Overlap is deliberate. When no guide matches, check the parent's instructions and ask the owner about applicability. Related reading carries no automatic obligation.
+
+```sh
+python3 -B verification/guide find npm/report-ui/scripts/product.mjs
+python3 -B verification/guide show provisional --json
+python3 -B verification/guide check
+python3 -B verification/guide build --out /tmp/standards.html
+```
+
+## How we write and govern a standard
+
+1. **Capture a decision where it first hurts.** Give the smallest portable obligation a stable identifier. Record why someone would choose differently, what breaks and how to recover. Keep local routing, tooling and review separate. Reuse an existing clause by path. Promote it intact when a second team needs the same meaning.
+2. **Teach the judgment.** Write a worked success, a convincing near miss and an unresolved boundary. State the observations, decision and reason for each. Include the cheapest misleading substitute you would expect a rushed engineer to try. Ask a fresh reader to decide a changed case before telling them your answer. A filled template cannot prove clarity.
+3. **Define what counts before choosing a tool.** Give the evidence its own versioned identifier. Define every field, unit, subject, collection procedure, insufficient proxy and condition for withholding an observation. Changing a field’s meaning needs a new identifier. Changing the required threshold changes the clause edition. A new producer has to survive the same counterexamples, even when its JSON is valid.
+4. **Make the obligation findable before work begins.** Test a planned path, a neighboring path that must stay out and a path under multiple obligations. Let readers move from a decision to the original sources and the next owner. Test the actual generated page with a keyboard, at phone and desktop widths, and in print. Verify parity with machine output. Treat a reader's misinterpretation as evidence even with a clean build.
+5. **Separate demonstrations, observations and professional judgment.** Keep the observed subject, contract, procedure, date and result together. Show missing or stale evidence. A launch checklist, a worked pass or an author note cannot grant approval. Use the [independent review process](../verification/product/review/README.md) when judgment matters. Keep dissent and the next action visible.
+6. **Test durability.** Reopen when scope, ownership, access needs, provider, evidence meaning, reviewers or exceptions change. Recheck the new subject, retire obsolete guidance and record why a decision changed. Give a successor only the artifacts the team actually kept. Follow the [experience standard](../docs/design/benchmark-authoring.md) before claiming a preference. Report losses, ties and missing use.
+
+## Apply this here first
+
+The [publication clause](publication.yaml) governs its [own companion](publication.guide.yaml). The handbook check measures the completeness and executable examples of each adopted guide, including this one. A structural pass leaves professional usefulness open. Reviewers should use the six steps above on changes to this workflow itself. Keep the standards, implementation, examples and evidence together in the same change. Never silently convert a case that failed into a success by editing its expected result.
+
+Start locally with the smallest useful subset. An unadopted six-field clause remains valid. Record the adoption boundary explicitly, so omission of a required guide cannot improve the result.
+
+## Author and inspect
+
+Start with the portable source. For a new standard in this checkout run `python3 -B verification/guide init my-rule path/to/clause.yaml`. The command creates drafts without overwriting work. Complete the two files and append the slug to [adopted.yaml](adopted.yaml). Drafts intentionally block publication. The adoption list must match all top-level `*.guide.yaml` files. The repository test independently requires the five original pilots. Paths are checkout-relative, exact or directory prefixes ending in a slash. The implementation, guide, contract and clause are always discoverable by their own path. A matched path suggests review. It does not authorize enforcement.
+
+Inspect [the export contract](recovery.contract.yaml) independently of [the threshold](recovery.yaml). A field’s boolean or unsigned count type follows its comparison. Counts can use minimum or maximum bounds. Omit a fact when it is unknown. The reference reader checks the examples. The Rust verifier checks receipts. No content file may name a command to execute. The installed reader supplies the publication policy for other checkouts with `--root`.
+
+For a working example, run the following from the repository root. Use fresh output paths. The subject contains a small trusted original and the selected backup. The demonstration adapters are for controlled local fixtures only.
+
+```sh
+make -C verification build
+cli="$PWD/target/verification/debug/seikika-verify"
+python3 -B verification/guide/test_guide.py "$cli"
+dir=$(mktemp -d)
+mkdir "$dir/export"
+printf 'edition 2' > "$dir/export/original"
+printf 'edition 1' > "$dir/export/backup"
+"$cli" measure "$dir/export" --profile standards/recovery.contract.yaml --save "$dir/run.json" -- python3 -B verification/guide/recover.py copy
+python3 -B - "$dir" <<'PY'
+import datetime, hashlib, json, pathlib, sys
+digest = hashlib.sha256(pathlib.Path('standards/recovery.yaml').read_bytes()).hexdigest()
+row = dict(slug='recovery', date=datetime.date.today().isoformat(), subject='export', receipt='run.json', edition=digest)
+(pathlib.Path(sys.argv[1]) / 'history.json').write_text(json.dumps([row]))
+PY
+VERIFY="$cli" python3 -B verification/guide build --history "$dir/history.json" --out "$dir/index.html"
+```
+
+The recovery page should show a failure. Change the backup and rebuild to a new output file without measuring again. The old observation becomes unknown. Collect a new receipt to decide the new case. A ledger is an explicit local trust choice. Paths are relative to its directory. Keep immutable snapshots and append observations to preserve history. Dates are operator notes. A profile here pins the field definitions and procedure, leaving tool identity and execution environment to the operator. A stale edition, subject or profile cannot supply a pass. For remote evidence use the [signed verification workflow](../verification/README.md) separately.
+
+The controlled listing adapter returns correctly typed facts and can trick the verifier into passing a stale export. The independent fixture oracle rejects that adapter. Run the same challenge on new implementations before trusting them. The handbook cannot certify a malicious producer or arbitrate a professional dispute.

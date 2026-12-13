@@ -1,0 +1,12 @@
+id: https://seikika.com/standards/verified-recovery
+must: >-
+  Restore the selected export to an empty destination and recover exactly
+  the original bytes.
+why: >-
+  A successful job or working download link can still deliver yesterday's
+  file.
+fix: >-
+  Retain a trusted original, restore to a fresh destination and compare
+  the entire result.
+evidence: https://seikika.com/evidence/export-restore/v1
+require: {restored: true, identical: true}

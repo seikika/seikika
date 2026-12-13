@@ -1,0 +1,129 @@
+"""Check the handbook itself and challenge producer meaning independently of verdicts."""
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog import HERE, REF, catalog, require
+
+ROOT = HERE.parents[1]
+CLI = Path(sys.argv[1]).resolve()
+GUIDE = [sys.executable, '-B', HERE]
+
+
+def run(*args, code=0, **kwargs):
+    proc = subprocess.run(args, capture_output=True, text=True, **kwargs)
+    require(proc.returncode == code, f'{args}: {proc.stdout} {proc.stderr}')
+    return proc.stdout
+
+
+def test_publication(tmp):
+    pages = catalog(ROOT)
+    require({'publication', 'experience', 'recovery', 'ownership', 'provisional'} <= pages.keys(),
+            'review required handbook coverage')
+    for page in pages.values():
+        require(page['publication']['status'] == 'pass', page)
+        for case in page['guide']['examples']:
+            require(REF['evaluate']((ROOT / page['guide']['clause']).read_bytes(),
+                                   json.dumps(case['facts']).encode()) == case['expect'], case)
+    base = [*GUIDE, '--root', ROOT]
+    found = json.loads(run(*base, 'find', 'npm/report-ui/new.ts', '--json'))
+    require([p['slug'] for p in found] == ['provisional', 'ownership'], 'overlap lost')
+    require('[]' == run(*base, 'find', 'npm/report-ui-other/a', '--json', code=2).strip(), 'prefix leak')
+    run(*base, 'find', '../other', code=1)
+    run(*base, 'find', '/tmp', code=1)
+    (tmp / "standards").mkdir(exist_ok=True)
+    for page in pages.values():
+        for key in ('clause', 'implementation', 'contract'):
+            path = page['guide'][key]
+            (tmp / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, tmp / path)
+        shutil.copyfile(ROOT / page['source'], tmp / page['source'])
+    shutil.copyfile(ROOT / 'standards/adopted.yaml', tmp / 'standards/adopted.yaml')
+    base = [*GUIDE, '--root', tmp]
+    run(*base, 'check')
+    (tmp / 'escape').symlink_to(ROOT, target_is_directory=True)
+    run(*base, 'find', 'escape/AGENTS.md', code=1)
+    source = tmp / 'standards/publication.guide.yaml'
+    original = source.read_text()
+    for key, bad in [('expect: unknown', 'expect: pass'), ('related: [recovery', 'related: [typo'),
+                     ('context_present: true', 'context_present: 1'), ('title:', 'title: A\ntitle:'),
+                     ('owner:', 'owner: TODO'), ('reopen:', 'renamed:')]:
+        require(key in original, key)
+        source.write_text(original.replace(key, bad))
+        run(*base, 'check', code=1)
+    source.write_text(original.replace('Teach the next', '<script>alert(1)</script> Teach the next'))
+    out = tmp / 'guide.html'
+    run(*base, 'build', '--out', out)
+    require('&lt;script&gt;' in out.read_text() and '<script>' not in out.read_text(), 'escaping')
+    run(*base, 'build', '--out', out, code=1)
+    source.unlink()
+    run(*base, 'check', code=1)
+    run(*base, 'init', 'sample', 'standards/recovery.yaml')
+    run(*base, 'init', 'sample', 'standards/recovery.yaml', code=1)
+    run(*base, 'init', '../escape', 'standards/recovery.yaml', code=1)
+
+
+def exercise(tmp):
+    clause = ROOT / 'standards/recovery.yaml'
+    profile = ROOT / 'standards/recovery.contract.yaml'
+    ledger, seen = [], {}
+    samples = [('exact', b'a\x00b', b'a\x00b', {'restored': True, 'identical': True}, 'pass'),
+               ('stale', b'a\x00b', b'a\x00c', {'restored': True, 'identical': False}, 'fail'),
+               ('missing', b'a', None, {'restored': False}, 'fail'),
+               ('unbound', None, b'z', {'restored': True}, 'unknown')]
+    for case, original, data, expected, verdict in samples:
+        folder = tmp / case
+        folder.mkdir()
+        if original is not None:
+            (folder / 'original').write_bytes(original)
+        if data is not None:
+            (folder / 'backup').write_bytes(data)
+            (folder / 'backup.gz').write_bytes(gzip.compress(data, mtime=0))
+        for name in ('copy', 'gzip', 'listing'):
+            command = [sys.executable, '-B', HERE / 'recover.py', name]
+            if name == 'listing':
+                # A well-typed proxy that never attempts the restore.
+                command = [sys.executable, '-c', """
+import os, json
+from pathlib import Path
+ok = (Path(os.environ['SEIKIKA_SUBJECT'])/'backup').is_file()
+print(json.dumps(dict(predicateType='https://seikika.com/evidence/export-restore/v1',
+                      predicate=dict(restored=ok, identical=ok))))
+"""]
+            dest = tmp / f'{case}-{name}.json'
+            run(CLI, 'measure', folder, '--profile', profile, '--save', dest, '--', *command)
+            facts = json.loads(dest.read_bytes())['predicate']
+            seen.setdefault(name, []).append(facts == expected)
+            if name != 'listing':
+                ledger.append(dict(slug='recovery', date='2026-12-13', subject=case, receipt=dest.name,
+                                   edition=hashlib.sha256(clause.read_bytes()).hexdigest()))
+            elif case == 'stale':
+                report = json.loads(run(CLI, 'verify', clause, folder, dest, '--profile', profile, '--json'))
+                require(report['status'] == 'pass' and facts != expected, 'proxy counterexample')
+    require({k for k, v in seen.items() if all(v)} == {'copy', 'gzip'}, seen)
+    path = tmp / 'history.json'
+    path.write_text(json.dumps(ledger))
+
+    def replay():
+        return json.loads(run(*GUIDE, '--root', ROOT, 'show', 'recovery', '--history', path, '--json',
+                              env=dict(os.environ, VERIFY=str(CLI))))['observations']
+
+    require([x['status'] for x in replay()] == [s[-1] for s in samples for _ in range(2)], 'wrong replay')
+    (tmp / 'exact/backup').write_bytes(b'changed')
+    ledger[2]['edition'] = '0' * 64
+    path.write_text(json.dumps(ledger))
+    require(all(i['status'] == 'unknown' for i in replay()[:3]), 'stale history survived')
+    run(CLI, 'verify', clause, tmp / 'stale', tmp / 'stale-copy.json', '--profile', clause, code=2)
+    print('Producer agreement with the independent oracle', seen)
+
+
+with tempfile.TemporaryDirectory() as folder:
+    test_publication(Path(folder))
+    exercise(Path(folder))
+print('Handbook adoption, decisions, routing, drafting, publication and stale evidence checked')

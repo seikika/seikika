@@ -1,0 +1,14 @@
+id: https://seikika.com/evidence/export-restore/v1
+procedure: >-
+  Restore the selected local artifact into an empty temporary directory.
+  Read the result back and compare with an independently retained
+  original. Both inputs belong to one snapshot.
+insufficient: >-
+  A backup listing, a restore button, a matching filename or a successful
+  provider response can coexist with a corrupt file.
+unknown: >-
+  Omit identical without a trusted original. Omit both facts when capture
+  is unavailable. A completed but unsuccessful restore is a known failure.
+fields:
+  restored: The attempt produced a readable file at the fresh destination.
+  identical: Every restored byte equals the independently retained original.

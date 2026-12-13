@@ -12,6 +12,13 @@ then gate only what the operator has chosen to enforce. Keep prose, fixtures, ch
 guidance linked at the source so the portal, report, and agent guidance can point to the same
 requirement. [Write standards as executable documentation](npm/site/src/content/docs/philosophy/index.md#write-standards-as-executable-documentation)
 
+Before editing, consult the [standards handbook](standards/README.md) and run
+`python3 -B verification/guide find PATH` for each affected checkout-relative path.
+Read the matched examples, evidence limits and reopen conditions. No match leaves scope
+undecided. For a new or changed standard, exercise its companion on a fresh reader and
+record disputed interpretations. Apply this to the handbook and its own checks too.
+Preserve failures and handoffs so the next session can challenge the decision.
+
 The Rust core, CLI, catalog, and portal put that purpose into practice. Keep ecosystem tools useful
 on their own ([Seikika and tools](./docs/design/seikika-and-tools.md)). **Status:** v1 is being implemented
 milestone by milestone from [docs/v1-spec.md](./docs/v1-spec.md); M0–M4 are done (see *Building*
