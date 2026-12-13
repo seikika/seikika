@@ -24,3 +24,7 @@ meta: build
 	python3 -B tests/conformance.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/meta.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/amendment.py "$(SPEC_DIR)"
+
+.PHONY: handbook
+handbook: build
+	python3 -B guide/test_guide.py "$(CLI)"

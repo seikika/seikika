@@ -335,8 +335,7 @@ depends = ["build:rust", "test:openclausespec"]
 env.SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug"
 env._.path = ["{{config_root}}/target/verification/debug"]
 run = [
-  "make -C verification check meta demo replay",
-  "python3 -B verification/guide/test_guide.py target/verification/debug/seikika-verify",
+  "make -C verification check meta demo replay handbook",
   "seikika validate integrations/portal",
   "python3 -B integrations/portal/test.py",
 ]
