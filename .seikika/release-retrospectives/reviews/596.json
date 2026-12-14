@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/596",
+  "revision": "6c9270320ecfcfa750d5148f358694461371dcf6",
+  "observation": "74c1aa85417b5c1ce9111ef692351d3142bf61480ab009f71477b874cdba9c45",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex historical review",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/596",
+  "intervention": "This was a separate npm repair for the report and UI packages after 566. Run 48239371234 verified the registry in 19 minutes on its first attempt. The 15 minutes open includes approval time. No operator retry is visible.",
+  "action": "Keep the separate repair and smoke record. Check provenance on the installed versions and avoid republishing healthy lanes.",
+  "prior": "The clean consumer check caught a real failure in 566 and confirmed this repair. The successful repair does not establish that the earlier candidate passed or that operator time was zero."
+}

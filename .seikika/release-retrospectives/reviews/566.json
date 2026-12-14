@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/566",
+  "revision": "2d6760b2037a861b8fd427b2dcd3dcdf97d70234",
+  "observation": "0e9e588d50eba2d2b29084848c5889e6148d2026c556bc710228ccc254c249ca",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex historical review",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/566",
+  "intervention": "Rust 48231066584 stopped for first uploads and 48235898421 resumed. Hosting 48239741831 stopped at GitHub Release creation. Recovery 48245876204 took three attempts. Distribution verified after 124 minutes and docs after 135. npm registry smoke 48231066465 failed even after a rerun.",
+  "action": "Keep recovery dispatches linked to their original attempts. Rehearse exact npm tarballs with a clean Astro consumer before merge and publish repairs as separate attempts.",
+  "prior": "553 called for first-upload readiness. That barrier recurred. The later recovery linkage did help reconstruct delivery, but cannot make the original npm smoke green."
+}

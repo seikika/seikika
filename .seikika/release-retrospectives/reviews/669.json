@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/669",
+  "revision": "350ac9741c1005fa3a26d7222e96978cf9cd17c7",
+  "observation": "16ec5532ac9b7a13733a17ecf0ad6c854778d9d048b9460f71aa0eb9fd234956",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex historical review",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/669",
+  "intervention": "Documentation pins and assessment refresh required PRs 675 and 676. Rust and distribution succeeded, but npm trusted publication failed in attempt one of 48687891355. It verified on the second attempt after 246 minutes. Distribution verified after 123 minutes and stable docs after 135.",
+  "action": "Project the next version before reviewing evidence, exercise consumer installation on the candidate and track npm independently until its registry smoke passes.",
+  "prior": "625 requested installer rehearsal. The linked installer and distribution checks passed in 48696397013 without a retry. Repeated document and assessment work shows that candidate preparation still created avoidable churn."
+}

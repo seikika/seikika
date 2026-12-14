@@ -242,7 +242,7 @@ run = "fga model test --tests authz/model.fga.yaml"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:pinned-release"]
-description = "Validate the release retrospective audit's portal and test its package with the seikika on PATH (CI puts the release the audit pins there)"
+description = "Check the retrospective package and example portal with the pinned release"
 run = [
   "seikika validate .seikika/release-retrospectives",
   "seikika test packages/release-retrospective/tests",
@@ -601,10 +601,11 @@ run = "python3 packages/local-code-review/tests/test_review.py"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:retrospectives"]
-description = "Test the release retrospective pilot with the built CLI"
-depends = ["build:rust"]
-env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
-run = "node --test scripts/retrospectives/pilot.test.mts"
+description = "Test release learning against the independent OpenClauseSpec reader"
+run = [
+  "npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund",
+  "node --test scripts/retrospectives/pilot.test.mts",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:package-registries"]

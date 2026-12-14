@@ -648,7 +648,57 @@ or cancel it.
 
 ## Review each release
 
-The maintainer release stage includes a retrospective for every merged Version Packages PR from #271 onward. The release operator records what required intervention, what should change and whether the previous improvement helped. The independent daily audit shows the owner, deadline and delivery measurements for each attempt. A missing retrospective becomes overdue after two working days. [Run the audit and record a review](../packages/release-retrospective/README.md).
+Every merged same-repository Version Packages PR since #271 needs an account,
+including partial or failed publications. Release maintainers own the review.
+The merge and daily audit compare GitHub's independent authorization roster
+with observed attempts and evaluate [release learning](../verification/standards/release-learning.yaml).
+The job saves a release ledger even when the review is overdue. Check its
+revision and time against live GitHub, registry and demo evidence before
+reporting status. Historical unknowns remain unknown.
+
+Run these commands from the checkout with Node 24 and authenticated GitHub
+read access. Set the number to the actual merged PR.
+
+```sh
+npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund
+node scripts/retrospectives/github.mts
+node scripts/retrospectives/audit.mts --ledger /tmp/release-ledger.json
+number=686
+node scripts/retrospectives/audit.mts --request "$number" > /tmp/account.json
+```
+
+Open the linked runs. Record reviewer, UTC review date, interventions and
+delivery impact, the owner's next action, and whether the previous action
+helped. Cite the relevant run IDs. Describe failed verification explicitly.
+A complete account is a statement of learning, not a release approval.
+Review the prose in the PR. A machine can detect absent evidence, but only
+a reviewer can judge whether an explanation is defensible.
+
+After publication has settled, preserve the measured evidence and account
+in a reviewed PR. Refuse to overwrite an existing archive.
+
+```sh
+(
+  set -euC
+  dir=.seikika/release-retrospectives
+  jq -e --arg id "seikika/seikika/$number" '
+    select(.data.id == $id) | .data |
+    {revision, runs: .delivery.runs, lanes: .delivery.lanes}
+  ' "$dir/attempts.ndjson" > "$dir/archive/$number.json"
+  cat /tmp/account.json > "$dir/reviews/$number.json"
+)
+node scripts/retrospectives/github.mts
+node scripts/retrospectives/audit.mts
+```
+
+The deadline is the end of the second weekday UTC after observed completion,
+provisionally after merge for unfinished releases. Late stays late. Missing
+roster entries, duplicate observations and broken bindings cannot pass.
+If a later recovery supersedes archived evidence, preserve the original in
+Git, collect the revised evidence without that archive and review again.
+The ledger distinguishes elapsed candidate time, verified distribution,
+npm and stable documentation. It cannot measure active operator time.
+
 
 ## Publish Stable and Next documentation
 

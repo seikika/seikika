@@ -949,24 +949,16 @@ jobs:
   pinned-release:
     needs: changes
     if: ${{ needs.changes.outputs.pinned-release != 'false' }}
-    # The release retrospective audit runs a released Seikika, not this checkout's build. Validate
-    # its portal and package with that release whenever either changes, so the package can't
-    # outgrow the binary that runs it (a red audit on main is otherwise the first sign).
+    # Retain coverage of the public package even as the internal audit moves to clauses.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - name: The release the audit pins
-        id: pin
-        run: |
-          version=$(sed -n 's/.*seikika-version: *\([0-9][0-9.]*\).*/\1/p' .github/workflows/release-retrospectives.yml)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
-        with: {seikika-version: "${{ steps.pin.outputs.version }}"}
+        with: {seikika-version: 0.6.0}
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
-      - name: The audit's portal and its package's tests, with that release
+      - name: Check the retrospective package with its oldest supported consumer
         run: mise run check:pinned-release
   npm-candidate:
     if: >-

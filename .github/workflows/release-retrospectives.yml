@@ -24,12 +24,19 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24, package-manager-cache: false}
-      - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
-        with: {seikika-version: 0.6.0}
+      - name: Install the independent OpenClauseSpec reader
+        run: npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund
       - name: Reconcile merged release attempts
         env: {GH_TOKEN: "${{ github.token }}"}
         run: node scripts/retrospectives/github.mts
       - name: Audit retrospective coverage and deadlines
         run: |
           set -o pipefail
-          node scripts/retrospectives/audit.mts | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/retrospectives/audit.mts --ledger "$RUNNER_TEMP/release-ledger.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reconciled delivery and review record
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-ledger
+          path: ${{ runner.temp }}/release-ledger.json
+          if-no-files-found: error

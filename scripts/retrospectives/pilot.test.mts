@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
+import { request } from "./audit.mts";
 import { collect, dueDate, enrolled, observation, portal } from "./github.mts";
 
 const repository = "seikika/seikika";
@@ -158,7 +158,7 @@ test("recovery and Stable docs follow the approved revision across main changes"
   assert.throws(() => collect([pr], () => [], dir), /Invalid publication run/);
 });
 
-test("the installed CLI names a completely omitted release review and distinguishes late, stale and lost evidence", () => {
+test("the clause audit names a completely omitted release review and distinguishes late, stale and lost evidence", () => {
   const root = mkdtempSync(join(tmpdir(), "release-retro-consumer-"));
   const dir = join(root, portal);
   const auditPath = resolve("scripts/retrospectives/audit.mts");
@@ -181,13 +181,7 @@ test("the installed CLI names a completely omitted release review and distinguis
     return output;
   };
   try {
-    cpSync(
-      "packages/release-retrospective",
-      join(root, "packages/release-retrospective"),
-      { recursive: true },
-    );
     mkdirSync(dir, { recursive: true });
-    cpSync(join(portal, "seikika.yaml"), join(dir, "seikika.yaml"));
     mkdirSync(join(dir, "archive"));
     for (const runs of [
       undefined,
@@ -233,7 +227,7 @@ test("the installed CLI names a completely omitted release review and distinguis
     };
     collect([pr], archive, dir);
     const expected =
-      /release:seikika\/seikika\/271 \| due \|.*intervention, next-release, prior-learning/;
+      /release:seikika\/seikika\/271 \| due \|.*release-learning unknown/;
     assert.match(runAudit("2026-12-03", 0), expected);
     assert.match(runAudit("2026-12-05", 1), /271 \| overdue/);
     assert.throws(() => collect([], archive, dir), /inventory lost/);
@@ -253,33 +247,19 @@ test("the installed CLI names a completely omitted release review and distinguis
     const before = readFileSync(join(dir, "attempts.ndjson"), "utf8");
     reconcile();
     assert.equal(readFileSync(join(dir, "attempts.ndjson"), "utf8"), before);
-    const result = spawnSync(
-      "seikika",
-      [
-        "assess",
-        "brief",
-        "release:seikika/seikika/271",
-        "--portal",
-        portal,
-        "-o",
-        "json",
-      ],
-      { cwd: root, encoding: "utf8" },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    const brief = JSON.parse(result.stdout);
-    const review = join(dir, brief.file);
+    const measured = JSON.parse(before.split("\n")[0]).data;
+    const review = join(dir, "reviews", "271.json");
     mkdirSync(dirname(review), { recursive: true });
-    const candid = brief.template
-      .replace('name: "", model: ""', 'name: "Fixture reviewer", model: "test"')
-      .replace('at: ""', 'at: "2026-12-01"')
-      .replaceAll(
-        'reason: ""',
-        'reason: "The failed run required intervention. Review the publication check before the next attempt."',
-      );
+    const account = {
+      ...request(measured), reviewer: "Fixture reviewer", reviewed: "2026-12-01",
+      intervention: "Recovered the installer after the failed upload.",
+      action: "Test each archive on a clean host.",
+      prior: "The previous installer check did not cover a partial upload.",
+    };
+    const candid = JSON.stringify(account);
     writeFileSync(review, candid);
     assert.match(runAudit("2026-12-08", 1), /date outside release history/);
-    writeFileSync(review, candid.replace("2026-12-01", "2026-12-02"));
+    writeFileSync(review, JSON.stringify({ ...account, reviewed: "2026-12-02" }));
     const mixed = runAudit("2026-12-08", 0);
     assert.match(mixed, /271 \| reviewed on time/);
     assert.match(mixed, /319 \| due /);
@@ -290,6 +270,14 @@ test("the installed CLI names a completely omitted release review and distinguis
       readFileSync(review, "utf8").replace("2026-12-02", "2026-12-05"),
     );
     assert.match(runAudit("2026-12-08", 0), /271 \| reviewed late/);
+    for (const patch of [
+      {clause: "0".repeat(64)}, {observation: "1".repeat(64)}, {release: "seikika/seikika/319"},
+      {reviewer: ""}, {prior: " "}, {intervention: ""}, {action: ""}, {source: "unrelated"},
+    ]) {
+      writeFileSync(review, JSON.stringify({...account, reviewed: "2026-12-02", ...patch}));
+      assert.match(runAudit("2026-12-08", 1), /271 \| overdue/);
+    }
+    writeFileSync(review, JSON.stringify({...account, reviewed: "2026-12-02"}));
     const rows = before.trim().split("\n");
     writeFileSync(join(dir, "attempts.ndjson"), rows[0] + "\n");
     assert.match(
@@ -302,7 +290,7 @@ test("the installed CLI names a completely omitted release review and distinguis
       join(dir, "attempts.ndjson"),
       JSON.stringify(changed) + "\n" + rows[1] + "\n",
     );
-    assert.match(runAudit("2026-12-08", 1), /271 \| overdue.*intervention/);
+    assert.match(runAudit("2026-12-08", 1), /Changed observation/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

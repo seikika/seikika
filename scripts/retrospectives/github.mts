@@ -334,6 +334,7 @@ export function collect(
     records.map((row) => JSON.stringify(row)).join("\n") + "\n",
   );
   writeFileSync(join(dir, "roster.json"), JSON.stringify({ subjects }) + "\n");
+  return records;
 }
 
 if (
