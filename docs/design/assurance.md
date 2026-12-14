@@ -78,7 +78,78 @@ cannot establish a working installation, live example or successful handoff.
 The release owner checks each lane against the authorized revision and
 records unknowns and interventions even when the release ultimately succeeds.
 
+## How to inspect the work
+
+The [handbook](../../standards/README.md) is the control plan. Each clause
+states an obligation. The guide names its scope, owner and reopening trigger.
+The evidence contract names the measurement. The local planner decides when
+to ask, who should look and how much capacity to reserve. An independent
+reader can decide the same facts without knowing any of this scheduling policy.
+
+Treat a release as one lot. A process signal can tell us to investigate
+before shipment. A release decision must still address that particular build.
+We borrow that distinction from the NIST handbook. We do not estimate a
+population defect rate from our rotating selection. Historical baselines and
+control limits need a stable metric, adequate history and comparable cohorts.
+
+| When | What to do | What the result can establish |
+| --- | --- | --- |
+| Each change | Match changed and removed paths against guides. Run cheap CI sensors. Inspect affected decisions when introducing a new implementation. | PR artifact `inspection` records demand. An assigned check is still unknown. |
+| Between changes | Daily surveillance publishes the week's rotating human and agent selections alongside routine sensors. | Coverage over successive weeks. Carry missed work in the owner's backlog. Rotation alone cannot establish quality. |
+| Before shipping | Compare to the previous release, include security and behavior even on a quiet release, investigate unmapped changes and critical gaps. | The shadow plan lists holds. Existing CI gates remain authoritative during calibration. |
+| On an incident | Name each implicated clause. Reserve a human investigation first. Preserve the failed revision and reproduce on the repair. | No routine sample, budget increase or later pass on a different revision erases the failure. |
+| After delivery | Reconcile the independent release roster and record an accountable review. Test the previous action. | A failed launch can have a complete retrospective. An unexplained green launch is still due. |
+
+Run from a clean, committed checkout with the project Python dependencies.
+
+```sh
+python3 -B verification/guide inspect --phase change --base origin/main
+python3 -B verification/guide inspect --phase sample --day 2026-12-14
+python3 -B verification/guide inspect --phase release --base v0.12.0
+python3 -B verification/guide inspect --phase incident --incident module-review --human-minutes 0 --enforce
+```
+
+The last command should fail pending investigation. The initial daily planning
+allowance per invocation is 30 agent minutes and 20 human minutes. A slot
+reserves five and twenty minutes respectively. These are hypotheses. Compare
+estimates with measured review time and cost before scaling. The planner
+does not dispatch anyone or spend tokens. Zero reserved professional time
+for sensors does not imply zero compute cost. The rotation covers each role
+in roster order. A second invocation does not share a budget with the first.
+
+To exercise a real decision use the handbook's trusted `--history FILE` and
+the verifier on PATH. The subject file must contain the output of
+`git rev-parse HEAD`, including the final newline. Preserve the work, reviewer
+and method alongside the receipt. An operator admits only evidence relevant
+to that revision and task. An edition mismatch, different subject or future
+date cannot count. A conflicting failure wins. A receipt can authenticate
+bytes without proving that its author acted independently. Use a fresh
+incident revision and retain a separate investigation record. Never supply
+the candidate's own ledger as trusted release evidence.
+
+The consumer reads the checked-out guides. Its proposed holds are advisory
+in CI. Use `--enforce` to rehearse them locally. Before enforcement, freeze
+the policy separately from the candidate, connect actual sensor receipts
+and compare missed defects and review time across releases. Keep the
+existing release checks until their replacements catch the same regressions.
+The historical portal remains a reader of old assessments. New release
+accounts use the [clause](../../verification/standards/release-learning.yaml)
+directly. Avoid creating any parallel rubric for this path.
+
+## What changed the release decision
+
+A rehearsal against 0.12 found 28 stale judgments. The legacy gate would
+require all 28 refreshed. Eighteen were demonstrably documentation link
+edits, including eight existing failures and three uncertain results. The
+new bridge retains them verbatim and requires ten rechecks. A change to
+the API implementation and an earlier telemetry rubric were among those
+ten. This measures review demand on one checkout. It cannot establish
+minutes saved or a long-term escape rate.
+
 ## Sources
+
+- [NIST on acceptance sampling](https://www.itl.nist.gov/div898/handbook/pmc/section2/pmc21.htm)
+- [NIST on control charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc3.htm)
 
 - [Delivery record and operator account](../../.seikika/release-retrospectives/reviews/686.json)
 - [Version Packages history](https://github.com/seikika/seikika/pulls?q=is%3Apr+is%3Amerged+head%3Achangeset-release%2Fversion-packages)

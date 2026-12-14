@@ -22,8 +22,8 @@ verdicts:
     verdict: pass
     reason: >-
       The workspace patterns now include the connector SDK. The previously
-      missed cycle between npm and extensions/connectors/node produced
-      the exact expected cycle and a blocking exit in the local fixture.
+      missed cycle between npm and extensions/connectors/node produced the
+      exact expected cycle and a blocking exit in the local fixture.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 67
@@ -49,5 +49,5 @@ verdicts:
       The workspace run inspected 47 modules and found 90 internal edges.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 876
+      line: 909
       text: 'run: mise run test:check-scripts'

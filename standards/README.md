@@ -4,6 +4,9 @@ A clause is short enough to share unchanged. A teammate inheriting the work need
 
 We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. The linked edition also includes the current maintainer portals. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
 
+For a bounded inspection plan, see [how we inspect changes and releases](../docs/design/assurance.md#how-to-inspect-the-work).
+Run `python3 -B verification/guide inspect --phase sample` to see this week's work and its owners.
+
 ## Before changing the product
 
 From the checkout root with Python 3.11+ and the project's PyYAML installed, use the affected path, including planned files. Read every match. Overlap is deliberate. When no guide matches, check the parent's instructions and ask the owner about applicability. Related reading carries no automatic obligation.

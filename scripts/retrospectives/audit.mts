@@ -51,7 +51,7 @@ function assess(attempt: Attempt, today: string, account?: Account) {
     next_release: nonblank(account?.action),
     prior_learning: nonblank(account?.prior),
     unaccounted_attempts: 0, // exact roster reconciliation runs before assessment
-    release_records_complete: delivery.runs.every(run => run.status === "completed"),
+    release_records_complete: delivery.runs.length > 0 && delivery.runs.every(run => run.status === "completed"),
   };
   const decision = verify({ clause, evidence, facts: JSON.stringify(facts), subject_matches: Boolean(bound) });
   if (decision === "invalid-clause") throw Error("Invalid release learning clause");
@@ -59,7 +59,7 @@ function assess(attempt: Attempt, today: string, account?: Account) {
     ? (recorded <= due ? "reviewed on time" : "reviewed late")
     : (today > due ? "overdue" : "due");
   return { id: attempt.id, owner, source, revision, due, status, decision, facts, delivery,
-    clause: policy, observation: expected.observation, evidence };
+    clause: policy, observation: expected.observation, evidence, account: bound ? account : null };
 }
 
 function inventory() {
@@ -99,6 +99,7 @@ export function audit(today = new Date().toISOString().slice(0, 10), json = fals
       const lanes = d.lanes
         ? ["verified distribution " + elapsed(d.distributionMinutes),
            ...(d.lanes.portable && d.lanes.npm ? ["npm verified " + elapsed(d.npmMinutes)] : []),
+           ...(d.lanes.python ? ["PyPI verified " + elapsed(d.pythonMinutes)] : []),
            ...(d.lanes.portable ? ["Stable docs " + elapsed(d.docsMinutes)] : [])]
         : ["observed publication " + elapsed(d.observedPublicationMinutes)];
       console.log(["release:" + id, status, "due " + due, owner, source, "candidate " + elapsed(d.candidateMinutes),

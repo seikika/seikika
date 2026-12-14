@@ -28,5 +28,8 @@ meta: build
 
 .PHONY: handbook
 handbook: build
+	python3 -B ../experiments/benchmark-authoring/test_claims.py
+	VERIFY="$(CLI)" python3 -B ../experiments/professional-use/verify_use.py
 	python3 -B guide/test_guide.py "$(CLI)"
+	python3 -B guide/test_inspection.py
 	python3 -B product/design/test_panel.py "$(CLI)"

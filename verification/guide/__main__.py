@@ -67,6 +67,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path.cwd())
     subs = parser.add_subparsers(required=True, dest='action')
+    import inspection
+    inspection.options(subs)
     portal = subs.add_parser('portal', help='publish the handbook with the compiled internal portal reference')
     portal.add_argument('--out', required=True, type=Path, help='new output directory')
     portal.add_argument('--history', type=Path, help='operator-selected trusted local receipt ledger')
@@ -103,6 +105,8 @@ def main():
     require(not failed, f'publication failed for {failed}. Run check for details')
     if getattr(args, 'history', None):
         replay(root, pages, args.history)
+    if args.action == 'inspect':
+        return inspection.run(root, pages, args)
     if args.action == 'portal':
         from portal import publish
         publish(root, pages, args.out)
