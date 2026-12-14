@@ -1,18 +1,20 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: 12d06d765092
+subjectHash: 69201c37c2d3
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-13
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+at: 2026-12-14
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml groups description, cost,
-      question form, guidance and examples around one audience: operators
-      maintaining the judgment contract for assessors.
+      The meta-rubric group in packages/meta-scoring/fragments/catalog.yaml
+      still concerns a single audience maintaining judgment contracts. The
+      0.12.1 manifest bump leaves those criteria and the form checks in
+      crates/seikika-cli/src/model.rs and the question check in
+      crates/seikika-meta-signals/src/rubric.rs unchanged.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -82,3 +84,4 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
+  - Codex v0.12.1 release assessor

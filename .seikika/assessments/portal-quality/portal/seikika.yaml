@@ -1,13 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: e585302e5f9b
+subjectHash: 2da3acb0e3d0
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor:
-  kind: agent
-  name: Codex v0.11.0 documentation and portal assessor
-  model: GPT-6
-at: 2026-12-13
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+at: 2026-12-14
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
@@ -40,10 +37,12 @@ verdicts:
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The portal brief for .seikika/seikika.yaml counts the refresh work for
-      each of twelve rubrics. The close-review-findings campaign tracks action
-      on open judgments, with concrete release-evidence and connector-secret
-      repairs in cda88d3 and beef226b.
+      The two largest rubrics account for 495 of 739 refresh verdicts. The
+      close-review-findings campaign in .seikika/campaigns.yaml includes
+      review-scorecard for scorecard-quality (360 verdicts). For
+      sdlc-stage-quality (135), bdf790c3 closed the release feedback gap using
+      the delivery time for PR 293. These are examples of action. The economic
+      return remains unmeasured.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail
@@ -68,3 +67,4 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.0 release assessor
+  - Codex v0.12.1 release assessor

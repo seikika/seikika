@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: b254e53af550
+subjectHash: 9ea08c47b685
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-13
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+at: 2026-12-14
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -35,7 +35,7 @@ verdicts:
       line: 13
       text: '- ${seikika:package}/list-tasks.py'
     - path: packages/task-runner/README.md
-      line: 29
+      line: 31
       text: >-
         the adapter from the package's own directory, so there is nothing to
         copy. List each SDLC stage
@@ -49,7 +49,7 @@ verdicts:
       require. No parameter is a threshold, so there is nothing to loosen.
     quotes:
     - path: packages/task-runner/README.md
-      line: 39
+      line: 41
       text: >-
         Every parameter is optional. `root` (default `.`) is the checkout to
         read, relative to where
@@ -60,18 +60,18 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The README names the public surface, says renamed parameters stay
-      deprecated until the next major version, names the minimum Seikika
-      capability it needs, and pins the runner versions the fixture was
-      recorded with.
+      The guide in packages/task-runner/README.md keeps the checkout and stage
+      parameters and the compatibility policy. The 0.12.1 manifest changes
+      only the version. All nineteen fixtures passed, including the negative
+      controls for direct CI calls and missing stages.
     quotes:
     - path: packages/task-runner/README.md
-      line: 55
+      line: 57
       text: >-
         - The public surface is the parameters above, the two scorecards and
         their rule names, the `Task`
     - path: packages/task-runner/README.md
-      line: 57
+      line: 59
       text: >-
         `deprecated:` with its replacement, until the next major version. It
         needs a Seikika that
@@ -86,12 +86,13 @@ verdicts:
       a missing runner or PyYAML before report collection.
     quotes:
     - path: packages/task-runner/README.md
-      line: 50
+      line: 52
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  The 0.12.0 manifest preserves the checkout and stage parameters. All 19
-  assertions in the package fixture pass, including the required-stage and
-  runner-version cases.
+  The guide in packages/task-runner/README.md keeps the checkout and stage
+  parameters and the compatibility policy. The 0.12.1 manifest changes
+  only the version. All nineteen fixtures passed, including the negative
+  controls for direct CI calls and missing stages.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -100,3 +101,4 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
+  - Codex v0.12.1 release assessor

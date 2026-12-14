@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 2617f26f812b
+subjectHash: 119b5e390ab4
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -14,7 +14,8 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
-at: 2026-12-11
+  - Codex v0.12.1 release assessor
+at: 2026-12-14
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -22,6 +23,11 @@ verdicts:
       crates/seikika-api/src/lib.rs describes the REST, MCP and browser host.
       crates/seikika-api/src/state.rs publishes its snapshots and the actions
       module serves its runs, matching docs/v1-spec.md §4.
+    revision: 1
+    quotes:
+    - path: crates/seikika-api/src/lib.rs
+      line: 1
+      text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -34,6 +40,11 @@ verdicts:
       Expose shared assessment and offline reporting operations from a
       documented interface that does not depend on the HTTP host.
     since: 2026-12-05
+    revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 234
+      text: use seikika_api::report::rebellion::{LocalDecisions, now};
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
@@ -45,12 +56,28 @@ verdicts:
       Give the API a storage contract for run leases and publication so a new
       durable backend need not change the action handler.
     since: 2026-12-05
+    revision: 1
+    quotes:
+    - path: crates/seikika-api/src/state.rs
+      line: 84
+      text: 'pub pg: Option<PgStore>,'
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-api/src/actions/storage.rs exercises cancellation while a
-      file write holds its locks, and crates/seikika-api/tests/api.rs checks
-      that remote resync publishes reconciled deletions.
-      crates/seikika-api/tests/authz.rs now compares operator and restricted
-      reads of collection rosters, trait eligibility and campaign totals,
-      including private applicability facts.
+      In crates/seikika-api/src/report/collections.rs the restricted snapshot
+      and offline copy omit relations for pkg:alpha. The administrator sees
+      the private reference and its reverse edge. These checks exercise both
+      data minimization for isolated entities and retention of authorized
+      edges. The storage test covers cancellation while both file locks remain
+      held. The API test verifies remote resync after deletions.
+    revision: 1
+    quotes:
+    - path: crates/seikika-api/src/report/collections.rs
+      line: 173
+      text: assert!(snapshot["entities"]["pkg:alpha"].get("relations").is_none());
+    - path: crates/seikika-api/src/actions/storage.rs
+      line: 400
+      text: async fn cancelled_file_write_keeps_both_locks_until_it_finishes() {
+    - path: crates/seikika-api/tests/api.rs
+      line: 584
+      text: async fn remote_resync_completion_covers_reconciled_deletions() {

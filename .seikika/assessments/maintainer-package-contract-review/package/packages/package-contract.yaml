@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 203c7a353c2c
+subjectHash: 8e211f47a42b
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-13
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+at: 2026-12-14
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -16,8 +16,7 @@ verdicts:
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 38
-      text: Globs for the package directories to score. A directory counts when
-        it
+      text: Globs for the package directories to score. A directory counts when it
     - path: packages/package-contract/seikika-package.yaml
       line: 44
       text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
@@ -34,7 +33,7 @@ verdicts:
       line: 13
       text: '- ${seikika:package}/inspect-packages.py'
     - path: packages/package-contract/README.md
-      line: 22
+      line: 24
       text: 'there is nothing to copy. Include it from the checkout root:'
   - criterion: safe-defaults
     revision: 1
@@ -44,7 +43,7 @@ verdicts:
       READMEs. The scorecard has no thresholds to loosen.
     quotes:
     - path: packages/package-contract/README.md
-      line: 32
+      line: 34
       text: >-
         Every parameter is optional: with no `with:` block it scores
         `packages/*` and reads READMEs only.
@@ -52,18 +51,18 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The guide in packages/package-contract/README.md names the public
-      surface, deprecation rule and minimum Seikika capability. The 0.12.0
-      candidate changes the package version in seikika-package.yaml and
-      preserves the documented parameter contract.
+      The public surface and deprecation rules in
+      packages/package-contract/README.md survive the setup link addition. The
+      0.12.1 manifest changes only the version. All eleven package fixture
+      tests passed in the rehearsal.
     quotes:
     - path: packages/package-contract/README.md
-      line: 60
+      line: 62
       text: >-
         The public surface is the parameters above, the scorecard and rule
         names, the `PackageContract`
     - path: packages/package-contract/README.md
-      line: 61
+      line: 63
       text: >-
         fields and the record shape. A renamed parameter keeps working, marked
         `deprecated:` with its
@@ -76,21 +75,20 @@ verdicts:
       whether a name is an intent to this review.
     quotes:
     - path: packages/package-contract/README.md
-      line: 46
+      line: 48
       text: >-
         - An example is a fenced `yaml` block with an `include:` key in the
         README or a guide page. Setup
     - path: packages/package-contract/README.md
-      line: 48
+      line: 50
       text: >-
         - A parameter counts as used when a fragment reads it. Whether its name
         says what the consumer
 summary: >-
-  The 0.8.0 version bump preserves the package inputs, scorecard and
-  stated limits. The second reader confirmed the bundled adapter can be
-  replaced without changing consumer configuration. The 0.10.0 version
-  bump also preserves those inputs, scorecard and limits. The 0.12.0
-  fixture passes all 11 assertions with the same contract.
+  The public surface and deprecation rules in
+  packages/package-contract/README.md survive the setup link addition. The
+  0.12.1 manifest changes only the version. All eleven package fixture
+  tests passed in the rehearsal.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -99,3 +97,4 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
+  - Codex v0.12.1 release assessor
