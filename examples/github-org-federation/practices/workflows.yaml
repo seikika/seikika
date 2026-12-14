@@ -1,0 +1,13 @@
+id: https://seikika.com/practices/workflows
+must: >-
+  Resolve every finding in the isolated offline zizmor audit of this
+  workflow file.
+why: >-
+  A workflow can run with access to release infrastructure. Review its
+  inputs and dependencies before trusting it.
+fix: >-
+  Start with the highest severity observation. For unpinned actions,
+  verify the intended upstream commit and use its full SHA. Rerun the same
+  audit.
+evidence: https://seikika.com/evidence/public-workflow/v1
+require: {findings: {max: 0}}

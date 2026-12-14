@@ -1,0 +1,16 @@
+# Editorial scope by GitHub repository ID. Recheck after a transfer or a change in role.
+# A fork here represents our evaluation copy. It cannot speak for its upstream.
+reviewed: 2026-12-14
+projects:
+  1463178113: [seikika, Product, Maintained]
+  1473963104: [example-incompetent-repo, Example, Teaching fixture]
+  1473962623: [example-malicious-repo, Example, Teaching fixture]
+  1473963685: [example-unperformant-repo, Example, Teaching fixture]
+  1473877928: [kubernetes, Fork, Evaluation copy]
+  1473880991: [open-code-review, Fork, Evaluation copy]
+  1473881492: [astryx, Fork, Evaluation copy]
+  1473882173: [plannotator, Fork, Evaluation copy]
+  1473882298: [magpie, Fork, Evaluation copy]
+  1473882372: [impeccable, Fork, Evaluation copy]
+  1473882454: [security-audit-skill, Fork, Evaluation copy]
+  1489481240: [linguist, Fork, Evaluation copy]

@@ -1,74 +1,162 @@
 ---
-import { data, rows } from "../lib/organization";
----
-{data && (
-  <>
-    <slot />
-    <script is:inline>
-      // Preserve bookmarks made when the report lived inside this guide.
-      if (/^#(catalog|entity|tracks?|campaigns?|scorecards?|rule|compare|assessments?|rubrics?|actions?|meta|overview)([/?]|$)/.test(location.hash)) {
-        location.replace('/organization-report/' + location.hash);
-      }
-    </script>
-  </>
-)}
-{data ? (
-  <details>
-    <summary>Repository hygiene inventory</summary>
-    <p><strong>{rows.length} public repositories</strong> · {rows.filter((row) => !("error" in row)).length} scored</p>
-    <div class="table-scroll" role="region" aria-label="Organization scores" tabindex="0">
-      <table>
-        <thead>
-          <tr><th scope="col">Repository</th><th scope="col">Level</th><th scope="col">Rules</th><th scope="col">Repo portal</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr>
-              <th scope="row">
-                <a href={row.url}>{row.name}</a>
-                <small>
-                  {row.revision ? (
-                    <a href={`${row.url}/tree/${row.revision}`}>{row.branch} · {row.revision.slice(0, 7)}</a>
-                  ) : "error" in row ? row.branch : "Empty repository"}
-                </small>
-              </th>
-              <td class="score-level">{row.level}</td>
-              <td>
-                {"error" in row ? row.error : <details>
-                  <summary>{row.passed} of {row.rules.length} passed</summary>
-                  <ul>
-                    {row.rules.map(({ key, rule, outcome, evidence }) => (
-                      <li>
-                        <strong>{outcome === "pass" ? "Pass" : "Fail"}</strong> · {rule.title ?? key}
-                        {outcome === "fail" && (
-                          <div>
-                            {rule.fix} {evidence.map((item: unknown) => <div class="evidence">{String(item)}</div>)}
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </details>}
-              </td>
-              <td>{"error" in row ? "Unavailable" : row.portalPresent ? "Present" : "Missing"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </details>
-) : (
-  <p>The public organization snapshot is temporarily unavailable. You can still visit the <a href="https://github.com/orgs/seikika/repositories">Seikika repositories on GitHub</a>.</p>
-)}
+import { data, portfolio } from "../lib/organization";
+import { directory, reviewed, collected, library } from "../lib/practices.mjs";
+import PracticeResults from "./PracticeResults.astro";
 
+const products = portfolio.filter(row => row.role === "Product");
+const planned = products.flatMap(r => r.practices);
+const product = products[0];
+const wins = planned.filter(p => p.status === "pass");
+const gaps = planned.filter(p => p.status === "fail");
+const files = portfolio.flatMap(row => row.workflows);
+const measured = files.filter(w => w.status !== "unknown");
+const failed = measured.filter(w => w.status === "fail");
+const repos = portfolio.filter(r => r.affected);
+const pins = files.flatMap(w => w.findings.filter(f => f.rule === "unpinned-uses"));
+const roles = [...new Set(portfolio.map(r => r.role))].sort();
+const ordered = [...portfolio].sort((a, b) => Number(b.role === "Product") - Number(a.role === "Product"));
+---
+{data ? (
+  <div class="not-content portfolio">
+    <section class="brief" aria-label="Product scope">
+      <div class="kicker">Maintained product · {products.length === 1 ? product.name : products.length + " repositories"}</div>
+      {planned.length ? <>
+        <div class="headline"><strong>{wins.length} / {planned.length}</strong> repository practices passed</div>
+        <div class="strip" aria-hidden="true">{planned.map(p => <i data-outcome={p.status} />)}</div>
+        <div>{gaps.length} {gaps.length === 1 ? "needs" : "need"} attention · {planned.length - wins.length - gaps.length} unknown</div>
+        {products.length === 1 && <div class="jump">{product.practices.map(p =>
+          <a href={p.href}>{p.status === "pass" ? "✓" : p.status === "fail" ? "!" : "?"} {library[p.slug].short}</a>
+        )}</div>}
+        {product.revision && products.length === 1 && <a href={product.url + "/tree/" + product.revision}>Commit {product.revision.slice(0, 9)}</a>}
+      </> : <p>No maintained product in this snapshot.</p>}
+      <small>{collected ? "Snapshot collected " + collected : "Collection time unavailable"} · <a href="#method">How we count</a></small>
+    </section>
+    <p>We count README, ownership and licensing once per product repository. Forks and teaching examples stay outside this total. <a href={directory}>Browse the standards</a></p>
+    <h2>Workflow audits across all roles</h2>
+    <p><strong>{measured.length} of {files.length} files audited</strong> across {portfolio.filter(r => r.workflows.length).length} repositories.
+      {measured.length > 0 && <> {failed.length} files have findings in {repos.length} repositories.</>}
+      {measured.length < files.length && <> {files.length - measured.length} files have no verdict.</>}
+      {portfolio.some(r => r.incomplete) && <> Some workflow inventories are incomplete.</>}
+    </p>
+    {!!pins.length && <p>{pins.length} unpinned references appear in {files.filter(w => w.findings.some(f => f.rule === "unpinned-uses")).length} files.
+      <a href={files.find(w => w.findings.some(f => f.rule === "unpinned-uses")).href}> Inspect an example</a></p>}
+    <h2 id="inventory">Explore repositories</h2>
+    <div class="tools" hidden>
+      <label>Find a repository<input type="search" id="find-repo" placeholder="Name or role" /></label>
+      <label>Role<select id="role"><option value="">All roles</option>{roles.map(role => <option>{role}</option>)}</select></label>
+      <label>Sort by<select id="order"><option value="default">Product first</option><option value="name">Name</option><option value="gaps">Practice gaps</option><option value="affected">Affected workflows</option></select></label>
+      <button id="clear-repos" type="button">Clear search</button>
+    </div>
+    <output id="count" aria-live="polite">{portfolio.length} of {portfolio.length} repositories</output>
+    <section aria-label="Organization scores" id="projects">
+      {ordered.map((row, index) => (
+        <details class="repo" id={"repo-" + row.id} open={row.role === "Product"}
+          data-name={row.name} data-role={row.role} data-gaps={row.gaps} data-affected={row.affected} data-default={index}>
+          <summary>
+            <strong>{row.name}</strong> <span class="tag">{row.role}</span>
+            <small>{row.passed}/3 practices passed · {row.gaps} to fix · {3 - row.passed - row.gaps} unknown</small>
+          </summary>
+          <div class="body">
+            <p>{row.state} · <a href={row.url}>{row.branch}</a> ·
+              {row.revision ? <a href={row.url + "/tree/" + row.revision}>{row.revision.slice(0, 9)}</a> : "Revision unavailable"}
+              {row.portalPresent && " · Portal present"}</p>
+            <p>Repository basics · {row.level}. {row.error || (row.level === "silver" ? "All five checks passed." :
+              "For bronze, pass the README and named owner checks. Silver requires all five checks.")}</p>
+            {row.practices.map(result => <PracticeResults {row} {result} />)}
+            {row.workflows.length ? <details class="files">
+              <summary>Workflow audits · {row.audited}/{row.workflows.length} measured · {row.affected} with findings</summary>
+              {row.workflows.map(result => <PracticeResults {row} {result} />)}
+            </details> : <p>{row.incomplete ? "Workflow inventory unavailable." : "No workflow files in this inventory."}</p>}
+          </div>
+        </details>
+      ))}
+    </section>
+    <h2 id="method">How we count</h2>
+    <p>Maintainers assign roles by repository name and GitHub ID. We reviewed scope on {reviewed}. A new or renamed repository stays unclassified until review. A fork describes our copy only.</p>
+    <p>Five checks feed three practices. A failed requirement takes precedence. Missing facts leave the practice unknown. Each workflow gets its own offline audit. A passing check describes the recorded commit only.</p>
+    <p>Save a result as JSON to keep its evidence. Links check the revision and result against the latest publication. Request a correction on any result to open a public GitHub issue draft. Keep sensitive details private.</p>
+    <slot />
+  </div>
+) : (
+  <p>The public organization snapshot is temporarily unavailable. <a href={directory}>Browse the standards and try them locally</a> or visit the <a href="https://github.com/orgs/seikika/repositories">public repositories</a>.</p>
+)}
+<p id="snapshot-notice" hidden role="status">This exact result is no longer in the published snapshot. The inventory shows current evidence. Use the saved JSON or the original source commit for the earlier decision.</p>
+<script>
+  const root = document.querySelector<HTMLElement>(".portfolio");
+  function reveal() {
+    const hash = location.hash;
+    if (root && /^#(catalog|entity|tracks?|campaigns?|scorecards?|rule|compare|assessments?|rubrics?|actions?|meta|overview)([/?]|$)/.test(hash)) {
+      location.replace("/organization-report/" + hash);
+      return;
+    }
+    const target = document.getElementById(hash.slice(1));
+    const params = new URLSearchParams(location.search);
+    const notice = document.querySelector<HTMLElement>("#snapshot-notice")!;
+    notice.hidden = !params.has("proof") || (!!target && !target.dataset.proof) || (target?.dataset.proof === params.get("proof") &&
+      target?.dataset.revision === params.get("at"));
+    if (!notice.hidden) {
+      root?.prepend(notice);
+      notice.scrollIntoView();
+    } else if (target?.matches("details")) {
+      for (let item: HTMLElement | null = target; item; item = item.parentElement) {
+        if (item instanceof HTMLDetailsElement) item.open = true;
+      }
+      target.scrollIntoView();
+    }
+  }
+  if (root) {
+    const field = document.querySelector<HTMLInputElement>("#find-repo")!;
+    const role = document.querySelector<HTMLSelectElement>("#role")!;
+    const order = document.querySelector<HTMLSelectElement>("#order")!;
+    const projects = document.getElementById("projects")!;
+    const rows = [...projects.querySelectorAll<HTMLElement>(".repo")];
+    const render = () => {
+      const query = field.value.trim().toLowerCase();
+      let visible = 0;
+      rows.sort((a, b) => order.value === "name" ? a.dataset.name!.localeCompare(b.dataset.name!) :
+        (Number(b.dataset[order.value]) - Number(a.dataset[order.value])) * (order.value === "default" ? -1 : 1));
+      for (const row of rows) {
+        row.hidden = !((!role.value || role.value === row.dataset.role) &&
+          (row.dataset.name + " " + row.dataset.role).toLowerCase().includes(query));
+        if (!row.hidden) visible++;
+        projects.append(row);
+      }
+      document.getElementById("count")!.textContent = visible + " of " + rows.length + " repositories";
+    };
+    root.querySelector<HTMLElement>(".tools")!.hidden = false;
+    field.addEventListener("input", render);
+    role.addEventListener("change", render);
+    order.addEventListener("change", render);
+    document.getElementById("clear-repos")!.addEventListener("click", () => {
+      field.value = "";
+      render();
+      field.focus();
+    });
+  }
+  reveal();
+  window.addEventListener("hashchange", reveal);
+</script>
 <style>
-  .table-scroll { overflow-x: auto; }
-  table { width: 100%; font-size: var(--sl-text-sm); }
-  th, td { vertical-align: top; }
-  th[scope="row"] { text-align: left; }
-  small { display: block; color: var(--sl-color-gray-3); font-weight: normal; }
-  .score-level { text-transform: capitalize; }
-  summary { cursor: pointer; white-space: nowrap; }
-  details ul { padding-inline-start: 1rem; margin-top: 0.45rem; min-width: 15rem; }
-  .evidence { overflow-wrap: anywhere; color: var(--sl-color-gray-3); }
+  .portfolio { overflow-wrap: anywhere; }
+  .portfolio h2 { font-size: var(--sl-text-xl); margin-block: 1.6rem .6rem; }
+  .brief { margin-bottom: 1rem; padding: 1.25rem; background: var(--sl-color-bg-nav); border: 1px solid var(--sl-color-gray-5); border-top: 4px solid var(--sl-color-text-accent); }
+  .kicker { font-size: .8rem; font-weight: bold; text-transform: uppercase; letter-spacing: .08em; }
+  .headline strong { display: block; font-size: 3rem; font-variant-numeric: tabular-nums; line-height: 1.2; color: var(--sl-color-white); margin-top: .45rem; }
+  .strip, .jump, .tools:not([hidden]) { display: flex; gap: .5rem; margin: .75rem 0; }
+  .strip i { flex: 1; height: .5rem; background: var(--sl-color-gray-4); }
+  [data-outcome=pass] { background: var(--sl-color-green) !important; }
+  [data-outcome=fail] { background: var(--sl-color-red) !important; }
+  .jump, .tools { flex-wrap: wrap; align-items: end; }
+  .jump a, .tag { display: inline-block; padding: .12rem .45rem; border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; }
+  .tag { font-size: .8rem; }
+  small, output { display: block; font-size: .88rem; color: var(--sl-color-gray-2); }
+  .repo { margin-top: .5rem; background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-5); border-radius: .45rem; }
+  summary { padding: .75rem; cursor: pointer; }
+  .body { padding: 0 .85rem .5rem; font-size: .95rem; }
+  .files summary { padding-inline: 0; border-top: 1px solid var(--sl-color-gray-5); }
+  .tools label { flex: 1 1 9rem; font-size: .9rem; }
+  .tools :is(input,button,select) { display: block; border: 1px solid var(--sl-color-gray-4); color: inherit; font: inherit; padding: .45rem; background: var(--sl-color-bg); border-radius: .25rem; min-height: 2.75rem; }
+  .tools :is(input,select) { width: 100%; }
+  button { cursor: pointer; }
+  #snapshot-notice { border-left: .25rem solid var(--sl-color-orange); padding: 1rem; scroll-margin-top: 7rem; }
 </style>

@@ -80,12 +80,17 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -o pipefail
-          export PATH="$RUNNER_TEMP/tools:$PATH"
+          # report:self installs zizmor in its Python environment. This is a new shell.
+          export PATH="$RUNNER_TEMP/tools:$RUNNER_TEMP/tools/python/bin:$PATH"
+          command -v zizmor
           for attempt in 1 2; do
             output=$(mktemp -d "$RUNNER_TEMP/organization.XXXXXX")
             log="$output/build.log"
             if mise run report:organization "$output" 2>&1 | tee "$log"; then
               test -s "$output/report.json"
+              printf 'SEIKIKA_ORG_AS_OF=%s\n' "$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+              jq -e '[.catalog.Workflow[]? as $id | .entities[$id].fields.auditError |
+                select(. == "zizmor is unavailable")] | length == 0' "$output/report.json"
               printf 'SEIKIKA_ORG_REPORT_DATA=%s\n' "$output/report.json" >> "$GITHUB_ENV"
               exit 0
             else

@@ -1,0 +1,8 @@
+id: https://seikika.com/practices/license
+must: Provide readable, nonblank text in a recognized root license file.
+why: People evaluating reuse need a place to find the terms that govern it.
+fix: >-
+  Ask the rights holder to confirm the terms and include them in LICENSE
+  or COPYING at the root.
+evidence: https://seikika.com/evidence/public-license/v1
+require: {license_text: true}

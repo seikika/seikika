@@ -1,0 +1,52 @@
+---
+import { guide, library, labels } from "../lib/practices.mjs";
+const { result, row } = Astro.props;
+const { slug, status, href, source, findings, anchor, signals } = result;
+const practice = library[slug];
+---
+<details id={anchor} data-result={status} data-revision={row.revision || "unknown"} data-proof={result.digest}>
+  <summary>
+    <strong>{result.path?.split("/").pop() ?? practice.short}</strong>
+    <span>{labels[status]}{status !== "unknown" && findings && " · " + findings.length}</span>
+  </summary>
+  <div class="evidence">
+    {signals && <p>{practice.clause.must}</p>}
+    {result.observation && <p><strong>Observed</strong> · {result.observation}</p>}
+    {status === "unknown" && <p>{result.error || row.error || "Evidence is incomplete for this revision."}</p>}
+    {signals?.map(({ key, outcome, evidence, rule }) => (
+      <div class="signal">
+        <b>{outcome === "pass" ? "Pass" : outcome === "fail" ? "Fail" : "Unknown"}</b> · {key}
+        {evidence.map(item => <div>{String(item)}</div>)}
+        {outcome === "fail" && <div>{rule.fix}</div>}
+      </div>
+    ))}
+    {findings?.map(f => (
+      <div class="signal">
+        <a href={source + "#L" + f.line}>Line {f.line}</a> · {f.severity} · {f.rule}
+        <div>{f.message}</div>
+      </div>
+    ))}
+    {findings && status === "fail" && <p>{practice.clause.fix}</p>}
+    {findings && status === "pass" && <p>No findings in this file during the isolated offline audit.</p>}
+    <p class="actions">
+      <a href={guide(slug)}>Read and adopt</a> <a href={source || (row.revision ? row.url + "/tree/" + row.revision : row.url)}>Source</a>
+      <a href={href}>Link to result</a>
+      <a download={anchor + ".json"} href={"data:application/json;charset=utf-8," + encodeURIComponent(result.record)}>Save JSON</a>
+      <a href={result.dispute}>Request correction</a>
+    </p>
+  </div>
+</details>
+<style>
+  details { scroll-margin-top: 7rem; border-top: 1px solid var(--sl-color-gray-5); }
+  details:target { outline: 2px solid var(--sl-color-text-accent); }
+  summary { padding: .65rem .1rem; cursor: pointer; }
+  summary span { float: right; font-size: .9rem; }
+  [data-result="pass"] summary span { color: var(--sl-color-green); }
+  [data-result="fail"] summary span { color: var(--sl-color-red); }
+  summary::after { content: ""; display: block; clear: both; }
+  .evidence { font-size: .94rem; padding: 0 .5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .signal { padding-block: .4rem; }
+  .signal div { color: var(--sl-color-gray-2); }
+  @media(max-width: 38rem) { summary span { display: block; margin-left: 1.25rem; float: none; } }
+</style>

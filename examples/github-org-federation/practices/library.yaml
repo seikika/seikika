@@ -1,0 +1,99 @@
+readme:
+  title: Give contributors a starting point
+  short: README
+  applies: Each scanned repository, including forks and examples.
+  limits: >-
+    A one-word file can pass. Ask a newcomer to follow the installation
+    steps before claiming the guide works.
+  facts: {readable_entrypoint: has-readme}
+  examples:
+    pass:
+      - A root README.md introduces the project.
+      - {readable_entrypoint: true}
+    fail: [The only README is blank., {readable_entrypoint: false}]
+    unknown: [The scanner could not read the commit., {}]
+  related:
+    - OSPS Baseline v2026.08.28
+    - OSPS-DO-01.01
+    - https://baseline.openssf.org/versions/2026-08-28.html
+  difference: >-
+    The Baseline requires user guides for all basic functionality after
+    release. A README alone cannot establish that.
+ownership:
+  title: Give every path a default reviewer
+  short: Ownership
+  applies: Each scanned repository. This is the Seikika convention for CODEOWNERS.
+  limits: >-
+    The scanner checks syntax and rule order. It cannot establish write
+    access, reviewer availability or branch protection.
+  facts:
+    named_owner: has-codeowners
+    default_and_overrides: codeowners-catch-all
+    consistent_handles: owner-handles-consistent
+  examples:
+    pass:
+      - Start with * @acme/maintainers and follow with /docs/ @acme/writers.
+      - named_owner: true
+        default_and_overrides: true
+        consistent_handles: true
+    fail:
+      - The only rule is /docs/ @acme/writers. New paths lack a default.
+      - named_owner: true
+        default_and_overrides: false
+        consistent_handles: true
+    unknown:
+      - Only one owner was observed. The rule order is missing.
+      - {named_owner: true}
+  related:
+    - OSPS Baseline v2026.08.28
+    - OSPS-QA-07.01
+    - https://baseline.openssf.org/versions/2026-08-28.html
+  difference: >-
+    Naming reviewers cannot demonstrate that a non-author actually approved
+    a change.
+license:
+  title: Make license terms discoverable
+  short: License
+  applies: >-
+    Each scanned repository. Look for a recognized license or copying file
+    at the root.
+  limits: >-
+    Arbitrary text can pass. Check permissions and file-level coverage
+    separately before reusing code.
+  facts: {license_text: has-license-file}
+  examples:
+    pass:
+      - LICENSE contains the text approved by the rights holder.
+      - {license_text: true}
+    fail: [COPYING contains only spaces., {license_text: false}]
+    unknown: [No repository scan was returned., {}]
+  related:
+    - REUSE Specification 3.3
+    - License files
+    - https://reuse.software/spec-3.3/
+  difference: >-
+    REUSE also requires per-file licensing information and license texts in
+    the LICENSES directory.
+workflows:
+  title: Clear an isolated workflow audit
+  short: Workflow audits
+  applies: Each discovered GitHub Actions workflow at its recorded commit.
+  limits: >-
+    zizmor 1.32.0 reads one file offline, without repository configuration
+    or ignores. It cannot inspect the internals of remote actions. A clean
+    file says nothing about whether a CI run succeeded.
+  facts: {findings: zizmor-clean}
+  examples:
+    pass: [An audited file has no findings., {findings: 0}]
+    fail:
+      - Three uses of mutable action references triggered findings.
+      - {findings: 3}
+    unknown: [The tool could not parse this workflow., {}]
+  related:
+    - OpenSSF Scorecard v5.7.0
+    - Pinned-Dependencies
+    - https://github.com/ossf/scorecard/blob/v5.7.0/docs/checks.md#pinned-dependencies
+  difference: >-
+    Pinning is one part of this audit. Scorecard also examines other build
+    files. OSPS-DO-06.01 in the 2026.08.28 Baseline asks how dependencies
+    are selected and tracked. A clean workflow cannot answer that question.

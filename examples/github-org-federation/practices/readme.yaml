@@ -1,0 +1,8 @@
+id: https://seikika.com/practices/readme
+must: Give readers a recognized root README with at least one word.
+why: A missing entry point leaves new contributors guessing where to start.
+fix: >-
+  Add README.md at the repository root. Describe the project and link to
+  the first working example.
+evidence: https://seikika.com/evidence/public-readme/v1
+require: {readable_entrypoint: true}

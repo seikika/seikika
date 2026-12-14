@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -268,19 +269,67 @@ try {
     await page.getByRole("link", { name: /Resolve zizmor findings · Federation standard/ }).waitFor();
     await page.locator('a[href^="#track/"]').filter({ hasText: /Workflow security · Federation standard/ }).waitFor();
     await page.goto(docsOrigin + "demo/organization/");
-    await page.getByText("Repository hygiene inventory", { exact: true }).click();
-    const table = page.getByRole("region", { name: "Organization scores" }).getByRole("table");
-    await waitForCount(table.getByRole("rowheader"), names.length);
-    assert.deepEqual(await table.getByRole("rowheader").locator(":scope > a").allTextContents(), names);
+    const region = page.getByRole("region", { name: "Organization scores" });
+    const repos = region.locator(".repo");
+    await waitForCount(repos, names.length);
+    assert.deepEqual((await repos.locator(":scope > summary > strong").allTextContents()).sort(), [...names].sort());
+    assert.equal(await region.locator(".files [data-result]").count(), workflows.length);
+    const records = await region.locator("a[download]").evaluateAll(links =>
+      links.map(link => JSON.parse(decodeURIComponent(link.href.split(",")[1]))));
+    assert.equal(records.length, names.length * 3 + workflows.length);
+    assert.equal(new Set(records.map(r => r.anchor)).size, records.length);
+    for (const { digest, collected, ...record } of records) {
+      assert.equal(digest, createHash("sha256").update(JSON.stringify(record)).digest("hex"));
+      assert.equal(record.revision, snapshot.entities["repository:" + record.repository].fields.commit ?? null);
+      assert.equal(typeof collected === "string" || collected === null, true);
+    }
+    const byFile = new Map(records.filter(r => r.path).map(r => [r.repository + "/" + r.path, r]));
+    for (const key of workflows) {
+      const file = snapshot.entities[key].fields;
+      const expected = file.audited !== true || !Array.isArray(file.findings) ? "unknown" : file.findings.length ? "fail" : "pass";
+      assert.equal(byFile.get(file.repository.toLowerCase() + "/" + file.path)?.status, expected);
+    }
+    await page.locator("#role").selectOption({ index: 1 });
+    await page.locator("#order").selectOption("name");
+    const visible = region.locator(".repo:visible > summary > strong");
+    await page.waitForFunction(() => {
+      const rows = [...document.querySelectorAll("#projects .repo:not([hidden])")];
+      const role = document.querySelector("#role").value;
+      return rows.length > 0 && rows.every((row, i) => row.dataset.role === role &&
+        (!i || rows[i - 1].dataset.name.localeCompare(row.dataset.name) <= 0));
+    });
+    const filtered = await visible.allTextContents();
+    assert(filtered.length);
+    await page.locator("#find-repo").fill("no matches here");
+    await waitForCount(region.locator(".repo:visible"), 0);
+    await page.locator("#clear-repos").press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "find-repo");
+    await waitForCount(visible, filtered.length);
+    assert.deepEqual(await visible.allTextContents(), filtered);
+    assert.equal(await page.locator("#order").inputValue(), "name");
+    await page.locator("#role").selectOption("");
+    await waitForCount(region.locator(".repo:visible"), names.length);
     console.log(`The organization report renders ${names.length} public repositories.`);
-    const example = table.getByRole("row").filter({ hasText: "seikika/example-malicious-repo" });
+    const example = region.locator("#repo-example-malicious-repo");
     const exampleScore = snapshot.scores["repo-hygiene"]["repository:seikika/example-malicious-repo"];
     const marker = exampleScore?.evidence?.["has-readme"]?.find(text => text.includes("<federation-marker>"));
     if (marker) {
-      await example.locator("summary").click();
+      await example.locator(":scope > summary").click();
+      await example.locator("#example-malicious-repo-readme > summary").click();
       await example.getByText(marker, { exact: true }).waitFor();
       assert.equal(await example.locator("federation-marker").count(), 0);
     }
+    await page.goto(docsOrigin + "practices/readme/");
+    await page.locator(".decisions details:has(a) > summary").first().click();
+    await page.locator(".decisions a:visible").first().click();
+    const linked = page.locator("details[data-result]:target");
+    await linked.getByRole("link", { name: "Request correction" }).waitFor();
+    assert.equal(await page.locator("#snapshot-notice").isVisible(), false);
+    const stale = new URL(page.url());
+    assert.match(stale.searchParams.get("proof"), /^[a-f0-9]{64}$/);
+    stale.searchParams.set("proof", "changed");
+    await page.goto(stale.href);
+    await page.locator("#snapshot-notice").waitFor();
     if (snapshot.catalogAliases?.some(alias => alias.from === "repo:seikika/seikika")) {
       await page.goto(docsOrigin + "organization-report/#entity/" + encodeURIComponent("repository:seikika/seikika"));
       await page.getByRole("button", { name: "View source fields" }).press("Enter");
@@ -296,6 +345,10 @@ try {
     assert.equal(await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).count(), 0);
     await page.getByRole("link", { name: "Seikika repositories on GitHub", exact: true }).waitFor();
   }
+  await page.goto(docsOrigin + "demo/practices/");
+  await waitForCount(page.locator(".shelf > a"), 4);
+  await page.locator(".shelf > a").first().click();
+  await page.getByRole("link", { name: "Download the practice kit" }).waitFor();
   await page.goto(docsOrigin + "storybook/?path=/story/hosted-portal--entity");
   await page.frameLocator("#storybook-preview-iframe").getByRole("heading", { name: "Checkout", exact: true }).waitFor();
   await page.goto(docsOrigin + "start/cli/");

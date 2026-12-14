@@ -26,6 +26,7 @@ try {
     return { id, title, note, clause, rows };
   });
   mkdirSync(out, { recursive: true });
+  run('python3', '-B', 'examples/github-org-federation/practices/build.py', out);
   writeFileSync(join(out, 'portable.json'), JSON.stringify(scenarios));
   run('python3', '-B', 'verification/guide', 'build', '--out', join(temp, 'handbook.html'));
   writeFileSync(join(out, 'handbook.html'), readFileSync(join(temp, 'handbook.html')));

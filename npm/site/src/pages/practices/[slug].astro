@@ -1,0 +1,78 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { Code } from "@astrojs/starlight/components";
+import { library, directory, labels, base, inventory, collected } from "../../lib/practices.mjs";
+import { portfolio } from "../../lib/organization";
+
+export function getStaticPaths() {
+  return Object.keys(library).map(slug => ({ params: { slug } }));
+}
+const { slug } = Astro.params;
+const entry = library[slug];
+const { title, clause, related, examples, edition } = entry;
+const workflows = slug === "workflows";
+const observations = portfolio.flatMap(repo => (workflows ? repo.workflows : repo.practices.filter(p => p.slug === slug))
+  .map(result => ({ repo, result })));
+const steps = workflows ? "python3 .public-practices/check.py workflow .github/workflows/ci.yml" :
+  "seikika report .public-practices/portal -o web --out /tmp/practice-report\npython3 .public-practices/check.py report /tmp/practice-report/report.json";
+const install = "python3 -m zipfile -e kit.zip .public-practices\npython3 -m venv .public-practices/env\n. .public-practices/env/bin/activate\npython3 -m pip install PyYAML==6.0.3" +
+  (workflows ? " zizmor==1.32.0" : "");
+const heading = "https://github.com/seikika/seikika/commits/main/examples/github-org-federation/practices/";
+---
+<StarlightPage frontmatter={{ title, description: clause.why, tableOfContents: false }}>
+  <a href={directory}>← Public standards library</a> · <a href="#try">Try locally</a>
+  <p><strong>{clause.must}</strong></p>
+  <p>{clause.why}</p>
+  <p><strong>Scope</strong> · {entry.applies}</p>
+  <p><strong>Evidence limit</strong> · {entry.limits}</p>
+  <h2 id="results">From the public inventory</h2>
+  {observations.length > 0 ? <>
+    <p>{observations.length} {workflows ? "workflow files" : "repositories"} across all roles, including examples and forks. {collected ? "Collected " + collected : "Collection time unavailable"}.</p>
+    <div class="not-content decisions">
+      {Object.entries(labels).map(([status, label]) => {
+        const group = observations.filter(o => o.result.status === status);
+        return <details>
+          <summary>{label} · {group.length}</summary>
+          {group.length === 0 && <p>No observations in this category.</p>}
+          {group.map(({repo, result}) => <div>
+            <a href={result.href}>{repo.name}{workflows && " / " + result.path}</a> · {repo.role} · {repo.revision?.slice(0, 8) || "No revision"}
+          </div>)}
+        </details>;
+      })}
+    </div>
+  </> : <p>No published observations available for this practice.</p>}
+  <a href={inventory}>See scope and collection details</a>
+  <h2 id="examples">How the decision works</h2>
+  {Object.entries(examples).map(([key, [text, facts]]) =>
+    <p><strong>{labels[key]}</strong> · {text}<br /><code>{JSON.stringify(facts)}</code></p>
+  )}
+  <p><strong>Repair</strong> · {clause.fix}</p>
+  <h2 id="try">Run the check on your repository</h2>
+  <p><a href={base + "/practices/kit.zip"} download>Download the practice kit</a> and inspect the files.
+    Start in a clean checkout with Python 3.11 or newer and a POSIX shell.
+    {workflows ? " Replace the workflow path with a file in your checkout." :
+      <> <a href={base + "/start/install/"}>Install Seikika</a> with the workspace connector. Use a fresh output directory.</>}
+    Keep the kit separate from your existing portal.</p>
+  <Code code={install + "\n" + steps} lang="bash" />
+  <p>Find <code>{slug}</code> in the JSON. Inspect the facts and edition before acting on the verdict.
+    {workflows ? " The checker scans a copy of one file without running it." :
+      " The portal checks all three repository practices. Its reader trusts the report you supply."}
+    A failed check exits with code 1. Missing evidence alone returns 2. Read errors before interpreting an exit code.</p>
+  <p>Keep the reviewed kit with your project to rerun it on changes. To reuse only the requirement,
+    <a href={base + "/practices/" + slug + ".yaml"} download>download the clause</a> and supply the same facts from your own tool.</p>
+  <h2 id="definition">Definition and evidence</h2>
+  <Code code={entry.raw} lang="yaml" />
+  <p>{workflows ? "Count all findings from one successful audit. An unavailable audit supplies no count." :
+    "Each named rule in the repo-hygiene scorecard supplies one boolean. Leave a fact out if the rule has no verdict."}</p>
+  <ul>{Object.entries(entry.facts).map(([fact, rule]) => <li><code>{fact}</code> · {rule}</li>)}</ul>
+  <p>Related guidance · <a href={related[2]}>{related[0]} · {related[1]}</a>. {entry.difference}</p>
+  <p>Owner · Seikika maintainers · <a href={heading + slug + ".yaml"}>Revision history</a></p>
+  <p class="digest">Clause SHA-256 · <code>{edition}</code></p>
+</StarlightPage>
+<style>
+  .decisions { overflow-wrap: anywhere; margin-block: 1rem; }
+  .decisions details { border-block-start: 1px solid var(--sl-color-gray-5); }
+  summary { cursor: pointer; padding-block: .7rem; font-weight: bold; }
+  .decisions details div { font-size: .9rem; margin-bottom: .65rem; }
+  .digest code, p code { white-space: normal; overflow-wrap: anywhere; }
+</style>
