@@ -1,5 +1,6 @@
 //! Preserve YAML presentation until forbidden syntax and ambiguous scalars are rejected.
 //! Deserializing directly into Rust strings loses this information.
+use alloc::{format, string::String, string::ToString, vec::Vec};
 use saphyr_parser::{Event, Parser, ScalarStyle};
 use serde_json::{Map, Value};
 

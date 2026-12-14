@@ -69,11 +69,13 @@ export function dueDate(timestamp: string) {
 const taggedRelease = ".github/workflows/release.yml";
 const rustPublication = ".github/workflows/publish-crates.yml";
 const npmPublication = ".github/workflows/publish-npm.yml";
+const pythonPublication = ".github/workflows/publish-pypi.yml";
 const stablePages = ".github/workflows/pages.yml";
 const publicationWorkflows = new Set([
   taggedRelease,
   rustPublication,
   npmPublication,
+  pythonPublication,
 ]);
 const runPrefix = "https://github.com/" + repository + "/actions/runs/";
 
@@ -112,7 +114,16 @@ type ObservedRun = {
   installerVerifiedAt?: string;
 };
 type ObservedRuns = ObservedRun[];
-type Lanes = { portable: boolean; npm: boolean };
+type Lanes = { portable: boolean; npm: boolean; python?: boolean };
+
+export function releaseLanes(paths: string[]): Lanes {
+  return {
+    portable: paths.includes("Cargo.toml"),
+    npm: paths.some(path => ["npm/ui-kit", "npm/report-ui", "extensions/connectors/node"]
+      .some(dir => path === dir + "/package.json")),
+    python: paths.includes("extensions/connectors/python/pyproject.toml"),
+  };
+}
 type Snapshot = { runs: ObservedRuns; lanes?: Lanes };
 
 function lastSuccessfulCheck(checks: Job[]) {
@@ -170,7 +181,7 @@ export function observation(
       if (sourceRun !== undefined) observation.sourceRun = sourceRun;
       if (
         ["in_progress", "completed"].includes(run.status) &&
-        [taggedRelease, stablePages, npmPublication].includes(run.path)
+        [taggedRelease, stablePages, npmPublication, pythonPublication].includes(run.path)
       ) {
         const details = jobs(run.id);
         if (run.path === taggedRelease) {
@@ -185,7 +196,8 @@ export function observation(
               observation.verifiedAt = installed > publishedImage ? installed : publishedImage;
           }
         } else {
-          const name = run.path === stablePages ? "deploy" : "registry-smoke / smoke";
+          const name = run.path === stablePages ? "deploy" :
+            run.path === pythonPublication ? "registry-smoke" : "registry-smoke / smoke";
           const smoke = details.filter(job => job.name === name);
           const verified = smoke.length === 1 ? lastSuccessfulCheck(smoke) : undefined;
           if (verified) observation.verifiedAt = verified;
@@ -254,7 +266,8 @@ function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
   };
   if (lanes !== undefined &&
       (typeof lanes.portable !== "boolean" || typeof lanes.npm !== "boolean" ||
-      (!lanes.portable && !lanes.npm)))
+      (lanes.python !== undefined && typeof lanes.python !== "boolean") ||
+      (!lanes.portable && !lanes.npm && !lanes.python)))
     throw Error("Invalid release lanes for #" + pr.number);
   return {
     candidateMinutes: minutes(pr.created_at, pr.merged_at!),
@@ -264,7 +277,9 @@ function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
     runs,
     ...(lanes && {
       lanes,
-      distributionMinutes: lanes.portable ? milestone(taggedRelease) : milestone(npmPublication),
+      distributionMinutes: lanes.portable ? milestone(taggedRelease) :
+        lanes.npm ? milestone(npmPublication) : milestone(pythonPublication),
+      ...(lanes.python && { pythonMinutes: milestone(pythonPublication) }),
       ...(lanes.portable && lanes.npm && { npmMinutes: milestone(npmPublication) }),
       ...(lanes.portable && { docsMinutes: milestone(stablePages, run =>
         runs.some(source => source.workflow === taggedRelease && source.installerVerifiedAt &&
@@ -354,10 +369,8 @@ if (
     )) : [];
   collect(pulls, (pr) => {
     const files = pages("pulls/" + pr.number + "/files?per_page=100").flat();
-    const lanes = {
-      portable: files.some(file => file.filename === "Cargo.toml"),
-      npm: files.some(file => /^npm\/(ui-kit|report-ui)\/package\.json$/.test(file.filename)),
-    };
+    if (files.length >= 3000) throw Error("Possibly truncated release diff: " + pr.number);
+    const lanes = releaseLanes(files.map(file => file.filename));
     const runs = observation(pr, workflowRuns("actions/runs?head_sha=" + pr.merge_commit_sha),
       dispatches, id => pages("actions/runs/" + id + "/jobs?filter=latest&per_page=100")
         .flatMap(page => page.jobs));

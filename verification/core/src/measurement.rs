@@ -1,10 +1,12 @@
 //! Tool-neutral measurements. There is deliberately no reference to a policy here.
 use crate::{identifier, unique, valid_digest};
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use core::{fmt, marker::PhantomData};
 use serde::{
     Deserialize, Deserializer, Serialize,
     de::{MapAccess, Visitor, value::MapAccessDeserializer},
 };
-use std::{collections::BTreeMap, fmt, marker::PhantomData};
 
 // Derived struct deserializers also accept positional arrays. Require a map at
 // each object boundary, preserving duplicate keys for the typed deserializer.

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { request } from "./audit.mts";
-import { collect, dueDate, enrolled, observation, portal } from "./github.mts";
+import { collect, dueDate, enrolled, observation, portal, releaseLanes } from "./github.mts";
 
 const repository = "seikika/seikika";
 const ref = (ref: string, repo = repository) => ({
@@ -293,5 +293,27 @@ test("the clause audit names a completely omitted release review and distinguish
     assert.match(runAudit("2026-12-08", 1), /Changed observation/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("connector-only releases have delivery lanes and Python smoke evidence", () => {
+  assert.deepEqual(releaseLanes(["extensions/connectors/node/package.json"]),
+    { portable: false, npm: true, python: false });
+  const lanes = releaseLanes(["extensions/connectors/python/pyproject.toml"]);
+  assert.deepEqual(lanes, { portable: false, npm: false, python: true });
+  const python = { ...run, path: ".github/workflows/publish-pypi.yml", conclusion: "success" };
+  assert.equal(observation(pr, [python])[0].verifiedAt, undefined);
+  const runs = observation(pr, [python], [], () => [
+    { name: "registry-smoke", conclusion: "success", completed_at: python.updated_at },
+  ]);
+  assert.equal(runs[0].verifiedAt, python.updated_at);
+  const dir = mkdtempSync(join(tmpdir(), "release-python-"));
+  try {
+    collect([pr], () => ({ runs, lanes }), dir);
+    const result = JSON.parse(readFileSync(join(dir, "attempts.ndjson"), "utf8")).data.delivery;
+    assert.equal(result.distributionMinutes, result.pythonMinutes);
+    assert.ok(result.pythonMinutes > 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -37,6 +37,8 @@ test("coupling evidence and blocking mode agree on clean and forbidden dependenc
   const a = { name: "@fixture/a", exports: { "./ui": "./src/index.ts" } };
   const b = { name: "@fixture/b", dependencies: { "@fixture/a": "workspace:*" } };
   try {
+    await write("pnpm-workspace.yaml", "packages: [npm/*, extras/connector]");
+    await write("extras/connector/package.json", { name: "@fixture/connector" });
     await write("Cargo.toml", '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n');
     for (const name of ["a", "b"]) {
       await write(`crates/${name}/Cargo.toml`, crate(name));
@@ -56,7 +58,7 @@ test("coupling evidence and blocking mode agree on clean and forbidden dependenc
     ].join("\n"));
     const clean = await run();
     assert.equal(clean.code, 0, clean.stderr);
-    assert.match(clean.stdout, /4 modules, 1 internal edges, 0 findings/);
+    assert.match(clean.stdout, /5 modules, 1 internal edges, 0 findings/);
 
     await write("crates/a/Cargo.toml", crate("a", '[dev-dependencies]\nb = { path = "../b" }'));
     await write("crates/b/Cargo.toml", crate("b", '[target.\'cfg(unix)\'.dependencies]\na = { package = "a", path = "../a" }'));

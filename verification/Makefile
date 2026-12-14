@@ -8,6 +8,7 @@ build:
 	cargo build --locked
 
 check: build
+	python3 -B tests/boundaries.py
 	cargo fmt --all --check
 	cargo clippy --locked --workspace --all-targets -- -D warnings
 	cargo test --locked --workspace

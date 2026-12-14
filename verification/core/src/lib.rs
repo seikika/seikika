@@ -13,12 +13,17 @@
 //!     Ok(report.status == Status::Pass)
 //! }
 //! ```
+#![no_std]
+extern crate alloc;
+use alloc::{format, string::String};
 pub mod measurement;
 pub mod signatures;
 pub mod standard;
 pub mod verification;
 mod yaml;
 
+use alloc::collections::BTreeMap;
+use core::{fmt, marker::PhantomData};
 pub use measurement::{Context, Digest, Fact, Facts, Measurement, STATEMENT, Statement, Subject};
 use ring::digest::{SHA256, digest};
 use serde::{
@@ -26,7 +31,6 @@ use serde::{
     de::{self, MapAccess, Visitor},
 };
 pub use standard::{Clause, Metadata};
-use std::{collections::BTreeMap, fmt, marker::PhantomData};
 pub use verification::{Decision, Report, Row, Status, Target, Trust, rollup, verify};
 
 /// Digest exact bytes as lowercase hexadecimal.

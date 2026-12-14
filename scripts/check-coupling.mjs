@@ -76,7 +76,11 @@ for (const pkg of crates) {
   }
 }
 
-const packages = globSync("npm/*/package.json", { cwd: root }).sort().map(path => ({
+const { parse } = createRequire(new URL("./release/package.json", import.meta.url))("yaml");
+const patterns = parse(read("pnpm-workspace.yaml")).packages;
+if (!Array.isArray(patterns) || patterns.some(p => typeof p !== "string" || !/^[a-z0-9_/-]+(?:\/\*)?$/.test(p)))
+  throw new Error("Review new pnpm workspace patterns before checking coupling");
+const packages = globSync(patterns.map(p => p + "/package.json"), { cwd: root }).sort().map(path => ({
   path, dir: resolve(root, dirname(path)), manifest: JSON.parse(read(path)),
 }));
 const npm = new Map(packages.map(({ path, manifest }) => [manifest.name, module(manifest.name, path)]));
