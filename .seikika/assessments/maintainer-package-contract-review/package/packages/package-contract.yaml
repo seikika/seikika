@@ -85,10 +85,13 @@ verdicts:
         - A parameter counts as used when a fragment reads it. Whether its name
         says what the consumer
 summary: >-
-  The public surface and deprecation rules in
-  packages/package-contract/README.md survive the setup link addition. The
-  0.12.1 manifest changes only the version. All eleven package fixture
-  tests passed in the rehearsal.
+  The 0.8.0 version bump preserves the package inputs, scorecard and
+  stated limits. The second reader confirmed the bundled adapter can be
+  replaced without changing consumer configuration. The 0.10.0 version
+  bump also preserves those inputs, scorecard and limits. The 0.12.0
+  fixture passes all 11 assertions with the same contract. In 0.12.1 the
+  guide links to the package page. The parameters and rule names remain
+  unchanged and all 11 fixture tests passed again.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
