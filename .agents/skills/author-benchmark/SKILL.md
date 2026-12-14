@@ -94,6 +94,36 @@ For the next crossover, balance both absolute position and which alternative com
 
 Record one Boolean per clause requirement across the full planned roster. Use false for a documented violation and omit unknown facts. Audit the receipts and reviewer decisions independently. A passing checklist cannot prove that someone was unaware of the brand.
 
+### Admit a conclusion
+
+On a PR, `mise run check:claims -- origin/main` checks new or edited completed
+and archived catalog records. Keep one study per `.seikika/benchmarks/ID.yaml`.
+Add `experiments/claims/ID/decision.json` with `report` set to the SHA-256 of
+that exact YAML file and `scope` set to `outcome`, `withheld` or `preference`.
+The first two permit reporting objective results and explaining a non-result.
+Reviewers must reject preference language in either. The check cannot
+classify the author’s prose or establish blinding by itself.
+
+For preference, merge three separate records in sequence. Register a new ID
+for another round. Keep the identification key, personal data and private
+transcripts outside the repo. Obtain approval to share redacted artifacts.
+
+1. Freeze `plan.json` with `designer`, `population` (`people` or `simulation`),
+   neutral `arms` and a pseudonymous `schedule`. The controller keeps the
+   next trial hidden from participants. Require at least three participants
+   and equal exposure per task, position and pairwise order.
+2. Seal `responses.json` for that exact roster. Preserve failures. Include
+   observed work in order, feedback after the last task, a reference to the
+   work, reasons and recognition. If incomplete, withhold the comparison.
+3. A separate judge reviews masked outputs against ground truth. Bind the
+   decision to both frozen objects using the canonical JSON digest in
+   [claims.py](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/claims.py). Record
+   independent scoring, grounding, masking and the rationale. Publish
+   dissent, uncertainty, order effects and measured costs. The
+   [worked fixture](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/test_claims.py)
+   includes a balanced simulation and counterexamples. The two historical
+   studies use their original sealed replay. Preserve those outcomes.
+
 ## Challenge the grader
 
 For an existing proposal, use `seikika skills preflight --entity proposal:ID --portal .seikika/author-benchmark/seikika.yaml` to find its applicable checks and review criteria. For a draft with a failing grader check, the scorecard’s `observedEvidence` includes its registered replay command. You can also read `replayCommand` in the proposal. Run that command on the first runnable draft and after each repair. In the [lookup repair packet](https://github.com/seikika/seikika/tree/main/experiments/benchmark-authoring/calibration-pilot), the same Python command works from either author workflow. The native receipt lists each expected and observed decision, including false approvals and unavailable decisions.

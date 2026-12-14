@@ -47,10 +47,10 @@ transcripts outside the repo. Obtain approval to share redacted artifacts.
    work, reasons and recognition. If incomplete, withhold the comparison.
 3. A separate judge reviews masked outputs against ground truth. Bind the
    decision to both frozen objects using the canonical JSON digest in
-   [claims.py](../../experiments/benchmark-authoring/claims.py). Record
+   [claims.py](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/claims.py). Record
    independent scoring, grounding, masking and the rationale. Publish
    dissent, uncertainty, order effects and measured costs. The
-   [worked fixture](../../experiments/benchmark-authoring/test_claims.py)
+   [worked fixture](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/test_claims.py)
    includes a balanced simulation and counterexamples. The two historical
    studies use their original sealed replay. Preserve those outcomes.
 
