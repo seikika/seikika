@@ -1,0 +1,26 @@
+id: https://seikika.com/evidence/postgres-recovery/v1
+procedure: >-
+  Record the backup identity, simulated outage time, allowed recovery
+  seconds and allowed missing seconds of acknowledged writes. Restore with
+  the intended method and roles to a clean isolated target. Find the last
+  contiguous acknowledged checkpoint from an external commit log. Compare
+  data and access decisions at that point, start the intended image and
+  confirm a new write survives restart. Time service recovery through the
+  first successful application read and durable write. Check the full
+  checkpoint separately.
+insufficient: >-
+  Backup job success, a list of archives or a server accepting
+  connections.
+unknown: >-
+  A failed restore makes state_verified false. Omit it without a trusted
+  checkpoint. Omit objectives_met without approved limits, clocks or a
+  recoverable point. A known breach of either limit makes it false even if
+  the other measurement is missing.
+fields:
+  state_verified: >-
+    All checkpoint invariants and positive and negative access probes
+    matched, including the durable post-restore write.
+  objectives_met: >-
+    Elapsed time from outage to resumed reads and writes and the gap from
+    the last recovered checkpoint to outage both fall within their
+    respective limits.

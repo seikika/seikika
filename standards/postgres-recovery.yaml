@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/postgres-recovery
+must: >-
+  Restore the selected PostgreSQL backup into isolation, verify
+  application state at the recovery point and meet the declared recovery
+  time and data loss limits.
+why: >-
+  A completed backup can leave the application unable to resume writes or
+  restore a stale authorization decision.
+fix: >-
+  Correct the backup or WAL coverage and restore procedure. Repeat the
+  drill against an empty destination and compare the restored application
+  with the trusted checkpoint.
+evidence: https://seikika.com/evidence/postgres-recovery/v1
+require: {state_verified: true, objectives_met: true}

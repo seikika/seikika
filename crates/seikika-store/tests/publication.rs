@@ -452,3 +452,47 @@ async fn an_observation_time_round_trips_beside_the_data() {
     assert_eq!(record.data, json!({"v": 1}));
     assert_eq!(find("unobserved-test").observed_at, None);
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn startup_bounds_migration_waits_without_changing_pool_settings() {
+    let url = database_url();
+    let db = PgStore::connect(&url).await.unwrap();
+    let mut blocker = db.pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(7462100000)")
+        .execute(&mut *blocker)
+        .await
+        .unwrap();
+    let blocked = timeout(Duration::from_secs(4), PgStore::connect(&url))
+        .await
+        .expect("startup must not wait indefinitely for another migrator");
+    let failure = blocked.err().expect("the migration lock is still held");
+    assert!(failure.to_string().contains("lock timeout"), "{failure}");
+    // A tighter statement deadline must win over our default lock limit.
+    let separator = if url.contains('?') { '&' } else { '?' };
+    let strict = format!("{url}{separator}options%5Bstatement_timeout%5D=250");
+    let failure = PgStore::connect(&strict)
+        .await
+        .err()
+        .expect("the same blocker is present");
+    assert!(
+        failure.to_string().contains("statement timeout"),
+        "{failure}"
+    );
+    blocker.rollback().await.unwrap();
+
+    let retried = PgStore::connect_with_max_connections(&url, std::num::NonZeroU32::MIN)
+        .await
+        .unwrap();
+    let settings = "SELECT current_setting('lock_timeout'), current_setting('statement_timeout')";
+    let defaults = writer("timeout-control").await;
+    let before: (String, String) = sqlx::query_as(settings)
+        .fetch_one(&defaults.pool)
+        .await
+        .unwrap();
+    let after: (String, String) = sqlx::query_as(settings)
+        .fetch_one(&retried.pool)
+        .await
+        .unwrap();
+    assert_eq!(before, after);
+}

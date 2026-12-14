@@ -1,0 +1,85 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: postgres
+  title: PostgreSQL release review
+  owner: group:maintainers
+  seikika: "0.12"
+connectors:
+  - name: postgres
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: receipts
+          command: [python3, -B, .seikika/postgres/collect.py]
+          kinds: [review]
+          parse: ndjson
+    records: [review]
+kinds:
+  - name: PostgresReview
+    description: One source revision and its locally verified OpenClauseSpec outcomes.
+    identityFrom: [connector:postgres]
+    sources: {default: [connector:postgres]}
+    display:
+      facts: [revision, history, upgrade, availability, workload, recovery]
+    fields:
+      revision: {type: string}
+      history: {type: boolean}
+      upgrade: {type: boolean}
+      availability: {type: boolean}
+      workload: {type: boolean}
+      recovery: {type: boolean}
+    map: [{from: postgres/review, id: "'pg:' + record.revision", set: record}]
+scorecards:
+  - name: postgres-change
+    title: Schema changes and application rollback
+    kind: PostgresReview
+    owner: group:maintainers
+    description: Verify schema convergence, mixed versions and availability in order.
+    rationale: The previous image must still serve users on the upgraded database.
+    levels: [bronze, silver, gold]
+    rules:
+    - name: history
+      level: bronze
+      check: entity.history
+      evidence: "['standards/postgres-history.yaml at ' + entity.revision]"
+      rationale: A changed migration can split fresh and upgraded installations.
+      fix: Restore the prefix and compare both catalogs with the intended schema.
+    - name: upgrade
+      level: silver
+      check: entity.upgrade
+      evidence: "['standards/postgres-upgrade.yaml at ' + entity.revision]"
+      rationale: Startup can succeed while an old reader ignores new restrictions.
+      fix: >-
+        Test old writes and denials on the advanced schema before enabling new
+        values.
+    - name: availability
+      level: gold
+      check: entity.availability
+      evidence: "['standards/postgres-availability.yaml at ' + entity.revision]"
+      rationale: A blocked change or repeated batch can stall a deployment.
+      fix: Bound waits and repeat the interruption and contention cases.
+  - name: postgres-operations
+    title: Workload capacity and recovery
+    kind: PostgresReview
+    owner: group:maintainers
+    description: Check workload budgets and the isolated recovery drill.
+    rationale: Operators need predictable service during growth and after a restore.
+    levels: [silver, gold]
+    rules:
+    - name: workload
+      level: silver
+      check: entity.workload
+      evidence: "['standards/postgres-workload.yaml at ' + entity.revision]"
+      rationale: A fast point read says little about full transfers or write cost.
+      fix: Compare results, plans and client measurements in each workload cell.
+    - name: recovery
+      level: gold
+      check: entity.recovery
+      evidence: "['standards/postgres-recovery.yaml at ' + entity.revision]"
+      rationale: An available archive can still lose acknowledged writes.
+      fix: >-
+        Restore in isolation and verify the checkpoint, permissions and recovery
+        limits.
+tests: [standards.test.yaml]

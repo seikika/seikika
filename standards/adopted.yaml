@@ -102,3 +102,8 @@
 - feedback-response
 - initiatives
 - initiative-closure
+- postgres-history
+- postgres-upgrade
+- postgres-availability
+- postgres-workload
+- postgres-recovery

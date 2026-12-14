@@ -1,0 +1,25 @@
+id: https://seikika.com/evidence/postgres-availability/v1
+procedure: >-
+  Before running, fix row counts, concurrent traffic, maximum lock wait
+  and migration elapsed milliseconds, client p95 milliseconds and error
+  limit. Hold a conflicting lock past the wait budget, race two starters,
+  release the blocker and retry. Record wait events, client samples and
+  total time through successful completion. Separately terminate work
+  mid-change and after commit before acknowledgement. Compare visible
+  state at interruption and after replay with an independent expected
+  sequence.
+insufficient: A linter, configured timeouts or elapsed time on an idle empty database.
+unknown: >-
+  Report confirmed breaches even in a partial run. Omit budget_breaches if
+  limits or samples are missing and no breach is known. Omit retry_safe if
+  either interruption point or the state comparison was missed, unless
+  unsafe visibility or a duplicate effect was observed. Either makes it
+  false.
+fields:
+  budget_breaches: >-
+    Count of scenario and metric pairs outside the approved limits. An
+    expected bounded timeout in the blocked session is separate from client
+    errors.
+  retry_safe: >-
+    Only complete committed steps were visible, and retry converged to the
+    intended state exactly once without manual repair.

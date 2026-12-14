@@ -1,0 +1,46 @@
+chapter: PostgreSQL
+title: Will an upgraded database match a fresh install?
+clause: standards/postgres-history.yaml
+contract: standards/postgres-history.contract.yaml
+owner: Store and DX schema maintainers
+paths:
+  - crates/seikika-store/migrations/
+  - crates/seikika-store/schema-contract.yaml
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/src/schema_contract.rs
+  - crates/seikika-store/src/schema_contract/
+  - crates/seikika-dx/contract/
+scope: >-
+  Proposed for changes to Seikika-owned PostgreSQL schemas or migration
+  execution. Include tables and externally queried views. The store
+  replays SQL on startup. DX clients use a ledger. Check each actual
+  route.
+implementation: .seikika/postgres/README.md
+reopen: >-
+  Recheck after a baseline change, drift report or change to migration
+  ordering.
+related: [postgres-upgrade, postgres-availability]
+history:
+  - date: 2026-12-14
+    decision: >-
+      Require catalog probes because the store manifest lists migrations
+      without a relation inventory.
+examples:
+  - situation: >-
+      An appended column has the expected type and constraints on both paths
+      after repeated starts.
+    facts: {history_intact: true, schema_matches: true}
+    expect: pass
+    reason: The prefix survived and invalid writes were rejected on both databases.
+  - situation: A released script was edited to add a harmless comment. Catalogs agree.
+    facts: {history_intact: false, schema_matches: true}
+    expect: fail
+    reason: A client can reject the changed checksum. Restore the original bytes.
+  - situation: IF NOT EXISTS kept a same-named index on a different key after upgrade.
+    facts: {history_intact: true, schema_matches: false}
+    expect: fail
+    reason: Inspect index definitions and repair drift through a new migration.
+  - situation: Only the merge and release contract checks ran.
+    facts: {history_intact: true}
+    expect: unknown
+    reason: Compare catalogs and rejected writes on disposable databases.

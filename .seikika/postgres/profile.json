@@ -1,0 +1,16 @@
+{
+  "release": "797f23260cbe7b31b0f66e10e905fb09aea90178",
+  "postgres_major": 16,
+  "squawk": "2.75.0",
+  "availability": {
+    "max_lock_ms": 1500, "max_completion_ms": 15000, "max_p95_ms": 1500,
+    "max_errors": 0, "clients": 2
+  },
+  "workload": {
+    "rows": 16384, "clients": [1, 4], "repetitions": 3,
+    "point": {"transactions": 256, "max_p95_ms": 10, "min_tps": 500, "max_wal_bytes_per_tx": 256},
+    "snapshot": {"transactions": 6, "max_p95_ms": 1500, "min_tps": 1, "max_wal_bytes_per_tx": 4096},
+    "rewrite": {"transactions": 128, "max_p95_ms": 50, "min_tps": 100, "max_wal_bytes_per_tx": 32768}
+  },
+  "recovery": {"max_seconds": 30, "max_missing_seconds": 0}
+}

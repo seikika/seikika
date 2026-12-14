@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/postgres-availability
+must: >-
+  Rehearse each migration under contention within declared lock,
+  completion and service budgets. Interrupt it and retry without partial
+  state or duplicate effects.
+why: >-
+  A waiting schema lock can stall new readers behind it. A retry can
+  repeat a committed batch even when the migration eventually reports
+  success.
+fix: >-
+  Bound lock_timeout and statement_timeout in the migration session. Split
+  long changes, checkpoint batches by stable key and repeat the blocked
+  and interrupted runs.
+evidence: https://seikika.com/evidence/postgres-availability/v1
+require: {budget_breaches: 0, retry_safe: true}

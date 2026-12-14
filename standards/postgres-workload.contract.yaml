@@ -1,0 +1,24 @@
+id: https://seikika.com/evidence/postgres-workload/v1
+procedure: >-
+  Freeze a workload matrix and budgets before comparing base and candidate
+  on equivalent PostgreSQL builds, statistics, resources and durability
+  settings. For each query, parameter group, data size and client count,
+  replay the same seeds and ordered operation trace. Compare results with
+  the workload oracle. Retain plans and repeated client samples including
+  errors, transferred bytes, buffer activity, temporary IO and WAL. Apply
+  the predeclared aggregation and uncertainty rule separately to each
+  cell.
+insufficient: A cheaper estimated plan, an index scan, mean latency or one warm run.
+unknown: >-
+  Omit results_match without the oracle or complete output unless a
+  mismatch is known. Count confirmed breaches in valid cells. With no
+  known breach omit budget_breaches for any missing cell, absent limits,
+  changed conditions or unresolved noise.
+fields:
+  results_match: >-
+    Each response has the intended identities, values and multiplicities,
+    promised order and committed effects. An unexpected error is a mismatch.
+  budget_breaches: >-
+    Number of cell and metric pairs violating approved bounds, including
+    client p95 milliseconds, minimum successful transactions per second and
+    selected resource limits in declared units.

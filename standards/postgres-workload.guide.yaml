@@ -1,0 +1,57 @@
+chapter: PostgreSQL
+title: Does the query still meet its budget at scale?
+clause: standards/postgres-workload.yaml
+contract: standards/postgres-workload.contract.yaml
+owner: Query owner and PostgreSQL performance reviewer
+paths:
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/migrations/
+  - crates/seikika-dx/src/db.rs
+  - crates/seikika-dx/contract/
+  - experiments/federation-load/
+scope: >-
+  Proposed for changed queries, indexes, data distributions and
+  concurrency. Cover affected read and write paths separately. A full
+  snapshot can require every row. A sequential scan alone says little
+  about its fitness.
+implementation: .seikika/postgres/README.md
+reopen: >-
+  Rebaseline after a major version, workload, hardware or data shape
+  change. Retain the old comparison.
+related: [postgres-availability, benchmark-protocol, benchmark-results]
+history:
+  - date: 2026-12-14
+    decision: >-
+      Keep point reads, full transfers and durable writes separate after the
+      catalog capacity study.
+examples:
+  - situation: >-
+      A sequential scan returns the full ordered fixture and all read and
+      write cells meet their bounds.
+    facts: {results_match: true, budget_breaches: 0}
+    expect: pass
+    reason: The plan choice is justified by measured work and complete results.
+  - situation: A faster DISTINCT ON query returns an older native revision.
+    facts: {results_match: false, budget_breaches: 0}
+    expect: fail
+    reason: Restore the per-key descending revision order and repeat the comparison.
+  - situation: >-
+      An index improves lookup p95 but pushes durable writes over their WAL
+      limit.
+    facts: {results_match: true, budget_breaches: 1}
+    expect: fail
+    reason: Compare a narrower index and measure the write cost again.
+  - situation: >-
+      Results match but the only timing is server execution from EXPLAIN
+      ANALYZE.
+    facts: {results_match: true}
+    expect: unknown
+    reason: Measure full client delivery and the remaining workload cells.
+  - situation: >-
+      A valid write window exceeded its latency limit. A separate result
+      comparison was lost.
+    facts: {budget_breaches: 1}
+    expect: fail
+    reason: >-
+      Repair the measured regression even though the remaining comparison is
+      open.
