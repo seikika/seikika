@@ -1,14 +1,18 @@
-title: What did the aborted release teach us?
+title: What did this release teach us?
 chapter: Supply chain and release
 clause: verification/standards/release-learning.yaml
 contract: standards/release.contract.yaml
 owner: Release maintainer
-paths: [.seikika/release-retrospectives/, packages/release-retrospective/]
+paths:
+  - .seikika/release-retrospectives/
+  - packages/release-retrospective/
+  - scripts/retrospectives/
+  - .github/workflows/release-retrospectives.yml
 scope: >-
   One release candidate with independently identified sources, tool
   versions and review authority. Local demonstrations cannot establish
   production controls.
-implementation: verification/standards/MEASUREMENTS.md
+implementation: scripts/retrospectives/audit.mts
 reopen: Check the assigned intervention at the next release.
 related: [release-advisories, initiative-closure]
 history:
@@ -16,6 +20,11 @@ history:
     decision: >-
       The foundation inventory calls for an independent judgment. Retain the
       reviewer’s evidence and any dissent.
+  - date: 2026-12-14
+    decision: >-
+      Reconcile all authorized releases against GitHub, including failed
+      deliveries. Bind the review to its exact evidence. Keep missed deadlines
+      visible even after the account arrives.
 examples:
   - situation: >-
       The log explains both the aborted attempt and the retry and assigns the
