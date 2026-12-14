@@ -35,7 +35,7 @@ type Run = {
   html_url: string;
 };
 
-function pages(path: string) {
+export function pages(path: string) {
   return execFileSync(
     "gh",
     ["api", "--paginate", "--jq", "@json", "repos/" + repository + "/" + path],
@@ -101,7 +101,7 @@ const historicalLinks: Record<number, string> = {
   48247030638: "Stable docs for release run 48245876204 at " + v090Source,
 };
 
-type Job = { name: string; conclusion: string | null; completed_at: string | null };
+export type Job = { name: string; conclusion: string | null; completed_at: string | null };
 type ObservedRun = {
   workflow: string;
   url: string;
@@ -129,6 +129,16 @@ type Snapshot = { runs: ObservedRuns; lanes?: Lanes };
 function lastSuccessfulCheck(checks: Job[]) {
   if (checks.length && checks.every(job => job.conclusion === "success" && job.completed_at))
     return checks.map(job => job.completed_at!).sort().at(-1);
+}
+
+export const platforms = ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-15", "windows-2025"];
+export const registryChecks = platforms.map(os => "registry-smoke / Smoke (" + os + ", locked)");
+
+export function exactChecks(jobs: Job[], expected: string[]) {
+  const matched = jobs.filter(job => expected.includes(job.name));
+  if (matched.length !== expected.length || new Set(matched.map(job => job.name)).size !== expected.length)
+    return undefined;
+  return lastSuccessfulCheck(matched);
 }
 
 export function observation(
@@ -181,20 +191,21 @@ export function observation(
       if (sourceRun !== undefined) observation.sourceRun = sourceRun;
       if (
         ["in_progress", "completed"].includes(run.status) &&
-        [taggedRelease, stablePages, npmPublication, pythonPublication].includes(run.path)
+        [rustPublication, taggedRelease, stablePages, npmPublication, pythonPublication].includes(run.path)
       ) {
         const details = jobs(run.id);
-        if (run.path === taggedRelease) {
-          const mise = details.filter(job => job.name.startsWith("custom-mise / "));
-          const image = details.filter(job => job.name === "custom-image / image");
-          if (mise.some(job => job.name === "custom-mise / mise smoke") &&
-              mise.filter(job => job.name.startsWith("custom-mise / Consumer actions smoke (")).length === 2) {
-            const installed = lastSuccessfulCheck(mise);
-            if (installed) observation.installerVerifiedAt = installed;
-            const publishedImage = lastSuccessfulCheck(image);
-            if (installed && image.length === 1 && publishedImage)
-              observation.verifiedAt = installed > publishedImage ? installed : publishedImage;
-          }
+        if (run.path === rustPublication) {
+          const verified = exactChecks(details, [...registryChecks, "release-tag"]);
+          if (verified) observation.verifiedAt = verified;
+        } else if (run.path === taggedRelease) {
+          const installed = exactChecks(details, [
+            "custom-mise / mise smoke",
+            "custom-mise / Consumer actions smoke (ubuntu-latest)",
+            "custom-mise / Consumer actions smoke (ubuntu-24.04-arm)",
+          ]);
+          if (installed) observation.installerVerifiedAt = installed;
+          const image = exactChecks(details, ["custom-image / image"]);
+          if (installed && image) observation.verifiedAt = installed > image ? installed : image;
         } else {
           const name = run.path === stablePages ? "deploy" :
             run.path === pythonPublication ? "registry-smoke" : "registry-smoke / smoke";
@@ -207,7 +218,7 @@ export function observation(
     });
 }
 
-function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
+export function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
   const merged = Date.parse(pr.merged_at!);
   const opened = Date.parse(pr.created_at);
   if (
@@ -362,20 +373,31 @@ if (
   const active = pulls.filter((pr: Pull) =>
     enrolled(pr) && !existsSync(join(portal, "archive", pr.number + ".json")));
   const earliest = active.map((pr: Pull) => pr.merged_at!).sort()[0];
-  const dispatches: Run[] = earliest ? [rustPublication, taggedRelease, stablePages]
+  const dispatches = recoveryRuns(earliest);
+  collect(pulls, pr => live(pr, dispatches));
+}
+
+function recoveryRuns(earliest?: string): Run[] {
+  return earliest ? [rustPublication, taggedRelease, stablePages]
     .flatMap(workflow => workflowRuns(
       "actions/workflows/" + workflow.split("/").at(-1) +
       "/runs?branch=main&event=workflow_dispatch&created=" + encodeURIComponent(">=" + earliest),
     )) : [];
-  collect(pulls, (pr) => {
-    const files = pages("pulls/" + pr.number + "/files?per_page=100").flat();
-    if (files.length >= 3000) throw Error("Possibly truncated release diff: " + pr.number);
-    const lanes = releaseLanes(files.map(file => file.filename));
-    const runs = observation(pr, workflowRuns("actions/runs?head_sha=" + pr.merge_commit_sha),
-      dispatches, id => pages("actions/runs/" + id + "/jobs?filter=latest&per_page=100")
-        .flatMap(page => page.jobs));
-    return { runs, lanes };
-  });
+}
+
+export function live(pr: Pull, dispatches = recoveryRuns(pr.merged_at ?? undefined),
+                     observeJobs: (id: number, jobs: Job[]) => void = () => {}) {
+  if (!enrolled(pr)) throw Error("Not an authorized release");
+  const files = pages("pulls/" + pr.number + "/files?per_page=100").flat();
+  if (files.length >= 3000) throw Error("Possibly truncated release diff: " + pr.number);
+  const lanes = releaseLanes(files.map(file => file.filename));
+  const runs = observation(pr, workflowRuns("actions/runs?head_sha=" + pr.merge_commit_sha),
+    dispatches, id => {
+      const jobs = pages("actions/runs/" + id + "/jobs?filter=latest&per_page=100").flatMap(page => page.jobs);
+      observeJobs(id, jobs);
+      return jobs;
+    });
+  return { runs, lanes };
 }
 
 function workflowRuns(path: string): Run[] {

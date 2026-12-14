@@ -112,24 +112,4 @@ await publishArtifacts(plan, selected, verified, async (name) => {
     "public",
     "--ignore-scripts",
   );
-  // A successful write may take time to become visible on the read endpoint.
-  const url = new URL(encodeURIComponent(name) + "/" + pkg.version, registry);
-  run(
-    "curl",
-    "--fail",
-    "--silent",
-    "--show-error",
-    "--retry-all-errors",
-    "--retry",
-    "24",
-    "--retry-delay",
-    "10",
-    "--retry-max-time",
-    "240",
-    "--max-time",
-    "20",
-    "--output",
-    "/dev/null",
-    url.href,
-  );
 });

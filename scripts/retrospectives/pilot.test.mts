@@ -317,3 +317,59 @@ test("connector-only releases have delivery lanes and Python smoke evidence", ()
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+import { candidate, capacity } from "./recovery.mts";
+import { registryChecks } from "./github.mts";
+import { guest, status } from "./status.mts";
+
+test("only an unassigned registry runner can recover, at most twice", () => {
+  const failed = { ...run, path: ".github/workflows/publish-crates.yml",
+    head_repository: { full_name: repository } };
+  const jobs = ["gate", "package", "publish", "registry-smoke / version", ...registryChecks].map(
+    (name, id) => ({ name, id: id + 1, conclusion: "success", runner_name: "hosted", steps: [{}], run_attempt: 2 }));
+  const skipped = { ...jobs[0], id: 100, name: "release-tag", conclusion: "skipped" };
+  const missed = { ...jobs.pop()!, conclusion: "cancelled", runner_name: "", steps: [] };
+  const all = [...jobs, skipped, missed];
+  assert.equal(candidate(failed, all), missed.id);
+  assert.ok(capacity(["The job was not acquired by Runner of type hosted even after multiple attempts"]));
+  assert.ok(!capacity(["cancelled by a user", "capacity constraints"]));
+  for (const change of [{ run_attempt: 3 }, { head_repository: { full_name: "other" } },
+    { head_branch: "other" }, { event: "workflow_dispatch" }, { status: "in_progress" }]) {
+    assert.equal(candidate({ ...failed, ...change }, all), undefined);
+  }
+  for (const change of [{ name: "publish" }, { runner_name: "assigned" }, { steps: [{}] },
+    { conclusion: "failure" }, { run_attempt: 1 }]) {
+    assert.equal(candidate(failed, [...jobs, skipped, { ...missed, ...change }]), undefined);
+  }
+  assert.equal(candidate(failed, [...all, missed]), undefined);
+  assert.equal(candidate(failed, all.filter(j => j.name !== "publish")), undefined);
+});
+
+test("all five distinct registry installs and tagging are necessary for a green release status", () => {
+  const publish = { ...run, path: ".github/workflows/publish-crates.yml", conclusion: "success" };
+  const jobs = [...registryChecks, "release-tag"].map(name =>
+    ({ name, completed_at: run.updated_at, conclusion: "success" }));
+  function states(rows: typeof jobs) {
+    const snapshot = { lanes: { portable: true, npm: false, python: false },
+      runs: observation(pr, [publish], [], () => rows) };
+    return status(snapshot, new Map([[run.id, rows]])).map(row => row.state);
+  }
+  assert.deepEqual(states(jobs), ["verified", "unobserved", "unobserved"]);
+  const queued = { ...publish, status: "queued", conclusion: null };
+  assert.equal(observation(pr, [queued], [], () => jobs)[0].verifiedAt, undefined);
+  for (const other of [jobs.slice(1), [...jobs.slice(1), jobs[1]],
+    [...jobs, jobs[0]], [{ ...jobs[0], conclusion: "cancelled" }, ...jobs.slice(1)]]) {
+    assert.equal(states(other)[0], "unconfirmed");
+  }
+});
+
+test("a green distribution cannot substitute for live guest evidence", async () => {
+  const expected = "b7d665056080";
+  const report = { snapshot: "64342." + expected, viewerMethod: "guest",
+    children: [{ key: "seikika/seikika", report: { scorecards: { repo: {} } } }] };
+  const probe = (value: unknown) => guest(expected, async () => Response.json(value));
+  assert.equal((await probe(report)).state, "verified");
+  for (const change of [{ snapshot: "62201.8bfb7dfbf3bd" }, { children: [] }, { viewerMethod: "admin" }])
+    assert.equal((await probe({ ...report, ...change })).state, "unconfirmed");
+  assert.equal((await guest(expected, async () => new Response("", { status: 503 }))).state, "unavailable");
+});

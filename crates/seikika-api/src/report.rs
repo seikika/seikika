@@ -1375,8 +1375,11 @@ pub(crate) async fn view(
         &audience,
         Some(&caller),
         federation,
-        headers.get(header::IF_NONE_MATCH),
-        summary,
+        LiveRead {
+            if_none_match: headers.get(header::IF_NONE_MATCH),
+            summary,
+            now: publications::now(),
+        },
     )
 }
 
@@ -1503,8 +1506,11 @@ pub(crate) fn guest_view(
         &audience,
         None,
         federation,
-        if_none_match,
-        false,
+        LiveRead {
+            if_none_match,
+            summary: false,
+            now: publications::now(),
+        },
     ))
 }
 
@@ -1561,18 +1567,27 @@ pub(crate) fn guest_service_entity(
 
 type FederationProblem = (StatusCode, &'static str, &'static str);
 
+struct LiveRead<'a> {
+    if_none_match: Option<&'a header::HeaderValue>,
+    summary: bool,
+    now: u64,
+}
+
 fn live_report(
     state: &AppState,
     published: &Published,
     audience: &Audience<'_>,
     caller: Option<&Caller>,
     federation: Option<FederationProblem>,
-    if_none_match: Option<&header::HeaderValue>,
-    summary: bool,
+    read: LiveRead<'_>,
 ) -> Response {
     // The ETag comes first, from what the body is made of: a parent re-reading an unchanged
     // report receives 304 and no body, and the server builds nothing it would throw away.
-    let now = publications::now();
+    let LiveRead {
+        if_none_match,
+        summary,
+        now,
+    } = read;
     let prepared = etag::prepare(
         state,
         published,

@@ -53,13 +53,23 @@ def links_only(row, base):
     manifest = root / 'Cargo.toml'
     if not manifest.is_file() or manifest.is_symlink() or root.is_symlink():
         return False
-    previous = subprocess.run(['git', 'show', f'{base}:{manifest}'], capture_output=True)
-    if previous.returncode:
-        return False
-    before, after = previous.stdout, manifest.read_bytes()
     subject = versions['subject']
-    return (same_design(before, after) and subject['field'] == 'hash' and
-            hashes(root, before, after) == (subject['recorded'], subject['current']))
+    if subject['field'] != 'hash':
+        return False
+    # The latest release may already contain the new links. Search the
+    # released lineage for the exact recorded input, never an arbitrary diff.
+    history = subprocess.run(['git', 'log', '--first-parent', '-n', '32', '--format=%H',
+                              '--end-of-options', base, '--', str(manifest)], capture_output=True, text=True)
+    if history.returncode:
+        return False
+    after = manifest.read_bytes()
+    for revision in history.stdout.splitlines():
+        previous = subprocess.run(['git', 'show', f'{revision}:{manifest.as_posix()}'], capture_output=True)
+        if previous.returncode:
+            return False
+        if hashes(root, previous.stdout, after) == (subject['recorded'], subject['current']):
+            return same_design(previous.stdout, after)
+    return False
 
 
 def check(queue, base):

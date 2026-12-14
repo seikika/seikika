@@ -77,9 +77,29 @@ class AssessmentTests(unittest.TestCase):
         self.assertIn({"status": "D", "paths": ["old.md"]}, changed["changes"])
         self.assertEqual(pilot.build_plan(self.repo, self.base, self.head)[0], self.plan)
 
+    def install_module_policy(self):
+        source = Path("verification/standards/module-review.yaml")
+        (self.repo / source).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / source).write_bytes((SCRIPT.parents[1] / source).read_bytes())
+        (self.repo / pilot.POLICY).write_bytes((SCRIPT.parents[1] / pilot.POLICY).read_bytes())
+        return self.repo / source
+
+    def test_review_uses_the_base_clause_even_when_the_candidate_weakens_it(self):
+        path = self.install_module_policy()
+        base = self.save()
+        path.write_text(path.read_text().replace("  public_interfaces: true", ""))
+        changed = self.save()
+        plan, _ = pilot.build_plan(self.repo, base, changed)
+        route = next(row for row in plan["selected"] if row["id"] == "module-coupling")
+        self.assertEqual(set(route["criteria"]), {"public-interfaces", "tools-independent", "deployment-independent"})
+        self.assertEqual(route["standard"]["id"], "https://seikika.com/standards/module-review")
+        self.assertNotEqual(plan["policyDigest"], pilot.policy_at(self.repo, changed)[1])
+        path.write_text(path.read_text().replace("true", "false"))
+        with self.assertRaisesRegex(ValueError, "affirmative"):
+            pilot.policy_at(self.repo, self.save())
+
     def test_bootstrap_changes_select_the_onboarding_probe(self):
-        policy = SCRIPT.parents[1] / pilot.POLICY
-        (self.repo / pilot.POLICY).write_bytes(policy.read_bytes())
+        self.install_module_policy()
         base = self.save()
         for path in (
             "crates/seikika-cli/src/main.rs",

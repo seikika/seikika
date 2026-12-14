@@ -1,0 +1,35 @@
+name: Recover unassigned registry checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Main-push Rust publication to inspect
+        type: string
+        required: true
+
+permissions: {}
+concurrency: {group: "recover-registry-${{ inputs.run_id }}", cancel-in-progress: false}
+
+jobs:
+  recover:
+    if: >-
+      github.repository == 'seikika/seikika' && github.ref ==
+      'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {actions: write, checks: read, contents: read}
+    steps:
+      # Only trusted default-branch code. Never check out the triggering head or its artifacts.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/retrospectives
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Retry a single registry check that never acquired a runner
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/retrospectives/recovery.mts

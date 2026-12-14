@@ -213,3 +213,21 @@ jobs:
           SOURCE_SHA: ${{ needs.gate.outputs.sha }}
           RELEASE_TAG: ${{ needs.gate.outputs.tag }}
         run: bash "$RUNNER_TEMP/start-dist-release.sh" "$SOURCE_SHA"
+
+  inspect-capacity:
+    needs: [publish, registry-smoke, release-tag]
+    if: >-
+      always() && github.repository == 'seikika/seikika' && github.ref ==
+      'refs/heads/main' && github.event_name == 'push' &&
+      fromJSON(github.run_attempt) <= 2 && needs.publish.result == 'success'
+      && needs.registry-smoke.result != 'success' && needs.release-tag.result
+      == 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {actions: write}
+    steps:
+      - name: Check for an unassigned hosted runner after this run ends
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: >-
+          gh workflow run release-recovery.yml --repo "$GITHUB_REPOSITORY" --ref
+          main -f run_id="$GITHUB_RUN_ID"

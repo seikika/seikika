@@ -52,7 +52,13 @@ async function readiness(env) {
 
 export default {
   async scheduled(event, env) {
-    if (event.cron === metricsCron) await databaseHealth(env);
+    if (event.cron === metricsCron) {
+      // Reuse the existing schedule. Keeping the instance alive costs money,
+      // so a deployment has to opt in to the shorter readiness interval.
+      const warm = env.SEIKIKA_KEEP_WARM === "true" &&
+        new Date(event.scheduledTime).getUTCMinutes() % 20 === 0;
+      await Promise.all([databaseHealth(env), warm && readiness(env)]);
+    }
     if (event.cron === readyCron) await readiness(env);
   },
 };

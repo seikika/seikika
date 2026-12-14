@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import signal
 import sqlite3
 import subprocess
@@ -50,6 +51,24 @@ def commit(repo, ref):
     return git(repo, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").decode().strip()
 
 
+def clause_review(repo, base, path):
+    """Read a clause as data from the same trusted tree as the route."""
+    if not isinstance(path, str) or not re.fullmatch(r"verification/standards/[a-z0-9-]+\.yaml", path):
+        raise ValueError("expected a repository standards clause")
+    if not git(repo, "ls-tree", base, "--", path).startswith(b"100644 blob "):
+        raise ValueError("clause must be a regular file at the base revision")
+    raw = git(repo, "show", f"{base}:{path}", limit=PACKET_BYTES)
+    reader = Path(__file__).resolve().parents[1] / "openclausespec/reference.py"
+    clause = runpy.run_path(str(reader))["load_clause"](raw)
+    questions = {}
+    for fact, target in clause["require"].items():
+        key = fact.replace("_", "-")
+        if key in questions or target is not True:
+            raise ValueError("PR judgment requires distinct affirmative facts")
+        questions[key] = f"Does the evidence establish {fact.replace('_', ' ')}? Cite the relevant implementation and test."
+    return {"criteria": questions, "standard": {"source": path, "edition": digest(raw), **clause}}
+
+
 def policy_at(repo, base):
     path = POLICY
     entry = git(repo, "ls-tree", base, "--", path)
@@ -75,9 +94,14 @@ def policy_at(repo, base):
     for route in policy["routes"]:
         if set(route["checks"]) - policy["checks"].keys():
             raise ValueError(f"route {route['id']} names an undefined check")
+        if "clause" in route:
+            if "criteria" in route:
+                raise ValueError("choose one source for review criteria")
+            route.update(clause_review(repo, base, route["clause"]))
         if any(not IDENTIFIER.fullmatch(name) for name in route["criteria"]):
             raise ValueError("criterion IDs must be lowercase identifiers")
-    return policy, digest(raw)
+    editions = {r["id"]: r["standard"]["edition"] for r in policy["routes"] if "clause" in r}
+    return policy, digest(raw + canonical(editions) if editions else raw)
 
 
 def matches(path, pattern):
@@ -103,6 +127,7 @@ def build_plan(repo, base, head):
         paths = sorted(path for path in all_paths if any(matches(path, p) for p in route["paths"]))
         if paths:
             selected.append({key: route[key] for key in ("id", "subject", "checks", "criteria", "risk")} | {
+                **({"standard": route["standard"]} if "clause" in route else {}),
                 "paths": paths,
                 "design": route.get("design", False),
                 "owner": route["owner"],

@@ -1,13 +1,13 @@
 """Maintainer policy. Schedule work from the handbook, never from a command in a clause."""
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import subprocess
 
-from catalog import matches, require
+from catalog import REF, matches, require
 
 # Local policy. Unclassified controls default to professional review.
 HUMAN = {'security-review', 'permissions', 'release-advisories', 'release-learning',
@@ -20,10 +20,11 @@ COST = {'sensor': 0, 'agent': 5, 'human': 20}
 
 def options(sub):
     p = sub.add_parser('inspect', help='plan inspections for a committed revision')
-    p.add_argument('--phase', choices=['change', 'sample', 'release', 'incident'], required=True)
+    p.add_argument('--phase', choices=['change', 'sample', 'audit', 'release', 'incident'], required=True)
     p.add_argument('--base', help='previous revision, e.g. last shipped tag for release')
     p.add_argument('--history', type=Path)
-    p.add_argument('--day', type=date.fromisoformat, default=date.today())
+    p.add_argument('--day', type=date.fromisoformat, default=datetime.now(timezone.utc).date())
+    p.add_argument('--carry', type=Path, help='previous sample plan, for outstanding work only')
     p.add_argument('--agent-minutes', type=int, default=30)
     p.add_argument('--human-minutes', type=int, default=20)
     p.add_argument('--incident', action='append', default=[], metavar='SLUG')
@@ -49,48 +50,46 @@ def rotation(pages, week):
     return selected
 
 
-def plan(pages, revision, changed, phase, day, minutes, incidents, case=None):
-    require(all(v >= 0 for v in minutes.values()), 'negative budget')
-    require(bool(incidents) == (phase == 'incident'), 'incident phase requires affected slugs')
-    require(set(incidents) <= pages.keys(), 'unknown incident slug')
-    require((case is None and not incidents) or
-            (incidents and case and re.fullmatch(r'[A-Za-z0-9._-]{1,100}', case)), 'use --case ID for incidents')
-    sample = rotation(pages, day.toordinal() // 7) if phase == 'sample' else set()
-    unmapped = set(changed)
-    # The local subject is an exact Git commit ID with a single final newline.
-    subject = sha256((revision + '\n' + (f'incident {case}\n' if case else '')).encode()).hexdigest()
-    rows = []
-    for slug, page in pages.items():
-        g = page['guide']
-        paths = sorted(path for path in changed if matches(page, path))
-        unmapped.difference_update(paths)
-        role = lane(slug, g)
-        why = []
-        if paths:
-            why.append('changed')
-        if slug in sample:
-            why.append('rotation')
-        if slug in incidents:
-            why.append('incident')
-            role = 'human'
-        if phase == 'release' and slug in {'release-advisories', 'security-review', 'behavior'}:
-            why.append('release')
-        if role == 'sensor' and phase in ('sample', 'release'):
-            why.append('routine')
-        if not why:
+def outstanding(previous, pages, day):
+    """Carry demand, never a verdict, across weekly samples."""
+    require(isinstance(previous, dict) and previous.get('phase') == 'sample'
+            and isinstance(previous.get('inspections'), list), 'expected a sample plan')
+    observed = date.fromisoformat(previous['day'])
+    require(observed <= day, 'future sample plan')
+    backlog = {}
+    for row in previous['inspections']:
+        if row['role'] == 'sensor' or row['work'] == 'verified':
             continue
-        required = (slug in incidents or (phase == 'release' and
-                    (slug in CRITICAL or g.get('trial') == 'gate')))
-        current = [r for r in page['observations'] if r.get('subject_sha256') == subject
-                   and r['edition'] == page['sha256']['clause'] and r['date'] <= day.isoformat()]
-        outcomes = {r['status'] for r in current}
-        status = 'fail' if 'fail' in outcomes else 'pass' if outcomes == {'pass'} else 'unknown'
-        rows.append(dict(slug=slug, clause=page['clause']['id'], edition=page['sha256']['clause'],
-                         title=g['title'], owner=g['owner'], role=role, required=required,
-                         reasons=why, paths=paths, status=status, receipts=current,
-                         excluded=len(page['observations']) - len(current), guide=page['source']))
+        slug = row['slug']
+        require(slug in pages and slug not in backlog, f'reconcile outstanding control: {slug}')
+        since = date.fromisoformat(row.get('dueSince', previous['day']))
+        require(since <= observed, 'invalid due date')
+        backlog[slug] = since.isoformat()
+    return backlog
+
+
+def select_receipts(page, subject, day, phase):
+    current = []
+    for receipt in page['observations']:
+        if (receipt.get('subject_sha256') != subject or receipt['edition'] != page['sha256']['clause']
+                or receipt['date'] > day.isoformat()):
+            continue
+        # A new sample requires fresh affirmative evidence. Preserve dissent.
+        if receipt['status'] == 'pass':
+            if phase == 'sample' and (day - date.fromisoformat(receipt['date'])).days >= 7:
+                continue
+            if phase == 'audit' and (not receipt.get('independent')
+                                     or receipt['date'][:7] != day.isoformat()[:7]):
+                continue
+        current.append(receipt)
+    outcomes = {r['status'] for r in current}
+    status = 'fail' if 'fail' in outcomes else 'pass' if outcomes == {'pass'} else 'unknown'
+    return status, current
+
+
+def allocate(rows, minutes):
     rows.sort(key=lambda row: (not row['required'], row['status'] != 'fail',
-                               'rotation' not in row['reasons'], row['slug']))
+                               row['dueSince'], not row['critical'], row['slug']))
     left = minutes.copy()
     for row in rows:
         role = row['role']
@@ -103,11 +102,75 @@ def plan(pages, revision, changed, phase, day, minutes, incidents, case=None):
             row['work'] = 'review' if row['status'] == 'unknown' else 'investigate'
         else:
             row['work'] = 'deferred'
+    return left
+
+
+def plan(pages, revision, changed, phase, day, minutes, incidents, case=None, *, previous=None):
+    require(previous is None or phase == 'sample', 'use --carry with sample only')
+    backlog = outstanding(previous, pages, day) if previous is not None else {}
+    require(all(v >= 0 for v in minutes.values()), 'negative budget')
+    require(bool(incidents) == (phase == 'incident'), 'incident phase requires affected slugs')
+    require(set(incidents) <= pages.keys(), 'unknown incident slug')
+    require((case is None and not incidents) or
+            (incidents and case and re.fullmatch(r'[A-Za-z0-9._-]{1,100}', case)), 'use --case ID for incidents')
+    sample = rotation(pages, (day.toordinal() - 1) // 7) if phase == 'sample' else set()
+    # Reinspect one high-consequence control each calendar month, including sensors.
+    audit = None
+    if phase == 'audit':
+        pool = sorted(CRITICAL & pages.keys())
+        require(bool(pool), 'no critical controls to audit')
+        audit = pool[(day.year * 12 + day.month - 1) % len(pool)]
+    unmapped = set(changed)
+    # The local subject is an exact Git commit ID with a single final newline.
+    suffix = f'incident {case}\n' if case else f'audit {day:%Y-%m}\n' if audit else ''
+    subject = sha256((revision + '\n' + suffix).encode()).hexdigest()
+    rows = []
+    for slug, page in pages.items():
+        g = page['guide']
+        paths = sorted(path for path in changed if matches(page, path))
+        unmapped.difference_update(paths)
+        role = lane(slug, g)
+        sensor = role == 'sensor'
+        why = []
+        if paths:
+            why.append('changed')
+        if slug in sample:
+            why.append('rotation')
+        if slug in backlog:
+            why.append('carry')
+        if slug == audit:
+            why.append('independent-audit')
+            role = 'human'
+        if slug in incidents:
+            why.append('incident')
+            role = 'human'
+        if phase == 'release' and slug in {'release-advisories', 'security-review', 'behavior'}:
+            why.append('release')
+        if sensor and phase in ('change', 'sample', 'release'):
+            why.append('routine')
+        if not why:
+            continue
+        required = (slug in incidents or slug == audit or (phase == 'release' and
+                    (slug in CRITICAL or g.get('trial') == 'gate')))
+        status, current = select_receipts(page, subject, day, phase)
+        if status == 'fail' and slug in CRITICAL and role == 'sensor':
+            why.append('failed-critical-sensor')
+            role = 'human'
+            required = True
+        rows.append(dict(slug=slug, clause=page['clause']['id'], edition=page['sha256']['clause'],
+                         evidence=page['clause']['evidence'], contract=g['contract'],
+                         require=page['clause']['require'], title=g['title'], owner=g['owner'], role=role, required=required,
+                         dueSince=backlog.get(slug, day.isoformat()), critical=slug in CRITICAL,
+                         reasons=why, paths=paths, status=status, receipts=current,
+                         excluded=len(page['observations']) - len(current), guide=page['source']))
+    left = allocate(rows, minutes)
+    demand = {role: sum(COST[role] for row in rows if row['role'] == role and row['status'] != 'pass')
+              for role in minutes}
     holds = [r['slug'] for r in rows if r['required'] and r['status'] != 'pass']
     if unmapped and phase == 'release':
         holds.append('unmapped-scope')
     return dict(phase=phase, case=case, revision=revision, day=day.isoformat(), subjectSha256=subject,
-                minutes=minutes, remaining=left, estimate=COST, holds=holds,
+                demandMinutes=demand, minutes=minutes, remaining=left, estimate=COST, holds=holds,
                 counts=Counter(r['work'] for r in rows), outside=len(pages)-len(rows),
                 unmapped=sorted(unmapped), inspections=rows)
 
@@ -122,7 +185,8 @@ def run(root, pages, args):
         base = git('rev-parse', '--verify', '--end-of-options', args.base + '^{commit}').decode().strip()
         changed = git('diff', '--name-only', '-z', '--no-renames', base, revision, '--').decode().split('\0')[:-1]
     result = plan(pages, revision, changed, args.phase, args.day,
-                  {'agent': args.agent_minutes, 'human': args.human_minutes}, args.incident, args.case)
+                  {'agent': args.agent_minutes, 'human': args.human_minutes}, args.incident, args.case,
+                  previous=REF['read_json'](args.carry.read_bytes()) if args.carry else None)
     if args.base:
         result['base'] = base
     print(json.dumps(result, indent=2))

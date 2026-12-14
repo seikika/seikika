@@ -3,7 +3,13 @@ chapter: Governance
 clause: verification/standards/governance-review.yaml
 contract: standards/governance.contract.yaml
 owner: Standards governance reviewer
-paths: [.seikika/standards/, .seikika/campaigns.yaml, .seikika/waivers.yaml]
+paths:
+  - .seikika/standards/
+  - .seikika/campaigns.yaml
+  - .seikika/waivers.yaml
+  - .seikika/assessment-pr.json
+  - scripts/assessment-pr.py
+  - verification/guide/inspection.py
 scope: >-
   One independently enumerated policy portfolio and reporting period.
   Identify the accountable decision maker, cutoff and affected teams
