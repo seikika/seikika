@@ -1,5 +1,6 @@
 // Exercises the production CLI, its hosted UI and copied HTML using the approved artboard inputs.
 import assert from "node:assert/strict";
+import { showSections } from "./browser-wait.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { copyFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -139,6 +140,10 @@ async function checkShell(page, example, scheme) {
 
 async function checkNarrowNavigation(page) {
   const nav = page.getByRole("navigation", { name: "Report sections" });
+  const picker = nav.getByRole("button", { name: /Overview.*All sections/ });
+  await picker.waitFor();
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  await showSections(page);
   await nav.getByRole("tab", { name: /^Scorecards/ }).waitFor();
   await nav.getByRole("tab", { name: "Assessments", exact: true }).waitFor();
   const tabs = await nav.getByRole("tab").evaluateAll(items => items.map(tab => {
@@ -158,6 +163,10 @@ async function checkNarrowNavigation(page) {
   assert(await assessments.evaluate(tab => document.activeElement === tab), "keyboard navigation moves focus to the active view");
   await assessments.press("Home");
   await overview.waitFor();
+  await overview.press("Escape");
+  await picker.waitFor();
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  assert(await picker.evaluate(el => el === document.activeElement));
 }
 
 let browser;

@@ -59,8 +59,9 @@ function printBrief() { window.print(); }
         </div>
         <p>One check per rule and item across {{ plural(brief.rows.length, 'scorecard') }}.
           <template v-if="level">Repository level <b>{{ level }}</b>.</template>
-          <template v-if="mixed">{{ ' Meta-standards scored separately.' }}</template>
+          <template v-if="mixed"> Meta-standards are scored separately.</template>
         </p>
+        <p v-if="!data.sources && !data.viewer && !data.editionNote && data.snapshot != null">Scope · {{ data.portal }} only. This snapshot includes no source list.</p>
         <p v-if="campaignLine"><a :href="hrefTo('campaigns')">{{ mixed ? "Work campaigns" : "Active campaigns" }}</a> · {{ campaignLine }}</p>
       </div>
       <div :data-bucket="priority" class="leaders">

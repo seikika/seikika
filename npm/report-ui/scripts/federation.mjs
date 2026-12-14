@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkPortalActionRuns } from "./action-runs.mjs";
 import { launchChromium } from "./chromium.mjs";
-import { waitForCount } from "./browser-wait.mjs";
+import { showSections, waitForCount } from "./browser-wait.mjs";
 
 const binary = process.env.SEIKIKA_BIN;
 assert(binary, "Set SEIKIKA_BIN to the built CLI");
@@ -195,6 +195,7 @@ try {
     assert.match(new URL(page.url()).hash, /[?&]source=/);
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();
+    await showSections(page);
     await page.getByRole("tab", { name: /Campaigns/ }).click();
     await page.getByRole("searchbox", { name: "Search campaigns" }).waitFor();
     await page.evaluate(() => location.hash = "campaign/" + encodeURIComponent("@alpha/zizmor"));
@@ -212,8 +213,10 @@ try {
     await body.getByRole("link", { name: /Resolve zizmor findings · Child-defined · beta portal/ }).first().click();
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · beta portal", exact: true }).waitFor();
     assert.equal(await body.getByText("zizmor findings require review", { exact: false }).count(), 0);
+    await showSections(page);
     await page.getByRole("tab", { name: /Tracks/ }).click();
     await page.getByText("Workflow security · Child-defined · beta portal", { exact: true }).filter({ visible: true }).first().waitFor();
+    await showSections(page);
     await page.getByRole("tab", { name: /Actions/ }).click();
     const actionPicker = page.getByRole("combobox", { name: /^Action/ });
     await actionPicker.locator("option").filter({ hasText: "Child-defined · alpha portal" }).waitFor({ state: "attached" });
@@ -321,6 +324,7 @@ try {
   await results.getByRole("link", { name: "repo:50", exact: true }).waitFor();
   assert.equal(await results.locator("tbody tr:not(.pad)").count(), 1);
   await pick('child:["app"]').click();
+  await showSections(page);
   await page.getByRole("tab", { name: /^Catalog/ }).click();
   pending = true;
   await page.reload();

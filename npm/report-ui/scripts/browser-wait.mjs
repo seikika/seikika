@@ -17,3 +17,11 @@ export async function waitForCount(locator, expected, { timeout = 10_000 } = {})
     await new Promise(resolve => setTimeout(resolve, 50));
   }
 }
+
+// Open the phone's section list before interacting with a report tab.
+export async function showSections(page) {
+  const nav = page.getByRole("navigation", { name: "Report sections" });
+  await nav.waitFor();
+  const toggle = nav.getByRole("button", { name: /All sections/, expanded: false });
+  if (await toggle.isVisible()) await toggle.click();
+}
