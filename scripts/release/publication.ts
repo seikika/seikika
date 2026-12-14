@@ -1,3 +1,4 @@
+import { waitForAvailability } from "./prerequisites.ts";
 import type { Edge } from "./impact.ts";
 import { publicationWaves } from "./impact.ts";
 
@@ -13,6 +14,7 @@ export async function publishArtifacts(
   selected: ReadonlySet<string>,
   verified: (name: string) => Promise<boolean>,
   publish: (name: string) => Promise<void>,
+  confirm = waitForAvailability,
 ) {
   const inventory = new Set(plan.artifacts);
   for (const name of selected)
@@ -37,7 +39,12 @@ export async function publishArtifacts(
   for (const name of selected) if (await verified(name)) checked.add(name);
   for (const wave of waves)
     for (const name of wave) {
-      if (!checked.has(name)) await publish(name);
-      await requireVerified(name);
+      if (checked.has(name)) continue;
+      await publish(name);
+      // An accepted write can precede visibility on the read endpoint.
+      // Only retry an absent identity. A digest collision stops the wave.
+      if (!(await confirm(() => verified(name), 10 * 60_000)))
+        throw Error("publication accepted but unavailable after 10 minutes: " + name);
+      checked.add(name);
     }
 }

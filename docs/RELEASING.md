@@ -658,6 +658,43 @@ tagging. For a high-risk pull request, apply `require-fresh-assessments` to run 
 in CI. Adding or removing that label re-runs ci on the head commit; other labels don't start
 or cancel it.
 
+## Follow a release through delivery
+
+Use the merged Version Packages PR number from the release you are operating.
+With Node 24 and authenticated GitHub read access, run this from the checkout.
+
+```sh
+node scripts/retrospectives/status.mts 691 b7d665056080
+```
+
+The second argument is the **expected** serving policy from the reviewed
+Cloudflare build. Omit it to inspect distribution alone. Behind an environment
+proxy, use Node's `--use-env-proxy` option. The live command never changes a
+review or archive. It exits nonzero for a missing or unverified selected lane,
+or an unsuccessful requested demo probe. It shows job conclusions and source
+runs, including cancellations and skipped dependencies. A successful guest
+probe checks the policy suffix and Seikika's own child scorecards. Verify the
+specific Worker and image separately using the [rollout guide](../examples/cloudflare-containers/README.md#verify-a-rollout).
+
+The 0.12.1 rehearsal verified all five delivery lanes and the guest snapshot.
+Replaying the three registry attempts identified exactly two capacity
+cancellations and no retry for the successful attempt.
+
+* **Rust.** When publication succeeded and a registry check did not complete,
+  the trusted main workflow dispatches a capacity check. Only a single unassigned
+  registry job with no executed steps and GitHub's hosted-runner acquisition
+  error can be retried. Each of the other four installations must have passed.
+  The maximum is two retries. A real test failure, missing evidence, operator
+  cancellation or exhausted budget needs investigation. Inspect the original
+  workflow after recovery. A successful recovery job only means the inspection
+  completed.
+* **npm.** After each accepted upload, poll the exact version for up to ten
+  minutes. Every positive read must match the approved package and digest.
+  A conflict stops publication. On timeout check the registry and re-run the
+  original publish job only after reconciling its accepted writes.
+* **Documentation.** A main Pages build alone cannot establish promotion.
+  Verify the Stable run tied to the release after installer verification.
+
 ## Review each release
 
 Every merged same-repository Version Packages PR since #271 needs an account,
