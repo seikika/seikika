@@ -1,5 +1,7 @@
 # SRE readiness kit
 
+[Define a reliability standard for a service](https://seikika.com/packages/sre/).
+
 This opt-in package gives one service journey a production-readiness
 scorecard and a read-only incident brief. It serves the
 **operator SDLC** and starts in one repository. The package is the box.

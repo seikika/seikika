@@ -31,5 +31,5 @@ seikika connector drive --kinds federated-repo \
 ```
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)
-- [Operator guide](https://seikika.com/connectors/federation/)
+- [Connect a child portal to its parent](https://seikika.com/connectors/federation/)
 - [Connector source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-federation/src)

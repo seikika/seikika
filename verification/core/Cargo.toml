@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.97"
 description = "Offline verification of OpenClauseSpec requirements, measurements and signed evidence"
 repository = "https://github.com/seikika/seikika"
+documentation = "https://docs.rs/seikika-core"
 homepage = "https://seikika.com/start/openclausespec/"
 keywords = ["openclausespec", "standards", "verification", "evidence"]
 readme = "../REGISTRY.md"

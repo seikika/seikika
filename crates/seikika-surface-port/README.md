@@ -1,5 +1,7 @@
 # seikika-surface-port
 
+[Configure the Port integration](https://seikika.com/connectors/port/).
+
 This supervised surface serves the Seikika catalog under `/x/<name>/v1` using Port's catalog REST API. Each request uses the caller's Seikika authorization. The surface builds its view per request so permission changes take effect on the next read.
 
 ```yaml

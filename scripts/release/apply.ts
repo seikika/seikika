@@ -426,7 +426,16 @@ async function main() {
         }
         console.log("seikika " + oldVersion + " -> " + newVersion);
       }
-      if (type !== "none") edit(log, read(join(dir, "CHANGELOG.md")));
+      if (type !== "none") {
+        let notes = read(join(dir, "CHANGELOG.md"));
+        // cargo-dist takes the GitHub Release body from the workspace changelog.
+        if (name === "seikika") {
+          const heading = "## " + newVersion + "\n";
+          notes = notes.replace(heading, heading +
+            "\n[Install the CLI and matching connectors](https://seikika.com/start/install/).\n");
+        }
+        edit(log, notes);
+      }
     }
     if (npmRequested) {
       const lock = packageLockEdit(root, npm);

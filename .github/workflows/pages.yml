@@ -122,6 +122,8 @@ jobs:
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
           SEIKIKA_DOCS_RELEASES: ${{ runner.temp }}/docs-releases.json
+      - name: Verify public distribution links against the Stable site
+        run: mise run check:distribution
       - name: Check browser compiler output against the native CLI
         run: mise run check:standards-compiler
         env:

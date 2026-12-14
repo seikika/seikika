@@ -1,5 +1,7 @@
 # Meta scoring
 
+[Score the standards in a portal](https://seikika.com/packages/meta-scoring/).
+
 Use these standards to check a portal’s own configuration. They are a recommended set of opinions,
 not part of Seikika: fork them under another namespace, replace them or leave them out
 ([reserved kinds](../../docs/design/reserved-kinds.md)). Seikika itself declares the kinds they

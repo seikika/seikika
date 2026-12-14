@@ -205,38 +205,31 @@ try {
   await page.goto(docsOrigin + "users/api/#action-runs");
   await page.locator("#action-runs").waitFor();
 
-  // The site report routes by path (D01M8X6TNQA34YD06YRCKPH2WYX): a page per route, one shared snapshot.
-  const reportData = await fetch(docsOrigin + "report/data.json").then(response => response.json());
-  const reportKind = reportData.catalog.Crate ? "Crate" : Object.keys(reportData.catalog).sort()[0];
-  const reportEntity = reportData.catalog[reportKind][0];
-  const dataRequests = [];
-  const countData = request => { if (new URL(request.url()).pathname === "/report/data.json") dataRequests.push(request.url()); };
-  page.on("request", countData);
+  // The published report has the same self-contained, hash-routed contract as the CLI export.
   await page.goto(docsOrigin + "report/");
   await page.locator("#report-body").waitFor();
-  await page.evaluate(() => { window.seikikaSameDocument = true; });
+  const reportEntity = await page.locator("#seikika-report-data").evaluate(node =>
+    JSON.parse(node.textContent).catalog.Crate[0]);
+  assert.equal((await page.request.get(docsOrigin + "report/data.json")).status(), 404);
   await page.getByRole("tab", { name: /Catalog/ }).first().click();
-  await page.waitForURL(url => url.pathname === "/report/catalog/" && !url.hash);
-  await page.locator("#report-body").getByRole("heading", { name: "Catalog", exact: true }).waitFor();
-  await page.locator(`#report-body a[href="/report/catalog/${reportKind}/"]`).first().click();
-  await page.waitForURL(url => url.pathname === `/report/catalog/${reportKind}/`);
+  await page.waitForURL(url => url.hash === "#catalog");
+  await page.locator('#report-body a[href="#catalog/Crate"]').first().click();
+  await page.waitForURL(url => url.hash === "#catalog/Crate");
   await page.goBack();
-  await page.waitForURL(url => url.pathname === "/report/catalog/");
-  await page.locator("#report-body").getByRole("heading", { name: "Catalog", exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => window.seikikaSameDocument), true, "Report links open without reloading the page.");
-  assert.equal(dataRequests.length, 1, "One report visit reads the snapshot once.");
-  page.off("request", countData);
+  await page.waitForURL(url => url.hash === "#catalog");
+  await page.goto(docsOrigin + "report-hosted/#catalog/Crate");
+  await page.waitForURL(url => url.pathname === "/report/" && url.hash === "#catalog/Crate");
+  // GitHub Pages serves the custom 404 document at retired per-entity addresses.
+  await page.route("**/report/entity/**", route => route.fulfill({
+    status: 404, contentType: "text/html", path: join(docs, "404.html"),
+  }), { times: 1 });
   await page.goto(docsOrigin + "report/entity/" + reportEntity + "/");
+  await page.waitForURL(url => url.pathname === "/report/" && url.hash === "#entity/" + encodeURIComponent(reportEntity));
   await page.locator("#report-body h2:visible").first().waitFor();
-  assert.equal(await page.getByText(/No entity has the id/).count(), 0, "A deep entity address opens that entity.");
-  assert.equal(new URL(page.url()).pathname, "/report/entity/" + reportEntity + "/");
-  for (const old of ["report/#catalog/" + reportKind, "report-hosted/#catalog/" + reportKind]) {
-    await page.goto(docsOrigin + old);
-    await page.waitForURL(url => url.pathname === `/report/catalog/${reportKind}/` && !url.hash);
-    await page.locator("#report-body h2:visible").first().waitFor();
-  }
+  assert.equal(await page.getByText(/No entity has the id/).count(), 0);
   await page.goto(docsOrigin + "demo/organization/");
   await page.getByRole("heading", { name: "Seikika organization scorecards", exact: true }).waitFor();
+  assert.equal(await page.locator("#organization-report-root, #organization-report-data, #report-body").count(), 0);
   if (process.env.SEIKIKA_REPORT_DATA || process.env.SEIKIKA_ORG_REPORT_DATA) {
     await page.getByRole("link", { name: "Benchmark authoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: /Benchmark authoring/ }).first().waitFor();
@@ -247,6 +240,7 @@ try {
     const snapshot = JSON.parse(await readFile(process.env.SEIKIKA_ORG_REPORT_DATA, "utf8"));
     await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: "Scorecards are well-formed", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/organization-report/");
     // A report whose reserved kinds use the model template opens the scorecard's entity page.
     assert.match(new URL(page.url()).hash, /^#(scorecard\/meta-scorecard|entity\/scorecard%3A[^%]+%2Fmeta-scorecard)$/);
     const names = snapshot.catalog.Repository.map(id => snapshot.entityOverview[id].name.toLowerCase());
@@ -273,6 +267,7 @@ try {
     await cards.first().getByRole("link").first().click();
     await page.getByRole("link", { name: /Resolve zizmor findings · Federation standard/ }).waitFor();
     await page.locator('a[href^="#track/"]').filter({ hasText: /Workflow security · Federation standard/ }).waitFor();
+    await page.goto(docsOrigin + "demo/organization/");
     await page.getByText("Repository hygiene inventory", { exact: true }).click();
     const table = page.getByRole("region", { name: "Organization scores" }).getByRole("table");
     await waitForCount(table.getByRole("rowheader"), names.length);
@@ -287,7 +282,7 @@ try {
       assert.equal(await example.locator("federation-marker").count(), 0);
     }
     if (snapshot.catalogAliases?.some(alias => alias.from === "repo:seikika/seikika")) {
-      await page.evaluate(() => location.hash = "entity/" + encodeURIComponent("repository:seikika/seikika"));
+      await page.goto(docsOrigin + "organization-report/#entity/" + encodeURIComponent("repository:seikika/seikika"));
       await page.getByRole("button", { name: "View source fields" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent === "Inventory fields");
       await page.getByRole("tab", { name: /^Assessments/ }).first().click();
@@ -315,8 +310,8 @@ try {
     await page.goto(docsOrigin + "demo/organization/#catalog/Workflow?group=repository");
     if (process.env.SEIKIKA_ORG_REPORT_DATA) {
       await page.locator("#kind-list .group-label > button").first().waitFor();
-      await page.waitForFunction(() => document.querySelector('[role="tablist"]').getBoundingClientRect().top >=
-        document.querySelector('header.header').getBoundingClientRect().bottom);
+      assert.equal(new URL(page.url()).pathname, "/organization-report/");
+      assert.equal(await page.locator("header.header, [data-embedded]").count(), 0);
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       `The grouped organization report fits a ${width}px viewport.`);

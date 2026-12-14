@@ -1,5 +1,7 @@
 # Build Seikika portal
 
+[Prepare a portal for deployment](https://seikika.com/operators/deploy/).
+
 Build a static snapshot of a repository portal. Run [setup](../setup/README.md) first or put
 `seikika` on `PATH`. The action runs on Linux GitHub Actions runners.
 

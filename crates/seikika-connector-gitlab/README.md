@@ -1,5 +1,7 @@
 # seikika-connector-gitlab
 
+[Collect GitLab groups and projects](https://seikika.com/connectors/gitlab/).
+
 Reads projects and group membership from GitLab.com or a self-managed GitLab instance.
 
 This connector brings data from its source into a Seikika portal. Use the binary

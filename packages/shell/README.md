@@ -1,5 +1,7 @@
 # Shell script standard
 
+[Check shell scripts in a repository](https://seikika.com/packages/shell/).
+
 The package puts ShellCheck and shfmt results in Seikika's runner and ratchet. The
 tools also run independently. Bats runs directly in CI so contributors see which
 behavior test failed.

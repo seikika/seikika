@@ -1,5 +1,7 @@
 # seikika-meta-signals
 
+[Measure the coverage of a portal’s own rules](https://seikika.com/packages/meta-scoring/).
+
 Prints the signals the [meta-scoring package](../../packages/meta-scoring/README.md) reads about a
 portal's own standards, as newline-delimited JSON records. It is a tool, not part of the box
 ([Seikika and tools](../../docs/design/seikika-and-tools.md)): Seikika describes what a portal is,

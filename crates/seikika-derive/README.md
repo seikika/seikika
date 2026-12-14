@@ -1,5 +1,7 @@
 # seikika-derive
 
+[Trace a score from a rule to its evidence](https://seikika.com/concepts/scorecards/).
+
 Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. It
 also compares derived states for plans and checks manifest fixtures.
 

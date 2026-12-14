@@ -1,5 +1,7 @@
 # seikika-dx
 
+[Compare a Seikika publication with a DX Fabric scorecard](https://seikika.com/compare/dx-fabric/).
+
 Carries Seikika report publications through [DX](https://getdx.com) custom tables, so that team
 portals built in CI and an organization's portal can share DX's database, and DX's scorecards and
 Data Studio can query the levels and rule outcomes. This crate is about a tool: a fitting between

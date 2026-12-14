@@ -1,5 +1,7 @@
 # Release retrospectives
 
+[Review evidence from a release](https://seikika.com/packages/release-retrospective/).
+
 This standards package covers one maintainer practice. Every authorized release gets a retrospective using delivery evidence and the operator's judgment. A failed publication gets the same review as a successful one. A candid account of a difficult release can pass all three criteria.
 
 The package uses Seikika's existing runner, expected inventory and lifecycle rubric. A team's release system owns enrollment. A person or agent who observed the release owns the judgment. The package changes no publication settings.

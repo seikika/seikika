@@ -1,5 +1,7 @@
 # Backstage
 
+[Map a Backstage entity to a Seikika kind](https://seikika.com/packages/backstage/).
+
 This operator SDLC package is a tool: it maps Backstage's software catalog into Seikika's kinds,
 so one portal can hold the catalogs of several Backstage deployments, such as those of companies
 an organization acquired, and apply one set of standards to all of them. It reads only what

@@ -1,5 +1,7 @@
 # Package contract standard
 
+[Check a package against its contract](https://seikika.com/packages/package-contract/).
+
 This package is a tool in the box ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)).
 `inspect-packages.py` reads each Seikika package a repository authors and prints one NDJSON
 record per package for the `builtin:runner` connector. Taken out of the box, it is the same

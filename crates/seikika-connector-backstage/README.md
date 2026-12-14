@@ -54,5 +54,5 @@ stand-in, which serves entities a real `@backstage/plugin-catalog-backend` 4.0.6
 `BACKSTAGE_URL` and `BACKSTAGE_TOKEN`, against a real Backstage.
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)
-- [Operator guide](https://seikika.com/connectors/backstage/)
+- [Import a Backstage catalog](https://seikika.com/connectors/backstage/)
 - [Connector source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-backstage/src)

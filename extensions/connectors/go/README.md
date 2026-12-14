@@ -1,5 +1,7 @@
 # Go connector SDK
 
+[Test a Go connector against the stdio contract](https://seikika.com/authors/connector-quickstart/).
+
 Use Go 1.21 or later. In a new consumer directory, point the module at your checkout. The SDK uses the standard library.
 
 ```sh

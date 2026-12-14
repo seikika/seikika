@@ -1,5 +1,7 @@
 # seikika-identity
 
+[Identify the publisher of a child portal](https://seikika.com/concepts/federation/).
+
 Tells a parent portal which repository, or other principal, published a child portal's report.
 This crate is about the box: it carries a publisher's identity with its publication and checks it
 against what the parent pins. It adds no tool.

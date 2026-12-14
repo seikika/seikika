@@ -1,5 +1,7 @@
 # Seikika ratchet
 
+[Compare a change with a committed baseline](https://seikika.com/operators/ratchets/).
+
 Enforce a committed scorecard baseline. Run [setup](../setup/README.md) first or supply
 `seikika` on `PATH`. The action runs on Linux GitHub Actions runners.
 

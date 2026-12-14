@@ -1,5 +1,7 @@
 # seikika-connector
 
+[Implement a Python connector reader](https://seikika.com/reference/sdks/).
+
 Use this Python SDK to bring records from a source into a Seikika portal. It speaks the box's v1 stdio protocol, runs on Python 3.10 or later, and has no runtime dependencies.
 
 ## Build your first connector

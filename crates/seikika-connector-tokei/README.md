@@ -48,5 +48,5 @@ seikika connector drive --kinds language,code-unit \
 ```
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)
-- [Operator guide](https://seikika.com/connectors/tokei/)
+- [Count lines of code by language](https://seikika.com/connectors/tokei/)
 - [Connector source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-tokei/src)

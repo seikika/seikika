@@ -1,5 +1,7 @@
 # Service inventory
 
+[Import a service inventory](https://seikika.com/packages/service-inventory/).
+
 Use the Workspace connector to list services declared in Git. Build the connector and CLI from the same checkout. Vendor this package or pin it with the normal package workflow. [Package guide](../../npm/site/src/content/docs/packages/service-inventory.md)
 
 ```yaml

@@ -1,5 +1,7 @@
 # Infrastructure quality
 
+[Score an infrastructure stack from its receipts](https://seikika.com/packages/infrastructure/).
+
 Use this package to see which infrastructure changes are ready for release and which deployed resources need attention. Its two scorecards turn tool observations into catalog entries, findings and CI decisions. Terraform, Pulumi, GitLab and other evidence producers keep their own configuration and execution paths.
 
 Enroll a stable stack ID once for each environment and target. Give the inventory an operational owner and a revision supplied by the trusted release system. Keep the inventory outside the control of an unreviewed candidate. Record missing receipts against existing inventory entries. Protect inventory removals and scope changes in code review. This package cannot discover an omitted account.

@@ -1,5 +1,7 @@
 # seikika-store
 
+[Check a portal change against its previous state](https://seikika.com/operators/portal/).
+
 Stores raw connector records and values that Seikika manages. It gives the derivation
 pipeline a consistent input snapshot.
 

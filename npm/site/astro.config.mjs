@@ -1,8 +1,8 @@
 import { withStudy } from "./src/lib/reader-study.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import seikikaReport from '@seikika/astro-report';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import vue from '@astrojs/vue';
 import routes from './src/data/site-routes.json' with { type: 'json' };
@@ -29,10 +29,18 @@ export default defineConfig({
   cacheDir: `./node_modules/.astro-cache/${channel}`,
   integrations: [
     vue(),
-    ...(mountedNext ? [] : [seikikaReport({ data: publication, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) })]),
+    sitemap({
+      filter(url) {
+        const path = new URL(url).pathname;
+        return ![routes.report, routes.organization, routes.previousReport].some(root => path === root || path.startsWith(root + '/'));
+      },
+    }),
     starlight({
       title: 'Seikika',
-      head: channel === 'next' ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : [],
+      head: channel === 'next' ? [
+        { tag: 'meta', attrs: { name: 'robots', content: 'noindex' } },
+        { tag: 'link', attrs: { rel: 'sitemap', href: '/sitemap-index.xml' } },
+      ] : [],
       description: 'Audit, test, and share the software standards your team relies on.',
       favicon: '/favicon.svg',
       logo: { light: './public/brand/lockup.svg', dark: './public/brand/lockup-on-ink.svg', alt: 'Seikika', replacesTitle: true },

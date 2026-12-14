@@ -1,5 +1,7 @@
 # Capability coverage
 
+[Check which capabilities have evidence](https://seikika.com/packages/capability-coverage/).
+
 Show which files a team's implementations evaluated. The CLI compares **committed regular files at HEAD** with execution evidence and counts each file once per team and capability. Two teams can govern the same file independently. Each team can use several tools or change runners.
 
 The [JSON Schema](coverage.schema.json) describes the policy, input bundle and agent report. The CLI also verifies revision identity, relative paths, cross-record consistency and records the digest of each input bundle.

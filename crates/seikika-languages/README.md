@@ -1,5 +1,7 @@
 # seikika-languages
 
+[Map a source file to its language and unit](https://seikika.com/operators/languages/).
+
 Part of the box: it answers what a file is, what owns it and what checks it, from GitHub
 Linguist's rules and the portal's `languages:` section alone. No connector runs, so one path
 resolves in milliseconds, even a path that doesn't exist yet. The design is

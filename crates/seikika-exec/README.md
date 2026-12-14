@@ -1,5 +1,7 @@
 # seikika-exec
 
+[Preview an action before running it](https://seikika.com/operators/actions/).
+
 Runs Seikika self-service actions. It handles previews, confirmation, execution, and
 verification, and supports approval grants between portals.
 

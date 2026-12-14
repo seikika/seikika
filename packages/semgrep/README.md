@@ -1,5 +1,7 @@
 # semgrep: a Seikika package
 
+[Score a Semgrep scan](https://seikika.com/packages/semgrep/).
+
 **A repository's existing semgrep rule as a ratcheted standard, with its `nosemgrep`
 suppressions as the baseline a campaign pays down.** semgrep's own `--error` gate stops
 unsuppressed findings, but a new `# nosemgrep` comment passes it. This package counts suppressed

@@ -1,5 +1,7 @@
 # pattern-count: a Seikika package
 
+[Track occurrences of a pattern in source files](https://seikika.com/packages/pattern-count/).
+
 **Every match of a regular expression is a violation.** One `include` gives a repository the
 standard, a ratchet and a campaign:
 

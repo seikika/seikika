@@ -1,5 +1,7 @@
 # seikika-telemetry
 
+[Verify that a portal exports runtime signals](https://seikika.com/operators/observability/).
+
 This crate sets up OpenTelemetry and Prometheus for Seikika. It is part of
 the framework. Other crates emit through `tracing` and the
 [shared metric catalog](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/crates/seikika-telemetry/src/catalog.rs).

@@ -1,5 +1,7 @@
 # seikika-connector-github
 
+[Import repositories and their code owners](https://seikika.com/connectors/github/).
+
 Reads GitHub repositories, CODEOWNERS, apps, and installations. It can also collect recent
 workflow run statistics for selected repositories.
 

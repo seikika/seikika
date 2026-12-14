@@ -989,16 +989,15 @@ fn entity_details(
                 .filter(|(k, _)| fields.contains_key(k.split('.').next().unwrap_or(k.as_str())))
                 .map(|(k, v)| (k.clone(), json!(v)))
                 .collect();
-            (
-                id.clone(),
-                json!({
-                    "fields": fields, "provenance": provenance,
-                    "relations": {
-                        "in": incoming.remove(id.as_str()).unwrap_or_default(),
-                        "out": outgoing.remove(id.as_str()).unwrap_or_default(),
-                    },
-                }),
-            )
+            let mut detail = json!({"fields": fields, "provenance": provenance});
+            // ReportEntity.relations is optional. Preserve both directions whenever either
+            // has edges, but keep isolated entities small for the 16 MiB publication limit.
+            let inbound = incoming.remove(id.as_str()).unwrap_or_default();
+            let outbound = outgoing.remove(id.as_str()).unwrap_or_default();
+            if !inbound.is_empty() || !outbound.is_empty() {
+                detail["relations"] = json!({"in": inbound, "out": outbound});
+            }
+            (id.clone(), detail)
         })
         .collect()
 }

@@ -1,5 +1,7 @@
 # seikika-connector-cloudflare
 
+[Inspect a Worker’s deployment history](https://seikika.com/connectors/cloudflare/).
+
 A tool in the box that reads Cloudflare Workers deployment history and configured Cron Triggers. The portal passes `accountId`, `token`, optional `apiUrl`, and a map of `targets` in `SEIKIKA_CONNECTOR_CONFIG`.
 
 - `worker-deployments` reports one bounded rollout history per configured service environment.

@@ -1,0 +1,372 @@
+{
+  "seikika-api": {
+    "guide": "/users/api/",
+    "task": "Read a catalog through the HTTP API",
+    "url": "https://crates.io/crates/seikika-api"
+  },
+  "seikika-authz": {
+    "guide": "/operators/access/",
+    "task": "Configure portal access",
+    "url": "https://crates.io/crates/seikika-authz"
+  },
+  "seikika-cli": {
+    "guide": "/start/quickstart/",
+    "task": "Score a practice repository",
+    "url": "https://crates.io/crates/seikika-cli"
+  },
+  "seikika-connect": {
+    "guide": "/authors/connectors/",
+    "task": "Write a connector",
+    "url": "https://crates.io/crates/seikika-connect"
+  },
+  "seikika-connect-core": {
+    "guide": "/reference/connector-protocol/",
+    "task": "Check a connector’s scan and lookup messages",
+    "url": "https://crates.io/crates/seikika-connect-core"
+  },
+  "seikika-connector-argocd": {
+    "guide": "/connectors/argocd/",
+    "task": "Import an Argo CD application and inspect sync status",
+    "url": "https://crates.io/crates/seikika-connector-argocd"
+  },
+  "seikika-connector-assessments": {
+    "guide": "/connectors/assessments/",
+    "task": "Load a recorded assessment into a scorecard",
+    "url": "https://crates.io/crates/seikika-connector-assessments"
+  },
+  "seikika-connector-backstage": {
+    "guide": "/connectors/backstage/",
+    "task": "Import a Backstage catalog",
+    "url": "https://crates.io/crates/seikika-connector-backstage"
+  },
+  "seikika-connector-cloudflare": {
+    "guide": "/connectors/cloudflare/",
+    "task": "Inspect a Worker’s deployment history",
+    "url": "https://crates.io/crates/seikika-connector-cloudflare"
+  },
+  "seikika-connector-federation": {
+    "guide": "/connectors/federation/",
+    "task": "Connect a child portal to its parent",
+    "url": "https://crates.io/crates/seikika-connector-federation"
+  },
+  "seikika-connector-git-files": {
+    "guide": "/connectors/git-files/",
+    "task": "Read catalog entries from a checkout",
+    "url": "https://crates.io/crates/seikika-connector-git-files"
+  },
+  "seikika-connector-github": {
+    "guide": "/connectors/github/",
+    "task": "Import repositories and their code owners",
+    "url": "https://crates.io/crates/seikika-connector-github"
+  },
+  "seikika-connector-gitlab": {
+    "guide": "/connectors/gitlab/",
+    "task": "Collect GitLab groups and projects",
+    "url": "https://crates.io/crates/seikika-connector-gitlab"
+  },
+  "seikika-connector-grafana": {
+    "guide": "/connectors/grafana/",
+    "task": "Read a Grafana observation into a portal",
+    "url": "https://crates.io/crates/seikika-connector-grafana"
+  },
+  "seikika-connector-port": {
+    "guide": "/connectors/port/",
+    "task": "Read a Port blueprint and its entities",
+    "url": "https://crates.io/crates/seikika-connector-port"
+  },
+  "seikika-connector-runner": {
+    "guide": "/connectors/runner/",
+    "task": "Turn command output into records",
+    "url": "https://crates.io/crates/seikika-connector-runner"
+  },
+  "seikika-connector-scim": {
+    "guide": "/connectors/scim/",
+    "task": "Configure a SCIM receiver",
+    "url": "https://crates.io/crates/seikika-connector-scim"
+  },
+  "seikika-connector-singer": {
+    "guide": "/connectors/singer/",
+    "task": "Read records from a Singer tap",
+    "url": "https://crates.io/crates/seikika-connector-singer"
+  },
+  "seikika-connector-tokei": {
+    "guide": "/connectors/tokei/",
+    "task": "Count lines of code by language",
+    "url": "https://crates.io/crates/seikika-connector-tokei"
+  },
+  "seikika-connector-workspace": {
+    "guide": "/connectors/workspace/",
+    "task": "Collect files and manifests from a local checkout",
+    "url": "https://crates.io/crates/seikika-connector-workspace"
+  },
+  "seikika-derive": {
+    "guide": "/concepts/scorecards/",
+    "task": "Trace a score from a rule to its evidence",
+    "url": "https://crates.io/crates/seikika-derive"
+  },
+  "seikika-dx": {
+    "guide": "/compare/dx-fabric/",
+    "task": "Compare a Seikika publication with a DX Fabric scorecard",
+    "url": "https://crates.io/crates/seikika-dx"
+  },
+  "seikika-exec": {
+    "guide": "/operators/actions/",
+    "task": "Preview an action before running it",
+    "url": "https://crates.io/crates/seikika-exec"
+  },
+  "seikika-expr": {
+    "guide": "/operators/manifest/",
+    "task": "Define a rule with a CEL expression",
+    "url": "https://crates.io/crates/seikika-expr"
+  },
+  "seikika-identity": {
+    "guide": "/concepts/federation/",
+    "task": "Identify the publisher of a child portal",
+    "url": "https://crates.io/crates/seikika-identity"
+  },
+  "seikika-languages": {
+    "guide": "/operators/languages/",
+    "task": "Map a source file to its language and unit",
+    "url": "https://crates.io/crates/seikika-languages"
+  },
+  "seikika-meta-signals": {
+    "guide": "/packages/meta-scoring/",
+    "task": "Measure the coverage of a portal’s own rules",
+    "url": "https://crates.io/crates/seikika-meta-signals"
+  },
+  "seikika-model": {
+    "guide": "/operators/manifest/",
+    "task": "Define the kinds and fields in a portal manifest",
+    "url": "https://crates.io/crates/seikika-model"
+  },
+  "seikika-secrets": {
+    "guide": "/operators/secrets/",
+    "task": "Configure connector secrets",
+    "url": "https://crates.io/crates/seikika-secrets"
+  },
+  "seikika-store": {
+    "guide": "/operators/portal/",
+    "task": "Check a portal change against its previous state",
+    "url": "https://crates.io/crates/seikika-store"
+  },
+  "seikika-surface": {
+    "guide": "/operators/surfaces/",
+    "task": "Declare a surface in a portal",
+    "url": "https://crates.io/crates/seikika-surface"
+  },
+  "seikika-surface-backstage": {
+    "guide": "/connectors/backstage/surface/",
+    "task": "Serve a Backstage catalog from Seikika",
+    "url": "https://crates.io/crates/seikika-surface-backstage"
+  },
+  "seikika-surface-port": {
+    "guide": "/connectors/port/",
+    "task": "Configure the Port integration",
+    "url": "https://crates.io/crates/seikika-surface-port"
+  },
+  "seikika-telemetry": {
+    "guide": "/operators/observability/",
+    "task": "Verify that a portal exports runtime signals",
+    "url": "https://crates.io/crates/seikika-telemetry"
+  },
+  "@seikika/connector": {
+    "guide": "/authors/connectors/",
+    "task": "Write a JavaScript connector and test its records",
+    "url": "https://www.npmjs.com/package/@seikika/connector"
+  },
+  "@seikika/ui": {
+    "guide": "/authors/npm/",
+    "task": "Choose Vue components for a catalog view",
+    "url": "https://www.npmjs.com/package/@seikika/ui"
+  },
+  "@seikika/astro-report": {
+    "guide": "/operators/publish/",
+    "task": "Publish a snapshot in an Astro site",
+    "url": "https://www.npmjs.com/package/@seikika/astro-report"
+  },
+  "packages/backstage": {
+    "guide": "/packages/backstage/",
+    "task": "Map a Backstage entity to a Seikika kind",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/backstage"
+  },
+  "packages/capability-coverage": {
+    "guide": "/packages/capability-coverage/",
+    "task": "Check which capabilities have evidence",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/capability-coverage"
+  },
+  "packages/file-size": {
+    "guide": "/packages/file-size/",
+    "task": "Set a file size limit and record the first baseline",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/file-size"
+  },
+  "packages/github-actions": {
+    "guide": "/packages/github-actions/",
+    "task": "Check a workflow for security findings",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/github-actions"
+  },
+  "packages/infrastructure": {
+    "guide": "/packages/infrastructure/",
+    "task": "Score an infrastructure stack from its receipts",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/infrastructure"
+  },
+  "packages/languages": {
+    "guide": "/packages/languages/",
+    "task": "Add line counts to a language or unit",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/languages"
+  },
+  "packages/local-code-review": {
+    "guide": "/packages/local-code-review/",
+    "task": "Require a local review before committing",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/local-code-review"
+  },
+  "packages/meta-scoring": {
+    "guide": "/packages/meta-scoring/",
+    "task": "Score the standards in a portal",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/meta-scoring"
+  },
+  "packages/open-code-review": {
+    "guide": "/packages/open-code-review/",
+    "task": "Check which files have review rules",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/open-code-review"
+  },
+  "packages/openssf-scorecard": {
+    "guide": "/packages/openssf-scorecard/",
+    "task": "Import an OpenSSF Scorecard result",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/openssf-scorecard"
+  },
+  "packages/package-contract": {
+    "guide": "/packages/package-contract/",
+    "task": "Check a package against its contract",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/package-contract"
+  },
+  "packages/pattern-count": {
+    "guide": "/packages/pattern-count/",
+    "task": "Track occurrences of a pattern in source files",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/pattern-count"
+  },
+  "packages/pnpm-expo": {
+    "guide": "/packages/pnpm-expo/",
+    "task": "Check an Expo app in a pnpm workspace",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/pnpm-expo"
+  },
+  "packages/port": {
+    "guide": "/packages/port/",
+    "task": "Map a Port blueprint into the catalog",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/port"
+  },
+  "packages/release-retrospective": {
+    "guide": "/packages/release-retrospective/",
+    "task": "Review evidence from a release",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/release-retrospective"
+  },
+  "packages/repository-catalog": {
+    "guide": "/packages/repository-catalog/",
+    "task": "Build a catalog of repositories",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/repository-catalog"
+  },
+  "packages/sarif": {
+    "guide": "/packages/sarif/",
+    "task": "Turn SARIF findings into a baseline",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/sarif"
+  },
+  "packages/semgrep": {
+    "guide": "/packages/semgrep/",
+    "task": "Score a Semgrep scan",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/semgrep"
+  },
+  "packages/service-catalog": {
+    "guide": "/packages/service-catalog/",
+    "task": "Describe a service and its owner",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/service-catalog"
+  },
+  "packages/service-inventory": {
+    "guide": "/packages/service-inventory/",
+    "task": "Import a service inventory",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/service-inventory"
+  },
+  "packages/shell": {
+    "guide": "/packages/shell/",
+    "task": "Check shell scripts in a repository",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/shell"
+  },
+  "packages/sre": {
+    "guide": "/packages/sre/",
+    "task": "Define a reliability standard for a service",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/sre"
+  },
+  "packages/storybook": {
+    "guide": "/packages/storybook/",
+    "task": "Check component coverage in Storybook",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/storybook"
+  },
+  "packages/task-runner": {
+    "guide": "/packages/task-runner/",
+    "task": "Inspect the tasks exposed by a project",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/task-runner"
+  },
+  "actions/setup": {
+    "guide": "/start/install/",
+    "task": "Install the Seikika CLI in a workflow",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/setup"
+  },
+  "actions/report": {
+    "guide": "/operators/ci/",
+    "task": "Add a standards check to pull requests",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/report"
+  },
+  "actions/ratchet": {
+    "guide": "/operators/ratchets/",
+    "task": "Compare a change with a committed baseline",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/ratchet"
+  },
+  "actions/build-portal": {
+    "guide": "/operators/deploy/",
+    "task": "Prepare a portal for deployment",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/build-portal"
+  },
+  "seikika-connector": {
+    "guide": "/reference/sdks/",
+    "task": "Implement a Python connector reader",
+    "url": "https://pypi.org/project/seikika-connector/"
+  },
+  "Go SDK": {
+    "guide": "/authors/connector-quickstart/",
+    "task": "Test a Go connector against the stdio contract",
+    "url": "https://github.com/seikika/seikika/tree/main/extensions/connectors/go"
+  },
+  "seikika-operator": {
+    "guide": "/agents/operator-plugin/",
+    "task": "Install with the Skills CLI, APM, Claude Code or Cursor",
+    "url": "https://github.com/seikika/seikika/tree/main/plugins/seikika-operator"
+  },
+  "seikika-repository-workflow": {
+    "guide": "/agents/repository-workflow/",
+    "task": "Configure the repository skill and Git hooks",
+    "url": "https://github.com/seikika/seikika/tree/main/plugins/seikika-repository/skills/seikika-repository-workflow"
+  },
+  "GitHub Releases": {
+    "guide": "/start/install/",
+    "task": "Install the CLI and matching connectors",
+    "url": "https://github.com/seikika/seikika/releases"
+  },
+  "Seikika on GitHub": {
+    "guide": "/start/quickstart/",
+    "task": "Follow the quickstart",
+    "url": "https://github.com/seikika/seikika"
+  },
+  "ghcr.io/seikika/seikika": {
+    "guide": "/operators/deploy/",
+    "task": "Deploy a portal with the Seikika server image",
+    "url": "https://github.com/seikika/seikika/pkgs/container/seikika"
+  },
+  "seikika-core": {
+    "guide": "/start/openclausespec/",
+    "task": "Check a requirement against Python and Rust test results",
+    "url": "https://crates.io/crates/seikika-core"
+  },
+  "seikika-verify": {
+    "guide": "/start/openclausespec/",
+    "task": "Check a requirement against Python and Rust test results",
+    "url": "https://crates.io/crates/seikika-verify"
+  }
+}

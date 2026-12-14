@@ -1,5 +1,7 @@
 # seikika-connector-port
 
+[Read a Port blueprint and its entities](https://seikika.com/connectors/port/).
+
 A Seikika connector for Port catalogs and self-service actions. Use one connector entry per Port installation. Each entry has its own credentials, snapshots, source identity, and action bindings. See the [two-installation example](../../examples/port-federation/README.md) and the [design and API sources](../../docs/design/port-compatibility.md).
 
 | Configuration | Purpose |

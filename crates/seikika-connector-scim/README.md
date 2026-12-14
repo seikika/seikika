@@ -1,5 +1,7 @@
 # seikika-connector-scim
 
+[Configure a SCIM receiver](https://seikika.com/connectors/scim/).
+
 Receives user and group changes from an identity provider over System for Cross-domain
 Identity Management (SCIM) 2.0 and sends them to Seikika.
 

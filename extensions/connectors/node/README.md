@@ -1,5 +1,7 @@
 # @seikika/connector
 
+[Write a JavaScript connector and test its records](https://seikika.com/authors/connectors/).
+
 Write a Seikika connector that reads an upstream system and serves its records to a portal. This tool runs on Node.js 22 or later, uses ES modules, and has no runtime dependencies. JavaScript and TypeScript share the same entry point.
 
 ## Write and run a connector

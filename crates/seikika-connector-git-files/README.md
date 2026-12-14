@@ -1,5 +1,7 @@
 # seikika-connector-git-files
 
+[Read catalog entries from a checkout](https://seikika.com/connectors/git-files/).
+
 Reads catalog files from local checkouts or through the GitHub contents API.
 
 This connector brings data from its source into a Seikika portal. Use the binary

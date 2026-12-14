@@ -51,5 +51,5 @@ Point a client at `<portal>/x/backstage/api/catalog`.
 [three-company example](../../examples/backstage-federation/README.md) and reads it back through
 this surface; with `BACKSTAGE_NODE_PATH`, through Backstage's own client and validators.
 
-- [Operator guide](https://seikika.com/connectors/backstage/surface/)
+- [Serve a Backstage catalog from Seikika](https://seikika.com/connectors/backstage/surface/)
 - [Source and tests](https://github.com/seikika/seikika/tree/main/crates/seikika-surface-backstage/src)
