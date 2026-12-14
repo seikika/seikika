@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/385",
+  "revision": "3a88a670163b89cfa2a4a38e8fb06dec5a289704",
+  "observation": "5bf3094648f13765d8a768379a4d3683e7deb3474b426f5f8419d54e5d1e62f3",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex historical review",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/385",
+  "intervention": "Rust publication 47788081161 again stopped at first uploads. Release run 47833851643 ended in failure after four attempts. No linked successful installer and stable docs pair survives in the measured cohort.",
+  "action": "Before authorization, require a named publisher and first-upload plan for each new crate. Preserve failed run IDs and explicit recovery links instead of treating a new run as proof of repair.",
+  "prior": "The first-upload failure observed on 303 recurred. Both reviews were reconstructed later, so no contemporaneous handoff or adoption can be inferred."
+}

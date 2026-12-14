@@ -4,6 +4,9 @@ A clause is short enough to share unchanged. A teammate inheriting the work need
 
 We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. The linked edition also includes the current maintainer portals. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
 
+For a bounded inspection plan, see [how we inspect changes and releases](../docs/design/assurance.md#how-to-inspect-the-work).
+Run `python3 -B verification/guide inspect --phase sample` to see this week's work and its owners.
+
 ## Before changing the product
 
 From the checkout root with Python 3.11+ and the project's PyYAML installed, use the affected path, including planned files. Read every match. Overlap is deliberate. When no guide matches, check the parent's instructions and ask the owner about applicability. Related reading carries no automatic obligation.
@@ -40,7 +43,7 @@ python3 -B verification/guide portal --out /tmp/standards-library
 
 Open `index.html` there. Choose **Where does branching become excessive?**, follow the crate scorecard under **Current portal rules**, then follow the related reading back to the guide. `policy.html` also lists the professional review questions, example decisions and campaign targets. For a machine reader, join each scorecard’s `reading` slugs in `policy.json` to the `slug` entries in `catalog.json`. Keep the portal name when citing a rule. A scoped portal can reuse a scorecard from the main one.
 
-The [reading map](portal-links.yaml) links related topics. It grants no authority to enforce a trial clause or to reuse a score from a different subject. The compiler asks Seikika for fixture reports and preserves both the actual expressions and the fixture verdict. The main and release-retrospective fixtures can have incomplete rosters. Read their examples only as demonstrations. For current results run the [maintainer report](../.seikika/README.md). The standalone `build`, `find` and `show` commands need no portal.
+The [reading map](portal-links.yaml) links related topics. It grants no authority to enforce a trial clause or to reuse a score from a different subject. The compiler asks Seikika for fixture reports and preserves both the actual expressions and the fixture verdict. The main fixture can have an incomplete roster. The [release ledger](../docs/RELEASING.md#review-each-release) is verified separately against its release roster. Read their examples only as demonstrations. For current results run the [maintainer report](../.seikika/README.md). The standalone `build`, `find` and `show` commands need no portal.
 
 ## How we write and govern a standard
 

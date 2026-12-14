@@ -3,8 +3,9 @@ use crate::{
     Clause, Context, Digest, Facts, Metadata, Statement, Subject, measurement::Object, sha256,
     signatures, valid_digest,
 };
+use alloc::collections::BTreeMap;
+use alloc::{format, string::String, string::ToString, vec, vec::Vec};
 use serde::Serialize;
-use std::collections::BTreeMap;
 #[derive(Debug, Serialize, PartialEq, Eq, Copy, Clone)]
 #[serde(rename_all = "snake_case")]
 /// Outcome for one subject or an entire roster.

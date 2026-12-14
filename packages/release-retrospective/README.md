@@ -14,33 +14,11 @@ Supply a portal-relative `expectedInventory` file containing `{"subjects":["rele
 
 The review brief asks what required intervention, what the team should repeat or change, and whether the previous improvement helped. Explain your answers and cite the PR or run. A first release can explain why it has no previous action to evaluate. A passing verdict records that the question has been answered. The operator's account carries their judgment about release quality.
 
-## Seikika's pilot
+## Seikika's own releases
 
-The GitHub adapter enrolls each same-repository Version Packages PR merged into main beginning with #271. A mixed release counts once, as does a release with only npm changes. Closing a PR without merging creates no obligation. Each merge and the daily read-only audit reconcile the cohort. The job runs separately from publication.
-
-From the checkout root, use Node 24, authenticated read access through gh, and Seikika 0.4.0 or later with its runner connector on PATH.
-
-```sh
-node scripts/retrospectives/github.mts
-node scripts/retrospectives/audit.mts
-seikika assess brief release:seikika/seikika/271 --portal .seikika/release-retrospectives
-```
-
-1. Inspect the merge and publication runs. Candidate minutes span PR creation to merge and include human approval. The audit follows Rust and GitHub Release recovery dispatches back to their original runs. It also links the Pages dispatch to the tagged or recovered release and checks that it deployed the same revision. Verified distribution measures merge to the public image and installer checks, or to the registry smoke for an npm-only release. A mixed release reports its npm check separately. Stable docs measure merge to the linked Pages deploy. A lane stays unknown until its check succeeds. A later Version Packages merge has its own record, even if it repairs an earlier release. The audit keeps the original measurement for older archives and counts reruns from the linked GitHub records. Manual repairs without a recorded link still need operator evidence.
-2. Record the assessor, UTC date, verdicts and reasons in the file named by the brief. Include an owner and link for a proposed change, or say why the current practice should continue. Mention the previous action in the next retrospective.
-3. Preserve the reviewed measurements so workflow retention cannot erase the evidence. Copy the matching record's revision, lane selection and observed workflow runs into the archive, then commit it with the assessment through a reviewed PR. Replace 566 in the command with the PR you reviewed. Freeze a snapshot only after checking expected lanes and documenting any failure or missing evidence. If a later recovery changes the conclusion, remove the archived snapshot locally, reconcile, document the recovery and review the updated evidence in a PR.
-
-```sh
-jq 'select(.data.id == "seikika/seikika/566") | .data |
-    {revision, runs: .delivery.runs} +
-    (if .delivery.lanes then {lanes: .delivery.lanes} else {} end)' \
-  .seikika/release-retrospectives/attempts.ndjson > .seikika/release-retrospectives/archive/566.json
-node scripts/retrospectives/github.mts
-node scripts/retrospectives/audit.mts
-```
-
-The maintainer group owns each review. The deadline is the end of the second Monday–Friday UTC day after the last observed publication or linked docs run finishes. For unknown or in-progress publication use the merge as a provisional starting point so a broken release remains visible. The audit names missing reviews immediately and exits unsuccessfully once overdue. Completing one late clears the outstanding work and retains the late outcome. Missing inventory, invalid evidence and collection errors also fail the audit.
-
-After three releases, maintainers should compare on-time coverage with candidate time, publication time, interventions and recurring repairs. Keep or revise the questions and review window in a PR. Use the first three accounts to decide whether the standard helped change release practice. Approval wait and active operator effort are different measurements.
-
-Run `node --test scripts/retrospectives/pilot.test.mts` to rehearse the omission, coverage and deadline cases with the installed CLI.
+This package remains a supported portal example. The maintainers now use
+[release learning](../../verification/standards/release-learning.yaml) directly.
+See [the operator procedure](../../docs/RELEASING.md#review-each-release).
+Four historical rubric files remain as original evidence. New releases need
+one account in the reviews directory. The audit has no dependency on a
+particular portal or a previously published Seikika binary.

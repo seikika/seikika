@@ -3,7 +3,8 @@ use crate::{
     measurement::{Object, single_object},
     valid_digest,
 };
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+use alloc::{boxed::Box, format, string::String, vec::Vec};
+type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ring::{
     rand::SystemRandom,

@@ -32,7 +32,7 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 |---|---|
 | Public npm manifest | Pack the public tarballs and rehearse the approved selection. Upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
 | Python SDK manifest | Build the sdist and wheel, install the wheel in a clean environment, publish the tested files to PyPI, and install the exact registry version. |
-| Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
+| Cargo workspace | Reconcile changed review inputs in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
 | Multiple lanes | Each affected lane runs against the same commit. Track each run through its final smoke checks. |
 
 ### Upgrading a portal from 0.5 to 0.6
@@ -631,24 +631,87 @@ line — otherwise the workflow fails before any step runs.
 
 ## Assessment preflight
 
-Build the current checkout and run the freshness gate with the same connector and tool setup used
-in CI. Then review missing independent assessments for the change with the release owner.
+Build the generated candidate with tags available and use the same connectors
+as CI. Inspect [demand](design/assurance.md#how-to-inspect-the-work) before
+assigning expensive reviews. The plan is advisory. The release gate still
+checks invalid records and every stale review in the complete queue.
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
 cargo build --locked
-target/debug/seikika assess check .seikika --skip runner,github-actions --require-fresh
+previous=$(git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD^)
+python3 -B verification/guide inspect --phase release --base "$previous" > /tmp/inspection.json
+target/debug/seikika assess check .seikika --skip runner,github-actions --queue --limit 20000 -o json > /tmp/release-work.json
+python3 -B scripts/retrospectives/freshness.py /tmp/release-work.json
 ```
 
-Resolve stale assessments and have a different reviewer review the refreshed judgments before
+One transitional exception applies to crate design. If the only semantic
+manifest change is the package homepage or documentation URL and both
+source hashes reproduce against identical Rust files with an unchanged
+rubric, preserve the stale record and its verdict. Review the links under
+the documentation standards. Missing evidence, changed criteria and any
+other stale input still require reinspection. No record is repinned.
+
+Resolve the listed assessments and have a different reviewer review the refreshed judgments before
 tagging. For a high-risk pull request, apply `require-fresh-assessments` to run the strict check
 in CI. Adding or removing that label re-runs ci on the head commit; other labels don't start
 or cancel it.
 
 ## Review each release
 
-The maintainer release stage includes a retrospective for every merged Version Packages PR from #271 onward. The release operator records what required intervention, what should change and whether the previous improvement helped. The independent daily audit shows the owner, deadline and delivery measurements for each attempt. A missing retrospective becomes overdue after two working days. [Run the audit and record a review](../packages/release-retrospective/README.md).
+Every merged same-repository Version Packages PR since #271 needs an account,
+including partial or failed publications. Release maintainers own the review.
+The merge and daily audit compare GitHub's independent authorization roster
+with observed attempts and evaluate [release learning](../verification/standards/release-learning.yaml).
+An overdue account blocks the next Version Packages PR.
+The job saves a release ledger even when the review is overdue. Check its
+revision and time against live GitHub, registry and demo evidence before
+reporting status. Historical unknowns remain unknown.
+
+Run these commands from the checkout with Node 24 and authenticated GitHub
+read access. Set the number to the actual merged PR.
+
+```sh
+npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund
+node scripts/retrospectives/github.mts
+node scripts/retrospectives/audit.mts --ledger /tmp/release-ledger.json
+number=686
+node scripts/retrospectives/audit.mts --request "$number" > /tmp/account.json
+```
+
+Open the linked runs. Record reviewer, UTC review date, interventions and
+delivery impact, the owner's next action, and whether the previous action
+helped. Cite the relevant run IDs. Describe failed verification explicitly.
+A complete account is a statement of learning, not a release approval.
+Review the prose in the PR. A machine can detect absent evidence, but only
+a reviewer can judge whether an explanation is defensible.
+
+After publication has settled, preserve the measured evidence and account
+in a reviewed PR. Refuse to overwrite an existing archive.
+
+```sh
+(
+  set -euC
+  dir=.seikika/release-retrospectives
+  jq -e --arg id "seikika/seikika/$number" '
+    select(.data.id == $id) | .data |
+    {revision, runs: .delivery.runs, lanes: .delivery.lanes}
+  ' "$dir/attempts.ndjson" > "$dir/archive/$number.json"
+  cat /tmp/account.json > "$dir/reviews/$number.json"
+)
+node scripts/retrospectives/github.mts
+node scripts/retrospectives/audit.mts
+```
+
+The deadline is the end of the second weekday UTC after observed completion,
+provisionally after merge for unfinished releases. Late stays late. Missing
+roster entries, duplicate observations and broken bindings cannot pass.
+If a later recovery supersedes archived evidence, preserve the original in
+Git, collect the revised evidence without that archive and review again.
+The ledger distinguishes elapsed candidate time, verified distribution,
+npm and stable documentation. It cannot measure active operator time.
+
 
 ## Publish Stable and Next documentation
 

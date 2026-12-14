@@ -1,7 +1,8 @@
 //! OpenClauseSpec definitions and comparisons, independent of the receipt format.
 use crate::{Fact, Facts, identifier, sha256, unique};
+use alloc::collections::BTreeMap;
+use alloc::{format, string::String, string::ToString, vec, vec::Vec};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 #[derive(Debug, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Requirement {
@@ -38,7 +39,7 @@ pub(crate) struct Comparison {
 impl Clause {
     /// Read one clause without fetching identifiers or resolving plugins.
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
-        let yaml = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+        let yaml = core::str::from_utf8(bytes).map_err(|e| e.to_string())?;
         let d: Definition =
             serde_json::from_value(crate::yaml::mapping(yaml)?).map_err(|e| e.to_string())?;
         if !identifier(&d.id)
@@ -77,7 +78,7 @@ impl Clause {
             };
             let (ok, expected) = match (rule, value) {
                 (Requirement::Equal(x), v)
-                    if std::mem::discriminant(x) == std::mem::discriminant(v) =>
+                    if core::mem::discriminant(x) == core::mem::discriminant(v) =>
                 {
                     (x == v, x.to_string())
                 }

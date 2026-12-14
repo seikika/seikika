@@ -1,6 +1,5 @@
 # Reading links only. Keep each source's own applicability, measurements and thresholds.
 local-code-review: [commit-review, change-review]
-release-retrospective: [release-learning, initiative-closure]
 maintainer-action-deps: [bounded-dependencies, permissions]
 maintainer-ci-reliability: [security-ci, review-outcome]
 maintainer-ci-security: [security-ci, security-review]

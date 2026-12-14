@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 4ade813ae059
+subjectHash: 56fe560850ef
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex boundary reviewer, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -14,25 +14,20 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+  - Codex boundary reviewer
+at: 2026-12-14
 verdicts:
   - criterion: risk-coverage
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The fixture puts all npm modules under npm/. The checker scans
-      npm/*/package.json and misses the shipped SDK in
-      extensions/connectors/node. A disposable two-package workspace with a
-      declared cycle between those locations exited 0 and reported zero
-      internal edges.
+      The workspace patterns now include the connector SDK. The previously
+      missed cycle between npm and extensions/connectors/node produced the
+      exact expected cycle and a blocking exit in the local fixture.
     quotes:
-    - path: scripts/check-coupling.mjs
-      line: 79
-      text: globSync("npm/*/package.json"
-    suggestion: >-
-      Enumerate shipped members from the workspace and add a fixture that
-      fails for a cycle crossing the npm/ and connector SDK directories.
-    since: 2026-12-11
+    - path: scripts/check-coupling.test.mjs
+      line: 67
+      text: assert.deepEqual(sdk.cycles
   - criterion: meaningful-oracles
     revision: 1
     verdict: pass
@@ -43,17 +38,16 @@ verdicts:
       to the default readiness scorecard.
     quotes:
     - path: scripts/check-coupling.test.mjs
-      line: 99
+      line: 109
       text: assert.deepEqual(checked.cycles
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
       CI runs the coupling gate, the synthetic fixture and the built Storybook
-      probe with Chromium. The unchanged coupling fixture passed locally on
-      the release source. The missing SDK coverage is reproducible even when
-      those tests succeed.
+      probe with Chromium. The expanded fixture passed on the local checkout.
+      The workspace run inspected 47 modules and found 90 internal edges.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 876
+      line: 909
       text: 'run: mise run test:check-scripts'

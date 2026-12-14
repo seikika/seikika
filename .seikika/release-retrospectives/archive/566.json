@@ -1,0 +1,63 @@
+{
+  "revision": "2d6760b2037a861b8fd427b2dcd3dcdf97d70234",
+  "runs": [
+    {
+      "workflow": ".github/workflows/publish-npm.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48231066465",
+      "attempt": 2,
+      "status": "completed",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-09T05:10:17Z"
+    },
+    {
+      "workflow": ".github/workflows/publish-crates.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48231066584",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-09T05:23:46Z"
+    },
+    {
+      "workflow": ".github/workflows/publish-crates.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48235898421",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-09T05:55:48Z",
+      "sourceRun": 48231066584
+    },
+    {
+      "workflow": ".github/workflows/release.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48239741831",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-09T06:39:13Z"
+    },
+    {
+      "workflow": ".github/workflows/release.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48245876204",
+      "attempt": 3,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-09T06:51:16Z",
+      "sourceRun": 48239741831,
+      "installerVerifiedAt": "2026-12-09T06:49:19Z",
+      "verifiedAt": "2026-12-09T06:51:15Z"
+    },
+    {
+      "workflow": ".github/workflows/pages.yml",
+      "url": "https://github.com/seikika/seikika/actions/runs/48247030638",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-09T07:01:55Z",
+      "sourceRun": 48245876204,
+      "verifiedAt": "2026-12-09T07:01:54Z"
+    }
+  ],
+  "lanes": {
+    "portable": true,
+    "npm": true
+  }
+}

@@ -242,9 +242,9 @@ run = "fga model test --tests authz/model.fga.yaml"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:pinned-release"]
-description = "Validate the release retrospective audit's portal and test its package with the seikika on PATH (CI puts the release the audit pins there)"
+description = "Check the retrospective package and example portal with the pinned release"
 run = [
-  "seikika validate .seikika/release-retrospectives",
+  "seikika validate packages/release-retrospective/tests",
   "seikika test packages/release-retrospective/tests",
 ]
 tags = ["seikika:package-author:test"]
@@ -601,10 +601,12 @@ run = "python3 packages/local-code-review/tests/test_review.py"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:retrospectives"]
-description = "Test the release retrospective pilot with the built CLI"
-depends = ["build:rust"]
-env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
-run = "node --test scripts/retrospectives/pilot.test.mts"
+description = "Test release learning against the independent OpenClauseSpec reader"
+run = [
+  "npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund",
+  "node --test scripts/retrospectives/pilot.test.mts",
+  "python3 -B scripts/retrospectives/test_freshness.py",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:package-registries"]
@@ -680,6 +682,26 @@ description = "Check that an assessment brief builds for a scorecard with fixtur
 depends = ["build:rust"]
 run = "seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json"
 tags = ["seikika:operator:monitor"]
+
+[tasks."check:claims"]
+description = "Admit benchmark conclusions against frozen observations (pass the base revision)"
+run = "python3 -B experiments/benchmark-authoring/claims.py"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."assessments:inspect"]
+description = "Schedule handbook inspections (pass --phase and the applicable --base or --incident)"
+run = "python3 -B verification/guide inspect"
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."check:release-learning"]
+description = "Reconcile authorized releases and check retrospective coverage with GitHub"
+run = ["node scripts/retrospectives/github.mts", "node scripts/retrospectives/audit.mts"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:release-freshness"]
+description = "Inspect changed review inputs against a complete assessment queue"
+run = "python3 -B scripts/retrospectives/freshness.py"
+tags = ["seikika:maintainer:test"]
 
 [tasks."assessments:plan"]
 description = "Plan the assessments a pull request needs (pass --base SHA --out FILE)"

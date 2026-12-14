@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/303",
+  "revision": "87a22c467ada938c26e0f4f99598383acf190ca7",
+  "observation": "8251a0dd944a5641a2616122eed031fa4c5538e29ded6f77696a6004879208e3",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex historical review",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/303",
+  "intervention": "GitHub stopped Rust publication for first uploads (47565490290). The separate release run 47596765551 failed while installing the published CLI and workspace connector. npm recovered on its second attempt. Distribution and stable documentation remain unverified in this record.",
+  "action": "Require a name and publisher check before authorizing the next Rust batch. Keep npm and installer evidence separate so one successful registry cannot stand in for another.",
+  "prior": "Review 293 asked for preview cleanup and file-lock follow-up. These runs do not establish either result. Neither action covered first uploads, so do not credit them with preventing this stop."
+}

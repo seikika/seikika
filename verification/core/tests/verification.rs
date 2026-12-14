@@ -496,3 +496,24 @@ fn a_request_can_have_distinct_authenticated_observations() {
     let second = observe(1, Status::Fail);
     assert_ne!(first, second);
 }
+
+#[test]
+fn consumer_policy_is_outside_the_portable_clause() {
+    Clause::parse(YAML.as_bytes()).unwrap();
+    for key in [
+        "phase",
+        "kind",
+        "scorecard",
+        "connector",
+        "schedule",
+        "runner",
+        "rubric",
+        "budget",
+    ] {
+        let input = format!("{YAML}\n{key}: local\n");
+        assert!(
+            Clause::parse(input.as_bytes()).is_err(),
+            "{key} leaked into the format"
+        );
+    }
+}

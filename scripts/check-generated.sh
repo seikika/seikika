@@ -173,6 +173,10 @@ fi
 # only, even in a worktree nested in another checkout, and no installs (#468).
 export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$PWD"
 export MISE_CEILING_PATHS="${PWD%/*}"
+show_regressions() {
+  awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$1"
+}
+
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
@@ -190,13 +194,14 @@ elif grep -q "out of date" "$tmp/ratchet"; then
     # --update refuses what --ci accepts under a local hold: say so rather than stop silently.
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/update" || tail -1 "$tmp/update")"
+    show_regressions "$tmp/update"
   fi
 else
   # A regression or an unexplained unknown is never written: read its evidence instead.
   stale+=("ratchet")
   echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet")"
   # Each rule that got worse, with the evidence lines indented under it.
-  awk '/^✗/ { show = 1; print; next } show && /^ / { print; next } { show = 0 }' "$tmp/ratchet"
+  show_regressions "$tmp/ratchet"
   grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
   if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
     ci_tool_setup_hint

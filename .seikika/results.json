@@ -5229,6 +5229,9 @@
       "doc:docs/design/assessment-trust.md": {
         "level": "silver"
       },
+      "doc:docs/design/assurance.md": {
+        "level": "silver"
+      },
       "doc:docs/design/backstage-comparison.md": {
         "level": "silver"
       },
@@ -6421,7 +6424,7 @@
       },
       "package-json:package.json": {
         "failing": {
-          "lines-covered": 9
+          "lines-covered": 7
         },
         "level": "bronze"
       }
@@ -7930,6 +7933,9 @@
       "task:mise:assessments:check": {
         "level": "gold"
       },
+      "task:mise:assessments:inspect": {
+        "level": "gold"
+      },
       "task:mise:assessments:plan": {
         "level": "gold"
       },
@@ -7955,6 +7961,9 @@
         "level": "gold"
       },
       "task:mise:check:ci-changes": {
+        "level": "gold"
+      },
+      "task:mise:check:claims": {
         "level": "gold"
       },
       "task:mise:check:cli-docs": {
@@ -8060,6 +8069,12 @@
         "level": "gold"
       },
       "task:mise:check:release": {
+        "level": "gold"
+      },
+      "task:mise:check:release-freshness": {
+        "level": "gold"
+      },
+      "task:mise:check:release-learning": {
         "level": "gold"
       },
       "task:mise:check:research-log": {

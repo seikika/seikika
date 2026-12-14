@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/686",
+  "revision": "ac94efe736a27ee131e4d0a9d7dd1e7ebc6a1876",
+  "observation": "f3d3c5344a28d37d344cc03ad253dfd68b2ad9fc45139857d91db39d017ad8bd",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex release operator",
+  "reviewed": "2026-12-14",
+  "source": "https://github.com/seikika/seikika/pull/686",
+  "intervention": "PRs 687 and 688 fixed document pins, stale judgments, a saved-view assertion race, missing npm intent and standalone crate packaging. The verifier workspace required two first uploads. npm consumer smoke on 49159193352 needed a retry. Cloudflare required approval of the exact merge and a one-time policy predecessor. Monitoring stopped while delivery continued.",
+  "action": "Release maintainers should rehearse the planned tree, budget professional review, track the verifier separately and reconcile live distribution, docs and demo on resume. The installed verifier matched 137 draft cases. Recheck the current demo snapshot and remove temporary rollout authority after activation.",
+  "prior": "669 had the same evidence preparation cycle. The npm consumer check still exposed a retry, but the verified time fell from 246 to 33 minutes. Distribution and docs verified after 95 and 108 minutes. Shorter elapsed time alone cannot establish reduced operator effort."
+}

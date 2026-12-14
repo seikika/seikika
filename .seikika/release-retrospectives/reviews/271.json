@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/271",
+  "revision": "f91c6a2b3101dea69487564d3f3ba532f2760bd9",
+  "observation": "ccded397eddffc9acc72049d7fb987f1328e60802b4ce807e217eda7e332cfe5",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex release operator",
+  "reviewed": "2026-12-01",
+  "source": "https://github.com/seikika/seikika/pull/271",
+  "intervention": "The three publication runs linked in archive/271.json finished on their first attempt, 53 minutes after merge. The candidate was open 963 minutes. Getting it ready took active coordination on evidence repairs in https://github.com/seikika/seikika/pull/283 and https://github.com/seikika/seikika/pull/287. Waiting for a human to authorize publication was an intentional part of that interval.",
+  "action": "Keep the merge approval and public-consumer smoke checks. For the next release, the maintainer running the retrospective should compare evidence-related repair PRs and candidate time with #271 before proposing a faster check. Aggregate elapsed time includes human approval and cannot measure active labor.",
+  "prior": "Upload recovery needed a repair in https://github.com/seikika/seikika/pull/269 on the previous release. In #271 publication needed no repair. Its successful first attempt did not exercise interrupted-upload recovery, so this release alone cannot tell us whether recovery became easier."
+}
