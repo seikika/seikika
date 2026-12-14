@@ -4,6 +4,7 @@ from datetime import date
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import subprocess
 
 from catalog import matches, require
@@ -26,6 +27,7 @@ def options(sub):
     p.add_argument('--agent-minutes', type=int, default=30)
     p.add_argument('--human-minutes', type=int, default=20)
     p.add_argument('--incident', action='append', default=[], metavar='SLUG')
+    p.add_argument('--case', help='incident identifier for a separate review subject')
     p.add_argument('--enforce', action='store_true', help='fail on a hold')
 
 
@@ -47,14 +49,16 @@ def rotation(pages, week):
     return selected
 
 
-def plan(pages, revision, changed, phase, day, minutes, incidents):
+def plan(pages, revision, changed, phase, day, minutes, incidents, case=None):
     require(all(v >= 0 for v in minutes.values()), 'negative budget')
     require(bool(incidents) == (phase == 'incident'), 'incident phase requires affected slugs')
     require(set(incidents) <= pages.keys(), 'unknown incident slug')
+    require((case is None and not incidents) or
+            (incidents and case and re.fullmatch(r'[A-Za-z0-9._-]{1,100}', case)), 'use --case ID for incidents')
     sample = rotation(pages, day.toordinal() // 7) if phase == 'sample' else set()
     unmapped = set(changed)
     # The local subject is an exact Git commit ID with a single final newline.
-    subject = sha256((revision + '\n').encode()).hexdigest()
+    subject = sha256((revision + '\n' + (f'incident {case}\n' if case else '')).encode()).hexdigest()
     rows = []
     for slug, page in pages.items():
         g = page['guide']
@@ -102,7 +106,7 @@ def plan(pages, revision, changed, phase, day, minutes, incidents):
     holds = [r['slug'] for r in rows if r['required'] and r['status'] != 'pass']
     if unmapped and phase == 'release':
         holds.append('unmapped-scope')
-    return dict(phase=phase, revision=revision, day=day.isoformat(), subjectSha256=subject,
+    return dict(phase=phase, case=case, revision=revision, day=day.isoformat(), subjectSha256=subject,
                 minutes=minutes, remaining=left, estimate=COST, holds=holds,
                 counts=Counter(r['work'] for r in rows), outside=len(pages)-len(rows),
                 unmapped=sorted(unmapped), inspections=rows)
@@ -118,7 +122,7 @@ def run(root, pages, args):
         base = git('rev-parse', '--verify', '--end-of-options', args.base + '^{commit}').decode().strip()
         changed = git('diff', '--name-only', '-z', '--no-renames', base, revision, '--').decode().split('\0')[:-1]
     result = plan(pages, revision, changed, args.phase, args.day,
-                  {'agent': args.agent_minutes, 'human': args.human_minutes}, args.incident)
+                  {'agent': args.agent_minutes, 'human': args.human_minutes}, args.incident, args.case)
     if args.base:
         result['base'] = base
     print(json.dumps(result, indent=2))

@@ -17,7 +17,7 @@ class Inspection(unittest.TestCase):
 
     def schedule(self, phase='release', paths=('verification/core/src/lib.rs',), **kwargs):
         return plan(self.pages, REV, paths, phase, TODAY,
-                    kwargs.get('minutes', {'agent': 0, 'human': 0}), kwargs.get('incidents', []))
+                    kwargs.get('minutes', {'agent': 0, 'human': 0}), kwargs.get('incidents', []), kwargs.get('case'))
 
     def test_roles_and_rotation(self):
         first = self.schedule('sample', (), minutes={'agent': 5, 'human': 20})
@@ -47,9 +47,12 @@ class Inspection(unittest.TestCase):
         self.assertFalse(change['holds'])
         with self.assertRaises(ValueError):
             self.schedule('incident', ())
-        incident = self.schedule('incident', (), incidents=['rust-format'])
+        incident = self.schedule('incident', (), incidents=['rust-format'], case='open-7')
         self.assertEqual(incident['inspections'][0]['role'], 'human')
         self.assertEqual(incident['holds'], ['rust-format'])
+        self.assertNotEqual(incident['subjectSha256'], change['subjectSha256'])
+        another = self.schedule('incident', (), incidents=['rust-format'], case='open-8')
+        self.assertNotEqual(incident['subjectSha256'], another['subjectSha256'])
 
     def test_current_receipts_preserve_dissent_and_ignore_other_subjects(self):
         page = self.pages['module-review']

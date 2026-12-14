@@ -106,10 +106,10 @@ Run from a clean, committed checkout with the project Python dependencies.
 python3 -B verification/guide inspect --phase change --base origin/main
 python3 -B verification/guide inspect --phase sample --day 2026-12-14
 python3 -B verification/guide inspect --phase release --base v0.12.0
-python3 -B verification/guide inspect --phase incident --incident module-review --human-minutes 0 --enforce
+python3 -B verification/guide inspect --phase incident --incident module-review --case example-7 --human-minutes 0 --enforce
 ```
 
-The last command should fail pending investigation. The initial daily planning
+The last command should fail pending investigation. The initial planning
 allowance per invocation is 30 agent minutes and 20 human minutes. A slot
 reserves five and twenty minutes respectively. These are hypotheses. Compare
 estimates with measured review time and cost before scaling. The planner
@@ -119,7 +119,12 @@ in roster order. A second invocation does not share a budget with the first.
 
 To exercise a real decision use the handbook's trusted `--history FILE` and
 the verifier on PATH. The subject file must contain the output of
-`git rev-parse HEAD`, including the final newline. Preserve the work, reviewer
+`git rev-parse HEAD`, including the final newline. For an incident,
+append a second line such as `incident example-7` with a final newline.
+A routine receipt cannot clear an incident on the same revision. Use
+`seikika-verify measure` with `--profile` pointing to the guide's contract.
+A matching fact name alone cannot establish the measurement procedure.
+Preserve the work, reviewer
 and method alongside the receipt. An operator admits only evidence relevant
 to that revision and task. An edition mismatch, different subject or future
 date cannot count. A conflicting failure wins. A receipt can authenticate
@@ -132,7 +137,7 @@ in CI. Use `--enforce` to rehearse them locally. Before enforcement, freeze
 the policy separately from the candidate, connect actual sensor receipts
 and compare missed defects and review time across releases. Keep the
 existing release checks until their replacements catch the same regressions.
-The historical portal remains a reader of old assessments. New release
+The main portal still reads existing assessments. New release
 accounts use the [clause](../../verification/standards/release-learning.yaml)
 directly. Avoid creating any parallel rubric for this path.
 
