@@ -650,7 +650,10 @@ One transitional exception applies to crate design. If the only semantic
 manifest change is the package homepage or documentation URL and both
 source hashes reproduce against identical Rust files with an unchanged
 rubric, preserve the stale record and its verdict. Review the links under
-the documentation standards. Missing evidence, changed criteria and any
+the documentation standards. The latest tag may already include those links.
+Search up to 32 first-parent changes of that manifest at or before the tag
+for the exact recorded fingerprint. Use a full checkout with history.
+Missing evidence, changed criteria and any
 other stale input still require reinspection. No record is repinned.
 
 Resolve the listed assessments and have a different reviewer review the refreshed judgments before
