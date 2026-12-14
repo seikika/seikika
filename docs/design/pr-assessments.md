@@ -8,6 +8,20 @@ This is about the box. Seikika for Seikika determines which checks and review qu
 
 The planner reads [the policy](../../.seikika/assessment-pr.json) at the base ref and diffs the merge base against the requested head. Both paths of a rename, deleted paths, and shared dependency files can trigger a check. An unmapped path or a base without the policy gives `scope_unknown` and names who can triage it. Changes to the policy in a PR take effect on later PRs once the trusted base contains the new version.
 
+The module-boundary route reads [its OpenClauseSpec clause](../../verification/standards/module-review.yaml)
+from that same base. Its three affirmative requirements supply the professional
+questions. The packet carries the clause ID, source, edition, evidence contract
+ID and exact fact names. Check for a dependency cycle, exercise a second deployment
+and run the tool independently. A passing graph probe alone leaves two questions
+open. The owner still makes the decision. The packet is review input and does
+not mint a verifier receipt.
+
+Use the trusted planner checkout with the dependencies in
+`examples/reference-portal/tools/requirements.txt`. Routes may supply a
+`clause` or legacy `criteria`. Missing clauses, conflicting sources, ambiguous
+keys and numeric thresholds cannot silently become yes/no questions.
+A pull request editing the clause still has to answer the previous edition.
+
 CI uses the exact candidate commit that the existing PR jobs test. The Rust job archives the plan and evidence for onboarding, acceptance diagnostics, and SDK coverage. The UI job archives the rendered-state evidence. Existing Storybook CI includes the campaign hatch and unmeasured-comparison assertions. A missing artefact, a failed check, or an unanswered criterion leaves the affected review obligation incomplete.
 
 Run the same workflow from a clean candidate checkout with the repository's usual dependencies and built CLI:

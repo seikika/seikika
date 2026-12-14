@@ -218,8 +218,32 @@ print(json.dumps(dict(predicateType='https://seikika.com/evidence/export-restore
     print('Producer agreement with the independent oracle', seen)
 
 
+def test_audit(tmp):
+    command = [*GUIDE, '--root', ROOT, 'inspect', '--day', '2026-12-14', '--phase', 'audit']
+    plan = json.loads(run(*command))
+    row, = plan['inspections']
+    subject = tmp / 'audit'
+    receipt = tmp / 'audit.json'
+    history = tmp / 'reviews.json'
+    subject.write_bytes((plan['revision'] + '\naudit 2026-12\n').encode())
+    # Synthetic facts exercise attribution and binding only.
+    payload = json.dumps(dict(predicateType=row['evidence'], predicate=row['require']))
+    run(CLI, 'measure', subject, '--profile', ROOT / row['contract'], '--save', receipt,
+        '--', sys.executable, '-c', 'import sys;print(sys.argv[1])', payload)
+    record = dict(subject=subject.name, receipt=receipt.name, edition=row['edition'],
+                  date=plan['day'], slug=row['slug'])
+    for reviewer, expected in [(None, 1), (' ALICE ', 1), ('bob', 0)]:
+        if reviewer:
+            record['review'] = dict(author='alice', reviewer=reviewer)
+        history.write_text(json.dumps([record]))
+        admitted = json.loads(run(*command, '--history', history, '--enforce',
+                                  env=dict(os.environ, VERIFY=str(CLI)), code=expected))
+        require(bool(admitted['holds']) == bool(expected), 'incorrect audit attribution')
+
+
 with tempfile.TemporaryDirectory() as folder:
     test_links()
+    test_audit(Path(folder))
     test_publication(Path(folder))
     exercise(Path(folder))
 print('Handbook adoption, decisions, routing, drafting, publication and stale evidence checked')

@@ -106,7 +106,7 @@ jobs:
             BASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$BASE")
           fi
           mise run assessments:inspect -- --phase "$phase" --base "$BASE" > "$RUNNER_TEMP/inspection.json"
-          jq '{phase, revision, counts, outside, holds, remaining, unmapped: (.unmapped | length)}' "$RUNNER_TEMP/inspection.json" >> "$GITHUB_STEP_SUMMARY"
+          jq '{phase, revision, counts, outside, holds, demandMinutes, remaining, unmapped: (.unmapped | length)}' "$RUNNER_TEMP/inspection.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve inspection demand and deferred work
         if: ${{ github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -936,6 +936,11 @@ jobs:
           name: probe-failures
           path: ${{ runner.temp }}/probe-failures
           if-no-files-found: ignore
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: >-
+          python3 -m pip install --require-hashes -r
+          examples/reference-portal/tools/requirements.txt
       - name: Record assessment evidence for changed report states
         if: ${{ github.event_name == 'pull_request' }}
         env:

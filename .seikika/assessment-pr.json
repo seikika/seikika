@@ -15,15 +15,12 @@
   "routes": [
     {
       "id": "module-coupling",
-      "subject": "Module boundaries and deployment independence",
-      "paths": ["Cargo.toml", "crates/*", "npm/*", "pnpm-workspace.yaml", "scripts/check-coupling*", ".seikika/standards/module-coupling.yaml", "docs/design/module-coupling.md"],
+      "subject": "Module boundaries. Check for dependency cycles and exercise a different deployment to expose hard-coded demo data.",
+      "paths": ["verification/standards/module-review.yaml", "verification/core/*", "verification/src/*", "Cargo.toml", "crates/*", "npm/*", "pnpm-workspace.yaml", "scripts/check-coupling*", ".seikika/standards/module-coupling.yaml", "docs/design/module-coupling.md"],
       "owner": "group:maintainers",
       "risk": "high",
       "checks": ["module-coupling", "report-states"],
-      "criteria": {
-        "dependency-direction": "Does each production dependency enter through a public contract without crossing into deployment data or creating a cycle?",
-        "deployment-variance": "Would the automated assertions fail if an implementation copied a demo URL, entity, scorecard or rendered state instead of using the active portal data?"
-      }
+      "clause": "verification/standards/module-review.yaml"
     },
     {
       "id": "onboarding",

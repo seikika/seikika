@@ -41,12 +41,19 @@ def replay(root, pages, ledger):
     records = REF['read_json'](ledger.read_bytes())
     require(isinstance(records, list), 'expected a list of local observations')
     for row in records:
-        require(isinstance(row, dict) and set(row) == {'slug', 'date', 'subject', 'receipt', 'edition'},
+        require(isinstance(row, dict) and set(row) - {'review'} == {'slug', 'date', 'subject', 'receipt', 'edition'},
                 'expected slug, date, subject, receipt and edition')
         page = pages[row['slug']]
         day = datetime.date.fromisoformat(row['date']).isoformat()
         require(text(row['edition']), 'missing edition')
         item = dict(date=day, subject=row['subject'], receipt=row['receipt'], edition=row['edition'])
+        if 'review' in row:
+            review = row['review']
+            require(isinstance(review, dict) and set(review) == {'author', 'reviewer'}
+                    and all(isinstance(v, str) and v.strip() for v in review.values()),
+                    'expected author and reviewer identities')
+            item['review'] = review
+            item['independent'] = len({v.strip().casefold() for v in review.values()}) == 2
         subject, receipt = (local(ledger.resolve().parent, row[k]) for k in ('subject', 'receipt'))
         if page['sha256']['clause'] != row['edition']:
             item.update(status='unknown', reasons=['Earlier clause edition. Reassess the decision.'])

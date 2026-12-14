@@ -1,6 +1,6 @@
 # What we learned shipping Seikika 0.12
 
-*Status:* Implemented for the release ledger. Inspection scheduling is under trial.
+*Status:* Implemented for the release ledger. Inspection scheduling runs in CI. The proposed release holds remain advisory.
 
 This record covers the box, its external measurement tools and the independent verifier.
 Use this record when changing standards, evidence, product research or delivery.
@@ -95,7 +95,8 @@ control limits need a stable metric, adequate history and comparable cohorts.
 | When | What to do | What the result can establish |
 | --- | --- | --- |
 | Each change | Match changed and removed paths against guides. Run cheap CI sensors. Inspect affected decisions when introducing a new implementation. | PR artifact `inspection` records demand. An assigned check is still unknown. |
-| Between changes | Daily surveillance publishes the week's rotating human and agent selections alongside routine sensors. | Coverage over successive weeks. Carry missed work in the owner's backlog. Rotation alone cannot establish quality. |
+| Weekly sample | Daily surveillance shows this week's one human and one agent selection alongside routine sensors. Carry missed work with `--carry`. | A fresh pass covers that revision and clause. Rotation alone cannot establish quality. |
+| Monthly independent audit | Select a critical clause, including those normally measured by software. Use a separate reviewer and a month-bound subject. | The operator must verify independence. A matching name pair or ordinary sensor receipt cannot clear an audit. |
 | Before shipping | Compare to the previous release, include security and behavior even on a quiet release, investigate unmapped changes and critical gaps. | The shadow plan lists holds. Existing CI gates remain authoritative during calibration. |
 | On an incident | Name each implicated clause. Reserve a human investigation first. Preserve the failed revision and reproduce on the repair. | No routine sample, budget increase or later pass on a different revision erases the failure. |
 | After delivery | Reconcile the independent release roster and record an accountable review. Test the previous action. | A failed launch can have a complete retrospective. An unexplained green launch is still due. |
@@ -104,7 +105,9 @@ Run from a clean, committed checkout with the project Python dependencies.
 
 ```sh
 python3 -B verification/guide inspect --phase change --base origin/main
-python3 -B verification/guide inspect --phase sample --day 2026-12-14
+python3 -B verification/guide inspect --phase sample --day 2026-12-14 > /tmp/week1.json
+python3 -B verification/guide inspect --phase sample --day 2026-12-21 --carry /tmp/week1.json
+python3 -B verification/guide inspect --phase audit --day 2026-12-14
 python3 -B verification/guide inspect --phase release --base v0.12.0
 python3 -B verification/guide inspect --phase incident --incident module-review --case example-7 --human-minutes 0 --enforce
 ```
@@ -116,6 +119,34 @@ estimates with measured review time and cost before scaling. The planner
 does not dispatch anyone or spend tokens. Zero reserved professional time
 for sensors does not imply zero compute cost. The rotation covers each role
 in roster order. A second invocation does not share a budget with the first.
+
+### Decide what to fund
+
+Compare `demandMinutes` with `minutes` by role. Start with mandatory work
+and known failures. When a critical sensor fails, the next step is a human
+investigation. Retain the failed receipt. Deferred work still counts as
+demand. A zero-minute budget changes the queue and leaves every hold intact.
+Use `--phase incident` to investigate a specific report outside the schedule.
+
+The daily surveillance artifact contains a weekly plan and a monthly plan.
+They show work due for that revision, with separate budgets. Do not add daily
+snapshots together or treat a repeated assignment as a completed review.
+Owners can feed a prior sample plan to `--carry`. Non-sensor work without a
+verified result keeps its first due date. The new plan checks the current
+revision again. A prior plan supplies no passing evidence. A weekly pass
+expires after seven days. Unresolved failures stay visible on that revision.
+Keep trusted receipts and owner backlogs outside candidate-controlled CI.
+
+For a monthly audit append `audit YYYY-MM` and a newline to the revision
+line in the subject, using the UTC month of the plan. Include
+`"review": {"author": "owner-id", "reviewer": "auditor-id"}` alongside
+the trusted history row's slug, edition, date, subject and receipt. The
+operator authenticates both identities and checks conflicts before admission.
+The planner checks only distinct identifiers, month and receipt binding.
+In December 2026 the selected control is permissions. In rehearsal a synthetic
+pass with a missing reviewer or the author's own ID left that decision open.
+
+### Admit evidence
 
 To exercise a real decision use the handbook's trusted `--history FILE` and
 the verifier on PATH. The subject file must contain the output of

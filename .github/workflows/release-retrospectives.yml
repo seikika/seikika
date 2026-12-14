@@ -62,12 +62,15 @@ jobs:
           python3 -m pip install --require-hashes -r
           examples/reference-portal/tools/requirements.txt
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] same checkout
-      - name: Show this week's rotating sample and sensor demand
+      - name: Plan weekly sampling and independent monthly audit
         run: |
           mise run assessments:inspect -- --phase sample > "$RUNNER_TEMP/sample.json"
-          jq '{phase, revision, day, counts, reviews: [.inspections[] | select(.role != "sensor") | {slug, owner, work}]}' "$RUNNER_TEMP/sample.json" >> "$GITHUB_STEP_SUMMARY"
+          mise run assessments:inspect -- --phase audit > "$RUNNER_TEMP/audit.json"
+          jq '{phase, revision, day, counts, holds, demandMinutes, remaining, reviews: [.inspections[] | select(.role != "sensor") | {slug, owner, work}]}' "$RUNNER_TEMP/sample.json" "$RUNNER_TEMP/audit.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surveillance
-          path: ${{ runner.temp }}/sample.json
+          path: |
+            ${{ runner.temp }}/sample.json
+            ${{ runner.temp }}/audit.json
           if-no-files-found: error
