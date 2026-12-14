@@ -1,5 +1,11 @@
 # seikika-connector
 
+## 0.2.1
+
+### Patch Changes
+
+- Follow the guide links from package listings, actions, plugins and the server image to find setup instructions. Each guide links back to the corresponding distribution or source.
+
 ## 0.2.0
 
 ### Minor Changes

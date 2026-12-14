@@ -1,5 +1,16 @@
 # @seikika/astro-report
 
+## 0.9.1
+
+### Patch Changes
+
+- Follow the guide links from package listings, actions, plugins and the server image to find setup instructions. Each guide links back to the corresponding distribution or source.
+- Show the Seikika repository and its component scores in the organization report. Federated reports can share repeated field origins within a child publication.
+- On phones, open All sections to switch report views. The overview brings check
+  outcomes higher on the page and distinguishes unassessed items from failures.
+- Updated dependencies
+  - @seikika/ui@0.5.2
+
 ## 0.9.0
 
 ### Minor Changes
