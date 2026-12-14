@@ -1,0 +1,50 @@
+chapter: PostgreSQL
+title: Can an operator restore a usable portal?
+clause: standards/postgres-recovery.yaml
+contract: standards/postgres-recovery.contract.yaml
+owner: Database operator and release maintainer
+paths:
+  - crates/seikika-store/migrations/
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-dx/contract/
+  - docs/RELEASING.md
+scope: >-
+  Proposed for the release recovery drill, especially before retiring a
+  representation or changing backup methods. Include each supported
+  storage profile and its required roles. A routine image rollback must
+  stand on its own.
+implementation: .seikika/postgres/README.md
+reopen: >-
+  Repeat after retention, restore tooling, role, schema, managed service
+  or recovery objective changes.
+related: [postgres-upgrade, recovery]
+history:
+  - date: 2026-12-14
+    decision: >-
+      Require an application checkpoint and elapsed recovery evidence beyond
+      byte restoration.
+examples:
+  - situation: >-
+      An isolated restore reproduces the checkpoint and accepts a durable
+      write inside both limits.
+    facts: {state_verified: true, objectives_met: true}
+    expect: pass
+    reason: The application and the independent timeline agree.
+  - situation: >-
+      Reads and writes resumed within both limits but a revoked credential was
+      accepted.
+    facts: {state_verified: false, objectives_met: true}
+    expect: fail
+    reason: Investigate the missing revocation and repeat the permission probes.
+  - situation: >-
+      The portal recovered correctly but the newest contiguous checkpoint was
+      older than allowed.
+    facts: {state_verified: true, objectives_met: false}
+    expect: fail
+    reason: Check backup frequency and WAL continuity before repeating.
+  - situation: >-
+      The restored portal matches the trusted checkpoint but the outage start
+      was lost.
+    facts: {state_verified: true}
+    expect: unknown
+    reason: Repeat with a recorded start and independent clock.

@@ -1,0 +1,54 @@
+chapter: PostgreSQL
+title: Can the previous image still read and write safely?
+clause: standards/postgres-upgrade.yaml
+contract: standards/postgres-upgrade.contract.yaml
+owner: Release maintainer with the affected client owners
+paths:
+  - crates/seikika-store/migrations/
+  - crates/seikika-store/schema-contract.yaml
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/src/schema_contract/
+  - crates/seikika-dx/contract/
+  - crates/seikika-dx/src/db.rs
+  - crates/seikika-api/src/actions/storage.rs
+  - crates/seikika-authz/src/authn.rs
+  - experiments/backstage-compare/upgrade.py
+scope: >-
+  Proposed for releases changing persisted formats, defaults, readers,
+  writers or permissions. Include serialized JSONB values and public SQL.
+  Declare supported pairs before the run and escalate excluded consumers.
+implementation: .seikika/postgres/README.md
+reopen: >-
+  Repeat when the rollback target, supported version range or enabled
+  write format changes.
+related: [postgres-history, postgres-recovery, security-review]
+history:
+  - date: 2026-12-14
+    decision: >-
+      Test the meaning of new values on older readers even when an additive
+      change clears the contract check.
+examples:
+  - situation: >-
+      Both images preserve a legacy row and a new row and reject the same
+      disallowed read across the full matrix.
+    facts: {round_trip: true, manual_steps: 0}
+    expect: pass
+    reason: >-
+      Switching images preserved the tested operations without database
+      intervention.
+  - situation: >-
+      After rollback the old image treats a newly scoped credential as
+      unrestricted.
+    facts: {round_trip: false, manual_steps: 0}
+    expect: fail
+    reason: >-
+      Delay issuance or backport enforcement before allowing these versions to
+      coexist.
+  - situation: All operations match only after an administrator recreates a view.
+    facts: {round_trip: true, manual_steps: 1}
+    expect: fail
+    reason: Ship the compatibility view alongside its replacement.
+  - situation: Rollback was automatic but only the old reader was exercised.
+    facts: {manual_steps: 0}
+    expect: unknown
+    reason: Exercise an old writer and compare its effects with a new reader.

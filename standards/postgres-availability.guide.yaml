@@ -1,0 +1,48 @@
+chapter: PostgreSQL
+title: Can clients make progress while the schema changes?
+clause: standards/postgres-availability.yaml
+contract: standards/postgres-availability.contract.yaml
+owner: Migration author and database operator
+paths:
+  - crates/seikika-store/migrations/
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/src/schema_contract/pg.rs
+  - crates/seikika-store/src/schema_contract/sql.rs
+  - crates/seikika-dx/contract/
+scope: >-
+  Proposed for migration, startup lock and backfill changes on populated
+  installations. Include the full transaction and any separately operated
+  steps.
+implementation: .seikika/postgres/README.md
+reopen: >-
+  Repeat after table growth, new traffic, different pool limits or a
+  change to transaction boundaries.
+related: [postgres-history, postgres-workload]
+history:
+  - date: 2026-12-14
+    decision: >-
+      Measure waiting clients as well as the migrating session during a
+      blocked deployment.
+examples:
+  - situation: >-
+      A blocked attempt exits within budget. Traffic stays healthy and both
+      interruption cases recover exactly once.
+    facts: {budget_breaches: 0, retry_safe: true}
+    expect: pass
+    reason: The retry path and the service stayed inside the agreed limits.
+  - situation: >-
+      Fast DDL waited behind a long reader and queued requests exceeded their
+      p95 budget.
+    facts: {budget_breaches: 1, retry_safe: true}
+    expect: fail
+    reason: Bound lock acquisition and repeat with the reader present.
+  - situation: Replay after a lost acknowledgement increments all revisions twice.
+    facts: {budget_breaches: 0, retry_safe: false}
+    expect: fail
+    reason: >-
+      Commit the progress marker with the changed rows and test the lost
+      acknowledgement again.
+  - situation: Retry was correct on an idle schema with no concurrent clients.
+    facts: {retry_safe: true}
+    expect: unknown
+    reason: Rehearse with the declared workload before reporting a breach count.

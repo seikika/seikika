@@ -1,0 +1,24 @@
+id: https://seikika.com/evidence/postgres-history/v1
+procedure: >-
+  For each in-scope schema compare the candidate with the merge base and
+  supported releases by contract identity. Check the ordered manifest, SQL
+  bytes and reader/writer floors. Exercise the real startup or ledger path
+  on empty and populated clusters, then restart twice. Compare pg_catalog
+  with an independently reviewed inventory including types, nullability,
+  defaults, keys, constraints, valid indexes and public view signatures.
+  Attempt invalid inserts and updates in isolation.
+insufficient: >-
+  A successful parse, two matching but wrong catalogs or a clean install
+  alone.
+unknown: >-
+  Omit history_intact without a trusted base or complete contract
+  inventory. Omit schema_matches for untested paths or missing
+  expectations. An observed mismatch is false even when another path was
+  skipped.
+fields:
+  history_intact: >-
+    Every released migration retains its ID, order, SQL bytes and declared
+    floors. Every contract passes seikika contract check against each base.
+  schema_matches: >-
+    Every resulting catalog matches the expected inventory and all negative
+    probes reject invalid data for the expected reasons.

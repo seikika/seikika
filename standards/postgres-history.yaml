@@ -1,0 +1,15 @@
+id: https://seikika.com/standards/postgres-history
+must: >-
+  Preserve the released migration prefix and pass the schema contract
+  check. Fresh creation, upgrade and restart must produce the same
+  intended schema and enforce the declared integrity constraints.
+why: >-
+  An edited migration changes new installs while existing databases retain
+  the old definition. IF NOT EXISTS can silently preserve the wrong
+  object.
+fix: >-
+  Restore released files, append a corrective migration to
+  schema-contract.yaml and repeat seikika contract check against the
+  release and the catalog probes.
+evidence: https://seikika.com/evidence/postgres-history/v1
+require: {history_intact: true, schema_matches: true}

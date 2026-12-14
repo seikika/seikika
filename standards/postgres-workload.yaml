@@ -1,0 +1,13 @@
+id: https://seikika.com/standards/postgres-workload
+must: >-
+  Preserve query results and stay within predeclared latency, throughput
+  and resource budgets for every selected workload at target scale.
+why: >-
+  A faster lookup can hide a slow snapshot, a missing row or extra WAL and
+  write latency from maintaining another index.
+fix: >-
+  Compare EXPLAIN plans and measured client costs at the failing parameter
+  and concurrency. Correct the query, statistics or index and repeat both
+  reads and writes.
+evidence: https://seikika.com/evidence/postgres-workload/v1
+require: {results_match: true, budget_breaches: 0}

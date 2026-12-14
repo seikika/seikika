@@ -109,6 +109,20 @@ impl PgStore {
             }
         };
         let mut tx = pool.begin().await.map_err(err)?;
+        // A pool acquisition deadline cannot bound a queued DDL or advisory lock.
+        // pg_settings reports these values in milliseconds. Preserve tighter limits
+        // and restore the caller's settings on commit or rollback.
+        sqlx::query(
+            "SELECT set_config(s.name, b.cap::text, true)
+             FROM pg_catalog.pg_settings s
+             JOIN (VALUES ('lock_timeout', 1000), ('statement_timeout', 30000)) b(name, cap)
+               ON s.name = b.name
+             WHERE CASE WHEN s.name IN ('lock_timeout', 'statement_timeout')
+                        THEN s.setting = '0' OR s.setting::int > b.cap END",
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100000)")
             .execute(&mut *tx)
             .await

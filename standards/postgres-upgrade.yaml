@@ -1,0 +1,14 @@
+id: https://seikika.com/standards/postgres-upgrade
+must: >-
+  On every supported upgrade path preserve existing data and behavior,
+  including authorization, across mixed-version reads and writes. Roll
+  back by switching application versions with zero manual database steps.
+why: >-
+  A successful migration can leave an older process unable to write or
+  silently grant broader access to a credential issued by a newer process.
+fix: >-
+  Keep the old representation readable and writable. Delay activating
+  incompatible values until the rollback window closes. Rerun the failed
+  client pair on a populated copy without reversing the schema.
+evidence: https://seikika.com/evidence/postgres-upgrade/v1
+require: {round_trip: true, manual_steps: 0}

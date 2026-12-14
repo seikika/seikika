@@ -1,0 +1,27 @@
+id: https://seikika.com/evidence/postgres-upgrade/v1
+procedure: >-
+  Freeze supported image digests, reader and writer roles, PostgreSQL
+  majors, fixtures and expected results. Include the previous supported
+  release and every advertised direct upgrade. Seed through old clients,
+  migrate by the normal deploy path, interleave old and new operations,
+  restart the old image alone on the advanced schema and upgrade again.
+  Compare values, identities, revisions, denials and write effects after
+  each handoff against an independent transcript. Count operator database
+  interventions per path.
+insufficient: >-
+  A readiness probe, an HTTP 200, unchanged version floors or a schema
+  diff.
+unknown: >-
+  Omit round_trip without the complete matrix and comparisons unless a
+  tested operation already contradicted its expected result. Omit
+  manual_steps if intervention logs are incomplete and no step is known.
+  Count any confirmed intervention. Never infer zero from a missing
+  rollback.
+fields:
+  round_trip: >-
+    All supported operations completed with the expected data and
+    permissions at every handoff, including after switching back.
+  manual_steps: >-
+    Observed hand-run database operations needed across the matrix,
+    including reverse SQL, restores and corrective edits. Automatic startup
+    work costs zero.

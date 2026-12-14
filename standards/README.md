@@ -33,6 +33,13 @@ A crate reports 90 executed lines out of 100. The [report guide](rust-line-repor
 | Which requirements were explored earlier | Use the [foundation inventory](../verification/standards/inventory.tsv). Each trial guide identifies a proposed gate, reporting target or independent review. | The trial records an earlier design. Verify commands and thresholds against current policy before applying them. |
 | Whether a particular subject meets the standard | Collect evidence for that revision, inspect the receipt and verify it. | Keep outstanding objections and independent assessments alongside the mechanical decision. |
 
+### Reviewing a PostgreSQL change
+
+Start with the [executable DBA and query review](../.seikika/postgres/README.md).
+It covers the release history, mixed-version behavior, lock contention, workload
+budgets and recovery drill. The two scorecards are local and advisory. An
+unmeasured release remains unknown.
+
 ### Read the linked edition offline
 
 From this trusted checkout, put the built `seikika` CLI and connectors on PATH as for the product checks. Use a new output directory.

@@ -1,0 +1,26 @@
+name: postgres
+assert:
+  - name: All five obligations hold
+    expect: >-
+      score('postgres-change', 'pg:complete').level == 'gold' &&
+      score('postgres-operations', 'pg:complete').level == 'gold'
+  - name: A rewritten migration loses the first level
+    expect: score('postgres-change', 'pg:edited').level == 'none'
+  - name: A permission change defeats rollback
+    expect: score('postgres-change', 'pg:broader').level == 'bronze'
+  - name: Lock waits exceed the service budget
+    expect: score('postgres-change', 'pg:blocked').level == 'silver'
+  - name: A workload regression survives a successful recovery drill
+    expect: score('postgres-operations', 'pg:spill').level == 'none'
+  - name: A missed recovery point loses the second level
+    expect: score('postgres-operations', 'pg:stale').level == 'silver'
+  - name: Missing trials stay unknown
+    expect: >-
+      score('postgres-change', 'pg:partial').rules['upgrade'] == 'unknown' &&
+      score('postgres-change', 'pg:partial').rules['availability'] ==
+      'unknown' && score('postgres-operations',
+      'pg:partial').rules['recovery'] == 'unknown'
+  - name: No receipts cannot earn credit
+    expect: >-
+      score('postgres-change', 'pg:absent').rules['history'] == 'unknown' &&
+      score('postgres-operations', 'pg:absent').rules['workload'] == 'unknown'

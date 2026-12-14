@@ -1,0 +1,8 @@
+{"type":"record","kind":"review","externalId":"pg:complete","data":{"revision":"complete","history":true,"upgrade":true,"availability":true,"workload":true,"recovery":true}}
+{"type":"record","kind":"review","externalId":"pg:edited","data":{"revision":"edited","history":false,"upgrade":true,"availability":true,"workload":true,"recovery":true}}
+{"type":"record","kind":"review","externalId":"pg:broader","data":{"revision":"broader","history":true,"upgrade":false,"availability":true,"workload":true,"recovery":true}}
+{"type":"record","kind":"review","externalId":"pg:blocked","data":{"revision":"blocked","history":true,"upgrade":true,"availability":false,"workload":true,"recovery":true}}
+{"type":"record","kind":"review","externalId":"pg:spill","data":{"revision":"spill","history":true,"upgrade":true,"availability":true,"workload":false,"recovery":true}}
+{"type":"record","kind":"review","externalId":"pg:stale","data":{"revision":"stale","history":true,"upgrade":true,"availability":true,"workload":true,"recovery":false}}
+{"type":"record","kind":"review","externalId":"pg:partial","data":{"revision":"partial","history":true,"workload":true}}
+{"type":"record","kind":"review","externalId":"pg:absent","data":{"revision":"absent"}}
