@@ -146,7 +146,7 @@ pub fn manifest_hash(doc: &Value) -> String {
 
 /// The manifest names the FGA model by path. Include the parsed model contents in
 /// protected snapshots so changing that file alone changes the permission revision.
-pub(crate) fn policy_hash(manifest: &Value, model: Option<&Value>) -> String {
+pub fn policy_hash(manifest: &Value, model: Option<&Value>) -> String {
     match model {
         None => manifest_hash(manifest),
         Some(model) => manifest_hash(&json!([manifest, model])),

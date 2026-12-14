@@ -177,7 +177,7 @@ fn rollup_key(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Audience, live_report};
+    use super::super::{Audience, LiveRead, live_report};
     use crate::state::{Config, Published};
     use axum::http::{HeaderValue, StatusCode, header};
     use serde_json::{Value, json};
@@ -189,10 +189,22 @@ mod tests {
         .to_string()
     }
 
+    // Exact end of a rollup minute, including the timestamp of the fixture itself.
+    const NOW: u64 = 1_800_000_000;
+
     async fn read(
         state: &crate::state::AppState,
         etag: Option<&str>,
         summary: bool,
+    ) -> (StatusCode, String, Value) {
+        read_at(state, etag, summary, NOW).await
+    }
+
+    async fn read_at(
+        state: &crate::state::AppState,
+        etag: Option<&str>,
+        summary: bool,
+        now: u64,
     ) -> (StatusCode, String, Value) {
         let published = state.snapshot().unwrap();
         let audience = Audience {
@@ -209,8 +221,11 @@ mod tests {
             &audience,
             None,
             None,
-            etag.as_ref(),
-            summary,
+            LiveRead {
+                if_none_match: etag.as_ref(),
+                summary,
+                now,
+            },
         );
         let status = response.status();
         let tag = response.headers()[header::ETAG]
@@ -226,7 +241,7 @@ mod tests {
 
     /// A child's publication with standard decisions: the parent rolls them up for each viewer.
     fn deciding_child(assignments: usize) -> String {
-        let as_of = super::super::publications::now() - 60;
+        let as_of = NOW - 60;
         let rows: Vec<Value> = (0..assignments)
             .map(
                 |i| json!({"id": format!("a{i}"), "revision": "r", "issuer": "i", "standard": "s"}),
@@ -319,6 +334,28 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_ne!(tag, new_tag);
         assert_ne!(report["branding"]["logo"], new_report["branding"]["logo"]);
+    }
+
+    #[tokio::test]
+    async fn the_next_rollup_minute_invalidates_a_conditional_read_once() {
+        let (dir, state) = served(deciding_child(3));
+        state.report_publications.refresh(true, dir.path()).await;
+        let (_, first, before) = read_at(&state, None, false, NOW - 1).await;
+        assert_eq!(
+            read(&state, Some(&first), false).await.0,
+            StatusCode::NOT_MODIFIED
+        );
+        let (status, next, after) = read_at(&state, Some(&first), false, NOW + 1).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_ne!(next, first);
+        assert_ne!(
+            before["rebellionSummary"]["asOf"],
+            after["rebellionSummary"]["asOf"]
+        );
+        assert_eq!(
+            read_at(&state, Some(&next), false, NOW + 60).await.0,
+            StatusCode::NOT_MODIFIED
+        );
     }
 
     /// Threat model F1: a child controls how large its publication is (up to 16 MiB), and the

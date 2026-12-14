@@ -16,8 +16,8 @@ if ! command -v cargo >/dev/null 2>&1; then
   curl --fail --silent --show-error --location --retry 3 \
     https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init \
     --output "$installer"
-  printf '%s  %s\n' b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 "$installer" \
-    | sha256sum --check --status
+  printf '%s  %s\n' b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 "$installer" |
+    sha256sum --check --status
   chmod 0755 "$installer"
   "$installer" -y --no-modify-path --profile minimal --default-toolchain none
   rm -- "$installer"
@@ -43,6 +43,13 @@ if [[ -n "$worker_name" ]]; then
 fi
 
 "$staging/bin/seikika" validate "$staging/portal"
+if [[ "$worker_name" == seikika && -n "${SEIKIKA_APPROVED_PRODUCTION_COMMIT:-}" ]]; then
+  revision=$(git rev-parse --verify 'HEAD^{commit}')
+  if [[ "$revision" == "$SEIKIKA_APPROVED_PRODUCTION_COMMIT" ]]; then
+    digest=$(cargo run --locked --quiet --release -p seikika-api --example policy-digest -- "$staging/portal")
+    node "$example_dir/policy.mjs" "$staging/wrangler.toml" "$digest" "$revision"
+  fi
+fi
 npm ci --ignore-scripts --no-audit --no-fund --prefix "$staging"
 npm --prefix "$staging" run check
 

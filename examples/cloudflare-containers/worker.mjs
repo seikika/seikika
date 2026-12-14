@@ -1,3 +1,4 @@
+import { initialRead, predecessor } from "./reliability.mjs";
 import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8080;
@@ -80,6 +81,10 @@ export class SeikikaContainer extends DurableObject {
   async #start(container) {
     if (!container.running) {
       const env = { ...containerEnvironment(this.env), ...telemetryEnvironment(this.env) };
+      if (this.env.SEIKIKA_POLICY_TRANSFER) {
+        if (env.SEIKIKA_REPLACES_POLICY) throw Error("Remove the manual policy predecessor first");
+        Object.assign(env, await predecessor(this.env.SEIKIKA_POLICY_TRANSFER, this.ctx.storage, Date.now()));
+      }
       container.start({ env, enableInternet: true });
     }
     await container.setInactivityTimeout(IDLE_TIMEOUT_MS);
@@ -129,7 +134,8 @@ export class SeikikaContainer extends DurableObject {
     url.port = "";
     const forwarded = new Request(url, request);
     forwarded.headers.delete("Host");
-    const response = await container.getTcpPort(PORT).fetch(forwarded);
+    const port = container.getTcpPort(PORT);
+    const response = await initialRead(forwarded, req => port.fetch(req), ms => scheduler.wait(ms));
     if (response.status === 502 && response.headers.get("content-type")?.includes("json")) {
       const problem = await response.clone().json().catch(() => null);
       if (problem?.code === "authz-unavailable") {

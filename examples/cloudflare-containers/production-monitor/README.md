@@ -4,6 +4,15 @@ The private monitor uses a Cloudflare service binding to probe `/readyz`. It per
 
 Enable Workers Observability Issues on the portal and monitor. Create a Cloudflare Notifications **Real-Time Issue** policy for your operators and attach an occurrence-threshold automation to each Worker. A portal `authz-unavailable` response logs an error with no request body or database details. Readiness timeouts and high connection utilization appear as monitor issues. [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/) · [Issue automation](https://developers.cloudflare.com/workers/observability/issues/automations/)
 
+## Choose the idle cost
+
+The default hourly readiness probe permits idle shutdown. Set the monitor
+variable `SEIKIKA_KEEP_WARM=true` to probe the service every 20 minutes on
+the existing five-minute schedule, inside the 30-minute idle window. This
+can keep the container and its database connections active all day. Check
+cost and connection headroom before enabling it. Unset the variable to
+return to hourly probes. A readiness result does not establish guest latency.
+
 ## Verify the monitor
 
 From `examples/cloudflare-containers`, check that Wrangler can bundle the monitor.

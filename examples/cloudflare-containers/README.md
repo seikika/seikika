@@ -144,7 +144,45 @@ npm exec -- wrangler deploy
 
 The defaults serve the Worker on `workers.dev` and use Seikika personal access tokens for API clients. For an interactive portal, provision a custom domain and a Cloudflare Access application for it. Set `workers_dev = false` and `preview_urls = false` if you want to use only the custom-domain hostname. Configure Access for any Preview hostnames you enable. Add the domain as a Wrangler custom-domain route, set `SEIKIKA_AUTH_MODE` to `cloudflare-access`, and add `SEIKIKA_CF_TEAM_DOMAIN` (the HTTPS issuer URL without a trailing slash) and `SEIKIKA_AUDIENCE` (the Access application audience) under `[vars]`. Seikika validates the signed Access assertion. [Configure Seikika access](../../npm/site/src/content/docs/operators/access.md) · [Cloudflare Worker custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
+## Preflight the managed demo
+
+The Seikika production Worker uses an exact-commit deploy guard. Keep that
+guard enabled. Set `SEIKIKA_APPROVED_PRODUCTION_COMMIT` in Workers Builds
+only after reviewing the merge. When the Worker is named `seikika` and
+HEAD matches the approval, `build.sh` computes the policy digest from the
+staged manifest **after** includes, package versions and access configuration
+are applied. It uses the server's parsed model and hashing routine. A policy
+file diff alone missed a transition during the 0.12.1 rollout.
+
+1. Compare the effective candidate with the serving guest snapshot. An
+   unavailable, redirected or malformed public response stops the build.
+   A matching digest needs no transfer. The public response supplies evidence
+   only. It cannot authorize a replacement.
+2. For a changed policy, independently confirm the serving digest against
+   the last verified deployment and review the staged manifest, tuples and
+   model. Remove any legacy manual predecessor setting first. After approval,
+   set the production **build** variable `SEIKIKA_APPROVED_POLICY_CHANGE` to
+   `<full commit>:<serving digest>:<staged digest>` and retry that commit.
+   Never grant this value to preview builds. Reject an unexpected predecessor.
+3. The primary Durable Object claims that revision once, before starting
+   the new container. The claim expires 30 minutes after preflight. A failed
+   launch after claiming it requires the operator to inspect the active
+   revision and use the manual recovery procedure below. Remove the build
+   approval after activation. Verify a restart without predecessor authority.
+
+Only the managed production path uses this handoff. Other installations and
+the first deployment to an empty database use the manual procedure. This
+single-instance example can still interrupt reads during replacement. It
+does not provide simultaneous serving replicas.
+
 ## Verify a rollout
+
+Measure first access after idle separately from warm access. The Worker
+retries only a GET of the home view returning `snapshot-not-ready`, with
+five delays totaling 7.75 seconds. A persistent error remains visible. For
+an opt-in warm instance, see the [production monitor](production-monitor/README.md).
+Record the live guest snapshot, the Worker version and container digest,
+then confirm the same snapshot policy after a clean restart.
 
 Check `/readyz` at the deployed hostname. On a cold start, the Worker can return `503` with `Retry-After` while the HTTP server starts. The portal serves the homepage as soon as it is listening, and `/readyz` waits for the first snapshot that includes its child portals. To detect a child clone or manifest error, check the authenticated `/v1/actions` response and require an empty `unreadable` array and each expected action. In token mode, issue a token in a trusted shell using the same `DATABASE_URL`. Store the token in your secret manager and pass it to the CLI via `SEIKIKA_TOKEN`. [Token creation](../../npm/site/src/content/docs/operators/access.md#issue-a-personal-access-token)
 

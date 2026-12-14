@@ -720,6 +720,15 @@ usage = 'arg "<destination>" help="An empty directory for the Wrangler build con
 run = "bash examples/cloudflare-containers/stage.sh examples/cloudflare-containers/seikika-forks {{usage.destination | quote}} target/debug"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."test:cloudflare-staged"]
+description = "Exercise Worker safety checks and compute the staged portal policy digest"
+usage = 'arg "<destination>" help="The Wrangler build context from rehearse:cloudflare-stage"'
+run = [
+  "node --test examples/cloudflare-containers/reliability.test.mjs",
+  "cargo run --locked --quiet -p seikika-api --example policy-digest -- {{usage.destination | quote}}/portal",
+]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."check:crates"]
 description = "Check the packaged crates.io archives in target/package (after cargo package)"
 run = "python3 scripts/check-crates-release.py sdk target/package"

@@ -346,6 +346,7 @@ jobs:
         env: {SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"}
         run: |
           mise run rehearse:cloudflare-stage "$RUNNER_TEMP/cloudflare-stage"
+          mise run test:cloudflare-staged "$RUNNER_TEMP/cloudflare-stage"
           jq -e '.catalog | length > 0' "$RUNNER_TEMP/cloudflare-stage/portal/publications/seikika.json"
       - name: Shell regression tests
         run: |

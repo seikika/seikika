@@ -10,7 +10,7 @@ binaries_dir=${3:-${CARGO_TARGET_DIR:-"$repo_dir/target"}/release}
 
 test -f "$portal_dir/seikika.yaml"
 mkdir -p "$destination"
-cp -- "$example_dir"/{Dockerfile,worker.mjs,wrangler.toml,.dockerignore,package.json,package-lock.json} "$destination/"
+cp -- "$example_dir"/{Dockerfile,worker.mjs,reliability.mjs,wrangler.toml,.dockerignore,package.json,package-lock.json} "$destination/"
 cp -R -T -- "$portal_dir" "$destination/portal"
 for binary in seikika seikika-connector-workspace seikika-connector-assessments \
   seikika-connector-federation seikika-connector-github \
