@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
+import { compact, stage, verify } from "../../../examples/github-org-federation/publication.mjs";
 import { checkOrganizationChildren } from "../../site/src/data/organization-children.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -23,7 +24,7 @@ try {
   const standalone = join(scratch, "standalone");
   const publication = process.env.SEIKIKA_SELF_REPORT ?? join(standalone, "report.json");
   if (!process.env.SEIKIKA_SELF_REPORT) {
-    run("report", ".seikika", "--skip", "runner,github-actions", "-o", "web", "--out", standalone);
+    run("report", ".seikika", "--tree", "--skip", "runner,github-actions", "-o", "web", "--out", standalone);
   }
   const example = join(scratch, "examples/github-org-federation");
   await mkdir(join(scratch, "examples"));
@@ -32,7 +33,8 @@ try {
   });
   await symlink(join(root, "packages"), join(scratch, "packages"), "dir");
   await mkdir(join(example, "publications"));
-  await copyFile(publication, join(example, "publications/seikika.json"));
+  const staged = join(example, "publications/seikika.json");
+  await stage(publication, staged);
   run("report", join(example, "public.yaml"), "--fixtures", "-o", "web", "--out", output);
 
   vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
@@ -55,9 +57,15 @@ try {
   assert.deepEqual(new Set(visits.map(row => row.href)), new Set(["#core", "#payments", "#shared", "#web"]));
   const source = await read(publication);
   const snapshot = await read(join(output, "report.json"));
+  const bytes = await readFile(staged);
+  verify(snapshot, bytes);
+  assert.throws(() => verify({ children: [] }, bytes), /available/);
+  assert.throws(() => verify(snapshot, Buffer.from("stale")), /digest/);
+  const rejected = { key: "seikika/seikika", error: "over limit" };
+  assert.throws(() => verify({ children: [rejected] }, bytes), /over limit/);
   const published = snapshot.children.find(child => child.key === "seikika/seikika");
   assert.match(published.digest, /^[a-f0-9]{64}$/);
-  const { actions, children, ...publicSource } = source;
+  const { actions, children, ...publicSource } = compact(source);
   assert.deepEqual(published.report, { ...publicSource, children });
   const parent = aggregateReport(snapshot);
   const monorepo = join(scratch, "component-report");
@@ -89,6 +97,15 @@ try {
     catalogAliases: [rule(path, "leaf", "root")] });
   assert.equal(indexed.entityRedirects["@" + [...path, "leaf"].join("/")], "root");
 
+  const origins = { path: "connector:workspace" };
+  const row = { fields: { path: "a" }, provenanceIndex: 0 };
+  const packed = { ...small("a"), provenanceSets: [origins], entities: { a: row } };
+  const wrapper = report => small("root", [{ key: "app", report }]);
+  assert.deepEqual(aggregateReport(wrapper(packed)).entities["@app/a"].provenance, origins);
+  for (const provenanceIndex of [-1, 0.5, 1, "0"]) {
+    const invalid = { ...packed, entities: { a: { ...row, provenanceIndex } } };
+    assert(aggregateReport(wrapper(invalid)).sources['child:["app"]'].error);
+  }
   const inventory = new Set(["app"]);
   for (const envelope of [{ children: [{ key: "app" }] }, { sourceTree: [{ key: "app", parent: 0 }, { key: "team", parent: 1 }] }]) {
     checkOrganizationChildren(envelope, inventory);
@@ -119,12 +136,14 @@ try {
   assert.equal(parent.sources[key].error, undefined);
   const unmeasured = Object.values(parent.campaigns).find(campaign => campaign.title.startsWith("Review the organization portal"));
   assert.equal(campaignStanding(parent, unmeasured), "empty", "an unscored campaign cannot count as on target");
+  // Tree reports already qualify component IDs with @. Nest the path once.
+  const qualify = id => prefix + (id.startsWith("@") ? id.slice(1) : id);
   const counts = {};
   for (const section of ["tracks", "campaigns", "scorecards", "comparisons", "rubrics"]) {
     const ids = Object.keys(local[section] ?? {}).sort();
     assert(ids.length > 0, section);
     counts[section] = ids.length;
-    assert.deepEqual(Object.keys(parent[section]).filter(id => id.startsWith(prefix)).sort(), ids.map(id => prefix + id), section);
+    assert.deepEqual(Object.keys(parent[section]).filter(id => id.startsWith(prefix)).sort(), ids.map(qualify).sort(), section);
   }
   counts.scorecards -= counts.comparisons;
   let total = 0;
@@ -132,17 +151,22 @@ try {
     for (const id of ids) {
       if (kind === "Action" && !source.catalog.Action?.includes(id)) continue;
       total++;
-      const target = id === original ? canonical : prefix + id;
+      const target = id === original ? canonical : qualify(id);
       assert(parent.catalog[kind]?.includes(target), `${kind} ${target} is missing from the catalog`);
-      assert(entitySourceKeys(parent, target).includes(key), `${kind} ${target} lost its source`);
+      const path = local.entitySources?.[id]?.source;
+      const expected = path?.startsWith("child:") ? "child:" + JSON.stringify(["seikika/seikika", ...JSON.parse(path.slice(6))]) : key;
+      assert(entitySourceKeys(parent, target).includes(expected), `${kind} ${target} lost its source`);
+      if (local.entities?.[id] && target !== canonical) {
+        assert.deepEqual(parent.entities[target].provenance, local.entities[id].provenance, target);
+      }
     }
   }
   counts.catalog = total;
-  const childAssessments = assessmentIndex(parent).runs.filter(run => run.source === "Seikika for Seikika");
+  const childAssessments = assessmentIndex(parent).runs.filter(run => run.id.startsWith(prefix));
   const localAssessments = assessmentIndex(local).runs;
   counts.assessments = localAssessments.length;
   assert(counts.assessments > 0);
-  assert.deepEqual(childAssessments.map(run => run.id).sort(), localAssessments.map(run => prefix + run.id).sort());
+  assert.deepEqual(childAssessments.map(run => run.id).sort(), localAssessments.map(run => qualify(run.id)).sort());
   assert.equal(parent.catalog.Repository.filter(id => id === canonical || id.includes(original)).length, 1);
   assert.deepEqual(parent.entities[canonical], snapshot.entities[canonical], "child data cannot overwrite parent facts");
   assert.deepEqual(parent.entityObservations[canonical][0].detail.fields, source.entities[original].fields);

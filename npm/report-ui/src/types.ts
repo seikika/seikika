@@ -334,6 +334,8 @@ export interface ReportData {
   sourceTree?: (ReportChild & { parent: number })[];
   catalogAliases?: CatalogAlias[];
   entities?: Record<string, ReportEntity>;
+  /** Shared field origins for compact child publications, scoped to this source. */
+  provenanceSets?: Record<string, string>[];
   assessmentKinds?: string[];
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
@@ -465,6 +467,7 @@ export interface ReportChild {
 export interface ReportEntity {
   fields: Record<string, unknown>;
   provenance?: Record<string, string>;
+  provenanceIndex?: number;
   relations?: {
     in: { relation: string; from: string }[];
     out: { relation: string; to: string }[];
