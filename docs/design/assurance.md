@@ -1,5 +1,7 @@
 # What we learned shipping Seikika 0.12
 
+*Status:* Implemented for the release ledger. Inspection scheduling is under trial.
+
 This record covers the box, its external measurement tools and the independent verifier.
 Use this record when changing standards, evidence, product research or delivery.
 [The release](https://github.com/seikika/seikika/pull/686) shipped on 13 December 2026.
@@ -75,3 +77,9 @@ GitHub. Always query current evidence before answering. A green build alone
 cannot establish a working installation, live example or successful handoff.
 The release owner checks each lane against the authorized revision and
 records unknowns and interventions even when the release ultimately succeeds.
+
+## Sources
+
+- [Delivery record and operator account](../../.seikika/release-retrospectives/reviews/686.json)
+- [Version Packages history](https://github.com/seikika/seikika/pulls?q=is%3Apr+is%3Amerged+head%3Achangeset-release%2Fversion-packages)
+- [Experience requirement](../../experiments/benchmark-authoring/experience.yaml)
