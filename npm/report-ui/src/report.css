@@ -526,6 +526,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   }
 
   /* Rail: vertical tabs on desktop and wrapping tabs on narrower screens. */
+  .section-picker.sk-button { display: none; }
   .modes { display: block; }
   .modes [role="tablist"] { display: grid; gap: 1px; }
   /* A side's kinds, under its Catalog item. The Catalog row is the disclosure: its chevron sits at the
@@ -573,6 +574,19 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
     .modes .sk-rail-item[data-kinds] { padding-inline-end: var(--space-3); }
     .modes .sk-rail-item[aria-selected="true"]::before { inset-inline-start: 1px; width: 3px; height: 16px; margin-block-start: -8px; }
     .report-scope { margin: 0 0 var(--space-4); padding: 0; border: 0; }
+  }
+
+  @media (max-width: 600px) {
+    .sk-shell-body { padding-block-start: var(--space-3); }
+    .section-picker.sk-button {
+      display: flex; justify-content: space-between; width: 100%; min-height: 44px;
+      margin-block-end: var(--space-2); text-align: start; white-space: normal;
+    }
+    .section-picker strong { overflow-wrap: anywhere; }
+    .section-picker span { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .section-picker[aria-expanded="false"] + .modes { display: none; }
+    .section-picker[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .report-scope { margin-block-end: var(--space-2); }
   }
 
   .report-origin { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-3); font-size: var(--font-size-sm); }

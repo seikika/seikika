@@ -84,13 +84,14 @@ const verdict = computed(() => {
 const plain = computed(() => {
   if (!verdict.value.needs && !verdict.value.almost) return null;
   const D = props.data;
-  const cards = trackStats(D, props.summary, furthestTrack(D, props.summary) || undefined).cards;
+  const target = furthestTrack(D, props.summary);
+  const cards = trackStats(D, props.summary, target || undefined).cards;
   // The weakest scorecard on these cards, when lifting it does not move the track.
   const lead = verifiedMover(D, cards);
   const wk = cards[0] && cards[0].floor && !isTop(D, cards[0].row.name, cards[0].floor) ? cards[0] : null;
   const track = wk && ((D.scorecards || {})[wk.row.name] || {}).track;
   const why = !lead || !wk || !track || lead.r.name === wk.row.name ? "" : " " + title(D, wk.row.name) + " is the lowest level on this track and does not move it until those entities reach its top level.";
-  return { cards, why };
+  return { cards, why, label: target ? "Track progress · " : "Next step · " };
 });
 
 const repo = computed(() => {
@@ -167,7 +168,7 @@ function seeThem(event: MouseEvent) {
       <div class="kicker">Status</div>
       <h2 class="levelword">{{ verdict.head }}</h2>
       <p v-if="verdict.rest != null" class="verdict">{{ verdict.rest }}</p>
-      <NextMedal v-if="plain" :data="data" :cards="plain.cards" label="Next: " :why="plain.why" />
+      <NextMedal v-if="plain" :data="data" :cards="plain.cards" :label="plain.label" :why="plain.why" />
       <p v-if="summary.rows.length" class="sub" style="margin:8px 0 0">No overall level: this portal does not combine its scorecards into one level for the repository, so each scorecard stands on its own.</p>
       <p v-if="absent" class="sub" style="margin:8px 0 0">{{ absent }}</p>
     </div>

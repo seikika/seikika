@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
+import { showSections } from "./browser-wait.mjs";
 import { reviewMapProblems } from "./review-map.mjs";
 import { failureDetail } from "./probe-failure.mjs";
 
@@ -396,6 +397,7 @@ const contracts = {
     await sheet.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
+    await showSections(page);
     await page.getByRole("tab", { name: /Catalog/ }).click();
     await page.reload();
     await selected(child);
@@ -471,6 +473,7 @@ const contracts = {
     assert.equal(await crates.locator(".kcard-m li").count(), 1);
     if (page.viewportSize().width < 1100) {
       const rail = page.getByRole("navigation", { name: "Report sections" });
+      await showSections(page);
       const meta = rail.getByRole("button", { name: "Meta-standards", exact: true });
       const views = rail.getByRole("tab", { name: /^Meta-standard Scorecards/ });
       if (await meta.getAttribute("aria-expanded") === "true") await meta.press("Enter");
@@ -630,6 +633,7 @@ const contracts = {
     ];
     for (const [id, search, path, heading, list] of cases) {
       if (!list) {
+        await showSections(page);
         await page.getByRole("tab", { name: /^Actions/ }).click();
         await body.getByRole("combobox", { name: "Action" }).selectOption({ label: "Review skill" });
         assert.equal(new URL(page.url()).hash, "#" + path);
@@ -686,6 +690,7 @@ const contracts = {
         await page.waitForURL(url => url.hash === landed);
       }
     }
+    await showSections(page);
     await page.getByRole("tab", { name: /^Campaigns/ }).click();
     await body.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
     // A comparison says how the scorecard it compares by is evaluated, and opens its rule results.
@@ -820,6 +825,7 @@ const contracts = {
     assert.equal(await page.getByRole("button", { name: "Refresh" }).count(), 0);
   },
   "hosted-portal--guest-report-without-scorecards": async (page) => {
+    await showSections(page);
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
   },
@@ -834,6 +840,7 @@ const contracts = {
     assert.equal(await page.locator('#report-body a[href="#scorecard/readiness"]').count(), 0);
   },
   "hosted-portal--guest-report": async (page) => {
+    await showSections(page);
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
@@ -849,6 +856,7 @@ const contracts = {
     await page.getByRole("row").filter({ hasText: "Checkout" }).first().waitFor();
   },
   "hosted-portal--assessments": async (page) => {
+    await showSections(page);
     await page.getByRole("tab", { name: /^Assessments/ }).waitFor();
     const run = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first().getByRole("link");
     assert.match(await run.getAttribute("href"), /^#assessment\//);

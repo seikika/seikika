@@ -77,6 +77,12 @@ const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
 const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
+const sectionsButton = ref<HTMLButtonElement>();
+const sectionsOpen = ref(false);
+function closeSections() {
+  sectionsOpen.value = false;
+  sectionsButton.value?.focus({ preventScroll: true });
+}
 const tooltip = ref<HTMLElement>();
 const tip = ref("");
 const tipPosition = ref({ left: "", top: "" });
@@ -270,6 +276,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   ];
 });
 const tabs = computed(() => tabGroups.value.flatMap(group => group.tabs));
+const currentSection = computed(() => tabs.value.find(tab => tab.id === active.value));
 // A group's tabs split after each Catalog item, so that side's kinds can sit right under it.
 function segments(list: Tab[]) {
   const out: { tabs: Tab[]; kinds?: "standard" | "meta" }[] = [{ tabs: [] }];
@@ -450,6 +457,11 @@ function selectAction(id: string) {
 function selectTab(event: MouseEvent, tab: Tab) {
   const path = tab.path ?? tab.id;
   tabFocus = event.currentTarget === document.activeElement;
+  // Arrow keys keep the tab strip open. Activating a tab returns the space to the report.
+  if (sectionsButton.value?.getClientRects().length) {
+    tabFocus = false;
+    closeSections();
+  }
   go(path);
 }
 function arrow(event: KeyboardEvent) {
@@ -590,7 +602,15 @@ onUnmounted(() => {
         </div>
       </template>
       <template v-if="!pending" #nav>
-        <div ref="navigation" class="modes" @keydown="arrow">
+        <button v-if="tabs.length > 1" ref="sectionsButton" type="button" class="section-picker sk-button"
+          :aria-expanded="sectionsOpen" aria-controls="report-sections" @click="sectionsOpen = !sectionsOpen"
+          @keydown.esc="closeSections">
+          <strong>{{ metaInside ? "Meta · " : "" }}{{ currentSection?.label ?? "Report" }}</strong>
+          <span>All sections <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          </svg></span>
+        </button>
+        <div id="report-sections" ref="navigation" class="modes" @keydown="arrow" @keydown.esc="sectionsOpen && closeSections()">
           <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined"
             :data-collapsed="group.label === 'Meta-standards' && !metaOpen ? '' : undefined">
             <p v-if="group.label === 'Meta-standards' && tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">
@@ -645,7 +665,7 @@ onUnmounted(() => {
         </p>
         <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
         <slot name="tools" :route="route" :data="data" />
-        <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || reportSources.length <= 3">
+        <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || (wide && reportSources.length <= 3)">
           <summary>Report sources ({{ reportSources.length }})</summary>
           <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">
             {{ sourceLabel(data, key) }}
