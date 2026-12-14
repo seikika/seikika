@@ -244,7 +244,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."check:pinned-release"]
 description = "Check the retrospective package and example portal with the pinned release"
 run = [
-  "seikika validate .seikika/release-retrospectives",
+  "seikika validate packages/release-retrospective/tests",
   "seikika test packages/release-retrospective/tests",
 ]
 tags = ["seikika:package-author:test"]
