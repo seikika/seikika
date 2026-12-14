@@ -1,10 +1,11 @@
 """Challenge the actual handbook roster and consumer policy."""
-from datetime import date
+from collections import Counter
+from datetime import date, timedelta
 from hashlib import sha256
 import unittest
 
 from catalog import HERE, catalog
-from inspection import lane, plan, rotation
+from inspection import CRITICAL, lane, plan, rotation
 
 TODAY = date(2026, 12, 14)
 REV = 'd' * 40
@@ -28,6 +29,35 @@ class Inspection(unittest.TestCase):
         self.assertEqual(set.union(*(rotation(self.pages, w) for w in range(len(self.pages)))), expected)
         with self.assertRaises(ValueError):
             self.schedule(minutes={'agent': -1, 'human': 10})
+
+    def test_review_policy_changes_reopen_governance_once(self):
+        paths = ('.seikika/assessment-pr.json', 'scripts/assessment-pr.py', 'verification/guide/inspection.py')
+        change = self.schedule('change', paths)
+        review, = [r for r in change['inspections'] if r['slug'] == 'governance-review']
+        self.assertEqual(review['paths'], sorted(paths))
+        self.assertNotEqual(review['role'], 'sensor')
+        self.assertEqual(review['status'], 'unknown')
+
+    def test_calendar_rotation_keeps_the_week_stable_and_visits_every_control(self):
+        def selected(phase, day):
+            result = plan(self.pages, REV, (), phase, day, {'agent': 5, 'human': 20}, [])
+            return {r['slug'] for r in result['inspections'] if r['role'] != 'sensor'}
+        audits = Counter()
+        for month in range(1, 13):
+            audits.update(selected('audit', date(2027, month, 1)))
+        self.assertEqual(set(audits), CRITICAL)
+        self.assertEqual(sum(audits.values()), 12)
+        visits = Counter()
+        for week in range(52):
+            monday = TODAY + timedelta(weeks=week)
+            group = selected('sample', monday)
+            self.assertEqual(group, selected('sample', monday + timedelta(days=6)))
+            visits.update(group)
+        for role in ('agent', 'human'):
+            counts = [visits[s] for s, p in self.pages.items() if lane(s, p['guide']) == role]
+            self.assertEqual(sum(counts), 52)
+            self.assertGreater(min(counts), 0)
+            self.assertLessEqual(max(counts) - min(counts), 1)
 
     def test_release_gate_cannot_spend_its_way_to_green(self):
         empty = self.schedule()
