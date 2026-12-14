@@ -62,6 +62,8 @@ function scorecardTarget(value: Record<string, unknown>): boolean {
     && value.targetKinds.every(kind => kindName.test(kind));
 }
 
+const origins = (value: unknown) => validMap(value, item => typeof item === "string");
+
 function valid(data: unknown): data is ReportData {
   return record(data) && typeof data.portal === "string" && textFields(data, ["portalName"])
     && validMap(data.catalog, (value, kind) => kindName.test(kind) && strings(value))
@@ -98,7 +100,12 @@ function valid(data: unknown): data is ReportData {
       // A catalog kind can use `links` as a metric, such as the Rule kind's link count.
       && (links(value.links) || number(value.links))
       && (value.ownership == null || record(value.ownership) && textFields(value.ownership, ["owner", "status"])))
-    && optionalMap(data.entities, value => record(value) && record(value.fields) && optionalMap(value.provenance, item => typeof item === "string")
+    && (data.provenanceSets == null || Array.isArray(data.provenanceSets) && data.provenanceSets.every(origins))
+    && optionalMap(data.entities, value => record(value) && record(value.fields)
+      && (value.provenance == null || origins(value.provenance))
+      && (value.provenanceIndex === undefined || value.provenance == null && Array.isArray(data.provenanceSets)
+        && typeof value.provenanceIndex === "number" && Number.isInteger(value.provenanceIndex)
+        && value.provenanceIndex >= 0 && value.provenanceIndex < data.provenanceSets.length)
       && (value.relations == null || record(value.relations) && Array.isArray(value.relations.in) && Array.isArray(value.relations.out)
         && value.relations.in.every(item => edge(item, "from")) && value.relations.out.every(item => edge(item, "to"))))
     && (data.assessmentKinds == null || strings(data.assessmentKinds))
@@ -282,7 +289,10 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (meta && ((meta.kind === "Scorecard" || meta.kind === "Rule") && withheld?.has(meta.name)
           || meta.kind === "Campaign" && !keepCampaign(meta.name))) continue;
         const canonical = aliases.get(original);
-        const detail = doc.entities?.[original];
+        const raw = doc.entities?.[original];
+        const detail = raw?.provenanceIndex === undefined ? raw : {
+          fields: raw.fields, relations: raw.relations, provenance: doc.provenanceSets?.[raw.provenanceIndex],
+        };
         const fields = doc.entityOverview?.[original];
         const ownership = fields && record(fields.ownership) ? fields.ownership : undefined;
         const scorecardTitle = meta?.kind === "Scorecard" && (doc.sharedStandards || sources[key].standardRole) && cardTitle(meta.name);

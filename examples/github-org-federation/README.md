@@ -25,6 +25,20 @@ comparison factors against the source. It checks that one Seikika repository row
 the parent hygiene score and the child's repository score. UI-only edits can rerun the same
 composition check without rebuilding Rust or regenerating the source artifact.
 
+## Keep the repository publication within 16 MiB
+
+The standalone report keeps its full navigation index. When staging that report for the
+organization, [publication.mjs](publication.mjs) leaves out the root-only composition index
+and stores identical field origin maps once per source. The report viewer resolves each
+`provenanceIndex` against that source's `provenanceSets`. Existing inline maps still work.
+The catalog, fields, relations, local views, scores, evidence and nested reports remain.
+
+Use Node 24. Stage only a reviewed public report. Compaction does not redact private data.
+Staging prints the byte count and remaining budget. If the publication exceeds 16 MiB,
+inspect the largest sections of the source and reduce duplication before deploying.
+The verify step checks that the parent loaded the staged digest and repository score.
+A missing, stale or rejected publication must fail the build.
+
 ## Reconcile a shared catalog entity
 
 In [`self-publication.yaml`](self-publication.yaml), `reportSources` names an artifact staged under
@@ -50,10 +64,11 @@ target/debug/seikika tools install .seikika --via pipx
 target/debug/seikika validate examples/github-org-federation
 target/debug/seikika test examples/github-org-federation
 source_report=$(mktemp -d)
-target/debug/seikika report .seikika --skip runner,github-actions -o web --out "$source_report"
-install -D -m 0644 "$source_report/report.json" examples/github-org-federation/publications/seikika.json
+target/debug/seikika report .seikika --tree --skip runner,github-actions -o web --out "$source_report"
+node examples/github-org-federation/publication.mjs stage "$source_report/report.json" examples/github-org-federation/publications/seikika.json
 snapshot=$(mktemp -d)
 target/debug/seikika report examples/github-org-federation -o web --out "$snapshot"
+node examples/github-org-federation/publication.mjs verify "$snapshot/report.json" examples/github-org-federation/publications/seikika.json
 python3 -m http.server 8765 --bind 127.0.0.1 --directory "$snapshot"
 ```
 

@@ -81,7 +81,6 @@ jobs:
         run: |
           set -o pipefail
           export PATH="$RUNNER_TEMP/tools:$PATH"
-          install -D -m 0644 npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json
           for attempt in 1 2; do
             output=$(mktemp -d "$RUNNER_TEMP/organization.XXXXXX")
             log="$output/build.log"

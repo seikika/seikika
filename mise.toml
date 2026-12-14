@@ -881,7 +881,11 @@ tags = ["seikika:maintainer:design-review"]
 description = "Build the public organization federation report for the site"
 depends = ["build:rust"]
 usage = 'arg "<out>" help="The output directory, e.g. npm/site/.generated/organization"'
-run = "seikika report examples/github-org-federation/public.yaml -o web --out {{usage.out | quote}}"
+run = [
+  "node examples/github-org-federation/publication.mjs stage npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json",
+  "seikika report examples/github-org-federation/public.yaml -o web --out {{usage.out | quote}}",
+  "node examples/github-org-federation/publication.mjs verify {{usage.out | quote}}/report.json examples/github-org-federation/publications/seikika.json",
+]
 tags = ["seikika:operator:monitor"]
 
 [tasks."report:self"]

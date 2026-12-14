@@ -41,9 +41,8 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
     "$destination/portal/seikika.yaml"
   bash "$repo_dir/scripts/ci-tools.sh" "$destination/bin" zizmor
   destination=$(cd -- "$destination" && pwd)
-  if [[ -n "${SEIKIKA_SELF_REPORT:-}" ]]; then
-    install -D -m 0644 -- "$SEIKIKA_SELF_REPORT" "$destination/portal/publications/seikika.json"
-  else
+  self_report=${SEIKIKA_SELF_REPORT:-}
+  if [[ -z "$self_report" ]]; then
     report_dir=$(mktemp -d)
     trap 'rm -rf -- "$report_dir"' EXIT
     # The same self-report CI and Pages run (scripts/self-report.sh), with these release binaries:
@@ -51,6 +50,7 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
     SEIKIKA_BIN_DIR=$(cd -- "$binaries_dir" && pwd) SEIKIKA_CI_TOOLS="${SEIKIKA_CI_TOOLS:-$report_dir/tools}" \
       bash "$repo_dir/scripts/self-report.sh" --skip runner,github-actions \
       --baseline .seikika/results.json -o web --out "$report_dir"
-    install -D -m 0644 -- "$report_dir/report.json" "$destination/portal/publications/seikika.json"
+    self_report="$report_dir/report.json"
   fi
+  node "$source/publication.mjs" stage "$self_report" "$destination/portal/publications/seikika.json"
 fi
