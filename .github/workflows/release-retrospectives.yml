@@ -7,6 +7,10 @@ on:
 
 permissions: {contents: read}
 
+concurrency:
+  group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name }}"
+  cancel-in-progress: true
+
 jobs:
   audit:
     if: >-
@@ -15,7 +19,6 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref ==
       'changeset-release/version-packages'))
-    concurrency: {group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {contents: read, actions: read, pull-requests: read}
