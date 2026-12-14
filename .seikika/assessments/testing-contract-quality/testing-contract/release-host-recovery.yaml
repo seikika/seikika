@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: da87c4b5817d
+subjectHash: c0e48af5b4c7
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-11
+assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+at: 2026-12-14
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -27,10 +27,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The release rehearsal step in .github/workflows/ci.yml passed in
-      candidate CI 48676228631. All three dist-host recovery tests also passed
-      directly at a568519d using temporary Git repositories and controlled
-      hosting responses.
+      The release workflow tests remain in the rust-rehearsals job in
+      .github/workflows/ci.yml. All three scripts/release/dist-host.test.ts
+      recovery cases passed during the 0.12.1 rehearsal, including recovery
+      after an interrupted draft upload.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -40,3 +40,4 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
+  - Codex v0.12.1 release assessor
