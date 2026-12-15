@@ -1,0 +1,58 @@
+scorecards:
+  - name: go-version
+    kind: CensusProject
+    title: Declare a Go version
+    owner: group:maintainers
+    description: >-
+      Declare a Go version in the root go.mod or, for a workspace without a
+      root module, go.work.
+    rationale: >-
+      Readers need the minimum Go language version before they can reproduce a
+      build.
+    levels: [observed]
+    appliesTo: entity.goVersion != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.goVersion == 'pass'
+      fix: >-
+        Confirm compatibility, then set the go directive and test with the
+        supported toolchains.
+      rationale: >-
+        Readers need the minimum Go language version before they can reproduce a
+        build.
+      evidence: '[entity.primary, entity.proof, entity.goVersion]'
+  - name: go-tests
+    kind: CensusProject
+    title: Identify a Go test entry point
+    owner: group:maintainers
+    description: Provide a discoverable go test invocation for the root Go project.
+    rationale: Contributors need a repeatable way to run the tests.
+    levels: [observed]
+    appliesTo: entity.goTests != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.goTests == 'pass'
+      fix: >-
+        Document the test target. If it lives in a script or external workflow,
+        supply that evidence.
+      rationale: Contributors need a repeatable way to run the tests.
+      evidence: '[entity.primary, entity.proof, entity.goTests]'
+  - name: go-analysis
+    kind: CensusProject
+    title: Identify Go static analysis
+    owner: group:maintainers
+    description: Show how the project invokes Go static analysis.
+    rationale: Static analysis can detect suspicious code paths before release.
+    levels: [observed]
+    appliesTo: entity.goAnalysis != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.goAnalysis == 'pass'
+      fix: >-
+        Provide the lint or vet command and link its output. Review what the
+        chosen tool actually enables.
+      rationale: Static analysis can detect suspicious code paths before release.
+      evidence: '[entity.primary, entity.proof, entity.goAnalysis]'

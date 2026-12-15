@@ -1,0 +1,8 @@
+id: https://seikika.com/examples/cncf/checks
+must: >-
+  The public branch response must list at least one required check
+  context.
+why: An explicit context can connect a merge decision to its checks.
+fix: Inspect effective rulesets. A hidden check may already exist.
+evidence: https://seikika.com/examples/cncf/checks/v1
+require: {visibleChecks: true}

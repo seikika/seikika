@@ -1,0 +1,10 @@
+id: https://seikika.com/examples/cncf/member-checks
+must: >-
+  Every non-archived CLOMonitor member must expose a required status
+  context.
+why: A primary repository alone can hide differences in review policy.
+fix: >-
+  Inspect the named checks and rulesets for each role before enforcing a
+  gate.
+evidence: https://seikika.com/examples/cncf/member-checks/v1
+require: {membersChecked: true}

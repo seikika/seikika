@@ -1,0 +1,8 @@
+id: https://seikika.com/examples/cncf/go-tests
+must: Provide a discoverable go test invocation for the root Go project.
+why: Contributors need a repeatable way to run the tests.
+fix: >-
+  Document the test target. If it lives in a script or external workflow,
+  supply that evidence.
+evidence: https://seikika.com/examples/cncf/go-tests/v1
+require: {goTests: true}

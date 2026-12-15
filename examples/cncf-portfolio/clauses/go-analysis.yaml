@@ -1,0 +1,8 @@
+id: https://seikika.com/examples/cncf/go-analysis
+must: Show how the project invokes Go static analysis.
+why: Static analysis can detect suspicious code paths before release.
+fix: >-
+  Provide the lint or vet command and link its output. Review what the
+  chosen tool actually enables.
+evidence: https://seikika.com/examples/cncf/go-analysis/v1
+require: {goAnalysis: true}

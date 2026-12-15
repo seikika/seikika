@@ -1,0 +1,37 @@
+scorecards:
+  - name: member-protection
+    kind: CensusProject
+    title: Protect every member branch
+    owner: group:maintainers
+    description: >-
+      Every non-archived CLOMonitor member must report default branch
+      protection.
+    rationale: A project can publish code from multiple repositories.
+    levels: [observed]
+    appliesTo: entity.membersProtected != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.membersProtected == 'pass'
+      fix: Review each uncovered branch with its maintainers.
+      rationale: A project can publish code from multiple repositories.
+      evidence: '[entity.members, entity.membersProtected]'
+  - name: member-checks
+    kind: CensusProject
+    title: Expose checks across members
+    owner: group:maintainers
+    description: >-
+      Every non-archived CLOMonitor member must expose a required status
+      context.
+    rationale: A primary repository alone can hide differences in review policy.
+    levels: [observed]
+    appliesTo: entity.membersChecked != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.membersChecked == 'pass'
+      fix: >-
+        Inspect the named checks and rulesets for each role before enforcing a
+        gate.
+      rationale: A primary repository alone can hide differences in review policy.
+      evidence: '[entity.members, entity.membersChecked]'

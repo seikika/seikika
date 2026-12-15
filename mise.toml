@@ -553,9 +553,15 @@ depends = ["build:rust"]
 run = "python3 experiments/rebellion-ab/smoke.py"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."test:cncf-portfolio"]
+description = "Cross-check the CNCF project explorer against an offline Seikika report"
+depends = ["build:rust"]
+run = "python3 -B examples/cncf-portfolio/test_portal.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:org-federation"]
 description = "Validate the public organization federation manifest and test its standards"
-depends = ["build:rust"]
+depends = ["build:rust", "test:cncf-portfolio"]
 run = [
   "seikika validate examples/github-org-federation/public.yaml",
   "seikika test examples/github-org-federation",

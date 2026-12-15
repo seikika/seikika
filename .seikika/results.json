@@ -8300,6 +8300,9 @@
       "task:mise:test:cloudflare-staged": {
         "level": "gold"
       },
+      "task:mise:test:cncf-portfolio": {
+        "level": "gold"
+      },
       "task:mise:test:connector": {
         "level": "gold"
       },

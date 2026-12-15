@@ -1,0 +1,8 @@
+id: https://seikika.com/examples/cncf/member-protection
+must: >-
+  Every non-archived CLOMonitor member must report default branch
+  protection.
+why: A project can publish code from multiple repositories.
+fix: Review each uncovered branch with its maintainers.
+evidence: https://seikika.com/examples/cncf/member-protection/v1
+require: {membersProtected: true}

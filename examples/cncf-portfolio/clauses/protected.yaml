@@ -1,0 +1,6 @@
+id: https://seikika.com/examples/cncf/protected
+must: The GitHub default branch must report protected=true at collection.
+why: A protected branch allows maintainers to constrain changes.
+fix: Review the branch ruleset and set the required safeguards.
+evidence: https://seikika.com/examples/cncf/protected/v1
+require: {protectedBranch: true}

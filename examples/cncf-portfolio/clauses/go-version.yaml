@@ -1,0 +1,12 @@
+id: https://seikika.com/examples/cncf/go-version
+must: >-
+  Declare a Go version in the root go.mod or, for a workspace without a
+  root module, go.work.
+why: >-
+  Readers need the minimum Go language version before they can reproduce a
+  build.
+fix: >-
+  Confirm compatibility, then set the go directive and test with the
+  supported toolchains.
+evidence: https://seikika.com/examples/cncf/go-version/v1
+require: {goVersion: true}
