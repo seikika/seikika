@@ -131,8 +131,20 @@ const section = (evidence: string) => change(props.page ? {evidence, page:props.
       </div>
     </aside>
     <template v-if="Object.keys(highlights).length">
-      <h3 ref="referenceHeading" data-record-section="references" tabindex="-1">Record references</h3>
-      <p class="fd-small">Citations for <strong>{{ subject.label }}</strong>. A declaration alone cannot establish execution or the outcome of another check.</p>
+      <div class="fd-reference-context">
+        <h3 ref="referenceHeading" data-record-section="references" tabindex="-1">Record references</h3>
+        <div class="fd-between">
+          <strong>{{ subject.label }}</strong>
+          <PracticeBar v-if="subject.findings.length" :counts="counts(subject)" />
+        </div>
+        <div class="fd-small">
+          <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a>
+          <template v-if="localChecks.length === 1">
+            <br><a :href="section('separate')" @click.exact="jump(localHeading)">Separate check · {{ localChecks[0].group.title }} · {{ labels[localChecks[0].item.state] }}</a>
+          </template>
+        </div>
+        <p class="fd-small">A declaration alone cannot establish execution or change a verdict.</p>
+      </div>
       <ObservationFields :fields="highlights" />
     </template>
     <template v-if="related.length && related.length > matching.length">

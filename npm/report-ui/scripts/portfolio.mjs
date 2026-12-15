@@ -145,6 +145,10 @@ try {
     await recipient.getByText(/Separate checks in this publication/).waitFor({timeout:8000});
     assert.match(await recipient.locator("main").innerText(),/test-basic/);
     await recipient.locator('[data-record-section="references"]:focus').waitFor({timeout:8000});
+    const contextText = await recipient.locator(".fd-reference-context").innerText();
+    assert.match(contextText,/2 not evaluated/);
+    assert.match(contextText,/youki-dev\/youki/);
+    assert.match(contextText,/Separate check .*test-basic .*Passed/);
     assert.ok(await reviewVisible(recipient),"opening the shared link should reveal the cited lines without scrolling");
     if (capture) await recipient.screenshot({path:join(capture,"recipient-"+width+".png")});
     await recipient.close();
