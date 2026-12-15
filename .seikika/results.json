@@ -5647,6 +5647,9 @@
       "doc:examples/action-playground/README.md": {
         "level": "silver"
       },
+      "doc:examples/apache-portfolio/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
@@ -5810,6 +5813,9 @@
         "level": "silver"
       },
       "doc:experiments/pin-repair-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/portfolio-proof/README.md": {
         "level": "silver"
       },
       "doc:experiments/pre-edit-lookup/README.md": {
@@ -6094,6 +6100,9 @@
         "level": "bronze"
       },
       "example:examples/action-playground/README.md": {
+        "level": "gold"
+      },
+      "example:examples/apache-portfolio/README.md": {
         "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
@@ -6392,6 +6401,9 @@
         "level": "gold"
       },
       "example:experiments/pin-repair-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/portfolio-proof/README.md": {
         "level": "gold"
       },
       "example:experiments/pre-edit-lookup/README.md": {
