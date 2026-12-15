@@ -119,7 +119,7 @@ def language_records(row):
         for date, state in zip(info.get("dates", []), info["past"]):
             if state and lang in state["roots"]:
                 facts = language_facts(state, lang, direct=True)
-                past.append(f"{date} · tests {facts['testEntry']} · analysis {facts['analysisEntry']} · {state['sha']}")
+                past.append(support.history_entry(date, state["sha"], facts))
         notes, tools = [], []
         for category, (tool, _, why, url) in HANDBOOK["practices"][lang].items():
             trace = info["found"].get(lang+"."+category)

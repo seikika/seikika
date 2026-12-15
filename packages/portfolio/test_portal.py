@@ -205,6 +205,12 @@ class Portfolio(unittest.TestCase):
         self.assertNotIn("no command path", text[0])
         self.assertIn("execution · failure", text[-1])
 
+    def test_command_history_never_claims_execution(self):
+        from support import history_entry
+        facts = dict(testEntry="pass", analysisEntry="unknown")
+        text = history_entry("2026-06-01", "abc", facts)
+        self.assertEqual(text, "2026-06-01 · Test command found · Analysis command unknown · Execution unverified · abc")
+
     def test_subject_guard(self):
         from practices.collectors.observe import dates
         doc = dict(observed="2026-01-01", projects=[ROW])

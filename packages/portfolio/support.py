@@ -71,3 +71,11 @@ def describe(practice, values, reviews):
     if unknown:
         known.append("Unknown · " + ", ".join(unknown))
     yield title + " · " + ". ".join(known) + "."
+
+
+def history_entry(date, revision, facts):
+    """Historical measurements establish command discovery only."""
+    label = {"pass": "found", "unknown": "unknown", "fail": "not found"}
+    tests = label[facts["testEntry"]]
+    analysis = label[facts["analysisEntry"]]
+    return f"{date} · Test command {tests} · Analysis command {analysis} · Execution unverified · {revision}"
