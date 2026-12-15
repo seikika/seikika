@@ -1,7 +1,11 @@
 "use strict";
 const { projects, observed, clauses, windows, titles, digest } = window.study;
 const main = document.querySelector("main");
-const stages = ["graduated", "incubating", "sandbox", "archived"];
+const profile = window.study.profile;
+const stages = [...new Set(projects.map((r) => r.stage))];
+const featured = profile.featured || [];
+const hasGroups = projects.some((r) => r.clo.length);
+const hasInsights = projects.some((r) => r.lfx);
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const esc = (value) =>
   String(value).replace(
@@ -121,10 +125,12 @@ function intro() {
   );
   const first = count(pairs, (r) => r.protected),
     all = count(pairs, (r) => r.results["member-protection"] === "pass");
-  return `<section class="hero"><div>${kicker("Engineering field guide")}<h1>CNCF projects</h1>
- <p>Which practices carry across a whole project? Explore evidence from ${projects.length} projects, from one repository to every registered member.</p>
- <div class="actions"><a class="button" href="#languages">Explore languages</a><a href="#project/openfga">Inspect OpenFGA</a></div></div>
- <div class="plot"><div class="spread"><b>Default branch protection</b><small>${pairs.length} multi-repo projects</small></div>
+  return `<section class="hero"><div>${kicker("Engineering field guide")}<h1>${esc(profile.title)}</h1>
+ <p>${esc(profile.description)}</p>
+ <div class="actions"><a class="button" href="#languages">Explore languages</a>${projectLink(get(featured[0]) || projects[0])}</div></div>
+ ${
+   pairs.length
+     ? `<div class="plot"><div class="spread"><b>Default branch protection</b><small>${pairs.length} multi-repo projects</small></div>
  ${[
    ["Primary repository", first],
    ["Every active member", all],
@@ -134,11 +140,15 @@ function intro() {
        `<div class="spread"><span>${title}</span><strong>${n} of ${pairs.length}</strong></div><div class="meter"><i style="width:${pct(n, pairs.length)}"></i></div>`,
    )
    .join("")}
- <a href="#projects?signal=gap">${first - all} projects with gaps beyond the primary</a></div></section>
+ <a href="#projects?signal=gap">${first - all} projects with gaps beyond the primary</a></div>`
+     : `<div class="plot"><h2>Evidence by language</h2>${languageKeys.map((k) => `<div class="spread">${link("#languages/" + k, languages[k][0])}<b>${count(projects, (r) => marked(r, k))} repositories</b></div>`).join("")}</div>`
+ }</section>
  <div class="metrics">${[
-   [projects.length, "CNCF projects"],
+   [projects.length, "Projects"],
    [goRows.length, "Root Go projects"],
-   [count(projects, (r) => health(r) != null), "LFX health scores"],
+   hasInsights
+     ? [count(projects, (r) => health(r) != null), "LFX health scores"]
+     : [count(projects, (r) => r.card), "OpenSSF scans"],
    [count(projects, (r) => r.history), "Commit histories"],
  ]
    .map(([n, t]) => `<div><strong>${n}</strong>${t}</div>`)
@@ -146,19 +156,16 @@ function intro() {
 }
 // A pinned reading example is kept separate from automatic detections.
 function walkthrough(r) {
-  if (r?.repo !== "kubernetes/kubernetes" || r.sha !== "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210")
-    return "";
-  const base = gh(r.repo) + "/blob/" + r.sha;
-  return `<p class="note"><b>Why Kubernetes can look blank.</b>
-    The ${link(base + "/build/root/Makefile#L192", "build Makefile")} delegates to a
-    ${link(base + "/hack/make-rules/test.sh#L330", "shell script that calls go test")}.
-    The language guide follows this chain. The original direct scan stops at the root file.</p>`;
+  const ex = profile.example;
+  if (!ex || !r || r.repo !== ex.repo || r.sha !== ex.sha) return "";
+  const base = gh(r.repo) + "/blob/" + r.sha + "/";
+  return `<p class="note"><b>${esc(ex.topic)}</b> The ${link(base + ex.start, "entry point")} delegates to a ${link(base + ex.end, "test script")}. The language guide follows this chain. The direct scan stops at the root file.</p>`;
 }
 function fieldGuide(rows, tool) {
   const stageRows = stages.map((s) => rows.filter((r) => r.stage === s));
   const [name, purpose, body, ref] = tools[tool];
   const matches = count(rows, (r) => r.go.paths[tool]);
-  return `<div class="sectionTop">${kicker("Go field guide")}<h1>How CNCF projects use Go</h1>
+  return `<div class="sectionTop">${kicker("Go field guide")}<h1>How projects use Go</h1>
  <p>We found a root <code>go.mod</code> or <code>go.work</code> in <b>${goRows.length} of ${count(projects, (r) => r.goScanned)}</b> inspected primary repositories. Nested modules may be missing. Select a signal to see its meaning and where it appears.</p></div>
  <section class="split"><div class="panel"><h2>Practice signals</h2><p class="note">Share of ${rows.length} Go projects in the selected stage</p>
  ${Object.keys(tools)
@@ -178,7 +185,7 @@ function fieldGuide(rows, tool) {
      ([s, i]) => `<div>${cap(stages[i])} <b>${count(s, (r) => r.go.paths[tool])} / ${s.length}</b></div>`,
    )
    .join("")}</div>
- <a href="#standards">Read the detection rules</a></div></section>${tool === "test" && rows.includes(get("Kubernetes")) ? walkthrough(get("Kubernetes")) : ""}`;
+ <a href="#standards">Read the detection rules</a></div></section>${tool === "test" && profile.example ? walkthrough(rows.find((r) => r.repo === profile.example.repo)) : ""}`;
 }
 function directory(go, params) {
   const tool = Object.hasOwn(tools, params.get("tool")) ? params.get("tool") : "test";
@@ -205,6 +212,8 @@ function directory(go, params) {
         unprotected: ["Primary unprotected", (r) => r.protected === false],
         card: ["With OpenSSF scan", (r) => r.card],
       };
+  if (!hasGroups) delete filters.gap;
+  if (!hasInsights) delete filters.unknown;
   const options = Object.entries(filters).map(([k, v]) => [k, v[0]]);
   main.innerHTML =
     (go ? fieldGuide(base, tool) : intro()) +
@@ -223,7 +232,7 @@ function directory(go, params) {
    params.get("sort"),
  )}</select></div>
  <div id="table"></div>
- <p class="note">${go ? "Version comes from the root go directive. Open a project to see available CI results." : "Branch and checks refer to the primary only. Members exclude GitHub archives. LFX reports project health across its own inventory."} Activity shows four 90-day windows, scaled to each row. A dash means unavailable.</p>`;
+ <p class="note">${go ? "Version comes from the root go directive. Open a project to see available CI results." : "Branch and checks refer to the primary only. External scores use their own dates and scopes."} Activity shows four 90-day windows, scaled to each row. A dash means unavailable.</p>`;
   const search = document.querySelector("#search");
   search.value = params.get("q") || "";
   function change(k, v) {
@@ -235,7 +244,7 @@ function directory(go, params) {
   function show() {
     const q = search.value.trim().toLowerCase(),
       filter = document.querySelector("#signal").value;
-    const featured = ["OpenFGA", "Kubernetes", "Prometheus", "Cilium", "Argo", "Helm"];
+
     const rank = (r) => (featured.includes(r.name) ? featured.indexOf(r.name) : 100);
     const sort = {
       featured: rank,
@@ -257,7 +266,14 @@ function directory(go, params) {
     document.querySelector("#summary").textContent = rows.length + " matching projects";
     const labels = go
       ? ["Project", "Go version", "Evidence in source", "Matched jobs", "Activity"]
-      : ["Project", "Branch", "Named checks", "Members", "LFX health", "Activity"];
+      : [
+          "Project",
+          "Branch",
+          "Named checks",
+          hasGroups ? "Members" : "Languages",
+          hasInsights ? "LFX health" : "OpenSSF /10",
+          "Activity",
+        ];
     document.querySelector("#table").innerHTML = !rows.length
       ? '<p>No projects match. <a href="#' + (go ? "go" : "projects") + '">Reset filters</a></p>'
       : `<div class="table"><div class="row labels ${go ? "g" : ""}">${labels.map((l) => "<b>" + l + "</b>").join("")}</div>${rows
@@ -277,8 +293,12 @@ function directory(go, params) {
               : [
                   badge(r.results.protected),
                   fmt(r.contexts),
-                  r.clo.length ? member(r).length : "—",
-                  score(r),
+                  hasGroups
+                    ? r.clo.length
+                      ? member(r).length
+                      : "—"
+                    : Object.keys(r.guide?.roots || {}).length,
+                  hasInsights ? score(r) : fmt(r.card?.score),
                   activity(r),
                 ];
             return `<div class="row ${go ? "g" : ""}"><div><strong>${projectLink(r)}</strong>${stage(r)}<small>${esc(r.repo || "No primary")}</small></div>${values.map((v, i) => `<div data-label="${labels[i + 1]}">${v}</div>`).join("")}</div>`;
@@ -385,9 +405,11 @@ function goDetail(r) {
 function external(r) {
   const l = r.lfx,
     c = r.card;
-  return `<h2>LFX Insights</h2>${
-    l
-      ? `<div class="big">${score(r)}</div>
+  return `${
+    hasInsights
+      ? `<h2>LFX Insights</h2>${
+          l
+            ? `<div class="big">${score(r)}</div>
  <p>${esc(l.scores.lifecycleLabel || "Lifecycle unavailable")} · ${link(lfxUrl(r), "Open LFX Insights")}</p>
  ${[
    ["Maintainers", "maintainerHealthScoreV2", 40],
@@ -400,7 +422,9 @@ function external(r) {
  <details><summary>Inventory and response times</summary>
  ${["Issue", "Pr"].map((k) => `<p>Median ${k === "Pr" ? "PR" : "issue"} response · ${l.signals["median" + k + "ResponseS"] == null ? "unknown" : fmt(l.signals["median" + k + "ResponseS"] / 3600) + " hours"}</p>`).join("")}
  <div class="scrollbox">${l.repos.map((repo) => `<div>${link(gh(repo), repo)}<small>${["archived", "unavailable", "excluded"].filter((k) => l[k].includes(repo)).join(", ") || "candidate"}</small></div>`).join("")}</div></details>`
-      : "<p>Unknown. No verified project and primary repository match.</p>"
+            : "<p>Unknown. No verified project and primary repository match.</p>"
+        }`
+      : ""
   }
  <h2>OpenSSF Scorecard</h2>${
    c
@@ -425,10 +449,14 @@ function project(r) {
  ${r.prior ? changes(r) : ""}</section>
  ${guideDetail(r)}
  ${r.go ? '<section class="panel"><h2>Original Go survey</h2><p class="note">These eight project-level standards use the initial direct scan. Language evidence above includes additional linked files.</p>' + goDetail(r) + "</section>" : ""}
- <section class="panel"><h2>Member repositories</h2>
- <p>${repos.length} active of ${r.clo.length} registered in this CLOMonitor match. ${repos.length ? "" : "No member assessment available."}</p>
+ ${
+   hasGroups
+     ? `<section class="panel"><h2>Member repositories</h2>
+ <p>${repos.length} active of ${r.clo.length} registered in the supplied group. ${repos.length ? "" : "No member assessment available."}</p>
  ${checks(r, ["member-protection", "member-checks"])}
- ${r.clo.length ? `<label>Repository role <select id="role">${list([["all", "All roles"], ...Array.from(new Set(r.clo.map((m) => m[5])), (x) => [x, x])], "all")}</select></label><div id="repos"></div>` : ""}</section></div>
+ ${r.clo.length ? `<label>Repository role <select id="role">${list([["all", "All roles"], ...Array.from(new Set(r.clo.map((m) => m[5])), (x) => [x, x])], "all")}</select></label><div id="repos"></div>` : ""}</section>`
+     : ""
+ }</div>
  <aside><section class="panel">${external(r)}</section><section class="panel"><h2>Reproduce this result</h2><p>Download the package, run it offline and inspect the same native decisions.</p><a href="#standards">Adoption guide</a></section></aside></div>`;
   const role = document.querySelector("#role");
   if (role) {
@@ -470,19 +498,28 @@ function changes(r) {
   );
 }
 function compare(a, b) {
-  const one = get(a) || get("OpenFGA"),
-    two = get(b) || (one === get("Kubernetes") ? get("OpenFGA") : get("Kubernetes"));
+  const one = get(a) || get(featured[0]) || projects[0],
+    two =
+      get(b) || featured.map(get).find((x) => x && x !== one) || projects.find((x) => x !== one) || one;
   const fields = [
     ["Stage", stage],
     ["Primary", (r) => (r.repo ? at(r.repo, r.sha) : "—")],
-    ["LFX health", score],
-    ["LFX candidates", (r) => (r.lfx ? eligible(r.lfx).length : "—")],
+    ...(hasInsights
+      ? [
+          ["LFX health", score],
+          ["LFX candidates", (r) => (r.lfx ? eligible(r.lfx).length : "—")],
+        ]
+      : []),
     ["OpenSSF primary", (r) => fmt(r.card?.score)],
     ["Primary protected", (r) => badge(r.results.protected)],
     ["Named checks", (r) => fmt(r.contexts)],
     ["Local security file", (r) => badge(r.results.security)],
-    ["Members protected", (r) => fraction(r, 2)],
-    ["Members with checks", (r) => fraction(r, 3)],
+    ...(hasGroups
+      ? [
+          ["Members protected", (r) => fraction(r, 2)],
+          ["Members with checks", (r) => fraction(r, 3)],
+        ]
+      : []),
     ["Last 90 days · commits", (r) => fmt(r.history?.[3])],
     ...languageKeys.flatMap((lang) =>
       Object.entries(measures).map(([key, label]) => [
@@ -515,7 +552,7 @@ function standards(k) {
   const order = Object.keys(clauses).sort((a, b) => (b === k) - (a === k));
   main.innerHTML = `${kicker("Methods and reuse")}<h1>Standards and evidence</h1>
  <p>These are independent, illustrative checks. No overall grade is assigned. Evidence gaps stay unknown and leave the applicable denominator. The native report calls these skipped.</p>
- <div class="actions"><a class="button" href="practice-kit.zip" download>Download practice kit</a><a href="inputs.json" download>Evidence JSON</a><a href="report/index.html">Native report</a></div>
+ <div class="actions"><a class="button" href="practice-kit.zip" download>Download practice kit</a><a href="practice-kit.sha256" download>Kit checksum</a><a href="inputs.json" download>Evidence JSON</a><a href="report/index.html">Native report</a></div>
  <div class="columns"><div>${["testing", "analysis"].includes(k) ? languageCards(k) : ""}${order
    .map((key) => {
      const c = clauses[key],
@@ -532,8 +569,9 @@ function standards(k) {
 python3 build.py out</pre><p>Use a clause on its own or adopt the included packages. The kit reads the frozen snapshot by default.</p>
  <small>Evidence SHA-256</small><code>${digest}</code></section>
  <section class="panel"><h2>Scope and sources</h2>
- <p>${link("https://github.com/cncf/landscape/blob/24390d6527bf044ef0516eed2e06eee9d4340b83/landscape.yml", "CNCF Landscape")} supplies the top-level stages. ${link("https://github.com/cncf/clomonitor/blob/613a679b8e3d191799c1ebd260e1528336139411/data/cncf.yaml", "CLOMonitor")} supplies registered roles. A member is active here if GitHub did not mark it archived. Branch settings were observed on the snapshot date and can change independently of code.</p>
+ <p>${esc(profile.description)}</p><p>${profile.sources.map(([title, url]) => link(url, title)).join(" · ")}</p><p>Branch settings were observed on the snapshot date and can change independently of code.</p>
  <p>${link("https://insights.linuxfoundation.org/docs/metrics/health-score/index.html", "LFX methodology")} uses separate maintainer, supply chain and activity dimensions. We display published figures when both slug and repository match. ${link("https://scorecard.dev/", "OpenSSF Scorecard")} checks refer to each scan’s own revision.</p>
+ <h3>Evidence limits</h3>${profile.validation ? `<p>${esc(profile.validation)}</p>` : ""}<p>A source match does not prove that a check is required or effective. Missing evidence can mean an unsupported build system. Review a pinned example before adopting a practice.</p>
  <h3>Language guides</h3><p>Each root marker creates a separate language entry. A direct command or a traced entry point can establish source evidence. We inspect up to 32 additional files through three local references. External workflows, dynamic commands and nested modules can escape this scan. A command may be conditional or unused.</p>
  <p>The history view applies the same direct scan to three earlier commits. GitHub step evidence covers up to 40 contexts with 40 steps each at the current head. Step labels are separate from source decisions. Unknown evidence never earns a pass.</p>
  <a href="signals.json" download>Download language evidence</a><small>SHA-256</small><code>${window.study.signalDigest}</code>

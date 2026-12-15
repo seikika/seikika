@@ -173,7 +173,7 @@ function languagePage(language, query) {
     [title, question, body, url] = choices[tool];
   main.innerHTML = `${kicker("Language field guide")}<h1>Engineering practices</h1>
  ${tabs("languages", lang)}
- <div class="spread"><h2>${name} in the CNCF landscape</h2><select aria-label="Project stage" id="langstage">${list([["", "All stages"], ...stages.map((k) => [k, cap(k)])], s)}</select></div>
+ <div class="spread"><h2>${name} in this portfolio</h2><select aria-label="Project stage" id="langstage">${list([["", "All stages"], ...stages.map((k) => [k, cap(k)])], s)}</select></div>
  <p>${intro} The ${rows.length} projects here have a root ${root}. Projects can appear in several guides.</p>
  <div class="split"><section class="panel"><h2>Which tools appear?</h2><p class="note">Choose a signal to explore. Bars show the share with source evidence.</p>
  ${Object.entries(choices)
@@ -187,6 +187,7 @@ function languagePage(language, query) {
  <p>${count(rows, (r) => jobs(r).length)} projects have a matching CI step name. Review the linked run before inferring what executed.</p>
  <div class="actions">${link("#history/" + lang, "Explore history")} ${lang === "go" ? link("#go", "Original Go survey") : ""}</div>
  </section></div>
+ ${learn(rows, lang, tool)}
  <div class="spread"><h2>Follow the evidence</h2><select id="evidenceFilter" aria-label="Evidence type">${list(
    [
      ["", "All projects"],
@@ -278,12 +279,74 @@ function historyPage(language, query) {
          .join("")}</div>`,
    )
    .join("")}</div>
- <section class="panel"><h2>Live policy observations</h2><p>Branch settings and required checks are recorded at collection time. Historical commits cannot recover these settings. The initial observation is ${observed}.</p>
+ <section class="panel"><h2>Live policy observations</h2>
+ ${window.study.failedSamples.map((x) => `<p>Incomplete collection · ${esc(x.at)} · ${esc(x.error)}. This attempt contributes no policy results.</p>`).join("")}<p>Branch settings and required checks are recorded at collection time. Historical commits cannot recover these settings. The initial observation is ${observed}.</p>
  ${window.study.archive.map((x) => `<p>${esc(x.observed)} · ${x.paired} matched by repository ID · ${x.added} only in the census · ${x.removed} only in this sample</p>`).join("") || "One observation so far. No policy trend yet."}
  </section>`;
   document.querySelector("#metric").onchange = (e) =>
     (location.hash = "history/" + lang + "?metric=" + e.target.value);
 }
+function strength(r, lang, key) {
+  const row = r.guide.support[lang][key];
+  const clause = window.study.languageClauses[key];
+  const reviews = r.guide.reviews?.[lang]?.[key] || {};
+  const lines = [
+    ["declared", "Declared", "A policy statement or configuration"],
+    ["connected", "Connected", "A test or analysis command in source"],
+    ["executed", "Executed", "A reviewed run for this exact revision"],
+    ["enforced", "Enforced", "A required gate tied to this practice"],
+    ["effective", "Effective", "A measured outcome over a defined period"],
+  ];
+  return `<details class="strength"><summary>Evidence behind this decision</summary>
+   ${lines
+     .map(([k, name, help]) => {
+       const review = reviews[k];
+       return `<div class="layer"><div class="spread"><b>${name}</b><span class="state ${row[k] === "unknown" ? "unknown" : row[k] === "failure" ? "fail" : "pass"}">${esc(row[k])}</span></div>
+     <small>${help}</small>${review ? `<p>${esc(review.basis)} · ${link(review.url, review.reviewer)} · ${esc(review.date)}</p>` : ""}
+     ${k === "effective" && review ? `<p>${esc(review.metric)} · ${esc(review.window)} · ${esc(review.result)}</p>` : ""}
+     ${k === "executed" && row.steps.length ? `<p>Step labels · ${row.steps.map(outcome).join(" ")}. Inspect the steps below to verify the command.</p>` : ""}</div>`;
+     })
+     .join("")}
+   <p class="note">These observations are independent. A source pass establishes a discoverable command. A green job alone cannot establish enforcement.</p>
+   <div class="actions">${link("clauses/" + key + ".yaml", "Reuse this clause")} ${correction(r, lang, key, clause)}</div></details>`;
+}
+function correction(r, lang, key, clause) {
+  if (!profile.corrections) return "";
+  const params = new URLSearchParams({
+    title: "Evidence correction · " + r.name + " · " + lang + " " + key,
+    body: [
+      profile.title,
+      r.repo + " @ " + r.sha,
+      observed,
+      clause.id,
+      "Edition " + clause.edition,
+      "Observation: " + r.guide.decisions[lang][key],
+      "",
+      "What should change? Please include a public, pinned source link. Omit secrets and personal data.",
+    ].join("\n"),
+  });
+  return link(profile.corrections + "?" + params, "Draft a public correction");
+}
+function learn(rows, lang, tool) {
+  const key = lang + "." + tool;
+  const refs = rows.filter((r) => r.guide.found[key]);
+  const traced = refs.find((r) => r.guide.found[key].length > 1);
+  const direct = refs.find((r) => r.guide.found[key].length === 1);
+  const example = traced || direct;
+  const standard =
+    tool === "test" ? "testing" : ["lint", "vet", "static"].includes(tool) ? "analysis" : null;
+  if (!example)
+    return "<p>No matching example in this cohort. Try another stage or inspect the project’s build documentation.</p>";
+  return `<section class="panel lesson">
+ <div class="spread"><h2>Learn from ${projectLink(example)}</h2>
+ ${traced && direct ? link("#compare/" + direct.key + "/" + traced.key, "Compare two approaches") : ""}</div>
+ <p>${traced ? "Follow the entry point through each local file to find the command." : "Inspect the project’s implementation at the pinned revision."}</p>
+ ${trace(example, example.guide.found[key])}
+ <p class="note">${tool === "config" ? "A config file can exist without any execution." : "Before adopting this example, check which targets it covers, where it runs and what a failure blocks."}</p>
+ <div class="actions">${standard ? link("#standards/" + standard, "Read the requirement") + " " + link("clauses/" + standard + ".yaml", "Download clause") : ""}
+ ${link("https://github.com/" + example.repo + "/tree/" + example.sha, "Inspect revision")}</div></section>`;
+}
+
 function guideDetail(r) {
   const g = r.guide;
   if (!g) return "";
@@ -304,7 +367,7 @@ function guideDetail(r) {
  ${Object.entries(measures)
    .map(
      ([k, label]) =>
-       `<div class="spread">${link("#standards/" + k, label)} ${badge(g.decisions[lang][k])}</div>`,
+       `<div class="spread">${link("#standards/" + k, label)} ${badge(g.decisions[lang][k])}</div>${strength(r, lang, k)}`,
    )
    .join("")}
  <details ${hits.some(([, chain]) => chain.length > 1) ? "open" : ""}><summary>Command sources (${hits.length})</summary>

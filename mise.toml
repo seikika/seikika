@@ -554,9 +554,9 @@ run = "python3 experiments/rebellion-ab/smoke.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:cncf-portfolio"]
-description = "Cross-check the CNCF project explorer against an offline Seikika report"
+description = "Cross-check both portfolio consumers against offline Seikika reports"
 depends = ["build:rust"]
-run = "python3 -B examples/cncf-portfolio/test_portal.py"
+run = "python3 -B packages/portfolio/assemble.py examples/cncf-portfolio examples/apache-portfolio --test"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:org-federation"]

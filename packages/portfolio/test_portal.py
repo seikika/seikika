@@ -17,7 +17,7 @@ from golang import inspect_file
 from refresh import refresh
 
 DOC = json.loads((HERE / "inputs.json").read_text())
-ROW = next(r for r in DOC["projects"] if r["name"] == "OpenFGA")
+ROW = dict(next(r for r in DOC["projects"] if r.get("id")), clo=[["a/b","1"*40,True,1,False,"code"]])
 
 
 class Portfolio(unittest.TestCase):
@@ -121,7 +121,7 @@ class Portfolio(unittest.TestCase):
     def test_steps(self):
         from evidence import step_results
         step = dict(number=3, name="Run cargo test", conclusion="SKIPPED", status="COMPLETED")
-        job = dict(detailsUrl="https://github.com/openfga/openfga/actions/runs/1/job/2", conclusion="SUCCESS",
+        job = dict(detailsUrl=f"https://github.com/{ROW['repo']}/actions/runs/1/job/2", conclusion="SUCCESS",
                    steps=dict(nodes=[step], totalCount=41))
         raw = dict(head=dict(oid=ROW["sha"], statusCheckRollup=dict(contexts=dict(nodes=[job], totalCount=1))),
                    isPrivate=False, databaseId=ROW["id"])
@@ -159,6 +159,57 @@ class Portfolio(unittest.TestCase):
                      projects={str(ROW["id"]): dict(sha="a"*40, past=[None]*3)})
         with self.assertRaises(ValueError):
             attach(doc, other)
+
+
+    def test_independent_evidence(self):
+        import support
+        info = {"steps": [["general.test", "SUCCESS"], ["go.test", "SKIPPED"]], "found": {"go.config": ["file"]}}
+        result = support.summarize(info, "go", "testing")
+        self.assertEqual(result["steps"], ["SKIPPED"])
+        self.assertEqual(result["executed"], "unknown")
+        self.assertEqual(result["enforced"], "unknown")
+        self.assertEqual(support.summarize(info, "go", "analysis")["declared"], "configuration")
+        doc = dict(observed="2026-12-15", projects=[dict(id=4, guide=dict(info, roots={"go": "go.mod"}), sha="a"*40)])
+        item = dict(id=4, language="go", practice="testing", level="effective", edition="abc",
+                    reviewer="owner", url="https://example.org/report", date="2026-11-01",
+                    basis="Reviewed outcome", sha="a"*40)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/"reviews.json"
+            path.write_text(json.dumps([item]))
+            with self.assertRaisesRegex(ValueError, "metric"):
+                support.bind(doc, path, {"testing":"abc"})
+            item.update(metric="regressions", window="Q3", result="2 regressions")
+            path.write_text(json.dumps([item]))
+            with self.assertRaisesRegex(ValueError, "edition"):
+                support.bind(doc, path, {"testing":"wrong"})
+            support.bind(doc, path, {"testing":"abc"})
+            result = support.summarize(doc["projects"][0]["guide"], "go", "testing")
+            self.assertEqual((result["effective"], result["executed"]), ("reviewed", "unknown"))
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                support.bind(doc, path, {"testing":"abc"})
+
+    def test_failed_attempt(self):
+        import timeline
+        with tempfile.TemporaryDirectory() as tmp, patch("refresh.refresh", side_effect=ValueError("private")):
+            folder = Path(tmp)
+            with self.assertRaises(ValueError):
+                timeline.sample(folder, DOC, 7)
+            self.assertFalse(list(folder.glob("*.json")))
+            receipt, = (folder/"failed").glob("*.json")
+            self.assertNotIn("private", receipt.read_text())
+
+    def test_consumer_boundary(self):
+        import assemble
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"portfolio.json").write_text('{"title":"consumer"}')
+            (root/"emit.py").write_text("raise RuntimeError()")
+            staged = root/"out"
+            assemble.stage(root, staged)
+            self.assertEqual((staged/"emit.py").read_bytes(), (HERE/"emit.py").read_bytes())
+            (root/"signals.json").symlink_to(root/"portfolio.json")
+            with self.assertRaisesRegex(ValueError, "regular"):
+                assemble.stage(root, root/"second")
 
     def test_end_to_end(self):
         with tempfile.TemporaryDirectory() as temp:

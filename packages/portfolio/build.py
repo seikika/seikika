@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-from zipfile import ZIP_DEFLATED, ZipFile
+from assemble import bundle
 
 from collect import periods
 from emit import (GUIDES, HERE, LIBRARY, REF, attach, decide, identity, language_facts, language_records,
@@ -65,6 +65,7 @@ def verify_language(row, report):
             raise ValueError("Language evidence drift for " + key)
         lang = data["language"]
         info["decisions"][lang] = {}
+        info.setdefault("support", {})[lang] = json.loads(native["support"])
         for slug, field in (("testing", "testEntry"), ("analysis", "analysisEntry")):
             status = report["scores"]["language-"+slug][key]
             verdict = "unknown" if status["level"] == "skipped" else status["rules"]["requirement"]
@@ -94,18 +95,6 @@ def compare(current, previous):
                               results={k: statuses[next(iter(v["require"]))] for k, v in LIBRARY.items()})
 
 
-def bundle(dest):
-    with ZipFile(dest, "w", ZIP_DEFLATED) as kit:
-        for pattern in ("*.py", "inputs.json", "README.md", "clauses/*.yaml", "practices/*.yaml",
-                        "scope/*.yaml", "go/*.yaml", "language/*.yaml", "signals.json", "snapshots/*.json", ".seikika/*.yaml", "site/*"):
-            for path in sorted(HERE.glob(pattern)):
-                if path.is_file() and path.name != "reference.py":
-                    kit.write(path, path.relative_to(HERE))
-        for name in ("reference.py", "LICENSE", "requirements.txt"):
-            local = HERE / name
-            kit.write(local if local.is_file() else HERE.parents[1] / "openclausespec" / name, name)
-
-
 def build(out, previous=None):
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(["seikika", "report", ".seikika", "-o", "web", "--out", str(out / "report")],
@@ -113,10 +102,12 @@ def build(out, previous=None):
     report = json.loads((out / "report/report.json").read_text())
     source = (HERE / "inputs.json").read_bytes()
     doc = json.loads(source)
+    doc["profile"] = json.loads((HERE/"portfolio.json").read_text())
     signals = (HERE/"signals.json").read_bytes()
     attach(doc, json.loads(signals))
     doc["signalDigest"] = sha256(signals).hexdigest()
     doc["languageClauses"] = {k: dict(REF["load_clause"](v), edition=sha256(v).hexdigest()) for k, v in GUIDES.items()}
+    doc["failedSamples"] = [json.loads(f.read_text()) for f in sorted((HERE/"snapshots/failed").glob("*.json"))]
     doc["archive"] = timeline.history(doc, HERE / "snapshots")
     doc["projects"] = list(project_rows(doc, report))
     if previous:

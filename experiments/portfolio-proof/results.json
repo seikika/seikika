@@ -1,0 +1,52 @@
+{
+  "calibration": {
+    "direct": {
+      "accepted": false,
+      "counts": {
+        "no/unknown": 1,
+        "uncertain/unknown": 1,
+        "yes/pass": 11,
+        "yes/unknown": 11
+      },
+      "incorrectFailures": null,
+      "precision": 1.0,
+      "recall": 0.5
+    },
+    "linked": {
+      "accepted": false,
+      "counts": {
+        "no/unknown": 1,
+        "uncertain/unknown": 1,
+        "yes/pass": 11,
+        "yes/unknown": 11
+      },
+      "incorrectFailures": null,
+      "precision": 1.0,
+      "recall": 0.5
+    }
+  },
+  "holdout": {
+    "direct": {
+      "accepted": false,
+      "counts": {
+        "no/unknown": 3,
+        "yes/pass": 13,
+        "yes/unknown": 8
+      },
+      "incorrectFailures": null,
+      "precision": 1.0,
+      "recall": 0.6190476190476191
+    },
+    "linked": {
+      "accepted": false,
+      "counts": {
+        "no/unknown": 3,
+        "yes/pass": 14,
+        "yes/unknown": 7
+      },
+      "incorrectFailures": null,
+      "precision": 1.0,
+      "recall": 0.6666666666666666
+    }
+  }
+}

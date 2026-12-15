@@ -59,9 +59,6 @@ def history(rows, end, cache):
         time.sleep(0.7)
 
 
-# Slugs that differ between the Landscape and the Insights directory.
-ALIAS = {"gVisor": "google-gvisor", "Hive Commons": "hive-commons",
-         "Open Workflow Specification": "serverlessworkflow", "VMAPI": "vm-api", "Curvine": "curvineio"}
 SCORES = ("healthScoreV2 healthMaxScore healthLabel lifecycleLabel maintainerHealthScoreV2 "
           "securitySupplyChainScoreV2 developmentActivityScoreV2").split()
 SIGNALS = ("busFactorCount orgCount medianIssueResponseS medianPrResponseS scorecardScore "
@@ -128,7 +125,7 @@ def enrich(rows, end, cache):
                 doc = json.loads(hist.read_text())
                 if doc["sha"] == row["sha"] and doc["end"] == str(end):
                     row["history"] = doc["counts"]
-            slug = ALIAS.get(row["name"], row.get("lfx_slug"))
+            slug = row.get("lfx_slug")
             if slug and re.fullmatch(r"[\w.-]+", slug):
                 path = cache / "lfx-pages" / slug
                 if path.is_file():
@@ -145,7 +142,7 @@ def enrich(rows, end, cache):
 def download(url, dest):
     if dest.is_file():
         return True
-    request = Request(url, headers={"User-Agent": "Seikika-CNCF-study/0.1 (+https://github.com/seikika/seikika)"})
+    request = Request(url, headers={"User-Agent": "Seikika-portfolio/0.1 (+https://github.com/seikika/seikika)"})
     try:
         with urlopen(request, timeout=40) as response:
             body = response.read(12_000_001)
@@ -183,7 +180,7 @@ def main():
         for row in doc["projects"]:
             if not row.get("sha"):
                 continue
-            slug = ALIAS.get(row["name"], row.get("lfx_slug"))
+            slug = row.get("lfx_slug")
             if fetch_lfx and slug and re.fullmatch(r"[\w-]+", slug):
                 fetch_lfx = download("https://insights.linuxfoundation.org/project/" + slug, args.cache / "lfx-pages" / slug)
             if fetch_card:

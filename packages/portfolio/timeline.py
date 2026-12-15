@@ -87,9 +87,18 @@ def sample(folder, roster, days):
     if latest and (today - datetime.strptime(latest.stem, "%Y-%m-%d").date()).days < days:
         print("Already sampled within interval")
         return
-    rows = list(refresh(roster["projects"]))
-    if datetime.now(timezone.utc).date() != today:
-        raise ValueError("Crossed UTC midnight during sampling")
+    try:
+        rows = list(refresh(roster["projects"]))
+        if datetime.now(timezone.utc).date() != today:
+            raise ValueError("Crossed UTC midnight during sampling")
+    except Exception as error:
+        # Preserve the gap even if a retry succeeds. Never publish CLI output, arguments or credentials.
+        failed = folder / "failed"
+        failed.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        with (failed / (stamp.replace(":", "-")+".json")).open("x") as receipt:
+            json.dump(dict(at=stamp, error=type(error).__name__), receipt)
+        raise
     print(append(folder, dict(observed=str(today), projects=rows)))
 
 

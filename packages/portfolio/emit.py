@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import runpy
 
+import support
+
 HERE = Path(__file__).resolve().parent
 REF = runpy.run_path(str(HERE / "reference.py" if (HERE / "reference.py").exists()
                          else HERE.parents[1] / "openclausespec/reference.py"))
@@ -89,6 +91,7 @@ def attach(doc, signals):
                 raise ValueError("Unexpected source revision or missing observations")
             r["guide"] = info
     doc["cutoffs"] = signals["cutoffs"]
+    support.bind(doc, HERE/"reviews.json", {k: sha256(v).hexdigest() for k, v in GUIDES.items()})
 
 
 def language_facts(info, lang, direct=False):
@@ -109,7 +112,8 @@ def language_records(row):
     info = row.get("guide", {})
     for lang, marker in info.get("roots", {}).items():
         key = identity(row) + "-" + lang
-        data = dict(id=key, title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
+        levels = {k: support.summarize(info, lang, k) for k in GUIDES}
+        data = dict(id=key, support=json.dumps(levels, sort_keys=True), title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
                     language=lang, revision=row["sha"], manifest=marker, **language_facts(info, lang))
         yield dict(type="record", kind="language", externalId="language:" + key, data=data)
 

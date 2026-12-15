@@ -1,0 +1,266 @@
+{
+  "HolmesGPT/holmesgpt": {
+    "analysis": {
+      "evidence": "Makefile:3-4 (check) runs poetry run pre-commit run -a. Its .pre-commit-config.yaml:13-14,35-40 executes ruff check --fix and poetry run mypy .",
+      "verdict": "yes"
+    },
+    "sha": "e698d4df1680101ac3c917d21a92db05330745d0",
+    "testing": {
+      "evidence": "Makefile:10-11 (test-without-llm) runs poetry run pytest tests -m \"not llm\". See also .github/workflows/build-and-test.yaml:168.",
+      "verdict": "yes"
+    }
+  },
+  "Serverless-Devs/Serverless-Devs": {
+    "analysis": {
+      "evidence": "package.json:44 maps npm run eslint to eslint . --ext .ts,.tsx.",
+      "verdict": "yes"
+    },
+    "sha": "137e180fb5c0c2dcea4c3d5c6a2624ec30827ed2",
+    "testing": {
+      "evidence": "package.json:32 maps npm test to jest --testTimeout 10000. .github/workflows/ci.yml:44 calls npm run test.",
+      "verdict": "yes"
+    }
+  },
+  "WasmEdge/WasmEdge": {
+    "analysis": {
+      "evidence": "Root package.json:1-9 has only commitlint dependencies and no scripts. Across .github/workflows, commitlint.yml:41-43,70-79 checks commits and titles, codeql-analysis.yml:78 selects only C++, and misc-linters.yml:31-67 runs Node tests, spelling and whitespace checks. .lineguardrc:1 excludes JS. No JS linter or type checker found.",
+      "verdict": "no"
+    },
+    "sha": "36c9f64e0566decb9b93f2ed1f51f4cff7d9454f",
+    "testing": {
+      "evidence": "Within .github/workflows/misc-linters.yml:31, node --test .github/scripts/test_ci_builds.mjs runs Node tests (lines 7,18). .github/workflows/issue-workflow-checks.yml:48-50 runs two more .mjs test files.",
+      "verdict": "yes"
+    }
+  },
+  "backstage/backstage": {
+    "analysis": {
+      "evidence": "package.json:39-40 runs backstage-cli repo run lint. .github/workflows/ci.yml:126 runs yarn tsc:full, which invokes tsc --skipLibCheck false --incremental false (package.json:67).",
+      "verdict": "yes"
+    },
+    "sha": "ba22f00548621dbc9bbef0f4720b3b6987f89286",
+    "testing": {
+      "evidence": "package.json:63 invokes backstage-cli repo test via yarn test. .github/workflows/ci.yml:321 invokes that runner on changed packages and line 151 runs yarn node --test scripts/*.test.js.",
+      "verdict": "yes"
+    }
+  },
+  "cdk8s-team/cdk8s": {
+    "analysis": {
+      "evidence": "package.json:13 calls projen eslint. .projen/tasks.json:113-133 runs eslint --ext .ts,.tsx --fix on src, test, build-tools, projenrc and .projenrc.ts.",
+      "verdict": "yes"
+    },
+    "sha": "521bd3865c122b6b3724b4a66c11444142ecb419",
+    "testing": {
+      "evidence": "package.json:19 calls projen test, which runs lerna run test -- -u (.projen/tasks.json:181-186). The workspace list is empty (package.json:114-116, .projenrc.ts:59-64) and lerna.json:1-4 supplies no package paths. Could not verify a test target in the workflows, Projen tasks, contributor guide, website/build.sh or docs/build.sh.",
+      "verdict": "uncertain"
+    }
+  },
+  "cloudnative-pg/cloudnative-pg": {
+    "analysis": {
+      "evidence": "Makefile:309-316, make vet runs go vet ./... and make lint runs golangci-lint run in both the root and tests modules.",
+      "verdict": "yes"
+    },
+    "sha": "1869d08408984edc80788f5bdc5cb5aaf8ab7c49",
+    "testing": {
+      "evidence": "Makefile:134-140, make test runs go test on ./api/..., ./cmd/..., ./internal/..., ./pkg/... and on ./utils/... inside tests.",
+      "verdict": "yes"
+    }
+  },
+  "emissary-ingress/emissary": {
+    "analysis": {
+      "evidence": ".github/workflows/lint.yaml:35 runs make lint. Makefile:106 includes build-aux/lint.mk:22-37,61-71 whose lint/mypy and lint/black targets run mypy and ruff check on python/.",
+      "verdict": "yes"
+    },
+    "sha": "1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32",
+    "testing": {
+      "evidence": ".github/workflows/pytest.yaml:38 runs make pytest-unit-tests. Makefile:98 includes build-aux/builder.mk:163-169, which runs uv run pytest --tb=short $(PYTEST_ARGS) python/tests/src/tests/unit.",
+      "verdict": "yes"
+    }
+  },
+  "keptn/lifecycle-toolkit": {
+    "analysis": {
+      "evidence": "No Python lint or type check found in root files, workflows, docs or operator Makefiles, or runtimes/python-runtime. Makefile:155-186 and docs/Makefile:58-72 invoke YAML, Go and Markdown lint. The runtime Dockerfile:11-20 and entrypoint.sh:5-9 only install dependencies and run supplied scripts. Repository searches for Python linters found no invocation.",
+      "verdict": "no"
+    },
+    "sha": "40e195d78dd1886166e17d2e9c69b75a249fc384",
+    "testing": {
+      "evidence": ".github/workflows/integration-test.yml:46 runs make integration-test (Makefile:29-32, chainsaw test --test-dir ./test/chainsaw/integration/). Under that directory simple-deployment-python-runtime/chainsaw-test.yaml:14-17 applies 00-install.yaml:17-31,53 with an inline Python pre-deployment task. 00-assert.yaml:12-34 checks success of the task and Job.",
+      "verdict": "yes"
+    }
+  },
+  "koordinator-sh/koordinator": {
+    "analysis": {
+      "evidence": "Makefile:80-82, make vet runs go vet -unsafeptr=false on the perf group package and pipes the remaining package list to xargs go vet.",
+      "verdict": "yes"
+    },
+    "sha": "e6ad866fdec4bd6f4375714ac5be8eaef89ba56a",
+    "testing": {
+      "evidence": "Makefile:96-103, make test and make fast-test run go test on $(PACKAGES) with -race and separately on $(PERFGROUPPACKAGE).",
+      "verdict": "yes"
+    }
+  },
+  "krkn-chaos/krkn": {
+    "analysis": {
+      "evidence": ".github/workflows/static-analysis.yml:22-28 installs and runs the Bandit Python security linter via bandit -r krkn run_kraken.py server.py scripts. Findings are advisory (--exit-zero).",
+      "verdict": "yes"
+    },
+    "sha": "4d675403f971744cf6ade119479d941ad98a53d0",
+    "testing": {
+      "evidence": ".github/workflows/tests_v2.yml:70-73 runs python -m pytest CI/tests_v2/ with timeouts and retries. .github/workflows/tests.yml:94 also runs unittest discover -s tests under coverage.",
+      "verdict": "yes"
+    }
+  },
+  "krustlet/krustlet": {
+    "analysis": {
+      "evidence": ".github/workflows/build.yml:72 invokes just test. The justfile:14-16 recipe runs cargo clippy --workspace.",
+      "verdict": "yes"
+    },
+    "sha": "e654e5b680fc8168d4dd17d0a74206f626282617",
+    "testing": {
+      "evidence": ".github/workflows/build.yml:72 invokes just test. The justfile:14-18 recipe runs cargo test --workspace --lib and cargo test --doc --all.",
+      "verdict": "yes"
+    }
+  },
+  "kubean-io/kubean": {
+    "analysis": {
+      "evidence": "Makefile:38-39, make staticcheck invokes hack/staticcheck.sh. Lines 18-21 of that script install and run golangci-lint run --fix --verbose. .github/workflows/auto-pr-ci.yaml:80-85 also invokes golangci/golangci-lint-action@v9.",
+      "verdict": "yes"
+    },
+    "sha": "12e77febf62256b4d55eda546aab3452f8dc3721",
+    "testing": {
+      "evidence": "Makefile:34-35, make test invokes bash hack/unit-test.sh. Lines 13-20 of that script run go test --race --v with coverage for ./pkg/..., ./cmd/... and ./test/tools.",
+      "verdict": "yes"
+    }
+  },
+  "kubestellar/kubestellar": {
+    "analysis": {
+      "evidence": "Makefile:168-169, make vet runs go vet ./... . The workflow .github/workflows/golangci-lint.yml:38-40 also runs golangci-lint run with --issues-exit-code=0.",
+      "verdict": "yes"
+    },
+    "sha": "8a9513eba3fdd4d3b2ef9316174d7811a0ca45d6",
+    "testing": {
+      "evidence": "Makefile:172-173, make test runs go test ./api/... ./cmd/... ./pkg/... -coverprofile cover.out.",
+      "verdict": "yes"
+    }
+  },
+  "linkerd/linkerd2": {
+    "analysis": {
+      "evidence": ".github/workflows/rust.yml:60 calls just rs-clippy. The justfile:37,52-53 recipe runs cargo clippy --frozen --workspace --all-targets --no-deps with feature and diagnostic options.",
+      "verdict": "yes"
+    },
+    "sha": "106cccd03328acd010056751d1854b2598002097",
+    "testing": {
+      "evidence": ".github/workflows/rust.yml:83 calls just rs-test. The justfile:74-79 recipe runs workspace tests excluding linkerd-policy-test. Lines 37 and 125-131 select cargo nextest run when installed, otherwise cargo test.",
+      "verdict": "yes"
+    }
+  },
+  "ovn-kubernetes/ovn-kubernetes": {
+    "analysis": {
+      "evidence": "No Python lint or type check found in requirements, workflows, docs and test Makefiles, performance tooling or script searches. .github/workflows/test.yml:93-99 invokes make -C go-controller/ lint, which resolves via go-controller/Makefile:119-124 to go-controller/hack/lint.sh:34-40 (golangci-lint). contrib/perf/requirements.txt:1 lists only requests.",
+      "verdict": "no"
+    },
+    "sha": "b4c5cd958d46a8364bf9bfa41a757664929bd8c3",
+    "testing": {
+      "evidence": "contrib/perf/README.md:57-69 documents bash test-full-workflow.sh <run_id> in contrib/perf. This end-to-end smoke test (test-full-workflow.sh:5-8,37-55,72-94,114-125) runs local Python helpers with set -e and reads required baseline JSON keys, then generates and compares reports when metrics exist. Requires GITHUB_TOKEN and GITHUB_REPOSITORY (get-pr-info.py:33-41).",
+      "verdict": "yes"
+    }
+  },
+  "project-akri/akri": {
+    "analysis": {
+      "evidence": ".github/workflows/check-rust.yml:49-58 runs cargo clippy --all, Clippy on all targets and features with warnings denied and selected lints allowed, and cargo check.",
+      "verdict": "yes"
+    },
+    "sha": "7e515b42041f232ce4c1dde0363e3ed8b4f11279",
+    "testing": {
+      "evidence": ".github/workflows/check-rust.yml:59-62 runs cargo test and cargo test -- --ignored.",
+      "verdict": "yes"
+    }
+  },
+  "prometheus/prometheus": {
+    "analysis": {
+      "evidence": "Makefile:27 includes Makefile.common, whose common-vet target runs $(GO) vet $(GOOPTS) $(pkgs) at lines 197-199. .github/workflows/ci.yml:372-386 invokes golangci/golangci-lint-action with default and alternate build tags.",
+      "verdict": "yes"
+    },
+    "sha": "c7aa3888fe32ff20ef13a0c40c3a1e291b2f20fc",
+    "testing": {
+      "evidence": ".github/workflows/ci.yml:45-47 runs go test --tags=dedupelabels ./... plus race tests with other tags. Makefile:27,188-191 includes Makefile.common whose common-test target runs $(GOTEST) at lines 180-182, defined as $(GO) test at line 49.",
+      "verdict": "yes"
+    }
+  },
+  "runatlantis/atlantis": {
+    "analysis": {
+      "evidence": "No JS lint or type-check command in package.json:24-31, scripts/website/build-versioned.mjs, Makefile or .github/workflows. Makefile:98-100 runs golangci-lint. .github/workflows/codeql.yml:82,99-101,124-127 runs a JavaScript security scan, outside the lint/type-check criterion.",
+      "verdict": "no"
+    },
+    "sha": "b8f31d15146fa49ee56bc4733480fada19f94d66",
+    "testing": {
+      "evidence": "package.json:28-30 runs node --test on scripts/website/versioning.test.mjs and scripts/website/adr.test.mjs and defines playwright test. .github/workflows/website.yml:131-132,149 calls these scripts.",
+      "verdict": "yes"
+    }
+  },
+  "spinframework/spin": {
+    "analysis": {
+      "evidence": ".github/workflows/build.yml:51 calls make lint. Makefile:23-24 runs cargo clippy --all --all-targets with all-tests and unsafe-aot-compilation features and -D warnings.",
+      "verdict": "yes"
+    },
+    "sha": "18e482d7495acaade9bb3d2e5bf9af99965296c4",
+    "testing": {
+      "evidence": ".github/workflows/build.yml:178 calls make test-unit. Makefile:50-51 runs cargo test --all --no-fail-fast with integration and runtime tests skipped. Line 182 of the workflow calls make test-integration for those suites (Makefile:59-60,69-70).",
+      "verdict": "yes"
+    }
+  },
+  "theupdateframework/python-tuf": {
+    "analysis": {
+      "evidence": ".github/workflows/_test.yml:34 runs tox -e lint. tox.ini:35-44 invokes ruff check and mypy on tuf, examples, tests, verify_release and .github/scripts.",
+      "verdict": "yes"
+    },
+    "sha": "e7cfe1104beb45a385158b115347ca98133f7dbe",
+    "testing": {
+      "evidence": ".github/workflows/_test.yml:72 runs tox -e py. tox.ini:11-15 invokes python3 -m coverage run -m unittest before reporting coverage.",
+      "verdict": "yes"
+    }
+  },
+  "v6d-io/v6d": {
+    "analysis": {
+      "evidence": "k8s/Makefile:190-191,203-204 provides make -C k8s lint and vet running golangci-lint run and go vet on $(modules). .github/workflows/vineyard-operator.yaml:102-107 runs golangci/golangci-lint-action@v3 in k8s.",
+      "verdict": "yes"
+    },
+    "sha": "0cbaada9db11d0268aa166b91cb7503bab0ccf86",
+    "testing": {
+      "evidence": ".github/workflows/vineyard-operator.yaml:168-171 runs make -C k8s/test/e2e unittest. The target in k8s/test/e2e/Makefile:425-436 runs go test for vineyardctl command packages and separate go test -run commands for deploy and schedule.",
+      "verdict": "yes"
+    }
+  },
+  "vscode-kubernetes-tools/vscode-kubernetes-tools": {
+    "analysis": {
+      "evidence": "package.json:1261 maps npm run lint to eslint ./src.",
+      "verdict": "yes"
+    },
+    "sha": "5037b8cd48b0e747c5395117948e304451e774ba",
+    "testing": {
+      "evidence": "package.json:1266-1267 runs tsc -p ./ then node ./out/test/runTest.js. test/runTest.ts:14,21 launches the VS Code suite and test/suite/index.ts:22 runs Mocha.",
+      "verdict": "yes"
+    }
+  },
+  "wasmCloud/wasmCloud": {
+    "analysis": {
+      "evidence": ".github/workflows/wash.yml:236-238 runs cargo clippy --workspace --features \"${OPTIONAL_FEATURES}\".",
+      "verdict": "yes"
+    },
+    "sha": "bfece5fd5b8a67651554e86b2a3f0c2b589c300d",
+    "testing": {
+      "evidence": ".github/workflows/wash.yml:166-171 runs cargo test --workspace --features \"${OPTIONAL_FEATURES}\".",
+      "verdict": "yes"
+    }
+  },
+  "youki-dev/youki": {
+    "analysis": {
+      "evidence": ".github/workflows/basic.yml:101-104 sets CARGO=cross and calls just lint. The justfile:198-200 recipe passes clippy --all --all-targets --all-features -- -D warnings to scripts/cargo.sh:41-45,75, which forwards the arguments to cargo or cross.",
+      "verdict": "yes"
+    },
+    "sha": "5b61d03135a3363c6502c7779e6a6f193aabe6b5",
+    "testing": {
+      "evidence": ".github/workflows/basic.yml:134-140 sets CARGO=cross and calls just test-basic. The justfile:45-53 recipes pass test for all targets and test --doc to scripts/cargo.sh:41-45,75, which forwards the arguments to cargo or cross.",
+      "verdict": "yes"
+    }
+  }
+}

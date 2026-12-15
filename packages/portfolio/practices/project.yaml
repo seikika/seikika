@@ -1,6 +1,6 @@
 kinds:
   - name: CensusProject
-    description: One canonical CNCF project with a primary repository observation.
+    description: One project with a primary repository observation.
     identityFrom: [connector:census]
     sources: {default: [connector:census]}
     fields:

@@ -1,0 +1,21 @@
+{
+  "title": "Apache projects",
+  "description": "Eight selected Apache repositories spanning Go, Rust, JavaScript and Python. This sample does not represent the entire Apache Software Foundation.",
+  "featured": [
+    "DataFusion",
+    "Arrow Rust",
+    "ECharts",
+    "Airflow"
+  ],
+  "sources": [
+    [
+      "Apache projects",
+      "https://projects.apache.org/"
+    ],
+    [
+      "Apache GitHub organization",
+      "https://github.com/apache"
+    ]
+  ],
+  "corrections": "https://github.com/seikika/seikika/issues/new"
+}

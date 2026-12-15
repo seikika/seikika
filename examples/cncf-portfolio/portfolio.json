@@ -1,0 +1,35 @@
+{
+  "title": "CNCF projects",
+  "description": "Which practices carry across a whole project? Explore the primary repository and the active members registered with CLOMonitor.",
+  "featured": [
+    "OpenFGA",
+    "Kubernetes",
+    "Prometheus",
+    "Cilium",
+    "Argo",
+    "Helm"
+  ],
+  "sources": [
+    [
+      "CNCF Landscape",
+      "https://github.com/cncf/landscape/blob/24390d6527bf044ef0516eed2e06eee9d4340b83/landscape.yml"
+    ],
+    [
+      "CLOMonitor",
+      "https://github.com/cncf/clomonitor/blob/613a679b8e3d191799c1ebd260e1528336139411/data/cncf.yaml"
+    ],
+    [
+      "Frozen detector",
+      "https://github.com/seikika/seikika/tree/115c03afe77d40df3a95dc84fb642b58974c50e8/examples/cncf-portfolio"
+    ]
+  ],
+  "corrections": "https://github.com/seikika/seikika/issues/new",
+  "example": {
+    "repo": "kubernetes/kubernetes",
+    "sha": "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210",
+    "topic": "Why Kubernetes can look blank",
+    "start": "build/root/Makefile#L192",
+    "end": "hack/make-rules/test.sh#L330"
+  },
+  "validation": "The independent holdout review found 21 practices across 12 projects. This detector located 14, including one extra through delegation. A missing match is not a quality failure."
+}

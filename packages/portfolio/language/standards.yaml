@@ -5,6 +5,7 @@ kinds:
     sources: {default: [connector:census]}
     fields:
       title: {type: string}
+      support: {type: string}
       primary: {type: string}
       revision: {type: string}
       language: {type: string}
@@ -16,11 +17,11 @@ kinds:
     map:
     - id: "'project-language:' + record.id"
       set: >-
-        {'title': record.title, 'primary': record.primary, 'revision':
-        record.revision, 'language': record.language, 'manifest':
-        record.manifest, 'testEntry': record.testEntry, 'analysisEntry':
-        record.analysisEntry, 'testTrace': record.testTrace, 'analysisTrace':
-        record.analysisTrace}
+        {'support': record.support, 'title': record.title, 'primary':
+        record.primary, 'revision': record.revision, 'language':
+        record.language, 'manifest': record.manifest, 'testEntry':
+        record.testEntry, 'analysisEntry': record.analysisEntry, 'testTrace':
+        record.testTrace, 'analysisTrace': record.analysisTrace}
       from: census/language
 scorecards:
   - name: language-testing

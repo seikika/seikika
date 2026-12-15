@@ -1,0 +1,52 @@
+{
+  "projects": [
+    {
+      "name": "Arrow Go",
+      "repo": "apache/arrow-go",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "SkyWalking BanyanDB",
+      "repo": "apache/skywalking-banyandb",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "DataFusion",
+      "repo": "apache/datafusion",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "Arrow Rust",
+      "repo": "apache/arrow-rs",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "Libcloud",
+      "repo": "apache/libcloud",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "Airflow",
+      "repo": "apache/airflow",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "ECharts",
+      "repo": "apache/echarts",
+      "stage": "selected",
+      "clo": []
+    },
+    {
+      "name": "Cordova CLI",
+      "repo": "apache/cordova-cli",
+      "stage": "selected",
+      "clo": []
+    }
+  ]
+}
