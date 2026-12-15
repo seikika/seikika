@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "../lib/kind-title";
 import { fieldLabel } from "../lib/kind-display";
@@ -35,6 +35,7 @@ const related = computed(() => {
 });
 const failures = (s: Subject) => s.findings.filter(f => f.item.state === 'fail');
 const affected = computed(() => related.value.filter(({row}) => failures(row).length));
+const relatedHeading = ref<HTMLElement>();
 const paged = computed(() => paginate([...related.value].sort((a,b) =>
   Number(!!failures(b.row).length) - Number(!!failures(a.row).length)),props.page));
 const localChecks = computed(() => sourcePeers.value.flatMap(peer => peer.findings.filter(f =>
@@ -72,6 +73,9 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <strong>In this publication</strong>
       <a v-for="s in sourcePeers" :key="s.id" :href="link(entityPath(s.id))">{{ kind(s) }} · {{ s.label }} →</a>
     </div>
+    <button v-if="affected.length && paged.page === 1 && related.length > matching.length" type="button" @click="relatedHeading?.focus()">
+      See related records with failed checks · {{ affected.length }} of {{ related.length }} ↓
+    </button>
     <div v-if="subject.findings.length" class="fd-panel">
       <div class="fd-between"><h3>Checks on this {{ kind(subject).toLowerCase() }}</h3>
         <PracticeBar :counts="counts(subject)" /></div>
@@ -84,7 +88,6 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
         <RuleEvidence :group="group" :item="item" compact />
         <p v-if="group.description">{{ group.description }}</p>
         <p v-if="item.state === 'fail' && group.rule.fix"><strong>Next step</strong> · {{ group.rule.fix }}</p>
-        <p v-if="item.state === 'skipped'">The source skipped this check. Evidence may be missing or outside its scope.</p>
         <p v-if="item.state === 'unknown'">No definitive result was reported for this rule.</p>
         <p v-if="group.why && !item.evidence.length && group.publishers.size === 1" class="fd-small">{{ group.why }}</p>
         <div class="fd-links">
@@ -115,7 +118,7 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <ObservationFields :fields="highlights" />
     </template>
     <template v-if="related.length && related.length > matching.length">
-      <h3>Related records · {{ related.length }}</h3>
+      <h3 ref="relatedHeading" tabindex="-1">Related records · {{ related.length }}</h3>
       <p v-if="affected.length"><strong>{{ affected.length }} of {{ related.length }} with failed checks</strong> · Listed first</p>
       <p class="fd-small">Exact matches to catalog titles. Each bar shows the checks on that record, with its own scope.</p>
       <a v-for="{row,via} in paged.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">

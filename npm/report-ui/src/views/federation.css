@@ -71,7 +71,10 @@
 .fd-row>strong{color:var(--accent)}
 .fd-row:not([href])>strong,.fd .fd-ratio{color:var(--fg)}
 .fd-row[href]:hover,.fd-tile:hover,.fd-row[aria-current]{background:var(--color-accent-bg)}
-.fd-row[aria-current]{box-shadow:inset 4px 0 var(--accent);padding-inline:.8rem}
+.fd-panel .fd-row{padding-inline:.6rem}
+.fd-row[aria-current]{box-shadow:inset 4px 0 var(--accent)}
+.sk-sheet:has(.saved) .sk-sheet-close{min-width:44px;min-height:44px}
+.sk-sheet:has(.saved) .sk-sheet-close svg{width:22px;height:22px}
 .fd-row[href]:hover strong,.fd-tile:hover>span,.fd-highlights a:hover strong{text-decoration:underline}
 .fd-result p{margin-block:.35rem}
 .fd-result .fd-links{margin:.25rem 0}

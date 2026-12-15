@@ -46,7 +46,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
       <a :href="reset">Reset to all {{ plural(group.items.length,"result") }}</a>
     </div>
     <p v-if="group.description" class="fd-lead">{{ group.description }}</p>
-    <p v-if="selection === 'skipped'">The source skipped this check. Missing inputs or exclusions can leave a check unevaluated.</p>
+    <p v-if="selection === 'skipped'">The report marks {{ plural(matches.length,"result") }} as skipped in this selection. Missing inputs or exclusions can cause a skip.</p>
     <p v-else-if="selection === 'unknown'">The source supplied no definitive verdict.</p>
     <p v-else-if="group.rule.fix && selection !== 'pass'"><strong>If this fails</strong> · {{ group.rule.fix }}</p>
     <details class="fd-note">
@@ -87,12 +87,13 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
 
     <div class="fd-between"><p role="status">{{ matches.length }} of {{ population.length }} {{ query.focus ? query.focus + ' ' : '' }}{{ population.length === 1 ? 'result' : 'results' }}{{ selection ? ' · ' + labels[selection] : '' }}</p>
       <a v-if="text || query.outcome || query.focus" :href="reset">Reset filters</a></div>
+    <p v-if="selection === 'skipped'" class="fd-small">Not evaluated counts explicit skips, including checks with missing inputs. Unknown counts the remaining results with no verdict. Neither counts as a failure.</p>
     <DirectoryPager aria-label="Results pages above the list" :pager="pager" :change="change" />
     <article v-for="r in pager.rows" :key="JSON.stringify([r.card,r.id])" class="fd-result">
       <div class="fd-between"><a :href="link(entityPath(r.id))"><strong>{{ r.label }}</strong></a>
         <span><i :data-state="r.state" />{{ labels[r.state] }}</span></div>
-      <div class="fd-links"><a :href="publication(r.source)">{{ r.publisher }}</a>
-        <a :href="link('scorecard/'+encodeURIComponent(r.card))">Source scorecard</a></div>
+      <div class="fd-links"><a :href="publication(r.source)">Publication · {{ r.publisher }}</a>
+        <a :href="link('scorecard/'+encodeURIComponent(r.card))">Rule and result</a></div>
       <details><summary>What supports this result?</summary>
         <RuleEvidence :group="group" :item="r" />
       </details>

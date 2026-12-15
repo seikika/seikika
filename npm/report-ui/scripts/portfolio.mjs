@@ -63,6 +63,8 @@ try {
     await link(/OpenFGA · Census project/).click();
     await page.getByText("Expose checks across members",{exact:true}).first().waitFor();
     assert.match(await page.locator("main").innerText(), /Failed/);
+    await page.getByRole("button",{name:/See related records with failed checks · 4 of 13/}).press("Enter");
+    assert.match(await page.evaluate(() => document.activeElement.innerText),/Related records/);
     await link(/Primary.*openfga\/openfga/).click();
     await link(/Project language.*OpenFGA/).click();
     await link(/Expose a test command/).click();
@@ -74,8 +76,11 @@ try {
     await page.locator(".fd-result").first().waitFor();
     assert.equal(await page.locator(".fd-between [role=status]").innerText(),
       (go.length-found)+" of "+go.length+" go results · Not evaluated");
+    const lengths = await page.locator(".fd-panel .fd-bar").evaluateAll(bars => bars.map(bar => bar.clientWidth));
+    assert.ok(lengths.length > 1 && new Set(lengths).size === 1, "group bars must use the same scale");
     await check("skipped-go");
     await page.locator(".fd-result summary").first().click();
+    assert.match(await page.locator(".fd-result").first().innerText(),/counts under Not evaluated/);
     await check("skipped-evidence");
     const address = page.url();
     await page.locator(".fd-result a").first().click();
