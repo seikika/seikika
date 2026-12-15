@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import type { Route } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
@@ -28,7 +29,7 @@ const comparisons = computed(() => props.index.groups.filter(g =>
     !query.value.focus || !query.value.group || item.fields[query.value.group] === query.value.focus)));
 const matches = computed(() => records.value.filter(r =>
   (!query.value.group || !query.value.focus || r.fields[query.value.group] === query.value.focus) &&
-  (!text.value || includes([r.label,kindTitle(props.data,r.kind),...Object.values(r.fields)].join(" "),text.value)))
+  (!text.value || includes(query.value.view === "names" ? r.label : [r.label,kindTitle(props.data,r.kind),...Object.values(r.fields)].join(" "),text.value)))
   .sort((a,b) => a.label.localeCompare(b.label)));
 const results = computed(() => paginate(matches.value,page.value));
 const publications = computed(() => props.index.sources.filter(([key,s]) =>
@@ -41,11 +42,11 @@ const listed = computed(() => paginate(publications.value,page.value));
     <h2>Report sources</h2>
     <p class="fd-lead">Inspect a publication, its records and its revision. A linked report may be an external observation.</p>
     <DirectorySearch v-model="text" label="Search sources or revisions" />
-    <p role="status">{{ publications.length }} of {{ index.sources.length }} sources including the parent when in scope</p>
+    <p role="status">{{ publications.length }} of {{ plural(index.sources.length,"source") }} including the parent when in scope</p>
     <a v-for="[key,s] in listed.rows" :key="key" :href="publication(key)" class="fd-row">
       <strong>{{ s.title }}</strong>
       <span>{{ s.error ? 'Unavailable' : s.local ? 'Parent' : 'Linked' }}</span>
-      <span>{{ index.bySource.get(key)?.length || 0 }} records · {{ (s.commit || s.digest)?.slice(0,12) || 'No revision supplied' }}</span>
+      <span>{{ plural(index.bySource.get(key)?.length || 0,"record") }} · {{ (s.commit || s.digest)?.slice(0,12) || 'No revision supplied' }}</span>
     </a>
     <DirectoryPager :pager="listed" :change="change" />
   </div>
@@ -53,6 +54,7 @@ const listed = computed(() => paginate(publications.value,page.value));
     <template v-if="query.source">
       <p class="fd-overline"><a :href="link('overview',{view:'sources'})">All sources</a> / {{ source?.local ? 'Parent' : 'Publication' }}</p>
       <h2>{{ source?.title || "Publication unavailable" }}</h2>
+      <p class="fd-small">This identifies a report, not the person who collected the evidence. The observer is unverified.</p>
       <div v-if="source" class="fd-panel" :data-publication="query.source" aria-current="true">
         <p v-if="source.error">{{ source.error }}</p>
         <p v-if="source.commit">Commit <code>{{ source.commit }}</code></p>
@@ -70,7 +72,8 @@ const listed = computed(() => paginate(publications.value,page.value));
            :aria-current="k.kind === route.kind ? 'page' : undefined">{{ k.title }} · {{ k.rows.length }}</a>
       </nav>
     </template>
-    <DirectorySearch v-if="records.length > 1" v-model="text" label="Search records and their fields" />
+    <DirectorySearch v-if="records.length > 1" v-model="text" :label="query.view === 'names' ? 'Search names' : 'Search records and their fields'" />
+    <p v-if="query.view === 'names'"><a :href="change({view:''})">Include other record fields</a></p>
     <div v-if="route.kind" class="fd-facets">
       <nav v-for="[name,values] in choices" :key="name" class="fd-choices" :aria-label="fieldLabel(name)">
         <strong>{{ fieldLabel(name) }}</strong>
@@ -84,7 +87,7 @@ const listed = computed(() => paginate(publications.value,page.value));
          :href="compare(g,{scope:query.scope || '',group:query.group || '',focus:query.focus || ''})">{{ g.title }} →</a>
     </aside>
     <div class="fd-between">
-      <p role="status">{{ matches.length }} of {{ records.length }} records</p>
+      <p role="status">{{ matches.length }} of {{ plural(records.length,"record") }}</p>
       <a v-if="query.focus || text" :href="change({group:'',focus:'',q:''})">Reset filters</a>
     </div>
     <a v-for="row in results.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">

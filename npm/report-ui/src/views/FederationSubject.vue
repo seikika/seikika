@@ -3,12 +3,13 @@ import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "../lib/kind-title";
 import { fieldLabel } from "../lib/kind-display";
-import { compare, count, entityPath, labels, link, paginate, publication, type Directory, type Subject } from "../lib/federation-directory";
+import { compare, count, directInput, entityPath, labels, link, paginate, publication, type Directory, type Subject } from "../lib/federation-directory";
 import ObservationFields from "./ObservationFields.vue";
 import PracticeBar from "./PracticeBar.vue";
 import DirectoryPager from "./DirectoryPager.vue";
 
 const props = defineProps<{ data: CatalogReport; index: Directory; subject: Subject; page?: string }>();
+const findings = computed(() => props.subject.findings.map(f => ({...f,input:directInput(f.group,f.item)})));
 const publisher = computed(() => props.data.sources?.[props.subject.source]);
 const kind = (row: Subject) => kindTitle(props.data,row.kind);
 const counts = (row: Subject) => count(row.findings.map(f => f.item));
@@ -40,7 +41,6 @@ const highlights = computed(() => {
   const fields = props.subject.fields;
   return Object.fromEntries(Object.entries(fields).filter(([,v]) =>
     Array.isArray(v) && v.some(t => typeof t === 'string' && /^https:\/\//.test(t))));
-
 });
 const observations = computed(() => Object.entries(props.subject.fields)
   .filter(([k,v]) => Array.isArray(v) && v.length && !Object.hasOwn(highlights.value,k)));
@@ -53,7 +53,8 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
     <p class="fd-overline"><a :href="link('catalog/'+encodeURIComponent(subject.kind))">{{ kind(subject) }}</a></p>
     <h2>{{ subject.label }}</h2>
     <p class="fd-lead">{{ data.kinds?.[subject.kind]?.description }}</p>
-    <p class="fd-small">Published by <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a></p>
+    <p class="fd-small">Source report · <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a></p>
+    <p class="fd-small">Observer identity is unverified. A report name does not establish endorsement.</p>
     <div v-if="matching.length" class="fd-links">
       <a v-for="{row,via} in matching" :key="row.id" :href="link(entityPath(row.id))">{{ via.join(' · ') }} · {{ row.label }} →</a>
     </div>
@@ -64,9 +65,13 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
     <div v-if="subject.findings.length" class="fd-panel">
       <div class="fd-between"><h3>Checks on this {{ kind(subject).toLowerCase() }}</h3>
         <PracticeBar :counts="counts(subject)" /></div>
-      <article v-for="{group,item} in subject.findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
+      <p v-if="counts(subject).pass === subject.findings.length" class="fd-achieved">
+        <strong>{{ subject.findings.length }} of {{ subject.findings.length }} checks passed</strong> on this record.
+      </p>
+      <article v-for="{group,item,input} in findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
         <div class="fd-between"><a :href="link('rule/'+encodeURIComponent(item.card)+'/'+encodeURIComponent(group.key))"><strong>{{ group.title }}</strong></a>
           <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
+        <p v-if="input" class="fd-small">Reported input · {{ fieldLabel(input.field) }} · {{ input.value }}</p>
         <p v-if="group.description">{{ group.description }}</p>
         <p v-if="item.state === 'fail' && group.rule.fix"><strong>Next step</strong> · {{ group.rule.fix }}</p>
         <p v-if="item.state === 'skipped'">The source skipped this check. Evidence may be missing or outside its scope.</p>
@@ -76,7 +81,7 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
           <p v-for="(v,i) in item.evidence" :key="i">{{ v }}</p>
         </details>
         <div class="fd-links">
-          <a v-if="group.items.length > 1" :href="compare(group)">Compare {{ group.items.length }} results →</a>
+          <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} results →</a>
           <a v-if="item.source !== subject.source" :href="publication(item.source)">{{ item.publisher }}</a>
         </div>
       </article>
@@ -93,7 +98,8 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       </div>
     </aside>
     <template v-if="Object.keys(highlights).length">
-      <h3>Source references</h3>
+      <h3>Record references</h3>
+      <p class="fd-small">A citation can support one check without establishing the others.</p>
       <ObservationFields :fields="highlights" />
     </template>
     <template v-if="related.length && related.length > matching.length">

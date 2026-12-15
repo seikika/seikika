@@ -5,7 +5,7 @@ import type { Query } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
 import { compare, entityPath, labels, link, paginate, publication, type Directory } from "../lib/federation-directory";
 import DirectoryPager from "./DirectoryPager.vue";
-import ObservationFields from "./ObservationFields.vue";
+import RuleEvidence from "./RuleEvidence.vue";
 
 const props = defineProps<{data: CatalogReport; index: Directory; card: string; rule?: string; query: Query}>();
 const policy = computed(() => props.data.publishedCards?.[props.card]);
@@ -21,14 +21,15 @@ const rules = computed(() => Object.entries(policy.value?.definition.rules ?? {}
     <p class="fd-overline"><a :href="link('scorecards')">Published checks</a> / {{ kindTitle(data,policy.definition.kind) }}</p>
     <h2>{{ policy.definition.title || policy.name }}</h2>
     <p class="fd-lead">{{ policy.definition.description }}</p>
-    <p>Published by <a :href="publication(source)">{{ data.sources?.[source]?.title || source }}</a></p>
+    <p>Source report · <a :href="publication(source)">{{ data.sources?.[source]?.title || source }}</a></p>
+    <p class="fd-small">Observer identity is unverified. A report name does not establish endorsement.</p>
     <div v-for="[key,ruleDef] in rules" :key="key" class="fd-panel">
-      <h3>{{ ruleDef.title || policy.name + ' / ' + key }}</h3>
+      <h3>{{ ruleDef.title || "What this rule measures" }}</h3>
       <p>{{ ruleDef.rationale || policy.definition.rationale }}</p>
       <p v-if="policy.definition.appliesTo">Applies when <code>{{ policy.definition.appliesTo }}</code></p>
       <p>{{ ruleDef.basis === 'judged' ? 'Judged' : 'Measured' }} against <code>{{ ruleDef.check }}</code></p>
       <p v-if="ruleDef.fix"><strong>If this fails</strong> · {{ ruleDef.fix }}</p>
-      <a v-if="!rule" :href="link('rule/'+encodeURIComponent(card)+'/'+encodeURIComponent(key))">Rule details →</a>
+      <a v-if="!rule && rules.length > 1" :href="link('rule/'+encodeURIComponent(card)+'/'+encodeURIComponent(key))">Rule details →</a>
     </div>
     <h3>Published results</h3>
     <p v-if="!pager.rows.length">No results were published for this check.</p>
@@ -39,9 +40,9 @@ const rules = computed(() => Object.entries(policy.value?.definition.rules ?? {}
       </div>
       <p v-if="rules.length > 1">{{ group.title }}</p>
       <p v-if="item.state === 'skipped'">The source skipped this check. This is not a failure.</p>
-      <a v-if="group.items.length > 1" :href="compare(group)">Compare {{ group.items.length }} results →</a>
-      <details :open="pager.rows.length === 1"><summary>Evidence and source fields</summary>
-        <ObservationFields :fields="item.fields" :evidence="item.evidence" />
+      <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} results →</a>
+      <details :open="pager.rows.length === 1"><summary>What supports this result?</summary>
+        <RuleEvidence :group="group" :item="item" />
       </details>
     </article>
     <DirectoryPager :pager="pager" :change="change" />

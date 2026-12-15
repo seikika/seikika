@@ -142,3 +142,18 @@ test("a directory separates record, result and publication counts without relyin
   assert.equal(paginate(rows,"-2").page,1);
   assert.deepEqual(paginate(rows,"99").rows,[48]);
 });
+
+test("rule evidence does not promote unrelated record citations or interpret complex expressions", async () => {
+  const { initialGroup, directInput } = await import("../src/lib/federation-directory.ts");
+  const item = { fields:{ verified:"unknown", citations:["https://example.org/elsewhere"] } };
+  const group = check => ({ rule:{ check } });
+  assert.deepEqual(directInput(group("entity.verified == 'pass'"), item), {field:"verified",value:"unknown"});
+  for (const expr of ["entity.verified == 'pass' || true","entity.verified.size() > 0","entity.other == true",
+    "entity.verified.child != 'no'", "entity.constructor == true", "entity.citations == 'pass'"]) {
+    assert.equal(directInput(group(expr),item),undefined,expr);
+  }
+  const records = ["day","night","day","night"].map((shift,i) =>
+    ({fields:{aTrace:i < 3 ? "path-"+i : "path-0",flag:i%2?"pass":"unknown",shift}}));
+  assert.equal(initialGroup(records),"shift");
+  assert.equal(initialGroup(records.slice(0,1)),undefined);
+});

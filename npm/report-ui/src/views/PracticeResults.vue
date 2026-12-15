@@ -1,27 +1,29 @@
 <script setup lang="ts">
 import { go, routeOfUrl } from "../lib/nav";
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { plural } from "../lib/words";
 import type { Query } from "../lib/routes";
 import { states, type Practice } from "../lib/practices";
-import { breakdown, count, entityPath, facets, includes, labels, link, paginate, publication } from "../lib/federation-directory";
+import { breakdown, count, entityPath, facets, initialGroup, includes, labels, link, paginate, publication } from "../lib/federation-directory";
 import { directoryQuery } from "../lib/directory-query";
 import { fieldLabel } from "../lib/kind-display";
 import DirectoryPager from "./DirectoryPager.vue";
 import DirectorySearch from "./DirectorySearch.vue";
-import ObservationFields from "./ObservationFields.vue";
+import RuleEvidence from "./RuleEvidence.vue";
 import PracticeBar from "./PracticeBar.vue";
 
 const props = defineProps<{ group: Practice; query: Query; title: string }>();
 const { text, page, change } = directoryQuery(() => "overview", () => props.query);
 const fields = computed(() => facets(props.group.items));
-const dimension = computed(() => props.query.group || [...fields.value].find(([, values]) =>
-  values.size < props.group.items.length && ![...values].some(v => ["pass","fail","unknown"].includes(v)))?.[0]);
+const dimension = computed(() => props.query.group || initialGroup(props.group.items,fields.value));
+const origin = computed(() => props.query.entity && props.group.items.find(r => r.id === props.query.entity));
 const rows = computed(() => props.group.items.filter(row =>
   !text.value || includes([row.label, row.publisher, ...Object.values(row.fields), ...row.evidence].join(" "), text.value)));
 const buckets = computed(() => dimension.value ? breakdown(rows.value, dimension.value) : []);
 const population = computed(() => !props.query.focus ? rows.value :
   rows.value.filter(row => dimension.value && row.fields[dimension.value] === props.query.focus));
 const counts = computed(() => count(population.value));
+const resultsHeading = ref<HTMLElement>();
 const selection = computed(() => states.find(s => s === props.query.outcome));
 const matches = computed(() => population.value.filter(row => !props.query.outcome || props.query.outcome === row.state));
 const pager = computed(() => paginate(matches.value, page.value));
@@ -35,11 +37,13 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
 
 <template>
   <div>
-    <p class="fd-overline">{{ title }} · {{ group.items.length }} {{ group.items.length === 1 ? "result" : "results" }} · {{ group.publishers.size }} {{ group.publishers.size === 1 ? "source" : "sources" }}</p>
+    <p class="fd-overline">{{ title }} · {{ plural(group.items.length,"result") }} · {{ plural(group.publishers.size,"source") }}</p>
     <h2>{{ group.title }}</h2>
+    <p v-if="origin" class="fd-small">Comparing with <a :href="link(entityPath(origin.id))">{{ origin.label }}</a> · {{ labels[origin.state] }}</p>
     <div v-if="query.focus || selection" class="fd-selection">
       <strong>{{ query.focus ? query.focus + " · " : "" }}{{ matches.length }} of {{ population.length }} {{ selection ? labels[selection].toLowerCase() : "results" }}</strong>
-      <a :href="reset">All {{ group.items.length }} results</a>
+      <button type="button" @click="resultsHeading?.focus()">Jump to results</button>
+      <a :href="reset">Reset to all {{ plural(group.items.length,"result") }}</a>
     </div>
     <p v-if="group.description" class="fd-lead">{{ group.description }}</p>
     <p v-if="selection === 'skipped'">The source skipped this check. Missing inputs or exclusions can leave a check unevaluated.</p>
@@ -62,33 +66,35 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
       </label>
     </div>
     <div v-if="dimension && buckets.length" class="fd-panel">
-      <div class="fd-between"><strong>{{ fieldLabel(dimension) }} · {{ rows.length }} results</strong>
+      <div class="fd-between"><strong>{{ fieldLabel(dimension) }} · {{ plural(rows.length,"result") }}</strong>
         <a v-if="query.focus" :href="change({focus:'',outcome:''})">All groups</a></div>
       <p class="fd-small">Share passed out of all listed results, including skipped checks. Select a group to inspect it.</p>
       <a v-for="bucket in buckets" :key="bucket.name" class="fd-row"
          :href="bucket.name ? change({ group: dimension, focus:bucket.name, outcome:'' }) : undefined"
          :aria-current="bucket.name && bucket.name === query.focus ? 'true' : undefined">
         <strong>{{ bucket.name || 'No value' }}</strong>
-        <span class="fd-ratio">{{ bucket.counts.pass }} / {{ bucket.n }} · {{ Math.round(1000*bucket.counts.pass/bucket.n)/10 }}%</span>
+        <span v-if="!bucket.counts.pass && !bucket.counts.fail" class="fd-ratio">No verdicts · {{ bucket.n }} listed</span>
+        <span v-else class="fd-ratio">{{ bucket.counts.pass }} / {{ bucket.n }} · {{ Math.round(1000*bucket.counts.pass/bucket.n)/10 }}%</span>
         <PracticeBar :counts="bucket.counts" />
       </a>
     </div>
-    <h3>{{ query.focus || "All groups" }} · {{ population.length }} results</h3>
+    <h3 ref="resultsHeading" tabindex="-1">{{ query.focus || "All groups" }} · {{ plural(population.length,"result") }}</h3>
     <nav class="fd-choices" aria-label="Filter by outcome">
       <a :href="change({outcome:''})" :aria-current="!query.outcome ? 'true' : undefined">All {{ population.length }}</a>
       <a v-for="s in states" :key="s" :href="change({outcome:s})" :aria-current="query.outcome === s ? 'true' : undefined">
         <i :data-state="s" />{{ labels[s] }} {{ counts[s] }}</a>
     </nav>
 
-    <div class="fd-between"><p role="status">{{ matches.length }} matching of {{ group.items.length }} results</p>
+    <div class="fd-between"><p role="status">{{ matches.length }} of {{ population.length }} {{ query.focus ? query.focus + ' ' : '' }}{{ population.length === 1 ? 'result' : 'results' }}{{ selection ? ' · ' + labels[selection] : '' }}</p>
       <a v-if="text || query.outcome || query.focus" :href="reset">Reset filters</a></div>
+    <DirectoryPager :pager="pager" :change="change" />
     <article v-for="r in pager.rows" :key="JSON.stringify([r.card,r.id])" class="fd-result">
       <div class="fd-between"><a :href="link(entityPath(r.id))"><strong>{{ r.label }}</strong></a>
         <span><i :data-state="r.state" />{{ labels[r.state] }}</span></div>
       <div class="fd-links"><a :href="publication(r.source)">{{ r.publisher }}</a>
         <a :href="link('scorecard/'+encodeURIComponent(r.card))">Source scorecard</a></div>
-      <details><summary>Evidence and source fields</summary>
-        <ObservationFields :fields="r.fields" :evidence="r.evidence" />
+      <details><summary>What supports this result?</summary>
+        <RuleEvidence :group="group" :item="r" />
       </details>
     </article>
     <DirectoryPager :pager="pager" :change="change" />

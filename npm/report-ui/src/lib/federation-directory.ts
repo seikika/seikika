@@ -114,3 +114,22 @@ export function paginate<T>(items: T[], requested?: string) {
   const page = Math.min(pages, Math.max(1, Math.floor(Number(requested)) || 1));
   return { page, pages, rows: items.slice((page - 1) * pageSize, page * pageSize) };
 }
+
+// Prefer a complete, repeated dimension with a small number of groups.
+// Traces, revisions and rule verdicts can still be chosen explicitly.
+export function initialGroup(rows: Result[], fields = facets(rows)) {
+  return [...fields].filter(([key, values]) =>
+    values.size < rows.length && ![...values].some(v => ["pass","fail","unknown","skipped"].includes(v))
+    && rows.every(r => values.has(String(r.fields[key]))))
+    .sort((a,b) => a[1].size - b[1].size)[0]?.[0];
+}
+
+// Presentation only. Show a field as a direct input only for a simple
+// comparison, never guess at dependencies in nested or compound expressions.
+export function directInput(group: Practice, item: Result) {
+  const field = /^entity\.([a-zA-Z_]\w*)\s*(?:==|!=|<=|>=|<|>)\s*(?:'[^']*'|"[^"]*"|true|false|-?\d+(?:\.\d+)?)$/.exec(group.rule.check)?.[1];
+  if (!field || !Object.hasOwn(item.fields,field)) return;
+  const value = item.fields[field];
+  if (value == null || typeof value === "object") return;
+  return { field, value: String(value) };
+}

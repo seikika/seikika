@@ -144,3 +144,11 @@
   .fd-tile small{font-size:.85rem}
   .fd-highlights a{padding:.8rem 1rem}
 }
+.fd :is(p,.fd-scope,.fd-panel)>a:not(.fd-row),.fd>a,.fd-shell>footer details>a{
+  display:inline-block;min-height:28px;max-width:100%
+}
+.federation-explorer .head-cell button.resize{min-inline-size:1.5rem;min-block-size:1.5rem}
+.fd .fd-dated{padding:.35rem .9rem;border-inline-start:3px solid var(--accent);background:var(--color-tint)}
+.fd time{display:block;color:var(--accent);font-weight:650}
+.fd .fd-achieved{background:var(--color-success-bg);color:var(--color-success);padding:.65rem 1rem;border-radius:.45rem}
+.fd h3[tabindex]:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}

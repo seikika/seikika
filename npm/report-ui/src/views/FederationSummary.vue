@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import type { Query, Route } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
@@ -57,7 +58,7 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
     <template v-else>
       <div class="fd-intro">
         <div>
-          <p class="fd-overline">{{ linked }} linked {{ linked === 1 ? "publication" : "publications" }} · {{ index.groups.length }} {{ index.groups.length === 1 ? "check" : "checks" }}</p>
+          <p class="fd-overline">{{ plural(linked,"linked publication") }} · {{ plural(index.groups.length,"check") }}</p>
           <h2>{{ checks ? 'Compare published checks' : 'What did the checks find?' }}</h2>
         </div>
         <DirectorySearch v-model="text" label="Search checks and sources" placeholder="Find a record, check or source" />
@@ -80,18 +81,18 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
             <small>{{ kindTitle(data,g.kind) }} →</small>
           </a>
         </div>
-        <p v-if="highlights.length" class="fd-small">Largest counts per outcome. Each check has its own population. One publication can cover several records.</p>
+        <p v-if="highlights.length" class="fd-small">Largest counts per outcome. One publication can cover several records. This snapshot covers only listed records. The observer is unverified.</p>
       </template>
       <template v-if="text">
-        <div class="fd-between"><h3>{{ records.length }} matching records</h3>
-          <a v-if="records.length" :href="link('catalog',{scope,q:text})">Search all fields →</a></div>
+        <div class="fd-between"><h3>{{ records.length > 6 ? 'Showing 6 of ' : '' }}{{ plural(records.length,"matching record") }}</h3>
+          <a v-if="records.length" :href="link('catalog',{scope,q:text,view:'names'})">See all matches →</a></div>
         <div class="fd-links">
           <a v-for="s in records.slice(0,6)" :key="s.id" :href="link(entityPath(s.id))">{{ s.label }} · {{ kindTitle(data,s.kind) }}</a>
         </div>
       </template>
       <p v-if="query.filter">Filtered to “{{ query.filter }}” · <a :href="indexLink">All checks</a></p>
       <div class="fd-between"><h3>{{ checks ? 'Results by check' : 'Published checks' }}</h3>
-        <span role="status">{{ results.length }} of {{ index.groups.length }} checks</span></div>
+        <span role="status">{{ results.length }} of {{ plural(index.groups.length,"check") }}</span></div>
       <p class="fd-small">Only matching definitions are combined. Pass and fail describe the published rule. Unknown means no verdict. Not evaluated means the source skipped the check.</p>
       <a v-for="g in visible.rows" :key="JSON.stringify([g.items[0].card,g.key])" class="fd-row" :href="open(g)">
         <strong>{{ g.title }}</strong>

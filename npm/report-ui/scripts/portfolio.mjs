@@ -60,8 +60,8 @@ try {
     await bucket.click();
     await link(/^Not evaluated /).click();
     await page.locator(".fd-result").first().waitFor();
-    assert.equal(await page.locator(".fd-between [role=status]").innerText(),(go.length-found)+" matching of "+
-      snapshot.children.flatMap(c=>c.report.catalog.ProjectLanguage ?? []).length+" results");
+    assert.equal(await page.locator(".fd-between [role=status]").innerText(),
+      (go.length-found)+" of "+go.length+" go results · Not evaluated");
     await check("skipped-go");
     const address = page.url();
     await page.locator(".fd-result a").first().click();
@@ -73,10 +73,12 @@ try {
     await page.locator(".fd-result").first().waitFor();
     assert.match(await page.locator(".fd-result").first().innerText(),/Not evaluated/);
     await link(/^Next/).click();
-    await page.getByText(/^Page 2 of/).waitFor();
+    await page.getByText(/^Page 2 of/).first().waitFor();
+    assert.equal(await page.getByText(/^Page 2 of/).count(), 2);
     await home();
     await link(/Most failures/).click();
     await page.locator(".fd-result summary").first().click();
+    assert.match(await page.locator(".fd-result").first().innerText(),/Visible checks.*fail/);
     await check("failed-repo");
     await page.locator(".fd-result .fd-links a").first().click();
     await page.getByText(/Artifact SHA-256/).waitFor();
@@ -95,6 +97,7 @@ try {
     await link(/Arrow.*Go.*Project language/i).click();
     await link(/Compare .* results/).click();
     await page.locator(".fd-result").first().waitFor();
+    assert.equal(await page.locator(".fd-tools select").inputValue(),"language");
     await check("arrow-peers");
     assert.deepEqual(errors,[]);
     console.log("Portfolio tasks passed at",width);

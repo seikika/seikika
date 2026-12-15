@@ -175,7 +175,7 @@ const directoryRoute = computed(() => {
 const directoryPage = computed(() => {
   if (!directoryAvailable.value) return false;
   const r = directoryRoute.value;
-  if (!["","practices","sources","map","full"].includes(r.query?.view ?? "")) return false;
+  if (!["","practices","sources","map","full","names"].includes(r.query?.view ?? "")) return false;
   if (r.mode === "assessments") return !data.value.assessmentIds?.length;
   if (r.mode === "catalog") return !r.kind || Array.isArray(data.value.catalog[r.kind]) && data.value.catalog[r.kind].some(id => !data.value.metaDetails[id]);
   if (r.mode === "entity") return !!r.id && !!data.value.entitySources?.[r.id] && !data.value.metaDetails[r.id];
