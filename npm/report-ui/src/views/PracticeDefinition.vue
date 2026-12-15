@@ -40,7 +40,7 @@ const rules = computed(() => Object.entries(policy.value?.definition.rules ?? {}
       </div>
       <p v-if="rules.length > 1">{{ group.title }}</p>
       <p v-if="item.state === 'skipped'">The source skipped this check. This is not a failure.</p>
-      <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} results →</a>
+      <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} {{ kindTitle(data,group.kind).toLowerCase() }} results →</a>
       <details :open="pager.rows.length === 1"><summary>What supports this result?</summary>
         <RuleEvidence :group="group" :item="item" />
       </details>

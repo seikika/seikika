@@ -3,13 +3,13 @@ import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "../lib/kind-title";
 import { fieldLabel } from "../lib/kind-display";
-import { compare, count, directInput, entityPath, labels, link, paginate, publication, type Directory, type Subject } from "../lib/federation-directory";
+import { compare, count, entityPath, labels, link, paginate, publication, type Directory, type Subject } from "../lib/federation-directory";
 import ObservationFields from "./ObservationFields.vue";
+import RuleEvidence from "./RuleEvidence.vue";
 import PracticeBar from "./PracticeBar.vue";
 import DirectoryPager from "./DirectoryPager.vue";
 
 const props = defineProps<{ data: CatalogReport; index: Directory; subject: Subject; page?: string }>();
-const findings = computed(() => props.subject.findings.map(f => ({...f,input:directInput(f.group,f.item)})));
 const publisher = computed(() => props.data.sources?.[props.subject.source]);
 const kind = (row: Subject) => kindTitle(props.data,row.kind);
 const counts = (row: Subject) => count(row.findings.map(f => f.item));
@@ -33,15 +33,20 @@ const related = computed(() => {
   }
   return [...found.values()].sort((a,b) => b.via.length - a.via.length);
 });
-const paged = computed(() => paginate(related.value,props.page));
+const failures = (s: Subject) => s.findings.filter(f => f.item.state === 'fail');
+const affected = computed(() => related.value.filter(({row}) => failures(row).length));
+const paged = computed(() => paginate([...related.value].sort((a,b) =>
+  Number(!!failures(b.row).length) - Number(!!failures(a.row).length)),props.page));
 const localChecks = computed(() => sourcePeers.value.flatMap(peer => peer.findings.filter(f =>
   f.group.publishers.size === 1).map(f => ({ peer, ...f }))).slice(0,4));
 const matching = computed(() => related.value.filter(m => m.via.length > 1).slice(0,3));
-const highlights = computed(() => {
-  const fields = props.subject.fields;
-  return Object.fromEntries(Object.entries(fields).filter(([,v]) =>
+const peersOf = (row: Subject) => props.index.bySource.get(row.source)?.filter(s =>
+  s.id !== props.subject.id && s.kind !== row.kind) ?? [];
+function references(row: Subject) {
+  return Object.fromEntries(Object.entries(row.fields).filter(([,v]) =>
     Array.isArray(v) && v.some(t => typeof t === 'string' && /^https:\/\//.test(t))));
-});
+}
+const highlights = computed(() => references(props.subject));
 const observations = computed(() => Object.entries(props.subject.fields)
   .filter(([k,v]) => Array.isArray(v) && v.length && !Object.hasOwn(highlights.value,k)));
 const raw = computed(() => Object.fromEntries(Object.entries(props.subject.fields).filter(([,v]) => !Array.isArray(v))));
@@ -56,7 +61,12 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
     <p class="fd-small">Source report · <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a></p>
     <p class="fd-small">Observer identity is unverified. A report name does not establish endorsement.</p>
     <div v-if="matching.length" class="fd-links">
-      <a v-for="{row,via} in matching" :key="row.id" :href="link(entityPath(row.id))">{{ via.join(' · ') }} · {{ row.label }} →</a>
+      <template v-for="{row,via} in matching" :key="row.id">
+        <a :href="link(entityPath(row.id))">{{ via.join(' · ') }} · {{ row.label }} →</a>
+        <template v-if="peersOf(row).length <= 4">
+          <a v-for="peer in peersOf(row)" :key="peer.id" :href="link(entityPath(peer.id))">{{ kind(peer) }} · {{ peer.label }} →</a>
+        </template>
+      </template>
     </div>
     <div v-if="sourcePeers.length && sourcePeers.length <= 12" class="fd-links">
       <strong>In this publication</strong>
@@ -68,20 +78,17 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <p v-if="counts(subject).pass === subject.findings.length" class="fd-achieved">
         <strong>{{ subject.findings.length }} of {{ subject.findings.length }} checks passed</strong> on this record.
       </p>
-      <article v-for="{group,item,input} in findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
+      <article v-for="{group,item} in subject.findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
         <div class="fd-between"><a :href="link('rule/'+encodeURIComponent(item.card)+'/'+encodeURIComponent(group.key))"><strong>{{ group.title }}</strong></a>
           <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
-        <p v-if="input" class="fd-small">Reported input · {{ fieldLabel(input.field) }} · {{ input.value }}</p>
+        <RuleEvidence :group="group" :item="item" compact />
         <p v-if="group.description">{{ group.description }}</p>
         <p v-if="item.state === 'fail' && group.rule.fix"><strong>Next step</strong> · {{ group.rule.fix }}</p>
         <p v-if="item.state === 'skipped'">The source skipped this check. Evidence may be missing or outside its scope.</p>
         <p v-if="item.state === 'unknown'">No definitive result was reported for this rule.</p>
-        <details v-if="item.evidence.length">
-          <summary>Reported evidence</summary>
-          <p v-for="(v,i) in item.evidence" :key="i">{{ v }}</p>
-        </details>
+        <p v-if="group.why && !item.evidence.length && group.publishers.size === 1" class="fd-small">{{ group.why }}</p>
         <div class="fd-links">
-          <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} results →</a>
+          <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} {{ kind(subject).toLowerCase() }} results →</a>
           <a v-if="item.source !== subject.source" :href="publication(item.source)">{{ item.publisher }}</a>
         </div>
       </article>
@@ -95,6 +102,11 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
         <div class="fd-between"><a :href="link('scorecard/'+encodeURIComponent(item.card))">{{ group.title }}</a>
           <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
         <p v-if="group.why">{{ group.why }}</p>
+        <RuleEvidence :group="group" :item="item" compact />
+        <template v-if="Object.keys(references(peer)).length">
+          <p class="fd-small">References for {{ peer.label }} · The publication does not assign these links to individual rules.</p>
+          <ObservationFields :fields="references(peer)" />
+        </template>
       </div>
     </aside>
     <template v-if="Object.keys(highlights).length">
@@ -103,13 +115,14 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <ObservationFields :fields="highlights" />
     </template>
     <template v-if="related.length && related.length > matching.length">
-      <h3>Names in this record</h3>
+      <h3>Related records · {{ related.length }}</h3>
+      <p v-if="affected.length"><strong>{{ affected.length }} of {{ related.length }} with failed checks</strong> · Listed first</p>
       <p class="fd-small">Exact matches to catalog titles. Each bar shows the checks on that record, with its own scope.</p>
       <a v-for="{row,via} in paged.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">
         <strong>{{ row.label }}</strong><span>{{ via.join(" · ") }}</span>
         <div v-if="row.findings.length">
           <PracticeBar :counts="counts(row)" />
-          <small v-for="f in row.findings.filter(f => f.item.state === 'fail')" :key="f.item.card + f.group.key">
+          <small v-for="f in failures(row)" :key="f.item.card + f.group.key">
             Failed · {{ f.group.title }}
           </small>
         </div>

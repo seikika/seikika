@@ -3,7 +3,8 @@ import { ref, watch } from "vue";
 import { currentRoute, hrefTo, routingMode } from "../lib/nav";
 import { savedViews, type SavedView } from "../lib/portfolio";
 
-const props = defineProps<{ storage: string; page: string }>();
+const props = defineProps<{ storage: string; page: string; sharing?: boolean }>();
+const address = ref<HTMLTextAreaElement>();
 const views = ref<SavedView[]>([]);
 const title = ref("");
 const notice = ref("");
@@ -38,32 +39,59 @@ function showLink() {
   share.value = hrefTo(currentRoute().slice(1) || "overview");
   if (location.protocol !== "file:") share.value = new URL(share.value, routingMode() === "hash" ? location.origin + location.pathname : location.origin).href;
 }
+watch(() => props.sharing, open => {
+  if (open) {
+    notice.value = "";
+    showLink();
+  }
+}, { immediate:true });
+async function copyLink() {
+  const url = share.value;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (url === share.value) notice.value = "Link copied.";
+  } catch {
+    address.value?.focus();
+    address.value?.select();
+    notice.value = "Copy the selected address using your device’s copy command.";
+  }
+}
 </script>
 
 <template>
-  <details class="saved" @toggle="share = ''">
-    <summary>Saved views ({{ views.length }}) · Save or share this view</summary>
-    <p>Names and addresses stay in this browser. Only the page and filters in its address reopen. Other searches and expanded rows reset. It opens the recipient’s copy of the data. Check for sensitive search terms first.</p>
+  <component :is="sharing ? 'div' : 'details'" class="saved" @toggle="share = ''">
+    <summary v-if="!sharing">Saved views ({{ views.length }}) · Save or share this view</summary>
+    <template v-if="sharing">
+      <textarea ref="address" aria-label="View link" :value="share" readonly rows="3" @focus="address?.select()" />
+      <p v-if="share.startsWith('#')">Append this fragment to the same report file.</p>
+      <button type="button" class="sk-button" @click="copyLink">Copy link</button>
+      <p role="status">{{ notice }}</p>
+      <p>Only filters in the address reopen. Expanded rows reset.</p>
+      <h3>Saved on this device ({{ views.length }})</h3>
+    </template>
+    <p v-else>Names and addresses stay in this browser. Only the page and filters in its address reopen. Other searches and expanded rows reset. It opens the recipient’s copy of the data. Check for sensitive search terms first.</p>
     <form @submit.prevent="save">
       <input v-model="title" aria-label="View name" maxlength="64" placeholder="Weekly review" required />
       <button class="sk-button">Save view</button>
-      <button type="button" class="sk-button" @click="showLink">Show link</button>
+      <button v-if="!sharing" type="button" class="sk-button" @click="showLink">Show link</button>
     </form>
-    <label v-if="share">Copy this link <input aria-label="View link" :value="share" readonly @focus="($event.target as HTMLInputElement).select()" />
+    <label v-if="share && !sharing">Copy this link <input aria-label="View link" :value="share" readonly @focus="($event.target as HTMLInputElement).select()" />
       <span v-if="share.startsWith('#')">Append this fragment to the same report file.</span>
     </label>
-    <p role="status">{{ notice }}</p>
+    <p v-if="!sharing" role="status">{{ notice }}</p>
     <div v-for="(v, i) in views" :key="v.title">
       <a :href="hrefTo(v.route)">{{ v.title }}</a>
       <button type="button" class="sk-button" :aria-label="'Remove ' + v.title" @click="update(views.filter((_, j) => j !== i), 'View removed.')">Remove</button>
     </div>
-  </details>
+  </component>
 </template>
 
 <style scoped>
 .saved { font-size:14px; margin-bottom:10px; overflow-wrap:anywhere }
 summary { cursor:pointer; padding:5px 0; font-weight:600 }
 form, .saved div { display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 }
-input { width: min(100%, 23rem); padding:8px; border-radius:6px; border:1px solid var(--muted); color:inherit; background:transparent }
+textarea { display:block; resize:vertical; font:inherit; line-height:1.5; margin-bottom:.8rem; }
+.saved p, .saved h3 { margin-block:1rem }
+input,textarea { width: min(100%, 23rem); padding:8px; border-radius:6px; border:1px solid var(--muted); color:inherit; background:transparent }
 @media print { .saved { display:none } }
 </style>

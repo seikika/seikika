@@ -46,7 +46,7 @@ const listed = computed(() => paginate(publications.value,page.value));
     <a v-for="[key,s] in listed.rows" :key="key" :href="publication(key)" class="fd-row">
       <strong>{{ s.title }}</strong>
       <span>{{ s.error ? 'Unavailable' : s.local ? 'Parent' : 'Linked' }}</span>
-      <span>{{ plural(index.bySource.get(key)?.length || 0,"record") }} · {{ (s.commit || s.digest)?.slice(0,12) || 'No revision supplied' }}</span>
+      <span>{{ plural(index.bySource.get(key)?.length || 0,"record") }} · {{ s.commit ? 'Commit ' + s.commit.slice(0,12) : s.digest ? 'Artifact ' + s.digest.slice(0,12) : 'No revision supplied' }}</span>
     </a>
     <DirectoryPager :pager="listed" :change="change" />
   </div>

@@ -101,7 +101,7 @@
   .fd-highlights a+a{border-top:1px solid #ffffff33}
   .fd-facts>div{display:block}
   .fd-facts dd{margin-top:.5rem}
-  .fd-between{gap:0}
+  .fd-between{gap:.35rem .9rem}
 }
 @media(max-width:680px){
   .fd-mast nav{gap:.45rem;justify-content:space-between;width:100%;font-size:.9rem}
@@ -152,3 +152,17 @@
 .fd time{display:block;color:var(--accent);font-weight:650}
 .fd .fd-achieved{background:var(--color-success-bg);color:var(--color-success);padding:.65rem 1rem;border-radius:.45rem}
 .fd h3[tabindex]:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+.fd-question .fd-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fd-question .fd-row small{color:var(--fg);font-weight:500;margin-bottom:.2rem}
+.fd-question .fd-links{margin-top:-.3rem;gap:.45rem .65rem}
+.fd-question .fd-links a{min-height:32px;padding:.25rem .6rem;background:var(--color-accent-bg);border-radius:.4rem}
+.fd-question .fd-row .fd-distribution{max-width:27rem}
+.fd .fd-result small{display:block}
+.federation-explorer .grid-agg{min-block-size:24px;min-inline-size:24px}
+@container directory (max-width:48rem){
+  .fd-question .fd-row{grid-template-columns:1fr}
+  .fd-question .fd-links a{min-height:36px}
+}
+@media(max-width:540px){
+  .federation-explorer .grid-scroll{border-inline-end:3px solid var(--line-strong)}
+}

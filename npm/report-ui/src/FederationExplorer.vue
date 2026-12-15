@@ -216,6 +216,7 @@ defineExpose({ browse });
           <button type="button" :aria-label="'Remove grouping ' + (options.find(o => o[0] === g)?.[1] ?? g)"
             @click="groups = groups.filter(x => x !== g)">{{ options.find(o => o[0] === g)?.[1] ?? g }} ×</button></span>
         </div>
+        <p v-if="list.length" class="explorer-hint">Scroll across for more columns. Use Columns to show, hide or unpin them.</p>
         <DataGrid v-if="list.length" :columns="gridColumns" :rows="gridRows" :row-key="catalogRowKey"
           :caption="list.length.toLocaleString() + ' matching entities'" v-model:grouping="groups"
           v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinnedColumns" />
@@ -253,7 +254,9 @@ button,input,select { font:inherit; max-width:100%; }
 .explorer-operand .sk-input { width:auto; flex:1 1 10rem; max-width:18rem; }
 .explorer-operand-error { flex-basis:100%; margin:0; color:var(--fail); font-size:var(--font-size-sm); }
 .page-members { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-size-sm); }
+.explorer-hint { display:none; }
 @media (max-width:540px) {
+  .explorer-hint { display:block; font-size:.9rem; margin-block:.6rem; color:var(--muted); }
   .explorer-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .explorer-switch { gap:.1rem; }
   .explorer-switch button { font-size:.9em; padding:.4rem .45rem; }

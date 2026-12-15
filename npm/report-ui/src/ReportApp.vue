@@ -190,12 +190,8 @@ const directoryTab = computed(() => {
 const directoryLinks = {
   Overview: link("overview"), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
 };
-function sharePage() {
-  const panel = root.value?.querySelector<HTMLDetailsElement>("#directory-saved");
-  if (!panel) return;
-  panel.open = true;
-  panel.querySelector("summary")?.focus();
-}
+const sharing = ref(false);
+watch(hash, () => { sharing.value = false; });
 const savedKey = computed(() => "seikika.saved.v1:" + JSON.stringify([routingMode(), data.value.portalName,
   data.value.portal, data.value.organization, data.value.viewer, data.value.viewerMethod, scope.value]));
 // A deep link can fetch the reviewed bundle alongside the snapshot. Other routes wait for a real outlet.
@@ -631,7 +627,7 @@ onUnmounted(() => {
           </a>
           <nav aria-label="Report sections">
             <a v-for="(href,name) in directoryLinks" :key="name" :href="href" :aria-current="directoryTab === name ? 'page' : undefined">{{ name }}</a>
-            <button aria-controls="directory-saved" type="button" @click="sharePage">Share</button>
+            <button aria-haspopup="dialog" type="button" @click="sharing = true">Share</button>
           </nav>
         </div>
       </header>
@@ -645,8 +641,10 @@ onUnmounted(() => {
         <FederationSummary v-else :data="data" :route="directoryRoute" :query="directoryRoute.query" />
         <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />
       </main>
+      <SideSheet v-model:open="sharing" title="Share this view" size="narrow" description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
+        <SavedViews :storage="savedKey" :page="hash" :sharing="sharing" />
+      </SideSheet>
       <footer>
-        <SavedViews id="directory-saved" :storage="savedKey" :page="hash" />
         <details>
           <summary>Advanced tools</summary>
           <p>Include scorecards and rules as records in the catalog.</p>

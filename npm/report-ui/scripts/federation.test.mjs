@@ -157,3 +157,12 @@ test("rule evidence does not promote unrelated record citations or interpret com
   assert.equal(initialGroup(records),"shift");
   assert.equal(initialGroup(records.slice(0,1)),undefined);
 });
+
+test("reference labels preserve the site and line without changing the target", async () => {
+  const { reference } = await import("../src/lib/federation-directory.ts");
+  const url = "https://docs.example.org/source/path/Makefile#L79";
+  assert.deepEqual(reference(url),{url,label:"docs.example.org / Makefile#L79"});
+  for (const value of ["https://", "hello https://example.com", "http://example.com", "https://user@example.org", "file:///tmp/a", "javascript:void(0)"]) {
+    assert.equal(reference(value),undefined);
+  }
+});

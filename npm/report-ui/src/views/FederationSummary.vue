@@ -5,7 +5,8 @@ import type { CatalogReport } from "../types";
 import type { Query, Route } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
 import { searchPractices, type Practice } from "../lib/practices";
-import { compare, directory, entityPath, includes, link, paginate } from "../lib/federation-directory";
+import { fieldLabel } from "../lib/kind-display";
+import { breakdown, initialGroup, compare, directory, entityPath, includes, link, paginate } from "../lib/federation-directory";
 import { directoryQuery } from "../lib/directory-query";
 import PracticeResults from "./PracticeResults.vue";
 import PracticeBar from "./PracticeBar.vue";
@@ -29,15 +30,28 @@ const missing = computed(() => index.value.sources.filter(([,s]) => s.error).len
 const active = computed(() => query.value.card && searchPractices(index.value.groups, query.value.filter || "").find(g =>
   g.key === query.value.rule && g.items.some(item => item.card === query.value.card)) || undefined);
 const results = computed(() => searchPractices(index.value.groups,text.value || query.value.filter || ""));
-const visible = computed(() => paginate(results.value,page.value));
+// Keep the unit of comparison with the question, before the reader chooses a check.
+const visible = computed(() => {
+  const sorted = [...results.value].sort((a,b) => kindTitle(props.data,a.kind).localeCompare(kindTitle(props.data,b.kind)));
+  const pager = paginate(sorted,page.value);
+  const rows = pager.rows.map(g => {
+    const field = initialGroup(g.items);
+    const buckets = field ? breakdown(g.items,field) : [];
+    return { g, field, buckets:buckets.length <= 6 ? buckets : [] };
+  });
+  return { ...pager, rows };
+});
 const records = computed(() => text.value.trim() ? [...index.value.subjects.values()]
   .filter(s => includes(s.label,text.value)).sort((a,b) => a.label.length - b.label.length) : []);
-const open = (group: Practice) => compare(group,{ scope:scope.value, filter:text.value || query.value.filter || "" });
+const open = (group: Practice, options: Record<string,string> = {}) => compare(group,{ ...options, scope:scope.value, filter:text.value || query.value.filter || "" });
 const indexLink = computed(() => link("overview",{view:"practices",scope:scope.value,q:query.value.filter || ""}));
 const highlights = computed(() => {
-  const sorted = (key: "pass" | "fail" | "skipped") =>
-    [...index.value.groups].sort((a,b) => b.counts[key]-a.counts[key])[0];
-  return (["fail","pass","skipped"] as const).map(key => ({key,g:sorted(key)})).filter(({key,g}) => g?.counts[key]);
+  return (["fail","pass","skipped"] as const).flatMap(key => {
+    const largest = index.value.groups.reduce((n,g) => Math.max(n,g.counts[key]),0);
+    if (!largest) return [];
+    const tied = index.value.groups.filter(g => g.counts[key] === largest);
+    return [{key, g:tied[0], ties:tied.length}];
+  });
 });
 const linked = computed(() => index.value.sources.filter(([,s]) => !s.local).length);
 const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"};
@@ -59,6 +73,7 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
       <div class="fd-intro">
         <div>
           <p class="fd-overline">{{ plural(linked,"linked publication") }} · {{ plural(index.groups.length,"check") }}</p>
+          <p class="fd-small">Listed records only · Observer identity unverified</p>
           <h2>{{ checks ? 'Compare published checks' : 'What did the checks find?' }}</h2>
         </div>
         <DirectorySearch v-model="text" label="Search checks and sources" placeholder="Find a record, check or source" />
@@ -73,15 +88,16 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
         </div>
 
         <div v-if="highlights.length" class="fd-highlights">
-          <a v-for="{key,g} in highlights" :key="key" :href="compare(g,{scope,outcome:key})">
+          <a v-for="{key,g,ties} in highlights" :key="key" :href="compare(g,{scope,outcome:key})">
             <b><i :data-state="key" />{{ captions[key] }}</b>
             <strong>{{ g.counts[key] }} / {{ g.items.length }}</strong>
             <div class="fd-scale" aria-hidden="true"><i :data-state="key" :style="{width:(100*g.counts[key]/g.items.length)+'%'}" /></div>
             <span>{{ g.title }}</span>
             <small>{{ kindTitle(data,g.kind) }} →</small>
+            <small v-if="ties > 1">One of {{ ties }} checks tied by count</small>
           </a>
         </div>
-        <p v-if="highlights.length" class="fd-small">Largest counts per outcome. One publication can cover several records. This snapshot covers only listed records. The observer is unverified.</p>
+        <p v-if="highlights.length" class="fd-small">Largest counts per outcome. One publication can cover several records. Skipped checks were not evaluated.</p>
       </template>
       <template v-if="text">
         <div class="fd-between"><h3>{{ records.length > 6 ? 'Showing 6 of ' : '' }}{{ plural(records.length,"matching record") }}</h3>
@@ -94,11 +110,18 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
       <div class="fd-between"><h3>{{ checks ? 'Results by check' : 'Published checks' }}</h3>
         <span role="status">{{ results.length }} of {{ plural(index.groups.length,"check") }}</span></div>
       <p class="fd-small">Only matching definitions are combined. Pass and fail describe the published rule. Unknown means no verdict. Not evaluated means the source skipped the check.</p>
-      <a v-for="g in visible.rows" :key="JSON.stringify([g.items[0].card,g.key])" class="fd-row" :href="open(g)">
-        <strong>{{ g.title }}</strong>
-        <span>{{ kindTitle(data,g.kind) }} · {{ g.items.length }}</span>
-        <PracticeBar :counts="g.counts" />
-      </a>
+      <div v-for="{g,field,buckets} in visible.rows" :key="JSON.stringify([g.items[0].card,g.key])" class="fd-question">
+        <a class="fd-row" :href="open(g)">
+          <strong><small>{{ kindTitle(data,g.kind) }} · {{ plural(g.items.length,"result") }}</small>{{ g.title }}</strong>
+          <PracticeBar :counts="g.counts" />
+        </a>
+        <div v-if="field && buckets.length" class="fd-links">
+          <span>{{ fieldLabel(field) }}</span>
+          <a v-for="bucket in buckets" :key="bucket.name" :href="open(g,{group:field,focus:bucket.name || ''})">
+            {{ bucket.name }} · {{ bucket.n }}<span class="sk-sr"> · {{ g.title }}</span>
+          </a>
+        </div>
+      </div>
       <DirectoryPager :pager="visible" :change="change" />
       <p v-if="!results.length">No checks match. Try a shorter search or <a :href="link('overview')">see the whole federation</a>.</p>
       <p v-if="!route"><a :href="link('overview',{view:'full',scope})">Full overview</a></p>

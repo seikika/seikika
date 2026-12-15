@@ -133,3 +133,16 @@ export function directInput(group: Practice, item: Result) {
   if (value == null || typeof value === "object") return;
   return { field, value: String(value) };
 }
+
+// Shorten only the visible text. Keep the domain and location on the link.
+// A non-URL evidence string must remain literal, including malformed URLs.
+export function reference(text: string) {
+  if (!/^https:\/\/[^\s]+$/.test(text)) return;
+  try {
+    const url = new URL(text);
+    if (url.username || url.password) return;
+    const tail = url.pathname.split("/").filter(Boolean).at(-1) ?? "";
+    const name = /^[a-f\d]{32,}$/i.test(tail) ? tail.slice(0,12) + "…" : tail;
+    return { url:text, label:url.host + (name ? " / " + name : "") + url.hash };
+  } catch { return; }
+}
