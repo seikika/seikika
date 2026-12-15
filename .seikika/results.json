@@ -5656,6 +5656,9 @@
       "doc:examples/cloudflare-containers/README.md": {
         "level": "silver"
       },
+      "doc:examples/cncf-portfolio/README.md": {
+        "level": "silver"
+      },
       "doc:examples/connector-scaffold/README.md": {
         "level": "silver"
       },
@@ -6112,6 +6115,9 @@
         "level": "gold"
       },
       "example:examples/cloudflare-containers/production-monitor/README.md": {
+        "level": "gold"
+      },
+      "example:examples/cncf-portfolio/README.md": {
         "level": "gold"
       },
       "example:examples/connector-scaffold/README.md": {
