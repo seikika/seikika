@@ -1,5 +1,6 @@
 """Evidence of tool use in source files. Input is always data, including workflows."""
 from collections import deque
+import configparser
 import json
 from pathlib import PurePosixPath
 import re
@@ -21,16 +22,17 @@ TOOLS = {
     "js.format": r"(?:prettier\b|biome\s+format\b)",
     "js.check": r"(?:tsc|vue-tsc)\b",
     "js.audit": r"(?:npm|pnpm|yarn)\s+audit\b",
-    "python.test": r"(?:pytest|unittest)\b",
+    "python.test": r"(?:coverage run -m )?(?:pytest|unittest)\b",
     "python.lint": r"(?:ruff\s+check|flake8|pylint)\b",
     "python.format": r"(?:black|ruff\s+format|isort)\b",
     "python.check": r"(?:mypy|pyright)\b",
     "python.audit": r"pip-audit\b",
 }
-PREFIX = r"^(?:[\w]+=\S+\s+)*(?:(?:npx|uv run|poetry run|pipenv run|pnpm exec|yarn|python[3.]* -m)\s+)*"
-COMPILED = {k: re.compile(PREFIX + v) for k, v in TOOLS.items()}
+PREFIX = r"^(?:(?:npx|uv run|poetry run|pipenv run|pnpm exec|yarn|python[3.]* -m)\s+)*"
+COMPILED = {k: re.compile(PREFIX + v + r"(?=\s|$)") for k, v in TOOLS.items()}
 PATH = re.compile(r"(?:\./)?(?:[\w.-]+/)*[\w.-]+\.(?:sh|bash|mk|make|ya?ml)$")
 MAKE = ("GNUmakefile", "Makefile")
+CURRENT_ONLY = ("justfile", "Justfile", "tox.ini")
 
 
 def safe_path(name):
@@ -38,23 +40,46 @@ def safe_path(name):
             and not name.startswith(("/", "-")) and ".." not in PurePosixPath(name).parts)
 
 
+# Do not treat text inside an argument as a second shell command.
+QUOTED = re.compile(r"""'[^']*'|"(?:\\.|[^"\\])*" """, re.X)
+ASSIGNMENTS = re.compile(r"^(?:\w+=\S+\s+)*")
+
+
 def invocation(line):
     result = set()
-    commands(line, result)
-    # gotestsum forwards the explicit argv after its separator, including continued shell lines.
-    forwarded = re.search(r"\bgotestsum\b[^#;]*?\s--raw-command\s+--\s+(go\s+test\b[^#;]*)", line)
-    if forwarded and not re.match(r"\s*(?:#|echo\b|printf\b)", line):
-        commands(forwarded[1], result)
-    result = {"go." + k for k in result}
-    for part in re.split(r"&&|\|\||[;|]", line.split("#")[0]):
-        part = part.strip().lstrip("@-+")
-        result.update(k for k, rx in COMPILED.items() if rx.match(part))
+    stripped = QUOTED.sub("quoted", line)
+    if '"' in stripped or "'" in stripped:
+        return result
+    for part in re.split(r"&&|\|\||[;|]", stripped.split("#")[0]):
+        command = ASSIGNMENTS.sub("", part.strip().lstrip("@-+"))
+        if re.search(r"(?:^|\s)(?:--help|--version|-h)(?:\s|$)", command):
+            continue
+        go = set()
+        commands(command, go)
+        forwarded = re.search(r"(?:^|\s)gotestsum\s+.*?--raw-command\s+--\s+(go\s+test\b.*)", command)
+        if forwarded and not re.match(r"(echo|printf)\b", command):
+            commands(forwarded[1], go)
+        result.update("go." + k for k in go)
+        result.update(k for k, rx in COMPILED.items() if rx.match(command))
     return result
 
 
 def scripts(path, text, hits, refs):
     """Yield only shell lines, extracting structurally defined workflow uses and Make includes."""
-    if path == "package.json":
+    if path == "tox.ini":
+        config = configparser.ConfigParser(interpolation=None)
+        config.read_string(text)
+        for section in config.sections():
+            if section == "testenv" or section.startswith("testenv:"):
+                yield config.get(section, "commands", fallback="")
+    elif path in ("Justfile", "justfile"):
+        recipe = False
+        for line in text.splitlines():
+            if line and not line[0].isspace():
+                recipe = bool(re.fullmatch(r"@?[\w-]+(?: +[\w-]+)*:(?!=).*", line))
+            elif recipe and line.strip():
+                yield line
+    elif path == "package.json":
         for command in json.loads(text).get("scripts", {}).values():
             if isinstance(command, str):
                 yield command
@@ -96,6 +121,8 @@ def scan(path, blob):
         for script in scripts(path, text, hits, refs):
             for line in script.replace("\\\n", " ").splitlines():
                 hits.update(invocation(line))
+                if path in CURRENT_ONLY:
+                    continue  # no assumptions about recipe working directories or wrapper resolution
                 for part in re.split(r"&&|\|\||[;|]", line.split("#")[0]):
                     command = part.strip().lstrip("@-+")
                     if re.match(r"(?:make|\$\(MAKE\))(?:\s|$)", command):
@@ -105,7 +132,7 @@ def scan(path, blob):
                         refs.add(match[1])
                     if re.match(r"(npm run|yarn|pnpm|npm test)\b", command):
                         refs.add("package.json")
-    except (ValueError, TypeError, AttributeError, RecursionError, yaml.YAMLError):
+    except (ValueError, TypeError, AttributeError, RecursionError, yaml.YAMLError, configparser.Error):
         return set(), set(), False
     return hits, {p.removeprefix("./") for p in refs if safe_path(p)}, True
 
@@ -125,7 +152,10 @@ def current(source, extra):
 def inspect(files, children=None):
     roots = {k: next(p for p in paths if p in files) for k, paths in MANIFESTS.items() if any(p in files for p in paths)}
     found, skipped, missing = {}, [], set()
-    todo = deque([(name,) for name in sorted(files) if name in HIST or name.startswith(".github/workflows/")])
+    # Historical scans only have HIST. A newly inspected root cannot establish a trend.
+    todo = deque((name,) for name in sorted(files) if name in HIST or name.startswith(".github/workflows/"))
+    # Prefer a comparable trace when two roots expose the same command.
+    todo.extend((name,) for name in CURRENT_ONLY if name in files)
     seen = set()
     while todo:
         chain = todo.popleft()

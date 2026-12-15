@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 CODE = ("*.py", "README.md", "practices/collectors/*.py", "practices/README.md", "practices/*.yaml", "scope/*.yaml", "go/*.yaml",
         "language/*.yaml", "language/guide.json", ".seikika/seikika.yaml")
-DATA = ("external.yaml", "receipts.json", "reviews.json", "portfolio.json", "inputs.json", "signals.json", "snapshots/*.json", "snapshots/failed/*.json")
+DATA = ("adoptions/*", "external.yaml", "receipts.json", "reviews.json", "portfolio.json", "inputs.json", "signals.json", "snapshots/*.json", "snapshots/failed/*.json")
 
 
 def sources(profile):

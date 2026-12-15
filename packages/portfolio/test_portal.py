@@ -121,6 +121,36 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(set(result["found"]), {"js.test", "js.lint", "rust.test", "python.lint"})
         self.assertNotIn("python.test", result["found"])
 
+    def test_command_evidence(self):
+        from practices.collectors.languages import inspect, invocation
+        from emit import language_facts
+        import support
+
+        for command in ('printf "example && cargo test"', "echo pytest", "npm run test-compile",
+                        "pytest --version", "tsc --help", "echo gotestsum --raw-command -- go test",
+                        "cargo test-something", "python -m pytest_helper"):
+            self.assertFalse(invocation(command), command)
+        self.assertIn("go.test", invocation('@A="$(shell build env)" B=v go test ./...'))
+        self.assertIn("go.test", invocation('wrapper env A="b" gotestsum --raw-command -- go test ./...'))
+        files = {"Cargo.toml": {}, "pyproject.toml": {}, "package.json": {"text": '{"scripts":{"types":"tsc --noEmit"}}'},
+                 "justfile": {"text": "# cargo test\nunit:\n    cargo test\n    cargo check\n"},
+                 "tox.ini": {"text": "[other]\ncommands = pytest\n[testenv:lint]\ncommands =\n  mypy ."}}
+        info, _ = inspect(files)
+        info["steps"] = []
+        self.assertEqual(language_facts(info, "rust")["testEntry"], "pass")
+        self.assertEqual(language_facts(info, "rust", direct=True)["testEntry"], "unknown")
+        self.assertEqual(language_facts(info, "rust")["analysisEntry"], "unknown")
+        for lang in ("python", "js"):
+            self.assertEqual(language_facts(info, lang)["analysisEntry"], "pass")
+            self.assertEqual(support.summarize(info, lang, "analysis")["connected"], "source")
+        self.assertEqual(language_facts(info, "python")["testEntry"], "unknown")
+        files["Makefile"] = {"text": "test:\n\tcargo test"}
+        self.assertEqual(inspect(files)[0]["found"]["rust.test"], ["Makefile"])
+        files["tox.ini"]["text"] = "[testenv]\ncommands = python3 -m coverage run -m unittest"
+        self.assertIn("python.test", inspect(files)[0]["found"])
+        files["tox.ini"]["text"] = "[incomplete\ncommands = pytest"
+        self.assertIn("tox.ini", inspect(files)[0]["skipped"])
+
     def test_steps(self):
         from practices.collectors.evidence import step_results
         step = dict(number=3, name="Run cargo test", conclusion="SKIPPED", status="COMPLETED")
@@ -160,6 +190,9 @@ class Portfolio(unittest.TestCase):
         doc = dict(observed="2026-01-01", projects=[ROW])
         other = dict(observed=doc["observed"], cutoffs=dates(doc["observed"]),
                      projects={str(ROW["id"]): dict(sha="a"*40, past=[None]*3)})
+        with self.assertRaises(ValueError):
+            attach(doc, other)
+        other["projects"][str(ROW["id"])].update(sha=ROW["sha"], reviews={"go": {}})
         with self.assertRaises(ValueError):
             attach(doc, other)
 
@@ -247,6 +280,62 @@ class Portfolio(unittest.TestCase):
                 (root/"external.yaml").write_text(json.dumps([dict(spec, **change)]))
                 with self.assertRaises(ValueError):
                     external.bind(root, [subject])
+
+    def test_replacement_producer(self):
+        from hashlib import sha256
+        import adopt
+
+        key = ROW["repo"].lower()
+        workspace = OUT/"workspace"
+        source = dict(path=federate.external_path(key).as_posix())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = (workspace/source["path"]).read_bytes()
+            producer = root/"producer"
+            adopt.export(workspace, key, producer, "group:example")
+            profile = root/"profile"
+            directory = profile/"adoptions"
+            directory.mkdir(parents=True)
+            pin = adopt.publish(producer, directory)
+            raw = pin.read_bytes()
+            self.assertNotEqual(before, raw)
+
+            def activate():
+                sources = {key: source}
+                # Only this test's copy gets the second producer's data.
+                archived = root/source["path"]
+                archived.parent.mkdir(exist_ok=True, parents=True)
+                archived.write_bytes(before)
+                federate.activate(profile, root, sources)
+                self.assertEqual(archived.read_bytes(), before)
+                return sources[key]
+
+            active = activate()
+            self.assertIn("group:example", active["title"])
+            self.assertEqual((root/active["path"]).read_bytes(), raw)
+            second = json.loads(raw)
+            for view in second["views"].values():
+                view["owner"]["owner"] = "group:competitor"
+            duplicate = federate.encode(second)
+            other = directory/(sha256(duplicate).hexdigest()+".json")
+            other.write_bytes(duplicate)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                activate()
+            other.unlink()
+            pin.write_bytes(raw+b" ")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                activate()
+            pin.unlink()
+            for field in ("scores", "scorecards", "entities", "actions", "children", "portalName"):
+                changed = json.loads(raw)
+                changed[field] = "untrusted"
+                body = federate.encode(changed)
+                other = directory/(sha256(body).hexdigest()+".json")
+                other.write_bytes(body)
+                with self.assertRaisesRegex(ValueError, "contract"):
+                    activate()
+                other.unlink()
+            self.assertEqual(activate(), source)
 
     def test_end_to_end(self):
         with ZipFile(OUT / "practice-kit.zip") as kit:

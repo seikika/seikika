@@ -94,6 +94,7 @@
     "maintainer-python:packages/package-contract/inspect-packages.py",
     "maintainer-python:packages/package-contract/tests/repository/pkg-fixture/good/adapter.py",
     "maintainer-python:packages/package-contract/tests/test_inspect_packages.py",
+    "maintainer-python:packages/portfolio/adopt.py",
     "maintainer-python:packages/portfolio/assemble.py",
     "maintainer-python:packages/portfolio/build.py",
     "maintainer-python:packages/portfolio/emit.py",

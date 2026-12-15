@@ -7,6 +7,14 @@ TOOLS = {"testing": ("test",), "analysis": ("lint", "vet", "static")}
 REVIEWS = ("declared", "executed", "enforced", "effective")
 
 
+def signals(lang, practice):
+    # The source study includes type analysis but excludes compilation alone.
+    keys = [lang+"."+k for k in TOOLS[practice]]
+    if practice == "analysis" and lang in ("js", "python"):
+        keys.append(lang+".check")
+    return keys
+
+
 def bind(doc, path, editions):
     """Reviewed evidence is attributed. A URL alone is never treated as verification."""
     if not path.exists():
@@ -36,7 +44,7 @@ def bind(doc, path, editions):
 
 def summarize(info, lang, practice):
     """No upward inference from a green job, branch protection or a generic step name."""
-    keys = [lang+"."+k for k in TOOLS[practice]]
+    keys = signals(lang, practice)
     reviews = info.get("reviews", {}).get(lang, {}).get(practice, {})
     labels = sorted({s[1] for s in info["steps"] if s[0] in keys})
     trace = any(info["found"].get(key) for key in keys)

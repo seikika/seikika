@@ -36,8 +36,63 @@ the digest and content returned by Seikika. The scope adapter derives project-wi
 from these same repository observations and cross-checks the original roster. Rebuild the
 scope data when the observations change. Re-running the parent alone reads the staged facts.
 
-Keep a maintainer publication under its own source key. A parent scan cannot represent a
-maintainer's attestation. Before adding a public source inspect all fields for disclosure.
+## Transfer one repository at the same revision
+
+Start with a known external observation. The producer gets a self-contained portal with
+the same packages, repository ID, scoped checks and public JSON inputs. It can run outside
+the operator's checkout. The operator accepts a **report**, never the producer's code.
+
+In a fresh directory, use the CNCF kit built above. This is an exercise with a fictional
+owner. Do not publish it as an upstream endorsement.
+
+```sh
+base=/tmp/guides
+(cd "$base" && sha256sum -c practice-kit.sha256)
+python3 -m zipfile -e "$base/practice-kit.zip" operator
+python3 operator/adopt.py export "$base/workspace" openfga/openfga producer --owner group:example
+(cd producer && seikika validate . && seikika report . -o web --out ../independent)
+mkdir received
+pin=$(python3 operator/adopt.py publish producer received)
+sha256sum "$pin"
+```
+
+**Stop for review.** Inspect the report, its public fields, owner group and source revision.
+Confirm control of the repository and the digest through a trusted channel such as a reviewed
+change from its maintainers. The filename checks bytes only. It cannot authenticate a person.
+The first publication replays operator measurements. Its issuer takes responsibility for
+publication, without claiming to have independently collected or executed those checks.
+
+In the exercise, copy the reviewed file into the operator profile. In a real portfolio, review
+that addition in the profile's own version control. Keep the prior kit and its trusted digest.
+
+```sh
+mkdir -p operator/adoptions
+cp "$pin" operator/adoptions/
+python3 -B operator/build.py active
+python3 -B operator/test_portal.py active
+```
+
+Look up the repository in `active/workspace/seikika.yaml`. The same logical source key now
+points to `adoptions/<sha256>.json` and identifies the new group. The published portal ID,
+owner and artifact digest change. The former operator publication remains under
+`workspace/repositories/` outside the active federation. The project and language IDs, history,
+scope, definitions, evidence and results stay fixed. Never count both publishers.
+
+To roll back just this transfer, remove that pin from the active profile in review and rebuild.
+For this one-repository exercise run
+
+```sh
+mv operator/adoptions archived
+python3 -B operator/build.py rollback
+cmp "$base/practice-kit.zip" rollback/practice-kit.zip
+cmp "$base/evidence.json" rollback/evidence.json
+```
+
+**Boundary.** This is a parity check for primary repositories with GitHub IDs. Each rebuild
+still generates an operator copy. Replace the pin when inputs, decisions or the reader's
+publication format change. A mismatch stops the build. Retain the last reviewed edition
+while resolving it. Make policy changes separately so the effect of a transfer is observable.
+The kit does not provide ongoing synchronization, authentication or independent measurement.
 
 ## External portals
 
@@ -76,7 +131,10 @@ direct observations. A root manifest can represent build tooling. Direct and del
 commands answer different questions.
 
 The two language standards qualify a discoverable test or analysis command. The adapter checks
-root Make recipes, package scripts, workflow commands and three named actions. It follows literal
+root Make and literal Just recipes, tox test environment commands, package scripts,
+workflow commands and three named actions. Type checks count as analysis for Python and
+JavaScript. Compilation alone is insufficient. Just and tox contribute to the current
+snapshot only because the older file inventories omit them. It follows literal
 local includes, Makefile redirects, scripts and local action references to a depth of three with a
 32-file budget per project. It shows one shortest matching chain. It cannot resolve arbitrary shell
 variables, external workflows or conditional execution. Matching a package script does not prove it
@@ -102,7 +160,7 @@ Read the clause and its edition before comparing results. Language support is ex
 native ProjectLanguage fields and downloadable report. A matching step label does not certify the
 command that ran. CI status, enforcement and effectiveness remain independent.
 
-A trusted operator can add an optional `reviews.json` array to a profile. Each entry identifies a
+The CNCF example shows five reviewed declarations that the scanner missed. The source verdict stays unknown. A trusted operator can add an optional `reviews.json` array to a profile. Each entry identifies a
 GitHub database `id`, `sha`, `language`, `practice` (testing or analysis), exact clause SHA-256
 `edition`, `level` (declared, executed, enforced or effective), `reviewer`, ISO `date`, `basis` and
 HTTPS `url`. Executions require a result of success, failure or cancelled. Effectiveness requires a

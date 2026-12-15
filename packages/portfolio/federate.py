@@ -1,6 +1,7 @@
 """Prepare independent, replayable repository portals. Seikika owns composition."""
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from pathlib import Path
 import json
 import re
 import subprocess
@@ -67,6 +68,54 @@ def publish(folder):
     return report
 
 
+def external_path(key):
+    return Path("repositories")/("repo-"+sha256(key.encode()).hexdigest()[:24])/"report.json"
+
+
+def subject(report):
+    only, = report["catalog"]["Repository"]
+    if not re.fullmatch(r"repository:gh-[1-9][0-9]*", only):
+        raise ValueError("Adoption requires a primary with a stable GitHub ID")
+    return only.split(":")[1]
+
+
+def activate(profile, workspace, sources):
+    """The operator approves a content-addressed snapshot by committing it.
+    Preserve the external publication separately for comparison and rollback.
+    Never import producer manifest code or execute an incoming connector.
+    """
+    seen = set()
+    for path in sorted((profile/"adoptions").glob("*")):
+        raw = path.read_bytes()
+        if path.name != sha256(raw).hexdigest()+".json":
+            raise ValueError("Adoption filename must pin the reviewed SHA-256")
+        report = json.loads(raw)
+        key = report["portal"]
+        if key not in sources or key in seen:
+            raise ValueError("Unknown or duplicate adoption")
+        seen.add(key)
+        source = sources[key]
+        prior = (workspace/source["path"]).read_bytes()
+        expected = json.loads(prior)
+        publisher = "maintained-"+subject(expected)
+        expected["portalName"] = expected["publication"]["portal"] = publisher
+        only, = expected["catalog"]["Repository"]
+        owner = report["views"][only]["owner"]["owner"]
+        if not re.fullmatch(r"group:[a-z0-9][a-z0-9._-]*", owner):
+            raise ValueError("Expected a repository owner group")
+        for view in expected["views"].values():
+            view["owner"]["owner"] = owner
+        # Check canonical bytes, including evidence, editions, scope and outcomes.
+        # Equal score levels alone do not establish an equivalent publication.
+        if raw != encode(expected):
+            raise ValueError("Repository publication differs from the reviewed contract for "+key)
+        dest = workspace/"adoptions"/path.name
+        dest.parent.mkdir(exist_ok=True)
+        dest.write_bytes(raw)
+        sources[key] = dict(title=key+" · repository publication · "+owner, public=True,
+                            path=dest.relative_to(workspace).as_posix())
+
+
 def prepare(home, doc):
     home.mkdir(parents=True)
     for name in PACKAGES:
@@ -79,15 +128,15 @@ def prepare(home, doc):
     def leaf(key):
         item = repos[key]
         row = observation(key, item, when)
-        name = "repo-" + sha256(key.encode()).hexdigest()[:24]
-        folder = home/"repositories"/name
+        artifact = home/external_path(key)
+        folder = artifact.parent
         folder.mkdir(parents=True)
         packages = ["public-practice"]
         languages = [entry["data"] for entry in language_records(item.get("primary", {}))]
         if "primary" in item:
             packages += ["go-practices", "language-practices"]
         manifest = dict(apiVersion="seikika.com/v1alpha1",
-                        portal=dict(name=name, title=key, owner="group:maintainers", seikika="0.12"),
+                        portal=dict(name=folder.name, title=key, owner="group:maintainers", seikika="0.12"),
                         include=[{"package": "../../packages/"+p, "with": {}} for p in packages])
         cards, evidence = additions.get(key, ([], dict(signals=[], citations=[], fileDigest="unmeasured")))
         if cards:
@@ -100,12 +149,12 @@ def prepare(home, doc):
         actual = report["entities"]["repository:"+row["id"]]["fields"]
         if actual != {k: v for k, v in row.items() if k != "id"}:
             raise ValueError("Repository observation mismatch for "+key)
-        artifact = folder/"report.json"
         artifact.write_bytes(encode(report))
         return key, dict(title=key+" · external observation", path=artifact.relative_to(home).as_posix(), public=True)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         sources = dict(pool.map(leaf, sorted(repos)))
+    activate(HERE, home, sources)
     manifest = yaml.safe_load((HERE/".seikika/seikika.yaml").read_text())
     manifest["portal"]["title"] += " · external observations · " + when
     manifest["federation"] = {"reportSources": sources}

@@ -6,6 +6,7 @@ import re
 import runpy
 
 import support
+from practices.collectors.languages import CURRENT_ONLY
 
 HERE = Path(__file__).resolve().parent
 REF = runpy.run_path(str(HERE / "reference.py" if (HERE / "reference.py").exists()
@@ -88,7 +89,7 @@ def attach(doc, signals):
     for r in doc["projects"]:
         if r.get("sha"):
             info = signals["projects"][str(r["id"])]
-            if info["sha"] != r["sha"] or len(info["past"]) != len(signals["cutoffs"]):
+            if "reviews" in info or info["sha"] != r["sha"] or len(info["past"]) != len(signals["cutoffs"]):
                 raise ValueError("Unexpected source revision or missing observations")
             info["dates"] = signals["cutoffs"]
             r["guide"] = info
@@ -97,13 +98,12 @@ def attach(doc, signals):
 
 
 def language_facts(info, lang, direct=False):
-    choices = {"test": ("test",), "analysis": ("lint", "vet", "static")}
     result = {}
-    for name, tools in choices.items():
-        paths = [info["found"].get(lang+"."+tool) for tool in tools]
-        trace = min((p for p in paths if p and (not direct or len(p) == 1)), key=len, default=[])
+    for practice, name in (("testing", "test"), ("analysis", "analysis")):
+        paths = [info["found"].get(k) for k in support.signals(lang, practice)]
+        trace = min((p for p in paths if p and (not direct or (len(p) == 1 and p[0] not in CURRENT_ONLY))), key=len, default=[])
         field = name+"Entry"
-        clause = GUIDES["testing" if name == "test" else "analysis"]
+        clause = GUIDES[practice]
         facts = {field: True} if trace else {}
         result[field] = REF["evaluate"](clause, json.dumps(facts).encode())
         result[name+"Trace"] = " / ".join(trace) or "unobserved"
@@ -128,6 +128,10 @@ def language_records(row):
                 notes.append(f"{tool} · {why} {' → '.join(trace)} · {url}")
         support_text = [k+" · "+", ".join(f"{name} {v}" for name, v in values.items() if name != "steps")
                         for k, values in levels.items()]
+        for practice, reviews in info.get("reviews", {}).get(lang, {}).items():
+            for level, item in sorted(reviews.items()):
+                support_text.extend([f"{practice} · {level} · {item['reviewer']} · {item['date']} · {item['basis']}",
+                                     item["url"]])
         data = dict(id=key, history=past, support=support_text, tools=tools, guide=notes,
                     sourceUrl=f"https://github.com/{row['repo']}/tree/{row['sha']}", title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
                     language=lang, revision=row["sha"], manifest=marker, **language_facts(info, lang))
