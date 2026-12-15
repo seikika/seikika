@@ -69,7 +69,55 @@ def record(row, when):
     return dict(type="record", kind="project", externalId="project:" + data["id"], data=data)
 
 
+
+
+GUIDES = {name: (HERE / "language" / (name+".yaml")).read_bytes() for name in ("testing", "analysis")}
+LANGUAGES = {"go": "Go", "rust": "Rust", "js": "JavaScript", "python": "Python"}
+
+
+def attach(doc, signals):
+    from observe import dates
+    if doc["observed"] != signals["observed"] or signals["cutoffs"] != dates(doc["observed"]):
+        raise ValueError("Source observations cover different periods")
+    expected = {str(r["id"]) for r in doc["projects"] if r.get("sha")}
+    if expected != set(signals["projects"]):
+        raise ValueError("Inconsistent project sets")
+    for r in doc["projects"]:
+        if r.get("sha"):
+            info = signals["projects"][str(r["id"])]
+            if info["sha"] != r["sha"] or len(info["past"]) != len(signals["cutoffs"]):
+                raise ValueError("Unexpected source revision or missing observations")
+            r["guide"] = info
+    doc["cutoffs"] = signals["cutoffs"]
+
+
+def language_facts(info, lang, direct=False):
+    choices = {"test": ("test",), "analysis": ("lint", "vet", "static")}
+    result = {}
+    for name, tools in choices.items():
+        paths = [info["found"].get(lang+"."+tool) for tool in tools]
+        trace = min((p for p in paths if p and (not direct or len(p) == 1)), key=len, default=[])
+        field = name+"Entry"
+        clause = GUIDES["testing" if name == "test" else "analysis"]
+        facts = {field: True} if trace else {}
+        result[field] = REF["evaluate"](clause, json.dumps(facts).encode())
+        result[name+"Trace"] = " / ".join(trace) or "unobserved"
+    return result
+
+
+def language_records(row):
+    info = row.get("guide", {})
+    for lang, marker in info.get("roots", {}).items():
+        key = identity(row) + "-" + lang
+        data = dict(id=key, title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
+                    language=lang, revision=row["sha"], manifest=marker, **language_facts(info, lang))
+        yield dict(type="record", kind="language", externalId="language:" + key, data=data)
+
+
 if __name__ == "__main__":
     source = json.loads((HERE / "inputs.json").read_text())
+    attach(source, json.loads((HERE / "signals.json").read_text()))
     for project in source["projects"]:
         print(json.dumps(record(project, source["observed"])))
+        for language in language_records(project):
+            print(json.dumps(language))

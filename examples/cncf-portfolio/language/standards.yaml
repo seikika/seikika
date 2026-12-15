@@ -1,0 +1,65 @@
+kinds:
+  - name: ProjectLanguage
+    description: A language marker on one pinned primary repository.
+    identityFrom: [connector:census]
+    sources: {default: [connector:census]}
+    fields:
+      title: {type: string}
+      primary: {type: string}
+      revision: {type: string}
+      language: {type: string}
+      manifest: {type: string}
+      testEntry: {type: string}
+      analysisEntry: {type: string}
+      testTrace: {type: string}
+      analysisTrace: {type: string}
+    map:
+    - id: "'project-language:' + record.id"
+      set: >-
+        {'title': record.title, 'primary': record.primary, 'revision':
+        record.revision, 'language': record.language, 'manifest':
+        record.manifest, 'testEntry': record.testEntry, 'analysisEntry':
+        record.analysisEntry, 'testTrace': record.testTrace, 'analysisTrace':
+        record.analysisTrace}
+      from: census/language
+scorecards:
+  - name: language-testing
+    kind: ProjectLanguage
+    title: Expose a test command
+    owner: group:maintainers
+    description: >-
+      Provide a discoverable command that invokes the test suite for this
+      language.
+    rationale: New contributors need a way to verify a change before review.
+    levels: [observed]
+    appliesTo: entity.testEntry != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.testEntry == 'pass'
+      fix: >-
+        Link a runnable entry point and document setup and any required
+        services.
+      rationale: New contributors need a way to verify a change before review.
+      evidence: '[entity.primary, entity.revision, entity.testTrace]'
+  - name: language-analysis
+    kind: ProjectLanguage
+    title: Expose static analysis
+    owner: group:maintainers
+    description: >-
+      Provide a discoverable command that runs a linter or static analyzer for
+      this language.
+    rationale: >-
+      A repeatable analysis command helps catch programming mistakes before
+      review.
+    levels: [observed]
+    appliesTo: entity.analysisEntry != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.analysisEntry == 'pass'
+      fix: Publish the command, the policy it uses and a link to the latest run.
+      rationale: >-
+        A repeatable analysis command helps catch programming mistakes before
+        review.
+      evidence: '[entity.primary, entity.revision, entity.analysisTrace]'

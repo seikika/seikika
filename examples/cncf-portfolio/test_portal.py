@@ -12,7 +12,7 @@ from build import HERE, build, compare, project_rows
 from urllib.error import HTTPError
 
 from collect import download, history, insights, periods, scorecard
-from emit import decide, measure
+from emit import attach, decide, measure
 from golang import inspect_file
 from refresh import refresh
 
@@ -95,6 +95,71 @@ class Portfolio(unittest.TestCase):
         with patch("refresh.observe", return_value={"id": -1}), self.assertRaises(ValueError):
             list(refresh([ROW]))
 
+
+    def test_tracing(self):
+        from languages import inspect
+        files = {"go.mod": {"text": "go 1.25"}, "Makefile": {"text": "build/root/Makefile"}}
+        refs = {"build/root/Makefile": {"text": "test:\n\thack/test.sh\n\t./../oops.sh"},
+                "hack/test.sh": {"text": "# go vet\n./hack/test.sh\ngotestsum --raw-command -- \\\n go test ./..."}}
+        direct, _ = inspect(files)
+        self.assertFalse(direct["found"])
+        linked, missing = inspect(files, refs)
+        self.assertEqual(linked["found"], {"go.test": ["Makefile", "build/root/Makefile", "hack/test.sh"]})
+        self.assertFalse(missing)
+        self.assertNotIn("go.test", inspect(files, {})[0]["found"])
+
+    def test_language_boundaries(self):
+        from languages import inspect
+        files = {"pyproject.toml": {"text": "[project]"}, "Cargo.toml": {"text": "[package]"},
+                 "package.json": {"text": '{"scripts":{"lint":"eslint .","test":"vitest"}}'},
+                 ".github/workflows/a.yml": {"text": "jobs:\n  ci:\n    steps:\n    - uses: ./local"}}
+        child = {"local/action.yml": {"text": "runs:\n  steps:\n  - run: |\n      cargo test\n      uv run ruff check\n      go test"}}
+        result, _ = inspect(files, child)
+        self.assertEqual(set(result["found"]), {"js.test", "js.lint", "rust.test", "python.lint"})
+        self.assertNotIn("python.test", result["found"])
+
+    def test_steps(self):
+        from evidence import step_results
+        step = dict(number=3, name="Run cargo test", conclusion="SKIPPED", status="COMPLETED")
+        job = dict(detailsUrl="https://github.com/openfga/openfga/actions/runs/1/job/2", conclusion="SUCCESS",
+                   steps=dict(nodes=[step], totalCount=41))
+        raw = dict(head=dict(oid=ROW["sha"], statusCheckRollup=dict(contexts=dict(nodes=[job], totalCount=1))),
+                   isPrivate=False, databaseId=ROW["id"])
+        result = step_results(ROW, raw)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["steps"][0][:3], ["rust.test", "SKIPPED", "SUCCESS"])
+        job["detailsUrl"] = "https://github.com/other/repo/actions/runs/1/job/2"
+        self.assertEqual(step_results(ROW, raw)["steps"], [])
+        raw["head"]["oid"] = "other"
+        with self.assertRaises(ValueError):
+            step_results(ROW, raw)
+
+    def test_archive(self):
+        import timeline
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            doc = dict(observed="2025-01-01", projects=[dict(ROW, protected=False)])
+            path = timeline.append(folder, doc)
+            self.assertEqual(timeline.append(folder, doc), path)
+            doc["projects"][0]["protected"] = True
+            with self.assertRaises(ValueError):
+                timeline.append(folder, doc)
+            doc["observed"] = "2025-02-01"
+            doc["projects"][0]["clo"] = []
+            stats = timeline.history(doc, folder)
+            self.assertEqual(stats[0]["paired"], 1)
+            old = doc["projects"][0]["timeline"][0]
+            self.assertEqual(old["results"]["protected"], "fail")
+            self.assertFalse(old["sameMembers"])
+
+    def test_subject_guard(self):
+        from observe import dates
+        doc = dict(observed="2026-01-01", projects=[ROW])
+        other = dict(observed=doc["observed"], cutoffs=dates(doc["observed"]),
+                     projects={str(ROW["id"]): dict(sha="a"*40, past=[None]*3)})
+        with self.assertRaises(ValueError):
+            attach(doc, other)
+
     def test_end_to_end(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
@@ -103,12 +168,19 @@ class Portfolio(unittest.TestCase):
                 self.assertIn("reference.py", kit.namelist())
                 self.assertIn(".seikika/seikika.yaml", kit.namelist())
             native = json.loads((out / "report/report.json").read_text())
-            rows = list(project_rows(DOC, native))
+            document = copy.deepcopy(DOC)
+            attach(document, json.loads((HERE/"signals.json").read_text()))
+            rows = list(project_rows(document, native))
             self.assertEqual(len(rows), len(DOC["projects"]))
+            lang = copy.deepcopy(native)
+            sample = next(iter(lang["scores"]["language-testing"]))
+            lang["scores"]["language-testing"][sample] = {"level": "none", "rules": {"requirement": "fail"}}
+            with self.assertRaisesRegex(ValueError, "Language decision drift"):
+                list(project_rows(document, lang))
             bad = copy.deepcopy(native)
             bad["scores"]["protected"]["census-project:" + rows[0]["key"]] = {"level": "skipped"}
             with self.assertRaises(ValueError):
-                list(project_rows(DOC, bad))
+                list(project_rows(document, bad))
 
 
 if __name__ == "__main__":

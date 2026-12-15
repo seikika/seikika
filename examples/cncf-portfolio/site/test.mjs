@@ -13,7 +13,7 @@ w.scrollTo = () => {};
 w.HTMLElement.prototype.scrollIntoView = () => {};
 const sel = (q) => w.document.querySelector(q);
 w.eval(read("data.js"));
-w.eval(read("portal.js") + "\nwindow.navigate=render;");
+w.eval(read("portal.js") + "\n" + read("guide.js") + "\nwindow.navigate=render;");
 function visit(path) {
   w.history.replaceState(null, "", "#" + path);
   w.navigate();
@@ -41,6 +41,23 @@ for (const b of [...w.document.querySelectorAll("[data-tool]")]) {
 sel("#stage").value = "graduated";
 sel("#stage").dispatchEvent(new w.Event("change"));
 assert.match(sel(".guide").textContent, /31 repositories/);
+for (const lang of ["go", "rust", "js", "python"]) {
+  visit("languages/" + lang);
+  assert.ok(sel(".languageTabs [aria-current]"));
+  for (const button of [...w.document.querySelectorAll("[data-choice]")]) {
+    sel('[data-choice="' + button.dataset.choice + '"]').click();
+    assert.equal(sel("[data-choice][aria-pressed=true]").dataset.choice, button.dataset.choice);
+  }
+  visit("history/" + lang + "?metric=analysis");
+  assert.equal(w.document.querySelectorAll(".timeBar").length, 4);
+  assert.ok(sel(".historyRow"));
+}
+visit("languages/go?tool=test&filter=delegated");
+assert.match(sel("#traces").textContent, /Kubernetes/);
+visit("project/kubernetes");
+assert.match(sel(".trace").textContent, /hack\/make-rules\/test.sh/);
+visit("standards/testing");
+assert.match(sel(".panel h2").textContent, /Test entry point/);
 visit("compare/openfga/kubernetes");
 assert.match(sel(".compare").textContent, /OpenFGA/);
 visit("standards/go-tests");
@@ -61,6 +78,6 @@ w.study.projects[0].name = "<img src=x onerror=alert(1)>";
 visit("project/" + w.study.projects[0].key);
 assert.equal(sel("main img"), null);
 console.log(
-  "Verified directory, pagination, 11 Go signals, stage, roles, comparison, standards and 269 project pages",
+  "Verified directory, pagination, four language guides, history, delegation, stage, roles, comparison, standards and 269 project pages",
 );
 w.close();

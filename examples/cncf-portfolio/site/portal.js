@@ -9,7 +9,10 @@ const esc = (value) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const cap = (word) => esc(word[0].toUpperCase() + word.slice(1));
-const link = (url, label) => /^(?:https:\/\/|#|clauses\/)/.test(url) ? '<a href="' + esc(url) + '">' + esc(label) + "</a>" : esc(label);
+const link = (url, label) =>
+  /^(?:https:\/\/|#|clauses\/)/.test(url)
+    ? '<a href="' + esc(url) + '">' + esc(label) + "</a>"
+    : esc(label);
 const gh = (repo) => "https://github.com/" + repo.split("/").map(encodeURIComponent).join("/");
 const file = (r, path) =>
   link(gh(r.repo) + "/blob/" + r.sha + "/" + path.split("/").map(encodeURIComponent).join("/"), path);
@@ -120,7 +123,7 @@ function intro() {
     all = count(pairs, (r) => r.results["member-protection"] === "pass");
   return `<section class="hero"><div>${kicker("Engineering field guide")}<h1>CNCF projects</h1>
  <p>Which practices carry across a whole project? Explore evidence from ${projects.length} projects, from one repository to every registered member.</p>
- <div class="actions"><a class="button" href="#go">Explore Go practices</a><a href="#project/openfga">Inspect OpenFGA</a></div></div>
+ <div class="actions"><a class="button" href="#languages">Explore languages</a><a href="#project/openfga">Inspect OpenFGA</a></div></div>
  <div class="plot"><div class="spread"><b>Default branch protection</b><small>${pairs.length} multi-repo projects</small></div>
  ${[
    ["Primary repository", first],
@@ -143,12 +146,13 @@ function intro() {
 }
 // A pinned reading example is kept separate from automatic detections.
 function walkthrough(r) {
-  if (r?.repo !== "kubernetes/kubernetes" || r.sha !== "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210") return "";
+  if (r?.repo !== "kubernetes/kubernetes" || r.sha !== "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210")
+    return "";
   const base = gh(r.repo) + "/blob/" + r.sha;
   return `<p class="note"><b>Why Kubernetes can look blank.</b>
     The ${link(base + "/build/root/Makefile#L192", "build Makefile")} delegates to a
     ${link(base + "/hack/make-rules/test.sh#L330", "shell script that calls go test")}.
-    This source review goes beyond the automated scan. It explains the missing signal without claiming that a test passed.</p>`;
+    The language guide follows this chain. The original direct scan stops at the root file.</p>`;
 }
 function fieldGuide(rows, tool) {
   const stageRows = stages.map((s) => rows.filter((r) => r.stage === s));
@@ -359,7 +363,7 @@ function goDetail(r) {
        file(r, source) +
        " points to " +
        file(r, target) +
-       ". The scanner does not follow that indirection.</p>",
+       ". The original scan stops here. See Language evidence for traced files.</p>",
    )
    .join("")}
  ${
@@ -419,7 +423,8 @@ function project(r) {
  <h3>Commit activity</h3>${activity(r, true)}
  <p class="note">Commits reachable from the pinned head in each 90-day window. Volume alone cannot establish quality.</p>
  ${r.prior ? changes(r) : ""}</section>
- <section class="panel"><h2>Go practices</h2>${goDetail(r)}</section>
+ ${guideDetail(r)}
+ ${r.go ? '<section class="panel"><h2>Original Go survey</h2><p class="note">These eight project-level standards use the initial direct scan. Language evidence above includes additional linked files.</p>' + goDetail(r) + "</section>" : ""}
  <section class="panel"><h2>Member repositories</h2>
  <p>${repos.length} active of ${r.clo.length} registered in this CLOMonitor match. ${repos.length ? "" : "No member assessment available."}</p>
  ${checks(r, ["member-protection", "member-checks"])}
@@ -479,6 +484,12 @@ function compare(a, b) {
     ["Members protected", (r) => fraction(r, 2)],
     ["Members with checks", (r) => fraction(r, 3)],
     ["Last 90 days · commits", (r) => fmt(r.history?.[3])],
+    ...languageKeys.flatMap((lang) =>
+      Object.entries(measures).map(([key, label]) => [
+        link("#languages/" + lang, languages[lang][0] + " · " + label),
+        (r) => (marked(r, lang) ? badge(r.guide.decisions[lang][key]) : "—"),
+      ]),
+    ),
     ["Go version", (r) => esc(r.go?.version || "—")],
     ...Object.keys(tools).map((k) => [
       link("#go?tool=" + k, tools[k][0]),
@@ -505,7 +516,7 @@ function standards(k) {
   main.innerHTML = `${kicker("Methods and reuse")}<h1>Standards and evidence</h1>
  <p>These are independent, illustrative checks. No overall grade is assigned. Evidence gaps stay unknown and leave the applicable denominator. The native report calls these skipped.</p>
  <div class="actions"><a class="button" href="practice-kit.zip" download>Download practice kit</a><a href="inputs.json" download>Evidence JSON</a><a href="report/index.html">Native report</a></div>
- <div class="columns"><div>${order
+ <div class="columns"><div>${["testing", "analysis"].includes(k) ? languageCards(k) : ""}${order
    .map((key) => {
      const c = clauses[key],
        eligible = projects.filter((r) => !key.startsWith("go-") || r.go),
@@ -515,7 +526,7 @@ function standards(k) {
  <details><summary>Clause identity and edition</summary><p>${esc(c.id)}</p><code>${esc(c.edition)}</code></details>
  ${link("clauses/" + key + ".yaml", "OpenClauseSpec YAML")}</section>`;
    })
-   .join("")}</div>
+   .join("")}${["testing", "analysis"].includes(k) ? "" : languageCards(k)}</div>
  <aside><section class="panel"><h2>Run it locally</h2><p>Unzip the kit. With Seikika 0.12.1, Python 3.12 and PyYAML 6.0.3 installed, run</p>
  <pre>seikika report .seikika
 python3 build.py out</pre><p>Use a clause on its own or adopt the included packages. The kit reads the frozen snapshot by default.</p>
@@ -523,7 +534,10 @@ python3 build.py out</pre><p>Use a clause on its own or adopt the included packa
  <section class="panel"><h2>Scope and sources</h2>
  <p>${link("https://github.com/cncf/landscape/blob/24390d6527bf044ef0516eed2e06eee9d4340b83/landscape.yml", "CNCF Landscape")} supplies the top-level stages. ${link("https://github.com/cncf/clomonitor/blob/613a679b8e3d191799c1ebd260e1528336139411/data/cncf.yaml", "CLOMonitor")} supplies registered roles. A member is active here if GitHub did not mark it archived. Branch settings were observed on the snapshot date and can change independently of code.</p>
  <p>${link("https://insights.linuxfoundation.org/docs/metrics/health-score/index.html", "LFX methodology")} uses separate maintainer, supply chain and activity dimensions. We display published figures when both slug and repository match. ${link("https://scorecard.dev/", "OpenSSF Scorecard")} checks refer to each scan’s own revision.</p>
- <h3>Go analysis</h3><p>Go results cover root projects only. We look for direct invocations in Makefile and GNUmakefile recipes and GitHub Actions run steps, plus three named actions. Configuration alone cannot pass static analysis. A missing invocation stays unknown. Scripts, reusable workflows, nested modules and most variable expansions can hide checks.</p>
+ <h3>Language guides</h3><p>Each root marker creates a separate language entry. A direct command or a traced entry point can establish source evidence. We inspect up to 32 additional files through three local references. External workflows, dynamic commands and nested modules can escape this scan. A command may be conditional or unused.</p>
+ <p>The history view applies the same direct scan to three earlier commits. GitHub step evidence covers up to 40 contexts with 40 steps each at the current head. Step labels are separate from source decisions. Unknown evidence never earns a pass.</p>
+ <a href="signals.json" download>Download language evidence</a><small>SHA-256</small><code>${window.study.signalDigest}</code>
+ <h3>Original Go analysis</h3><p>Go results cover root projects only. We look for direct invocations in Makefile and GNUmakefile recipes and GitHub Actions run steps, plus three named actions. Configuration alone cannot pass static analysis. A missing invocation stays unknown. Scripts, reusable workflows, nested modules and most variable expansions can hide checks.</p>
  <p>Job labels are hints from up to 100 GitHub status contexts per revision. A matching label is not proof of command execution or test coverage. We do not run third-party code.</p></section></aside></div>`;
 }
 function render() {
@@ -534,12 +548,20 @@ function render() {
     return;
   }
   const r = view === "project" && get(a);
-  const active = r ? "projects" : ["go", "compare", "standards"].includes(view) ? view : "projects";
+  const active = r
+    ? "projects"
+    : view === "go"
+      ? "languages"
+      : ["languages", "history", "compare", "standards"].includes(view)
+        ? view
+        : "projects";
   document.querySelectorAll("nav a").forEach((anchor) => {
     if (anchor.hash === "#" + active) anchor.setAttribute("aria-current", "page");
     else anchor.removeAttribute("aria-current");
   });
   if (r) project(r);
+  else if (view === "languages") languagePage(a, new URLSearchParams(query));
+  else if (view === "history") historyPage(a, new URLSearchParams(query));
   else if (view === "compare") compare(a, b);
   else if (view === "standards") standards(a);
   else directory(view === "go", new URLSearchParams(query));
@@ -548,4 +570,3 @@ function render() {
   main.focus({ preventScroll: true });
 }
 addEventListener("hashchange", render);
-render();

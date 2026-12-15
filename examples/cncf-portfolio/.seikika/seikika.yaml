@@ -8,6 +8,7 @@ include:
   - {package: ../practices, with: {}}
   - {package: ../scope, with: {}}
   - {package: ../go, with: {}}
+  - {package: ../language, with: {}}
 connectors:
   - name: census
     package: builtin:runner
@@ -18,5 +19,5 @@ connectors:
         - name: snapshot
           command: [python3, emit.py]
           parse: ndjson
-          kinds: [project]
-    records: [project]
+          kinds: [project, language]
+    records: [project, language]

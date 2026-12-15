@@ -1,0 +1,10 @@
+id: https://seikika.com/examples/language/testing
+must: >-
+  Provide a discoverable command that invokes the test suite for this
+  language.
+why: New contributors need a way to verify a change before review.
+fix: >-
+  Link a runnable entry point and document setup and any required
+  services.
+evidence: https://seikika.com/examples/language/testing/v1
+require: {testEntry: true}
