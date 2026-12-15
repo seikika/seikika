@@ -224,23 +224,44 @@ outside the programming-language scorecard's scope.
 
 `seikika-linguist` is [seikika/linguist](https://github.com/seikika/linguist), a fork of
 [drshade/linguist](https://github.com/drshade/linguist) that keeps the library name `linguist`. It
-adds what Seikika needs as one topic branch each, written to be proposed upstream unchanged:
-shebang, `.gitattributes`, generated, documentation, popularity and binary detection, and a faster
-cold start. Its `UPSTREAM.md` says how agents keep the fork current and the topics proposed. The
-crate's only caller here is `crates/seikika-languages/src/adapter.rs`, so moving back to upstream
-`linguist` once it takes the topics changes one file and the dependency line.
+adds what Seikika needs as one topic branch each, written to be proposed upstream unchanged. Its
+`UPSTREAM.md` says how agents keep the fork current and the topics proposed. The crate's only
+caller here is `crates/seikika-languages/src/adapter.rs`, so moving back to upstream `linguist`
+once it takes the topics changes one file and the dependency line.
 
-Seikika requires 0.1.1, which fixed two things 0.1.0 got wrong:
+The fork's main tracks upstream 0.2.1, which compiles Linguist's definitions into Rust tables with
+its `linguist-codegen` crate, so nothing reads YAML at run time. Where each topic stands:
 
-| 0.1.0 | 0.1.1 | Fork topic |
-|---|---|---|
-| Extensions matched case-sensitively, where Linguist ignores case: E7's `Cinc.Dockerfile` got no language | `X.PY`, `Syntax.tmLanguage` and `page.Antlers.html` all match | `topic/extension-case` |
-| Definitions read with `serde_yaml_ng`, whose `unsafe-libyaml` RustSec marks unmaintained (RUSTSEC-2024-0449) | Read with `serde_norway`, which Seikika already uses, so the notice leaves the lockfile | `topic/yaml-norway` |
+| Topic | Upstream |
+|---|---|
+| Shebang, binary detection, case-insensitive extensions, popularity (#41) | Merged |
+| `serde_norway` (drshade/linguist#29), faster cold start (#33) | Closed: compiled tables need neither |
+| Documentation (#42), generated (#43), `.gitattributes` (#44) | Proposed |
 
-The fork releases through crates.io trusted publishing from its `release.yml`; 0.1.1 was the
-first version published that way (the fork's `UPSTREAM.md`).
+Retiring the fork takes an upstream release with #42 to #44; Seikika then depends on `linguist`
+and the fork publishes a last version that points to it. If upstream declines a topic, its code
+moves into `seikika-languages` instead.
+
+Seikika requires `seikika-linguist` 0.2.0, the first release built on upstream 0.2. Ported code
+may come only from sources whose licence allows it under MIT, such as github-linguist's Ruby
+code; the fork's `UPSTREAM.md` makes that a rule for every topic.
+
+| Versions | Why they are yanked |
+|---|---|
+| `seikika-linguist` 0.1.0 and 0.1.1 | `GitAttributes` translated git's `wildmatch.c` and carried cases from git's `t/t3070-wildmatch.sh`. git is GPLv2, so the crate could not offer them under MIT. 0.2.0 matches with `gix-attributes` (MIT OR Apache-2.0) and tests against `git check-attr` instead |
+| `seikika-languages` and `seikika-cli` 0.10.0 to 0.12.1 | They depend on `seikika-linguist` 0.1.1 |
+
+0.1.1 had fixed two things in 0.1.0: extensions matched case-sensitively, where Linguist ignores
+case (E7's `Cinc.Dockerfile` got no language), and definitions were read with `serde_yaml_ng`,
+whose `unsafe-libyaml` RustSec marks unmaintained (RUSTSEC-2024-0449). Upstream 0.2 fixes both: it
+merged the extension fix and reads no YAML at run time.
+
+The fork releases through crates.io trusted publishing from its `release.yml`, as its
+`UPSTREAM.md` describes.
 
 ## 9. Measured
+
+Measured with `seikika-linguist` 0.1.1, which read Linguist's YAML at run time.
 
 | What | Result |
 |---|---|
@@ -254,8 +275,8 @@ first version published that way (the fork's `UPSTREAM.md`).
 - GitHub Linguist: `lib/linguist/strategy/*.rb`, `generated.rb`, `vendor.yml`,
   `documentation.yml`, `popular.yml` and `heuristics.yml` at the commit the fork's definitions pin
   ([github-linguist/linguist](https://github.com/github-linguist/linguist)).
-- git's attribute matching: `attr.c`, `dir.c` and `wildmatch.c`
-  ([git/git](https://github.com/git/git)).
+- [`gix-attributes`](https://crates.io/crates/gix-attributes), which matches `.gitattributes`
+  patterns for the fork, and `git check-attr`, its test oracle.
 - [drshade/linguist](https://github.com/drshade/linguist), the Rust crate the fork tracks.
 - Experiments E1 to E7 ([research log](../research-log/2026-12-09-language-resolution-experiments-e1-to-e4.md),
   [follow-ups](../research-log/2026-12-09-language-resolution-follow-ups-e5-and-e6.md),
