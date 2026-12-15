@@ -68,13 +68,13 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
     <div v-if="dimension && buckets.length" class="fd-panel">
       <div class="fd-between"><strong>{{ fieldLabel(dimension) }} · {{ plural(rows.length,"result") }}</strong>
         <a v-if="query.focus" :href="change({focus:'',outcome:''})">All groups</a></div>
-      <p class="fd-small">Share passed out of all listed results, including skipped checks. Select a group to inspect it.</p>
+      <p class="fd-small"><strong>Passed across all outcomes</strong> · Each share includes skipped checks in its denominator. Choose a group to inspect it.</p>
       <a v-for="bucket in buckets" :key="bucket.name" class="fd-row"
          :href="bucket.name ? change({ group: dimension, focus:bucket.name, outcome:'' }) : undefined"
          :aria-current="bucket.name && bucket.name === query.focus ? 'true' : undefined">
         <strong>{{ bucket.name || 'No value' }}</strong>
         <span v-if="!bucket.counts.pass && !bucket.counts.fail" class="fd-ratio">No verdicts · {{ bucket.n }} listed</span>
-        <span v-else class="fd-ratio">{{ bucket.counts.pass }} / {{ bucket.n }} · {{ Math.round(1000*bucket.counts.pass/bucket.n)/10 }}%</span>
+        <span v-else class="fd-ratio">{{ bucket.counts.pass }} / {{ bucket.n }} passed · {{ Math.round(1000*bucket.counts.pass/bucket.n)/10 }}%</span>
         <PracticeBar :counts="bucket.counts" />
       </a>
     </div>

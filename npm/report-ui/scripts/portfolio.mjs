@@ -106,7 +106,18 @@ try {
     await link(/Return to whole federation/).click();
     await find("youki");
     await link(/youki · Rust/).click();
-    await page.getByText(/Separate checks/).waitFor();
+    const refs = page.getByRole("button",{name:/Record references · Support/});
+    await refs.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.innerText),"Record references");
+    const citation = page.locator('.fd-facts a[href$="justfile#L45-L53"]').first();
+    await citation.waitFor();
+    assert.ok(await citation.evaluate(e => {
+      const rect = e.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight;
+    }),"the jump should reveal the cited review on the first screen");
+    await check("review-evidence");
+    await page.getByRole("button",{name:/Separate checks/}).press("Enter");
+    assert.match(await page.evaluate(() => document.activeElement.innerText),/Separate checks in this publication/);
     assert.match(await page.locator("main").innerText(),/test-basic/);
     await page.getByRole("button",{name:"Share",exact:true}).click();
     if (width === 320) await page.evaluate(() =>
@@ -122,7 +133,7 @@ try {
     await check("shared-review");
     const recipient = await page.context().newPage();
     await recipient.goto(page.url());
-    await recipient.getByText(/Separate checks/).waitFor({timeout:8000});
+    await recipient.getByText(/Separate checks in this publication/).waitFor({timeout:8000});
     assert.match(await recipient.locator("main").innerText(),/test-basic/);
     await recipient.close();
     await page.keyboard.press("Escape");

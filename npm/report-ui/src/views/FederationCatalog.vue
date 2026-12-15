@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { plural } from "../lib/words";
+import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import type { Route } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
@@ -87,7 +87,7 @@ const listed = computed(() => paginate(publications.value,page.value));
          :href="compare(g,{scope:query.scope || '',group:query.group || '',focus:query.focus || ''})">{{ g.title }} →</a>
     </aside>
     <div class="fd-between">
-      <p role="status">{{ matches.length }} of {{ plural(records.length,"record") }}</p>
+      <p role="status">{{ fmt(matches.length) }} of {{ plural(records.length,"record") }}</p>
       <a v-if="query.focus || text" :href="change({group:'',focus:'',q:''})">Reset filters</a>
     </div>
     <a v-for="row in results.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">
