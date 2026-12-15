@@ -12,7 +12,7 @@ From the repository root, with Seikika 0.12.1, Python 3.12 and PyYAML 6.0.3 inst
 python3 packages/portfolio/assemble.py examples/cncf-portfolio --out /tmp/cncf --test
 ```
 
-Open `/tmp/cncf/index.html` or run `seikika report . -o web --out /tmp/replayed` in `/tmp/cncf/workspace`.
+Open `/tmp/cncf/index.html` or run `seikika report . --skip seikika,seikika-assessments,seikika-languages -o web --out /tmp/replayed` in `/tmp/cncf/workspace`.
 The parent links 712 operator-produced repository publications. The [external definitions](external.yaml) add two checks for OpenFGA and youki. Their [receipts](receipts.json) identify the exact files.
 The [shared kit](../../packages/portfolio/README.md) and [federation design](https://github.com/seikika/seikika/blob/main/docs/design/federation.md)
 describe the package boundary and refresh procedure. This directory contains only data and operator configuration.

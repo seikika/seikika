@@ -24,7 +24,7 @@ EOF
 seikika install .
 seikika install --frozen .
 seikika validate .
-seikika report . -o web --out ../review
+seikika report . --skip seikika,seikika-assessments,seikika-languages -o web --out ../review
 seikika vendor "$spec" --portal .
 ```
 

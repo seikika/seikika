@@ -131,7 +131,7 @@ def build(out, previous=None):
         compare(doc, json.loads(previous.read_text()))
     home = out/"workspace"
     sources = federate.prepare(home, doc)
-    subprocess.run(["seikika", "report", ".", "-o", "web", "--out", str(out)], cwd=home, check=True)
+    subprocess.run(["seikika", "report", ".", "--skip", federate.SKIP, "-o", "web", "--out", str(out)], cwd=home, check=True)
     report = json.loads((out/"report.json").read_bytes())
     for child in report["children"]:
         raw = (home/sources[child["key"]]["path"]).read_bytes()

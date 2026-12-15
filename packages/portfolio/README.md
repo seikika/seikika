@@ -15,8 +15,11 @@ with those tools on PATH, choose a fresh output directory and run
 python3 -B packages/portfolio/assemble.py examples/cncf-portfolio examples/apache-portfolio --out /tmp/guides --test
 cd /tmp/guides/workspace
 seikika validate .
-seikika report . -o web --out /tmp/recomposed
+seikika report . --skip seikika,seikika-assessments,seikika-languages -o web --out /tmp/recomposed
 ```
+
+The skip list omits implicit self-inspection and assessment collectors. Neither supplies
+a portfolio measurement. Only the workspace connector is needed for the two examples.
 
 Open `/tmp/guides/index.html` or `/tmp/guides/apache/index.html`. Both use the report UI
 embedded in your CLI. A release predating the comparison view can still compose the same
@@ -29,7 +32,7 @@ time independently. Compare child digests and outcomes between builds.
 The [repository package](practices/README.md) describes the JSON adapter and a Git install.
 The builder vendors four versioned packages. Each leaf can run from its own directory
 under `workspace/repositories/` with the shared vendored packages. Find the source path
-in `workspace/seikika.yaml`. Run `seikika report . -o web --out /tmp/leaf` in the leaf.
+in `workspace/seikika.yaml`. Run `seikika report . --skip seikika,seikika-assessments,seikika-languages -o web --out /tmp/leaf` in the leaf.
 For full regeneration use the builder. It publishes the public repository and language rows,
 scores and definitions, leaving out repeated model metadata and actions. The parent verifies
 the digest and content returned by Seikika. The scope adapter derives project-wide evidence
@@ -50,7 +53,7 @@ base=/tmp/guides
 (cd "$base" && sha256sum -c practice-kit.sha256)
 python3 -m zipfile -e "$base/practice-kit.zip" operator
 python3 operator/adopt.py export "$base/workspace" openfga/openfga producer --owner group:example
-(cd producer && seikika validate . && seikika report . -o web --out ../independent)
+(cd producer && seikika validate . && seikika report . --skip seikika,seikika-assessments,seikika-languages -o web --out ../independent)
 mkdir received
 pin=$(python3 operator/adopt.py publish producer received)
 sha256sum "$pin"

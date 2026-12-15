@@ -114,3 +114,11 @@ rollback. The transfer test also rejects a second simultaneous publisher, altere
 under the original digest and repinned changes to evidence, scores, checks or nested sources.
 This proves a publication handoff under shared inputs. The operator still supplies a comparison
 copy. Do not infer ongoing autonomous collection, upstream consent or a new trust relationship.
+
+A minimal-environment replay initially failed. Implicit portal inspection and assessment
+collection had used extra connectors on the developer's PATH. The builder now omits those
+collectors explicitly. Both transfers and rollbacks passed with an empty home, no credential
+environment and only the released CLI, workspace connector and Python environment on PATH.
+The evidence exports matched the original builds. The internal snapshot number changed,
+so a pin from the earlier build must be reviewed again. The test now checks that the parent
+inventory includes only the projects it measures.

@@ -342,6 +342,8 @@ class Portfolio(unittest.TestCase):
             self.assertIn("reference.py", kit.namelist())
             self.assertIn(".seikika/seikika.yaml", kit.namelist())
         native = json.loads((OUT/"report.json").read_text())
+        # Only inventory supplied by the portfolio may count as parent subjects.
+        self.assertEqual({k for k, rows in native["catalog"].items() if rows}, {"CensusProject"})
         document = copy.deepcopy(DOC)
         attach(document, json.loads((HERE/"signals.json").read_text()))
         rows = list(project_rows(document, native))

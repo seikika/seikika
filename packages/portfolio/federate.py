@@ -10,6 +10,9 @@ import yaml
 from practices.collectors import external
 from emit import HERE, identity, language_records, record
 
+# The portfolio has only workspace data. Avoid starting the CLI's implicit
+# self-inspection and assessment adapters in every producer checkout.
+SKIP = "seikika,seikika-assessments,seikika-languages"
 PACKAGES = ("practices", "go", "language", "scope")
 MEMBER_FIELDS = ("protectedBranch", "visibleChecks")
 REPO_FIELDS = (*MEMBER_FIELDS, "securityFile", "goVersion", "goTests", "goAnalysis")
@@ -55,7 +58,7 @@ def encode(value):
 
 def publish(folder):
     """Only export the public catalog. Avoid repeating the CLI schema for every source."""
-    raw = subprocess.check_output(["seikika", "report", "--tree", "-o", "snapshot", "."], cwd=folder)
+    raw = subprocess.check_output(["seikika", "report", "--tree", "--skip", SKIP, "-o", "snapshot", "."], cwd=folder)
     report = json.loads(raw)
     kinds = {"Repository", "ProjectLanguage"}
     for table in ("catalog", "kinds"):
