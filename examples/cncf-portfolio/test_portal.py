@@ -9,7 +9,9 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from build import HERE, build, compare, project_rows
-from collect import history, insights, periods, scorecard
+from urllib.error import HTTPError
+
+from collect import download, history, insights, periods, scorecard
 from emit import decide, measure
 from golang import inspect_file
 from refresh import refresh
@@ -59,6 +61,13 @@ class Portfolio(unittest.TestCase):
         go = dict(root="go.mod", version=None, skipped=[], paths={"config": ["file"]})
         scores = decide(measure(dict(ROW, go=go)))
         self.assertEqual((scores["goVersion"], scores["goAnalysis"]), ("fail", "unknown"))
+
+    def test_external_throttle(self):
+        error = HTTPError("https://example.org", 429, "rate limited", {}, None)
+        with tempfile.TemporaryDirectory() as folder, patch("collect.urlopen", side_effect=error):
+            dest = Path(folder) / "missing"
+            self.assertFalse(download(error.url, dest))
+            self.assertFalse(dest.exists())
 
     def test_stale_history(self):
         with tempfile.TemporaryDirectory() as folder, patch("collect.subprocess.run") as run:

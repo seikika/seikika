@@ -8,7 +8,7 @@ import re
 import subprocess
 import time
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 def periods(end):
@@ -144,17 +144,22 @@ def enrich(rows, end, cache):
 
 def download(url, dest):
     if dest.is_file():
-        return
+        return True
+    request = Request(url, headers={"User-Agent": "Seikika-CNCF-study/0.1 (+https://github.com/seikika/seikika)"})
     try:
-        with urlopen(url, timeout=40) as response:
+        with urlopen(request, timeout=40) as response:
             body = response.read(12_000_001)
             if len(body) > 12_000_000:
                 raise ValueError("Oversize response")
             dest.write_bytes(body)
     except HTTPError as exc:
-        if exc.code != 404:
+        if exc.code in (401, 403, 429) or exc.code >= 500:
+            print(f"Stopping {dest.parent.name} collection on HTTP {exc.code}. Uncollected results stay unknown.")
+            return False
+        if exc.code not in (404, 410):
             raise
     time.sleep(1)
+    return True
 
 
 def main():
@@ -174,14 +179,16 @@ def main():
             (args.cache / sub).mkdir()
         history(doc["projects"], end, args.cache / "history")
         golang.collect(doc["projects"], args.cache / "go")
+        fetch_lfx = fetch_card = True
         for row in doc["projects"]:
             if not row.get("sha"):
                 continue
             slug = ALIAS.get(row["name"], row.get("lfx_slug"))
-            if slug and re.fullmatch(r"[\w-]+", slug):
-                download("https://insights.linuxfoundation.org/project/" + slug, args.cache / "lfx-pages" / slug)
-            download("https://api.scorecard.dev/projects/github.com/" + row["repo"],
-                     args.cache / "ossf" / str(row["id"]))
+            if fetch_lfx and slug and re.fullmatch(r"[\w-]+", slug):
+                fetch_lfx = download("https://insights.linuxfoundation.org/project/" + slug, args.cache / "lfx-pages" / slug)
+            if fetch_card:
+                fetch_card = download("https://api.scorecard.dev/projects/github.com/" + row["repo"],
+                                      args.cache / "ossf" / str(row["id"]))
     result = enrich(doc["projects"], end, args.cache)
     for field in ("history", "goScanned", "lfx", "card"):
         print(field, sum(field in r for r in result["projects"]), "of", len(result["projects"]))

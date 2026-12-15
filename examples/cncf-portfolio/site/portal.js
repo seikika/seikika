@@ -141,6 +141,15 @@ function intro() {
    .map(([n, t]) => `<div><strong>${n}</strong>${t}</div>`)
    .join("")}</div>`;
 }
+// A pinned reading example is kept separate from automatic detections.
+function walkthrough(r) {
+  if (r?.repo !== "kubernetes/kubernetes" || r.sha !== "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210") return "";
+  const base = gh(r.repo) + "/blob/" + r.sha;
+  return `<p class="note"><b>Why Kubernetes can look blank.</b>
+    The ${link(base + "/build/root/Makefile#L192", "build Makefile")} delegates to a
+    ${link(base + "/hack/make-rules/test.sh#L330", "shell script that calls go test")}.
+    This source review goes beyond the automated scan. It explains the missing signal without claiming that a test passed.</p>`;
+}
 function fieldGuide(rows, tool) {
   const stageRows = stages.map((s) => rows.filter((r) => r.stage === s));
   const [name, purpose, body, ref] = tools[tool];
@@ -165,7 +174,7 @@ function fieldGuide(rows, tool) {
      ([s, i]) => `<div>${cap(stages[i])} <b>${count(s, (r) => r.go.paths[tool])} / ${s.length}</b></div>`,
    )
    .join("")}</div>
- <a href="#standards">Read the detection rules</a></div></section>`;
+ <a href="#standards">Read the detection rules</a></div></section>${tool === "test" && rows.includes(get("Kubernetes")) ? walkthrough(get("Kubernetes")) : ""}`;
 }
 function directory(go, params) {
   const tool = Object.hasOwn(tools, params.get("tool")) ? params.get("tool") : "test";
@@ -342,6 +351,7 @@ function goDetail(r) {
   return `<p>${file(r, g.root)} · Go ${esc(g.version || "version unknown")} · ${link("#go", "Compare Go practices")}</p>
  ${checks(r, ["go-version", "go-tests", "go-analysis"])}
  <h3>Source signals</h3>
+ ${walkthrough(r)}
  ${Object.entries(g.indirect || {})
    .map(
      ([source, target]) =>
