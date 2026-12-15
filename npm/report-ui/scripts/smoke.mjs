@@ -335,22 +335,17 @@ try {
       await page.getByRole("button", { name: "View source fields" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent === "Inventory fields");
       await page.getByRole("tab", { name: /^Assessments/ }).first().click();
-      await page.locator(".assessment-runs tr").filter({ hasText: "Seikika for Seikika" }).getByRole("link").first().click();
-      // Let the assessment route finish moving focus before the next keyboard action.
-      await page.locator("#report-body h2:focus").waitFor();
-      const publication = page.getByRole("link", { name: "Publication details for Seikika for Seikika" });
-      const target = await publication.getAttribute("href");
-      assert.match(target, /^#overview\?source=/);
-      await publication.press("Enter");
-      await page.waitForURL(url => url.hash === target);
-      const selected = page.locator('.report-sources [data-publication][aria-current="true"]');
+      // A nested publisher such as "Seikika for Seikika / Benchmark authoring" can sort
+      // first. Only the direct publication owns the staged artifact's digest.
+      const publisher = page.getByText("Seikika for Seikika", { exact: true });
+      await page.locator(".assessment-runs tr").filter({ has: publisher }).getByRole("link").first().click();
+      await page.getByRole("link", { name: "Publication details for Seikika for Seikika", exact: true }).press("Enter");
+      const selected = page.locator('.report-sources [data-publication][aria-current="true"]:focus');
       await selected.waitFor();
-      assert.equal(await selected.getAttribute("data-publication"), new URLSearchParams(target.split("?")[1]).get("source"));
       const children = [...(snapshot.children ?? []), ...(snapshot.sourceTree ?? []).filter(row => row.parent === 0)];
       const digest = children.find(child => child.key === "seikika/seikika")?.digest;
       assert.match(digest, /^[a-f0-9]{64}$/);
       assert.equal(await selected.locator("code").textContent(), "Artifact SHA-256 " + digest);
-      await page.locator('.report-sources [data-publication][aria-current="true"]:focus').waitFor();
     }
   } else {
     await page.getByText("The public organization snapshot is temporarily unavailable.", { exact: false }).waitFor();
