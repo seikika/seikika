@@ -1,8 +1,11 @@
 import { checkOrganizationChildren } from "../data/organization-children.mjs";
 import { readFileSync } from "node:fs";
 
+import { assemble } from "./practices.mjs";
+
 const path = process.env.SEIKIKA_ORG_REPORT_DATA;
-export const data = path ? JSON.parse(readFileSync(path, "utf8")) : null;
+const raw = path ? readFileSync(path) : null;
+export const data = raw ? JSON.parse(raw.toString("utf8")) : null;
 const card = data?.scorecards?.["repo-hygiene"];
 const scores = data?.scores?.["repo-hygiene"] ?? {};
 const ids = data?.catalog?.Repository ?? [];
@@ -25,16 +28,18 @@ export const rows = ids.map((id: string) => {
     throw new Error("Organization report requires complete public GitHub repository data");
   }
   const summary = { name: repository, url, revision, branch: entry.defaultBranch };
-  if (entry.scanError && score?.level === "skipped") {
-    return { ...summary, level: "Unavailable", error: String(entry.scanError) };
+  const fields = data.entities?.[id]?.fields;
+  if (!revision || fields?.scanned !== true || entry.scanError || !score || score.level === "skipped") {
+    return { ...summary, level: "Unavailable",
+      error: String(entry.scanError || "No completed repository assessment at a recorded revision.") };
   }
-  if (!score || entry.scanError || typeof entry.portalPresent !== "boolean") {
-    throw new Error("Organization report requires a score or an acquisition error for each repository");
+  if (typeof entry.portalPresent !== "boolean") {
+    throw new Error("Organization report needs the portal observation for each scanned repository");
   }
 
   const rules = Object.entries(card.rules).map(([key, rule]) => {
-    const outcome = score.rules?.[key];
-    if (outcome !== "pass" && outcome !== "fail") {
+    const outcome = score.rules?.[key] ?? "unknown";
+    if (outcome !== "pass" && outcome !== "fail" && outcome !== "unknown") {
       throw new Error("Organization report requires a result for every rule");
     }
     return {
@@ -51,7 +56,7 @@ export const rows = ids.map((id: string) => {
   return {
     ...summary,
     portalPresent: entry.portalPresent,
-    level: score.level === "none" ? "Below bronze" : score.level,
+    level: rules.some(r => r.outcome === "unknown") ? "Incomplete" : score.level === "none" ? "Below bronze" : score.level,
     rules,
     passed: rules.filter(({ outcome }) => outcome === "pass").length,
   };
@@ -65,3 +70,5 @@ for (const id of data?.catalog?.Workflow ?? []) {
     throw new Error("Organization workflows require public GitHub repository data");
   }
 }
+
+export const portfolio = assemble(data, rows, raw);

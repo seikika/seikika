@@ -6132,6 +6132,9 @@
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
+      "example:examples/github-org-federation/practices/README.md": {
+        "level": "gold"
+      },
       "example:examples/gitlab-federal-adoption/README.md": {
         "level": "gold"
       },
@@ -7099,6 +7102,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/demo/organization.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/demo/practices.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/demo/report.md": {

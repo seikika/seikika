@@ -1,0 +1,16 @@
+id: https://seikika.com/practices/ownership
+must: >-
+  Start CODEOWNERS with a default * rule. Give each rule a recognizable
+  owner and use either team handles throughout or personal handles
+  throughout.
+why: >-
+  A default covers new paths. An empty override can leave a path without a
+  reviewer.
+fix: >-
+  Add a first rule such as * @acme/maintainers. Check each later rule for
+  missing owners, then ask the team to confirm its access.
+evidence: https://seikika.com/evidence/public-ownership/v1
+require:
+  named_owner: true
+  default_and_overrides: true
+  consistent_handles: true

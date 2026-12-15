@@ -1,0 +1,21 @@
+---
+import { library, guide, base } from "../lib/practices.mjs";
+---
+<div class="not-content shelf">
+  {Object.entries(library).map(([slug, entry]) =>
+    <a href={guide(slug)}>
+      <small>{entry.short} ↗</small>
+      <strong>{entry.title}</strong>
+      <span>{entry.clause.why}</span>
+    </a>
+  )}
+</div>
+<a href={base + "/practices/kit.zip"} download>Download all four practices and the local portal (ZIP)</a>
+<style>
+  .shelf { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem,100%),1fr)); margin-block: 1.5rem; }
+  .shelf a { display: block; padding: 1.1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .4rem; text-decoration: none; }
+  .shelf a:is(:hover,:focus-visible) { background: var(--sl-color-bg-nav); border-color: currentColor; }
+  small { text-transform: uppercase; letter-spacing: .08em; }
+  strong { display: block; font-size: var(--sl-text-lg); line-height: 1.35; margin: .6rem 0; }
+  span { color: var(--sl-color-text); }
+</style>
