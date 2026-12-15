@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FederationSummary from "./views/FederationSummary.vue";
 import CheckHistory from "./views/CheckHistory.vue";
 import RelationshipPaths from "./views/RelationshipPaths.vue";
 import ReaderEvidence from "./views/ReaderEvidence.vue";
@@ -67,6 +68,14 @@ const work = computed(() => hasBothRoles(props.data)
     return { data: side, summary: summarize(side) };
   })()
   : { data: props.data, summary: props.summary });
+// Keep large directories bounded on first paint. The full report and every
+// source-qualified route stay available, including for a single-source scope.
+const compareFirst = computed(() => {
+  const data = props.data;
+  return !props.route.query?.view && Object.keys(data.scorecards).length >= 50 &&
+    Object.values(data.sources ?? {}).filter(s => !s.repository && !s.local).length >= 5 &&
+    !props.route.query?.scope && Object.values(data.scorecards).some(c => c.role !== "meta" && !c.compare);
+});
 const brief = computed(() => briefing(work.value.summary.rows));
 const emit = defineEmits<{ ready: [] }>();
 
@@ -326,7 +335,11 @@ const scoredBy = computed(() => {
   <div v-else-if="overview && data.readerEvidence && route.query?.view === 'study'" class="view">
     <ReaderEvidence :study="data.readerEvidence" />
   </div>
+  <FederationSummary v-else-if="overview && !data.publicCatalog && data.publishedCards &&
+    (route.query?.view === 'practices' || compareFirst)"
+    :data="data" :query="route.query" />
   <div v-else-if="overview" class="view report-overview">
+    <a v-if="data.publishedCards && !data.publicCatalog" :href="hrefTo('overview?view=practices' + (route.query?.scope ? '&scope=' + encodeURIComponent(route.query.scope) : ''))">Compare published checks</a>
     <VerificationSummary :data="data" />
     <Briefing v-if="!data.publicCatalog && brief.sum.total" :brief="brief" :data="work.data" :scope="route.query?.scope"
       :level="work.summary.repo?.floor" :mixed="hasBothRoles(data)" />

@@ -66,3 +66,31 @@ test("a child collection displays its own observations for a canonical asset", (
   assert.equal(row.name, "Payments observation");
   assert.deepEqual(row.fields, { title: "Payments observation", region: "eu-west", owner: undefined });
 });
+
+test("practice summaries compare only identical publications and keep source-qualified decisions", async () => {
+  const { practices } = await import("../src/lib/practices.ts");
+  const { scopeReport } = await import("../src/lib/explore.ts");
+  const child = (key, status, check = "entity.signed") => ({
+    key, title: key, report: {
+      portal: key, catalog: { Service: ["service:shared"] },
+      entities: { "service:shared": { fields: { region: key } } },
+      scorecards: { review: { title: "Review", kind: "Service", levels: ["ready"],
+        rules: { verified: { level: "ready", check, basis: "measured" } } } },
+      scores: { review: { "service:shared": status === "skipped" ? { level: "skipped" }
+        : { level: "none", rules: { verified: status }, evidence: { verified: [key] } } } },
+    },
+  });
+  const report = aggregateReport({ portal: "Root", catalog: {}, scorecards: {}, scores: {},
+    children: [child("one", "pass"), child("two", "fail"), child("three", "unknown"),
+      child("four", "skipped"), child("five", "pass", "entity.verified"), { key: "broken", error: "Unavailable" }],
+  });
+  const groups = practices(report);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0].counts, { pass: 1, fail: 1, unknown: 1, skipped: 1 });
+  assert.equal(new Set(groups[0].items.map(item => item.id)).size, 4);
+  assert.deepEqual(groups[0].items.find(item => item.publisher === "two").evidence, ["two"]);
+  assert.deepEqual(groups[1].counts, { pass: 1, fail: 0, unknown: 0, skipped: 0 });
+  const scoped = practices(scopeReport(report, 'child:["two"]'));
+  assert.equal(scoped.length, 1);
+  assert.deepEqual(scoped[0].items.map(item => item.fields.region), ["two"]);
+});
