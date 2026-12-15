@@ -5158,6 +5158,9 @@
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
+      "doc:docs/audits/federation-2026-12-15.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/general-docs-publishing.md": {
         "level": "silver"
       },
