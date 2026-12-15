@@ -24,7 +24,7 @@ scorecards:
       evidence: '[entity.title, entity.proof, entity.goVersion]'
   - name: go-tests
     kind: Repository
-    title: Identify a Go test entry point
+    title: Identify a Go test entry point per repository
     owner: group:maintainers
     description: Provide a discoverable go test invocation for the root Go project.
     rationale: Contributors need a repeatable way to run the tests.

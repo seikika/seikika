@@ -51,7 +51,7 @@ try {
       await units.press("Enter");
     }
     await link(new RegExp("^go · " + go.length + " .*Expose a test command","i")).click();
-    await page.getByText("Expose a test command",{exact:true}).first().waitFor();
+    await page.getByRole("heading",{name:/^Expose a test command/}).waitFor();
     assert.ok((await page.locator(".fd-selection").innerText()).includes(go.length+" of "+go.length));
     await home();
     await page.getByText("Advanced tools",{exact:true}).click();

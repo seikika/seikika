@@ -39,7 +39,7 @@ repository. A project-wide check can fail even when the primary passes. The proj
 exact catalog title matches in its fields to help you inspect the other members. This is a
 navigation aid. Only the published project check decides its result.
 
-Choose **Checks**, then **Expose a test command**. Select a language and **Not evaluated**.
+Choose **Checks**, then **Expose a test command per project language**. Select a language and **Not evaluated**.
 Open a record and inspect its source references. A recipe can be declared without evidence
 that it ran. Use **Share** to show the link, including your filters. A recipient needs the
 same snapshot. Advanced tools retain the operator layout.
@@ -50,6 +50,18 @@ root after building both web exports with this reader and installing Chromium fo
 ```sh
 node npm/report-ui/scripts/portfolio.mjs /tmp/guides /tmp/guides/apache
 ```
+
+In these profiles the repository Go check is published for each primary repository,
+including those with no Go measurement. The language check counts one record per
+detected language on a primary. Select **go** there for the language comparison.
+Each group includes skipped observations in its denominator.
+
+Version 0.2.1 of the Go and language packages names the two populations in the check
+titles. The kit groups attributed review notes by practice in the existing support list.
+Use the structured observations and reviews in `evidence.json` for automation. Treat
+support prose as display text. The clause editions and rule identities are unchanged.
+A publication's digest covers presentation too. Rebuild and inspect a new digest
+before approving a producer transfer. Existing approved files stay pinned.
 
 ## Replace one producer
 

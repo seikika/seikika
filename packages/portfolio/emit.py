@@ -126,12 +126,10 @@ def language_records(row):
             if trace:
                 tools.append(tool)
                 notes.append(f"{tool} · {why} {' → '.join(trace)} · {url}")
-        support_text = [k+" · "+", ".join(f"{name} {v}" for name, v in values.items() if name != "steps")
-                        for k, values in levels.items()]
-        for practice, reviews in info.get("reviews", {}).get(lang, {}).items():
-            for level, item in sorted(reviews.items()):
-                support_text.extend([f"{practice} · {level} · {item['reviewer']} · {item['date']} · {item['basis']}",
-                                     item["url"]])
+        support_text = []
+        for practice, values in levels.items():
+            reviews = info.get("reviews", {}).get(lang, {}).get(practice, {})
+            support_text.extend(support.describe(practice, values, reviews))
         data = dict(id=key, history=past, support=support_text, tools=tools, guide=notes,
                     sourceUrl=f"https://github.com/{row['repo']}/tree/{row['sha']}", title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
                     language=lang, revision=row["sha"], manifest=marker, **language_facts(info, lang))

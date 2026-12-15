@@ -185,6 +185,26 @@ class Portfolio(unittest.TestCase):
             self.assertEqual(old["results"]["protected"], "fail")
             self.assertFalse(old["sameMembers"])
 
+    def test_display_preserves_review_limits_and_citation(self):
+        import support
+        item = dict(basis="Recipe delegates to a script.", reviewer="A reader",
+                    date="2026-12-15", url="https://example.org/recipe")
+        reviews = {"declared": item}
+        info = dict(found={}, steps=[], reviews={"rust": {"testing": reviews}})
+        original = copy.deepcopy(info)
+        levels = support.summarize(info, "rust", "testing")
+        text = list(support.describe("testing", levels, reviews))
+        self.assertIn("Automated discovery found no command path", text[0])
+        for key in ("basis", "reviewer", "date"):
+            self.assertIn(item[key], text[1])
+        self.assertEqual(text[2], item["url"])
+        self.assertIn("Unknown · command path, execution, enforcement, effectiveness", text[3])
+        self.assertEqual(info, original)
+        levels.update(connected="source", executed="failure")
+        text = list(support.describe("testing", levels, reviews))
+        self.assertNotIn("no command path", text[0])
+        self.assertIn("execution · failure", text[-1])
+
     def test_subject_guard(self):
         from practices.collectors.observe import dates
         doc = dict(observed="2026-01-01", projects=[ROW])

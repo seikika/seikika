@@ -43,7 +43,7 @@ kinds:
 scorecards:
   - name: language-testing
     kind: ProjectLanguage
-    title: Expose a test command
+    title: Expose a test command per project language
     owner: group:maintainers
     description: >-
       Provide a discoverable command that invokes the test suite for this

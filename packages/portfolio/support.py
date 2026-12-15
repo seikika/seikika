@@ -54,3 +54,20 @@ def summarize(info, lang, practice):
                 executed=reviews.get("executed", {}).get("result", "unknown"),
                 enforced="reviewed" if "enforced" in reviews else "unknown",
                 effective="reviewed" if "effective" in reviews else "unknown", steps=labels)
+
+
+def describe(practice, values, reviews):
+    """Explain a review beside its limits without promoting it to an automated verdict."""
+    title = practice.capitalize()
+    if "declared" in reviews and values["connected"] == "unknown":
+        yield f"{title} · A reviewer found a declaration. Automated discovery found no command path. The review leaves the automated result unchanged."
+    for level, item in sorted(reviews.items()):
+        yield f"{title} · {level} · {item['basis']} · {item['reviewer']} · {item['date']}"
+        yield item["url"]
+    labels = {"declared": "declaration", "connected": "command path", "executed": "execution",
+              "enforced": "enforcement", "effective": "effectiveness"}
+    known = [f"{label} · {values[key]}" for key, label in labels.items() if values[key] != "unknown"]
+    unknown = [label for key, label in labels.items() if values[key] == "unknown"]
+    if unknown:
+        known.append("Unknown · " + ", ".join(unknown))
+    yield title + " · " + ". ".join(known) + "."
