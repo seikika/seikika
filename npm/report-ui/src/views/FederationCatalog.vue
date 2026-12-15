@@ -90,9 +90,10 @@ const listed = computed(() => paginate(publications.value,page.value));
       <p role="status">{{ fmt(matches.length) }} of {{ plural(records.length,"record") }}</p>
       <a v-if="query.focus || text" :href="change({group:'',focus:'',q:''})">Reset filters</a>
     </div>
+    <p v-if="results.rows.some(row => row.findings.length)" class="fd-small">Each bar shows the share of this record’s checks by outcome. Different records can have different checks.</p>
     <a v-for="row in results.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">
       <strong>{{ row.label }}</strong>
-      <span>{{ kindTitle(data,row.kind) }}</span>
+      <span>{{ kindTitle(data,row.kind) }}<small v-if="row.findings.length">{{ plural(row.findings.length,"check") }}</small></span>
       <PracticeBar v-if="row.findings.length" :counts="count(row.findings.map(f => f.item))" />
       <span v-else>No check results</span>
     </a>

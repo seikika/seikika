@@ -44,6 +44,12 @@ try {
     await page.goto("https://example.test/");
     await page.locator(".fd-highlights").waitFor();
     await check("overview");
+    if (width <= 390) {
+      const units = page.getByText("What counts as a record?",{exact:true});
+      await units.press("Enter");
+      assert.match(await page.locator(".fd-definitions").innerText(),/primary repository/);
+      await units.press("Enter");
+    }
     await link(new RegExp("^go · " + go.length + " .*Expose a test command","i")).click();
     await page.getByText("Expose a test command",{exact:true}).first().waitFor();
     assert.ok((await page.locator(".fd-selection").innerText()).includes(go.length+" of "+go.length));

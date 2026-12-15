@@ -85,7 +85,7 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       </button>
       <button v-if="localChecks.length" type="button" @click="jump(localHeading)">Separate checks · {{ localChecks.length }} ↓</button>
     </div>
-    <button v-if="affected.length && paged.page === 1 && related.length > matching.length" type="button" @click="jump(relatedHeading)">
+    <button v-if="related.length > 1 && affected.length && paged.page === 1 && related.length > matching.length" type="button" @click="jump(relatedHeading)">
       See related records with failed checks · {{ affected.length }} of {{ related.length }} ↓
     </button>
     <div v-if="subject.findings.length" class="fd-panel">

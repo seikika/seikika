@@ -97,6 +97,12 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
             <small v-if="ties > 1">One of {{ ties }} checks tied by count</small>
           </a>
         </div>
+        <details v-if="index.inventory.some(k => k.description)" class="fd-definitions">
+          <summary>What counts as a record?</summary>
+          <template v-for="k in index.inventory" :key="k.kind">
+            <p v-if="k.description"><strong>{{ k.title }}</strong> · {{ k.description }}</p>
+          </template>
+        </details>
         <p v-if="highlights.length" class="fd-small">Largest counts per outcome. One publication can cover several records. Skipped checks were not evaluated.</p>
       </template>
       <template v-if="text">

@@ -118,7 +118,8 @@
   .fd-row,.fd-result,.fd-tile{break-inside:avoid}
 }
 .fd-shell>footer summary{min-height:44px;padding:.65rem 0;cursor:pointer;font-weight:600}
-.fd-scale{height:1rem;background:#ffffff26;margin-block:.35rem;mask:repeating-linear-gradient(90deg,#000 0 calc(2% - 2px),transparent calc(2% - 2px) 2%)}
+.fd-scale{height:.75rem;background:#ffffff26;margin-block:.35rem;overflow:hidden;border-radius:.22rem}
+.fd-definitions{display:none}
 .fd-scale i[data-state]{display:block;height:100%;border-radius:0}
 .fd-highlights [data-state=pass]{--swatch:#5ecfa7}
 .fd-highlights [data-state=fail]{--swatch:#ff8e68}
@@ -132,7 +133,7 @@
 .fd-mast button:hover{background:#ffffff20}
 .fd-mast button:focus-visible{outline-color:currentColor}
 @media(max-width:480px){
-  .fd-mast nav{font-size:.855rem;gap:.25rem}
+  .fd-mast nav{font-size:.855rem;gap:.5rem}
   .fd-mast button{padding:0 .3rem;border:0;text-decoration:underline;text-underline-offset:4px}
 }
 .fd-search{min-width:0}
@@ -147,6 +148,7 @@
   /* Each catalog destination repeats its description. Keep all three
      outcome counts within reach before the first scroll on phones. */
   .fd-tile small{display:none}
+  .fd-definitions{display:block}
   .fd-highlights a{padding:.6rem 1rem}
   .fd-highlights .fd-scale{height:.65rem;margin-block:.25rem}
   .fd-highlights a>span{font-size:.92rem}
