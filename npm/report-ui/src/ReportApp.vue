@@ -533,7 +533,13 @@ async function ready() {
     const inset = frame ? Number.parseFloat(getComputedStyle(frame).scrollMarginTop) || 0 : 0;
     const top = Math.max(0, y + scrollY - inset);
     const publicationRow = sourceList.value?.querySelector<HTMLElement>('[data-publication][aria-current="true"]');
-    if (publicationRow) {
+    const section = directoryPage.value && route.value.mode === "entity" && route.value.query?.evidence
+      ? Array.from(view.querySelectorAll<HTMLElement>("[data-record-section]"))
+        .find(node => node.dataset.recordSection === route.value.query?.evidence) : undefined;
+    if (section) {
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    } else if (publicationRow) {
       publicationRow.focus();
     } else if (tabFocus) {
       selected?.focus({ preventScroll: true });
@@ -549,7 +555,7 @@ async function ready() {
         heading.focus({ preventScroll: true });
       }
     }
-    if (lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
+    if (!section && lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
   }
   tabFocus = false;
   lastHash = hash.value;

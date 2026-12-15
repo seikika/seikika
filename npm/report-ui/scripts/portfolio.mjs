@@ -112,19 +112,22 @@ try {
     await link(/Return to whole federation/).click();
     await find("youki");
     await link(/youki · Rust/).click();
-    const refs = page.getByRole("button",{name:/Record references · Support/});
+    const refs = link(/Record references · Support/);
     await refs.press("Enter");
+    await page.waitForURL(/evidence=references/);
     assert.equal(await page.evaluate(() => document.activeElement.innerText),"Record references");
-    const citation = page.locator('.fd-facts a[href$="justfile#L45-L53"]').first();
-    await citation.waitFor();
-    assert.ok(await citation.evaluate(e => {
+    const reviewVisible = tab => tab.locator('.fd-facts a[href$="justfile#L45-L53"]').first().evaluate(e => {
       const rect = e.getBoundingClientRect();
       return rect.top >= 0 && rect.bottom <= innerHeight;
-    }),"the jump should reveal the cited review on the first screen");
+    });
+    assert.ok(await reviewVisible(page),"the jump should reveal the cited review on the first screen");
     await check("review-evidence");
-    await page.getByRole("button",{name:/Separate checks/}).press("Enter");
+    await link(/^Separate checks · 1/).press("Enter");
+    await page.waitForURL(/evidence=separate/);
     assert.match(await page.evaluate(() => document.activeElement.innerText),/Separate checks in this publication/);
     assert.match(await page.locator("main").innerText(),/test-basic/);
+    await link(/^Inspect this record/).press("Enter");
+    await page.waitForURL(/evidence=references/);
     await page.getByRole("button",{name:"Share",exact:true}).click();
     if (width === 320) await page.evaluate(() =>
       Object.defineProperty(navigator,"clipboard",{value:undefined, configurable:true}));
@@ -141,6 +144,9 @@ try {
     await recipient.goto(page.url());
     await recipient.getByText(/Separate checks in this publication/).waitFor({timeout:8000});
     assert.match(await recipient.locator("main").innerText(),/test-basic/);
+    await recipient.locator('[data-record-section="references"]:focus').waitFor({timeout:8000});
+    assert.ok(await reviewVisible(recipient),"opening the shared link should reveal the cited lines without scrolling");
+    if (capture) await recipient.screenshot({path:join(capture,"recipient-"+width+".png")});
     await recipient.close();
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({state:"hidden"});

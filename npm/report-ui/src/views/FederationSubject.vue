@@ -58,6 +58,7 @@ const observations = computed(() => Object.entries(props.subject.fields)
   .filter(([k,v]) => Array.isArray(v) && v.length && !Object.hasOwn(highlights.value,k)));
 const raw = computed(() => Object.fromEntries(Object.entries(props.subject.fields).filter(([,v]) => !Array.isArray(v))));
 const change = (params: Record<string,string>) => link(entityPath(props.subject.id),params);
+const section = (evidence: string) => change(props.page ? {evidence, page:props.page} : {evidence});
 </script>
 
 <template>
@@ -80,10 +81,10 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <a v-for="s in sourcePeers" :key="s.id" :href="link(entityPath(s.id))">{{ kind(s) }} · {{ s.label }} →</a>
     </div>
     <div v-if="localChecks.length || Object.keys(highlights).length" class="fd-links">
-      <button v-if="Object.keys(highlights).length" type="button" @click="jump(referenceHeading)">
+      <a v-if="Object.keys(highlights).length" :href="section('references')" @click.exact="jump(referenceHeading)">
         Record references · {{ Object.keys(highlights).map(key => fieldLabel(key)).join(" · ") }} ↓
-      </button>
-      <button v-if="localChecks.length" type="button" @click="jump(localHeading)">Separate checks · {{ localChecks.length }} ↓</button>
+      </a>
+      <a v-if="localChecks.length" :href="section('separate')" @click.exact="jump(localHeading)">Separate checks · {{ localChecks.length }} ↓</a>
     </div>
     <button v-if="related.length > 1 && affected.length && paged.page === 1 && related.length > matching.length" type="button" @click="jump(relatedHeading)">
       See related records with failed checks · {{ affected.length }} of {{ related.length }} ↓
@@ -94,6 +95,10 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       <p v-if="counts(subject).pass === subject.findings.length" class="fd-achieved">
         <strong>{{ subject.findings.length }} of {{ subject.findings.length }} checks passed</strong> on this record.
       </p>
+      <p v-if="counts(subject).skipped && localChecks.length === 1" class="fd-small">
+        <a :href="section('separate')" @click.exact="jump(localHeading)">On {{ localChecks[0].peer.label }} · {{ localChecks[0].group.title }} · {{ labels[localChecks[0].item.state] }}</a>
+        is a separate result. It does not change the unevaluated checks here.
+      </p>
       <article v-for="{group,item} in subject.findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
         <div class="fd-between"><a :href="link('rule/'+encodeURIComponent(item.card)+'/'+encodeURIComponent(group.key))"><strong>{{ group.title }}</strong></a>
           <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
@@ -103,6 +108,7 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
         <p v-if="item.state === 'unknown'">No definitive result was reported for this rule.</p>
         <p v-if="group.why && !item.evidence.length && group.publishers.size === 1" class="fd-small">{{ group.why }}</p>
         <div class="fd-links">
+          <a v-if="item.state === 'skipped' && Object.keys(highlights).length" :href="section('references')" @click.exact="jump(referenceHeading)">Inspect this record’s references →</a>
           <a v-if="group.items.length > 1" :href="compare(group,{entity:item.id})">Compare {{ group.items.length }} {{ kind(subject).toLowerCase() }} results →</a>
           <a v-if="item.source !== subject.source" :href="publication(item.source)">{{ item.publisher }}</a>
         </div>
@@ -110,7 +116,7 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
     </div>
     <p v-else>No published check results for this record.</p>
     <aside v-if="localChecks.length" class="fd-panel">
-      <h3 ref="localHeading" tabindex="-1">Separate checks in this publication</h3>
+      <h3 ref="localHeading" data-record-section="separate" tabindex="-1">Separate checks in this publication</h3>
       <p>These results describe another record. They do not change the verdict above.</p>
       <div v-for="{peer,group,item} in localChecks" :key="JSON.stringify([peer.id,item.card,group.key])" class="fd-result">
         <a :href="link(entityPath(peer.id))">{{ peer.label }}</a>
@@ -125,8 +131,8 @@ const change = (params: Record<string,string>) => link(entityPath(props.subject.
       </div>
     </aside>
     <template v-if="Object.keys(highlights).length">
-      <h3 ref="referenceHeading" tabindex="-1">Record references</h3>
-      <p class="fd-small">These citations describe the record. A declaration alone cannot establish execution or the outcome of another check.</p>
+      <h3 ref="referenceHeading" data-record-section="references" tabindex="-1">Record references</h3>
+      <p class="fd-small">Citations for <strong>{{ subject.label }}</strong>. A declaration alone cannot establish execution or the outcome of another check.</p>
       <ObservationFields :fields="highlights" />
     </template>
     <template v-if="related.length && related.length > matching.length">
