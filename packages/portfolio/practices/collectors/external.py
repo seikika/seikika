@@ -22,7 +22,8 @@ def definitions(root, projects):
         key = entry["repository"]
         project = roster.get(key)
         if (key in result or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9_.-]+", key)
-                or not project or project.get("id") != entry["id"]
+                or type(entry["id"]) is not int or entry["id"] <= 0
+                or not project or type(project.get("id")) is not int or project["id"] != entry["id"]
                 or not re.fullmatch("[0-9a-f]{40}", project["sha"])):
             raise ValueError("Unknown, duplicate or transferred external repository")
         if any(not re.fullmatch("[a-zA-Z0-9_.-]+", part) or part in {".", ".."}

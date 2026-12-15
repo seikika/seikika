@@ -112,15 +112,14 @@ block publication. Correct the source or submit a new dated observation and rebu
 
 ## Record actual policy changes
 
-`if test -f external.yaml; then python3 -m practices.collectors.external . > next-receipts.json && mv next-receipts.json receipts.json; fi
-python3 timeline.py record` archives the checked input once. Run `python3 timeline.py sample --days 7`
+`python3 timeline.py record` archives the checked input once. Run `python3 timeline.py sample --days 7`
 from a daily operator job to add GitHub policy measurements when due. This is opt-in and uses the
 same reviewed roster and REST quota as refresh.py. Run from a trusted checkout. Each UTC day is
 immutable. Overlapping invocations cannot replace a different record. No host scheduler is enabled
 by the example. Keep the archive with the operator checkout and rebuild to expose new dates.
 
 The archive retains repository IDs, head revisions, measured facts and a digest of the active member
-set. The explorer replays them under the current clause editions. Member changes suppress the
+set. The builder replays them under the current clause editions in `evidence.json`. Member changes suppress the
 corresponding comparisons. Lightweight samples do not measure language commands and keep those
 values unknown. Failed collection attempts produce redacted receipts under `snapshots/failed`. No partial pass is recorded. The first snapshot alone establishes no policy trend. Use a fresh directory for a
 different roster or collection on the same day.
@@ -138,12 +137,14 @@ python3 -m practices.collectors.collect inventory.json ./dated-cache next.json -
 python3 -m practices.collectors.evidence next.json ./dated-cache next-signals.json --fetch
 cp next.json inputs.json
 cp next-signals.json signals.json
-if test -f external.yaml; then python3 -m practices.collectors.external . > next-receipts.json && mv next-receipts.json receipts.json; fi
+if test -f external.yaml; then
+  python3 -m practices.collectors.external . > next-receipts.json && mv next-receipts.json receipts.json || exit 1
+fi
 python3 timeline.py record
 python3 build.py /tmp/next-guide --previous prior.json
 ```
 
-Budget about 1,700 GitHub REST reads plus batched GraphQL and one request per applicable external source.
+Budget about 1,700 GitHub REST reads plus batched GraphQL and two additional requests per external source for identity and content.
 Use UTC. The roster stays fixed until reviewed. The inventory refresh drops auxiliary initial file hints.
 A failed request can require a new collection. Keep the cache private and outside version control.
 Unchanged, dated caches can be reimported without `--fetch`. Missing external pages and unverified

@@ -27,6 +27,23 @@ interface Practice {
   counts: Record<State, number>;
 }
 
+// A policy search keeps the complete denominator. A publisher or subject
+// search narrows both the bar and the rows behind it to the same observations.
+export function searchPractices(groups: Practice[], text: string) {
+  const query = text.toLowerCase().trim();
+  if (!query) return groups;
+  return groups.flatMap(group => {
+    if ([group.title, group.name, group.kind, group.why, group.description]
+      .join(" ").toLowerCase().includes(query)) return [group];
+    const items = group.items.filter(item =>
+      (item.publisher + " " + item.label).toLowerCase().includes(query));
+    if (!items.length) return [];
+    const counts = { pass: 0, fail: 0, unknown: 0, skipped: 0 };
+    for (const item of items) counts[item.state]++;
+    return [{ ...group, items, counts, publishers: new Set(items.map(item => item.source)) }];
+  });
+}
+
 // Compare actual published rule outcomes, never infer them from a level. Two
 // similarly named policies can have different applicability or evidence rules.
 // Keep distinct serializations separate, even if that under-groups equal policies.

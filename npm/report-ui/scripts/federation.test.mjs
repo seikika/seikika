@@ -68,7 +68,7 @@ test("a child collection displays its own observations for a canonical asset", (
 });
 
 test("practice summaries compare only identical publications and keep source-qualified decisions", async () => {
-  const { practices } = await import("../src/lib/practices.ts");
+  const { practices, searchPractices } = await import("../src/lib/practices.ts");
   const { scopeReport } = await import("../src/lib/explore.ts");
   const child = (key, status, check = "entity.signed") => ({
     key, title: key, report: {
@@ -90,6 +90,13 @@ test("practice summaries compare only identical publications and keep source-qua
   assert.equal(new Set(groups[0].items.map(item => item.id)).size, 4);
   assert.deepEqual(groups[0].items.find(item => item.publisher === "two").evidence, ["two"]);
   assert.deepEqual(groups[1].counts, { pass: 1, fail: 0, unknown: 0, skipped: 0 });
+  const narrowed = searchPractices(groups, " TWO ");
+  assert.equal(narrowed.length, 1);
+  assert.deepEqual(narrowed[0].counts, { pass: 0, fail: 1, unknown: 0, skipped: 0 });
+  assert.equal(narrowed[0].publishers.size, 1);
+  assert.equal(narrowed[0].items[0].publisher, "two");
+  assert.deepEqual(searchPractices(groups, "review"), groups);
+  assert.equal(searchPractices(groups, "missing source").length, 0);
   const scoped = practices(scopeReport(report, 'child:["two"]'));
   assert.equal(scoped.length, 1);
   assert.deepEqual(scoped[0].items.map(item => item.fields.region), ["two"]);

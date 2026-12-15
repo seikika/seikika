@@ -4,18 +4,19 @@ import type { CatalogReport } from "../types";
 import type { Query } from "../lib/routes";
 import { hrefTo } from "../lib/nav";
 import { lineage } from "../lib/explore";
-import { practices, states } from "../lib/practices";
+import { practices, searchPractices, states } from "../lib/practices";
 
 const props = defineProps<{ data: CatalogReport; query?: Query }>();
 const groups = computed(() => practices(props.data));
+const filtered = computed(() => searchPractices(groups.value, props.query?.filter || ""));
 const sources = computed(() => Object.entries(props.data.sources ?? {}).filter(([key, s]) =>
   !s.repository && !s.local && (!props.query?.scope || key === props.query.scope ||
     (props.query.scope !== "local" && lineage(props.data, key).includes(props.query.scope)))).map(([, s]) => s));
 const missing = computed(() => sources.value.filter(s => s.error).length);
-const active = computed(() => props.query?.card && groups.value.find(g =>
+const active = computed(() => props.query?.card && filtered.value.find(g =>
   g.key === props.query?.rule && g.items.some(item => item.card === props.query?.card)) || undefined);
 const labels = { pass: "Passed", fail: "Failed", unknown: "Unknown", skipped: "Not evaluated" };
-const search = ref("");
+const search = ref(props.query?.card ? "" : props.query?.filter || "");
 const input = ref<HTMLInputElement>();
 const state = ref("");
 const field = ref("");
@@ -26,9 +27,7 @@ const limit = ref(size);
 const overview = (params: Record<string, string> = {}) =>
   hrefTo("overview?" + new URLSearchParams({ view: "practices", scope: props.query?.scope || "", ...params }));
 const include = (text: string) => text.toLowerCase().includes(search.value.toLowerCase().trim());
-const choices = computed(() => groups.value.filter(group =>
-  include([group.title, group.name, group.kind, group.why, group.description].join(" ")) ||
-  group.items.some(item => include(item.publisher + " " + item.label))));
+const choices = computed(() => searchPractices(groups.value, search.value));
 const rows = computed(() => active.value?.items ?? []);
 // Low-cardinality attributes come from each source, without an ecosystem-specific registry.
 const facets = computed(() => {
@@ -48,12 +47,17 @@ const matches = computed(() => rows.value.filter(row =>
 const visibleSources = computed(() => new Set(matches.value.map(row => row.source)).size);
 const tally = computed(() => states.map(key => ({ key, n: matches.value.filter(row => row.state === key).length })));
 const rowsShown = computed(() => matches.value.slice(page.value * size, (page.value + 1) * size));
-watch(() => [props.query?.card, props.query?.rule, props.query?.scope], () => {
-  search.value = state.value = field.value = value.value = "";
+watch(() => [props.query?.card, props.query?.rule, props.query?.scope, props.query?.filter], () => {
+  search.value = props.query?.card ? "" : props.query?.filter || "";
+  state.value = field.value = value.value = "";
   page.value = 0;
 });
 watch(field, () => { value.value = ""; });
 watch([search, state, field, value], () => { page.value = 0; limit.value = size; });
+function openCheck(card: string, rule: string) {
+  const filter = search.value.trim();
+  return overview({ card, rule, ...(filter ? { filter } : {}) });
+}
 function clear() {
   search.value = "";
   input.value?.focus();
@@ -70,7 +74,7 @@ function lines(value: unknown) {
 <template>
   <section class="view comparison">
     <div class="tools">
-      <a v-if="query?.card" :href="overview()">← All published checks</a>
+      <a v-if="query?.card" :href="overview(query.filter ? { filter: query.filter } : {})">All published checks</a>
       <a :href="overview({ view: 'full' })">Full overview</a>
     </div>
     <template v-if="!query?.card">
@@ -85,6 +89,9 @@ function lines(value: unknown) {
     </template>
     <template v-else-if="active">
       <h2>{{ active.title }}</h2>
+      <p v-if="query?.filter">From search “{{ query.filter }}” ·
+        <a :href="overview({ card: active.items[0].card, rule: active.key })">Show whole check</a>
+      </p>
       <p>{{ active.description }} {{ active.why }}</p>
       <p v-if="active.rule.fix"><b>If this fails</b> · {{ active.rule.fix }}</p>
       <details><summary>How this is checked</summary>
@@ -95,7 +102,7 @@ function lines(value: unknown) {
     <p v-else role="status">This check has no results in this scope.</p>
     <div class="tools">
       <label>Search {{ active ? "subjects and evidence" : "checks and sources" }}
-        <input ref="input" type="search" v-model="search" />
+        <input ref="input" v-model="search" type="search" />
       </label>
       <button v-if="search" type="button" @click="clear">Clear search</button>
       <template v-if="active">
@@ -113,7 +120,7 @@ function lines(value: unknown) {
     <template v-if="!query?.card">
       <p role="status">{{ choices.length }} of {{ groups.length }} checks</p>
       <a v-for="g in choices.slice(0, limit)" :key="JSON.stringify([g.items[0].card,g.key])"
-         class="practice" :href="overview({card:g.items[0].card, rule:g.key})">
+         class="practice" :href="openCheck(g.items[0].card, g.key)">
         <div><b>{{ g.title }}</b><small>{{ g.kind }} · {{ g.publishers.size === 1 ? g.items[0].publisher : g.publishers.size + ' sources' }}</small></div>
         <div>
           <span class="bar" aria-hidden="true"><i v-for="s in states" :key="s" :class="s" :style="{flex:g.counts[s]}" /></span>

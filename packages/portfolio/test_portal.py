@@ -239,6 +239,10 @@ class Portfolio(unittest.TestCase):
             for changed in [dict(subject, sha="b"*40),dict(subject, id=6)]:
                 with self.assertRaises(ValueError):
                     external.bind(root, [changed])
+            for invalid in [None, False, 0, -1, "3"]:
+                (root/"external.yaml").write_text(json.dumps([dict(spec, id=invalid)]))
+                with self.assertRaises(ValueError):
+                    external.definitions(root, [dict(subject, id=invalid)])
             for change in [dict(connectors=[]),dict(file="../elsewhere"),dict(lines={"unit":"changed"})]:
                 (root/"external.yaml").write_text(json.dumps([dict(spec, **change)]))
                 with self.assertRaises(ValueError):
