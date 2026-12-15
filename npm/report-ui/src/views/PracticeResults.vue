@@ -87,7 +87,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
 
     <div class="fd-between"><p role="status">{{ matches.length }} of {{ population.length }} {{ query.focus ? query.focus + ' ' : '' }}{{ population.length === 1 ? 'result' : 'results' }}{{ selection ? ' · ' + labels[selection] : '' }}</p>
       <a v-if="text || query.outcome || query.focus" :href="reset">Reset filters</a></div>
-    <DirectoryPager :pager="pager" :change="change" />
+    <DirectoryPager aria-label="Results pages above the list" :pager="pager" :change="change" />
     <article v-for="r in pager.rows" :key="JSON.stringify([r.card,r.id])" class="fd-result">
       <div class="fd-between"><a :href="link(entityPath(r.id))"><strong>{{ r.label }}</strong></a>
         <span><i :data-state="r.state" />{{ labels[r.state] }}</span></div>
