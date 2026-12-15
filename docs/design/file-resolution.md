@@ -224,13 +224,25 @@ outside the programming-language scorecard's scope.
 
 `seikika-linguist` is [seikika/linguist](https://github.com/seikika/linguist), a fork of
 [drshade/linguist](https://github.com/drshade/linguist) that keeps the library name `linguist`. It
-adds what Seikika needs as one topic branch each, written to be proposed upstream unchanged:
-shebang, `.gitattributes`, generated, documentation, popularity and binary detection, and a faster
-cold start. Its `UPSTREAM.md` says how agents keep the fork current and the topics proposed. The
-crate's only caller here is `crates/seikika-languages/src/adapter.rs`, so moving back to upstream
-`linguist` once it takes the topics changes one file and the dependency line.
+adds what Seikika needs as one topic branch each, written to be proposed upstream unchanged. Its
+`UPSTREAM.md` says how agents keep the fork current and the topics proposed. The crate's only
+caller here is `crates/seikika-languages/src/adapter.rs`, so moving back to upstream `linguist`
+once it takes the topics changes one file and the dependency line.
 
-Seikika requires 0.1.1, which fixed two things 0.1.0 got wrong:
+The fork's main tracks upstream 0.2.1, which compiles Linguist's definitions into Rust tables with
+its `linguist-codegen` crate, so nothing reads YAML at run time. Where each topic stands:
+
+| Topic | Upstream |
+|---|---|
+| Shebang, binary detection, case-insensitive extensions | Merged |
+| Faster cold start (drshade/linguist#29), `serde_norway` (#33) | Closed: compiled tables need neither |
+| Popularity (#41), documentation (#42), generated (#43), `.gitattributes` (#44) | Proposed, ported to the compiled tables |
+
+Retiring the fork takes an upstream release with #41 to #44; Seikika then depends on `linguist`
+and the fork publishes a last version that points to it. If upstream declines a topic, its code
+moves into `seikika-languages` instead.
+
+Before the move to upstream 0.2's compiled tables, Seikika required 0.1.1, which fixed two things 0.1.0 got wrong:
 
 | 0.1.0 | 0.1.1 | Fork topic |
 |---|---|---|
@@ -241,6 +253,8 @@ The fork releases through crates.io trusted publishing from its `release.yml`; 0
 first version published that way (the fork's `UPSTREAM.md`).
 
 ## 9. Measured
+
+Measured with `seikika-linguist` 0.1.1, which read Linguist's YAML at run time.
 
 | What | Result |
 |---|---|
