@@ -8,10 +8,11 @@ import shutil
 import subprocess
 from assemble import bundle
 
-from collect import periods
-from emit import (GUIDES, HERE, LIBRARY, REF, attach, decide, identity, language_facts, language_records,
+from practices.collectors.collect import periods
+from emit import (CLAUSES, GUIDES, HERE, LIBRARY, REF, attach, decide, identity, language_facts, language_records,
                   measure, record)
 import timeline
+import federate
 
 
 def project_rows(doc, report):
@@ -22,20 +23,31 @@ def project_rows(doc, report):
     if sum(k.startswith("census-project:") for k in report["entities"]) != len(rows) or len({identity(r) for r in rows}) != len(rows):
         raise ValueError("Unexpected project population")
     language_count = sum(len(r.get("guide", {}).get("roots", {})) for r in rows)
-    if sum(k.startswith("project-language:") for k in report["entities"]) != language_count:
+    sources = report.get("children", [])
+    children = {c["key"]: c["report"] for c in sources if c.get("report") and not c.get("error")}
+    if len(children) != len(sources) or children.keys() != federate.inventory(doc).keys():
+        raise ValueError("Missing or duplicate repository publication")
+    if sum(len(c["catalog"].get("ProjectLanguage", [])) for c in children.values()) != language_count:
         raise ValueError("Unexpected language population")
-    for slug, raw in GUIDES.items():
-        card = report["scorecards"]["language-"+slug]
-        clause = REF["load_clause"](raw)
-        if (card["description"], card["rationale"]) != (clause["must"], clause["why"]):
-            raise ValueError("Language clause copy has drifted")
+    for name, child in children.items():
+        only, = child["catalog"]["Repository"]
+        if child["entities"][only]["fields"]["title"] != name:
+            raise ValueError("Repository source mismatch")
     for r in rows:
-        if "guide" in r:
-            verify_language(r, report)
+        child = children.get((r.get("repo") or "").lower())
+        if child:
+            verify_language(r, child)
         key = "census-project:" + identity(r)
         expected = record(r, when)["data"]
         native = report["entities"][key]["fields"]
-        if any(native.get(k) != v for k, v in expected.items() if k != "id"):
+        repository = "repository:" + identity(r)
+        if child:
+            fields = child["entities"][repository]["fields"]
+            if fields["revision"] != r["sha"]:
+                raise ValueError("Wrong revision")
+            native = {**native, **{f: fields[f] for f in federate.REPO_FIELDS}}
+        if any(native.get(k) != v for k, v in expected.items()
+               if k != "id" and (child or k not in federate.REPO_FIELDS)):
             raise ValueError("Source mismatch for " + key)
         if "lfx" in r and r["repo"].lower() not in r["lfx"]["repos"]:
             raise ValueError("Wrong Insights project")
@@ -43,10 +55,14 @@ def project_rows(doc, report):
             raise ValueError("Invalid commit counts")
         results = {}
         for slug, clause in LIBRARY.items():
-            card = report["scorecards"][slug]
+            owner, subject = (report, key) if slug.startswith("member-") else (child, repository)
+            if not owner:
+                results[slug] = "unknown"
+                continue
+            card = owner["scorecards"][slug]
             if (card["description"], card["rationale"]) != (clause["must"], clause["why"]):
                 raise ValueError("Standards copy has drifted")
-            status = report["scores"][slug][key]
+            status = owner["scores"][slug][subject]
             decision = "unknown" if status["level"] == "skipped" else status["rules"]["requirement"]
             if decision != native[next(iter(clause["require"]))]:
                 raise ValueError("Decision drift for " + key + "/" + slug)
@@ -55,6 +71,11 @@ def project_rows(doc, report):
 
 
 def verify_language(row, report):
+    for slug, raw in GUIDES.items():
+        card = report["scorecards"]["language-"+slug]
+        clause = REF["load_clause"](raw)
+        if (card["description"], card["rationale"]) != (clause["must"], clause["why"]):
+            raise ValueError("Language clause copy has drifted")
     info = row["guide"]
     info["decisions"] = {}
     for entry in language_records(row):
@@ -65,7 +86,7 @@ def verify_language(row, report):
             raise ValueError("Language evidence drift for " + key)
         lang = data["language"]
         info["decisions"][lang] = {}
-        info.setdefault("support", {})[lang] = json.loads(native["support"])
+        info.setdefault("support", {})[lang] = native["support"]
         for slug, field in (("testing", "testEntry"), ("analysis", "analysisEntry")):
             status = report["scores"]["language-"+slug][key]
             verdict = "unknown" if status["level"] == "skipped" else status["rules"]["requirement"]
@@ -97,9 +118,6 @@ def compare(current, previous):
 
 def build(out, previous=None):
     out.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["seikika", "report", ".seikika", "-o", "web", "--out", str(out / "report")],
-                   cwd=HERE, check=True)
-    report = json.loads((out / "report/report.json").read_text())
     source = (HERE / "inputs.json").read_bytes()
     doc = json.loads(source)
     doc["profile"] = json.loads((HERE/"portfolio.json").read_text())
@@ -109,22 +127,27 @@ def build(out, previous=None):
     doc["languageClauses"] = {k: dict(REF["load_clause"](v), edition=sha256(v).hexdigest()) for k, v in GUIDES.items()}
     doc["failedSamples"] = [json.loads(f.read_text()) for f in sorted((HERE/"snapshots/failed").glob("*.json"))]
     doc["archive"] = timeline.history(doc, HERE / "snapshots")
-    doc["projects"] = list(project_rows(doc, report))
     if previous:
         compare(doc, json.loads(previous.read_text()))
-    doc.update(clauses=LIBRARY, digest=sha256(source).hexdigest(),
-               titles={k: v["title"] for k, v in report["scorecards"].items()})
-    (out / "data.js").write_text("window.study=" + json.dumps(doc, separators=(",", ":"), allow_nan=False) + ";\n")
-    for file in ("index.html", "portal.js", "portal.css", "guide.js", "guide.css"):
-        shutil.copyfile(HERE / "site" / file, out / file)
-    shutil.copytree(HERE / "clauses", out / "clauses", dirs_exist_ok=True)
-    shutil.copyfile(HERE / "inputs.json", out / "inputs.json")
-    shutil.copyfile(HERE / "signals.json", out / "signals.json")
+    home = out/"workspace"
+    sources = federate.prepare(home, doc)
+    subprocess.run(["seikika", "report", ".", "-o", "web", "--out", str(out)], cwd=home, check=True)
+    report = json.loads((out/"report.json").read_bytes())
+    for child in report["children"]:
+        raw = (home/sources[child["key"]]["path"]).read_bytes()
+        if child.get("digest") != sha256(raw).hexdigest() or child.get("report") != json.loads(raw):
+            raise ValueError("Unverified staged publication "+child["key"])
+    doc["projects"] = list(project_rows(doc, report))
+    doc.update(clauses=LIBRARY, digest=sha256(source).hexdigest())
+    (out/"evidence.json").write_bytes(federate.encode(doc))
+    (out/"clauses").mkdir()
+    for slug, raw in CLAUSES.items():
+        (out/"clauses"/(slug+".yaml")).write_bytes(raw)
     for slug in GUIDES:
         shutil.copyfile(HERE/"language"/(slug+".yaml"), out/"clauses"/(slug+".yaml"))
     bundle(out / "practice-kit.zip")
     languages = sum(len(r.get("guide", {}).get("roots", {})) for r in doc["projects"])
-    print(f"Verified {len(doc['projects'])} projects × {len(LIBRARY)} and {languages} language entries × 2")
+    print(f"Verified {len(sources)} publications, {len(doc['projects'])} projects and {languages} language entries")
 
 
 if __name__ == "__main__":

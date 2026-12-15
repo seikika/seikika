@@ -10,7 +10,7 @@ import support
 HERE = Path(__file__).resolve().parent
 REF = runpy.run_path(str(HERE / "reference.py" if (HERE / "reference.py").exists()
                          else HERE.parents[1] / "openclausespec/reference.py"))
-CLAUSES = {p.stem: p.read_bytes() for p in sorted((HERE / "clauses").glob("*.yaml"))}
+CLAUSES = {p.name.removesuffix(".ocs.yaml"): p.read_bytes() for p in sorted(HERE.glob("*/*.ocs.yaml"))}
 LIBRARY = {k: dict(REF["load_clause"](v), edition=sha256(v).hexdigest()) for k, v in CLAUSES.items()}
 
 
@@ -74,11 +74,12 @@ def record(row, when):
 
 
 GUIDES = {name: (HERE / "language" / (name+".yaml")).read_bytes() for name in ("testing", "analysis")}
+HANDBOOK = json.loads((HERE/"language/guide.json").read_text())
 LANGUAGES = {"go": "Go", "rust": "Rust", "js": "JavaScript", "python": "Python"}
 
 
 def attach(doc, signals):
-    from observe import dates
+    from practices.collectors.observe import dates
     if doc["observed"] != signals["observed"] or signals["cutoffs"] != dates(doc["observed"]):
         raise ValueError("Source observations cover different periods")
     expected = {str(r["id"]) for r in doc["projects"] if r.get("sha")}
@@ -89,6 +90,7 @@ def attach(doc, signals):
             info = signals["projects"][str(r["id"])]
             if info["sha"] != r["sha"] or len(info["past"]) != len(signals["cutoffs"]):
                 raise ValueError("Unexpected source revision or missing observations")
+            info["dates"] = signals["cutoffs"]
             r["guide"] = info
     doc["cutoffs"] = signals["cutoffs"]
     support.bind(doc, HERE/"reviews.json", {k: sha256(v).hexdigest() for k, v in GUIDES.items()})
@@ -113,15 +115,20 @@ def language_records(row):
     for lang, marker in info.get("roots", {}).items():
         key = identity(row) + "-" + lang
         levels = {k: support.summarize(info, lang, k) for k in GUIDES}
-        data = dict(id=key, support=json.dumps(levels, sort_keys=True), title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
+        past = []
+        for date, state in zip(info.get("dates", []), info["past"]):
+            if state and lang in state["roots"]:
+                facts = language_facts(state, lang, direct=True)
+                past.append(f"{date} · tests {facts['testEntry']} · analysis {facts['analysisEntry']} · {state['sha']}")
+        notes, tools = [], []
+        for category, (tool, _, why, url) in HANDBOOK["practices"][lang].items():
+            trace = info["found"].get(lang+"."+category)
+            if trace:
+                tools.append(tool)
+                notes.append(f"{tool} · {why} {' → '.join(trace)} · {url}")
+        support_text = [k+" · "+", ".join(f"{name} {v}" for name, v in values.items() if name != "steps")
+                        for k, values in levels.items()]
+        data = dict(id=key, history=past, support=support_text, tools=tools, guide=notes,
+                    sourceUrl=f"https://github.com/{row['repo']}/tree/{row['sha']}", title=row["name"] + " · " + LANGUAGES[lang], primary=row["repo"],
                     language=lang, revision=row["sha"], manifest=marker, **language_facts(info, lang))
         yield dict(type="record", kind="language", externalId="language:" + key, data=data)
-
-
-if __name__ == "__main__":
-    source = json.loads((HERE / "inputs.json").read_text())
-    attach(source, json.loads((HERE / "signals.json").read_text()))
-    for project in source["projects"]:
-        print(json.dumps(record(project, source["observed"])))
-        for language in language_records(project):
-            print(json.dumps(language))

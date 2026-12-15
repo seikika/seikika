@@ -5,7 +5,23 @@ kinds:
     sources: {default: [connector:census]}
     fields:
       title: {type: string}
-      support: {type: string}
+      history:
+        type: list
+        items: string
+        description: Earlier direct source matches at each revision.
+      support:
+        type: list
+        items: string
+        description: Evidence strength from attributed reviews.
+      tools:
+        type: list
+        items: string
+        description: Source matches only. A command does not establish a successful run.
+      guide:
+        type: list
+        items: string
+        description: Why each tool matters and where to find it.
+      sourceUrl: {type: string}
       primary: {type: string}
       revision: {type: string}
       language: {type: string}
@@ -17,7 +33,8 @@ kinds:
     map:
     - id: "'project-language:' + record.id"
       set: >-
-        {'support': record.support, 'title': record.title, 'primary':
+        {'sourceUrl': record.sourceUrl, 'tools': record.tools, 'guide': record.guide,
+         'history': record.history, 'support': record.support, 'title': record.title, 'primary':
         record.primary, 'revision': record.revision, 'language':
         record.language, 'manifest': record.manifest, 'testEntry':
         record.testEntry, 'analysisEntry': record.analysisEntry, 'testTrace':

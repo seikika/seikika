@@ -81,7 +81,7 @@ def history(doc, folder):
 
 def sample(folder, roster, days):
     """A lightweight scheduled sample of GitHub policy, with no backdated settings."""
-    from refresh import refresh
+    from practices.collectors.refresh import refresh
     today = datetime.now(timezone.utc).date()
     latest = max(folder.glob("*.json"), default=None)
     if latest and (today - datetime.strptime(latest.stem, "%Y-%m-%d").date()).days < days:

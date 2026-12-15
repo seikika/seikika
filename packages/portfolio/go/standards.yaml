@@ -1,6 +1,6 @@
 scorecards:
   - name: go-version
-    kind: CensusProject
+    kind: Repository
     title: Declare a Go version
     owner: group:maintainers
     description: >-
@@ -21,9 +21,9 @@ scorecards:
       rationale: >-
         Readers need the minimum Go language version before they can reproduce a
         build.
-      evidence: '[entity.primary, entity.proof, entity.goVersion]'
+      evidence: '[entity.title, entity.proof, entity.goVersion]'
   - name: go-tests
-    kind: CensusProject
+    kind: Repository
     title: Identify a Go test entry point
     owner: group:maintainers
     description: Provide a discoverable go test invocation for the root Go project.
@@ -38,9 +38,9 @@ scorecards:
         Document the test target. If it lives in a script or external workflow,
         supply that evidence.
       rationale: Contributors need a repeatable way to run the tests.
-      evidence: '[entity.primary, entity.proof, entity.goTests]'
+      evidence: '[entity.title, entity.proof, entity.goTests]'
   - name: go-analysis
-    kind: CensusProject
+    kind: Repository
     title: Identify Go static analysis
     owner: group:maintainers
     description: Show how the project invokes Go static analysis.
@@ -55,4 +55,4 @@ scorecards:
         Provide the lint or vet command and link its output. Review what the
         chosen tool actually enables.
       rationale: Static analysis can detect suspicious code paths before release.
-      evidence: '[entity.primary, entity.proof, entity.goAnalysis]'
+      evidence: '[entity.title, entity.proof, entity.goAnalysis]'

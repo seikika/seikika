@@ -1,6 +1,6 @@
 """Optional online collection. Only aggregate GitHub counts and public project facts leave the adapter."""
 import argparse
-import golang
+from . import golang
 from datetime import date, timedelta
 import json
 from pathlib import Path

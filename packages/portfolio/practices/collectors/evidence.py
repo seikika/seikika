@@ -6,7 +6,7 @@ import re
 import argparse
 import time
 
-from observe import query
+from .observe import query
 
 
 def collect(rows, dest):
@@ -31,8 +31,8 @@ def collect(rows, dest):
 
 
 def linked(rows, cache, day):
-    from observe import blob_queries
-    from languages import current, inspect
+    from .observe import blob_queries
+    from .languages import current, inspect
     path = cache / "links"
     path.mkdir(exist_ok=True)
     for depth in range(3):
@@ -74,7 +74,7 @@ def linked(rows, cache, day):
 
 def step_results(row, raw):
     """Keep only narrow command labels, never log lines or arbitrary step names."""
-    from languages import invocation
+    from .languages import invocation
     if raw["isPrivate"] is not False or raw["databaseId"] != row["id"] or raw["head"]["oid"] != row["sha"]:
         raise ValueError("Unverified CI source")
     ctx = (raw["head"].get("statusCheckRollup") or {}).get("contexts", {})
@@ -101,8 +101,8 @@ def step_results(row, raw):
 
 
 def project(row, cache, day):
-    from languages import current, files_for, inspect
-    from observe import HIST, dates
+    from .languages import current, files_for, inspect
+    from .observe import HIST, dates
     sha = row["sha"]
     if not re.fullmatch("[a-f0-9]{40}", sha):
         raise ValueError("Bad revision")
@@ -136,7 +136,7 @@ def project(row, cache, day):
 
 
 def export(doc, cache, dest):
-    from observe import dates
+    from .observe import dates
     day = doc["observed"]
     header = dict(observed=day, cutoffs=dates(day))
     rows = {}
@@ -147,7 +147,7 @@ def export(doc, cache, dest):
     dest.write_text(json.dumps(header)[:-1] + ', "projects": {\n' + body + "\n}}\n")
 
 if __name__ == "__main__":
-    import observe
+    from . import observe
     parser = argparse.ArgumentParser(description="Collect and project language evidence for a dated census cache")
     parser.add_argument("input", type=Path)
     parser.add_argument("cache", type=Path)

@@ -2,8 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-from html import escape
-import os
 import re
 from pathlib import Path
 import subprocess
@@ -14,9 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import yaml
 
 ROOT = Path(__file__).resolve().parent
-CODE = ("*.py", "README.md", "clauses/*.yaml", "practices/*.yaml", "scope/*.yaml", "go/*.yaml",
-        "language/*.yaml", "site/*.js", "site/*.css", "site/*.html", "site/*.mjs", ".seikika/seikika.yaml")
-DATA = ("reviews.json", "portfolio.json", "inputs.json", "signals.json", "snapshots/*.json", "snapshots/failed/*.json")
+CODE = ("*.py", "README.md", "practices/collectors/*.py", "practices/README.md", "practices/*.yaml", "scope/*.yaml", "go/*.yaml",
+        "language/*.yaml", "language/guide.json", ".seikika/seikika.yaml")
+DATA = ("external.yaml", "receipts.json", "reviews.json", "portfolio.json", "inputs.json", "signals.json", "snapshots/*.json", "snapshots/failed/*.json")
 
 
 def sources(profile):
@@ -60,10 +58,10 @@ def run(profile, out=None, test=False):
     with tempfile.TemporaryDirectory() as folder:
         home = Path(folder)
         stage(profile, home)
-        if out:
-            subprocess.run([sys.executable, "-B", "build.py", str(out)], cwd=home, check=True)
+        target = out or home / "result"
+        subprocess.run([sys.executable, "-B", "build.py", str(target)], cwd=home, check=True)
         if test:
-            subprocess.run([sys.executable, "-B", "test_portal.py"], cwd=home, check=True)
+            subprocess.run([sys.executable, "-B", "test_portal.py", str(target)], cwd=home, check=True)
 
 
 if __name__ == "__main__":
@@ -82,13 +80,3 @@ if __name__ == "__main__":
         profiles[key] = directory.resolve()
     for key,directory in profiles.items():
         run(directory, (args.out/key).resolve() if args.out else None, args.test)
-    if args.out and len(profiles)>1:
-        for key in profiles:
-            items = []
-            dest = args.out/key/"index.html"
-            for other, directory in profiles.items():
-                title = escape(json.loads((directory/"portfolio.json").read_bytes())["title"])
-                href = os.path.relpath(args.out/other/"index.html", dest.parent)
-                items.append(f"<b>{title}</b>" if key==other else f'<a href="{href}">{title}</a>')
-            switch = '<div class="collection"><div class="wrap">'+"".join(items)+"</div></div>"
-            dest.write_text(dest.read_text().replace("<header>",switch+"<header>"))

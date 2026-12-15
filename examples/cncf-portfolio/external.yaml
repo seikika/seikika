@@ -1,0 +1,50 @@
+# The portfolio operator owns these additions. Both projects remain independent.
+- repository: openfga/openfga
+  id: 501372599
+  file: Makefile
+  lines: {race: '@go test -race \'}
+  scorecards:
+  - name: external-go-race
+    kind: Repository
+    title: Offer a Go race test in the Makefile
+    owner: group:maintainers
+    description: The OpenFGA Makefile should contain the race-enabled Go test invocation.
+    rationale: Reviewers need a reproducible way to check concurrent changes.
+    levels: [observed]
+    rules:
+    - name: invocation
+      level: observed
+      check: "'race' in entity.signals"
+      evidence: entity.citations
+      fix: >-
+        Inspect the test target and update this external definition if the
+        invocation moved.
+      rationale: A matching line establishes source presence only. Check CI separately.
+- repository: youki-dev/youki
+  id: 352051262
+  file: justfile
+  lines:
+    basic: 'test-basic: test-unit test-doc'
+    unit: 'test-unit:'
+    docs: 'test-doc:'
+  scorecards:
+  - name: external-just-tests
+    kind: Repository
+    title: Keep the unit and documentation recipes in test-basic
+    owner: group:maintainers
+    description: >-
+      The youki justfile should declare both recipes and list them in
+      test-basic.
+    rationale: Contributors use Just to find the project's tests.
+    levels: [observed]
+    rules:
+    - name: recipes
+      level: observed
+      check: >-
+        'basic' in entity.signals && 'unit' in entity.signals && 'docs' in
+        entity.signals
+      evidence: entity.citations
+      fix: >-
+        Inspect the three Just declarations and reconcile this external
+        definition with the project.
+      rationale: Source declarations alone cannot show that Cargo ran successfully.

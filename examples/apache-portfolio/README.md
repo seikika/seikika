@@ -11,8 +11,8 @@ From the checkout root, with the prerequisites in the [portfolio kit](../../pack
 python3 packages/portfolio/assemble.py examples/apache-portfolio --out /tmp/apache --test
 ```
 
-Open `/tmp/apache/index.html`. Extract `practice-kit.zip` in a fresh directory and run
-`seikika report .seikika` from there. The [federation design](https://github.com/seikika/seikika/blob/main/docs/design/federation.md)
+Open `/tmp/apache/index.html`. Run `seikika report . -o web --out /tmp/replayed-apache` from
+`/tmp/apache/workspace` to compose the eight independent publications again. The [federation design](https://github.com/seikika/seikika/blob/main/docs/design/federation.md)
 explains how to separate a producer from the portal. This profile ships data only.
 A new operator can begin with `roster.json` and `portfolio.json`. Replace the input repositories
 and labels before collection. The other JSON files are saved observations.

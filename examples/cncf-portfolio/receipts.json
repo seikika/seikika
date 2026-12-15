@@ -1,0 +1,20 @@
+{
+  "openfga/openfga": {
+    "definition": "81ce50932082fa098bc662590d19cbece0209e4ed2f8c77e17404c39054579a0",
+    "fileDigest": "e11bfe8ec7bc0d4472662e175a07464e0867c016311e92e22322c774d0834c03",
+    "matches": {
+      "race": 93
+    },
+    "revision": "113a9c307589c8d7fb64baa5e6fee6a8669dda32"
+  },
+  "youki-dev/youki": {
+    "definition": "de1ca0ee7c3bfe43027d8d1a270f02f739fb2e55d43fe35b9446c8b25b9b51d6",
+    "fileDigest": "a35166c0c51b1c067d4ebf1470b11f528731839183113fde47fdeb76c77035c4",
+    "matches": {
+      "basic": 45,
+      "docs": 52,
+      "unit": 48
+    },
+    "revision": "5b61d03135a3363c6502c7779e6a6f193aabe6b5"
+  }
+}

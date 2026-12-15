@@ -6,8 +6,8 @@ import re
 
 import yaml
 
-from golang import ACTIONS, FILES, commands
-from observe import EXTRA, HIST, MANIFESTS
+from .golang import ACTIONS, FILES, commands
+from .observe import EXTRA, HIST, MANIFESTS
 
 # Each entry is a narrow positive signal. Treat stores of dependencies and comments as non-executable.
 TOOLS = {

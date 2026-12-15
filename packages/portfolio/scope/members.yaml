@@ -1,3 +1,52 @@
+connectors:
+  - name: census
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      crates: false
+      repo: false
+      lastChange: false
+      data: [{kind: project, globs: [project.json]}]
+    records: [project]
+kinds:
+  - name: CensusProject
+    description: >-
+      Project membership and external context. A missing primary or empty
+      scope is unknown.
+    identityFrom: [connector:census]
+    sources: {default: [connector:census]}
+    fields:
+      title: {type: string}
+      primary: {type: string}
+      stage: {type: string}
+      revision: {type: string}
+      observation: {type: string}
+      proof: {type: string}
+      members: {type: string}
+      membersProtected: {type: string}
+      membersChecked: {type: string}
+      externalHealth: {type: string}
+      lfx: {type: string}
+      scorecard: {type: string}
+      activity: {type: string}
+    map:
+    - from: census/project
+      id: "'census-project:' + record.id"
+      set: >-
+        {'title': record.title,
+         'primary': record.primary,
+         'stage': record.stage,
+         'revision': record.revision,
+         'observation': record.observation,
+         'proof': record.proof,
+         'members': record.members,
+         'membersProtected': record.membersProtected,
+         'membersChecked': record.membersChecked,
+         'externalHealth': record.externalHealth,
+         'lfx': record.lfx,
+         'scorecard': record.scorecard,
+         'activity': record.activity}
 scorecards:
   - name: member-protection
     kind: CensusProject

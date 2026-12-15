@@ -1,60 +1,79 @@
 # Portfolio evidence kit
 
-A reusable operator example for building public-project field guides. The same adapter produces
-Seikika records, portable clause decisions, a static explorer and a replay archive for every profile.
-No database, project-specific executable or network access is needed during a build.
+Every identified repository gets a Seikika portal. The portfolio operator measures each one
+externally. No fork or upstream installation is needed. The parent uses
+`federation.reportSources` to compose the public reports and evaluates separate member-scope
+rules for projects. Its roster can name several repositories per project or reuse a repository
+across projects. A project without a primary remains in the inventory.
 
-## Build from a checkout
+## Rebuild either example
 
-```sh
-python3 packages/portfolio/assemble.py examples/cncf-portfolio examples/apache-portfolio --out /tmp/guides --test
-```
-
-Open `/tmp/guides/index.html`. The first profile owns the root and the others appear beneath it.
-To adopt the kit, copy a data profile or start with a roster of public GitHub repositories. Supply a
-`portfolio.json` with a title, description, optional featured names and an array of source label/HTTPS
-URL pairs under `sources`. The optional corrections URL opens a draft for the reader to review. A
-profile contributes only allowlisted JSON files. Collectors, executable policy and rendering live
-in this kit. The package manifests are local includes and have not been published to a registry.
-The example clause IDs retain their original namespaces when reused elsewhere.
-
-Inspect the distributed code before execution. Check the ZIP against a trusted copy of
-`practice-kit.sha256` using `sha256sum -c practice-kit.sha256`. The checksum detects changed bytes.
-It does not authenticate a publisher.
-
-## Reproduce the report
-
-From an extracted archive, use Seikika 0.12.1, Python 3.12 and PyYAML 6.0.3. The kit includes the
-OpenClauseSpec reference reader and its MIT license. In a checkout the same reader lives in
-`openclausespec/`. Review the local runner before executing a downloaded package.
+Use Seikika 0.12.1, its workspace connector, Python 3.12 and PyYAML 6.0.3. From a checkout
+with those tools on PATH, choose a fresh output directory and run
 
 ```sh
-seikika validate .seikika
-seikika report .seikika -o json > /tmp/cncf-report.json
-python3 -B test_portal.py
-python3 -B build.py /tmp/field-guide
+python3 -B packages/portfolio/assemble.py examples/cncf-portfolio examples/apache-portfolio --out /tmp/guides --test
+cd /tmp/guides/workspace
+seikika validate .
+seikika report . -o web --out /tmp/recomposed
 ```
 
-Open `/tmp/field-guide/index.html` directly. Try `#languages/rust`, `#history/python`, `#go?tool=race`,
-`#project/openfga`, `#compare/openfga/prometheus` and `#standards/go-tests`.
-The optional DOM test uses Node 24 and jsdom 26.1.0 installed separately.
-Run `node site/test.mjs /tmp/field-guide` on the shipped snapshot.
+Open `/tmp/guides/index.html` or `/tmp/guides/apache/index.html`. Both use the report UI
+embedded in your CLI. A release predating the comparison view can still compose the same
+publications. Inspect `report.json` for native results, `evidence.json` for the dated collection
+and its limitations, and `clauses/` for the portable requirements. The CLI records ingestion
+time independently. Compare child digests and outcomes between builds.
 
-The [federation design](https://github.com/seikika/seikika/blob/main/docs/design/federation.md)
-separates a portal's policy from its observations. This example is a consuming portal.
-The runner emits a project record and a separate record for each language marker. The practices package maps records and primary checks.
-The scope and Go packages add independent scorecards. Removing their includes leaves the base usable
-with the CLI. The study builder expects eight project cards and two language cards. It checks subject identity, raw projections,
-clause copy and decisions against Seikika's web publication before exporting the study.
-The portable clauses live under `clauses/` and `language/`. Their HTTPS identifiers are names for this example.
-Use the edition digest to identify exact clause bytes. The Go detector never runs surveyed code.
+## Replace one producer
 
-## Explore languages and history
+The [repository package](practices/README.md) describes the JSON adapter and a Git install.
+The builder vendors four versioned packages. Each leaf can run from its own directory
+under `workspace/repositories/` with the shared vendored packages. Find the source path
+in `workspace/seikika.yaml`. Run `seikika report . -o web --out /tmp/leaf` in the leaf.
+For full regeneration use the builder. It publishes the public repository and language rows,
+scores and definitions, leaving out repeated model metadata and actions. The parent verifies
+the digest and content returned by Seikika. The scope adapter derives project-wide evidence
+from these same repository observations and cross-checks the original roster. Rebuild the
+scope data when the observations change. Re-running the parent alone reads the staged facts.
 
-Start with Languages. Each guide explains the practice, identifies the scanned root files,
-links authoritative tool documentation and lets you follow an example down to its commit.
-A package.json or requirements.txt can support build tooling in a project using other languages.
-Readers can inspect the Go survey separately to see what the original direct detector saw.
+Keep a maintainer publication under its own source key. A parent scan cannot represent a
+maintainer's attestation. Before adding a public source inspect all fields for disclosure.
+
+## External portals
+
+An operator can supply `external.yaml` and `receipts.json` beside a profile's inputs.
+See the CNCF profile for working OpenFGA and youki examples. Each definition names the
+repository, immutable GitHub ID, one file, trimmed lines to look for, and ordinary Seikika
+Repository scorecards. Names must begin with `external-`. The adapter never merges an
+arbitrary connector, action, include or manifest from the observed repository.
+
+An exact line match supplies a signal and a revision-specific citation. A missing line can
+disprove that narrow textual requirement only. It cannot establish that the practice is absent.
+An identity mismatch, stale receipt or changed definition stops the build. To collect from
+public GitHub after reviewing changes, run from this directory with the profile path set
+
+```sh
+python3 -m practices.collectors.external "$PROFILE" > /tmp/receipts.json
+cp /tmp/receipts.json "$PROFILE/receipts.json"
+```
+
+Inspect new receipts before publishing. The definition, revision and file digests allow a
+reviewer to repeat collection. Saved matches are operator claims. Never mix them into the
+shared detector's accuracy measurements.
+
+## Replay and inspect
+
+Verify the exported ZIP with `sha256sum -c practice-kit.sha256` against a trusted checksum.
+Extract it into a fresh directory and run `python3 -B build.py /tmp/replay` there. The kit
+includes the OpenClauseSpec reference reader, license, collectors, packages and public inputs.
+A profile contributes only reviewed configuration and data. The collectors run separately from
+the native workspace connector. To adopt a new roster start with the Apache example.
+
+## Languages and history
+
+Inspect the language subject's tool guide, source traces, attributed support and earlier
+direct observations. A root manifest can represent build tooling. Direct and delegated
+commands answer different questions.
 
 The two language standards qualify a discoverable test or analysis command. The adapter checks
 root Make recipes, package scripts, workflow commands and three named actions. It follows literal
@@ -69,11 +88,11 @@ for the same project and revision are retained. A user-defined label may be misl
 step inside a successful job is still skipped. Inspect the logs before attributing an outcome to a
 tool. Raw source caches are private. Keep them outside the checkout and delete them after review.
 
-The History view uses the latest reachable commit returned by GitHub at each of three UTC cutoffs,
+The historical sample uses the latest reachable commit returned by GitHub at each of three UTC cutoffs,
 90 days apart. A revision can repeat. Samples describe source as reconstructed from today's graph.
 They cannot recover deleted history or prove which default branch was active in the past. Compare
 only projects with the selected marker at all four dates. Direct scans use identical detectors at
-every date. A disappearing command may have moved. The view never reconstructs CI results or
+every date. A disappearing command may have moved. The adapter never reconstructs CI results or
 branch protection from old code.
 
 ## Evidence and correction contract
@@ -93,7 +112,8 @@ block publication. Correct the source or submit a new dated observation and rebu
 
 ## Record actual policy changes
 
-`python3 timeline.py record` archives the checked input once. Run `python3 timeline.py sample --days 7`
+`if test -f external.yaml; then python3 -m practices.collectors.external . > next-receipts.json && mv next-receipts.json receipts.json; fi
+python3 timeline.py record` archives the checked input once. Run `python3 timeline.py sample --days 7`
 from a daily operator job to add GitHub policy measurements when due. This is opt-in and uses the
 same reviewed roster and REST quota as refresh.py. Run from a trusted checkout. Each UTC day is
 immutable. Overlapping invocations cannot replace a different record. No host scheduler is enabled
@@ -113,11 +133,12 @@ With a read-only GitHub CLI login, available quota and a new cache directory, ru
 
 ```sh
 cp inputs.json prior.json  # use roster.json as the refresh input for a new consumer
-python3 refresh.py prior.json inventory.json
-python3 collect.py inventory.json ./dated-cache next.json --fetch
-python3 evidence.py next.json ./dated-cache next-signals.json --fetch
+python3 -m practices.collectors.refresh prior.json inventory.json
+python3 -m practices.collectors.collect inventory.json ./dated-cache next.json --fetch
+python3 -m practices.collectors.evidence next.json ./dated-cache next-signals.json --fetch
 cp next.json inputs.json
 cp next-signals.json signals.json
+if test -f external.yaml; then python3 -m practices.collectors.external . > next-receipts.json && mv next-receipts.json receipts.json; fi
 python3 timeline.py record
 python3 build.py /tmp/next-guide --previous prior.json
 ```
