@@ -107,9 +107,3 @@ inherits = "release"
 opt-level = "s"
 lto = true
 strip = true
-
-# Until a seikika-linguist built on upstream linguist 0.2 is released (or upstream linguist takes
-# drshade/linguist#41–#44), build against the fork's main. Replace with the released version
-# before merging: a git source can't be published.
-[patch.crates-io]
-seikika-linguist = { git = "https://github.com/seikika/linguist", rev = "f6a2c1c1e8559ff9d683b1146d140da1773c0545" }
