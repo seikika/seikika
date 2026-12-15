@@ -2,7 +2,7 @@ import type { CatalogReport, RuleDef } from "../types";
 import { entityLabel } from "./explore";
 
 export const states = ["pass", "fail", "unknown", "skipped"] as const;
-type State = typeof states[number];
+export type State = typeof states[number];
 export interface Result {
   id: string;
   label: string;
@@ -13,7 +13,7 @@ export interface Result {
   evidence: string[];
   fields: Record<string, unknown>;
 }
-interface Practice {
+export interface Practice {
   title: string;
   name: string;
   rule: RuleDef;

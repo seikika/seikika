@@ -1,0 +1,125 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { CatalogReport } from "../types";
+import { kindTitle } from "../lib/kind-title";
+import { fieldLabel } from "../lib/kind-display";
+import { compare, count, entityPath, labels, link, paginate, publication, type Directory, type Subject } from "../lib/federation-directory";
+import ObservationFields from "./ObservationFields.vue";
+import PracticeBar from "./PracticeBar.vue";
+import DirectoryPager from "./DirectoryPager.vue";
+
+const props = defineProps<{ data: CatalogReport; index: Directory; subject: Subject; page?: string }>();
+const publisher = computed(() => props.data.sources?.[props.subject.source]);
+const kind = (row: Subject) => kindTitle(props.data,row.kind);
+const counts = (row: Subject) => count(row.findings.map(f => f.item));
+const sourcePeers = computed(() => props.index.bySource.get(props.subject.source)?.filter(s =>
+  s.id !== props.subject.id && s.kind !== props.subject.kind) ?? []);
+// Field matches are navigation suggestions, never inferred ownership or
+// evidence. Only link an exact, unambiguous title from this catalog.
+const related = computed(() => {
+  const names = new Map<string, Subject | null>();
+  for (const s of props.index.subjects.values()) names.set(s.label, names.has(s.label) ? null : s);
+  const found = new Map<string, { row: Subject; via: string[] }>();
+  for (const [key, value] of Object.entries(props.subject.fields)) {
+    const values = Array.isArray(value) ? value : typeof value === "string" ? value.split(", ") : [];
+    for (const label of values) {
+      const row = names.get(label);
+      if (!row || row.id === props.subject.id) continue;
+      const match = found.get(row.id) ?? { row, via: [] as string[] };
+      match.via.push(fieldLabel(key));
+      found.set(row.id,match);
+    }
+  }
+  return [...found.values()].sort((a,b) => b.via.length - a.via.length);
+});
+const paged = computed(() => paginate(related.value,props.page));
+const localChecks = computed(() => sourcePeers.value.flatMap(peer => peer.findings.filter(f =>
+  f.group.publishers.size === 1).map(f => ({ peer, ...f }))).slice(0,4));
+const matching = computed(() => related.value.filter(m => m.via.length > 1).slice(0,3));
+const highlights = computed(() => {
+  const fields = props.subject.fields;
+  return Object.fromEntries(Object.entries(fields).filter(([,v]) =>
+    Array.isArray(v) && v.some(t => typeof t === 'string' && /^https:\/\//.test(t))));
+
+});
+const observations = computed(() => Object.entries(props.subject.fields)
+  .filter(([k,v]) => Array.isArray(v) && v.length && !Object.hasOwn(highlights.value,k)));
+const raw = computed(() => Object.fromEntries(Object.entries(props.subject.fields).filter(([,v]) => !Array.isArray(v))));
+const change = (params: Record<string,string>) => link(entityPath(props.subject.id),params);
+</script>
+
+<template>
+  <div>
+    <p class="fd-overline"><a :href="link('catalog/'+encodeURIComponent(subject.kind))">{{ kind(subject) }}</a></p>
+    <h2>{{ subject.label }}</h2>
+    <p class="fd-lead">{{ data.kinds?.[subject.kind]?.description }}</p>
+    <p class="fd-small">Published by <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a></p>
+    <div v-if="matching.length" class="fd-links">
+      <a v-for="{row,via} in matching" :key="row.id" :href="link(entityPath(row.id))">{{ via.join(' · ') }} · {{ row.label }} →</a>
+    </div>
+    <div v-if="sourcePeers.length && sourcePeers.length <= 12" class="fd-links">
+      <strong>In this publication</strong>
+      <a v-for="s in sourcePeers" :key="s.id" :href="link(entityPath(s.id))">{{ kind(s) }} · {{ s.label }} →</a>
+    </div>
+    <div v-if="subject.findings.length" class="fd-panel">
+      <div class="fd-between"><h3>Checks on this {{ kind(subject).toLowerCase() }}</h3>
+        <PracticeBar :counts="counts(subject)" /></div>
+      <article v-for="{group,item} in subject.findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
+        <div class="fd-between"><a :href="link('rule/'+encodeURIComponent(item.card)+'/'+encodeURIComponent(group.key))"><strong>{{ group.title }}</strong></a>
+          <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
+        <p v-if="group.description">{{ group.description }}</p>
+        <p v-if="item.state === 'fail' && group.rule.fix"><strong>Next step</strong> · {{ group.rule.fix }}</p>
+        <p v-if="item.state === 'skipped'">The source skipped this check. Evidence may be missing or outside its scope.</p>
+        <p v-if="item.state === 'unknown'">No definitive result was reported for this rule.</p>
+        <details v-if="item.evidence.length">
+          <summary>Reported evidence</summary>
+          <p v-for="(v,i) in item.evidence" :key="i">{{ v }}</p>
+        </details>
+        <div class="fd-links">
+          <a v-if="group.items.length > 1" :href="compare(group)">Compare {{ group.items.length }} results →</a>
+          <a v-if="item.source !== subject.source" :href="publication(item.source)">{{ item.publisher }}</a>
+        </div>
+      </article>
+    </div>
+    <p v-else>No published check results for this record.</p>
+    <aside v-if="localChecks.length" class="fd-panel">
+      <h3>Separate checks in this publication</h3>
+      <p>These results describe another record. They do not change the verdict above.</p>
+      <div v-for="{peer,group,item} in localChecks" :key="JSON.stringify([peer.id,item.card,group.key])" class="fd-result">
+        <a :href="link(entityPath(peer.id))">{{ peer.label }}</a>
+        <div class="fd-between"><a :href="link('scorecard/'+encodeURIComponent(item.card))">{{ group.title }}</a>
+          <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
+        <p v-if="group.why">{{ group.why }}</p>
+      </div>
+    </aside>
+    <template v-if="Object.keys(highlights).length">
+      <h3>Source references</h3>
+      <ObservationFields :fields="highlights" />
+    </template>
+    <template v-if="related.length && related.length > matching.length">
+      <h3>Names in this record</h3>
+      <p class="fd-small">Exact matches to catalog titles. Each bar shows the checks on that record, with its own scope.</p>
+      <a v-for="{row,via} in paged.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id))">
+        <strong>{{ row.label }}</strong><span>{{ via.join(" · ") }}</span>
+        <div v-if="row.findings.length">
+          <PracticeBar :counts="counts(row)" />
+          <small v-for="f in row.findings.filter(f => f.item.state === 'fail')" :key="f.item.card + f.group.key">
+            Failed · {{ f.group.title }}
+          </small>
+        </div>
+      </a>
+      <DirectoryPager :pager="paged" :change="change" />
+    </template>
+    <h3>Published evidence</h3>
+    <p class="fd-small">These fields describe this record. A declaration alone cannot confirm execution or effectiveness.</p>
+    <ObservationFields v-if="observations.length" :fields="Object.fromEntries(observations)" />
+    <details :open="!observations.length && !Object.keys(highlights).length"><summary>All reported values</summary>
+      <ObservationFields :fields="raw" />
+    </details>
+    <details class="fd-note">
+      <summary>Record identity and provenance</summary>
+      <code>{{ subject.id }}</code>
+      <ObservationFields v-if="data.entities?.[subject.id]?.provenance" :fields="data.entities[subject.id].provenance!" />
+    </details>
+  </div>
+</template>

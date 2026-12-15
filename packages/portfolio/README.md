@@ -27,6 +27,30 @@ publications. Inspect `report.json` for native results, `evidence.json` for the 
 and its limitations, and `clauses/` for the portable requirements. The CLI records ingestion
 time independently. Compare child digests and outcomes between builds.
 
+## Read the federation
+
+With the directory reader, start at **Overview**. A project can include several repositories.
+One publication can contain several language records. A check counts results, so use its listed
+population when comparing groups. A skipped check might lack evidence or be outside scope.
+Confirm the reason before asking someone to change their project.
+
+For the dated CNCF example, search for OpenFGA. Open the census project, then the primary
+repository. A project-wide check can fail even when the primary passes. The project lists
+exact catalog title matches in its fields to help you inspect the other members. This is a
+navigation aid. Only the published project check decides its result.
+
+Choose **Checks**, then **Expose a test command**. Select a language and **Not evaluated**.
+Open a record and inspect its source references. A recipe can be declared without evidence
+that it ran. Use **Share** to show the link, including your filters. A recipient needs the
+same snapshot. Advanced tools retain the operator layout.
+
+Maintainers can run the two sample journeys at three screen widths from the repository
+root after building both web exports with this reader and installing Chromium for Playwright.
+
+```sh
+node npm/report-ui/scripts/portfolio.mjs /tmp/guides /tmp/guides/apache
+```
+
 ## Replace one producer
 
 The [repository package](practices/README.md) describes the JSON adapter and a Git install.

@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { CatalogReport } from "../types";
+import type { Query } from "../lib/routes";
+import { kindTitle } from "../lib/kind-title";
+import { compare, entityPath, labels, link, paginate, publication, type Directory } from "../lib/federation-directory";
+import DirectoryPager from "./DirectoryPager.vue";
+import ObservationFields from "./ObservationFields.vue";
+
+const props = defineProps<{data: CatalogReport; index: Directory; card: string; rule?: string; query: Query}>();
+const policy = computed(() => props.data.publishedCards?.[props.card]);
+const path = computed(() => props.rule ? "rule/"+encodeURIComponent(props.card)+"/"+encodeURIComponent(props.rule) : "scorecard/"+encodeURIComponent(props.card));
+const pager = computed(() => paginate((props.index.cards.get(props.card) ?? []).filter(f => !props.rule || f.group.key === props.rule),props.query.page));
+const change = (params:Record<string,string>) => link(path.value,params);
+const source = computed(() => props.data.itemSources?.[props.card] ?? "local");
+const rules = computed(() => Object.entries(policy.value?.definition.rules ?? {}).filter(([k]) => !props.rule || k === props.rule));
+</script>
+
+<template>
+  <div v-if="policy && rules.length">
+    <p class="fd-overline"><a :href="link('scorecards')">Published checks</a> / {{ kindTitle(data,policy.definition.kind) }}</p>
+    <h2>{{ policy.definition.title || policy.name }}</h2>
+    <p class="fd-lead">{{ policy.definition.description }}</p>
+    <p>Published by <a :href="publication(source)">{{ data.sources?.[source]?.title || source }}</a></p>
+    <div v-for="[key,ruleDef] in rules" :key="key" class="fd-panel">
+      <h3>{{ ruleDef.title || policy.name + ' / ' + key }}</h3>
+      <p>{{ ruleDef.rationale || policy.definition.rationale }}</p>
+      <p v-if="policy.definition.appliesTo">Applies when <code>{{ policy.definition.appliesTo }}</code></p>
+      <p>{{ ruleDef.basis === 'judged' ? 'Judged' : 'Measured' }} against <code>{{ ruleDef.check }}</code></p>
+      <p v-if="ruleDef.fix"><strong>If this fails</strong> · {{ ruleDef.fix }}</p>
+      <a v-if="!rule" :href="link('rule/'+encodeURIComponent(card)+'/'+encodeURIComponent(key))">Rule details →</a>
+    </div>
+    <h3>Published results</h3>
+    <p v-if="!pager.rows.length">No results were published for this check.</p>
+    <article v-for="{group,item} in pager.rows" :key="JSON.stringify([item.id,group.key])" class="fd-result">
+      <div class="fd-between">
+        <strong><a :href="link(entityPath(item.id))">{{ item.label }}</a></strong>
+        <span><i :data-state="item.state" />{{ labels[item.state] }}</span>
+      </div>
+      <p v-if="rules.length > 1">{{ group.title }}</p>
+      <p v-if="item.state === 'skipped'">The source skipped this check. This is not a failure.</p>
+      <a v-if="group.items.length > 1" :href="compare(group)">Compare {{ group.items.length }} results →</a>
+      <details :open="pager.rows.length === 1"><summary>Evidence and source fields</summary>
+        <ObservationFields :fields="item.fields" :evidence="item.evidence" />
+      </details>
+    </article>
+    <DirectoryPager :pager="pager" :change="change" />
+  </div>
+  <h2 v-else>This definition is unavailable in this snapshot.</h2>
+</template>

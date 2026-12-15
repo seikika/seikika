@@ -101,3 +101,44 @@ test("practice summaries compare only identical publications and keep source-qua
   assert.equal(scoped.length, 1);
   assert.deepEqual(scoped[0].items.map(item => item.fields.region), ["two"]);
 });
+
+test("a directory separates record, result and publication counts without relying on repository names", async () => {
+  const { directoryFirst, directory, facets, breakdown, paginate } = await import("../src/lib/federation-directory.ts");
+  const source = (i, check = "entity.checked") => ({
+    key: "line/"+i, title: "Line "+i, report: {
+      portal: "Line "+i, catalog: { Batch: ["batch:a","batch:b"] },
+      entities: { "batch:a":{fields:{ shift:"day" }}, "batch:b":{fields:i ? {shift:"night"} : {}} },
+      scorecards: { inspection:{ title:"Inspect the seal", kind:"Batch", levels:["ready"],
+        rules:{ seal:{level:"ready",check,basis:"measured"} } } },
+      scores:{ inspection:{
+        "batch:a": { level:"ready", rules:{seal:"pass"} },
+        "batch:b": i ? {level:"none",rules:{seal:i === 1 ? "unknown" : "fail"}} : {level:"skipped"},
+      } },
+    },
+  });
+  const snapshot = children => aggregateReport({portal:"Factory",catalog:{},scorecards:{},scores:{},children});
+  const four = Array.from({length:4},(_,i)=>source(i));
+  assert.equal(directoryFirst(snapshot([...four,source(4,"different")])),false);
+  const report = snapshot([...four,source(4),{key:"lost",error:"Unavailable"}]);
+  assert.equal(directoryFirst(report),true);
+  assert.equal(directoryFirst({...report,viewer:"operator"}),false);
+  assert.equal(directoryFirst({...report,tracks:{plan:{}}}),false);
+  const index = directory(report);
+  assert.equal(index.inventory.length,1);
+  assert.equal(index.subjects.size,10);
+  assert.equal(index.sources.length,7);
+  assert.equal(index.groups.length,1);
+  const group = index.groups[0];
+  assert.equal(group.publishers.size,5);
+  assert.deepEqual(group.counts,{pass:5,fail:3,unknown:1,skipped:1});
+  assert.deepEqual([...facets(group.items).get("shift")],["day","night"]);
+  const buckets = breakdown(group.items,"shift");
+  assert.deepEqual(buckets.map(b => [b.name,b.n]),[["day",5],["night",4],[undefined,1]]);
+  assert.equal(buckets[2].counts.skipped,1);
+  assert.equal(buckets[1].counts.unknown,1);
+  assert.equal(index.cards.get(group.items[0].card).length,2);
+  assert.equal(index.subjects.get(group.items[0].id).findings[0].group,group);
+  const rows = Array.from({length:49},(_,i)=>i);
+  assert.equal(paginate(rows,"-2").page,1);
+  assert.deepEqual(paginate(rows,"99").rows,[48]);
+});
