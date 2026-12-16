@@ -77,9 +77,11 @@ export function rulePopulation(data: ReportData, name: string, rule: string) {
   return {result, excluded};
 }
 
-export function mapRoute(scope: string | undefined, card?: string, outcome?: Bucket, rule?: string, page = 1, entity?: string) {
+export function mapRoute({scope,role,q}: {scope?:string; role?:string; q?:string}, card?: string, outcome?: Bucket, rule?: string, page = 1, entity?: string) {
   const params = new URLSearchParams({ view: "outcomes" });
   if (scope !== undefined) params.set("scope", scope);
+  if (role === "meta") params.set("role", "meta");
+  if (q && !entity) params.set("q", q);
   if (outcome) params.set("outcome", outcome);
   if (card && outcome) {
     params.set("card", card);

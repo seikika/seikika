@@ -33,7 +33,7 @@ const nextCount = computed(() => {
 });
 const capped = computed(() => props.repo?.holding.filter(r => r.level === r.top) ?? []);
 const featured = ["fail","unknown","vacuous","pass"] as const;
-const captions = { fail: "Most failures", unknown: "Most not run", vacuous: "Most awaiting review", pass: "Most passes" };
+const captions = { fail: "Most failures", unknown: "Most unrun checks", vacuous: "Most pending assessments", pass: "Most passes" };
 const modeLink = computed(() => {
   const query = new URLSearchParams({ view:props.full ? "brief" : "full" });
   if (props.scope !== undefined) query.set("scope",props.scope);
@@ -64,7 +64,7 @@ function printBrief() { window.print(); }
           <div>Checks passed<small>{{ fmt(brief.sum.pass) }} of {{ fmt(brief.sum.total) }}</small></div>
         </div>
         <ScopeSummary :total="brief.sum.total" :counts="brief.sum" :states="brief.columns" :labels="labels"
-          :link="k => mapHref(scope,undefined,k)" />
+          :link="k => mapHref({scope},undefined,k)" />
         <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Skips are excluded.</p>
       </div>
       <div class="priority">
@@ -84,13 +84,13 @@ function printBrief() { window.print(); }
         </template>
         <h3 v-else>Where to start</h3>
         <p v-if="campaignLine"><a :href="hrefTo('campaigns')">{{ meta ? "Work campaigns" : "Active campaigns" }}</a> · {{ campaignLine }}</p>
-        <p v-if="focus"><a class="investigate" :href="mapHref(scope, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” · {{ plural(focus[1].length, 'item') }} →</a></p>
+        <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” · {{ plural(focus[1].length, 'item') }} →</a></p>
       </div>
     </div>
-    <div class="fd summary-highlights">
+    <div class="summary-highlights">
       <OutcomeHighlights :rows="brief.rows" :outcomes="featured" :labels="captions"
         :count="(row,k) => row.counts[k]" :total="row => row.counts.total"
-        :title="row => title(data,row.name)" :href="(row,k) => mapHref(scope,row.name,k)"
+        :title="row => title(data,row.name)" :href="(row,k) => mapHref({scope},row.name,k)"
         :detail="(_,k) => links[k]" />
     </div>
     <p>Largest counts by scorecard. Each fraction uses all its applicable checks. High volume can include low-severity findings.
@@ -102,7 +102,7 @@ function printBrief() { window.print(); }
       These checks rate the standards themselves and are counted separately.
     </p>
     <div class="paths">
-      <a :href="mapHref(scope)">Explore check map →</a>
+      <a :href="mapHref({scope})">Explore check map →</a>
       <a :href="hrefTo('catalog')">Browse inventory</a>
       <a v-if="!data.sources && Object.values(data.entities ?? {}).some(item => item.relations?.out?.length)" :href="hrefTo('overview?view=network')">Trace relationships</a>
       <a v-if="!data.sources && !data.viewer" :href="hrefTo('overview?view=history')">Compare snapshots</a>

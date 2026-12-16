@@ -104,7 +104,7 @@ function members(ids: string[], q: string, kindHit: boolean) {
   const shown = (hits ?? ids.slice(0, named(ids.length)).map(id => ({ id, label: memberLabel(id) }))).slice(0, byName ? MATCHED : named(ids.length));
   return {
     matched: total,
-    list: shown.map(m => ({ ...m, level: props.summary.worst[m.id] as string | undefined, href: hrefTo(catalogEntityPath(D.value, m.id)) })),
+    list: shown.map(m => ({ ...m, state:props.summary.worstState.get(m.id), level: props.summary.worst[m.id] as string | undefined, href: hrefTo(catalogEntityPath(D.value, m.id)) })),
     more: total - shown.length,
   };
 }
@@ -200,7 +200,13 @@ const COLUMNS: DataGridColumn<Tile>[] = [
               <h4 class="kcard-h"><a :href="t.href" :title="t.description ? t.description.replace(/`/g, '') : undefined">{{ t.title }}</a><span class="kcard-n">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + " of " : "" }}{{ fmt(t.ids) }}</span></h4>
               <small v-if="t.description" class="kcard-d"><RichText :text="firstSentence(t.description)" /></small>
               <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title + ' members'">
-                <li v-for="m in t.members.list" :key="m.id"><span :class="['dot', { unscored: !m.level }]" :style="m.level ? 'background:' + fill(m.level) : undefined" :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span><a :href="m.href" :title="m.label">{{ m.label }}</a></li>
+                <li v-for="m in t.members.list" :key="m.id">
+                  <span :class="['dot', { unscored: !m.level, hatch:m.state === 'hollow', dots:m.state === 'unrun' }]"
+                    :style="m.level ? { '--seg':fill(m.level), backgroundColor:m.state ? undefined : fill(m.level) } : undefined"
+                    :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span>
+                  <a :href="m.href" :title="m.label">{{ m.label }}</a>
+                  <span v-if="m.state" class="sr">{{ m.state === 'hollow' ? 'Not assessed' : 'Not run' }}</span>
+                </li>
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>
               </ul>
               <small v-if="t.why" class="kwhy"><RichText :text="t.why" /></small>

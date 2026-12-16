@@ -438,6 +438,17 @@ const contracts = {
     const first = page.locator(".outcomes tbody tr").first();
     assert.match(await first.innerText(), /CI security/);
     await first.getByRole("link", { name: "CI security · Failed 28" }).waitFor();
+    const input = page.getByLabel("Find a scorecard or rule");
+    const original = page.viewportSize();
+    await page.setViewportSize({width:320, height:844});
+    await input.fill("Pinned to SHA");
+    const clear = page.getByRole("button", {name:"Clear search"});
+    await clear.waitFor();
+    assert.equal(await page.locator(".outcomes").getByRole("row").filter({hasText:"CI security"}).count(),1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0);
+    await clear.click();
+    assert.ok(await input.evaluate(el => el === document.activeElement));
+    await page.setViewportSize(original);
   },
   "pages-openfga--check-evidence": async page => {
     const branch = page.locator(".branch");
@@ -611,6 +622,14 @@ const contracts = {
     assert.match(status, /match(?:es)? the filter/, status);
     const [shown, total] = status.match(/([\d,]+) of ([\d,]+) rows/).slice(1).map(n => Number(n.replaceAll(",", "")));
     assert.ok(shown > 0 && shown < total, status);
+  },
+  "pages-seikika-for-seikika--meta-health": async page => {
+    const missing = page.locator('.meta-health .scope-summary a[data-bucket="vacuous"]');
+    await missing.click();
+    await page.getByRole("heading",{name:"Meta-standard check map"}).waitFor();
+    await page.locator('.outcomes td[data-bucket="vacuous"] a').first().click();
+    await page.locator('.branch[data-bucket="vacuous"]').waitFor();
+    assert.match(page.url(),/role=meta/);
   },
   "pages-seikika-for-seikika--meta-catalog": async (page) => {
     const body = page.locator("#report-body");

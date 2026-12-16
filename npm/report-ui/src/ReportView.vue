@@ -79,9 +79,7 @@ const compareFirst = computed(() => {
 const printInventory = ref(false);
 const full = computed(() => props.route.query?.view === "full" || props.route.query?.view === "classic");
 const brief = computed(() => briefing(work.value.summary.rows));
-const meta = computed(() => hasBothRoles(props.data)
-  ? briefing(props.summary.rows.filter(r => scorecardRole(r.sc) === "meta")).sum
-  : undefined);
+const meta = computed(() => briefing(props.summary.rows.filter(r => scorecardRole(r.sc) === "meta")));
 const compact = computed(() => !!brief.value.sum.total && !props.data.publicCatalog && !full.value && !printInventory.value);
 const emit = defineEmits<{ ready: [] }>();
 
@@ -330,7 +328,8 @@ const scoredBy = computed(() => {
     </MetaCatalogDetails>
   </div>
   <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
-    <OutcomeMap :data="work.data" :brief="brief" :query="route.query" />
+    <OutcomeMap v-if="route.query.role === 'meta'" :data="data" :brief="meta" :query="route.query" />
+    <OutcomeMap v-else :data="work.data" :brief="brief" :query="route.query" />
   </div>
   <div v-else-if="overview && !data.publicCatalog && !data.sources && !data.viewer && route.query?.view === 'history'" class="view">
     <CheckHistory :key="data.portal" :data="data" />
@@ -348,8 +347,8 @@ const scoredBy = computed(() => {
     <a v-if="data.publishedCards && !data.publicCatalog" :href="hrefTo('overview?view=practices' + (route.query?.scope ? '&scope=' + encodeURIComponent(route.query.scope) : ''))">Compare published checks</a>
     <VerificationSummary :data="data" />
     <Briefing v-if="!data.publicCatalog && brief.sum.total" v-model:inventory="printInventory" :brief="brief" :data="work.data"
-      :scope="route.query?.scope" :repo="work.summary.repo" :full="full" :meta="meta" />
-    <OverviewLead v-if="!data.publicCatalog && !compact" :data="work.data" :summary="work.summary" />
+      :scope="route.query?.scope" :repo="work.summary.repo" :full="full" :meta="hasBothRoles(data) ? meta.sum : undefined" />
+    <OverviewLead v-if="!data.publicCatalog && !compact" :data-focus="full ? '' : undefined" :data="work.data" :summary="work.summary" />
     <HomeInventory :compact="compact" :data="data" :summary="summary" :route="route">
       <template v-if="!data.publicCatalog" #status><OverviewStatusLine v-if="!compact" :data="work.data" :summary="work.summary" /></template>
     </HomeInventory>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { shareView } from "../lib/share-view";
 import { entityLabel } from "../lib/explore";
 import { matches } from "../lib/list-filter";
@@ -7,7 +7,7 @@ import DirectorySearch from "./DirectorySearch.vue";
 import ScopeSummary from "./ScopeSummary.vue";
 import { buckets, byRule, labels, mapHref, mapRoute, rulePopulation, type Brief } from "../lib/briefing";
 import { enc } from "../lib/href";
-import { hrefTo } from "../lib/nav";
+import { hrefTo, replaceRoute } from "../lib/nav";
 import { title } from "../lib/rings";
 import type { Query } from "../lib/routes";
 import { ruleTitle } from "../lib/rules";
@@ -18,7 +18,13 @@ import RichText from "../components/RichText.vue";
 const props = defineProps<{ data: ReportData; brief: Brief; query: Query }>();
 const size = 10;
 const share = inject(shareView);
-const search = ref("");
+const search = ref(props.query.q ?? "");
+watch(() => props.query, q => { search.value = q.q ?? ""; });
+const context = computed(() => ({scope:props.query.scope, role:props.query.role, q:search.value}));
+function find(value: string) {
+  search.value = value;
+  replaceRoute(mapRoute(context.value,undefined,order.value));
+}
 const order = computed(() => props.brief.columns.find(k => k === props.query.outcome) ?? props.brief.first);
 const ranked = computed(() => props.brief.rows.filter(({name}) =>
   !search.value || matches(search.value, name, title(props.data,name),
@@ -39,12 +45,13 @@ const selection = computed(() => {
   const at = entity ? Math.floor(ids.indexOf(entity) / size) + 1 : Math.min(pages, Math.max(1, Math.trunc(Number(page)) || 1));
   const start = (at - 1) * size;
   const def = props.data.scorecards[row.name].rules?.[name];
-  const link = (k: typeof key) => mapHref(props.query.scope,row.name,k,name);
+  const link = (k: typeof key) => mapHref(context.value,row.name,k,name);
   return { row, key, groups, name, def, at, pages, start, ids, population, link, entity, visible: entity ? [entity] : ids.slice(start, start + size) };
 });
 function evidence(card: string, id: string, rule: string) {
   const value = props.data.scores[card][id].evidence?.[rule];
-  const lines = Array.isArray(value) ? value : value ? [value] : [];
+  if (!value) return [];
+  const lines = Array.isArray(value) ? value : [value];
   return lines.filter(line => line !== id && line !== entityLabel(props.data, id));
 }
 function shareFinding(id: string) {
@@ -52,7 +59,7 @@ function shareFinding(id: string) {
   if (!cell) return;
   const {row,key,name} = cell;
   share?.({
-    route: mapRoute(props.query.scope,row.name,key,name,1,id),
+    route: mapRoute(context.value,row.name,key,name,1,id),
     label: [title(props.data,row.name),ruleTitle(row.name,name),labels[key],id].join(" · "),
   });
 }
@@ -62,18 +69,21 @@ function shareFinding(id: string) {
   <section class="outcomes">
     <div class="crumbs">
       <a :href="hrefTo('overview')">← Overview</a>
-      <a v-if="query.card" :href="mapHref(query.scope)">All scorecards</a>
+      <a v-if="query.role === 'meta'" :href="hrefTo('meta')">Meta-standard health</a>
+      <a v-if="query.card" :href="mapHref(context)">All scorecards</a>
       <span>{{ data.portal }} <template v-if="data.snapshot != null">· #{{ data.snapshot }}</template></span>
     </div>
     <p v-if="query.scope">{{ data.sources?.[query.scope]?.title ?? query.scope }}</p>
     <p v-if="!brief.sum.total">No check results in this scope.</p>
     <p v-else-if="query.card && !selection" role="status">That selection is unavailable in this snapshot. Choose a count below.</p>
     <div v-if="selection" class="branch" :data-bucket="selection.key">
-      <h2>{{ title(data, selection.row.name) }} · {{ fmt(selection.row.counts[selection.key]) }} {{ labels[selection.key].toLowerCase() }}</h2>
-      <p v-if="selection.groups.length > 1">Choose a rule. Each count covers the items with this outcome.</p>
-      <div v-if="selection.groups.length > 1" class="choices rules">
+      <h2>{{ title(data, selection.row.name) }}</h2>
+      <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
+        across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>
+      <p v-if="!selection.entity && selection.groups.length > 1">Choose a rule. Each count covers the items with this outcome.</p>
+      <div v-if="!selection.entity && selection.groups.length > 1" class="choices rules">
         <a v-for="[rule, ids] in selection.groups" :key="rule"
-          :href="mapHref(query.scope, selection.row.name, selection.key, rule)"
+          :href="mapHref(context, selection.row.name, selection.key, rule)"
           :aria-current="rule === selection.name ? 'true' : undefined">
           {{ ruleTitle(selection.row.name, rule) }} <b>{{ fmt(ids.length) }}</b>
         </a>
@@ -94,7 +104,7 @@ function shareFinding(id: string) {
           <a v-if="selection.def" :href="hrefTo('rule/' + enc(selection.row.name) + '/' + enc(selection.name))">Rule and rationale →</a>
           <a :href="hrefTo('scorecard/' + enc(selection.row.name))">Full scorecard →</a>
         </div>
-        <a v-if="selection.entity" :href="mapHref(query.scope,selection.row.name,selection.key,selection.name,selection.at)">
+        <a v-if="selection.entity" :href="mapHref(context,selection.row.name,selection.key,selection.name,selection.at)">
           ← Back to all {{ plural(selection.ids.length, "item") }} · {{ labels[selection.key] }}
         </a>
         <ul>
@@ -108,20 +118,20 @@ function shareFinding(id: string) {
           </li>
         </ul>
         <div v-if="!selection.entity && selection.pages > 1" class="crumbs">
-          <a v-if="selection.at > 1" :href="mapHref(query.scope, selection.row.name, selection.key, selection.name, selection.at - 1)">← Previous</a>
+          <a v-if="selection.at > 1" :href="mapHref(context, selection.row.name, selection.key, selection.name, selection.at - 1)">← Previous</a>
           {{ selection.start + 1 }}–{{ selection.start + selection.visible.length }} of {{ fmt(selection.ids.length) }}
-          <a v-if="selection.at < selection.pages" :href="mapHref(query.scope, selection.row.name, selection.key, selection.name, selection.at + 1)">Next →</a>
+          <a v-if="selection.at < selection.pages" :href="mapHref(context, selection.row.name, selection.key, selection.name, selection.at + 1)">Next →</a>
         </div>
       </div>
     </div>
     <template v-if="!selection && brief.sum.total">
-      <h2>Check map</h2>
+      <h2>{{ query.role === 'meta' ? 'Meta-standard check map' : 'Check map' }}</h2>
       <p>{{ plural(brief.rows.length, "scorecard") }} · {{ plural(brief.sum.total, "check") }}. Stronger colour means a larger share of that row. Sort by outcome below. Choose a cell to see rules and evidence.</p>
       <div class="choices sorting">
-        <a v-for="k in brief.columns" :key="k" :data-bucket="k" :href="mapHref(query.scope, undefined, k)"
+        <a v-for="k in brief.columns" :key="k" :data-bucket="k" :href="mapHref(context, undefined, k)"
           :aria-current="order === k ? 'true' : undefined">{{ labels[k] }} · {{ fmt(brief.sum[k]) }}{{ order === k ? ' ↓' : '' }}</a>
       </div>
-      <DirectorySearch v-model="search" label="Find a scorecard or rule" />
+      <DirectorySearch :model-value="search" label="Find a scorecard or rule" @update:model-value="find" />
       <p v-if="search" role="status">Showing {{ ranked.length }} of {{ brief.rows.length }} scorecards. Outcome totals cover all scorecards.</p>
       <table v-if="ranked.length">
         <thead><tr><th scope="col">Scorecard</th><th v-for="k in brief.columns" :key="k" scope="col">{{ labels[k] }}</th></tr></thead>
@@ -129,7 +139,7 @@ function shareFinding(id: string) {
           <tr v-for="row in ranked" :key="row.name">
             <th scope="row"><a :href="hrefTo('scorecard/' + enc(row.name))">{{ title(data, row.name) }}</a></th>
             <td v-for="k in brief.columns" :key="k" :data-bucket="k">
-              <a v-if="row.counts[k]" :href="mapHref(query.scope, row.name, k)"
+              <a v-if="row.counts[k]" :href="mapHref(context, row.name, k)"
                 :style="{ '--weight': 8 + 22 * row.counts[k] / row.counts.total + '%' }">
                 <span class="sr">{{ title(data, row.name) }} · </span><span class="axis">{{ labels[k] + " " }}</span>{{ fmt(row.counts[k]) }}</a>
               <span v-else><span>{{ labels[k] }}</span>0</span>

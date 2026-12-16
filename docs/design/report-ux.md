@@ -91,8 +91,18 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
   A percentage measures check outcomes. Never infer severity, a release decision or change over time.
 - Open `#overview?view=outcomes` for the check map. `scope` identifies the publication,
   `card` the scorecard, `outcome` the ordering and cell, `rule` the branch and `page` the batch.
-  Preserve the selected publication when sharing. Colour encodes the share within a row.
+  A shared finding names the exact `entity`. Resolve it inside that population, reject stale
+  selections explicitly and calculate its return page from the matching item. Preserve the
+  selected publication when sharing. Colour encodes the share within a row.
   Counts and accessible names must work without colour. Empty results have no percentage.
+- Lead a scored repository with a check count and its denominator. If the repository has
+  a level, explain its limiting standards separately. Keep checks on the standards themselves
+  out of the work count. Expose the complete operator view at `#overview?view=full`.
+- Use the same summary components in the directory and the repository. A federation can
+  count published records, including skips, while a repository counts applicable checks.
+  Label the unit and the exclusions next to the number. A search or comparison must make
+  clear which population changed. Keep the unfiltered population visible when selecting
+  a single outcome.
 - Print a scored Overview to hand off the brief. Check the PDF separately from the screen.
   Keep identity, counts, evidence limits and next action together. Other views retain their print layout.
 - Deep links: `#tracks`, `#track/<name>`, `#scorecards`, `#catalog`, `#catalog/<Kind>`, `#entity/<id>`, `#campaign/<name>`,

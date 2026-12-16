@@ -58,14 +58,18 @@ test("a shared outcome link keeps the publication, card, rule and page separate"
   const input = { scope: "one/two", card: "c&d", outcome: "fail", rule: "x + #/", page: "2", view: "outcomes" };
   for (const mode of ["path", "hash"]) {
     configureRouting({ mode, base: "/report" });
-    const url = new URL(mapHref(input.scope, input.card, "fail", input.rule, 2), "https://example.org");
+    const url = new URL(mapHref(input, input.card, "fail", input.rule, 2), "https://example.org");
     assert.deepEqual(parseHash(routeOfUrl(url)), { mode: "overview", query: input });
     const entity = "workflow:.github/workflows/# %&+?舞.yaml";
-    const args = [input.scope, input.card, "fail", input.rule, 1, entity];
+    const args = [input, input.card, "fail", input.rule, 1, entity];
     const finding = new URL(mapHref(...args), "https://example.org");
     const query = { ...input };
     delete query.page;
     assert.deepEqual(parseHash(routeOfUrl(finding)), { mode: "overview", query: { ...query, entity } });
     assert.equal(hrefTo(mapRoute(...args)), mapHref(...args));
+    const meta = {...input, role:"meta", q:"internal draft"};
+    const route = mapRoute(meta,input.card,"fail",input.rule,1,entity);
+    assert.deepEqual(parseHash(route).query, {...query, role:"meta", entity});
+    assert.equal(parseHash(mapRoute(meta)).query.q, meta.q);
   }
 });
