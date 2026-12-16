@@ -2825,11 +2825,6 @@
           "e22bcd43"
         ]
       },
-      "rule:seikika/maintainer-docs/cites-sources": {
-        "pins-both-outcomes": [
-          "f301a065"
-        ]
-      },
       "rule:seikika/maintainer-docs/links-resolve": {
         "pins-both-outcomes": [
           "fd721c16"
@@ -5222,6 +5217,9 @@
         "level": "silver"
       },
       "doc:docs/audits/seikika-report-2026-11-24.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/software-guide-2026-12-16.md": {
         "level": "silver"
       },
       "doc:docs/audits/test-coverage-market.md": {
@@ -12465,10 +12463,7 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-docs/cites-sources": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-docs/links-resolve": {
         "failing": {
