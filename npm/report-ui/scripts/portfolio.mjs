@@ -46,6 +46,15 @@ try {
     await page.goto("https://example.test/");
     await page.locator(".fd-highlights").waitFor();
     await check("overview");
+    await link(/^Guide$/).click();
+    await link(/^go test\s+\d/).click();
+    const lookup = page.getByRole("search", {name:"Find a matching record"}).locator("input");
+    await lookup.fill("OpenFGA");
+    await lookup.press("Enter");
+    await page.locator(".example").filter({hasText:"OpenFGA"}).waitFor();
+    assert.match(await page.locator(".example").innerText(), /Runs package tests/);
+    await check("guide");
+    await home();
     // Compiled styles can arrive in a different order in standalone HTML.
     await page.addScriptTag({ content: axeSource });
     const contrast = await page.evaluate(async () => {
