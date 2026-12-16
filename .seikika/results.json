@@ -5347,6 +5347,9 @@
       "doc:docs/design/entity-pages.md": {
         "level": "silver"
       },
+      "doc:docs/design/evidence-admission.md": {
+        "level": "silver"
+      },
       "doc:docs/design/example-standards.md": {
         "level": "silver"
       },
@@ -8163,6 +8166,12 @@
         "level": "gold"
       },
       "task:mise:docs:release-inventory": {
+        "level": "gold"
+      },
+      "task:mise:evidence:rust": {
+        "level": "gold"
+      },
+      "task:mise:evidence:self": {
         "level": "gold"
       },
       "task:mise:friction:audit": {

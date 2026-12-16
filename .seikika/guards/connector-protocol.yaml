@@ -127,3 +127,15 @@ records:
     basis: measured
     check: crates/seikika-connector-singer/tests/faults.rs
     scope: [crates/seikika-connector-singer/src]
+  - id: required-evidence-fails-closed
+    name: an_absent_stale_or_corrupt_part_cannot_fall_back_to_live_execution
+    decision: D01M9ZWZK2XX72EYER1X4DBZCXS
+    decisionDoc: docs/decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md
+    statement: >-
+      Required evidence must match its destination, pins, freshness and
+      roster. A failed import stops evaluation before a connector can run.
+    basis: measured
+    check: crates/seikika-cli/tests/evidence.rs
+    scope:
+    - crates/seikika-cli/src/report
+    - crates/seikika-connect/src/evidence.rs

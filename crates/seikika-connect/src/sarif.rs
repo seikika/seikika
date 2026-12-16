@@ -1,6 +1,6 @@
 //! Shared SARIF ingestion for tools whose findings are keyed by file.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
 /// A finding, reduced to what scorecards and agents need.
@@ -84,6 +84,45 @@ pub fn by_file(text: &str, root: &std::path::Path) -> Result<BTreeMap<String, Ve
         }
     }
     Ok(by_file)
+}
+
+/// The record for one file: its findings (sorted by line), counts per severity, how many are
+/// suppressed inline (`suppressed`) and how many not (`active`), `command`: the command that
+/// reproduces this file's findings with the tool alone (take-it-out), and `via`: the slot or
+/// fitting that read its output (`sarif`, `zizmor`, …).
+pub fn record(path: &str, command: &str, via: &str, mut findings: Vec<Value>) -> Value {
+    findings.sort_by_key(|f| (f["line"].as_u64(), f["rule"].as_str().map(str::to_owned)));
+    let mut counts = Map::new();
+    for sev in [
+        "high",
+        "medium",
+        "low",
+        "informational",
+        "unknown",
+        "error",
+        "warning",
+        "info",
+        "note",
+        "none",
+    ] {
+        counts.insert(sev.into(), json!(0));
+    }
+    for f in &findings {
+        let s = f["severity"].as_str().unwrap_or("unknown").to_owned();
+        let n = counts.get(&s).and_then(Value::as_u64).unwrap_or(0) + 1;
+        counts.insert(s, json!(n));
+    }
+    let suppressed = findings.iter().filter(|f| f["suppressed"] == true).count();
+    json!({
+        "path": path,
+        "total": findings.len(),
+        "suppressed": suppressed,
+        "active": findings.len() - suppressed,
+        "counts": counts,
+        "findings": findings,
+        "command": command,
+        "via": via
+    })
 }
 
 #[cfg(test)]

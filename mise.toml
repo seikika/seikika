@@ -341,6 +341,19 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
+[tasks."evidence:rust"]
+description = "Measure the Rust coverage roster once and publish a pinned evidence plan"
+usage = 'arg "<destination>" help="A new directory outside this checkout"'
+run = "python3 -B scripts/self_evidence.py --rust-only {{usage.destination | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."evidence:self"]
+description = "Publish Rust, Python, Node and lint evidence for the self-portal consumers"
+depends = ["build:rust"]
+usage = 'arg "<destination>" help="A new directory outside this checkout"'
+run = "python3 -B scripts/self_evidence.py {{usage.destination | quote}}"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:coverage-records"]
 description = "Unit-test the conversion of Python and JavaScript line coverage into portal records"
 run = ["python3 scripts/test_line_coverage.py", "node --test scripts/js-coverage.test.mjs"]

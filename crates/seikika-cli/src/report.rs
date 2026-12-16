@@ -23,6 +23,7 @@ mod cache;
 mod compare;
 mod connector;
 mod coverage;
+pub(crate) mod evidence;
 pub(crate) mod findings;
 mod ratchet;
 pub(crate) mod tree;
@@ -43,6 +44,9 @@ pub struct Options {
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
     pub fixtures: bool,
+    /// Import required snapshots from a trusted evidence plan (mixed or evidence-only).
+    #[arg(long, env="SEIKIKA_EVIDENCE_PLAN", hide_env_values=true, conflicts_with_all=["fixtures","cache","against"])]
+    pub evidence_plan: Option<PathBuf>,
     /// Connectors not to run (comma-separated), e.g. a slow runner.
     #[arg(long, value_delimiter = ',')]
     pub skip: Vec<String>,
@@ -155,6 +159,7 @@ fn resync_one(
         && let Some(batch) = cache::load(dir, key)
     {
         timing(&format!("connector {}", c.name), started, " (cached)");
+        evidence::trace(&c.name, "cached", "local cache hit", started, batch.len());
         return Ok(batch);
     }
     let result = resync(&c.name, &program, &config, &c.records, cwd).map_err(|e| {
@@ -165,6 +170,17 @@ fn resync_one(
         cache::store(dir, key, batch);
     }
     timing(&format!("connector {}", c.name), started, "");
+    evidence::trace(
+        &c.name,
+        if result.is_ok() { "executed" } else { "failed" },
+        if key.is_some() {
+            "cache miss"
+        } else {
+            "live collection"
+        },
+        started,
+        result.as_ref().map_or(0, Vec::len),
+    );
     result
 }
 
@@ -175,22 +191,33 @@ fn inputs(
     root: &std::path::Path,
     m: &seikika_model::Manifest,
     cwd: Option<&std::path::Path>,
+    imported: Option<&BTreeMap<String, Vec<Value>>>,
 ) -> Result<seikika_store::MemStore, EvaluationError> {
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
     }
-    for c in m.connectors.iter().filter(|c| c.runtime != "in-image") {
-        eprintln!(
-            "seikika report: skipping remote connector {} (it pushes to a server)",
-            c.name
-        );
-    }
-    let jobs: Vec<_> = m
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
-        .collect();
     let mut store = seikika_store::MemStore::new();
+    let mut jobs = Vec::new();
+    for c in &m.connectors {
+        if skip.contains(&c.name) {
+            evidence::trace(
+                &c.name,
+                "skipped",
+                "excluded from scope",
+                std::time::Instant::now(),
+                0,
+            );
+        } else if let Some(batch) = imported.and_then(|i| i.get(&c.name)) {
+            store.ingest(&c.name, batch);
+        } else if c.runtime == "in-image" {
+            jobs.push(c);
+        } else {
+            eprintln!(
+                "seikika report: skipping remote connector {} (it pushes to a server)",
+                c.name
+            );
+        }
+    }
     collect_connectors(&mut store, &jobs, root, cwd)?;
     Ok(store)
 }
@@ -1071,13 +1098,17 @@ pub(crate) fn live_inputs(
     ),
     EvaluationError,
 > {
-    live_inputs_skipping(path, fixtures, |_| skip.to_vec())
+    live_inputs_skipping(path, fixtures, &evidence::Plan::default(), skip, |_| {
+        skip.to_vec()
+    })
 }
 
 /// [`live_inputs`], with the connectors to skip chosen once the manifest is loaded.
 pub(crate) fn live_inputs_skipping(
     path: &std::path::Path,
     fixtures: bool,
+    plan: &evidence::Plan,
+    explicit_skip: &[String],
     skip: impl FnOnce(&seikika_model::Manifest) -> Vec<String>,
 ) -> Result<
     (
@@ -1090,11 +1121,26 @@ pub(crate) fn live_inputs_skipping(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
-    if !fixtures {
+    let skip = skip(&manifest);
+    let pruned = skip
+        .iter()
+        .filter(|n| !explicit_skip.contains(n))
+        .cloned()
+        .collect::<Vec<_>>();
+    let imports = plan
+        .prepare(&src.root, [(".", &manifest)], explicit_skip, &pruned)
+        .map_err(|e| EvaluationError::at("evidence", e))?;
+    if !fixtures && !plan.only() {
         warn_off_pin_tools(&manifest);
     }
-    let skip = skip(&manifest);
-    let store = inputs(fixtures, &skip, &src.root, &manifest, None)?;
+    let store = inputs(
+        fixtures,
+        &skip,
+        &src.root,
+        &manifest,
+        None,
+        imports.get("."),
+    )?;
     Ok((src.root, manifest, store.snapshot()))
 }
 
@@ -1392,7 +1438,7 @@ impl Options {
     }
 }
 
-fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
+fn evaluate_report(o: &Options, plan: &evidence::Plan) -> Result<tree::Evaluation, String> {
     if o.tree {
         if o.output
             .as_deref()
@@ -1400,10 +1446,11 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         {
             return Err("--tree supports -o snapshot, html or web".into());
         }
-        return tree::evaluate(o);
+        return tree::evaluate(o, plan);
     }
     let (root, manifest, inputs) =
-        live_inputs(&o.path, o.fixtures, &o.skip).map_err(|e| e.message)?;
+        live_inputs_skipping(&o.path, o.fixtures, plan, &o.skip, |_| o.skip.clone())
+            .map_err(|e| e.message)?;
     let started = std::time::Instant::now();
     let derived = derive_live(&manifest, &inputs);
     timing("scoring", started, "");
@@ -1568,8 +1615,34 @@ fn standard_only(o: &Options) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn publication_json(
+    mut snapshot: Value,
+    m: &seikika_model::Manifest,
+    root: &std::path::Path,
+    plan: &evidence::Plan,
+    federated: Option<Value>,
+) -> Result<String, String> {
+    // Who published this report, when the portal declares an identity and its provider's
+    // environment is here (docs/design/portal-identity.md). A local run claims nothing.
+    plan.annotate(&mut snapshot, m);
+    if !plan.only()
+        && let Some(publisher) =
+            seikika_api::identity::claim(m, root).map_err(|e| format!("portal identity: {e}"))?
+    {
+        snapshot["publication"]["publisher"] = publisher;
+    }
+    if let Some(f) = federated {
+        snapshot["federated"] = f;
+    }
+    Ok(snapshot.to_string())
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
+    let plan = evidence::Plan::read(o.evidence_plan.as_deref())?;
     if o.output.as_deref() == Some("standard") && !o.tree {
+        if o.evidence_plan.is_some() {
+            return Err("standard does not collect evidence".into());
+        }
         return standard_only(o);
     }
     let tree::Evaluation {
@@ -1579,13 +1652,15 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         children,
         as_of,
         federated,
-    } = evaluate_report(o)?;
+    } = evaluate_report(o, &plan)?;
     let now = results(&m, &d, &advisory(&m))?;
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
     let v = gate_verdict(o, &root, &m, &d, &now, &decisions)?;
     if o.verdict.is_some() {
-        save_verdict(o, &verdict_json(o, &v, |_| true));
+        let mut verdict = verdict_json(o, &v, |_| true);
+        plan.annotate(&mut verdict, &m);
+        save_verdict(o, &verdict);
     }
     let (code, summary) = (ExitCode::from(v.code), &v.summary);
     let output = o
@@ -1593,18 +1668,8 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
-        let mut snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
-        // Who published this report, when the portal declares an identity and its provider's
-        // environment is here (docs/design/portal-identity.md). A local run claims nothing.
-        if let Some(publisher) =
-            seikika_api::identity::claim(&m, &root).map_err(|e| format!("portal identity: {e}"))?
-        {
-            snapshot["publication"]["publisher"] = publisher;
-        }
-        if let Some(f) = federated {
-            snapshot["federated"] = f;
-        }
-        snapshot.to_string()
+        let snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
+        publication_json(snapshot, &m, &root, &plan, federated)?
     } else {
         String::new()
     };
@@ -1628,7 +1693,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         return Ok(code);
     }
     let body = match output {
-        "json" => report_json(o, &m, &d, &now, &v, &decisions),
+        "json" => report_json(o, &m, &d, &now, &v, &decisions, &plan),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
         "html" => html_page(&web),
@@ -1678,6 +1743,7 @@ fn report_json(
     now: &Value,
     v: &Verdict,
     decisions: &LocalDecisions,
+    plan: &evidence::Plan,
 ) -> String {
     let dir = if options.path.is_dir() {
         Some(options.path.as_path())
@@ -1685,6 +1751,7 @@ fn report_json(
         options.path.parent()
     };
     let revision = dir
+        .filter(|_| !plan.only())
         .and_then(|p| {
             Command::new("git")
                 .arg("-C")
@@ -1706,6 +1773,7 @@ fn report_json(
         "results":now,
         "campaigns":campaign_defs(m,d,&v.starts)
     });
+    plan.annotate(&mut doc, m);
     if !v.coverage.is_empty() {
         doc["coverage"] = json!(v.coverage);
     }

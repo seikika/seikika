@@ -2,6 +2,7 @@
 """Parser tests for the Rust and Python line-coverage fittings."""
 
 import contextlib
+from hashlib import sha256
 import io
 import json
 import shutil
@@ -107,6 +108,74 @@ class LineCoverageTest(unittest.TestCase):
         self.assertEqual(coverage_target_dir({}), ROOT / "target" / "coverage")
         self.assertEqual(coverage_target_dir({"CARGO_TARGET_DIR": ""}),
                          ROOT / "target" / "coverage")
+
+    def test_publish_once_stages_a_revision_bound_complete_roster(self):
+        import self_evidence as publisher
+        from rust_coverage import CRATES
+
+        records = [{"type": "record", "kind": "crate-coverage", "externalId": f"crate:{n}",
+                    "data": {"name": n}} for n in CRATES]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.object(publisher, "revision", return_value="a" * 40),
+            mock.patch.object(publisher, "collect", return_value=records) as collect,
+            mock.patch.object(publisher, "task_digest", return_value="b" * 64),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            dest = Path(directory) / "capture"
+            publisher.publish(dest, rust_only=True)
+            plan = json.loads((dest / "plan.json").read_bytes())
+            self.assertEqual(plan["checkout"], "a" * 40)
+            [source] = plan["sources"]
+            self.assertEqual(source["expected"]["crate-coverage"], [f"crate:{n}" for n in CRATES])
+            [part] = source["parts"]
+            raw = (dest / part["path"]).read_bytes()
+            self.assertEqual(part["sha256"], sha256(raw).hexdigest())
+            receipt = json.loads(raw)
+            self.assertEqual(receipt["status"], "completed")
+            self.assertEqual(receipt["task"], source["task"])
+            self.assertEqual(receipt["subject"], plan["checkout"])
+            self.assertEqual(receipt["records"], records)
+            collect.assert_called_once_with("rust-coverage", dest)
+            with self.assertRaises(FileExistsError):
+                publisher.publish(dest, rust_only=True)
+
+    def test_failed_or_partial_measurement_never_commits_a_plan(self):
+        import self_evidence as publisher
+
+        row = {"type": "record", "kind": "metric", "externalId": "item:1", "data": {}}
+        for rows, revision in [([], "a"), ([row, row], "a"), ([row], "b")]:
+            with (
+                tempfile.TemporaryDirectory() as directory,
+                mock.patch.object(publisher, "revision", side_effect=["a", revision]),
+                mock.patch.object(publisher, "rosters", return_value={"test": {"metric": ["item:1"]}}),
+                mock.patch.object(publisher, "collect", return_value=rows),
+                mock.patch.object(publisher, "task_digest", return_value="b" * 64),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                dest = Path(directory) / "capture"
+                with self.assertRaises(ValueError):
+                    publisher.publish(dest)
+                self.assertFalse((dest / "plan.json").exists())
+
+    def test_published_rows_preserve_when_each_crate_was_measured(self):
+        import rust_coverage as rust
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.object(rust, "measure", side_effect=lambda name, *_: [{"name": name}]),
+            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()) as snapshot,
+        ):
+            dest = Path(directory) / "lcov"
+            self.assertEqual(rust.main(["--lcov-dir", str(dest)]), 0)
+            records = [json.loads(line) for line in snapshot.getvalue().splitlines()]
+            self.assertEqual([row["externalId"] for row in records], [f"crate:{n}" for n in rust.CRATES])
+            with contextlib.redirect_stdout(io.StringIO()) as live:
+                self.assertEqual(rust.main([]), 0)
+            for row in records:
+                self.assertRegex(row.pop("observed_at"), r"^\d{4}-.*T.*Z$")
+            self.assertEqual(records, [json.loads(line) for line in live.getvalue().splitlines()])
 
     def test_failed_profile_merge_reports_space_on_both_filesystems(self):
         import rust_coverage

@@ -17,7 +17,15 @@ const prefix = "@seikika%2Fseikika/";
 const canonical = "repository:seikika/seikika";
 const original = "repo:seikika/seikika";
 const read = async path => JSON.parse(await readFile(path, "utf8"));
-const run = (...args) => execFileSync(binary, args, { cwd: root, stdio: "inherit" });
+// The root plan must never leak into the example portals or their fixture reports.
+const run = (...args) => {
+  const env = { ...process.env };
+  if (args[1] !== ".seikika") {
+    delete env.SEIKIKA_EVIDENCE_PLAN;
+    delete env.SEIKIKA_EVIDENCE_SHA256;
+  }
+  execFileSync(binary, args, { cwd: root, stdio: "inherit", env });
+};
 const output = process.env.SEIKIKA_FEDERATION_OUT ? resolve(process.env.SEIKIKA_FEDERATION_OUT) : join(scratch, "federated");
 let vite;
 try {

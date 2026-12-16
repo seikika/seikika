@@ -870,9 +870,53 @@ pub async fn push(
     token: Option<&str>,
     msgs: Vec<Value>,
 ) -> Result<Value, String> {
+    push_batch(url, connector, token, None, &msgs).await
+}
+
+/// Send a batch in an ordered connector stream using the portal's `batch_sequence` feature.
+///
+/// Start at one for registration. Keep the instance stable and advance the sequence
+/// once for each new batch. Retry the original bytes and number on a lost response.
+/// A duplicate response acknowledges consumption, including rejected batches.
+/// Check the welcome for `batch_sequence` before depending on this behavior.
+///
+/// # Errors
+///
+/// Returns an error for an empty instance, a zero sequence, a failed request or a
+/// non-success status. A sequence gap must be filled before this batch can apply.
+///
+/// # Panics
+///
+/// Panics if the HTTP client cannot initialize, for example if TLS setup fails.
+pub async fn push_numbered(
+    url: &str,
+    connector: &str,
+    token: Option<&str>,
+    instance: &str,
+    sequence: u64,
+    msgs: &[Value],
+) -> Result<Value, String> {
+    if sequence == 0 || instance.trim().is_empty() {
+        return Err("numbered delivery requires an instance and positive batch number".into());
+    }
+    push_batch(url, connector, token, Some((instance, sequence)), msgs).await
+}
+
+async fn push_batch(
+    url: &str,
+    connector: &str,
+    token: Option<&str>,
+    number: Option<(&str, u64)>,
+    msgs: &[Value],
+) -> Result<Value, String> {
     let mut r = reqwest::Client::new()
         .post(format!("{url}/v1/ingest"))
-        .json(&msgs);
+        .json(msgs);
+    if let Some((instance, seq)) = number {
+        r = r
+            .header("seikika-instance", instance)
+            .header("seikika-batch", seq);
+    }
     r = match token {
         Some(t) => r.bearer_auth(t),
         None => r.header("x-seikika-connector", connector),

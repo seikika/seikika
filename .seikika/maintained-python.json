@@ -129,6 +129,7 @@
     "maintainer-python:scripts/rust_coverage.py",
     "maintainer-python:scripts/scale-gate.py",
     "maintainer-python:scripts/security-smoke.py",
+    "maintainer-python:scripts/self_evidence.py",
     "maintainer-python:scripts/take-it-out.py",
     "maintainer-python:scripts/test-apply-changesets.py",
     "maintainer-python:scripts/test-assessment-pr.py",

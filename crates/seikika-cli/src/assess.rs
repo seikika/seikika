@@ -37,6 +37,9 @@ pub struct Check {
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
     fixtures: bool,
+    /// Import required snapshots from a trusted evidence plan (mixed or evidence-only).
+    #[arg(long, env="SEIKIKA_EVIDENCE_PLAN", hide_env_values=true, conflicts_with_all=["fixtures"])]
+    evidence_plan: Option<PathBuf>,
     /// Connectors not to run (comma-separated), e.g. a slow runner.
     #[arg(long, value_delimiter = ',')]
     skip: Vec<String>,
@@ -483,34 +486,36 @@ fn read_entity_file(options: &mut Check) -> Result<(), String> {
 /// Validate local assessment files and describe the scoped assessment work.
 pub fn check(mut options: Check) -> ExitCode {
     let started = Instant::now();
-    if options.share_rubrics && options.output != "json" {
-        return check_error(
-            &options,
-            started,
-            "scope",
-            None,
-            "--share-rubrics requires JSON output (-o json)",
-        );
-    }
-    if let Err(error) = read_entity_file(&mut options) {
+    if let Err(error) = check_scope(&mut options) {
         return check_error(&options, started, "scope", None, error);
     }
     let options = &options;
-    let (root, m, inputs) =
-        match crate::report::live_inputs_skipping(&options.portal, options.fixtures, |m| {
-            check_skip(options, m)
-        }) {
-            Ok(inputs) => inputs,
-            Err(error) => {
-                return check_error(
-                    options,
-                    started,
-                    error.stage,
-                    error.connector.as_deref(),
-                    error.message,
-                );
-            }
-        };
+    let plan = match crate::report::evidence::Plan::read(options.evidence_plan.as_deref()) {
+        Ok(plan) => plan,
+        Err(error) => return check_error(options, started, "evidence", None, error),
+    };
+    let mut effective_skip = Vec::new();
+    let (root, m, inputs) = match crate::report::live_inputs_skipping(
+        &options.portal,
+        options.fixtures,
+        &plan,
+        &options.skip,
+        |m| {
+            effective_skip = check_skip(options, m);
+            effective_skip.clone()
+        },
+    ) {
+        Ok(inputs) => inputs,
+        Err(error) => {
+            return check_error(
+                options,
+                started,
+                error.stage,
+                error.connector.as_deref(),
+                error.message,
+            );
+        }
+    };
     let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
@@ -533,6 +538,8 @@ pub fn check(mut options: Check) -> ExitCode {
             path,
             run::Record {
                 options,
+                plan: &plan,
+                effective_skip: &effective_skip,
                 root: &root,
                 manifest: &m,
                 inputs: &inputs,
@@ -554,6 +561,13 @@ pub fn check(mut options: Check) -> ExitCode {
     }
     print!("{output}");
     ExitCode::from(code)
+}
+
+fn check_scope(options: &mut Check) -> Result<(), String> {
+    if options.share_rubrics && options.output != "json" {
+        return Err("--share-rubrics requires JSON output (-o json)".into());
+    }
+    read_entity_file(options)
 }
 
 /// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing

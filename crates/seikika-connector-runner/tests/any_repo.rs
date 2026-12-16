@@ -9,6 +9,10 @@ use std::process::{Command, Stdio};
 /// Resync the runner in `dir` with `jobs`; return the messages it printed.
 fn resync(dir: &std::path::Path, jobs: Value) -> Vec<Value> {
     let cfg = serde_json::json!({"name": "t", "root": dir, "jobs": jobs});
+    configured(dir, cfg)
+}
+
+fn configured(dir: &std::path::Path, cfg: Value) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"))
         .current_dir(dir)
         .env("SEIKIKA_CONNECTOR_CONFIG", cfg.to_string())
@@ -85,4 +89,45 @@ fn ndjson_and_lint_jobs_run_outside_a_cargo_workspace() {
     assert_eq!(done["status"], "failed");
     assert!(done.to_string().contains("cargo metadata"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn staged_evidence_closes_only_a_complete_verified_snapshot() {
+    use serde_json::json;
+    let dir = std::env::temp_dir().join(format!("seikika-runner-staged-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let at = seikika_connect::hub::rfc3339(seikika_connect::hub::now() - 10);
+    let bytes = json!({"format":"seikika-evidence/v1","status":"completed","producer":"vendor","attempt":"fetch-7",
+        "subject":"tenant-a/window-2","task":"inventory","observedAt":at,
+        "records":[{"type":"record","kind":"note","externalId":"note:1","data":{"x":7}}]}).to_string();
+    std::fs::write(dir.join("export.json"), &bytes).unwrap();
+    let cfg = json!({"name":"t","root":dir,"evidence":{
+        "component":".","connector":"t","subject":"tenant-a/window-2","task":"inventory",
+        "expected":{"note":["note:1"]},"maxAgeSeconds":60,
+        "parts":[{"path":"export.json","producer":"vendor","attempt":"fetch-7",
+            "sha256":seikika_connect::evidence::digest(bytes.as_bytes())}]}});
+    let msgs = configured(&dir, cfg.clone());
+    assert!(
+        msgs.iter()
+            .any(|m| m["type"] == "record" && m["observed_at"] == at && m["data"]["x"] == 7),
+        "{msgs:?}"
+    );
+    assert!(
+        msgs.iter()
+            .any(|m| m["type"] == "snapshot_complete" && m["kind"] == "note"),
+        "{msgs:?}"
+    );
+    std::fs::write(dir.join("export.json"), "{}").unwrap();
+    let msgs = configured(&dir, cfg);
+    assert!(
+        !msgs
+            .iter()
+            .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
+    );
+    assert!(
+        msgs.iter()
+            .any(|m| m["type"] == "complete" && m["status"] == "failed"),
+        "{msgs:?}"
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }

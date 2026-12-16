@@ -340,10 +340,21 @@ jobs:
         run: |
           mise run report:standard > "$RUNNER_TEMP/STANDARD.md"
           diff -u .seikika/STANDARD.md "$RUNNER_TEMP/STANDARD.md"
+      - name: Measure coverage and lint once for the self-portal consumers
+        id: coverage
+        env: {SEIKIKA_EVIDENCE_TRACE: "1"}
+        run: |
+          dir="$RUNNER_TEMP/self-evidence"
+          mise run evidence:self "$dir"
+          echo "sha256=$(sha256sum "$dir/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: >-
           The Cloudflare preview build (Workers Builds) stages this repository's
           self-report
-        env: {SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"}
+        env:
+          SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"
+          SEIKIKA_EVIDENCE_PLAN: "${{ runner.temp }}/self-evidence/plan.json"
+          SEIKIKA_EVIDENCE_SHA256: "${{ steps.coverage.outputs.sha256 }}"
+          SEIKIKA_EVIDENCE_TRACE: "1"
         run: |
           mise run rehearse:cloudflare-stage "$RUNNER_TEMP/cloudflare-stage"
           mise run test:cloudflare-staged "$RUNNER_TEMP/cloudflare-stage"
@@ -362,6 +373,10 @@ jobs:
           mise run rehearse:capability-coverage
           mise run check:language-coverage "$RUNNER_TEMP/language-coverage.json"
       - name: Replay the repository report in the federation example
+        env:
+          SEIKIKA_EVIDENCE_PLAN: "${{ runner.temp }}/self-evidence/plan.json"
+          SEIKIKA_EVIDENCE_SHA256: "${{ steps.coverage.outputs.sha256 }}"
+          SEIKIKA_EVIDENCE_TRACE: "1"
         run: mise run check:federation-parity
       - name: >-
           Take-it-out (docs/design/seikika-and-tools.md, B1) — the tools in the
@@ -372,6 +387,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           EVENT_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          SEIKIKA_EVIDENCE_PLAN: "${{ runner.temp }}/self-evidence/plan.json"
+          SEIKIKA_EVIDENCE_SHA256: "${{ steps.coverage.outputs.sha256 }}"
+          SEIKIKA_EVIDENCE_TRACE: "1"
         run: |
           # The labels as they are now: a re-run replays the event that started the run, with its old labels.
           # When the API refuses (a burst of merges exhausts the token's rate limit, friction #505), the
@@ -397,7 +415,8 @@ jobs:
           else
             mise run seikika:assess
           fi
-          mise run check:assess-brief > /dev/null
+      - name: Build a brief with fixtures
+        run: mise run check:assess-brief > /dev/null
       - name: Stop a new release for overdue retrospectives
         if: >-
           github.event_name == 'pull_request' && github.repository ==
@@ -429,6 +448,10 @@ jobs:
       # The Pages workflow generates the report snapshot. The ratchet verdict below is the gate.
       - name: Seikika for Seikika — ratchet against .seikika/results.json
         uses: ./actions/report # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+        env:
+          SEIKIKA_EVIDENCE_PLAN: "${{ runner.temp }}/self-evidence/plan.json"
+          SEIKIKA_EVIDENCE_SHA256: "${{ steps.coverage.outputs.sha256 }}"
+          SEIKIKA_EVIDENCE_TRACE: "1"
         with:
           portal: .seikika
           skip: runner,github-actions
