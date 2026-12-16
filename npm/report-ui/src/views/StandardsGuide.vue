@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { standardReviews } from "../lib/standard-review";
+import { title } from "../lib/rings";
+import { ruleTitle } from "../lib/rules";
+import { mapHref } from "../lib/briefing";
+import { recurringFailures, standardReviews } from "../lib/standard-review";
 import { guideHref, scopedHref } from "../lib/guide";
 import type { Query } from "../lib/routes";
 import type { CatalogReport } from "../types";
@@ -10,10 +13,11 @@ import StandardReview from "./StandardReview.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
 const all = computed(() => standardReviews(props.data));
+const patterns = computed(() => recurringFailures(all.value));
 const filters = computed(() => [
   { key:"",label:"All",items:all.value },
   { key:"fail",label:"Failed checks",items:all.value.filter(x => x.totals.fail) },
-  { key:"missing",label:"Missing evidence",items:all.value.filter(x => x.totals.unknown || x.totals.vacuous) },
+  { key:"missing",label:"Not run or pending",items:all.value.filter(x => x.totals.unknown || x.totals.vacuous) },
   { key:"unrated",label:"Unrated",items:all.value.filter(x => !x.totals.total) },
 ]);
 const filtered = computed(() => filters.value.find(f => f.key === (props.query.outcome ?? ""))?.items ?? []);
@@ -49,7 +53,16 @@ function link(changes: Query = {}) {
         <a v-for="f in filters" :key="f.key" :aria-current="(query.outcome ?? '') === f.key ? 'true' : undefined"
           :href="link({outcome:f.key || undefined,page:undefined})">{{ f.label }} · {{ fmt(f.items.length) }}</a>
       </nav>
-      <p>Counts before search. A definition can have both failures and missing evidence. Unrated means no applicable results.</p>
+      <p>Counts before search. A definition can have failed checks and pending results. Unrated means no applicable results.</p>
+      </details>
+      <details v-if="patterns.length && !query.q && !query.outcome" class="patterns">
+        <summary>Recurring failures · {{ plural(patterns.length,"check") }}</summary>
+        <p>Each row counts definitions with a result for that check. Rows can overlap. A check may fail because a review is missing or out of date. Open its evidence before judging the work.</p>
+        <a v-for="group in patterns" :key="JSON.stringify([group.card,group.rule])"
+          :href="mapHref({scope:query.scope,role:'meta'},group.card,'fail',group.rule)">
+          <span>{{ ruleTitle(group.card,group.rule) }}<small>{{ title(data,group.card) }}</small></span>
+          <b>{{ fmt(group.failed) }} of {{ fmt(group.total) }} failed</b>
+        </a>
       </details>
       <p role="status">{{ plural(matches.length,"match","matches") }} · Most failed checks first</p>
       <ul>
@@ -81,6 +94,9 @@ p { max-width:75ch; line-height:1.5; }
 .note { background:var(--color-tint); padding:1rem; }
 summary { padding-block:10px; cursor:pointer; font-weight:600; }
 a { display:inline-block; min-height:32px; }
+.patterns { background:var(--color-tint); padding:4px 14px; border-radius:10px; }
+.patterns a { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem 1rem; padding:12px 0; border-top:1px solid var(--line); }
+.patterns b { font-variant-numeric:tabular-nums; }
 nav,li,li div { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem 1rem; }
 nav a { padding:8px; border-radius:6px; }
 nav [aria-current] { background:var(--color-tint); outline:1px solid; font-weight:600; }

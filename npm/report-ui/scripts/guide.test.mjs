@@ -5,7 +5,7 @@ import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
 const { browse, guideHref, inventory, pathOverlap, readingPath } = await import("../src/lib/guide.ts");
-const { standardReviews } = await import("../src/lib/standard-review.ts");
+const { recurringFailures, standardReviews } = await import("../src/lib/standard-review.ts");
 const { fingerprint, matchEdition, findingLink } = await import("../src/lib/snapshot-identity.ts");
 const { configureRouting } = await import("../src/lib/nav.ts");
 const { parseHash } = await import("../src/lib/routes.ts");
@@ -108,6 +108,20 @@ test("meta checks keep waived, missing, skipped, pending and failed reviews dist
   assert.equal(rows.find(r=>r.id==="b").totals.total,0);
   assert.deepEqual(rows.find(r=>r.id==="d").reviews,[]);
   assert.deepEqual(standardReviews(data,"x"),[]);
+});
+
+test("recurring definition failures use distinct checks and preserve unknown results in the denominator", () => {
+  const check = (name,outcome) => ({name,checks:[{rule:"valid",outcome}]});
+  const rows = [{reviews:[check("test","fail"),check("other","fail")]},
+    {reviews:[check("test","fail"),check("other","pass")]},{reviews:[check("test","vacuous")]},
+    {reviews:[check("test","unknown")]},{reviews:[]}];
+  assert.deepEqual(recurringFailures(rows),[{card:"test",rule:"valid",total:4,failed:2}]);
+  const data = report("s4s");
+  for (const group of recurringFailures(standardReviews(data))) {
+    const values = Object.values(data.scores[group.card]).filter(s => s.level !== "skipped").map(s => s.rules[group.rule]);
+    assert.equal(group.failed,values.filter(v => v === "fail").length);
+    assert.equal(group.total,values.filter(v => v && v !== "skipped").length);
+  }
 });
 
 test("both share buttons pin only individual findings and preserve links to other editions", () => {

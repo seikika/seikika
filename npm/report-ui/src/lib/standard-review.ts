@@ -51,3 +51,20 @@ export function standardReviews(data: ReportData & Partial<Pick<CatalogReport,"m
     b.totals.vacuous-a.totals.vacuous || a.id.localeCompare(b.id));
 }
 export type StandardReview = ReturnType<typeof standardReviews>[number];
+
+/** Group only reviewed definitions in scope. A rule name can repeat across
+ * scorecards. Keep both keys so links reopen exactly the counted group. */
+export function recurringFailures(definitions: StandardReview[]) {
+  const groups = new Map<string,{card:string;rule:string;total:number;failed:number}>();
+  for (const item of definitions) for (const {name:card,checks} of item.reviews) {
+    for (const {rule,outcome} of checks) {
+      const key = JSON.stringify([card,rule]);
+      const row = groups.get(key) ?? {card,rule,total:0,failed:0};
+      row.total++;
+      if (outcome === "fail") row.failed++;
+      groups.set(key,row);
+    }
+  }
+  return [...groups.values()].filter(v => v.failed > 1)
+    .sort((a,b) => b.failed-a.failed || a.card.localeCompare(b.card) || a.rule.localeCompare(b.rule));
+}

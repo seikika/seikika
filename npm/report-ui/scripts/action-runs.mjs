@@ -101,10 +101,13 @@ async function firstRequest(browser, origin, release = "v41") {
     const preview = ann.getByRole("heading", { name: "Review request" });
     await ann.getByText("Approvers: user:bob", { exact: true }).waitFor();
     assert.ok(await preview.evaluate(element => document.activeElement === element));
+    const entered = ann.locator(".action-preview details").filter({hasText:"Values for this request"});
+    assert.equal(await entered.locator("dd").innerText(), release);
     await ann.getByRole("heading", { name: "What the portal will verify" }).waitFor();
     await ann.getByText("entity.release == inputs.release && entity.healthy == inputs.release", { exact: true }).waitFor();
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release === "v41" ? "v40" : "v41");
     await ann.getByText("Selection updated. Preview again to review the new request.").waitFor();
+    assert.equal(await entered.count(),0);
     assert.equal(await submit.count(), 0);
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();

@@ -176,10 +176,10 @@ scorecards:
         another (`== 'fail'`, or its evidence compared), so a change that flips
         either outcome is caught (lesson L4).
       rationale: >-
-        A rule that rejects every example can still pass tests that expect
-        only failures. A rule that accepts everything can pass tests that
-        expect only successes. Assert both outcomes so either regression
-        breaks a test (lesson L4).
+        A rule that rejects every example can still pass tests that expect only
+        failures. A rule that accepts everything can pass tests that expect only
+        successes. Assert both outcomes so either regression breaks a test
+        (lesson L4).
     - name: fix-names-a-place
       level: gold
       check: entity.meta.fixNamesPlace
