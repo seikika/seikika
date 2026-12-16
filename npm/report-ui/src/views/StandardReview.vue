@@ -18,7 +18,7 @@ import type { StandardReview } from "../lib/standard-review";
 import type { CatalogReport } from "../types";
 import RichText from "../components/RichText.vue";
 
-const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query }>();
+const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query; inline?: boolean }>();
 const share = inject(shareView);
 const digest = useIdentity();
 const parent = computed(() => props.item.parent && props.data.metaDetails &&
@@ -30,10 +30,11 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
 
 <template>
   <article>
-    <h3>{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
-    <div>{{ item.id }}</div>
+    <h3 v-if="!inline">{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
+    <div v-if="!inline">{{ item.id }}</div>
     <p>These checks rate the definition. A well-tested rule can still measure the wrong thing.</p>
-    <p class="definition-links"><a :href="scopedHref(catalogEntityPath(data,item.id),query.scope)">Open definition →</a>
+    <p class="definition-links"><a v-if="!inline" :href="scopedHref(catalogEntityPath(data,item.id)+'?panel=definition',query.scope)">Open definition →</a>
+      <a v-else :href="guideHref('standards',query,{entity:item.id})">Compare with other definitions →</a>
       <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
     </p>
     <p v-if="!item.totals.total">No applicable quality results here. The quality of this definition is unknown.</p>

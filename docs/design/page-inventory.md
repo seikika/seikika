@@ -43,7 +43,7 @@ Only the three declaration rules implement the [portable requirement](../../stan
 
 ## Counting boundaries
 
-Count one pattern for a parameterized path. Count query-selected tasks separately, including the single-project and federation software guides, which share an address. Exclude layout switches, filters, aliases, individual record IDs, marketing pages and the documentation site.
+Count one pattern for a parameterized path. Count query-selected tasks separately, including the single-project and federation software guides, which share an address. Count the [standard views](../../npm/report-ui/src/lib/standard-panel.ts) for both scorecards and rules. Results is the default address. Definition and Quality support separate tasks even though both reuse the same page. Exclude layout switches, filters, aliases, individual record IDs, marketing pages and the documentation site.
 
 [Discovery](../../npm/report-ui/scripts/page-discovery.mjs) reads the static report parser, hosted extra views, literal view comparisons and selected task parameters. It cannot infer the intent of arbitrary dynamic dispatch. When changing these conventions, update the collector and add a case to the [tests](../../npm/report-ui/scripts/page-inventory.test.mjs) before relying on the score. The tests also check the addresses emitted by the static publisher against real fixtures.
 

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * Understand a requirement, how it is evaluated and how to resolve a failure.
+ * Trace failed records to evidence and see how to fix them.
  * @pageId rule
  * @audience maintainer
  * @task interpret-rule
- * @alternative overview.standards - The author review evaluates the quality of the requirement.
+ * @alternative rule.quality - The author review assesses the rule itself.
  */
-import DefinitionQuality from "./DefinitionQuality.vue";
 /** One rule of one scorecard: why it exists, how it is decided, its outcomes and who is not passing. */
 import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
@@ -101,7 +100,6 @@ const cardLinks = computed(() => sc.value.links || []);
         </div>
         <BasisBadge :basis="basis" />
       </div>
-      <DefinitionQuality v-if="route.catalogId" :id="route.catalogId" :data="data" :scope="route.query?.scope" />
       <h3>Outcomes on the items this rule checks</h3>
       <template v-if="outcomes.all">
         <div class="bar lg" role="img" :aria-label="outcomes.parts.map(p => p.n + ' ' + p.t).join(', ')"><span v-for="p in outcomes.parts" :key="p.k"
@@ -152,6 +150,7 @@ const cardLinks = computed(() => sc.value.links || []);
 <style scoped>
 .rule-outcome-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px; border-top:1px solid var(--color-line); }
 .rule-outcome-row .erow { display:block; border-top:0; }
+.rule-outcome-row a.erow .name small { white-space:normal; overflow-wrap:anywhere; overflow:visible; }
 .rule-outcome-meta { display:flex; align-items:center; gap:6px; padding-inline:8px; }
 @media (max-width:600px) {
   .rule-outcome-row { grid-template-columns:minmax(0,1fr); gap:0; }

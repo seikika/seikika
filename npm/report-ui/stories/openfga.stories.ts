@@ -15,6 +15,10 @@ export const SoftwareGuide = page({ ...openfga, readingPath }, "overview?view=gu
 export const CheckFiles = page(openfga, "overview?view=guide&q=check");
 export const CheckMap = page(openfga, "overview?view=outcomes");
 export const CheckEvidence = page(openfga, "overview?view=outcomes&card=ci-security&outcome=fail&rule=pinned-to-sha");
+export const SecurityDefinition = page(openfga, "scorecard/ci-security?panel=definition");
+export const PinningDefinition = page(openfga, "rule/ci-security/pinned-to-sha?panel=definition");
+export const PinningResults = page(openfga, "rule/ci-security/pinned-to-sha");
+export const PinningQuality = page(openfga, "rule/ci-security/pinned-to-sha?panel=quality");
 export const FilteredScorecard = page(openfga, "scorecard/ci-security?rule=pinned-to-sha");
 export const IncompleteChecks = page(openfga, "scorecard/ci-reliability");
 export const Tracks = page(openfga, r.tracks);

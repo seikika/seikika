@@ -13,6 +13,11 @@
  * @task inspect-complete-report
  * @alternative overview - The compact summary prioritizes the first decision.
  */
+import { provide } from "vue";
+import { definitionOf } from "./entity-page/definition";
+import { modelSections, selectedPanel, standardFilters } from "./lib/standard-panel";
+import type { Query } from "./lib/routes";
+import StandardViews from "./views/StandardViews.vue";
 import FederationSummary from "./views/FederationSummary.vue";
 import CheckHistory from "./views/CheckHistory.vue";
 import RelationshipPaths from "./views/RelationshipPaths.vue";
@@ -219,6 +224,20 @@ const pageSpec = computed(() => entity.value && !registry?.value.layout(entity.v
   ? props.data.kinds?.[entity.value.kind]?.page ?? props.data.pageTemplates?.guide : undefined);
 // A version 2 page extension arranges the page's sections; the host still draws each one.
 const pageExtension = computed(() => entity.value && pageSpec.value ? registry?.value.page(entity.value.kind) : undefined);
+const standardId = computed(() => {
+  if (props.data.publicCatalog || pageExtension.value) return undefined;
+  if (entity.value) return pageSpec.value?.template === "model" ? entity.value.id : undefined;
+  return cardName.value || props.route.mode === "rule" ? props.route.catalogId : undefined;
+});
+const definition = computed(() => standardId.value && definitionOf({data:props.data,id:standardId.value}));
+const panel = computed(() => definition.value ? selectedPanel(props.route.query) : "results");
+const visibleSpec = computed(() => {
+  const spec = pageSpec.value;
+  return spec && definition.value ? modelSections(spec,panel.value) : spec;
+});
+const draftFilters = ref<Query>();
+provide(standardFilters,draftFilters);
+watch(() => props.route, () => { draftFilters.value = undefined; });
 const pageSections = computed(() => pageSpec.value?.sections.map(section => section.id) ?? []);
 const pageEntity = computed(() => entity.value ? extensionEntity(props.data, entity.value.id) : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
@@ -260,17 +279,18 @@ const scoredBy = computed(() => {
       <code v-if="!decision && displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
-      <button v-if="scorecardScored !== undefined" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
+      <button v-if="scorecardScored !== undefined && panel === 'results'" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
       <div class="sub">{{ kindTitle(data, entity.kind) }}
-        <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
+        <template v-if="!definition && !data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
-      <ItemChecks v-if="scoredBy.length && !decision" :id="entity.id" :data="data" :scope="route.query?.scope" />
+      <ItemChecks v-if="scoredBy.length && !decision && !definition" :id="entity.id" :data="data" :scope="route.query?.scope" />
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <VerificationDecision v-if="decision" :result="decision" detail />
       <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>
-      <EntityLevelChips v-if="!decision && !data.publicCatalog" :id="entity.id" :data="data" :summary="summary" :no-totals="Boolean(pageSpec)" />
+      <EntityLevelChips v-if="!decision && !data.publicCatalog && !definition" :id="entity.id" :data="data" :summary="summary" :no-totals="Boolean(pageSpec)" />
     </template>
+    <StandardViews v-if="definition" :id="standardId" :data="data" :def="definition" :query="route.query" model />
     <component :is="decision ? 'details' : 'div'" v-if="pageSpec && blockContext" :key="entity.id" ref="facts" class="entity-body" :class="{ 'projection-details': decision }">
       <template v-if="decision">
         <summary>Scorecard, connections and source fields</summary>
@@ -282,7 +302,7 @@ const scoredBy = computed(() => {
           <EntityBody :spec="pageSpec" :ctx="blockContext" slotted />
         </ExtensionOutlet>
       </template>
-      <EntityBody v-else :key="entity.id" :spec="pageSpec" :ctx="blockContext">
+      <EntityBody v-else-if="visibleSpec" :key="entity.id" :spec="visibleSpec" :ctx="blockContext">
         <template #before><slot :id="entity.id" name="entity-tools" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
       </EntityBody>
     </component>
@@ -313,9 +333,10 @@ const scoredBy = computed(() => {
       <div><ScorecardIntro :key="scorecardKey" :data="data" :summary="summary" :active="cardName" /></div>
       <ScorecardPage :title="title(data, cardName)" heading="h2">
         <template #header-actions><code class="sub">{{ cardName }}</code></template>
-        <div><ScorecardBody :key="scorecardKey" :data="data" :summary="summary" :route="route" :active="cardName" :catalog-id="route.catalogId" /></div>
+        <StandardViews v-if="definition" :id="standardId" :data="data" :def="definition" :query="route.query" />
+        <div v-if="panel === 'results'"><ScorecardBody :key="scorecardKey" :data="data" :summary="summary" :route="route" :active="cardName" :catalog-id="route.catalogId" /></div>
       </ScorecardPage>
-      <MetaCatalogDetails v-if="route.catalogId" :id="route.catalogId" :data="data" :summary="summary" :scope="route.query?.scope" show-scores>
+      <MetaCatalogDetails v-if="route.catalogId && panel === 'results'" :id="route.catalogId" :data="data" :summary="summary" :scope="route.query?.scope" show-scores>
         <template v-if="$slots['entity-tools']" #entity-tools="context">
           <slot name="entity-tools" v-bind="context" />
         </template>
@@ -337,9 +358,15 @@ const scoredBy = computed(() => {
     <NotFound v-else :message="notFound ?? ''" />
   </div>
   <div v-else-if="route.catalogId" class="view">
-    <component :is="page" v-if="page" :data="data" :summary="summary" :route="route" />
-    <NotFound v-else :message="notFound ?? ''" />
-    <MetaCatalogDetails :id="route.catalogId" :data="data" :summary="summary" :scope="route.query?.scope" show-scores>
+    <template v-if="definition && definition.kind === 'rule'">
+      <h2 v-if="panel !== 'results'">{{ definition.card.rules[definition.rule].title || definition.rule }}</h2>
+      <StandardViews :id="standardId" :data="data" :def="definition" :query="route.query" />
+    </template>
+    <template v-if="panel === 'results'">
+      <component :is="page" v-if="page" :data="data" :summary="summary" :route="route" />
+      <NotFound v-else :message="notFound ?? ''" />
+    </template>
+    <MetaCatalogDetails v-if="panel === 'results'" :id="route.catalogId" :data="data" :summary="summary" :scope="route.query?.scope" show-scores>
       <template v-if="$slots['entity-tools']" #entity-tools="context">
         <slot name="entity-tools" v-bind="context" />
       </template>

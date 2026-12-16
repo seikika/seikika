@@ -1,0 +1,77 @@
+# Can I trust this standard?
+
+*Status:* Review of the shared report UI on fixed snapshots. This is an agent walkthrough, with no inference about adoption by people.
+
+## Scope and inventory
+
+We started with [the application inventory](../design/page-inventory.md) at `7ca2622c`. The score measures whether a task has a clear purpose, a direct example and a place in a review journey. It cannot tell whether a reader succeeded.
+
+| Task family | Declared only | Direct example only | In a journey | Question for triage |
+| --- | ---: | ---: | ---: | --- |
+| Understand the software | 2 | 2 | 6 | Can a newcomer find the right record? |
+| Investigate quality | 2 | 2 | 2 | Can a maintainer find the failed check? |
+| Review the standards | 1 | 1 | 3 | Can the author separate defects in a rule from defects in the work? |
+| Compare projects and sources | 5 | 0 | 0 | Can a reader establish who supplied the evidence? |
+| Evaluate evidence | 0 | 3 | 3 | Can a reviewer inspect what supports the claim? |
+| Plan improvements | 0 | 3 | 1 | Is the next action clear? |
+| Run and operate | 2 | 2 | 2 | Can an operator check the target before submission? |
+| **Total** | **12** | **13** | **17** | **42 destinations** |
+
+The five federation comparison tasks have the biggest gap in examples. Some have browser coverage. Adding stories alone would give us little evidence of understanding. We prioritized a reader problem shared by individual reports and federations. The same subject could have excellent results and a poor definition.
+
+We tried the existing alternatives first. A rule page can explain a failure but cannot show how all the other requirements fit together. The standards index compares definitions but loses the work an author was investigating. An inventory of every field is a poor substitute for reading the requirements in order. We kept the same two destinations in navigation, with three linked perspectives on each. We count the four additional query-selected tasks in the inventory.
+
+## Tasks fixed before review
+
+| ID | Reader and task | Entry point in the saved report |
+| --- | --- | --- |
+| A | A newcomer explains the workflow requirements, rationale, origin and availability of a review. | OpenFGA · `scorecard/ci-security` |
+| B | A maintainer identifies the failing workflows and a repair, changes perspective and returns to that rule. | OpenFGA · `rule/ci-security/pinned-to-sha` |
+| C | An author compares workflow results with checks on the scorecard and traces each failed check. | Seikika · `scorecard/maintainer-ci-security` |
+| D | A federation steward distinguishes the reporting portal from the author or package. | Seikika organization · child `seikika/astryx` · `repo-hygiene` |
+| E | An operator checks a request and its target before submission. No submission. | Storybook · `hosted-portal--action-preview` |
+
+The [review map](../../npm/report-ui/stories/review-map.json) links the new examples. A–C use the saved report fixtures. D is a local federation publication, so the exact snapshot is outside the source tree. E is an unchanged control. Starting from a preview tests comprehension of the boundary, leaving discovery of the action untested.
+
+## Priorities from the first walkthrough
+
+1. **Account for all four failures (severity 4).** C showed two next-level blockers alongside four failures. Next-level advice omits checks on later levels. Quality now opens every failed check with the evaluator, evidence, repair and a route to its scope. Two checks can cite the same finding.
+2. **Correct the recommendation (severity 4).** In A, six workflows failed the most common blocker. Only four had it as their sole known blocker for the next level. Results now states both counts. It makes no prediction about unchecked work.
+3. **Keep the subject visible (severity 3).** In A–D, give each view an address. Show the definition, work and quality summaries together. Preserve the rule and scope across switches and the same scorecard filters on return. The definition follows a parent or child link in reading order. Results remains the default for existing links.
+4. **Show the source and its limits (severity 3).** A and D identify the report and local name. Show an explicit shared standard when supplied. An owner, a citation or a similar title cannot establish an import.
+5. **Make the fix readable (severity 3).** In B, wrap long workflow references and line numbers on a narrow screen. Keep the underlying evidence accessible.
+
+All five changes belong to the shared presentation layer. No evaluator, score, package or project-specific override changed. Retain one review component across the index and detail. The deliberate reward is seeing progress on the work and the remaining authoring gaps together. We declined a combined grade because readers would lose that distinction.
+
+## Scores
+
+Three independent agents per round used the [design rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md). They saw rendered evidence, tasks and metrics only. Each dimension runs from 0 to 4. P means pass and partial means the reader could answer only part of the question. The targets were U1, U3, U5, U7, U8, U10, J2 and J4.
+
+| Round and reader | U1–U10 in order | J1–J4 in order | A · B · C · D · E |
+| --- | --- | --- | --- |
+| Before 1 | 2 2 2 2 3 2 2 2 3 2 | 3 2 3 2 | P · partial · partial · P · P |
+| Before 2 | 2 3 2 2 2 2 2 2 3 2 | 3 2 3 2 | partial · partial · partial · P · P |
+| Before 3 | 2 2 2 2 3 2 2 2 3 2 | 2 2 3 2 | P · partial · partial · P · P |
+| **Before median** | **2 2 2 2 3 2 2 2 3 2** | **3 2 3 2** | P · partial · partial · P · P |
+
+## Metrics and limits
+
+Chromium at 1280 × 800 and 390 × 844, light and dark, reduced motion. The original 20 states and first 52 revised states had no script errors, horizontal overflow or automated accessibility violations in the captured frames. Keyboard activation, browser Back and reload returned to the expected subject in 16 combinations of subject, viewport and color scheme. A retained the typed workflow search in all four combinations. These checks cannot establish screen-reader usability.
+
+The skill's desktop measures below include navigation and the full list in the rail. Each cell gives before → first revision for the default view. A and B got shorter while showing more words in the first screen. That is reason to watch density in the follow-up.
+
+| Task | Height in px | Monospace share | Font sizes | Hue buckets | Words above fold |
+| --- | --- | --- | --- | --- | --- |
+| A | 6856 → 4765 | 4.5% → 3.7% | 10 → 10 | 4 → 3 | 272 → 312 |
+| B | 3192 → 2563 | 10% → 9.4% | 10 → 9 | 3 → 3 | 256 → 302 |
+| C | 8040 → 4698 | 3.4% → 0.9% | 11 → 10 | 6 → 4 | 476 → 361 |
+| D | 2192 → 2242 | 0.9% → 0.9% | 7 → 8 | 5 → 5 | 412 → 412 |
+| E | 1574 → 1574 | 12.6% → 12.6% | 6 → 6 | 3 → 3 | 74 → 74 |
+
+After the change the inventory identified 46 destinations. Of these, 12 had only intent, 12 had a direct example and 22 were in a journey. Each of the six rule and scorecard perspectives reached the last level. The five missing federation examples remain a separate coverage gap.
+
+## Sources
+
+- [Report fixtures](../../npm/report-ui/fixtures) and [interaction assertions](../../npm/report-ui/scripts/probe.mjs)
+- [View selector](../../npm/report-ui/src/views/StandardViews.vue) and [quality evidence](../../npm/report-ui/src/views/StandardReview.vue)
+- [Inventory-first review standard](../../standards/broad-review.yaml) and [metadata placement standard](../../standards/metadata-placement.yaml)

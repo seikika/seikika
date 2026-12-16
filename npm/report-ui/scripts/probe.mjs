@@ -510,10 +510,24 @@ const contracts = {
   },
   "pages-openfga--filtered-scorecard": async page => {
     await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+    const tab = key => page.locator('[data-standard-tab="' + key + '"]');
+    await tab("definition").click();
+    await page.getByText(/A reference alone/).waitFor();
     // The longest recommendation previously enlarged the entire grid in wider system fonts.
     await page.addStyleTag({ content: "#report-body .entity-definition-rules * { font-family: monospace !important }" });
     await page.locator(".entity-definition-rules").first().waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    await tab("quality").click();
+    await page.getByRole("heading", {name:"Quality of this scorecard"}).waitFor();
+    await tab("results").click();
+    await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+  },
+  "pages-seikika-for-seikika--security-quality": async page => {
+    const review = page.locator(".standard-views .review");
+    await review.getByText("least-privilege-token",{exact:true}).first().waitFor();
+    for (const name of ["Every rule tested","Fixtures reach every level","No open findings","Passes review"]) {
+      assert.ok((await review.innerText()).includes(name),name);
+    }
   },
   "pages-openfga--incomplete-checks": async page => {
     const rows = await page.locator(".tally").allTextContents();

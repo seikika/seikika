@@ -14,6 +14,7 @@ export default { title: "Pages/Seikika for Seikika" };
 export const Overview = page(s4s, r.overview);
 /** @pageId overview.guide */
 export const SoftwareGuide = page(s4s, "overview?view=guide");
+export const SecurityQuality = page(s4s, "scorecard/maintainer-ci-security?panel=quality");
 export const QualityOfStandards = page(s4s, "overview?view=standards");
 export const RuleQuality = page(s4s, "overview?view=standards&entity=rule%3Aseikika%2Fmaintainer-docs%2Fcites-sources");
 export const ActionDefinitions = page(s4s, "actions");

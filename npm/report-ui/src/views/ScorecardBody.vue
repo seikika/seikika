@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import DefinitionQuality from "./DefinitionQuality.vue";
+import { inject } from "vue";
+import { standardFilters } from "../lib/standard-panel";
 /**
  * A scorecard's page below its heading (`scorecard`): its status, what holds it, its most common
  * failures, its entities with filters, and what each level needs. Its parent supplies the enclosing
@@ -78,12 +79,17 @@ const ruleFilter = ref<string | null>(null);
 const search = ref("");
 const limit = ref(12);
 const generation = ref(0);
+const draftFilters = inject(standardFilters,undefined);
 function keepInUrl() {
   const qs = new URLSearchParams();
+  for (const [key,value] of Object.entries(props.route.query ?? {})) {
+    if (value !== undefined && !["level","outcome","rule","q"].includes(key)) qs.set(key,value);
+  }
   if (levelFilter.value !== "all") qs.set("level", levelFilter.value === "skipped" ? "not-in-scope" : levelFilter.value);
   if (outcomeFilter.value !== "all") qs.set("outcome", outcomeFilter.value);
   if (ruleFilter.value) qs.set("rule", ruleFilter.value);
   if (search.value) qs.set("q", search.value);
+  if (draftFilters) draftFilters.value = Object.fromEntries(qs);
   const tail = qs.toString();
   if (!tail && currentRoute().indexOf("?") < 0) return;
   replaceRoute("scorecard/" + enc(props.active) + (tail ? "?" + tail : ""));
@@ -195,7 +201,7 @@ const list = computed(() => {
   return { shown: shown.length, count, items, rest: shown.length - entsShown };
 });
 
-// What holds it: the unrun checks, the provisional levels and the rule that lifts the most entities.
+// What holds it: the unrun checks, the provisional levels and the most common recorded blocker.
 const failCounts = computed(() => {
   const fails: Record<string, number> = {};
   const unrun: Record<string, number> = {};
@@ -221,9 +227,10 @@ const lever = computed(() => {
   }
   const best = Object.entries(held).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
   if (!best) return null;
-  const close = scored.value.filter(pair => {
-    const nx = pair[1].level !== "skipped" && nextLevel(sc.value, pair[1].level);
-    return nx && blockers(sc.value, pair[1], nx).length === 1;
+  const close = scored.value.filter(([,score]) => {
+    if (score.level !== low) return false;
+    const missing = blockers(sc.value, score, up);
+    return missing.length === 1 && missing[0] === best[0];
   }).length;
   return { rule: best[0], n: best[1], low, up, close };
 });
@@ -280,7 +287,7 @@ const whyOpen = ref(false);
 // On a catalog route, the jump bar also leads to how this scorecard is evaluated, or its catalog details.
 const catalogJump = computed(() => {
   const id = props.catalogId;
-  if (!id) return null;
+  if (!id || props.described) return null;
   const evaluated = Object.keys(props.data.scorecards).some(name => props.data.scores[name]?.[id]);
   return { text: evaluated ? "How this scorecard is evaluated" : "Catalog details", target: evaluated ? ".report-catalog-scores h2" : ".report-catalog-details h2" };
 });
@@ -295,7 +302,6 @@ function toCatalog(event: MouseEvent, target: string) {
 </script>
 
 <template>
-  <DefinitionQuality v-if="catalogId" :id="catalogId" :data="data" :scope="route.query?.scope" />
   <nav class="jumpbar" aria-label="On this page">
     <span class="sub">On this page:</span>
     <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
@@ -317,7 +323,7 @@ function toCatalog(event: MouseEvent, target: string) {
         <span v-if="topHere && scored.length" class="sep" aria-hidden="true">·</span>
         <span v-if="topHere && scored.length" class="fact">{{ fmt(atTop) + " of " + fmt(scored.length) + " at the top level (" + levelName(topHere) + ")" }}</span>
         <span v-if="lever" class="sep" aria-hidden="true">·</span>
-        <span v-if="lever" class="fact">fix first: <button class="link" @click="go(hStand)">{{ ruleTitle(active, lever.rule) }}</button></span>
+        <span v-if="lever" class="fact">most common blocker: <button class="link" @click="go(hStand)">{{ ruleTitle(active, lever.rule) }}</button></span>
       </div>
       <LevelBar :parts="split" cls="lg" />
       <div class="legend">
@@ -350,14 +356,14 @@ function toCatalog(event: MouseEvent, target: string) {
   <UnassessedNote :data="data" :card="active" :scored="scored.length" />
   <p v-if="failCounts.provisional" class="sub" style="margin:6px 0 0"><b class="provisional">Provisional: </b>{{ plural(failCounts.provisional, "entity's level rests", "entities' levels rest") + (sc.trait ? " on checks with unknown outcomes" : " on checks not run in this build") + " (drawn dotted in the bar above and the list below). " }}<span>They hold only if those checks pass.</span></p>
   <div v-if="lever" style="margin-top:12px">
-    <div class="next" style="margin:0 0 10px"><b>Biggest lever</b><span class="sub">{{ " (the rule that lifts the most entities a level)" }}</span><br><RuleLink :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules || {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " at " + lever.low + "; they need it for " + lever.up + ". " }}<RichText
-      :text="((sc.rules || {})[lever.rule] || {}).fix" /><span v-if="lever.close" class="close-note"><br><b>Within reach: </b>{{ plural(lever.close, "entity is", "entities are") + " one rule from " + (lever.close === 1 ? "its" : "their") + " next level." }}</span></div>
+    <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules || {})[lever.rule])" />{{ " is required for " + lever.up + " and blocks " + plural(lever.n, "record") + " at " + lever.low + ". " }}<RichText
+      :text="((sc.rules || {})[lever.rule] || {}).fix" /><span class="close-note"><br>{{ lever.n === 1 ? (lever.close ? "This is the only recorded blocker." : "Other blockers remain.") : "This is the only recorded blocker for " + lever.close + " of those " + lever.n + " records." }}</span></div>
   </div>
   <h3 ref="hFail" tabindex="-1">{{ scored.length ? "Most common failures, at any level" : "Nothing has failed or passed" }}</h3>
   <p v-if="rows.length" class="sub" style="margin:0 0 6px">Each bar is the share of entities failing the rule; the pill beside it names the level the rule is needed for.</p>
   <div v-if="topFails.length" class="fails">
     <button v-for="f in topFails" :key="f.rule" class="fail-row" :title="f.fix" @click="showFailing(f.rule)"><span class="rn"><span>{{ ruleTitle(active, f.rule) }}</span><BasisBadge :basis="basisOf((sc.rules || {})[f.rule])" in-control /><LevelBadge
-      v-if="f.level" :level="f.level" /><span v-if="lever && f.rule === lever.rule" class="pill" title="Fixing it lifts the most entities a level">fix first</span></span><span class="bar xs"><span
+      v-if="f.level" :level="f.level" /><span v-if="lever && f.rule === lever.rule" class="pill" title="Most common recorded blocker at the lowest occupied level">fix first</span></span><span class="bar xs"><span
       :style="{ flexGrow: grown ? f.share : 0, background: 'var(--fail)' }"></span><span :style="'flex-grow:' + (100 - f.share) + ';background:transparent'"></span></span><span class="fc">{{ f.n + " of " + scored.length }}<span class="sr"> fail it. Show them.</span></span></button>
   </div>
   <p v-else-if="!scored.length" class="empty">No entity is scored yet, so no rule has failed or passed.</p>

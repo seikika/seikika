@@ -82,6 +82,16 @@ function selectors(file, path, add) {
           parent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
           ts.isStringLiteralLike(parent.right)) selector(path,"view",parent.right.text,add);
     }
+    if (ts.isVariableDeclaration(node) && node.name.getText() === "panels" && path.endsWith("/lib/standard-panel.ts")) {
+      const list = node.initializer && (ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer);
+      if (!list || !ts.isArrayLiteralExpression(list)) throw new Error("Expected explicit standard views");
+      for (const panel of list.elements) {
+        if (!ts.isStringLiteralLike(panel)) throw new Error("Unclassified standard view " + panel.getText());
+        if (panel.text === "results") continue; // The default is already counted by paths().
+        add("scorecard." + panel.text, "scorecard/:id?panel=" + panel.text);
+        add("rule." + panel.text, "rule/:scorecard/:rule?panel=" + panel.text);
+      }
+    }
     if (ts.isVariableDeclaration(node) && node.name.getText() === "extraViews" && path.endsWith("/PortalApp.vue")) {
       if (!node.initializer || !ts.isArrayLiteralExpression(node.initializer)) throw new Error("Expected explicit portal routes");
       for (const item of node.initializer.elements) {

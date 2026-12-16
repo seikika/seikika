@@ -370,5 +370,41 @@
         "state": "populated"
       }
     ]
+  },
+  {
+    "title": "Inspect one standard",
+    "purpose": "A maintainer distinguishes the requirement, its results and its own quality.",
+    "scenarios": [
+      {
+        "id": "pages-openfga--security-definition",
+        "name": "Read the standard",
+        "note": "Separate the report publisher from the references.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--pinning-definition",
+        "name": "Explain action pinning",
+        "note": "Read the rationale and the precise test.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--pinning-results",
+        "name": "Find a failing workflow",
+        "note": "Trace the reference to a workflow and line.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--pinning-quality",
+        "name": "Check for a rule review",
+        "note": "Missing quality evidence leaves the rule unrated.",
+        "state": "empty"
+      },
+      {
+        "id": "pages-seikika-for-seikika--security-quality",
+        "name": "Review the scorecard itself",
+        "note": "Trace all four failed checks on the definition.",
+        "state": "populated"
+      }
+    ]
   }
 ]
