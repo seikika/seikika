@@ -13,13 +13,14 @@ import type { CatalogReport } from "../types";
 import CatalogKinds from "./CatalogKinds.vue";
 import OverviewLanguages from "./OverviewLanguages.vue";
 
-const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route }>();
+const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; compact?: boolean }>();
 const side = computed(() => !props.data.publicCatalog && hasBothRoles(props.data) ? "standard" as const : undefined);
 const { groups, kindTotal, sideKinds, scored, compared } = useCatalogSide(() => props.data, () => side.value);
 </script>
 
 <template>
-  <OverviewLanguages v-if="!data.publicCatalog" :data="data" />
+  <OverviewLanguages v-if="!data.publicCatalog && !compact" :data="data" />
   <slot name="status" />
-  <CatalogKinds v-if="sideKinds" heading="Inventory" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
+  <CatalogKinds v-if="sideKinds" :preview="compact" heading="Inventory" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
+  <OverviewLanguages v-if="compact && !data.publicCatalog" :data="data" />
 </template>

@@ -125,6 +125,13 @@
 .fd-highlights [data-state=fail]{--swatch:#ff8e68}
 .fd-highlights [data-state=skipped]{--swatch:#a7b4bf}
 .fd-highlights [data-state=unknown]{--swatch:#f9cc59}
+.fd-highlights [data-state=vacuous]{--swatch:#b9adfb}
+.fd-highlights [data-state=waived]{--swatch:#bfc8d3}
+.fd-highlights a{min-width:0}
+.fd-highlights a+a{box-shadow:inset 1px 0 #ffffff26}
+@container directory (min-width: 48rem){
+  .fd-highlights{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
+}
 .fd-row small{display:block}
 @container directory (max-width:48rem){
   .fd-row>div,.fd-scale{grid-column:1/-1}

@@ -4,9 +4,9 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { briefing, byRule, buckets, mapHref } = await import("../src/lib/briefing.ts");
+const { briefing, byRule, buckets, mapHref, mapRoute, rulePopulation } = await import("../src/lib/briefing.ts");
 const { summarize } = await import("../src/lib/summary.ts");
-const { configureRouting, routeOfUrl } = await import("../src/lib/nav.ts");
+const { configureRouting, hrefTo, routeOfUrl } = await import("../src/lib/nav.ts");
 const { parseHash } = await import("../src/lib/routes.ts");
 const { sideReport } = await import("../src/lib/roles.ts");
 
@@ -27,7 +27,13 @@ for (const [name, expected, leader] of [
   assert.equal(sum.total, expected.reduce((a, b) => a + b));
   for (const row of rows.filter(r => !r.compare)) {
     for (const k of columns) {
-      const count = byRule(data, row.name, k).reduce((n, [, ids]) => n + ids.length, 0);
+      const groups = byRule(data, row.name, k);
+      const count = groups.reduce((n, [, ids]) => n + ids.length, 0);
+      for (const [rule, ids] of groups) {
+        const {result, excluded} = rulePopulation(data, row.name, rule);
+        assert.equal(result[k], ids.length);
+        assert.equal(result.total + excluded, Object.keys(data.scores[row.name]).length);
+      }
       assert.equal(count, row.counts[k], row.name + " " + k);
     }
   }
@@ -41,6 +47,10 @@ test("unreviewed decisions cannot turn green, skips and comparisons have no weig
   const brief = briefing(summarize(data).rows);
   assert.deepEqual(brief.sum, { total: 2, waived: 1, vacuous: 1, fail: 0, pass: 0, unknown: 0 });
   assert.equal(brief.first, "vacuous");
+  assert.equal(rulePopulation(data, "a", "review").result.vacuous, 1);
+  assert.equal(rulePopulation(data, "a", "review").excluded, 1);
+  assert.equal(rulePopulation(data, "a", "test").result.waived, 1);
+  assert.equal(rulePopulation(data, "a", "skip").result.total, 0);
   assert.equal(briefing(summarize(snapshot("starter-empty")).rows).sum.total, 0);
 });
 
@@ -50,5 +60,12 @@ test("a shared outcome link keeps the publication, card, rule and page separate"
     configureRouting({ mode, base: "/report" });
     const url = new URL(mapHref(input.scope, input.card, "fail", input.rule, 2), "https://example.org");
     assert.deepEqual(parseHash(routeOfUrl(url)), { mode: "overview", query: input });
+    const entity = "workflow:.github/workflows/# %&+?舞.yaml";
+    const args = [input.scope, input.card, "fail", input.rule, 1, entity];
+    const finding = new URL(mapHref(...args), "https://example.org");
+    const query = { ...input };
+    delete query.page;
+    assert.deepEqual(parseHash(routeOfUrl(finding)), { mode: "overview", query: { ...query, entity } });
+    assert.equal(hrefTo(mapRoute(...args)), mapHref(...args));
   }
 });

@@ -443,7 +443,20 @@ const contracts = {
     const branch = page.locator(".branch");
     assert.match(await branch.innerText(), /How to fix it/);
     assert.equal(await branch.locator("li").count(), 2);
+    const release = branch.locator("li").filter({ hasText:"release.yaml" });
+    assert.match(await branch.innerText(), /2 of 11 items failed/);
+    await release.getByRole("button",{name:"Share finding"}).click();
+    const address = await page.getByLabel("View link").inputValue();
+    const target = new URL(address, page.url());
+    assert.match(target.hash, /entity=.*release.yaml/);
+    await page.keyboard.press("Escape");
+    await page.evaluate(hash => { location.hash = hash; }, target.hash);
+    const back = branch.getByRole("link",{name:/Back to all 2 items/});
+    await back.waitFor();
+    assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);
+    await back.click();
+    await branch.locator("li").nth(1).waitFor();
   },
   "pages-seikika-for-seikika--check-evidence": async page => {
     assert.match(await page.locator(".tree").innerText(), /11–20 of 231/);
@@ -462,6 +475,8 @@ const contracts = {
   },
   "pages-seikika-for-seikika--overview": async (page) => {
     await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
+    await page.getByText(/10 of 13 standards at silver or above/).waitFor();
+    await page.getByText(/meta-standard checks passed/).waitFor();
     // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
     await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
@@ -494,15 +509,21 @@ const contracts = {
     await search.fill("coverage");
     await body.getByLabel("Standing", { exact: true }).selectOption("off");
     await page.waitForURL(url => url.hash.includes("q=coverage") && url.hash.includes("filter=off"));
-    await body.locator(".saved summary").click();
+    const share = page.getByRole("button", {name:"Share", exact:true});
+    await share.click();
+    const dialog = page.getByRole("dialog", {name:"Share this view"});
     const name = "Coverage " + page.viewportSize().width;
-    await body.getByLabel("View name", { exact: true }).fill(name);
-    await body.getByRole("button", { name: "Save view", exact: true }).click();
-    const saved = body.locator(".saved a").filter({ hasText: name }).first();
+    await dialog.getByLabel("View name", { exact: true }).fill(name);
+    await dialog.getByRole("button", { name: "Save view", exact: true }).click();
+    const saved = dialog.locator(".saved a").filter({ hasText: name }).first();
     const href = await saved.getAttribute("href");
     assert.match(href, /q=coverage/);
+    assert.match(await dialog.getByLabel("View link").inputValue(), /q=coverage/);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
     await search.fill("");
     await page.waitForURL(url => !url.hash.includes("q=coverage"));
+    await share.click();
     await saved.click();
     // The same card is visible before hashchange restores the saved filters.
     await page.waitForFunction(input => input.value === "coverage", await search.elementHandle());

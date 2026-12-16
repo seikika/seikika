@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch } from "vue";
 import { provideCatalogRegistry } from "./extensions/context";
 import type { CatalogExtensionSource } from "./extensions/contract";
 import AppShell from "@seikika/ui/components/AppShell.vue";
@@ -25,6 +25,7 @@ import { fmt, plural } from "./lib/words";
 import { routingMode } from "./lib/nav";
 import FederationSummary from "./views/FederationSummary.vue";
 import { directoryFirst, link } from "./lib/federation-directory";
+import { shareView, type Destination } from "./lib/share-view";
 import SavedViews from "./views/SavedViews.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
@@ -191,6 +192,12 @@ const directoryLinks = {
   Overview: link("overview"), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
 };
 const sharing = ref(false);
+const destination = ref<Destination>();
+function openShare(target?: Destination) {
+  destination.value = target;
+  sharing.value = true;
+}
+if (!props.embedded) provide(shareView, openShare);
 watch(hash, () => { sharing.value = false; });
 const savedKey = computed(() => "seikika.saved.v1:" + JSON.stringify([routingMode(), data.value.portalName,
   data.value.portal, data.value.organization, data.value.viewer, data.value.viewerMethod, scope.value]));
@@ -633,7 +640,7 @@ onUnmounted(() => {
           </a>
           <nav aria-label="Report sections">
             <a v-for="(href,name) in directoryLinks" :key="name" :href="href" :aria-current="directoryTab === name ? 'page' : undefined">{{ name }}</a>
-            <button aria-haspopup="dialog" type="button" @click="sharing = true">Share</button>
+            <button aria-haspopup="dialog" type="button" @click="openShare()">Share</button>
           </nav>
         </div>
       </header>
@@ -647,9 +654,6 @@ onUnmounted(() => {
         <FederationSummary v-else :data="data" :route="directoryRoute" :query="directoryRoute.query" />
         <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />
       </main>
-      <SideSheet v-model:open="sharing" title="Share this view" size="narrow" description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
-        <SavedViews :storage="savedKey" :page="hash" :sharing="sharing" />
-      </SideSheet>
       <footer>
         <details>
           <summary>Advanced tools</summary>
@@ -661,7 +665,7 @@ onUnmounted(() => {
     </div>
     <AppShell v-else nav-label="Report sections">
       <template v-if="!embedded" #bar>
-        <div class="report-brand">
+        <header class="report-brand">
           <span v-if="logo" class="report-logo"><img :key="logo" :src="logo" alt="" @error="logoFailed" /></span>
           <BrandMark v-else tone="ink" :size="26" />
           <div class="report-brand-text">
@@ -670,8 +674,9 @@ onUnmounted(() => {
               {{ plural(barCounts.entities, "entity", "entities") }} · {{ plural(barCounts.scorecards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
             </p>
           </div>
-        </div>
+        </header>
         <div v-if="!pending" class="report-bar-actions">
+          <button v-if="!data.publicCatalog && !actionsMode && !extra" type="button" aria-haspopup="dialog" class="sk-button" data-size="sm" @click="openShare()">Share</button>
           <button v-if="pageMembers?.size" type="button" class="sk-button" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
           <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.5 1.5h4.5v4.5H1.5zm6.5 0h4.5v4.5H8zM1.5 8h4.5v4.5H1.5zm6.5 0h4.5v4.5H8z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
@@ -756,9 +761,6 @@ onUnmounted(() => {
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
-          <SavedViews v-if="!pending && !data.publicCatalog && !actionsMode && !extra && !props.embedded"
-            :storage="savedKey"
-            :page="hash" />
           <FederalStandards v-if="!pending && (route.mode === 'overview' || route.mode === 'scorecards')" :data="data" />
           <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
             <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">{{ "The " + plural(roleCounts(located).standard, "standard") + " that rate the work →" }}</a></p>
@@ -799,6 +801,10 @@ onUnmounted(() => {
         </div>
       </component>
     </AppShell>
+    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" title="Share this view" size="narrow"
+      description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
+      <SavedViews v-if="sharing" :storage="savedKey" :destination="destination" />
+    </SideSheet>
     <SideSheet v-model:open="exploring" :title="exploreLabel" description="Filter, group and compare every entity in scope. Choosing an entity opens its page.">
       <FederationExplorer ref="explorer" :data="federation" :scoped="scoped" :route="route" :storage-key="storageKey" />
     </SideSheet>

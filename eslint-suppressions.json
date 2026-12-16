@@ -43,9 +43,6 @@
     }
   },
   "npm/report-ui/src/ReportView.vue": {
-    "vue/attributes-order": {
-      "count": 12
-    },
     "vue/return-in-computed-property": {
       "count": 1
     }

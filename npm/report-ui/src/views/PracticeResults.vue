@@ -10,6 +10,7 @@ import { fieldLabel } from "../lib/kind-display";
 import DirectoryPager from "./DirectoryPager.vue";
 import DirectorySearch from "./DirectorySearch.vue";
 import RuleEvidence from "./RuleEvidence.vue";
+import ScopeSummary from "./ScopeSummary.vue";
 import PracticeBar from "./PracticeBar.vue";
 
 const props = defineProps<{ group: Practice; query: Query; title: string }>();
@@ -23,6 +24,12 @@ const buckets = computed(() => dimension.value ? breakdown(rows.value, dimension
 const population = computed(() => !props.query.focus ? rows.value :
   rows.value.filter(row => dimension.value && row.fields[dimension.value] === props.query.focus));
 const counts = computed(() => count(population.value));
+const rate = computed(() => {
+  const n = population.value.length;
+  if (!n || counts.value.skipped === n) return null;
+  if (counts.value.pass === n) return 100;
+  return Math.min(99.9,Math.round(1000 * counts.value.pass / n) / 10);
+});
 const resultsHeading = ref<HTMLElement>();
 const selection = computed(() => states.find(s => s === props.query.outcome));
 const matches = computed(() => population.value.filter(row => !props.query.outcome || props.query.outcome === row.state));
@@ -40,8 +47,14 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
     <p class="fd-overline">{{ title }} · {{ plural(group.items.length,"result") }} · {{ plural(group.publishers.size,"source") }}</p>
     <h2>{{ group.title }}</h2>
     <p v-if="origin" class="fd-small">Comparing with <a :href="link(entityPath(origin.id))">{{ origin.label }}</a> · {{ labels[origin.state] }}</p>
+    <div v-if="population.length" class="fd-context">
+      <strong v-if="rate !== null">{{ query.focus ? query.focus + " · " : "" }}{{ counts.pass }} / {{ population.length }} passed · {{ rate }}%</strong>
+      <strong v-else>No results evaluated in this group</strong>
+      <ScopeSummary :total="population.length" :counts="counts" :states="states" :labels="labels"
+        :current="selection" :link="k => change({outcome:k})" />
+    </div>
     <div v-if="query.focus || selection" class="fd-selection">
-      <strong>{{ query.focus ? query.focus + " · " : "" }}{{ matches.length }} of {{ population.length }} {{ selection ? labels[selection].toLowerCase() : "results" }}</strong>
+      <span>Showing {{ matches.length }} of {{ population.length }} results{{ selection ? " · " + labels[selection] : "" }}</span>
       <button type="button" @click="resultsHeading?.focus()">Jump to results</button>
       <a :href="reset">Reset to all {{ plural(group.items.length,"result") }}</a>
     </div>
@@ -68,7 +81,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
     <div v-if="dimension && buckets.length" class="fd-panel">
       <div class="fd-between"><strong>{{ fieldLabel(dimension) }} · {{ plural(rows.length,"result") }}</strong>
         <a v-if="query.focus" :href="change({focus:'',outcome:''})">All groups</a></div>
-      <p class="fd-small"><strong>Passed across all outcomes</strong> · Each share includes skipped checks in its denominator. Choose a group to inspect it.</p>
+      <p class="fd-small"><strong>All groups · pass share before outcome filtering</strong> · Each share includes skipped checks in its denominator. Choose a group to inspect it.</p>
       <a v-for="bucket in buckets" :key="bucket.name" class="fd-row"
          :href="bucket.name ? change({ group: dimension, focus:bucket.name, outcome:'' }) : undefined"
          :aria-current="bucket.name && bucket.name === query.focus ? 'true' : undefined">
