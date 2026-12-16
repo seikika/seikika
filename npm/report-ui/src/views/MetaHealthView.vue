@@ -5,7 +5,7 @@
  * assessments, rubrics, tracks and campaigns), then what to fix first and every meta item in one place.
  */
 import { computed } from "vue";
-import { briefing, labels, mapHref } from "../lib/briefing";
+import { briefing, labels, mapHref, pendingReviews } from "../lib/briefing";
 import ScopeSummary from "./ScopeSummary.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import StatTile from "@seikika/ui/components/StatTile.vue";
@@ -45,7 +45,9 @@ const health = computed(() => {
   const weakest = floors[0] ?? null;
   const share = scoredRows.length ? Math.round(scoredRows.reduce((n, r) => n + r.topShare, 0) / scoredRows.length) : null;
   const checks = briefing(rows);
-  const notAssessed = rows.reduce((n, r) => n + ((data.unassessed || {})[r.name] || []).length, 0);
+  const {pending:notAssessed, skipped} = pendingReviews(data, rows);
+  const pendingDetail = "Each item counts once per scorecard awaiting judgment."
+    + (skipped ? " Excludes " + plural(skipped,"skipped item") + "." : "");
 
   const kinds = Object.keys(data.catalog || {}).filter(k => kindRole(k, data.kinds) === "meta" && idsOnSide(data, k, "meta").length)
     .map(k => {
@@ -77,7 +79,7 @@ const health = computed(() => {
         : fmt(atTop.length) + " of " + plural(scoredRows.length, "meta-standard") + " " + (atTop.length === 1 ? "has" : "have") + " every item at the top level; on average " + share + "% of items are."
           + (weakest ? " The weakest is " + title(data, weakest.r.name) + ", at " + weakest.floor + "." : "");
   return {
-    rows, checks, scoredRows, atTop, weakest, share, notAssessed, kinds, kindEntities, kindScored,
+    rows, checks, scoredRows, atTop, weakest, share, notAssessed, pendingDetail, kinds, kindEntities, kindScored,
     runs, failing, unreviewed, reviewKnown, rubrics, tracks, campaigns, onTarget, verdict,
     attention: floors.map(({r}) => r).filter(r => r.scored && r.topShare < 100).slice(0, 5),
   };
@@ -101,7 +103,7 @@ const health = computed(() => {
           :tone="health.scoredRows.length && health.atTop.length === health.scoredRows.length ? 'success' : health.weakest?.floor === 'none' ? 'danger' : 'neutral'" :href="hrefTo('scorecards?role=meta')" />
         <StatTile label="Meta-catalog" :value="fmt(health.kindEntities)" :detail="plural(health.kinds.length, 'kind') + '; ' + fmt(health.kindScored) + ' of the entities are rated by a meta-standard.'" :href="hrefTo('catalog?role=meta')" />
         <StatTile label="Items awaiting assessment" :value="fmt(health.notAssessed)" :tone="health.notAssessed ? 'warning' : 'success'"
-          detail="Each item counts once per scorecard awaiting judgment. A missing assessment earns no passing check." :href="hrefTo('scorecards?role=meta')" />
+          :detail="health.pendingDetail" :href="hrefTo('scorecards?role=meta')" />
         <StatTile label="Meta-standard assessments" :value="fmt(health.runs.length)" :tone="health.failing ? 'danger' : 'neutral'"
           :detail="(health.failing ? plural(health.failing, 'run fails', 'runs fail') : 'No run fails') + (!health.reviewKnown ? '.' : health.unreviewed ? '; ' + plural(health.unreviewed, 'run lacks', 'runs lack') + ' a current independent review.' : '; every run has a current independent review.')" :href="hrefTo('assessments?role=meta')" />
         <StatTile v-if="health.campaigns.length" label="Meta-standard campaigns on target" :value="fmt(health.onTarget) + ' of ' + fmt(health.campaigns.length)"

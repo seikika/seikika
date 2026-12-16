@@ -58,6 +58,22 @@ export function byRule(data: ReportData, name: string, bucket: Bucket) {
   return [...groups].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
 }
 
+/** Count item reviews once per card. One pending review may affect several
+ * rules. A skipped item cannot create review work in this population. */
+export function pendingReviews(data: ReportData, rows: CardRow[]) {
+  let pending = 0;
+  let skipped = 0;
+  for (const {name} of rows) {
+    for (const id of new Set(data.unassessed?.[name])) {
+      const score = data.scores[name]?.[id];
+      if (!score) continue;
+      if (score.level === "skipped") skipped++;
+      else pending++;
+    }
+  }
+  return {pending, skipped};
+}
+
 /** Tally just the selected rule, with the same eligibility and judgment
  * semantics as the brief. A card with several rules has a different total. */
 export function rulePopulation(data: ReportData, name: string, rule: string) {

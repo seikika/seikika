@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { briefing, byRule, buckets, mapHref, mapRoute, rulePopulation } = await import("../src/lib/briefing.ts");
+const { briefing, byRule, buckets, mapHref, mapRoute, pendingReviews, rulePopulation } = await import("../src/lib/briefing.ts");
 const { summarize } = await import("../src/lib/summary.ts");
 const { configureRouting, hrefTo, routeOfUrl } = await import("../src/lib/nav.ts");
 const { parseHash } = await import("../src/lib/routes.ts");
@@ -52,6 +52,17 @@ test("unreviewed decisions cannot turn green, skips and comparisons have no weig
   assert.equal(rulePopulation(data, "a", "test").result.waived, 1);
   assert.equal(rulePopulation(data, "a", "skip").result.total, 0);
   assert.equal(briefing(summarize(snapshot("starter-empty")).rows).sum.total, 0);
+});
+
+test("pending reviews count eligible items per scorecard, independent of the number of rules", () => {
+  const data = {
+    unassessed: { a:["seen","seen","skip","gone"], b:["seen"] },
+    scores: { a:{ seen:{level:"bronze"}, skip:{level:"skipped"} }, b:{ seen:{level:"none"} } },
+  };
+  assert.deepEqual(pendingReviews(data,[{name:"a"},{name:"b"}]), {pending:2, skipped:1});
+  const repo = snapshot("s4s");
+  const meta = summarize(repo).rows.filter(row => row.sc.role === "meta" && !row.compare);
+  assert.deepEqual(pendingReviews(repo,meta), {pending:26, skipped:2});
 });
 
 test("a shared outcome link keeps the publication, card, rule and page separate", () => {
