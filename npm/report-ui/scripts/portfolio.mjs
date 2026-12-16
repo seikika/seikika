@@ -2,11 +2,13 @@
 // Pass the two web output directories. CAPTURE optionally retains task screenshots.
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { readFileSync, mkdirSync } from "node:fs";
 import { launchChromium } from "./chromium.mjs";
 
 const [cncf, apache] = process.argv.slice(2);
 assert.ok(cncf && apache, "Pass the CNCF and Apache web report directories");
+const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"),"utf8");
 const capture = process.env.CAPTURE;
 if (capture) mkdirSync(capture, { recursive: true });
 const snapshot = JSON.parse(readFileSync(join(cncf,"report.json")));
@@ -44,6 +46,13 @@ try {
     await page.goto("https://example.test/");
     await page.locator(".fd-highlights").waitFor();
     await check("overview");
+    // Compiled styles can arrive in a different order in standalone HTML.
+    await page.addScriptTag({ content: axeSource });
+    const contrast = await page.evaluate(async () => {
+      const result = await window.axe.run(".fd-highlights", {runOnly:["color-contrast"]});
+      return result.violations.flatMap(v => v.nodes.map(n => n.failureSummary));
+    });
+    assert.deepEqual(contrast, []);
     if (width <= 390) {
       const units = page.getByText("What counts as a record?",{exact:true});
       await units.press("Enter");
@@ -53,6 +62,11 @@ try {
     await link(new RegExp("^go · " + go.length + " .*Expose a test command","i")).click();
     await page.getByRole("heading",{name:/^Expose a test command/}).waitFor();
     assert.ok((await page.locator(".fd-selection").innerText()).includes(go.length+" of "+go.length));
+    const summary = await page.locator(".fd-context").innerText();
+    assert.ok(summary.includes(found+" / "+go.length+" passed"));
+    const skipped = page.locator('.fd-context a[data-bucket="skipped"]');
+    assert.equal(await skipped.locator("b").innerText(),String(go.length-found));
+    assert.match(await skipped.innerText(), /Not evaluated/);
     await home();
     await page.getByText("Advanced tools",{exact:true}).click();
     await page.getByRole("button",{name:"Explore federation"}).click();

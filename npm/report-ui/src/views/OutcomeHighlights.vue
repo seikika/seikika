@@ -56,7 +56,7 @@ a:hover { background:#ffffff12; }
 a:hover strong { text-decoration:underline; }
 a:focus-visible { outline-offset:-5px; outline-color:currentColor; }
 strong { font-size:1.7rem; letter-spacing:-.03em; }
-b,small { font-size:.89rem; color:#deddd4; }
+.fd-highlights :is(b,small) { font-size:.89rem; color:#deddd4; }
 .fd-scale { height:.75rem; background:#ffffff26; margin-block:.35rem; overflow:hidden; border-radius:.22rem; }
 .fd-scale i { display:block; height:100%; border-radius:0; }
 [data-highlight] { display:inline-block; background:var(--swatch); width:.7rem; height:.7rem; border-radius:3px; margin-right:.4rem; }
@@ -74,5 +74,5 @@ b,small { font-size:.89rem; color:#deddd4; }
   a+a { border-top:1px solid #ffffff33; }
   .fd-scale { grid-column:1/-1; height:.65rem; margin-block:.25rem; }
 }
-@media print { .fd-highlights,small,b { color:var(--fg); background:transparent; } }
+@media print { .fd-highlights,.fd-highlights :is(small,b) { color:var(--fg); background:transparent; } }
 </style>
