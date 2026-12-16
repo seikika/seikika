@@ -545,6 +545,7 @@ const contracts = {
     assert.equal(await subject.getByText("Tested",{exact:true}).isVisible(),false);
     const verdict = await page.locator(".assessment-judgement .assessment-verdict").first().boundingBox();
     assert.ok(verdict && verdict.y + verdict.height <= page.viewportSize().height,"verdict visible before scrolling");
+    assert.match(await page.locator(".assessment-review-summary").innerText(),/This snapshot does not establish/);
     await subject.getByRole("link",{name:"Review scorecard quality"}).click();
     await review.getByRole("button",{name:"Every rule tested"}).waitFor();
   },

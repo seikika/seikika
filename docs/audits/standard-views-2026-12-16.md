@@ -65,6 +65,10 @@ Three independent agents per round used the [design rubric](../../plugins/seikik
 | Third revision 2 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
 | Third revision 3 | 3 3 3 3 3 3 3 3 3 3 | 3 3 4 3 | P · P · P · P · P |
 | **Third revision median** | **3 3 3 3 3 3 4 3 3 3** | **3 3 4 3** | P · P · P · P · P |
+| Fourth revision 1 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| Fourth revision 2 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| Fourth revision 3 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| **Fourth revision median** | **3 3 3 3 3 3 4 3 3 3** | **3 3 4 3** | P · P · P · P · P |
 
 ## What changed after the second panel
 
@@ -91,6 +95,12 @@ At `940dd25c`, all three readers completed all tasks. Recognition and narrow-scr
 For this subject the assessment now opens with the two untested rules out of seven and the missing gold fixture. It keeps the raw facts in a disclosure, explains the binary field and links directly back to the quality review. The gap summary needs reported rule identifiers or fixture levels. A missing list cannot establish that coverage is complete. The interaction test checks the verdict is visible before scrolling and returns to the same definition.
 
 The clearest remaining opportunities are to explain the different counts in the report header and definition list, and to follow the operator from the start of a request. The first requires consistent labels for the reporting populations across the shell. The second needs a separate task and safe simulator. Neither is answered by the scorecard tabs.
+
+## What changed after the fifth panel
+
+At `a5217b03`, all three reviewers could trace the assessment and return. The median ratings held steady. Two readers flagged “Child-defined” because the child portal published the definition but might have imported it. One reader also caught a claim of independent review beside an unavailable review status.
+
+The source label now says “Child portal”. A record's rating describes how the assessment was recorded. The Independent review section states what the snapshot establishes about a second opinion. These final wording changes have browser checks. The panel scores above predate them. The walkthroughs leave the full design acceptance criteria open.
 
 ## Metrics and limits
 

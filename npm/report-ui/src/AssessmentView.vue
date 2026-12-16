@@ -65,12 +65,13 @@ const rubrics = computed(() => index.value.rubrics);
 const runs = computed(() => index.value.runs);
 const run = computed(() => runs.value.find(item => item.id === props.id));
 const review = computed(() => runs.value.find(item => item.id === run.value?.reviewId));
+const unavailableReview = "Review status unavailable";
 const reviewState = computed(() => {
   if (run.value?.isReview && run.value.rubricName === "assessment-quality") return "Reviews stop here";
   if (run.value?.reviewState === "stale" || run.value?.sameAssessor) return "No current independent review";
   if (run.value?.reviewVerdict) return "Current independent review";
   if (review.value) return "Independence unverified";
-  return run.value?.reviewState === "missing" ? "No review recorded" : "Review status unavailable";
+  return run.value?.reviewState === "missing" ? "No review recorded" : unavailableReview;
 });
 const rubric = computed(() => rubrics.value.find(item => item.id === (props.mode === "assessment" ? run.value?.rubricId : props.id)));
 // Rubrics and runs about the portal's own standards are the meta-standards'; the rest are the work's.
@@ -373,6 +374,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
           </SectionCard>
           <SectionCard title="Independent review" heading="h3" class="assessment-review-summary">
             <strong>{{ reviewState }}</strong>
+            <p v-if="reviewState === unavailableReview" class="assessment-muted">This snapshot does not establish whether an independent reviewer checked the verdict.</p>
             <p v-if="review || run.reviewVerdict">
               <span v-if="review && review.verdict !== 'unknown'">Recorded verdict <strong>{{ verdictLabel(review.verdict) }}</strong></span>
               <span v-else-if="run.reviewVerdict">Recorded verdict <strong>{{ verdictLabel(run.reviewVerdict) }}</strong></span>
@@ -389,7 +391,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
       </div>
       <section v-if="run.scores.length" :class="['assessment-meta-band', { 'sk-meta-surface': run.scores.some(item => scorecardRole(item.definition) === 'meta') }]" aria-labelledby="assessment-meta-heading">
         <h3 id="assessment-meta-heading"><RoleMark v-if="run.scores.some(item => scorecardRole(item.definition) === 'meta')" role="meta" /> Is this record well-formed?</h3>
-        <p class="assessment-muted">Meta-standards rate the assessment record itself: that it names its assessor, cites files for its findings and suggests fixes, and that another agent reviewed it. Gold means the record is well-formed, not that its verdict is right.</p>
+        <p class="assessment-muted">These checks rate how the assessment was recorded. A well-formed record can still have an incorrect verdict. See Independent review for the status of a second opinion.</p>
         <AssessmentScores :key="run.id" :data="data" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
       </section>
     </template>

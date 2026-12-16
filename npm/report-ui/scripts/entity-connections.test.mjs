@@ -35,7 +35,7 @@ test("a source scope preserves per-publication labels and excludes missing and h
   assert.equal(edge.relation, "ownedBy");
   assert.equal(edge.peer, "owner");
   assert.equal(edge.direction, "outgoing");
-  assert.equal(edge.source, "Child-defined · Child");
+  assert.equal(edge.source, "Child portal · Child");
   assert.equal(entityConnections(data, "app", kinds).edges.length, 1);
   assert.equal(entityMapHref("app:a/b", "child"), "#entity/app%3Aa%2Fb?view=map&scope=child");
 });
