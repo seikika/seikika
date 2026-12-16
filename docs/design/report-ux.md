@@ -14,14 +14,36 @@ Amends the static page in [repo-portals.md](./repo-portals.md) §4. The agent sk
 
 ## 1. Conclusion
 
-A VP of engineering opening Seikika's own report must be able to **judge quality in one scroll**,
-then **explore the catalog and every check** without switching to `serve`. The page that shipped
-under D92/D93 was a scorecard tab strip that expanded **failing rules only**. That is a work list,
-not a quality judgement.
+Four people can open the same report with equally important questions.
+A newcomer wants to learn how the project works. A maintainer wants to
+explain a finding. An operator wants to request a change. A standard author
+needs evidence that a rule catches the intended mistakes. Keep all four
+routes close to the first decision, including on a phone.
+
+Use published titles, descriptions, paths and explicit connections. A path
+match is a reading suggestion. A dependency requires a relationship from the
+source. A path shared by three records can represent one location. Identical
+paths in two publications remain separate. The language inventory and the
+population of a file check can legitimately differ.
+
+Keep action definitions separate from actions the current portal offers.
+When only definitions exist, show the owner and the next place to check.
+A postcondition on a definition describes the verification the action
+expects. A successful run needs its own evidence.
+
+Show a definition’s quality beside the work it evaluates. Use the published
+meta-standard results, including missing evidence and pending judgment.
+An author should be able to move from a gap to its evidence and fix, add
+a regression case, and rerun the same evaluation. No recorded assessment
+means the definition is unrated. A fully tested rule may still reward a
+shortcut or target the wrong outcome.
 
 | Mode | Job | Primary content |
 |---|---|---|
 | **Overview** (default) | Brief a meeting and find the work | When checks exist, give the explicit pass fraction, outstanding evidence and the largest counts first. Keep links to the catalog, check map and printable brief together. The inventory, repository ladder, track rings, group standings and campaign targets remain available. |
+| **Software guide** | Find a place to start reading | Find a topic across names, descriptions and published paths. Open the matching record and inspect its actual connections. |
+| **Standards quality** | Improve the rule itself | Choose a rule or scorecard, see which evaluations failed or remain open and inspect their evidence. |
+| **Self-service** | Choose a safe next step | From an item, preview an offered action. A saved report can show definitions and explain how to reach the owner. |
 | **Check map** | Decide who should investigate | Choose an outcome to rank scorecards by count. Follow a cell to the rule, affected items, supplied evidence and suggested remedy. A shared address keeps the selected branch and page. |
 | **Tracks** | Lines of work | One card per track, furthest from its goal first: a ring for the share of entities at the top level, the weakest scorecard, and the track's description; a comparison track gets a segmented ring instead, one segment per factor coloured ahead, at parity or behind, so it is never read as a share; a key above the cards replaces the colour prose; the comparison card names the factors it is behind on; a track page lists its scorecards and comparisons, with the other tracks as a compact strip rather than the grid again |
 | **Catalog** | What exists | Kinds in their `kindGroups`, as cards packed into columns by height, each naming its first members with their weakest level and the scorecards that rate it with the share at their top level; the kind search matches member names too (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |

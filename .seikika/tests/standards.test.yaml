@@ -96,6 +96,13 @@ assert:
       score('maintainer-docs', 'doc:docs/design/dashboards.md').level ==
       'bronze' && score('maintainer-docs',
       'doc:docs/design/dashboards.md').rules['cites-sources'] == 'fail'
+  - name: a sourced design doc passes citations even when its status is missing
+    expect: >-
+      entity('doc:docs/design/demo-no-status.md').area == 'design' &&
+      score('maintainer-docs',
+      'doc:docs/design/demo-no-status.md').rules['cites-sources'] == 'pass' &&
+      score('maintainer-docs',
+      'doc:docs/design/demo-no-status.md').rules['status-banner'] == 'fail'
   - name: design documents must state their status
     expect: >-
       score('maintainer-docs',

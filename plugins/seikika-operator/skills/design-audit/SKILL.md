@@ -23,7 +23,11 @@ story probes in `report-ui` must pass before an auditor is spent (D01M87PSM9YQGG
    what counts as the answer ("VP: what level is the repository at, and what holds it there?").
    Write them before looking at the page so the tasks are not fitted to the design. Use two
    reference portals, and put at least one task on the second, so the design is not fitted to
-   one portal either. For the report: Seikika for Seikika and the OpenFGA portal.
+   one portal either. For shared report changes include Seikika, an unfamiliar
+   project and a federation. Test learning the software, evaluating a finding,
+   taking a safe action and evaluating a standard itself. Pair saved definitions
+   with an action-capable sandbox. Report task outcomes separately. A high
+   health-page score cannot compensate for a failed operator journey.
 2. **Probe.** For the report, `pnpm storybook:build && pnpm storybook:probe` from the workspace root. It
    renders every story over the fixture portals at both viewports and schemes, and fails on
    script errors, serious axe violations and sideways scroll. Fix those before step 4: an
