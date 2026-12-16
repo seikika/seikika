@@ -36,7 +36,9 @@ export function withStudy(report) {
         note:"The command line combines the results into a snapshot you can read and share without a server."},
     ],
   };
-  return { ...report, readingPath, readerEvidence: {
+  return { ...report, readingPath: report.readingPath ?? readingPath,
+    editionNote: report.editionNote ?? "Source revision and run exclusions are unavailable in this edition. Check for missing evidence before comparing reports.",
+    readerEvidence: {
     name: "Report navigation · 13 December 2026 · OpenFGA #10 and Seikika #22. Historical assessment before the follow-up repairs.",
     audience: "Two panels of three agents simulated an executive, platform lead, maintainer and first-time visitor. Each attempted six tasks.",
     attempts: tasks.length, successes: tasks.filter(([result]) => result === "success").length,

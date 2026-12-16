@@ -64,7 +64,7 @@ function shareFinding(id: string) {
   if (!cell) return;
   const {row,key,name} = cell;
   share?.({
-    route: mapRoute(context.value,row.name,key,name,1,id) + (digest.value ? "&edition=" + digest.value : ""),
+    route: mapRoute(context.value,row.name,key,name,1,id),
     label: [title(props.data,row.name),ruleTitle(row.name,name),labels[key],id].join(" · "),
   });
 }
@@ -93,6 +93,8 @@ function shareFinding(id: string) {
     <p v-if="!brief.sum.total">No check results in this scope.</p>
     <p v-else-if="query.card && !selection" role="status">That selection is unavailable in this snapshot. Choose a count below.</p>
     <div v-if="selection" class="branch" :data-bucket="selection.key">
+      <p v-if="selection.entity && edition === 'match'" role="status"><strong>Matching report data.</strong> The full data ID matches the shared link.</p>
+      <p v-else-if="selection.entity" role="status">This address has no data ID. You’re seeing the finding in the open report.</p>
       <h2>{{ title(data, selection.row.name) }}</h2>
       <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
         across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>

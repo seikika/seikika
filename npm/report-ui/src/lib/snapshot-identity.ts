@@ -1,4 +1,5 @@
 import { inject, provide, ref, toRaw, watch, type InjectionKey, type Ref } from "vue";
+import { parseHash } from "./routes";
 import type { ReportData } from "../types";
 
 type Identity = string | undefined;
@@ -36,6 +37,17 @@ export function provideIdentity(source: () => ReportData | undefined) {
 }
 
 export const useIdentity = () => inject(key,ref<Identity>(""));
+
+/** Apply the same policy to the global Share control and an item's shortcut.
+ * Preserve incoming pins even if they mismatch the open file. */
+export function findingLink(route: string, digest: Identity) {
+  const { mode, query } = parseHash(route);
+  if (mode !== "overview" || query?.view !== "outcomes" ||
+      !query.card || !query.rule || !query.outcome || !query.entity) return;
+  if (query.edition !== undefined) return { route, state:matchEdition(query.edition,digest) };
+  return digest ? {route:route+"&edition="+digest,state:"match"} :
+    {route,state:digest === undefined ? "pending" : "unbound"};
+}
 
 export function matchEdition(requested: string | undefined, current: Identity) {
   if (requested === undefined) return "unbound";

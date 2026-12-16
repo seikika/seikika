@@ -6,7 +6,7 @@ import test from "node:test";
 register("./ts-resolve.mjs", import.meta.url);
 const { browse, guideHref, inventory, readingPath } = await import("../src/lib/guide.ts");
 const { standardReviews } = await import("../src/lib/standard-review.ts");
-const { fingerprint, matchEdition } = await import("../src/lib/snapshot-identity.ts");
+const { fingerprint, matchEdition, findingLink } = await import("../src/lib/snapshot-identity.ts");
 const { configureRouting } = await import("../src/lib/nav.ts");
 const { parseHash } = await import("../src/lib/routes.ts");
 const { withMetaCatalog } = await import("../src/lib/meta-catalog.ts");
@@ -105,6 +105,19 @@ test("meta checks keep waived, missing, skipped, pending and failed reviews dist
   assert.equal(rows.find(r=>r.id==="b").totals.total,0);
   assert.deepEqual(rows.find(r=>r.id==="d").reviews,[]);
   assert.deepEqual(standardReviews(data,"x"),[]);
+});
+
+test("both share buttons pin only individual findings and preserve links to other editions", () => {
+  const route = "overview?view=outcomes&card=x&rule=y&outcome=fail&entity=a%2Fb";
+  assert.equal(findingLink(route,undefined).state,"pending");
+  assert.deepEqual(findingLink(route,""),{route,state:"unbound"});
+  const pinned = findingLink(route,"original");
+  assert.equal(pinned.state,"match");
+  assert.deepEqual(findingLink(pinned.route,"original"),pinned);
+  assert.deepEqual(findingLink(pinned.route,"other"),{...pinned,state:"different"});
+  assert.equal(findingLink(route.split("&entity")[0],"original"),undefined);
+  assert.equal(findingLink(route.replace("outcomes","standards"),"original"),undefined);
+  assert.equal(findingLink(route+"&edition=","original").state,"different");
 });
 
 test("a snapshot number cannot identify data and an unavailable hash cannot validate a finding", async () => {

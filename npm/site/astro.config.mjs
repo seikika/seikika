@@ -19,7 +19,9 @@ const reportData = process.env.SEIKIKA_REPORT_DATA ||
 const publication = new URL('./.generated/reader-report.json', import.meta.url);
 if (!mountedNext) {
   mkdirSync(new URL('./.generated/', import.meta.url), { recursive: true });
-  writeFileSync(publication, JSON.stringify(withStudy(JSON.parse(readFileSync(reportData, 'utf8')))));
+  const report = JSON.parse(readFileSync(reportData, 'utf8'));
+  if (process.env.SEIKIKA_REPORT_DATA) report.editionNote ??= process.env.SEIKIKA_REPORT_EDITION;
+  writeFileSync(publication, JSON.stringify(withStudy(report)));
 }
 
 export default defineConfig({
