@@ -1,5 +1,19 @@
 <script setup lang="ts">
 /**
+ * Select a comparison question and identify the available alternatives.
+ * @pageId compare
+ * @audience evaluator
+ * @task choose-comparison
+ * @alternative scorecards - The scorecard index lists individual evaluations.
+ */
+/**
+ * Weigh competing options against a selected set of factors.
+ * @pageId compare.detail
+ * @audience evaluator
+ * @task weigh-evidence
+ * @alternative compare - The index helps select the comparison.
+ */
+/**
  * The comparison pages: every comparison group's factors when sources differ, one comparison's summary, or one
  * factor in detail (`compare`).
  */

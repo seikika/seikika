@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Compare the same published practices across projects with different evidence coverage.
+ * @pageId overview.practices
+ * @audience maintainer
+ * @task compare-practices
+ * @alternative scorecards - The scorecard index starts from a single index of standards.
+ */
 import { computed } from "vue";
 import { plural } from "../lib/words";
 import type { CatalogReport } from "../types";

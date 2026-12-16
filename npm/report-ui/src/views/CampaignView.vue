@@ -1,5 +1,12 @@
 <script setup lang="ts">
 /**
+ * Find the outstanding work needed to reach a particular goal.
+ * @pageId campaign
+ * @audience owner
+ * @task close-gap
+ * @alternative campaigns - The campaign list compares many goals.
+ */
+/**
  * One campaign: its goal, progress since the baseline, milestones and the entities not meeting it yet,
  * furthest first, with the rule that blocks most of them (`campaign/<name>`). The list is `campaigns`.
  */

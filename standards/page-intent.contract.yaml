@@ -1,0 +1,18 @@
+id: https://seikika.com/evidence/page-intent/v1
+procedure: >-
+  For one app revision, enumerate destinations independently of
+  declarations. Include query-selected changes of task. Group aliases and
+  presentation choices. Join the two sets in both directions and retain
+  the source locations. Evaluate each destination separately.
+insufficient: >-
+  A comment can describe an unnecessary screen. A linked example
+  establishes a review opportunity. Neither proves usability or need.
+unknown: >-
+  Withhold results for an unavailable or incomplete scan. A confirmed
+  missing declaration in a scanned scope is a failure.
+fields:
+  destination-matched: The observed destination and its intent match one to one.
+  task-stated: The declaration names an audience, task and intended outcome.
+  alternative-explained: >-
+    The declaration names a different observed destination and states a
+    distinction.

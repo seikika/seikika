@@ -646,6 +646,169 @@
         ]
       }
     },
+    "maintainer-page-intent": {
+      "page:action": {
+        "direct-example": [
+          "38ae9a83"
+        ],
+        "review-journey": [
+          "38ae9a83"
+        ]
+      },
+      "page:actions.run": {
+        "review-journey": [
+          "d59b47ec"
+        ]
+      },
+      "page:actions.runs": {
+        "review-journey": [
+          "a18e2ac5"
+        ]
+      },
+      "page:campaigns": {
+        "review-journey": [
+          "21a84740"
+        ]
+      },
+      "page:catalog": {
+        "review-journey": [
+          "75f68d18"
+        ]
+      },
+      "page:catalog.collection": {
+        "direct-example": [
+          "ec190301"
+        ],
+        "review-journey": [
+          "ec190301"
+        ]
+      },
+      "page:catalog.detail": {
+        "review-journey": [
+          "5ffd4cc8"
+        ]
+      },
+      "page:compare.detail": {
+        "review-journey": [
+          "f70bf034"
+        ]
+      },
+      "page:federation.guide": {
+        "direct-example": [
+          "e07b73db"
+        ],
+        "review-journey": [
+          "e07b73db"
+        ]
+      },
+      "page:federation.practice": {
+        "direct-example": [
+          "e01ca245"
+        ],
+        "review-journey": [
+          "e01ca245"
+        ]
+      },
+      "page:federation.source": {
+        "direct-example": [
+          "25e95458"
+        ],
+        "review-journey": [
+          "25e95458"
+        ]
+      },
+      "page:federation.sources": {
+        "direct-example": [
+          "d95fa2a1"
+        ],
+        "review-journey": [
+          "d95fa2a1"
+        ]
+      },
+      "page:github-actions": {
+        "direct-example": [
+          "4c1fa2cc"
+        ],
+        "review-journey": [
+          "4c1fa2cc"
+        ]
+      },
+      "page:meta": {
+        "review-journey": [
+          "81fe4f58"
+        ]
+      },
+      "page:overview.full": {
+        "direct-example": [
+          "1f8bff6c"
+        ],
+        "review-journey": [
+          "1f8bff6c"
+        ]
+      },
+      "page:overview.history": {
+        "direct-example": [
+          "611878cf"
+        ],
+        "review-journey": [
+          "611878cf"
+        ]
+      },
+      "page:overview.network": {
+        "direct-example": [
+          "de4a5655"
+        ],
+        "review-journey": [
+          "de4a5655"
+        ]
+      },
+      "page:overview.practices": {
+        "direct-example": [
+          "2ff4e7a9"
+        ],
+        "review-journey": [
+          "2ff4e7a9"
+        ]
+      },
+      "page:overview.study": {
+        "direct-example": [
+          "2a12459e"
+        ],
+        "review-journey": [
+          "2a12459e"
+        ]
+      },
+      "page:rubric": {
+        "review-journey": [
+          "3f3629a4"
+        ]
+      },
+      "page:rubrics": {
+        "review-journey": [
+          "fdcf6ad5"
+        ]
+      },
+      "page:rule": {
+        "review-journey": [
+          "263b7275"
+        ]
+      },
+      "page:scorecards": {
+        "review-journey": [
+          "54901e34"
+        ]
+      },
+      "page:track": {
+        "review-journey": [
+          "b656452c"
+        ]
+      },
+      "page:tracks": {
+        "review-journey": [
+          "50b1805d"
+        ]
+      }
+    },
     "maintainer-repo": {
       "repo:seikika/seikika": {
         "constituents-at-least-gold": [
@@ -5471,6 +5634,9 @@
       "doc:docs/design/packages.md": {
         "level": "silver"
       },
+      "doc:docs/design/page-inventory.md": {
+        "level": "silver"
+      },
       "doc:docs/design/plugin-standards.md": {
         "level": "silver"
       },
@@ -6637,6 +6803,221 @@
       },
       "package:packages/task-runner": {
         "level": "gold"
+      }
+    },
+    "maintainer-page-intent": {
+      "page:action": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:actions": {
+        "level": "mapped"
+      },
+      "page:actions.run": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:actions.runs": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:assessment": {
+        "level": "mapped"
+      },
+      "page:assessments": {
+        "level": "mapped"
+      },
+      "page:campaign": {
+        "level": "mapped"
+      },
+      "page:campaigns": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:catalog": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:catalog.collection": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:catalog.detail": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:catalog.map": {
+        "level": "mapped"
+      },
+      "page:compare": {
+        "level": "mapped"
+      },
+      "page:compare.detail": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:entity": {
+        "level": "mapped"
+      },
+      "page:entity.map": {
+        "level": "mapped"
+      },
+      "page:federation.guide": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:federation.practice": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:federation.source": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:federation.sources": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:github-actions": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:meta": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:operations": {
+        "level": "mapped"
+      },
+      "page:overview": {
+        "level": "mapped"
+      },
+      "page:overview.full": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:overview.guide": {
+        "level": "mapped"
+      },
+      "page:overview.history": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:overview.network": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:overview.outcomes": {
+        "level": "mapped"
+      },
+      "page:overview.practices": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:overview.standards": {
+        "level": "mapped"
+      },
+      "page:overview.standards.detail": {
+        "level": "mapped"
+      },
+      "page:overview.study": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
+      "page:rubric": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:rubrics": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:rule": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:scorecard": {
+        "level": "mapped"
+      },
+      "page:scorecards": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:search": {
+        "level": "mapped"
+      },
+      "page:standard-decisions": {
+        "level": "mapped"
+      },
+      "page:track": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
+      "page:tracks": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
       }
     },
     "maintainer-plugin": {
@@ -11662,6 +12043,48 @@
       "field:seikika/TestingContract.title": {
         "level": "gold"
       },
+      "field:seikika/UiPage.alternative": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.alternativeExists": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.audience": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.line": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.mapped": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.name": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.path": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.problems": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.purpose": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.reason": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.route": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.router": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.stories": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.task": {
+        "level": "gold"
+      },
       "field:seikika/Unit.tokei.blanks": {
         "level": "gold"
       },
@@ -12021,6 +12444,9 @@
         "level": "gold"
       },
       "kind:seikika/TestingContract": {
+        "level": "gold"
+      },
+      "kind:seikika/UiPage": {
         "level": "gold"
       },
       "kind:seikika/Waiver": {
@@ -12616,6 +13042,21 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-package/version-bounded": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-page-intent/alternative-explained": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-page-intent/destination-matched": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-page-intent/direct-example": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-page-intent/review-journey": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-page-intent/task-stated": {
         "level": "gold"
       },
       "rule:seikika/maintainer-plugin/manifest-valid": {
@@ -13642,6 +14083,9 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-package-contract-review": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-page-intent": {
         "level": "gold"
       },
       "scorecard:seikika/maintainer-plugin": {

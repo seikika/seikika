@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Identify which checks changed between saved editions of one repository.
+ * @pageId overview.history
+ * @audience maintainer
+ * @task track-change
+ * @alternative overview - The overview describes the current snapshot.
+ */
 import { computed, ref } from "vue";
 import { capture, changes, type CheckSnapshot } from "../lib/portfolio";
 import type { CatalogReport } from "../types";

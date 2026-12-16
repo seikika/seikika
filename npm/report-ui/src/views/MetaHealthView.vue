@@ -1,5 +1,12 @@
 <script setup lang="ts">
 /**
+ * Check the overall health of standards, reviews and assessment coverage.
+ * @pageId meta
+ * @audience author
+ * @task understand-system
+ * @alternative overview.standards - The definition review starts from individual failures.
+ */
+/**
  * Meta-standard health (`meta`): an opinionated dashboard of how well this install's own standards are
  * kept. A verdict first, then one tile per part of the portal's model (scorecards, meta-kinds,
  * assessments, rubrics, tracks and campaigns), then what to fix first and every meta item in one place.

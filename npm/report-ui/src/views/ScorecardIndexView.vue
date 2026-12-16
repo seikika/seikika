@@ -1,5 +1,12 @@
 <script setup lang="ts">
 /**
+ * Find the standard that evaluates a particular set of records.
+ * @pageId scorecards
+ * @audience owner
+ * @task find-scorecard
+ * @alternative overview.outcomes - The outcome map groups results by their verdict.
+ */
+/**
  * Every scorecard, grouped by track and weakest first, with a search over name, id, kind and basis
  * (`scorecardIndex`). Long groups show their weakest few; scorecards with every entity at the top fold.
  */

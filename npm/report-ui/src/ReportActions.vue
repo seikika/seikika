@@ -1,4 +1,18 @@
 <script setup lang="ts">
+/**
+ * Identify an available operation and its prerequisites before requesting a change.
+ * @pageId actions
+ * @audience operator
+ * @task choose-action
+ * @alternative actions.runs - Run history describes existing requests.
+ */
+/**
+ * Inspect a selected operation and its target before acting.
+ * @pageId action
+ * @audience operator
+ * @task inspect-action
+ * @alternative actions - The actions list helps choose among operations.
+ */
 import { computed, nextTick, ref, watch } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { hrefTo } from "./lib/nav";

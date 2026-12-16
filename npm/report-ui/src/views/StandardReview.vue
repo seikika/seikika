@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Inspect the evidence for a single definition and share a failed quality check.
+ * @pageId overview.standards.detail
+ * @audience author
+ * @task inspect-standard
+ * @alternative overview.standards - An index of definitions shows their totals.
+ */
 import { inject, computed } from "vue";
 import { shareView } from "../lib/share-view";
 import { useIdentity } from "../lib/snapshot-identity";

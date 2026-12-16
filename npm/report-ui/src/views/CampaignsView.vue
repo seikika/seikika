@@ -1,5 +1,12 @@
 <script setup lang="ts">
 /**
+ * Find improvement goals that are behind schedule.
+ * @pageId campaigns
+ * @audience steward
+ * @task prioritize-improvements
+ * @alternative tracks - Tracks group standards by purpose.
+ */
+/**
  * Every campaign of one side of the report, as cards or a grid, behind target first, with a search and
  * a standing filter (`campaigns`, `campaigns?role=meta`). One campaign is `campaign/<name>`.
  */

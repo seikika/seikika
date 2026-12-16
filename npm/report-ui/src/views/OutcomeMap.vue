@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Find the affected records for a check and share evidence for one result.
+ * @pageId overview.outcomes
+ * @audience maintainer
+ * @task explain-finding
+ * @alternative scorecard - A scorecard compares attainment across several rules.
+ */
 import { computed, inject, ref, watch } from "vue";
 import { matchEdition, useIdentity } from "../lib/snapshot-identity";
 import EditionLabel from "./EditionLabel.vue";

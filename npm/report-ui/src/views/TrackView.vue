@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Inspect the scorecards and campaigns in a selected program.
+ * @pageId track
+ * @audience steward
+ * @task inspect-track
+ * @alternative tracks - The index compares programs.
+ */
 /** One track: its goal and next step, its scorecards (or a comparison's factors), its campaigns and the other tracks (`track`). */
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";

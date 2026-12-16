@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Review a named selection of records together across types.
+ * @pageId catalog.collection
+ * @audience maintainer
+ * @task inspect-collection
+ * @alternative catalog.detail - A type list is limited to a single kind.
+ */
 import { computed, ref, watch } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";

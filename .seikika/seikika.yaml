@@ -91,8 +91,8 @@ kindGroups:
     title: Agent and user surfaces
     description: >-
       What people and agents call: CLI commands, MCP tools, connectors, agent
-      skills and plugins.
-    kinds: [Command, McpTool, Connector, Skill, Plugin]
+      skills, plugins and application pages.
+    kinds: [Command, McpTool, Connector, Skill, Plugin, UiPage]
   - name: docs
     title: Docs and examples
     description: >-
@@ -243,6 +243,7 @@ languages:
           - maintainer-package
           - maintainer-js-coverage
           - maintainer-storybook-review
+          - maintainer-page-intent
     Astro:
       tools:
         - {tool: astro-build, role: build, mode: unit, source: review:.astro}
@@ -760,7 +761,7 @@ connectors:
       mcp-calls: [external_ids]
     freshness: {test: 1h, clippy: 1h, mcp-calls: 1h}
   - name: surfaces
-    package: builtin:runner # the same runner, one fast job: Seikika's own CLI and MCP surfaces
+    package: builtin:runner # CLI, MCP, SDK and application surfaces
     runtime: in-image
     config:
       name: surfaces
@@ -775,12 +776,17 @@ connectors:
           command: [node, scripts/sdk-docs.mjs]
           parse: ndjson
           kinds: [sdk-docs]
-    records: [command, mcp-tool, sdk-docs]
+        - name: ui-pages
+          command: [node, npm/report-ui/scripts/page-inventory.mjs]
+          parse: ndjson
+          kinds: [ui-page]
+    records: [command, mcp-tool, sdk-docs, ui-page]
     refresh:
       command: [external_ids]
       mcp-tool: [external_ids]
       sdk-docs: [external_ids]
-    freshness: {command: 5m, mcp-tool: 5m, sdk-docs: 5m}
+      ui-page: [external_ids]
+    freshness: {command: 5m, mcp-tool: 5m, sdk-docs: 5m, ui-page: 5m}
 
 include:
   # One file per topic: its kinds, scorecards and rubrics (.seikika/README.md).

@@ -1,4 +1,18 @@
 <script setup lang="ts">
+/**
+ * Identify which publications supplied records and investigate unavailable sources.
+ * @pageId federation.sources
+ * @audience steward
+ * @task inspect-publications
+ * @alternative catalog - The catalog groups records by type.
+ */
+/**
+ * Check the records and limits of a single publication.
+ * @pageId federation.source
+ * @audience steward
+ * @task inspect-publication
+ * @alternative federation.sources - The directory compares sources across the federation.
+ */
 import { computed } from "vue";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";

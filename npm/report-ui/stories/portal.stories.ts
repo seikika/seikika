@@ -223,6 +223,7 @@ export const ActionCancelDelegatedRun = {
   },
 };
 export const ActionHome = story("overview", actionReport);
+/** @pageId overview.guide */
 export const ActionGuide = story("overview?view=guide", actionReport);
 export const RequestReview = story("actions", actionReport);
 export const ActionPreview = {

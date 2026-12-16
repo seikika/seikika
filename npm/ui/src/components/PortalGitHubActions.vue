@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Investigate workflow activity in a connected portal.
+ * @pageId github-actions
+ * @audience operator
+ * @task inspect-workflows
+ * @alternative operations - Operations checks the health of the portal itself.
+ */
 import { computed } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 

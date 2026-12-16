@@ -1,5 +1,12 @@
 <script setup lang="ts">
 /**
+ * Choose a program of standards to investigate.
+ * @pageId tracks
+ * @audience steward
+ * @task browse-tracks
+ * @alternative campaigns - Campaigns describe time-bound improvements.
+ */
+/**
  * The tracks of one side of the report, as cards or a grid: lowest share at the top level first, then
  * comparison tracks and the scorecards on none. With a name, that track (`tracks`, `tracks?role=meta`).
  */

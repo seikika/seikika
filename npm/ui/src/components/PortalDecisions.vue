@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Inspect and manage decisions about individual requirements.
+ * @pageId standard-decisions
+ * @audience steward
+ * @task resolve-exception
+ * @alternative rule - The rule explains the requirement and its evidence.
+ */
 import { computed, ref, watch } from "vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";

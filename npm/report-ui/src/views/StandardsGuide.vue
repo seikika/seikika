@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Find weak rules and scorecards and inspect a failed check on a definition.
+ * @pageId overview.standards
+ * @audience author
+ * @task evaluate-standards
+ * @alternative meta - Meta health summarizes the system rather than a selected definition.
+ */
 import { computed } from "vue";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";

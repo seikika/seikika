@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Identify one record’s owner, evidence, checks and available actions.
+ * @pageId entity
+ * @audience owner
+ * @task inspect-record
+ * @alternative overview.guide - The guide helps locate records by topic.
+ */
 /** One entity across every scorecard that rates it: breadcrumb, heading with each scorecard's level, then its results. */
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";

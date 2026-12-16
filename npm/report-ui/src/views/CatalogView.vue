@@ -1,5 +1,19 @@
 <script setup lang="ts">
 /**
+ * Browse the types in a portal and discover which records it contains.
+ * @pageId catalog
+ * @audience contributor
+ * @task browse-kinds
+ * @alternative overview.guide - The guide supports reading by topic.
+ */
+/**
+ * Filter the records of one type and open the relevant item.
+ * @pageId catalog.detail
+ * @audience maintainer
+ * @task compare-records
+ * @alternative catalog - The index offers type selection across the whole inventory.
+ */
+/**
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
