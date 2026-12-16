@@ -22,6 +22,28 @@ python3 -B verification/guide build --out /tmp/standards.html
 
 For a product change, start with [UX design](design-panel.guide.yaml). The [review walkthrough](../verification/product/design/README.md) connects the four observed report behaviors, Storybook readiness and the independent usability and delight ratings. Apply the same standard to this reader.
 
+## Inventory before deep review
+
+For any [broad review](broad-review.guide.yaml), give the reader a way to check what you considered **before** choosing the first deep dive. This includes reviews of crates, components, documents, connectors, benchmarks, screens and standards themselves.
+
+1. **Show the population.** Cite an existing catalog, query at a pinned revision or report section. Name the unit, boundary, total, exclusions and gaps. Reuse the source of truth.
+2. **Make one shallow pass.** For every item, record comparable observations relevant to the question. Examples include user impact, frequency of use, recent failures, stale evidence or missing examples. Show unknowns explicitly. A cheap indicator helps select work. It cannot settle the quality judgment.
+3. **Explain the order.** Point to the evidence for the first choice, compare it with a plausible alternative and name what remains. Preserve this decision in the review before starting deeper investigation. If the data cannot support a choice, investigate the gap first.
+4. **Keep conclusions in scope.** Distinguish items screened from those examined in depth. For a request about one known defect, start with the defect. Build the inventory before extending conclusions to the wider population.
+
+For example, a [page inventory](../docs/design/page-inventory.md) gives each destination the same five checks. A group with no direct examples might warrant the first walkthrough, even if another group has more screens. Look for other browser coverage before deciding which task is actually untested.
+
+## Where metadata belongs
+
+Apply the [metadata placement standard](metadata-placement.guide.yaml) to **every format** whenever you add, change or move a fact, even if the path has no matching guide. Start with the file a maintainer already edits. Ask what would happen if they copied, renamed or removed it.
+
+1. **Derive what already exists.** Read a version from the package manifest or a path from the router. Generate indexes from those facts.
+2. **Reuse familiar syntax.** Consider existing Markdown frontmatter, JSDoc in TypeScript or a Vue script block, language attributes and native manifest fields. Confirm the actual parser and publishing pipeline preserve the value.
+3. **Fill a real gap.** When existing fields cannot express the intent, propose a small extension with an example and a way to read it. The [page inventory](../docs/design/page-inventory.md) derives routes and uses JSDoc for the audience and task.
+4. **Justify a separate source.** An immutable upstream project still owns its labels. Read them from the source. A federation may need to store its own distinct classification externally. Explain the constraint in the existing review, choose one authority for each fact and show what happens when the target moves or disappears. Keep independent review evidence tied to the revision it evaluated.
+
+This standard applies to itself. The [portable clause](metadata-placement.yaml) must remain readable by a parser that accepts exactly six fields. The [contract](metadata-placement.contract.yaml) defines versioned observations and the handbook supplies local routing and examples. The handbook checks their references and exercises the examples. No extra per-file index needs manual maintenance.
+
 ## Which decision are you making?
 
 A crate reports 90 executed lines out of 100. The [report guide](rust-line-report.guide.yaml) asks whether the measurement covers the expected files. A complete report passes that check. The [execution guide](rust-line-coverage.guide.yaml) asks whether any lines were missed. Ten missed lines fail that target. Both use the [same evidence contract](rust-coverage.contract.yaml). If one file was missing from the export, first reconcile the source roster. An incomplete report cannot establish either result.

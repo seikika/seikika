@@ -1,0 +1,111 @@
+title: Why start with this item?
+chapter: Review and change control
+clause: standards/broad-review.yaml
+contract: standards/broad-review.contract.yaml
+owner: Review lead
+paths:
+  - AGENTS.md
+  - .seikika/assessments/
+  - .seikika/benchmarks/
+  - .opencodereview/
+  - verification/guide/inspection.py
+  - docs/design/page-inventory.md
+scope: >-
+  Use for any review expected to prioritize across a population or draw
+  conclusions about it, regardless of language, profession or file type. A
+  request to debug one identified defect is narrow until the reviewer
+  extends the claim. A lightweight table or a reproducible report is
+  enough. Preserve the plan with the work. If a preliminary probe exposes
+  a new population, revisit scope before selecting deep work.
+implementation: standards/README.md
+reopen: >-
+  Reconcile the inventory and priorities when the scope, revision,
+  evidence coverage or review question changes.
+related:
+  - review-inventory
+  - review-coverage
+  - review-budget
+  - page-intent
+  - governance-review
+history:
+  - date: 2026-12-16
+    decision: >-
+      The existing file review inventory and budget checks address language
+      coverage and cost. Require visible comparison and a reason for selection
+      before deep work across disciplines.
+  - date: 2026-12-16
+    decision: >-
+      A fresh reader tested a complete connector comparison with the selection
+      rationale added after the first deep dive. The sequence fails even if
+      the eventual rationale is sound.
+examples:
+  - situation: >-
+      A review compares the evidence available for all 42 destinations in a
+      report. Five of five project comparison views lack direct examples. The
+      plan starts there, links browser coverage and defers the better
+      illustrated catalog.
+    facts:
+      scope-accounted: true
+      shallow-pass: true
+      selection-supported: true
+      inventory-first: true
+    expect: pass
+    reason: >-
+      The review explains the choice from the full population without treating
+      an absent example as a usability verdict.
+  - situation: >-
+      A connector inventory lists missing usage data for three of twelve
+      connectors. The plan checks those gaps before ranking usage risk.
+    facts:
+      scope-accounted: true
+      shallow-pass: true
+      selection-supported: true
+      inventory-first: true
+    expect: pass
+    reason: >-
+      Evidence gaps can be the first priority when they could reverse the
+      order.
+  - situation: >-
+      A crate review omits workspace members that have no coverage report.
+    facts: {scope-accounted: false}
+    expect: fail
+    reason: Missing measurements must remain visible on the workspace roster.
+  - situation: >-
+      The reviewer lists all documents and immediately opens a favorite for a
+      detailed rewrite. No comparisons are recorded.
+    facts:
+      scope-accounted: true
+      shallow-pass: false
+      selection-supported: false
+      inventory-first: false
+    expect: fail
+    reason: A file list gives no basis for prioritization.
+  - situation: >-
+      Every benchmark has usage and freshness data. The reviewer chooses the
+      easiest example without addressing the older high-use cases.
+    facts:
+      scope-accounted: true
+      shallow-pass: true
+      selection-supported: false
+      inventory-first: true
+    expect: fail
+    reason: Explain why this case deserves attention before the alternatives.
+  - situation: >-
+      A component review adds a complete comparison after finishing the
+      detailed assessment of one component.
+    facts:
+      scope-accounted: true
+      shallow-pass: true
+      selection-supported: true
+      inventory-first: false
+    expect: fail
+    reason: A retrospective comparison cannot have informed the initial choice.
+  - situation: >-
+      The final review includes the roster, comparisons and rationale, but the
+      earlier plan and work history cannot be recovered.
+    facts:
+      scope-accounted: true
+      shallow-pass: true
+      selection-supported: true
+    expect: unknown
+    reason: The order of sections in a report cannot establish the order of work.

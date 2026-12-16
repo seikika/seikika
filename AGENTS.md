@@ -12,6 +12,15 @@ then gate only what the operator has chosen to enforce. Keep prose, fixtures, ch
 guidance linked at the source so the portal, report, and agent guidance can point to the same
 requirement. [Write standards as executable documentation](npm/site/src/content/docs/philosophy/index.md#write-standards-as-executable-documentation)
 
+For every metadata change, [keep facts with their source](standards/README.md#where-metadata-belongs).
+Run `python3 -B verification/guide show metadata-placement` even when path lookup misses it.
+Derive what you can, reuse the file’s conventions, then consider a small embedded extension.
+Before adding a sidecar, explain the constraint and demonstrate how readers detect drift.
+
+Start every broad review with a [citable inventory and a shallow pass](standards/README.md#inventory-before-deep-review).
+Compare all in-scope items on the same signals, including unknowns. Explain why the
+selected items come first before investigating them in depth. Run `python3 -B verification/guide show broad-review`.
+
 Before editing, consult the [standards handbook](standards/README.md) and run
 `python3 -B verification/guide find PATH --brief` for each affected checkout-relative path.
 Use `python3 -B verification/guide show SLUG` to read the matched examples, evidence limits

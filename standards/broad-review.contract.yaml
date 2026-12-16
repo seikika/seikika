@@ -1,0 +1,31 @@
+id: https://seikika.com/evidence/broad-review/v1
+procedure: >-
+  Inspect one review and its sequence of work. Reconcile its population
+  with a source independent of the selected examples at the stated
+  revision. Follow its inventory reference. Check the first-pass evidence
+  for each item. Compare the proposed order with the observations, then
+  verify that the inventory, comparison and selection preceded detailed
+  work using the review plan, revision history or session record.
+insufficient: >-
+  A count, a directory listing, a ranked shortlist without the wider
+  population or a table assembled after the investigation cannot establish
+  the required sequence. Screening results do not establish product
+  quality.
+unknown: >-
+  Omit any observation whose source or timing is unavailable. A confirmed
+  omission fails. A listed item with unavailable signals is accounted for
+  if the gap is visible and the prioritization handles the uncertainty.
+fields:
+  scope-accounted: >-
+    A citable inventory identifies the unit, revision or date, population,
+    exclusions and gaps, reconciled against the declared scope.
+  shallow-pass: >-
+    Each item has comparable observations relevant to the review question or
+    explicit unknowns with reasons.
+  selection-supported: >-
+    The order or decision to improve evidence first follows from observed
+    differences, risk or uncertainty. Alternatives and deferred work remain
+    visible.
+  inventory-first: >-
+    The inventory, shallow comparison and selection rationale were available
+    before detailed examination of the selected items.

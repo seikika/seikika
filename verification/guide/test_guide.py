@@ -101,8 +101,9 @@ def test_publication(tmp):
         'experiments/next/README.md': {'experience', 'benchmark-design', 'benchmark-results',
                                        'benchmark-protocol', 'benchmark-execution'},
         'AGENTS.md': {'publication', 'agent-guidance', 'documentation', 'secret-hygiene',
-                      'change-review', 'decision-guard'},
+                      'change-review', 'decision-guard', 'metadata-placement', 'broad-review'},
     }
+    routing['npm/report-ui/src/new.ts'] = routing['npm/report-ui/new.ts'] | {'metadata-placement', 'page-intent'}
     for path, expected in routing.items():
         found = json.loads(run(*base, 'find', path, '--json'))
         require({p['slug'] for p in found} == expected, f'review applicability at {path}')

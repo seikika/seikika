@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/metadata-placement
+must: >-
+  For each new or changed metadata field, first derive it from the
+  artifact when possible. Otherwise keep it with the artifact using an
+  existing convention or a small documented extension. Justify separate
+  authorship with a concrete constraint and protect the association.
+why: >-
+  A second place to edit the same fact can silently diverge when an
+  artifact changes, moves or is reused.
+fix: >-
+  Remove the duplicate field from the sidecar. Read the original value or
+  place it in the owning file. If separation is necessary, record the
+  constraint and test a changed or missing target.
+evidence: https://seikika.com/evidence/metadata-placement/v1
+require:
+  placement-justified: true
+  single-authority: true
+  association-checked: true

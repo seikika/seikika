@@ -24,7 +24,11 @@ implementation: .seikika/standards/pages.yaml
 reopen: >-
   Repeat when route matching, primary tasks, input modes or a nearby
   experience change. Challenge the distinction with real task evidence.
-related: [design-panel, experience-quality, product-excellence]
+related:
+  - metadata-placement
+  - design-panel
+  - experience-quality
+  - product-excellence
 history:
   - date: 2026-12-16
     decision: Treat intent as reviewable evidence before adding a destination.

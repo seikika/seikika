@@ -1,0 +1,25 @@
+id: https://seikika.com/evidence/metadata-placement/v1
+procedure: >-
+  Review one field, its owning artifact and its consumers at a named
+  revision. Trace how the reader gets the value. Inspect a native
+  alternative before accepting a new convention or a separate source.
+  Exercise the normal editing or build path and then move, change or
+  remove the target. Retain the observed values or diagnostics.
+insufficient: >-
+  Two matching files today, a comment that the build discards or a claim
+  that a separate file is easier to parse cannot establish the result.
+unknown: >-
+  Omit the relevant observation when the source, review rationale or
+  consumer behavior cannot be inspected. A demonstrated stale association
+  fails even if the original example worked.
+fields:
+  placement-justified: >-
+    The value is derived, uses the owning format, or a specific gap
+    justifies an extension or separation after considering simpler options.
+  single-authority: >-
+    One source controls the fact at the reviewed scope. Consumers derive
+    copies from it or reject divergence from it. Agreement on a single
+    example is insufficient.
+  association-checked: >-
+    The intended reader obtains the value and a relevant edit preserves the
+    correct association or raises a visible diagnostic.

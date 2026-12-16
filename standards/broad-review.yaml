@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/broad-review
+must: >-
+  Before investigating selected items in a broad review, cite the in-scope
+  inventory, compare every item on common relevant signals and explain
+  which items deserve deeper attention first.
+why: >-
+  Starting with a familiar example can hide the largest gaps and make a
+  narrow finding look representative.
+fix: >-
+  Add the inventory or reproducible query to the review. Fill the missing
+  observations or mark them unknown. Compare candidates and record the
+  selection before resuming deeper investigation.
+evidence: https://seikika.com/evidence/broad-review/v1
+require:
+  scope-accounted: true
+  shallow-pass: true
+  selection-supported: true
+  inventory-first: true
