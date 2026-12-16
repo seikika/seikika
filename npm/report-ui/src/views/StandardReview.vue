@@ -19,6 +19,17 @@ import type { CatalogReport } from "../types";
 import RichText from "../components/RichText.vue";
 
 const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query; inline?: boolean }>();
+// Follow only published relationships. A rubric name alone cannot identify
+// which assessment concerns this definition. Multiple edges can refer to one run.
+const assessments = computed(() => {
+  const edges = props.data.entities?.[props.item.id]?.relations?.in ?? [];
+  return [...new Set(edges.map(edge => edge.from))].flatMap(id => {
+    if (props.data.metaDetails?.[id]?.kind !== "Assessment") return [];
+    const fields = props.data.entities?.[id]?.fields;
+    const label = typeof fields?.rubric === "string" ? fields.rubric : id;
+    return [{id,label,at:typeof fields?.at === "string" ? fields.at : ""}];
+  });
+});
 const share = inject(shareView);
 const digest = useIdentity();
 const parent = computed(() => props.item.parent && props.data.metaDetails &&
@@ -32,7 +43,16 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
   <article>
     <h3 v-if="!inline">{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
     <div v-if="!inline">{{ item.id }}</div>
-    <p>These checks rate the definition. A well-tested rule can still measure the wrong thing.</p>
+    <p v-if="item.totals.total">{{ item.totals.pass }} of {{ item.totals.total }} checks passed on this definition. These checks do not rate the work.</p>
+    <ul v-if="item.reviews.length > 1" class="ratings">
+      <li v-for="review in item.reviews" :key="review.name">
+        {{ title(data, review.name) }} · <strong>{{ review.pending ? "Review pending" : review.level }}</strong>
+      </li>
+    </ul>
+    <div v-if="assessments.length">
+      <a v-for="run in assessments" :key="run.id" class="assessment-link"
+        :href="scopedHref(catalogEntityPath(data,run.id),query.scope)">Read assessment · {{ run.label }}{{ run.at ? " · " + run.at : "" }} →</a>
+    </div>
     <p class="definition-links"><a v-if="!inline" :href="scopedHref(catalogEntityPath(data,item.id)+'?panel=definition',query.scope)">Open definition →</a>
       <a v-else :href="guideHref('standards',query,{entity:item.id})">Compare with other definitions →</a>
       <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
@@ -67,6 +87,8 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
 article { max-width:76ch; }
 h3,h4 { font-weight:650; color:var(--fg); text-transform:none; letter-spacing:-.015em; font-size:20px; margin:1.2rem 0 .35rem; }
 h4 { font-size:18px; }
+.assessment-link { display:flex; width:fit-content; }
+.ratings { padding-left:1.2em; margin-bottom:.25rem; }
 .definition-links { display:flex; flex-wrap:wrap; gap:6px 14px; }
 button { margin-right:12px; }
 a { display:inline-flex; align-items:center; min-height:36px; }

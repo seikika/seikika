@@ -53,6 +53,20 @@ Three independent agents per round used the [design rubric](../../plugins/seikik
 | Before 2 | 2 3 2 2 2 2 2 2 3 2 | 3 2 3 2 | partial · partial · partial · P · P |
 | Before 3 | 2 2 2 2 3 2 2 2 3 2 | 2 2 3 2 | P · partial · partial · P · P |
 | **Before median** | **2 2 2 2 3 2 2 2 3 2** | **3 2 3 2** | P · partial · partial · P · P |
+| First revision 1 | 3 3 2 3 3 3 3 3 3 2 | 3 3 3 3 | P · P · P · P · P |
+| First revision 2 | 3 3 2 3 3 3 4 4 3 3 | 3 3 4 3 | P · P · P · P · P |
+| First revision 3 | 3 3 2 3 3 3 3 3 3 3 | 3 3 3 3 | P · P · P · P · P |
+| **First revision median** | **3 3 2 3 3 3 3 3 3 3** | **3 3 3 3** | P · P · P · P · P |
+
+## What changed after the second panel
+
+All three readers could complete all five tasks on the first revision. They independently identified the same two severity 3 problems. We kept iterating.
+
+- B still buried the first failing path about 1,120 px down the desktop page. Put the names, lines and references just after the outcome count. Keep the repair and decision procedure below. Show up to three evidence entries per record and retain the trace. Separate waived outcomes from passes.
+- C separated the named assessment from the checks that referred to its findings. Show both evaluator ratings together and link the related assessment on Quality. Follow only published relations and deduplicate two edges to the same assessment. The link identifies a related review. It cannot establish that a specific review caused a particular result.
+- The definition had a long half-empty column. Give the requirements the full row. Collapse the raw fields initially, keep them available on Results and distinguish having tests from covering every rule. Label the dots in the list as definition ratings.
+
+We also tried five simulated publishers of the same repository hygiene scorecard, each omitting model records. A directory can read their explicit definitions without those records. At 320 and 1280 pixels, the scorecard and rule retained the publisher on return, with no horizontal overflow or page errors. This is synthetic evidence of a boundary condition.
 
 ## Metrics and limits
 

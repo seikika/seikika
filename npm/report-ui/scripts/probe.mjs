@@ -528,6 +528,20 @@ const contracts = {
     for (const name of ["Every rule tested","Fixtures reach every level","No open findings","Passes review"]) {
       assert.ok((await review.innerText()).includes(name),name);
     }
+    const source = review.getByRole("link",{name:/Read assessment · scorecard-quality/});
+    assert.equal(await source.count(),1,"two published edges refer to one assessment");
+    await source.click();
+    await page.locator("#report-body").getByText(/one-concern/).first().waitFor({state:"attached"});
+    assert.ok(decodeURIComponent(new URL(page.url()).hash).includes("assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security"));
+  },
+  "pages-openfga--pinning-results": async page => {
+    const list = page.locator(".rule-outcome-row");
+    assert.equal(await list.count(),2);
+    assert.match(await list.first().innerText(),/@main at line 18/);
+    assert.equal(await list.last().locator("small").count(),2);
+    const result = await list.first().boundingBox();
+    const explanation = await page.getByRole("heading",{name:"How it is decided"}).boundingBox();
+    assert.ok(result.y < explanation.y);
   },
   "pages-openfga--incomplete-checks": async page => {
     const rows = await page.locator(".tally").allTextContents();
@@ -796,6 +810,8 @@ const contracts = {
     await page.waitForURL(url => url.hash === "#rule/maintainer-skill/has-example" || url.hash === rule);
     await body.getByRole("heading", { name: "How it is decided" }).waitFor();
     await navigate("entity/" + enc("scorecard:example/maintainer-skill"));
+    const fields = body.locator('details[data-section="fields"]:not([open]) > summary');
+    if (await fields.isVisible()) await fields.click();
     await body.getByText("Example portal catalog field", { exact: true }).waitFor();
     assert.equal(await body.getByRole("heading", { name: "Catalog details" }).count(), 0);
   },

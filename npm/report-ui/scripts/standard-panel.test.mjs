@@ -35,5 +35,10 @@ test("model sections are partitioned once and preserve other blocks and ordering
   assert.deepEqual(selected("definition"),["what"]);
   assert.deepEqual(selected("results"),["own","actions","relate","fields","extension"]);
   assert.deepEqual(selected("quality"),["good","better"]);
+  assert.equal(modelSections(spec,"definition").sections[0].layout,"stack");
+  assert.equal(modelSections(spec,"results").sections.find(s => s.id === "fields").collapsed,true);
+  const explicit = {sections:[{id:"fields",collapsed:false}]};
+  assert.equal(modelSections(explicit,"results").sections[0].collapsed,false);
   assert.equal(spec.sections.length,ids.length);
+  assert.equal(spec.sections[0].layout,undefined);
 });

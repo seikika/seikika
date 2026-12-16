@@ -31,6 +31,10 @@ export function modelSections(spec: PageSpec, panel: Panel): PageSpec {
     if (section.id === "what") return panel === "definition";
     if (section.id === "better" || section.id === "good") return panel === "quality";
     return panel === "results";
+  }).map(section => {
+    if (section.id === "what") return { ...section, layout:"stack" as const };
+    if (section.id === "fields" && section.collapsed === undefined) return { ...section, collapsed:true };
+    return section;
   }) };
 }
 

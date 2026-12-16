@@ -53,6 +53,14 @@ const path = computed(() => props.def.kind === "rule"
   ? "rule/"+enc(props.def.name)+"/"+enc(props.def.rule) : "scorecard/"+enc(props.def.name));
 const href = (panel: Panel) => hrefTo(panelRoute(path.value, filters?.value ?? props.query ?? {},panel));
 const target = computed(() => targetTitle(props.data, props.def.card));
+const testGap = computed(() => {
+  const fields = props.id && props.data.entities?.[props.id]?.fields;
+  if (!fields || props.def.kind !== "scorecard" || !Array.isArray(fields.untestedRules)) return undefined;
+  const open = new Set(fields.untestedRules);
+  const rules = Object.keys(props.def.card.rules);
+  if (!open.size || ![...open].every(key => rules.includes(key))) return undefined;
+  return plural(open.size,"rule") + " without test expectations out of " + rules.length + ".";
+});
 const labels = { definition:"Definition", results:"Results", quality:"Quality" };
 const hints = computed(() => {
   const d = props.def;
@@ -95,6 +103,7 @@ const hints = computed(() => {
     <DefinitionAbout v-if="active === 'definition' && !model" :ctx="{data,query}" :def="def" />
     <section v-else-if="active === 'quality'" class="review">
       <h3>Quality of this {{ def.kind }}</h3>
+      <p v-if="testGap">{{ testGap }}</p>
       <StandardReview v-if="item" :data="data" :item="item" :query="query ?? {}" inline />
       <p v-else>Unrated. No quality checks were published for this {{ def.kind }}.</p>
       <p v-if="!item?.totals.total">To evaluate it, publish checks against the {{ def.kind }} definition. Results for {{ target }} records cannot establish its quality.</p>
