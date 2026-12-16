@@ -14,6 +14,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | --- | --- | --- |
 | `name` | `runner` | Set to the manifest name when publishing the connector under a different name. |
 | `root` | `.` | Working directory for job commands. |
+| `evidence` | Optional source object | Read a staged snapshot from `root`. Use the matching connector name and omit `jobs`. |
 | `jobs` | Empty list | One entry per check to run. Use commands from a trusted manifest. |
 | `jobs[].name` | Required string | Identifies the job and supplies the kind for the named parsers. |
 | `jobs[].command` | Required nonempty argv | Each item is one argument. A whole `{files}` argument expands to matching paths. Use `{crate}` for per-crate jobs. |
@@ -26,6 +27,16 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `jobs[].tracked` | `false` | Run in a temporary export of Git-tracked files including working-tree edits. |
 | `jobs[].file` | Required for tally | NDJSON file written by the command. Runner removes the old file before running the job. |
 | `jobs[].key` | Required for tally | Field to group tally records by. |
+
+For a [staged measurement](/operators/evidence/), use `package: builtin:runner`
+and `runtime: in-image`. Copy the root component entry from the plan's
+`sources` into `config.evidence`. Choose a trusted directory for `config.root`.
+The source must cover every declared record kind. The reader supports full resync
+only. Use live jobs for refresh and verification after writes.
+
+For SARIF jobs, supply a results array for each run and a file URI for each finding.
+Use a fresh output path for each run. An unchanged report or a failed invocation stops collection. Exit code 1 requires findings and a command
+without `--exit-zero` or `--no-exit-codes`. Other nonzero exits fail the job.
 
 ### Parsers
 

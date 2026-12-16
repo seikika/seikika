@@ -88,8 +88,24 @@ impl Source {
         self.expected.keys().map(String::as_str)
     }
 
+    /// Check a staged source against the receiving manifest before starting its reader.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a different connector, incompatible kinds or an invalid roster.
+    pub fn validate_binding(&self, connector: &str, kinds: &[String]) -> Result<(), String> {
+        if self.connector != connector {
+            return Err("evidence source targets a different connector".into());
+        }
+        self.roster(kinds).map(|_| ())
+    }
+
     /// Read regular files directly inside a trusted staging directory. No links or traversal.
     /// Pass the receiving connector's declared kinds and the current Unix time in seconds.
+    ///
+    /// # Errors
+    ///
+    /// Fails on invalid filenames, unreadable files or any error from [`Self::admit`].
     pub fn read(&self, directory: &Path, kinds: &[String], now: u64) -> Result<Vec<Value>, String> {
         self.admit(kinds, now, |key| {
             let mut components = Path::new(key).components();
@@ -117,6 +133,11 @@ impl Source {
     /// `fetch` receives only keys from the trusted plan. Enforce authorization and a
     /// response size limit there. The combined input limit is 32 MiB. Returns records
     /// sorted by kind and external ID, with their original observation times.
+    ///
+    /// # Errors
+    ///
+    /// Rejects incomplete, duplicate, stale, incorrectly scoped or malformed snapshots.
+    /// Propagates storage errors without returning a partial result.
     pub fn admit(
         &self,
         kinds: &[String],
@@ -167,6 +188,11 @@ impl Source {
     /// Pass the authenticated portal's welcome and the kinds authorized for this
     /// connector. Validate every shard before emitting any work. Persist this batch
     /// before delivery and retry the same command ID on an ambiguous response.
+    ///
+    /// # Errors
+    ///
+    /// Requires both `open` and `batch_sequence` in the welcome. Returns any admission
+    /// error before constructing a deliverable batch.
     pub fn opened(
         &self,
         welcome: &Value,
@@ -179,6 +205,9 @@ impl Source {
         let mut work = crate::sdk::Opened::resync(welcome, &names)
             .ok_or("portal did not negotiate connector-opened work")?
             .reason(&format!("evidence sha256:{identity}"));
+        if !work.out().has("batch_sequence") {
+            return Err("portal did not negotiate ordered batch delivery".into());
+        }
         for row in self.admit(kinds, now, fetch)? {
             work.out().record_observed(
                 row["kind"].as_str().ok_or("missing kind")?,
@@ -274,20 +303,7 @@ fn checked_record(
 
 impl Sarif {
     fn project(self) -> Result<Vec<Value>, String> {
-        let runs = self.report["runs"].as_array().ok_or("missing SARIF runs")?;
-        if self.report["version"] != "2.1.0"
-            || runs.is_empty()
-            || runs.iter().any(|r| {
-                !r["results"].is_array()
-                    || r.get("invocations").is_some_and(|v| {
-                        v.as_array()
-                            .is_none_or(|a| a.iter().any(|i| i["executionSuccessful"] != true))
-                    })
-            })
-        {
-            return Err("expected completed SARIF 2.1.0 runs with results".into());
-        }
-        let mut findings = crate::sarif::by_file(&self.report.to_string(), Path::new("."))?;
+        let mut findings = crate::sarif::staged(&self.report)?;
         let mut rows = Vec::new();
         for path in self.evaluated {
             if path.is_empty()

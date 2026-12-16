@@ -5,12 +5,14 @@ import contextlib
 from hashlib import sha256
 import io
 import json
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 import sys
+from threading import Event
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -61,6 +63,14 @@ class LineCoverageTest(unittest.TestCase):
             ],
             "uncoveredLineCount": 3,
         }])
+
+    def test_an_lcov_header_alone_cannot_certify_coverage(self):
+        trace = ("SF:/repo/crates/example/src/lib.rs\nend_of_record\n"
+                 "SF:/repo/crates/unrelated/src/lib.rs\nDA:1,1\nend_of_record\n")
+        self.assertEqual(coverage_records(
+            trace, tool="llvm-cov", root=ROOT, keep=rust_sources("crates/example"),
+            package={"name": "example", "path": "crates/example"},
+        ), [])
 
     def test_a_crate_keeps_only_its_own_sources(self):
         keep = rust_sources("crates/seikika-model")
@@ -136,9 +146,103 @@ class LineCoverageTest(unittest.TestCase):
             self.assertEqual(receipt["task"], source["task"])
             self.assertEqual(receipt["subject"], plan["checkout"])
             self.assertEqual(receipt["records"], records)
-            collect.assert_called_once_with("rust-coverage", dest)
+            collect.assert_called_once_with("rust-coverage", dest, mock.ANY)
             with self.assertRaises(FileExistsError):
                 publisher.publish(dest, rust_only=True)
+
+    def test_publisher_rejects_redirected_git_checkout_before_measuring(self):
+        import self_evidence as publisher
+
+        for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+            with self.subTest(variable=name), mock.patch.dict(os.environ, {name: "/other"}), \
+                    mock.patch.object(subprocess, "check_output", return_value=b"") as git:
+                with self.assertRaisesRegex(ValueError, name):
+                    publisher.revision()
+                git.assert_not_called()
+
+    def test_rust_capture_uses_only_the_supported_portal_job(self):
+        import self_evidence as publisher
+
+        definition = (publisher.ROOT / ".seikika/standards/coverage.yaml").read_text()
+        self.assertEqual(publisher.rust_command(), ["python3", "scripts/rust_coverage.py"])
+        for changed in (
+            definition.replace("scripts/rust_coverage.py", "different.py"),
+            definition.replace("parse: ndjson", "parse: exit"),
+            definition.replace("root: .", "root: other"),
+        ):
+            with (
+                mock.patch.object(Path, "read_text", return_value=changed),
+                mock.patch.object(subprocess, "Popen") as spawn,
+                self.assertRaisesRegex(ValueError, "rust-coverage"),
+            ):
+                publisher.collect("rust-coverage", Path("/capture"), Event())
+            spawn.assert_not_called()
+
+    def test_rust_capture_forwards_lcov_destination_and_requires_success(self):
+        import self_evidence as publisher
+
+        program = "import json,sys; print(json.dumps({'args': sys.argv[2:]})); sys.exit(int(sys.argv[1]))"
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory)
+            with mock.patch.object(publisher, "rust_command", side_effect=[
+                [sys.executable, "-c", program, code] for code in ["0", "7"]
+            ]):
+                rows = publisher.collect("rust-coverage", dest, Event())
+                self.assertEqual(rows, [{"args": ["--lcov-dir", str(dest / "lcov")]}])
+                with self.assertRaises(subprocess.CalledProcessError) as failure:
+                    publisher.collect("rust-coverage", dest, Event())
+                self.assertEqual(failure.exception.returncode, 7)
+
+    def test_rust_capture_bounds_and_terminates_the_process_group(self):
+        import self_evidence as publisher
+
+        for limit in ("0", "-1", "4294967296", "bad"):
+            with (
+                mock.patch.dict(os.environ, SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS=limit),
+                mock.patch.object(subprocess, "Popen") as spawn,
+                self.assertRaisesRegex(ValueError, "SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS"),
+            ):
+                publisher.collect("rust-coverage", Path("/capture"), Event())
+            spawn.assert_not_called()
+        with (
+            mock.patch.dict(os.environ, SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS="7"),
+            mock.patch.object(subprocess, "Popen") as spawn,
+            mock.patch.object(os, "killpg", create=True) as terminate,
+            mock.patch.object(publisher.time, "monotonic", side_effect=[10, 10, 17]),
+        ):
+            child = spawn.return_value.__enter__.return_value
+            child.returncode = None
+            child.communicate.side_effect = subprocess.TimeoutExpired("rust-coverage", 1)
+            with self.assertRaisesRegex(ValueError, "timed out after 7s"):
+                publisher.collect("rust-coverage", Path("/capture"), Event())
+            self.assertTrue(spawn.call_args.kwargs["start_new_session"])
+            terminate.assert_called_once_with(child.pid, mock.ANY)
+
+    def test_failed_sibling_cancels_rust_capture_and_preserves_original_failure(self):
+        import self_evidence as publisher
+
+        started = Event()
+
+        def collect(name, dest, stop):
+            if name == "rust-coverage":
+                started.set()
+                self.assertTrue(stop.wait(timeout=5))
+                raise RuntimeError("cancelled")
+            self.assertTrue(started.wait(timeout=5))
+            raise subprocess.CalledProcessError(4, "lint")
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.object(publisher, "revision", return_value="a"),
+            mock.patch.object(publisher, "rosters", return_value={"rust-coverage": {}, "lint": {}}),
+            mock.patch.object(publisher, "collect", side_effect=collect),
+            mock.patch.object(publisher, "task_digest", return_value="b" * 64),
+        ):
+            dest = Path(directory) / "capture"
+            with self.assertRaises(subprocess.CalledProcessError) as failure:
+                publisher.publish(dest)
+            self.assertEqual(failure.exception.returncode, 4)
+            self.assertFalse((dest / "plan.json").exists())
 
     def test_failed_or_partial_measurement_never_commits_a_plan(self):
         import self_evidence as publisher

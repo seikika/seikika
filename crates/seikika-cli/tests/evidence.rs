@@ -242,9 +242,19 @@ fn components_with_the_same_connector_have_independent_evidence() {
 
 #[test]
 fn plain_assessment_records_scope_pruning_without_fetching_the_artifact() {
+    assert_pruned("in-image");
+    assert_pruned("remote");
+}
+
+fn assert_pruned(runtime: &str) {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     setup(dir, 100);
+    std::fs::write(
+        dir.join("seikika.yaml"),
+        MANIFEST.replace("in-image", runtime),
+    )
+    .unwrap();
     std::fs::remove_file(dir.join("records.json")).unwrap();
     succeeds(run(
         dir,
@@ -261,6 +271,107 @@ fn plain_assessment_records_scope_pruning_without_fetching_the_artifact() {
     let recorded: Value =
         serde_json::from_slice(&std::fs::read(dir.join("run.json")).unwrap()).unwrap();
     assert_eq!(recorded["connectors"]["rust-coverage"]["status"], "pruned");
+    let queue = run(dir, &["assess", "check", ".", "--queue"]);
+    assert_eq!(queue.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&queue.stderr).contains("records.json"));
+}
+
+#[cfg(unix)]
+fn commit_component(repo: &Path) -> String {
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap())
+            .args(args)
+            .current_dir(repo)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "-q"]);
+    git(&["add", "component"]);
+    git(&[
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "component",
+    ]);
+    git(&["rev-parse", "HEAD"])
+}
+
+#[cfg(unix)]
+#[test]
+fn checkout_pin_runs_live_connectors_in_the_component_and_reads_parts_beside_the_plan() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let repo = dir.join("checkout");
+    let portal = repo.join("component/.seikika");
+    let staged = dir.join("inputs");
+    std::fs::create_dir_all(&portal).unwrap();
+    std::fs::create_dir(&staged).unwrap();
+    let mut plan = setup(&staged, 100);
+    let manifest = MANIFEST.replace(
+        "connectors:",
+        r#"connectors:
+  - name: probe
+    package: builtin:probe
+    runtime: in-image
+    records: [note]"#,
+    );
+    std::fs::write(portal.join("seikika.yaml"), &manifest).unwrap();
+    plan["checkout"] = json!(commit_component(&repo));
+    plan["mode"] = json!("mixed");
+    std::fs::write(staged.join("plan.json"), plan.to_string()).unwrap();
+    let program = dir.join("seikika-connector-probe");
+    std::fs::write(&program, r#"#!/bin/sh
+set -eu
+test -f .seikika/seikika.yaml
+echo '{"type":"register","connector":"probe","version":"1","instance":"test","capabilities":{"resync":["note"]}}'
+read -r command
+echo '{"type":"snapshot_complete","kind":"note","command_id":"cmd_report"}'
+echo '{"type":"complete","status":"succeeded","command_id":"cmd_report"}'
+"#).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let run = |args: &[&str]| {
+        let mut cmd = command(dir, args);
+        cmd.env("SEIKIKA_EVIDENCE_PLAN", "inputs/plan.json")
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE");
+        cmd
+    };
+    let path = "checkout/component/.seikika";
+    succeeds(run(&["report", path, "-o", "json"]).output().unwrap());
+    succeeds(
+        run(&["assess", "check", path, "--queue", "-o", "json"])
+            .output()
+            .unwrap(),
+    );
+
+    // Git environment inherited from another worktree must not authenticate this copy.
+    std::fs::create_dir(dir.join(".seikika")).unwrap();
+    std::fs::write(dir.join(".seikika/seikika.yaml"), manifest).unwrap();
+    let failed = run(&["report", ".seikika"])
+        .env("GIT_DIR", repo.join(".git"))
+        .env("GIT_WORK_TREE", &repo)
+        .output()
+        .unwrap();
+    assert_eq!(failed.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("checkout"));
+    std::fs::write(repo.join("untracked"), "").unwrap();
+    let dirty = run(&["report", path]).output().unwrap();
+    assert_eq!(dirty.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&dirty.stderr).contains("clean checkout"));
 }
 
 #[cfg(unix)]

@@ -340,6 +340,8 @@ jobs:
         run: |
           mise run report:standard > "$RUNNER_TEMP/STANDARD.md"
           diff -u .seikika/STANDARD.md "$RUNNER_TEMP/STANDARD.md"
+      - name: Check the offline coverage replay example
+        run: mise run test:evidence-replay
       - name: Measure coverage and lint once for the self-portal consumers
         id: coverage
         env: {SEIKIKA_EVIDENCE_TRACE: "1"}

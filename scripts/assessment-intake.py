@@ -43,6 +43,10 @@ def git(repo, *arguments):
     return process.stdout
 
 
+def git_id(value):
+    return isinstance(value, str) and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", value)
+
+
 def changed_paths(repo, issued, current):
     before = issued["repository"]
     after = current["repository"]
@@ -50,7 +54,7 @@ def changed_paths(repo, issued, current):
         return set()
     for revision in (before, after):
         commit = revision["commit"]
-        require(re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit), "invalid Git revision")
+        require(git_id(commit), "invalid Git revision")
         tree = git(repo, "rev-parse", "--verify", f"{commit}^{{tree}}").decode().strip()
         require(tree == revision["tree"], "Git tree does not match the run manifest")
     return set(git(
@@ -102,14 +106,35 @@ def snapshot(args):
         and all(queue["scope"][key] == scope[key] for key in ("action", "rubric", "campaign")),
         "provide an explicit cohort of 1 to 20 subjects and a sufficient queue limit",
     )
-    repo = manifest["repository"]
-    require(repo["dirty"] is False and repo["tree"] and repo["commit"], "checkout must be clean")
+    repo = manifest.get("repository")
+    require(
+        isinstance(repo, dict) and repo.get("dirty") is False
+        and git_id(repo.get("tree")) and git_id(repo.get("commit")),
+        "review intake requires a clean Git checkout with commit and tree IDs",
+    )
     rows = {row["entity"]: row for row in queue["queue"]}
     require(len(rows) == len(queue["queue"]) and rows.keys() <= set(entities), "invalid queue rows")
     source = {key: manifest[key] for key in (
         "repository", "mode", "binarySha256", "manifestSha256", "skippedConnectors", "outputSha256",
     )}
     source["campaign"] = scope["campaign"]
+    if source["mode"] == "evidence":
+        evidence = manifest.get("evidence")
+        require(
+            isinstance(evidence, dict) and evidence.get("mode") == "mixed"
+            and evidence.get("manifestSha256") == source["manifestSha256"]
+            and isinstance(evidence.get("planSha256"), str)
+            and re.fullmatch("[0-9a-f]{64}", evidence["planSha256"]),
+            "expected a mixed evidence plan digest bound to this manifest",
+        )
+        source["evidence"] = {key: evidence[key] for key in ("mode", "manifestSha256", "planSha256")}
+    else:
+        connectors = manifest.get("connectors", {})
+        require(
+            source["mode"] in ("live", "fixtures") and "evidence" not in manifest
+            and isinstance(connectors, dict) and all(row["status"] != "reused" for row in connectors.values()),
+            "unexpected capture mode or evidence metadata",
+        )
     return source, rows, entities, queue["rubrics"]
 
 
@@ -249,6 +274,7 @@ def receive(args, source, rows, entities):
     require(all(source[key] == packet["source"][key] for key in (
         "mode", "binarySha256", "manifestSha256", "skippedConnectors", "campaign",
     )), "capture mode, checker, manifest, connector coverage or campaign changed")
+    require(source.get("evidence") == packet["source"].get("evidence"), "evidence plan changed")
     modified = changed_paths(args.repo, packet["source"], source)
     raw_results = returned["results"]
     require(

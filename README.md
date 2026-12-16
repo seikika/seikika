@@ -31,6 +31,7 @@ the exact checks and review questions from the maintainer portals.
 | If you want to | Start here |
 | --- | --- |
 | Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
+| Reuse coverage and lint results | [Score one run twice](examples/evidence-replay/story.md) and [choose where to collect evidence](https://seikika.com/operators/evidence/). |
 | Review standards coverage in a checkout | Run `seikika tools coverage` to inventory file types and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
 | Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
 | Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |

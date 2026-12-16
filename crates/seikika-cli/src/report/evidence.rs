@@ -79,6 +79,21 @@ impl Plan {
         self.document.as_ref().is_some_and(|d| d.mode == Mode::Only)
     }
 
+    /// A checkout pin binds live collection to the same component directory as
+    /// `report --tree`. Keep relative plan and part paths in the caller's context.
+    pub(super) fn pinned_directory(&self, portal: &Path) -> Result<Option<PathBuf>, String> {
+        if self.document.as_ref().is_none_or(|d| d.checkout.is_none()) {
+            return Ok(None);
+        }
+        let mut directory = portal
+            .canonicalize()
+            .map_err(|e| format!("checkout {}: {e}", portal.display()))?;
+        if directory.ends_with(".seikika") {
+            directory.pop();
+        }
+        Ok(Some(directory))
+    }
+
     pub(crate) fn annotate(&self, doc: &mut Value, manifest: &Manifest) {
         if self.document.is_some() {
             doc["evidence"] = json!({
@@ -205,9 +220,22 @@ impl Plan {
 }
 
 fn check_revision(root: &Path, revision: &str) -> Result<(), String> {
+    // A redirected worktree or index could validate a different repository than
+    // the files read by the connectors, including their own Git subprocesses.
+    for name in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_COMMON_DIR",
+        "GIT_INDEX_FILE",
+    ] {
+        if std::env::var_os(name).is_some() {
+            return Err(format!("unset {name} to verify the pinned checkout"));
+        }
+    }
     let git = |args: &[&str]| {
         Command::new("git")
             .current_dir(root)
+            .arg("--no-optional-locks")
             .args(args)
             .output()
             .ok()

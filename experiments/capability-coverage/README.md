@@ -4,6 +4,8 @@ Run from a checkout with a freshly built Seikika CLI, its runner connector and r
 
 ```sh
 export PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
+# With rustup, carry this checkout's toolchain into the temporary repository.
+export RUSTUP_TOOLCHAIN="$(rustup show active-toolchain | cut -d' ' -f1)"
 python3 experiments/capability-coverage/rehearse.py --out /tmp/team-coverage
 ```
 
@@ -21,6 +23,38 @@ The script creates a fresh Git consumer, vendors the package, commits its files 
 **Acceptance criteria.** The Qlty patch capture leaves dirty.py missing at 1/2. Replacing Qlty with a complete pre-commit receipt preserves the file totals. Removing its evidence leaves the obligation visible at 0/2. In the target-only receipt, clean.py stays targeted and only the file with the observed finding counts. The package's score and human report must show the same partial result as the command.
 
 The archived native fixtures retain the identity, target and outcome fields from the real producer. Environment, private paths and shell commands were removed. The [provider study](../../docs/audits/meta-linter-interoperability.md) records the native Qlty, pre-commit and reviewdog runs. Trunk and Super-Linter use the generic CI contract. The MegaLinter fixture was serialized by the tagged reporter with jsonpickle 4.1.1 from two controlled successful file results. This exercises the real JSON encoding; the full MegaLinter container was not run. See the pinned [reporter](https://github.com/oxsecurity/megalinter/blob/v10.2.0/megalinter/reporters/JsonReporter.py) and [linter](https://github.com/oxsecurity/megalinter/blob/v10.2.0/megalinter/Linter.py).
+
+## Replay the same six observations
+
+The rehearsal calls `seikika connector records` once for the patch case. It splits
+the resulting snapshot into five lint records in `ci/lint.json` and one format
+record in `ci/format.json`. The [evidence plan](../../docs/design/evidence-admission.md)
+in `ci/plan.json` takes the six expected IDs from the policy. Its subject combines
+the fixture revision and the digest of the input bundle.
+
+The script moves the bundle out of reach while two independent reports consume the
+same pinned plan. It checks that the scores and evidence metadata agree. To see the
+six reused records in the acquisition trace, run this within an hour of collection.
+
+```sh
+(
+  cd /tmp/team-coverage
+  export SEIKIKA_EVIDENCE_TRACE=1
+  export SEIKIKA_EVIDENCE_SHA256="$(python3 -c 'import json; print(json.load(open("scores.json"))["evidence"]["planSha256"])')"
+  seikika report .seikika --skip seikika,seikika-assessments \
+    --evidence-plan ci/plan.json -o json --out replayed.json
+)
+```
+
+The two skipped connectors are outside this exercise. The local fixture controls
+both the plan and the saved score snapshot. In CI pass the trusted plan digest
+separately from the downloaded files.
+
+The API team's missing file is a valid observation and fails its rule. A missing
+team invalidates the entire batch. The script restores the live bundle and tries
+`ci/incomplete.json` without the format part. The original pin rejects the changed
+plan. Even with a new matching pin, the CLI reports five of six subjects, exits 2
+and writes no report.
 
 ## Check this repository
 

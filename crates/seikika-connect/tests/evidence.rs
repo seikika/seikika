@@ -119,6 +119,27 @@ fn native_sarif_requires_explicit_evaluated_files_and_completed_runs() {
         bad["sarif"]["report"]["runs"][0][field] = value;
         assert!(admit(&[bad], &ids).is_err(), "{field}");
     }
+    for value in [
+        json!([null]),
+        json!([{}]),
+        json!([{"kind":"external","status":"bad"}]),
+    ] {
+        let mut bad = r.clone();
+        bad["sarif"]["report"]["runs"][0]["results"][0]["suppressions"] = value;
+        assert!(admit(&[bad], &ids).is_err());
+    }
+    let mut multi = r.clone();
+    let locations = &mut multi["sarif"]["report"]["runs"][0]["results"][0]["locations"];
+    let other = json!({"physicalLocation":{"artifactLocation":{"uri":"a.py"}}});
+    locations
+        .as_array_mut()
+        .unwrap()
+        .extend([other.clone(), other]);
+    for row in admit(std::slice::from_ref(&multi), &ids).unwrap() {
+        assert_eq!(row["data"]["active"], 1);
+    }
+    multi["sarif"]["evaluated"] = json!(["b.py"]);
+    assert!(admit(&[multi], &["item:b.py"]).is_err());
     r["sarif"]["evaluated"] = json!(["a.py"]);
     assert!(admit(&[r], &["item:a.py"]).is_err());
 }
@@ -127,7 +148,19 @@ fn native_sarif_requires_explicit_evaluated_files_and_completed_runs() {
 fn a_remote_batch_requires_negotiation_and_validates_before_opening() {
     let r = receipt("item:a");
     let s = source(std::slice::from_ref(&r), &["item:a"]);
-    let welcome = json!({"features":["open"]});
+    let welcome = json!({"features":["open","batch_sequence"]});
+    assert!(s.validate_binding("warehouse", &["item".into()]).is_ok());
+    assert!(s.validate_binding("other", &["item".into()]).is_err());
+    assert!(s.validate_binding("warehouse", &["other".into()]).is_err());
+    assert!(
+        s.opened(
+            &json!({"features":["open"]}),
+            &["item".into()],
+            NOW,
+            |_| panic!("unordered delivery must not fetch")
+        )
+        .is_err()
+    );
     let bytes = r.to_string().into_bytes();
     let batch = s
         .opened(&welcome, &["item".into()], NOW, |_| Ok(bytes.clone()))

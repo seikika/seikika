@@ -391,9 +391,14 @@ authors as `contributors` and all decisive repository-relative source files as `
 Each verdict needs a source-backed reason. A fail or unsure needs a follow-up. Partial returns
 are valid and retain the unreturned assignment IDs.
 
-Capture the same cohort again on the clean current checkout with the same checker, connector
-selection, and reviewer. Keep the queue unfiltered by action. Use a packet retained by the
-operator and verify the sender's identity through the review channel.
+Capture the same cohort again on the clean current checkout with the same checker, capture
+mode, connector selection, and reviewer. Keep the queue unfiltered by action. Use a packet
+retained by the operator and verify the sender's identity through the review channel.
+
+For a mixed capture, pass `--evidence-plan "$PLAN"` to both `seikika assess check` runs.
+Intake pins the plan's SHA-256 digest in the packet. Issue a new packet if you change the
+plan or switch between live and mixed inputs. Evidence-only runs omit the Git commit and
+tree that intake needs to verify review paths, so they cannot supply review packets.
 
 ```sh
 python3 scripts/assessment-intake.py receive \

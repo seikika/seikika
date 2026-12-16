@@ -13,6 +13,10 @@ fn resync(dir: &std::path::Path, jobs: Value) -> Vec<Value> {
 }
 
 fn configured(dir: &std::path::Path, cfg: Value) -> Vec<Value> {
+    configured_with_kinds(dir, cfg, Value::Null)
+}
+
+fn configured_with_kinds(dir: &std::path::Path, cfg: Value, kinds: Value) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"))
         .current_dir(dir)
         .env("SEIKIKA_CONNECTOR_CONFIG", cfg.to_string())
@@ -20,12 +24,11 @@ fn configured(dir: &std::path::Path, cfg: Value) -> Vec<Value> {
         .stdout(Stdio::piped())
         .spawn()
         .expect("runner starts");
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"{\"type\":\"command\",\"command_id\":\"c1\",\"command\":\"resync\"}\n")
-        .unwrap();
+    let mut command = serde_json::json!({"type":"command","command_id":"c1","command":"resync"});
+    if !kinds.is_null() {
+        command["kinds"] = kinds;
+    }
+    writeln!(child.stdin.take().unwrap(), "{command}").unwrap();
     let out = child.wait_with_output().unwrap();
     String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -92,6 +95,71 @@ fn ndjson_and_lint_jobs_run_outside_a_cargo_workspace() {
 }
 
 #[test]
+fn sarif_requires_a_complete_run_before_reporting_clean_files() {
+    use serde_json::json;
+    let dir = std::env::temp_dir().join(format!("seikika-runner-sarif-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.py"), "import os\n").unwrap();
+    let lint = |run: Value, status: i32, flag: &str| {
+        let report = json!({"version":"2.1.0", "runs":[run]});
+        let script = format!("echo '{report}'; exit {status}");
+        resync(
+            &dir,
+            json!([{"name":"lint", "parse":"sarif", "optional":true, "files":["*.py"],
+                    "command":["sh", "-c", script, flag, "{files}"]}]),
+        )
+    };
+    let finding = json!({"results":[{"ruleId":"F401", "locations":[
+        {"physicalLocation":{"artifactLocation":{"uri":"a.py"}}}]}]});
+    let prior = json!({"version":"2.1.0", "runs":[finding.clone()]}).to_string();
+    let file = dir.join("prior.sarif");
+    std::fs::write(&file, &prior).unwrap();
+    let stale = resync(
+        &dir,
+        json!([{"name":"lint", "parse":"sarif", "output":"prior.sarif",
+        "files":["*.py"], "command":["sh","-c","exit 1"]}]),
+    );
+    assert!(
+        stale
+            .iter()
+            .any(|m| m["status"] == "failed" && m.to_string().contains("unchanged"))
+    );
+    assert!(!stale.iter().any(|m| m["type"] == "record"));
+    assert_eq!(std::fs::read_to_string(file).unwrap(), prior);
+    let clean = json!({"results":[]});
+    for (run, code, flag) in [
+        (clean.clone(), 2, "--exit-zero"),
+        (clean.clone(), 1, "--"),
+        (finding.clone(), 1, "--exit-zero"),
+        (finding.clone(), 2, "--"),
+        (
+            json!({"results":[],"invocations":[{"executionSuccessful":false}]}),
+            0,
+            "--",
+        ),
+        (json!({}), 0, "--"),
+        (json!({"results":[{}]}), 0, "--"),
+    ] {
+        let msgs = lint(run, code, flag);
+        assert!(msgs.iter().any(|m| m["status"] == "failed"), "{msgs:?}");
+        assert!(
+            !msgs
+                .iter()
+                .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
+        );
+    }
+    for (run, code, active) in [(clean, 0, 0), (finding, 1, 1)] {
+        let msgs = lint(run, code, "--");
+        assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
+        assert!(
+            msgs.iter()
+                .any(|m| m["externalId"] == "lint:a.py" && m["data"]["active"] == active)
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn staged_evidence_closes_only_a_complete_verified_snapshot() {
     use serde_json::json;
     let dir = std::env::temp_dir().join(format!("seikika-runner-staged-{}", std::process::id()));
@@ -116,6 +184,17 @@ fn staged_evidence_closes_only_a_complete_verified_snapshot() {
         msgs.iter()
             .any(|m| m["type"] == "snapshot_complete" && m["kind"] == "note"),
         "{msgs:?}"
+    );
+    let msgs = configured_with_kinds(&dir, cfg.clone(), json!(["note", "unknown"]));
+    assert!(
+        msgs.iter()
+            .any(|m| m["type"] == "complete" && m["status"] == "failed"),
+        "{msgs:?}"
+    );
+    assert!(
+        !msgs
+            .iter()
+            .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
     );
     std::fs::write(dir.join("export.json"), "{}").unwrap();
     let msgs = configured(&dir, cfg);

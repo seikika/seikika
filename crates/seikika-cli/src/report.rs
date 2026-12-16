@@ -144,6 +144,7 @@ fn resync_one(
     let program = seikika_api::connectors::connector_program(c);
     let config =
         seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+    let staged = seikika_api::connectors::staged_runner(c, &config)?;
     let run = cache::Run {
         name: &c.name,
         program: &program,
@@ -152,8 +153,9 @@ fn resync_one(
         cwd,
     };
     // The language resolver can read a root or a policy include outside this checkout.
+    // Staged receipts must pass the digest and age checks again even for the same checkout.
     let key = reuse
-        .filter(|_| c.name != seikika_model::reserved::LANGUAGES)
+        .filter(|_| !staged && c.name != seikika_model::reserved::LANGUAGES)
         .map(|(_, state)| cache::key(&run, state));
     if let (Some((dir, _)), Some(key)) = (reuse, &key)
         && let Some(batch) = cache::load(dir, key)
@@ -947,6 +949,7 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
             &c.name,
             c.config.as_ref().unwrap_or(&Value::Null),
         );
+        seikika_api::connectors::staged_runner(c, &config)?;
         resync(&c.name, &program, &config, &c.records, None)
     };
     match run() {
@@ -1127,8 +1130,16 @@ pub(crate) fn live_inputs_skipping(
         .filter(|n| !explicit_skip.contains(n))
         .cloned()
         .collect::<Vec<_>>();
+    let cwd = plan
+        .pinned_directory(&src.root)
+        .map_err(|e| EvaluationError::at("evidence", e))?;
     let imports = plan
-        .prepare(&src.root, [(".", &manifest)], explicit_skip, &pruned)
+        .prepare(
+            cwd.as_deref().unwrap_or(&src.root),
+            [(".", &manifest)],
+            explicit_skip,
+            &pruned,
+        )
         .map_err(|e| EvaluationError::at("evidence", e))?;
     if !fixtures && !plan.only() {
         warn_off_pin_tools(&manifest);
@@ -1138,7 +1149,7 @@ pub(crate) fn live_inputs_skipping(
         &skip,
         &src.root,
         &manifest,
-        None,
+        cwd.as_deref(),
         imports.get("."),
     )?;
     Ok((src.root, manifest, store.snapshot()))
@@ -1829,6 +1840,44 @@ fn decisions_md(body: &mut String, local: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staged_runner_rechecks_receipts_even_on_a_checkout_cache_hit() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let reuse = (root.join("cache"), "same checkout".to_owned());
+        let program = root.join("missing-connector").display().to_string();
+        let mut connector: seikika_model::manifest::Connector = serde_json::from_value(json!({
+            "name":"inventory", "package":"builtin:runner", "runtime":"in-image",
+            "records":["note"], "config":{"name":"inventory", "evidence":{
+                "component":".","connector":"inventory","subject":"tenant-a","task":"inventory",
+                "expected":{"note":[]},"maxAgeSeconds":60,
+                "parts":[{"path":"export.json","producer":"vendor","attempt":"7","sha256":"a"}]
+            }}
+        }))
+        .unwrap();
+        connector.resolved_package = Some(program.clone());
+        let config = seikika_api::connectors::resolve_config(
+            &connector.name,
+            connector.config.as_ref().unwrap(),
+        );
+        let run = cache::Run {
+            name: &connector.name,
+            program: &program,
+            config: &config,
+            kinds: &connector.records,
+            cwd: Some(root),
+        };
+        let key = cache::key(&run, &reuse.1);
+        cache::store(&reuse.0, &key, &[]);
+        assert!(cache::load(&reuse.0, &key).is_some());
+        let error = resync_one(&connector, Some(&reuse), root, Some(root)).unwrap_err();
+        assert!(error.contains("missing-connector"), "{error}");
+
+        connector.records = vec!["different".into()];
+        let error = resync_one(&connector, None, root, Some(root)).unwrap_err();
+        assert!(error.contains("declared kinds"), "{error}");
+    }
 
     #[test]
     fn a_live_language_inventory_does_not_reuse_a_checkout_cache_entry() {

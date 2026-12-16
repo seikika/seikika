@@ -86,6 +86,41 @@ struct Run {
     millis: u64,
 }
 
+/// File output must be written by this invocation. Leave existing files intact.
+fn sarif_output_stamp(
+    root: &std::path::Path,
+    job: &Job,
+) -> Result<Option<(std::time::SystemTime, u64)>, String> {
+    let Some(path) = job.output.as_ref().filter(|_| job.parse == "sarif") else {
+        return Ok(None);
+    };
+    let metadata = match root.join(path).metadata() {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("SARIF: {path}: {e}")),
+    };
+    let time = metadata
+        .modified()
+        .map_err(|e| format!("SARIF: {path}: {e}"))?;
+    Ok(Some((time, metadata.len())))
+}
+
+/// A partial or empty report after a tool failure cannot certify clean files.
+/// Some tools return 1 for findings unless configured to return zero.
+fn check_sarif_exit(job: &Job, run: &Run, findings: bool) -> Result<(), String> {
+    let zero_only = job
+        .command
+        .iter()
+        .take_while(|arg| *arg != "--")
+        .any(|arg| matches!(arg.as_str(), "--exit-zero" | "--no-exit-codes"));
+    match run.exit_code {
+        Some(0) => Ok(()),
+        Some(1) if findings && !zero_only => Ok(()),
+        Some(code) => Err(format!("SARIF tool failed with exit code {code}")),
+        None => Err("SARIF tool terminated without an exit code".into()),
+    }
+}
+
 /// The last `max` characters of `s`, on a line boundary.
 fn tail(s: &str, max: usize) -> String {
     if s.len() <= max {
@@ -314,10 +349,17 @@ impl Runner {
             .map(|v| serde_json::from_value(v.clone()))
             .transpose()
             .map_err(|e| format!("runner evidence: {e}"))?;
-        if let Some(source) = &evidence
-            && (cfg.get("jobs").is_some() || source.connector != name || source.component != ".")
-        {
-            return Err("runner evidence requires a matching root connector without jobs".into());
+        if let Some(source) = &evidence {
+            if cfg.get("jobs").is_some()
+                || cfg["name"] != source.connector
+                || source.component != "."
+            {
+                return Err(
+                    "runner evidence requires a matching root connector without jobs".into(),
+                );
+            }
+            let kinds = source.kinds().map(str::to_owned).collect::<Vec<_>>();
+            source.validate_binding(&name, &kinds)?;
         }
         Ok(Runner {
             name,
@@ -492,6 +534,7 @@ impl Runner {
         let Some(argv) = with_files(&job.command, &files) else {
             return Ok(()); // `{files}` and nothing to lint: no records, nothing failed
         };
+        let prior = sarif_output_stamp(&self.root, job)?;
         let run = self.run(&job.name, &argv).await;
         if run.stderr.starts_with("cannot run ") {
             if job.optional {
@@ -503,6 +546,12 @@ impl Runner {
             }
             return Err(format!("job {}: {}", job.name, run.stderr));
         }
+        if prior.is_some() && prior == sarif_output_stamp(&self.root, job)? {
+            return Err(format!(
+                "job {}: unchanged SARIF output from an earlier run",
+                job.name
+            ));
+        }
         // A tool that writes its report to a file (`output`) is read from there, else stdout.
         let text = match &job.output {
             Some(f) => std::fs::read_to_string(self.root.join(f))
@@ -510,7 +559,10 @@ impl Runner {
             None => run.stdout.clone(),
         };
         let parsed = match job.parse.as_str() {
-            "sarif" => lint::sarif(&text, &self.root),
+            "sarif" => lint::sarif(&text, &self.root).and_then(|findings| {
+                check_sarif_exit(job, &run, findings.values().any(|v| !v.is_empty()))?;
+                Ok(findings)
+            }),
             "zizmor" => lint::zizmor(&text),
             "semgrep" => lint::semgrep(&text, &self.root),
             _ => lint::actionlint(&text),
@@ -711,6 +763,13 @@ impl Runner {
                 return Err("staged evidence cannot verify a fresh read".into());
             }
             let kinds = source.kinds().map(str::to_owned).collect::<Vec<_>>();
+            if out
+                .kinds
+                .as_ref()
+                .is_some_and(|requested| requested.iter().any(|kind| !kinds.contains(kind)))
+            {
+                return Err("resync requested a kind outside the staged evidence".into());
+            }
             let records = source.read(&self.root, &kinds, seikika_connect::hub::now())?;
             for row in records {
                 out.record_at(

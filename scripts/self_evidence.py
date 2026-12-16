@@ -6,22 +6,29 @@ outside the checkout keeps the raw traces private and isolates failed attempts.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import runpy
+import signal
 import subprocess
 import sys
+from threading import Event
 import time
 from uuid import uuid4
+
+import yaml
 
 from rust_coverage import CRATES, ROOT
 
 
 def revision() -> str:
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+        if name in os.environ:
+            raise ValueError(f"unset {name} to publish from the measured checkout")
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"]):
         raise ValueError("publish evidence from a clean checkout")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -62,19 +69,68 @@ def task_digest(name: str, subject: str, expected: dict) -> str:
     return sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
-def collect(name: str, dest: Path) -> list[dict]:
+def rust_command() -> list[str]:
+    """Run the portal job directly to keep LCOV and successful per-crate stderr."""
+    portal = yaml.safe_load((ROOT / ".seikika/standards/coverage.yaml").read_text())
+    matches = [c for c in portal["connectors"] if c["name"] == "rust-coverage"]
+    job = {"name": "crate-coverage", "command": ["python3", "scripts/rust_coverage.py"],
+           "parse": "ndjson", "kinds": ["crate-coverage"]}
+    config = {"name": "rust-coverage", "root": ".", "jobs": [job]}
+    if (len(matches) != 1 or matches[0].get("package") != "builtin:runner"
+            or matches[0].get("runtime") != "in-image" or matches[0].get("config") != config
+            or matches[0].get("records") != job["kinds"]):
+        raise ValueError("rust-coverage producer changed in coverage.yaml; update the LCOV publisher")
+    return matches[0]["config"]["jobs"][0]["command"]
+
+
+def rust_output(dest: Path, stop: Event) -> bytes:
+    """Apply the live connector timeout and stop Cargo descendants on cancellation."""
+    key = "SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS"
+    raw = os.environ.get(key, "900")
+    if not raw.isascii() or not raw.removeprefix("+").isdigit() or not 0 < int(raw) < 2**32:
+        raise ValueError(f"{key} must be a positive 32-bit integer")
+    command = [*rust_command(), "--lcov-dir", str(dest / "lcov")]
+    deadline = time.monotonic() + int(raw)
+    with subprocess.Popen(command, stdout=subprocess.PIPE, start_new_session=True) as child:
+        try:
+            while not stop.is_set():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ValueError(f"rust-coverage timed out after {raw}s")
+                try:
+                    output, _ = child.communicate(timeout=min(remaining, 1))
+                except subprocess.TimeoutExpired:
+                    continue
+                if child.returncode:
+                    raise subprocess.CalledProcessError(child.returncode, command)
+                return output
+            raise CancelledError()
+        finally:
+            if child.returncode is None:
+                try:
+                    if hasattr(os, "killpg"):
+                        os.killpg(child.pid, signal.SIGKILL)
+                    else:
+                        child.kill()
+                except ProcessLookupError:
+                    pass
+
+
+def collect(name: str, dest: Path, stop: Event) -> list[dict]:
+    if stop.is_set():
+        raise CancelledError()
     if name == "rust-coverage":
-        command = [sys.executable, "-B", "scripts/rust_coverage.py", "--lcov-dir", str(dest / "lcov")]
+        output = rust_output(dest, stop)
     else:
         command = ["seikika", "connector", "records", "--portal", ".seikika", "--name", name]
-    output = subprocess.check_output(command)
+        output = subprocess.check_output(command)
     return [json.loads(line) for line in output.splitlines()]
 
 
-def capture(dest: Path, subject: str, name: str, expected: dict) -> dict:
+def capture(dest: Path, subject: str, name: str, expected: dict, stop: Event) -> dict:
     started = time.monotonic()
     task = task_digest(name, subject, expected)
-    records = collect(name, dest)
+    records = collect(name, dest, stop)
     if task != task_digest(name, subject, expected):
         raise ValueError(f"{name}: toolchain changed during collection")
     required = [(kind, key) for kind, keys in expected.items() for key in keys]
@@ -110,9 +166,18 @@ def publish(dest: Path, rust_only: bool = False) -> None:
         raise ValueError("publish outside the measured checkout")
     dest.mkdir(mode=0o700)
     subject = revision()
+    stop = Event()
     with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs = [pool.submit(capture, dest, subject, name, expected)
+        jobs = [pool.submit(capture, dest, subject, name, expected, stop)
                 for name, expected in rosters(rust_only).items()]
+        try:
+            for job in as_completed(jobs):
+                job.result()
+        except BaseException:
+            stop.set()
+            for job in jobs:
+                job.cancel()
+            raise
         sources = [job.result() for job in jobs]
     if revision() != subject:
         raise ValueError("checkout changed during collection")

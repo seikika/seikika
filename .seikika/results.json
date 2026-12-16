@@ -5668,6 +5668,9 @@
       "doc:examples/enterprise-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/evidence-replay/README.md": {
+        "level": "silver"
+      },
       "doc:examples/federated-actions/README.md": {
         "level": "silver"
       },
@@ -6124,6 +6127,9 @@
         "level": "gold"
       },
       "example:examples/enterprise-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/evidence-replay/README.md": {
         "level": "gold"
       },
       "example:examples/federated-actions/README.md": {
@@ -7150,6 +7156,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/evidence.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
@@ -8325,6 +8334,9 @@
         "level": "gold"
       },
       "task:mise:test:docs-simulators": {
+        "level": "gold"
+      },
+      "task:mise:test:evidence-replay": {
         "level": "gold"
       },
       "task:mise:test:github-connector": {

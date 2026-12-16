@@ -9,6 +9,10 @@ Use a committed baseline to catch a new standards failure in a pull request. You
 
 For a walkthrough with one check, start with [Ratchets](/operators/ratchets/). If your repository already has a scorecard and a committed baseline, go to [Add the GitHub Actions workflow](#add-the-github-actions-workflow).
 
+If CI already collects coverage or lint results, [reuse those measurements](/operators/evidence/)
+in the gate, a published report and the assessment queue. Check that your CLI supports
+`--evidence-plan` before adapting a pinned workflow.
+
 ## Record your starting point
 
 From the root of the repository you want to score, use the manifest you configured. If you need a starting manifest, copy `seikika.yaml`, `tests/`, and `fixtures/` from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) into `.seikika/`. If you already have a portal and baseline on your default branch, bring those files into your checkout before running the check.

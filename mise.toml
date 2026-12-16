@@ -354,6 +354,12 @@ usage = 'arg "<destination>" help="A new directory outside this checkout"'
 run = "python3 -B scripts/self_evidence.py {{usage.destination | quote}}"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:evidence-replay"]
+description = "Check independent report consumers against the offline coverage example"
+depends = ["build:rust"]
+run = "node --test examples/evidence-replay/replay.test.mjs"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:coverage-records"]
 description = "Unit-test the conversion of Python and JavaScript line coverage into portal records"
 run = ["python3 scripts/test_line_coverage.py", "node --test scripts/js-coverage.test.mjs"]

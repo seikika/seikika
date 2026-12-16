@@ -1377,6 +1377,9 @@ fn connector_test(
             _ => return fail("--config must be a JSON object"),
         }
     }
+    if let Err(error) = seikika_api::connectors::staged_runner(c, &cfg) {
+        return fail(error);
+    }
     let envs = vec![("SEIKIKA_CONNECTOR_CONFIG".to_owned(), cfg.to_string())];
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let results = rt.block_on(seikika_connect::conformance::run(
@@ -1438,10 +1441,13 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
     {
         instances += 1;
         let program = seikika_api::connectors::connector_program(c);
-        let envs = vec![(
-            "SEIKIKA_CONNECTOR_CONFIG".to_owned(),
-            kit_config(c).to_string(),
-        )];
+        let cfg = kit_config(c);
+        if let Err(error) = seikika_api::connectors::staged_runner(c, &cfg) {
+            failed += 1;
+            println!("FAIL  {} ({}): {error}", c.name, c.package);
+            continue;
+        }
+        let envs = vec![("SEIKIKA_CONNECTOR_CONFIG".to_owned(), cfg.to_string())];
         let results = rt.block_on(seikika_connect::conformance::register(
             &program,
             &[],

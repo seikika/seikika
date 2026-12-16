@@ -571,7 +571,7 @@ fn check_scope(options: &mut Check) -> Result<(), String> {
 }
 
 /// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing
-/// (no queue or campaign, which read scorecard results and briefs), every in-image connector
+/// (no queue or campaign, which read scorecard results and briefs), every live or imported connector
 /// none of the in-scope rubrics needs. A slow one, such as a runner that tests every crate, then
 /// costs nothing when no rubric's subjects or versions come from it.
 fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
@@ -585,7 +585,8 @@ fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
     let unneeded: Vec<String> = m
         .connectors
         .iter()
-        .filter(|c| c.runtime == "in-image" && !needed.contains(&c.name))
+        .filter(|c| c.runtime == "in-image" || options.evidence_plan.is_some())
+        .filter(|c| !needed.contains(&c.name))
         .filter(|c| !skip.contains(&c.name))
         .map(|c| c.name.clone())
         .collect();

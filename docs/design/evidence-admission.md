@@ -8,6 +8,9 @@ which completed observations to trust. The box imports those observations into t
 store used by live connectors. A report, assessment queue and baseline gate each evaluate
 the current policy. A new threshold can change a score without rerunning a test.
 
+Try the [offline example](../../examples/evidence-replay/story.md) with simulated inputs
+or [choose a collection mode](../../npm/site/src/content/docs/operators/evidence.md).
+
 ## Run the pilot locally
 
 From a clean checkout with the [self-portal prerequisites](../../.seikika/README.md),
@@ -145,19 +148,30 @@ observation time. Other selected connectors in this example stay live.
 
 ## Hosted delivery and diagnostics
 
-An in-image runner can take a single source object in `config.evidence`, its matching
+Use `package: builtin:runner` and `runtime: in-image` for host-side binding checks,
+cache exclusion and action guards. Custom binaries and remote connectors own their
+binding and freshness checks. The built-in runner can take a single source object in `config.evidence`, its matching
 `config.name` and a staging directory in `config.root`. Omit `jobs`. The runner validates
 all parts before emitting the first record and closes each requested kind. It advertises
 resync only. Fresh action verification needs a live source.
+The CLI and server check the target's contributing records by default. If you
+specify `expect.refresh`, the check uses that list. Include every live source
+needed to verify the postcondition.
 
 For a remote exporter, register through `sdk::push_numbered` with a stable connector
 instance and batch number one. Require both `open` and `batch_sequence` in the welcome.
+Use `Source::validate_binding` to check the configured connector name and kinds.
 Call `Source::opened` with the authorized kinds and the storage reader. It creates one
 complete command batch with a source digest in the reason. Persist the batch and number
 before sending. Use that same instance, number and batch on a lost response. The server
 refuses gaps and ignores consumed numbers. A rejected invalid batch also consumes its
 number. A duplicate response by itself cannot establish that the original read succeeded.
 Check the command status before advancing an external checkpoint.
+
+Check the size of the encoded request before upload. The default HTTP body
+limit on `/v1/ingest` is 2 MiB, including envelopes. The 32 MiB admission limit
+applies to local input bytes. For larger populations, partition ownership into
+separate complete connector snapshots. Do not split one resync into partial snapshots.
 
 Sequence numbers belong to the existing connector session. Serialize delivery per stream,
 assign numbers in source order, and store the mapping from provider attempt to batch in

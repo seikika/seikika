@@ -137,3 +137,23 @@ system's format (for example a GitLab Code Quality report, or a comment).
   Seikika-for-Seikika ratchet with prebuilt binaries, and a `report-action` job that builds from
   source and scores a pilot set up from the starter: it creates the baseline, passes, then adds an
   individual to CODEOWNERS and checks that the job fails with that regression in the verdict.
+
+## Reuse completed checks
+
+If a trusted step already collected coverage or lint results, pass its plan to the
+report step through the step's environment. Use a CLI whose `report --help` lists
+`--evidence-plan`. The [self-portal workflow](../../.github/workflows/ci.yml) builds
+that CLI from source and uses `seikika-dir: target/debug`.
+
+```yaml
+env:
+  SEIKIKA_EVIDENCE_PLAN: ${{ runner.temp }}/self-evidence/plan.json
+  SEIKIKA_EVIDENCE_SHA256: ${{ steps.coverage.outputs.sha256 }}
+  SEIKIKA_EVIDENCE_TRACE: "1"
+```
+
+Here the earlier step with ID `coverage` writes the plan and publishes its digest
+as the `sha256` output. Keep both under trusted control. The gate still compares
+current scores with the baseline. If a required receipt expires or goes missing,
+restore the original valid input or collect a new set.
+[Choose a collection mode and check reuse](https://seikika.com/operators/evidence/).

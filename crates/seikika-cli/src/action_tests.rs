@@ -4,13 +4,14 @@
 //! the base, then checks the run's state and the files on that base. Nothing reaches the real
 //! origin, and no run is saved.
 
+use seikika_api::actions::prepare;
 use seikika_derive::Derived;
 use seikika_derive::testing::TestResult;
 use seikika_exec::executor::change::Change;
 use seikika_exec::executor::command::Command as CommandExecutor;
 use seikika_exec::executor::portal_repo_dir;
 use seikika_exec::federation::{self, Offered};
-use seikika_exec::prepare::{Refused, Request, prepare};
+use seikika_exec::prepare::{Refused, Request};
 use seikika_exec::run::{self as lifecycle, Observer, Run};
 use seikika_model::Manifest;
 use seikika_model::manifest::Expect;
