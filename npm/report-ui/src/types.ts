@@ -308,6 +308,12 @@ export interface ReaderStudy {
 export interface ReportData {
   readerEvidence?: ReaderStudy;
   editionNote?: string;
+  /** Optional editorial context supplied by the publisher. Never scoring input. */
+  readingPath?: {
+    title: string;
+    attribution: string;
+    steps: { id: string; title: string; note: string; url?: string }[];
+  };
   lifecycle?: LifecyclePlan;
   portal: string;
   portalName?: string;

@@ -1,0 +1,30 @@
+{
+  "title": "Can Sam read this document?",
+  "attribution": "Seikika reading guide · OpenFGA v1.23.0 · d67ba7b1",
+  "steps": [
+    {
+      "id": "doc:docs/check/README.md",
+      "title": "Ask a question",
+      "note": "Start with the document and its reader relation. A direct grant or a path through a group could reach Sam.",
+      "url": "https://github.com/openfga/openfga/blob/d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251/docs/check/README.md#L37-L54"
+    },
+    {
+      "id": "go-file-size:pkg/server/check.go",
+      "title": "Follow the request",
+      "note": "Check receives the question. A feature flag can select a different evaluator. Follow the original route here.",
+      "url": "https://github.com/openfga/openfga/blob/d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251/pkg/server/check.go#L78-L192"
+    },
+    {
+      "id": "go-file-size:pkg/server/commands/check_command.go",
+      "title": "Hand off the lookup",
+      "note": "The command prepares a request and asks the configured resolver to decide. A local checker is one possible resolver.",
+      "url": "https://github.com/openfga/openfga/blob/d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251/pkg/server/commands/check_command.go#L102-L150"
+    },
+    {
+      "id": "go-file-size:internal/graph/check.go",
+      "title": "Explore the graph",
+      "note": "The local checker follows the model’s rules. Look for the direct check and the cases that require another lookup.",
+      "url": "https://github.com/openfga/openfga/blob/d67ba7b1d2eaf945cffab3a9129ca1a4c7ad5251/internal/graph/check.go#L393"
+    }
+  ]
+}

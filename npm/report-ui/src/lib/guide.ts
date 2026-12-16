@@ -1,8 +1,9 @@
 import { kindRole } from "@seikika/ui/standard-role";
 import type { CatalogReport } from "../types";
 import { entityLabel } from "./explore";
+import { reference } from "./federation-directory";
 import { hrefTo } from "./nav";
-import type { Query } from "./routes";
+import { catalogEntityPath, type Query } from "./routes";
 
 export function scopedHref(path: string, scope?: string) {
   if (scope === undefined) return hrefTo(path);
@@ -98,4 +99,18 @@ export function browse(entries: Entry[], {q,group,focus}: Query) {
   };
   rows.sort(([a],[b]) => weight(a) - weight(b) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
   return {rows,paths,records:matches.length,folders:[...folders].sort(([a,x],[b,y]) => y-x || a.localeCompare(b))};
+}
+
+// An excerpt missing a step can imply a false sequence. Fall back to
+// the regular inventory if any stop is missing or outside this scope.
+export function readingPath(data: CatalogReport, entries: Entry[], scope?: string) {
+  const path = data.readingPath;
+  if (!path?.title || !path.attribution || !Array.isArray(path.steps) || !path.steps.length ||
+      data.publicCatalog || data.viewerMethod === "guest") return;
+  const byId = new Map(entries.map(entry => [entry.id,entry]));
+  if (!path.steps.every(stop => stop?.note && stop.title && byId.has(stop.id))) return;
+  return {...path,steps:path.steps.map(step => ({...step,
+    entry:byId.get(step.id)!,source:typeof step.url === "string" ? reference(step.url) : undefined,
+    href:scopedHref(catalogEntityPath(data,step.id),scope),
+  }))};
 }

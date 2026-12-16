@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { browse, guideHref, inventory } = await import("../src/lib/guide.ts");
+const { browse, guideHref, inventory, readingPath } = await import("../src/lib/guide.ts");
 const { standardReviews } = await import("../src/lib/standard-review.ts");
 const { fingerprint, matchEdition } = await import("../src/lib/snapshot-identity.ts");
 const { configureRouting } = await import("../src/lib/nav.ts");
@@ -28,6 +28,24 @@ test("OpenFGA lookup connects the check document to places to read without count
   assert.equal(browse(entries,{group:"GoFile"}).paths,286);
   assert.equal(browse(entries,{group:"Unit"}).records,2);
   assert.ok(browse(entries,{focus:"internal/graph",q:"check"}).rows.every(([r]) => r.path.startsWith("internal/graph/")));
+});
+
+test("a published reading path stays within the visible catalog and the example revision", () => {
+  const data = report("openfga");
+  const entries = inventory(data);
+  data.readingPath = JSON.parse(readFileSync(new URL("../fixtures/openfga-reading-path.json",import.meta.url)));
+  const pin = readFileSync(new URL("../../../examples/openfga-portal/fetch.sh",import.meta.url),"utf8").match(/^COMMIT=([a-f0-9]{40})$/m)[1];
+  const tour = readingPath(data,entries,"a/b");
+  assert.equal(tour.steps.length,4);
+  for (const step of tour.steps) {
+    assert.ok(step.href.endsWith("scope=a%2Fb"));
+    assert.ok(step.source.url.startsWith("https://github.com/openfga/openfga/blob/"+pin+"/"+step.entry.path+"#L"));
+  }
+  assert.equal(readingPath(data,entries.filter(e => e.id !== tour.steps[0].id)),undefined);
+  assert.equal(readingPath({...data,viewerMethod:"guest"},entries),undefined);
+  assert.equal(readingPath({...data,publicCatalog:true},entries),undefined);
+  data.readingPath.steps[0].url = "javascript:alert(1)";
+  assert.equal(readingPath(data,entries).steps[0].source,undefined);
 });
 
 test("only visible work enters the guide and matching names, paths and sources are distinct", () => {

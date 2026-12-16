@@ -1,3 +1,4 @@
+import readingPath from "../fixtures/openfga-reading-path.json";
 import openfgaJson from "../fixtures/openfga.json";
 import { fixture, page, routes } from "./report";
 
@@ -8,7 +9,7 @@ const r = routes(openfga, { track: "vs-spicedb", kind: "GoFile", scorecard: "go-
 export default { title: "Pages/OpenFGA" };
 
 export const Overview = page(openfga, r.overview);
-export const SoftwareGuide = page(openfga, "overview?view=guide");
+export const SoftwareGuide = page({ ...openfga, readingPath }, "overview?view=guide");
 export const CheckFiles = page(openfga, "overview?view=guide&q=check");
 export const CheckMap = page(openfga, "overview?view=outcomes");
 export const CheckEvidence = page(openfga, "overview?view=outcomes&card=ci-security&outcome=fail&rule=pinned-to-sha");

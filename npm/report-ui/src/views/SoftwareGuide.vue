@@ -8,6 +8,7 @@ import { entityMapHref } from "../lib/entity-connections";
 import { sourceLabel } from "../lib/federation";
 import { fmt, plural } from "../lib/words";
 import GuideFilter from "./GuideFilter.vue";
+import ReadingPath from "./ReadingPath.vue";
 import UnitGuide from "./UnitGuide.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
@@ -44,6 +45,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
       <p v-else>Find a record by name or description. Open it for details, checks and available actions.</p>
       <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
+    <ReadingPath v-if="!filtering" :data="data" :entries="entries" :scope="query.scope" />
     <UnitGuide v-if="!filtering" :data="data" :entries="entries" :query="query" />
     <div class="layout">
       <aside aria-label="Inventory by area">

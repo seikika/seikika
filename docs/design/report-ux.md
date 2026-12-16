@@ -26,6 +26,17 @@ source. A path shared by three records can represent one location. Identical
 paths in two publications remain separate. The language inventory and the
 population of a file check can legitimately differ.
 
+A publisher can add an optional `readingPath` to the report data before
+rendering. See the [OpenFGA example](../../npm/report-ui/fixtures/openfga-reading-path.json).
+Name a real question in `title`, credit the author and revision in
+`attribution`, then give each entry in `steps` an existing catalog `id`,
+a short `title` and a `note` about what to look for there. Use an optional
+HTTPS `url` for pinned source. Publish the tour only to an audience allowed
+to read all its notes. Hiding an incomplete tour cannot redact a saved file.
+A published tour is editorial guidance. It creates no relationships or
+checks. The default guide works without one. This is a presentation option
+for report publishers, outside the standards manifest.
+
 Keep action definitions separate from actions the current portal offers.
 When only definitions exist, show the owner and the next place to check.
 A postcondition on a definition describes the verification the action

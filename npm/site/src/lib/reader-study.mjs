@@ -22,7 +22,21 @@ export function withStudy(report) {
     const state = report.entities?.[id]?.fields?.trialState;
     if (["untested", "stale", "unresolved", "demonstrated"].includes(state)) trials[state] = (trials[state] || 0) + 1;
   }
-  return { ...report, readerEvidence: {
+  const readingPath = {
+    title: "How does a rule reach this report?",
+    attribution: "Seikika reading guide · Four responsibilities",
+    steps: [
+      {id:"crate:seikika-model",title:"Define a standard",
+        note:"Which items does it cover? The model loads the manifest and checks its references."},
+      {id:"crate:seikika-connector-workspace",title:"Collect observations",
+        note:"A workspace connector can read a document or a package. A missing observation limits what the report can say."},
+      {id:"crate:seikika-expr",title:"Evaluate a condition",
+        note:"The expression library checks a rule against the supplied facts. That result cannot establish whether the rule was worth writing."},
+      {id:"crate:seikika-cli",title:"Publish the report",
+        note:"The command line combines the results into a snapshot you can read and share without a server."},
+    ],
+  };
+  return { ...report, readingPath, readerEvidence: {
     name: "Report navigation · 13 December 2026 · OpenFGA #10 and Seikika #22. Historical assessment before the follow-up repairs.",
     audience: "Two panels of three agents simulated an executive, platform lead, maintainer and first-time visitor. Each attempted six tasks.",
     attempts: tasks.length, successes: tasks.filter(([result]) => result === "success").length,
