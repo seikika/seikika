@@ -693,38 +693,6 @@
           "f70bf034"
         ]
       },
-      "page:federation.guide": {
-        "direct-example": [
-          "e07b73db"
-        ],
-        "review-journey": [
-          "e07b73db"
-        ]
-      },
-      "page:federation.practice": {
-        "direct-example": [
-          "e01ca245"
-        ],
-        "review-journey": [
-          "e01ca245"
-        ]
-      },
-      "page:federation.source": {
-        "direct-example": [
-          "25e95458"
-        ],
-        "review-journey": [
-          "25e95458"
-        ]
-      },
-      "page:federation.sources": {
-        "direct-example": [
-          "d95fa2a1"
-        ],
-        "review-journey": [
-          "d95fa2a1"
-        ]
-      },
       "page:github-actions": {
         "direct-example": [
           "4c1fa2cc"
@@ -760,14 +728,6 @@
         ],
         "review-journey": [
           "de4a5655"
-        ]
-      },
-      "page:overview.practices": {
-        "direct-example": [
-          "2ff4e7a9"
-        ],
-        "review-journey": [
-          "2ff4e7a9"
         ]
       },
       "page:overview.study": {
@@ -5314,6 +5274,9 @@
       "doc:docs/audits/federation-2026-12-15.md": {
         "level": "silver"
       },
+      "doc:docs/audits/federation-comparison-2026-12-16.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/general-docs-publishing.md": {
         "level": "silver"
       },
@@ -6879,32 +6842,19 @@
         "level": "mapped"
       },
       "page:federation.guide": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
+      },
+      "page:federation.pair": {
+        "level": "mapped"
       },
       "page:federation.practice": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:federation.source": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:federation.sources": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:github-actions": {
         "failing": {
@@ -6953,11 +6903,7 @@
         "level": "mapped"
       },
       "page:overview.practices": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:overview.standards": {
         "level": "mapped"

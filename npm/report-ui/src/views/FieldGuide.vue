@@ -43,12 +43,12 @@ const topics = computed(() => paginate(values.value,props.query.page));
     <a :href="path()">← Back to all terms</a>
     <template v-if="selection">
       <h2>{{ query.focus }}</h2>
-      <p><strong>{{ fmt(selection.length) }} of {{ fmt(current.population.length) }}</strong> {{ kindTitle(data,current.kind).toLowerCase() }} records mention this term. {{ current.definition.description }}</p>
       <aside v-if="example" class="example">
         <strong>Example from <a :href="link(entityPath(example.row.id),{scope})">{{ example.row.label }}</a></strong>
         <ObservationFields :fields="example.fields" />
         <a :href="link('overview',{source:example.row.source,scope})">Source · {{ data.sources?.[example.row.source]?.title || example.row.source }}</a>
       </aside>
+      <p><strong>{{ fmt(selection.length) }} of {{ fmt(current.population.length) }}</strong> {{ kindTitle(data,current.kind).toLowerCase() }} records mention this term. {{ current.definition.description }}</p>
     </template>
   </template>
   <template v-else>

@@ -174,6 +174,7 @@ const contracts = {
     for (const state of ["1 failed","1 unknown","1 not evaluated"]) assert.ok(row.includes(state),state);
   },
   "pages-federation--compared-sources": async page => {
+    assert.match(await page.locator(".outcomes").innerText(),/1 passed for Garden and skipped for Harbor/);
     const shared = page.locator(".comparison").filter({hasText:"Publish test instructions"});
     assert.match(await shared.innerText(),/1 passed[\s\S]*1 not evaluated/);
     const [left,right] = await shared.locator(".cell").evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect()));
@@ -569,7 +570,7 @@ const contracts = {
     const review = page.locator(".standard-views .review");
     await review.getByText("least-privilege-token",{exact:true}).first().waitFor();
     for (const name of ["Every rule tested","Fixtures reach every level","No open findings","Passes review"]) {
-      const jump = review.getByRole("button",{name,exact:true});
+      const jump = review.getByRole("button",{name:"Failed · "+name,exact:true});
       await jump.click();
       assert.equal(await page.evaluate(() => document.activeElement?.parentElement?.id),await jump.getAttribute("aria-controls"));
     }

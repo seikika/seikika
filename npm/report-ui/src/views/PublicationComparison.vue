@@ -10,7 +10,7 @@ import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import type { Query } from "../lib/routes";
 import { compare, count, entityPath, labels, link, paginate } from "../lib/federation-directory";
-import { chooseSource, compareSources, type comparePublications } from "../lib/publication-comparison";
+import { chooseSource, compareSources, pairSummary, type comparePublications } from "../lib/publication-comparison";
 import { kindTitle } from "../lib/kind-title";
 import { plural } from "../lib/words";
 import type { Practice } from "../lib/practices";
@@ -33,6 +33,7 @@ const names = computed(() => {
   if (short.every(Boolean) && short[0] !== short[1]) return short;
   return titles[0] !== titles[1] ? titles : props.pair.sources.map(([key,s]) => s.title + " · " + key);
 });
+const summary = computed(() => pairSummary(props.pair,names.value));
 const sides = computed(() => props.pair.sources.map(([key,source]) => {
   const items = props.active?.items.filter(item => item.source === key) ?? [];
   return { key, source, items, pager:paginate(items,props.query.page) };
@@ -67,7 +68,7 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
             <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong>
             <a :href="link(entityPath(item.id),{scope})">{{ item.label }}</a>
             <RuleEvidence :group="active" :item="item" />
-            <p v-if="item.state === 'skipped' || item.state === 'unknown'"><strong>Check the evidence</strong> · Verify scope and inputs before treating this as a failure. {{ active.rule.fix }}</p>
+            <p v-if="item.state === 'skipped' || item.state === 'unknown'"><strong>Check the evidence</strong> · Confirm the scope and look for missing inputs. {{ active.rule.fix }}</p>
           </article>
           <a v-if="items.length" :href="link('rule/'+encodeURIComponent(items[0].card)+'/'+encodeURIComponent(active.key),{scope,panel:'definition'})">Read the published rule →</a>
         </section>
@@ -81,7 +82,10 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
       <h2>Compare publications</h2>
       <a :href="link('overview',{view:'practices',scope})">All published checks</a>
     </div>
-    <p v-if="pair.shared"><strong>{{ plural(pair.shared,'shared check') }}</strong> · {{ pair.different }} with different result counts · {{ pair.rows.length - pair.shared }} reported on one side only</p>
+    <template v-if="pair.shared">
+      <p><strong>{{ plural(pair.shared,'shared check') }}</strong> · {{ pair.different }} with different result counts · {{ pair.rows.length - pair.shared }} reported on one side only</p>
+      <ul v-if="summary" class="outcomes"><li v-for="line in summary" :key="line">{{ line }}</li></ul>
+    </template>
     <p v-else>No shared checks have results in both publications.</p>
     <div class="columns sources">
       <div v-for="([key,s],i) in pair.sources" :key="key">
@@ -93,7 +97,7 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
         <a :href="i ? chooseSource(pair.sources[0][0],scope) : link('overview',{view:'sources',scope,right:pair.sources[1][0]})" :aria-label="'Replace '+s.title">Replace</a>
       </div>
     </div>
-    <p class="fd-small">Only matching definitions share a row. Counts are per record. “Not evaluated” means the check was skipped. “Unknown” means no verdict. Neither counts as a failure.</p>
+    <p class="fd-small">Only matching definitions share a row. “Not evaluated” means skipped. “Unknown” means no verdict. Neither counts as a failure.</p>
     <template v-for="section in sections" :key="section.title">
       <div v-if="section.rows.length" class="category">
         <h3>{{ section.title }} · {{ section.rows.length }}</h3>
@@ -113,6 +117,7 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
 </template>
 
 <style scoped>
+.outcomes { padding-left:1.3rem; margin-block:.6rem; }
 .glance { padding-block:.7rem; }
 .glance small { margin-bottom:.35rem; }
 .category h3 { margin-top:1.2rem; }
