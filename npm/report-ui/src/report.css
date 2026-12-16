@@ -404,7 +404,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-description { max-width: 68ch; }
 .report-actions summary, .action-run-view summary { min-block-size: 36px; padding-block: 6px; cursor: pointer; }
 .action-preview h3 { scroll-margin-top: 1.5rem; }
-.catalog-schema-link a { display: inline-block; min-block-size: 30px; }
+.report-overview > a, .catalog-schema-link a { display: inline-block; min-block-size: 30px; }
 .action-config { margin-block: 0 1rem; }
 .action-target-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1rem; }
 .action-target-bar p { margin: 0; }
@@ -745,6 +745,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kind-roster{position:sticky;top:var(--space-3);max-height:calc(100vh - 2 * var(--space-3));overflow:auto;font-size:13px;padding:2px 0}
   .kind-roster .kr-head{display:flex;align-items:center;gap:4px;margin-bottom:4px}
   .kind-roster .kr-title{flex:1;min-width:0;font-weight:650;color:var(--fg);text-decoration:none;padding-inline:6px}
+  .kind-roster .kr-title,.kind-roster .kr-other a{display:inline-block;min-height:28px}
   .kind-roster .kr-title small{color:var(--muted);font-weight:400}
   .kind-roster .kr-toggle{flex:none;min-width:28px;min-height:28px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card);color:var(--muted);font:inherit;cursor:pointer}
   .kind-roster .kr-toggle:hover{color:var(--fg);background:var(--tint)}

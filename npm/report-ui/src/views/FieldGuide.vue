@@ -99,6 +99,7 @@ const topics = computed(() => paginate(values.value,props.query.page));
 details { margin-block:18px; }
 details a { display:inline-block; min-height:30px; }
 .example { padding:1rem; background:var(--color-tint); border-radius:12px; margin-block:1rem; }
+.example a { display:inline-block; min-height:30px; }
 .example :deep(dl) { margin-bottom:0; }
 @container directory (max-width:560px) {
   .term { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
