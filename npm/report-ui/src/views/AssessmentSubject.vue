@@ -12,11 +12,19 @@ import { hrefTo } from "../lib/nav";
 import { shortId, title } from "../lib/rings";
 import { catalogEntityPath } from "../lib/routes";
 import type { CatalogReport } from "../types";
+import { definitionOf } from "../entity-page/definition";
+import { testGaps } from "../lib/standard-panel";
 import EntityFacts from "./EntityFacts.vue";
 
 const props = defineProps<{ data: CatalogReport; id?: string; subject?: string; name?: string; review?: boolean }>();
 const kind = computed(() => props.id ? Object.keys(props.data.catalog || {}).find(k => props.data.catalog[k].includes(props.id!)) : undefined);
 const href = computed(() => props.id && kind.value ? hrefTo(catalogEntityPath(props.data, props.id)) : undefined);
+const scorecard = computed(() => {
+  if (!props.id || props.data.publicCatalog) return undefined;
+  const def = definitionOf({data:props.data,id:props.id});
+  return def?.kind === "scorecard" ? def : undefined;
+});
+const gaps = computed(() => testGaps(props.data,props.id,scorecard.value));
 const summary = computed(() => {
   if (!props.id || !kind.value) return "";
   const fields = { ...props.data.entities?.[props.id]?.fields, ...props.data.entityOverview?.[props.id] };
@@ -41,10 +49,16 @@ const levels = computed(() => props.id ? Object.keys(props.data.scorecards || {}
     <code v-if="id || subject" class="assessment-subject-id">{{ id || subject }}</code>
     <p v-if="summary" class="assessment-subject-summary">{{ summary }}</p>
     <p v-if="!id && subject" class="assessment-muted">This entity is not in the catalog of this snapshot.</p>
-    <EntityFacts v-if="id && kind" :data="data" :id="id" :kind="kind" />
-    <ul v-if="levels.length" class="assessment-subject-levels" aria-label="Levels of the subject">
-      <li v-for="item in levels" :key="item.name"><a :href="item.href">{{ item.title }}</a><LevelBadge :level="item.level" /></li>
-    </ul>
-    <p v-if="href"><a :href="href">{{ review ? "Open the reviewed assessment →" : "Open " + (name || shortId(id!)) + " in the catalog →" }}</a></p>
+    <p v-if="gaps">{{ gaps }}</p>
+    <component :is="scorecard ? 'details' : 'div'" :key="id">
+      <summary v-if="scorecard">Scorecard facts and ratings</summary>
+      <p v-if="scorecard">“Tested” means a test names this scorecard. It does not establish coverage of every rule.</p>
+      <EntityFacts v-if="id && kind" :data="data" :id="id" :kind="kind" />
+      <ul v-if="levels.length" class="assessment-subject-levels" aria-label="Levels of the subject">
+        <li v-for="item in levels" :key="item.name"><a :href="item.href">{{ item.title }}</a><LevelBadge :level="item.level" /></li>
+      </ul>
+    </component>
+    <p v-if="href && scorecard"><a :href="href + '?panel=quality'">Review scorecard quality →</a></p>
+    <p v-else-if="href"><a :href="href">{{ review ? "Open the reviewed assessment →" : "Open " + (name || shortId(id!)) + " in the catalog →" }}</a></p>
   </SectionCard>
 </template>

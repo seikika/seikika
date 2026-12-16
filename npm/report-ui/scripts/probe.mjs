@@ -540,6 +540,13 @@ const contracts = {
     await source.click();
     await page.locator("#report-body").getByText(/one-concern/).first().waitFor({state:"attached"});
     assert.ok(decodeURIComponent(new URL(page.url()).hash).includes("assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security"));
+    const subject = page.locator(".assessment-subject");
+    assert.match(await subject.innerText(),/2 of 7 rules without test expectations. No fixture reaches gold/);
+    assert.equal(await subject.getByText("Tested",{exact:true}).isVisible(),false);
+    const verdict = await page.locator(".assessment-judgement .assessment-verdict").first().boundingBox();
+    assert.ok(verdict && verdict.y + verdict.height <= page.viewportSize().height,"verdict visible before scrolling");
+    await subject.getByRole("link",{name:"Review scorecard quality"}).click();
+    await review.getByRole("button",{name:"Every rule tested"}).waitFor();
   },
   "pages-openfga--pinning-results": async page => {
     const list = page.locator(".rule-outcome-row");

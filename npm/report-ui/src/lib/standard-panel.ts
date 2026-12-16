@@ -46,3 +46,24 @@ export function origin(data: CatalogReport, def: Definition) {
   const standard = def.card.standard ?? shared;
   return { key, publisher, standard, name:data.publishedCards?.[def.name]?.name ?? def.name };
 }
+
+// The catalog's "tested" flag can mean just one expectation. Report gaps only
+// when the snapshot identifies the relevant rule set or fixture levels.
+export function testGaps(data: CatalogReport, id: string | undefined, def?: Definition | null) {
+  const fields = id && data.entities?.[id]?.fields;
+  if (!fields || def?.kind !== "scorecard") return "";
+  const notes: string[] = [];
+  const rules = Object.keys(def.card.rules);
+  if (Array.isArray(fields.untestedRules) && fields.untestedRules.length) {
+    const open = new Set(fields.untestedRules);
+    if ([...open].every(key => rules.includes(key))) {
+      notes.push(open.size + " of " + rules.length + (rules.length === 1 ? " rule" : " rules") + " without test expectations.");
+    }
+  }
+  const reached = fields.fixtureRealLevels;
+  if (Array.isArray(reached) && reached.every(level => def.card.levels.includes(level))) {
+    const missing = def.card.levels.filter(level => !reached.includes(level));
+    if (missing.length) notes.push("No fixture reaches " + missing.join(" or ") + ".");
+  }
+  return notes.join(" ");
+}

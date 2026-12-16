@@ -61,6 +61,10 @@ Three independent agents per round used the [design rubric](../../plugins/seikik
 | Second revision 2 | 3 3 2 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
 | Second revision 3 | 3 3 3 3 3 3 3 3 3 2 | 3 3 3 3 | P · P · P · P · P |
 | **Second revision median** | **3 3 2 3 3 3 4 3 3 2** | **3 3 4 3** | P · P · P · P · P |
+| Third revision 1 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| Third revision 2 | 3 3 3 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| Third revision 3 | 3 3 3 3 3 3 3 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| **Third revision median** | **3 3 3 3 3 3 4 3 3 3** | **3 3 4 3** | P · P · P · P · P |
 
 ## What changed after the second panel
 
@@ -79,6 +83,14 @@ At `88f5ea37` all three reviewers completed B and C. The evidence now included t
 The median for wayfinding rose from 3 to 4, but density on narrow screens fell from 3 to 2. All three reviewers identified the same severity 3 problem on C. The author had to read past eight passing rows to reach the next pair of failures. Two checks cited the same three criteria. Four failed checks could look like four distinct problems.
 
 We added the failed check names under each evaluator at the top. Selecting one opens and focuses its evidence. Passed checks fold under a count. When every failure in a group cites the same items, we say which items overlap. A link beside a failure requires a published assessment relationship and a matching criterion. The browser test checks focus for all four jumps and verifies that exactly two checks reference the matching assessment.
+
+## What changed after the fourth panel
+
+At `940dd25c`, all three readers completed all tasks. Recognition and narrow-screen density rose from 2 to 3. All four failures fit on the first phone screen. One reviewer rated the linked assessment's “Tested yes” tile at severity 3. Another also flagged it. The statement was true at the scorecard level and easy to mistake for coverage of all seven rules.
+
+For this subject the assessment now opens with the two untested rules out of seven and the missing gold fixture. It keeps the raw facts in a disclosure, explains the binary field and links directly back to the quality review. The gap summary needs reported rule identifiers or fixture levels. A missing list cannot establish that coverage is complete. The interaction test checks the verdict is visible before scrolling and returns to the same definition.
+
+The clearest remaining opportunities are to explain the different counts in the report header and definition list, and to follow the operator from the start of a request. The first requires consistent labels for the reporting populations across the shell. The second needs a separate task and safe simulator. Neither is answered by the scorecard tabs.
 
 ## Metrics and limits
 

@@ -32,7 +32,7 @@ import { computed, inject } from "vue";
 import type { CatalogReport } from "../types";
 import type { Definition } from "../entity-page/definition";
 import type { Query } from "../lib/routes";
-import { origin, panels, panelRoute, selectedPanel, standardFilters, type Panel } from "../lib/standard-panel";
+import { origin, panels, panelRoute, selectedPanel, standardFilters, testGaps, type Panel } from "../lib/standard-panel";
 import { standardReviews } from "../lib/standard-review";
 import { plural } from "../lib/words";
 import { hrefTo } from "../lib/nav";
@@ -53,14 +53,7 @@ const path = computed(() => props.def.kind === "rule"
   ? "rule/"+enc(props.def.name)+"/"+enc(props.def.rule) : "scorecard/"+enc(props.def.name));
 const href = (panel: Panel) => hrefTo(panelRoute(path.value, filters?.value ?? props.query ?? {},panel));
 const target = computed(() => targetTitle(props.data, props.def.card));
-const testGap = computed(() => {
-  const fields = props.id && props.data.entities?.[props.id]?.fields;
-  if (!fields || props.def.kind !== "scorecard" || !Array.isArray(fields.untestedRules)) return undefined;
-  const open = new Set(fields.untestedRules);
-  const rules = Object.keys(props.def.card.rules);
-  if (!open.size || ![...open].every(key => rules.includes(key))) return undefined;
-  return plural(open.size,"rule") + " without test expectations out of " + rules.length + ".";
-});
+const testGap = computed(() => testGaps(props.data,props.id,props.def));
 const labels = { definition:"Definition", results:"Results", quality:"Quality" };
 const hints = computed(() => {
   const d = props.def;
