@@ -1,9 +1,9 @@
 ---
 name: report-ux
 description: >-
-  Designs and reviews the hosted seikika report UI for inventory, scorecards, rule quality,
-  self-service or evidence sharing. Use for saved reports, hosted portals
-  and federations, including the first visit on a phone.
+  Designs and reviews the hosted seikika report UI when changing inventory,
+  scorecards, rule quality, self-service or evidence sharing in saved reports,
+  hosted portals and federations.
 ---
 
 # Hosted report UX
