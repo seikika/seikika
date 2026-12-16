@@ -5350,6 +5350,9 @@
       "doc:docs/design/evidence-admission.md": {
         "level": "silver"
       },
+      "doc:docs/design/evidence-contract.md": {
+        "level": "silver"
+      },
       "doc:docs/design/example-standards.md": {
         "level": "silver"
       },
@@ -5768,6 +5771,9 @@
         "level": "silver"
       },
       "doc:experiments/durable-schema/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/evidence-contract/README.md": {
         "level": "silver"
       },
       "doc:experiments/federation-load/README.md": {
@@ -6332,6 +6338,9 @@
         "level": "gold"
       },
       "example:experiments/durable-schema/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/README.md": {
         "level": "gold"
       },
       "example:experiments/federation-load/README.md": {
@@ -8331,6 +8340,9 @@
         "level": "gold"
       },
       "task:mise:test:docs-simulators": {
+        "level": "gold"
+      },
+      "task:mise:test:evidence-contract": {
         "level": "gold"
       },
       "task:mise:test:github-connector": {

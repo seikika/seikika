@@ -346,6 +346,11 @@ jobs:
           dir="$RUNNER_TEMP/self-evidence"
           mise run evidence:self "$dir"
           echo "sha256=$(sha256sum "$dir/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Check the experimental contract against the measured Rust rows
+        env:
+          SEIKIKA_TRIAL_INPUTS: "${{ runner.temp }}/self-evidence"
+          SEIKIKA_TRIAL_SHA256: "${{ steps.coverage.outputs.sha256 }}"
+        run: mise run test:evidence-contract
       - name: >-
           The Cloudflare preview build (Workers Builds) stages this repository's
           self-report

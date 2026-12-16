@@ -354,6 +354,11 @@ usage = 'arg "<destination>" help="A new directory outside this checkout"'
 run = "python3 -B scripts/self_evidence.py {{usage.destination | quote}}"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:evidence-contract"]
+description = "Exercise the unpublished evidence contract with isolated producers and a disposable store"
+run = "node --test experiments/evidence-contract/*.test.mjs"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:coverage-records"]
 description = "Unit-test the conversion of Python and JavaScript line coverage into portal records"
 run = ["python3 scripts/test_line_coverage.py", "node --test scripts/js-coverage.test.mjs"]

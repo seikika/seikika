@@ -34,6 +34,20 @@ checking the results. It includes raw coverage paths. For an independent observa
 run the block again in a fresh directory. To use live collection, omit the publisher
 and both variables.
 
+## Rehearse a proposed contract
+
+The [separate experiment](../../experiments/evidence-contract/README.md) can
+split these same Rust rows into signed packets and check that delivery preserves
+their values and observation times. To include it, run the following inside the
+subshell above after exporting the digest.
+
+```bash
+SEIKIKA_TRIAL_INPUTS="$work/inputs" SEIKIKA_TRIAL_SHA256="$SEIKIKA_INTERNAL_SELF_SHA256" \
+  mise run test:evidence-contract
+```
+
+Only the experiment understands these packets. Keep them out of product inputs.
+
 ## Check rejection without changing the checkout
 
 ```bash

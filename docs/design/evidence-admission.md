@@ -56,6 +56,10 @@ and recovery. A scheduler, transport and storage backend must remain replaceable
 Keep external writers and destructive reconciliation disabled until those decisions
 have evidence from different deployments.
 
+The [contract trial](./evidence-contract.md) exercises those decisions separately
+in a disposable database. Its CI test reads the existing Rust capture. Remove
+that test step too when rolling back the publisher.
+
 ## Sources
 
 - [Publisher](../../scripts/self_evidence.py) and [CI workflow](../../.github/workflows/ci.yml)
