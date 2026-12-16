@@ -245,12 +245,8 @@ pub(super) fn evaluate(
     evidence: &super::evidence::Plan,
 ) -> Result<Evaluation, String> {
     let nodes = plan(&o.path)?;
-    let batches = evidence.prepare(
-        &nodes[0].directory,
-        nodes.iter().map(|n| (n.source.as_str(), &n.manifest)),
-        &o.skip,
-        &[],
-    )?;
+    evidence.directory(&o.path)?;
+    let batches = evidence.prepare(&nodes[0].manifest, &o.skip, &[])?;
     // Derive every portal first, then compose the tree from the root, then publish each child's
     // report; the root's report carries the federation keys of every page below it.
     let mut evaluated = Vec::with_capacity(nodes.len());
@@ -262,7 +258,7 @@ pub(super) fn evaluate(
             root,
             &node.manifest,
             Some(&node.directory),
-            batches.get(&node.source),
+            (node.source == ".").then_some(&batches),
         )
         .map_err(|e| format!("{}: {}", node.source, e.message))?;
         let inputs = store.snapshot();
@@ -291,7 +287,7 @@ pub(super) fn evaluate(
                 federated: federated.take(),
             });
         };
-        let mut report = super::offline_snapshot(
+        let report = super::offline_snapshot(
             root,
             &node.manifest,
             &e.derived,
@@ -300,7 +296,6 @@ pub(super) fn evaluate(
             e.as_of.as_deref(),
         )
         .map_err(|error| format!("{}: {error}", node.source))?;
-        evidence.annotate(&mut report, &node.manifest);
         let mut child = json!({"key": node.key, "title": report["portal"]});
         child["report"] = report;
         children[parent].push(child);

@@ -13,7 +13,6 @@
 pub mod assessment;
 pub mod calibration;
 pub mod conformance;
-pub mod evidence;
 #[cfg(feature = "facts")]
 pub mod facts;
 pub mod files;

@@ -42,8 +42,8 @@ async fn run(
 ) -> Result<Vec<Value>, String> {
     let mut command = Command::new(program);
     command
-        .env_remove("SEIKIKA_EVIDENCE_PLAN")
-        .env_remove("SEIKIKA_EVIDENCE_SHA256");
+        .env_remove("SEIKIKA_INTERNAL_SELF_PLAN")
+        .env_remove("SEIKIKA_INTERNAL_SELF_SHA256");
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
     }

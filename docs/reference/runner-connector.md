@@ -65,18 +65,6 @@ it):
 | `command` | The command that reproduces this file's findings with the tool alone (take-it-out) |
 | `via` | The slot or fitting that read it |
 
-For SARIF, each run needs a `results` array and each reported invocation must have
-`executionSuccessful: true`. Every finding needs a file URI. The runner accepts exit
-code 0, or 1 when the tool reports findings and the command uses neither `--exit-zero`
-nor `--no-exit-codes`. Other exits fail the job before it emits any clean records.
-Adapt tools with different exit conventions in their launchers. Give file writers
-fresh output paths. The runner rejects an existing SARIF file whose modification
-time and size remain unchanged. It counts a result once in each primary file.
-
-When [staging evidence](../design/evidence-admission.md), convert artifact URIs to relative
-paths in the evaluated tree. Resolve any `uriBaseId` at the producer. The reader
-decodes percent escapes once and rejects absolute paths and parent segments.
-
 SARIF lists files without results only when the tool fills `artifacts`. semgrep doesn't, so a file
 that loses its last finding drops out of the records. The ratchet counts that as fixed for
 scorecards whose every entity must pass.

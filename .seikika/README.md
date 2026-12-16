@@ -142,9 +142,9 @@ For several consumers at the same clean revision, follow the
 [coverage pilot](../docs/design/evidence-admission.md#run-the-pilot-locally).
 Install PyYAML from the [pinned requirements](../examples/reference-portal/tools/requirements.txt)
 alongside the tools above. `mise run evidence:rust` and `mise run evidence:self` each
-take a new output directory outside the checkout. The full task publishes Rust, Python
+take a new output directory outside the checkout. The debug-only pilot stages Rust, Python
 and JavaScript coverage plus Python and shell lint results. Keep that directory
-private. Supply its plan path and digest only to the intended consumers.
+private. Scope the path and digest to the same checkout and job. Discard the files afterward.
 
 With `serve` running, any agent can use it:
 

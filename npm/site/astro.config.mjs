@@ -62,7 +62,7 @@ export default defineConfig({
               'start/versions', 'start/troubleshooting',
             ] },
             { label: 'Operators', collapsed: true, items: [
-              'operators', 'operators/portal', 'operators/ratchets', 'operators/ci', 'operators/evidence', 'operators/deploy', 'operators/observability', 'operators/access',
+              'operators', 'operators/portal', 'operators/ratchets', 'operators/ci', 'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',

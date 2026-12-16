@@ -1,14 +1,11 @@
 """Exercise the installed CLI and a vendored package from a clean Git consumer."""
 
 import argparse
-import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import time
 
 from jsonschema import Draft202012Validator
 
@@ -16,81 +13,15 @@ HERE = Path(__file__).resolve().parent
 PACKAGE = HERE.parents[1] / "packages" / "capability-coverage"
 
 
-def invoke(root, *argv, expected=0, error=None, pin=None):
-    env = os.environ.copy()
-    env.pop("SEIKIKA_EVIDENCE_PLAN", None)
-    env.pop("SEIKIKA_EVIDENCE_SHA256", None)
-    if pin:
-        env["SEIKIKA_EVIDENCE_SHA256"] = pin
-    result = subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True, check=False)
-    if result.returncode != expected or (error and error not in result.stderr):
+def invoke(root, *argv, expected=0):
+    result = subprocess.run(argv, cwd=root, capture_output=True, text=True, check=False)
+    if result.returncode != expected:
         raise AssertionError((argv, result.returncode, result.stdout, result.stderr))
     return result.stdout
 
 
 def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def stage(root, policy, revision):
-    """Split one live connector snapshot into two independently pinned deliveries."""
-    ci = root / "ci"
-    scope = dict(subject=f"{revision}:{digest(ci / 'bundle.json')}", task="team-coverage")
-    roster = [f"coverage:{r['team']}/{r['capability']}" for r in policy["requirements"]]
-    observed = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    stream = invoke(root, "seikika", "connector", "records", "--portal", ".seikika",
-                    "--name", "capability-coverage")
-    records = [json.loads(line) for line in stream.splitlines()]
-    parts = []
-    for capability in ("lint", "format"):
-        part = ci / f"{capability}.json"
-        origin = dict(producer="fixture-ci", attempt=f"{capability}-1")
-        write(part, dict(format="seikika-evidence/v1", status="completed", observedAt=observed,
-                         records=[r for r in records if r["data"]["capability"] == capability],
-                         **scope, **origin))
-        parts.append(dict(path=part.name, sha256=digest(part), **origin))
-    source = dict(connector="capability-coverage", component=".", maxAgeSeconds=3600,
-                  expected={"coverage": roster}, parts=parts, **scope)
-    write(ci / "plan.json", dict(format="seikika-evidence-plan/v1", mode="only",
-                                  portal="teams", sources=[source]))
-
-
-def verify_replay(root):
-    ci = root / "ci"
-    pin = digest(ci / "plan.json")
-    # The consumer has the staged parts but cannot rerun the original command.
-    (ci / "bundle.json").rename(ci / "archived.json")
-    report = ["seikika", "report", ".seikika", "--skip", "seikika,seikika-assessments"]
-    replay = [*report, "--evidence-plan", "ci/plan.json"]
-    invoke(root, *replay, "-o", "json", "--out", "scores.json", pin=pin)
-    snapshot = json.loads((root / "scores.json").read_text())
-    assert snapshot["evidence"]["mode"] == "only"
-    assert snapshot["evidence"]["planSha256"] == pin
-    scores = snapshot["scores"]["capability-coverage"]
-    assert len(scores) == 6 and scores["coverage:api/lint"]["rules"]["evaluated"] == "fail"
-    assert scores["coverage:custom/lint"]["rules"]["evaluated"] == "pass"
-    assert "Missing evaluation dirty.py" in scores["coverage:api/lint"]["evidence"]["evaluated"]
-    invoke(root, *replay, "-o", "web", "--out", "web", pin=pin)
-    web = json.loads((root / "web" / "report.json").read_text())
-    assert web["evidence"] == snapshot["evidence"]
-    assert web["scores"]["capability-coverage"] == scores
-    html = (root / "web" / "index.html").read_text()
-    for label in ["qlty / ruff (1)", "trunk / eslint (1)", "bespoke / imports (2)", "direct / rustfmt (1)"]:
-        assert label in html, label
-    (ci / "archived.json").rename(ci / "bundle.json")
-    # With live collection available again, a lost shard must still stop publication.
-    broken = json.loads((ci / "plan.json").read_text())
-    broken["sources"][0]["parts"].pop()
-    write(ci / "incomplete.json", broken)
-    reject = [*report, "--evidence-plan", "ci/incomplete.json", "-o", "json", "--out", "rejected.json"]
-    invoke(root, *reject, expected=2, pin=pin, error="evidence plan digest mismatch")
-    invoke(root, *reject, expected=2, pin=digest(ci / "incomplete.json"),
-           error="incomplete evidence roster: 5 of 6 subjects")
-    assert not (root / "rejected.json").exists()
 
 
 def outcomes(*paths):
@@ -171,8 +102,15 @@ include:
     assert rows(partial)["api"] == (1,2)
     assert partial["requirements"][0]["missing"] == ["dirty.py"]
     write(root / "partial.json",partial)
-    stage(root, policy, rev)
-    verify_replay(root)
+    invoke(root, "seikika","report",".seikika","-o","json","--out","scores.json")
+    scores = json.loads((root / "scores.json").read_text())["scores"]["capability-coverage"]
+    assert len(scores)==6 and scores["coverage:api/lint"]["rules"]["evaluated"]=="fail"
+    assert scores["coverage:custom/lint"]["rules"]["evaluated"]=="pass"
+    assert "Missing evaluation dirty.py" in scores["coverage:api/lint"]["evidence"]["evaluated"]
+    invoke(root,"seikika","report",".seikika","-o","web","--out","web")
+    html = (root / "web" / "index.html").read_text()
+    for label in ["qlty / ruff (1)", "trunk / eslint (1)", "bespoke / imports (2)", "direct / rustfmt (1)"]:
+        assert label in html, label
     runs[0] = run("api","pre-commit","ruff",outcomes("dirty.py","clean.py"))
     assert rows(coverage()) == rows(full)
     runs.pop(0)
@@ -186,7 +124,7 @@ include:
     assert targeted["runs"]["api-ruff"]["subjects"]["clean.py"]=={"state":"targeted"}
     runs[0].update(source=samples["qlty-patch"],scope="patch")
     write(ci / "bundle.json", bundle)
-    print("6 teams, 8 producer runs. Scope, replay, plan pin and missing shard checks passed.")
+    print("6 teams, 8 producer runs; full, patch, replacement, missing and target-only checks passed.")
 
 
 if __name__ == "__main__":

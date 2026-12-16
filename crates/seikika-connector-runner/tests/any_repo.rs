@@ -8,32 +8,108 @@ use std::process::{Command, Stdio};
 
 /// Resync the runner in `dir` with `jobs`; return the messages it printed.
 fn resync(dir: &std::path::Path, jobs: Value) -> Vec<Value> {
-    let cfg = serde_json::json!({"name": "t", "root": dir, "jobs": jobs});
-    configured(dir, cfg)
+    run(dir, "t", jobs, None)
 }
 
-fn configured(dir: &std::path::Path, cfg: Value) -> Vec<Value> {
-    configured_with_kinds(dir, cfg, Value::Null)
-}
-
-fn configured_with_kinds(dir: &std::path::Path, cfg: Value, kinds: Value) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"))
+fn run(dir: &std::path::Path, name: &str, jobs: Value, capture: Option<&str>) -> Vec<Value> {
+    let cfg = serde_json::json!({"name": name, "root": dir, "jobs": jobs});
+    let mut runner = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"));
+    runner.env_remove("SEIKIKA_INTERNAL_SELF_CAPTURE");
+    if let Some(marker) = capture {
+        runner.env("SEIKIKA_INTERNAL_SELF_CAPTURE", marker);
+    }
+    let mut child = runner
         .current_dir(dir)
         .env("SEIKIKA_CONNECTOR_CONFIG", cfg.to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("runner starts");
-    let mut command = serde_json::json!({"type":"command","command_id":"c1","command":"resync"});
-    if !kinds.is_null() {
-        command["kinds"] = kinds;
-    }
-    writeln!(child.stdin.take().unwrap(), "{command}").unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"{\"type\":\"command\",\"command_id\":\"c1\",\"command\":\"resync\"}\n")
+        .unwrap();
     let out = child.wait_with_output().unwrap();
     String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|l| serde_json::from_str(l).ok())
         .collect()
+}
+
+#[test]
+fn only_the_debug_self_capture_requires_a_complete_ruff_scan() {
+    use serde_json::json;
+    let dir = std::env::temp_dir().join(format!("seikika-runner-ruff-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.py"), "import os\n").unwrap();
+    let pilot = "maintainer-python";
+    let lint = |name: &str, marker, runs: Value, status: i32, flag: &str| {
+        let report = json!({"version":"2.1.0","runs":runs});
+        let script = format!("echo '{report}'; exit {status}");
+        let jobs = json!([{"name":name,"parse":"sarif","files":["*.py"],
+                           "command":["sh","-c",script,flag,"--","{files}"]}]);
+        run(&dir, name, jobs, marker)
+    };
+    let clean = json!([{"results":[]}]);
+    let loc = json!({"physicalLocation":{"artifactLocation":{"uri":"a.py"}}});
+    let one = json!([{"results":[{"locations":[loc],"ruleId":"F401"}]}]);
+    for (runs, status, flag) in [
+        (clean.clone(), 2, "--exit-zero"),
+        (clean.clone(), 0, "--"),
+        (json!([]), 0, "--exit-zero"),
+        (json!([{}]), 0, "--exit-zero"),
+        (
+            json!([{"results":[],"invocations":[{"executionSuccessful":false}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (json!([{"results":[{}]}]), 0, "--exit-zero"),
+        (
+            json!([{"results":[{"locations":[loc,loc]}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (
+            json!([{"results":[{"locations":[loc],"suppressions":[{}]}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (
+            json!([{"results":[{"locations":[loc],"suppressions":[{"kind":"inSource","status":"unknown"}]}]}]),
+            0,
+            "--exit-zero",
+        ),
+    ] {
+        let msgs = lint(pilot, Some(pilot), runs, status, flag);
+        if cfg!(debug_assertions) {
+            assert!(msgs.iter().any(|m| m["status"] == "failed"), "{msgs:?}");
+            assert!(
+                !msgs
+                    .iter()
+                    .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
+            );
+        } else {
+            assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
+        }
+    }
+    for (name, marker) in [
+        (pilot, None),
+        (pilot, Some("other")),
+        ("other", Some(pilot)),
+    ] {
+        let msgs = lint(name, marker, json!([]), 2, "--exit-zero");
+        assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
+    }
+    for (runs, active) in [(clean, 0), (one, 1)] {
+        let msgs = lint(pilot, Some(pilot), runs, 0, "--exit-zero");
+        assert!(
+            msgs.iter().any(|m| m["data"]["active"] == active),
+            "{msgs:?}"
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -92,121 +168,4 @@ fn ndjson_and_lint_jobs_run_outside_a_cargo_workspace() {
     assert_eq!(done["status"], "failed");
     assert!(done.to_string().contains("cargo metadata"));
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn sarif_requires_a_complete_run_before_reporting_clean_files() {
-    use serde_json::json;
-    let dir = std::env::temp_dir().join(format!("seikika-runner-sarif-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("a.py"), "import os\n").unwrap();
-    let lint = |run: Value, status: i32, flag: &str| {
-        let report = json!({"version":"2.1.0", "runs":[run]});
-        let script = format!("echo '{report}'; exit {status}");
-        resync(
-            &dir,
-            json!([{"name":"lint", "parse":"sarif", "optional":true, "files":["*.py"],
-                    "command":["sh", "-c", script, flag, "{files}"]}]),
-        )
-    };
-    let finding = json!({"results":[{"ruleId":"F401", "locations":[
-        {"physicalLocation":{"artifactLocation":{"uri":"a.py"}}}]}]});
-    let prior = json!({"version":"2.1.0", "runs":[finding.clone()]}).to_string();
-    let file = dir.join("prior.sarif");
-    std::fs::write(&file, &prior).unwrap();
-    let stale = resync(
-        &dir,
-        json!([{"name":"lint", "parse":"sarif", "output":"prior.sarif",
-        "files":["*.py"], "command":["sh","-c","exit 1"]}]),
-    );
-    assert!(
-        stale
-            .iter()
-            .any(|m| m["status"] == "failed" && m.to_string().contains("unchanged"))
-    );
-    assert!(!stale.iter().any(|m| m["type"] == "record"));
-    assert_eq!(std::fs::read_to_string(file).unwrap(), prior);
-    let clean = json!({"results":[]});
-    for (run, code, flag) in [
-        (clean.clone(), 2, "--exit-zero"),
-        (clean.clone(), 1, "--"),
-        (finding.clone(), 1, "--exit-zero"),
-        (finding.clone(), 2, "--"),
-        (
-            json!({"results":[],"invocations":[{"executionSuccessful":false}]}),
-            0,
-            "--",
-        ),
-        (json!({}), 0, "--"),
-        (json!({"results":[{}]}), 0, "--"),
-    ] {
-        let msgs = lint(run, code, flag);
-        assert!(msgs.iter().any(|m| m["status"] == "failed"), "{msgs:?}");
-        assert!(
-            !msgs
-                .iter()
-                .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
-        );
-    }
-    for (run, code, active) in [(clean, 0, 0), (finding, 1, 1)] {
-        let msgs = lint(run, code, "--");
-        assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
-        assert!(
-            msgs.iter()
-                .any(|m| m["externalId"] == "lint:a.py" && m["data"]["active"] == active)
-        );
-    }
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn staged_evidence_closes_only_a_complete_verified_snapshot() {
-    use serde_json::json;
-    let dir = std::env::temp_dir().join(format!("seikika-runner-staged-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let at = seikika_connect::hub::rfc3339(seikika_connect::hub::now() - 10);
-    let bytes = json!({"format":"seikika-evidence/v1","status":"completed","producer":"vendor","attempt":"fetch-7",
-        "subject":"tenant-a/window-2","task":"inventory","observedAt":at,
-        "records":[{"type":"record","kind":"note","externalId":"note:1","data":{"x":7}}]}).to_string();
-    std::fs::write(dir.join("export.json"), &bytes).unwrap();
-    let cfg = json!({"name":"t","root":dir,"evidence":{
-        "component":".","connector":"t","subject":"tenant-a/window-2","task":"inventory",
-        "expected":{"note":["note:1"]},"maxAgeSeconds":60,
-        "parts":[{"path":"export.json","producer":"vendor","attempt":"fetch-7",
-            "sha256":seikika_connect::evidence::digest(bytes.as_bytes())}]}});
-    let msgs = configured(&dir, cfg.clone());
-    assert!(
-        msgs.iter()
-            .any(|m| m["type"] == "record" && m["observed_at"] == at && m["data"]["x"] == 7),
-        "{msgs:?}"
-    );
-    assert!(
-        msgs.iter()
-            .any(|m| m["type"] == "snapshot_complete" && m["kind"] == "note"),
-        "{msgs:?}"
-    );
-    let msgs = configured_with_kinds(&dir, cfg.clone(), json!(["note", "unknown"]));
-    assert!(
-        msgs.iter()
-            .any(|m| m["type"] == "complete" && m["status"] == "failed"),
-        "{msgs:?}"
-    );
-    assert!(
-        !msgs
-            .iter()
-            .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
-    );
-    std::fs::write(dir.join("export.json"), "{}").unwrap();
-    let msgs = configured(&dir, cfg);
-    assert!(
-        !msgs
-            .iter()
-            .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
-    );
-    assert!(
-        msgs.iter()
-            .any(|m| m["type"] == "complete" && m["status"] == "failed"),
-        "{msgs:?}"
-    );
-    std::fs::remove_dir_all(dir).unwrap();
 }

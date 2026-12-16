@@ -49,11 +49,6 @@ The check searches for each quoted text in the file at its `path`. The `line` on
 
 For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME`. It updates the saved versions and records you as a contributor. When a verdict changes, edit the assessment instead. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 
-To share CI results with a report, pass the same [evidence plan](/operators/evidence/)
-to `assess check --queue`. Add `--run-manifest PATH` to record the plan digest
-and identify which connectors supplied stored results. A plain check can omit
-connectors outside the rubrics' scope. A queue also needs the scorecard inputs.
-
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 
 See the [assessment schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json) for required fields and [the CLI reference](/start/cli/) for command options.

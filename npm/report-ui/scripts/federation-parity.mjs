@@ -21,8 +21,8 @@ const read = async path => JSON.parse(await readFile(path, "utf8"));
 const run = (...args) => {
   const env = { ...process.env };
   if (args[1] !== ".seikika") {
-    delete env.SEIKIKA_EVIDENCE_PLAN;
-    delete env.SEIKIKA_EVIDENCE_SHA256;
+    delete env.SEIKIKA_INTERNAL_SELF_PLAN;
+    delete env.SEIKIKA_INTERNAL_SELF_SHA256;
   }
   execFileSync(binary, args, { cwd: root, stdio: "inherit", env });
 };

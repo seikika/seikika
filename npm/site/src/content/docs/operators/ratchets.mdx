@@ -73,7 +73,7 @@ seikika init --ratchet-sarif '["ruff","check","--output-format=sarif"]'
 Seikika writes `.seikika/seikika.yaml` and `.github/workflows/seikika-ratchet.yml` in the checkout. If either file already exists, use the existing files and add a SARIF scorecard to your portal. [Configure a SARIF scorecard](/packages/sarif/)
 
 1. Install the CLI and connector versions that `init` prints. Use the CLI version pinned in the generated workflow when running the check locally. If your default branch differs from `main`, update the workflow's push filter. [Install Seikika](/start/install/)
-2. Install your check's tool locally and in the generated workflow before the ratchet step. For the Ruff example, this workflow step uses the same Ruff version as the example replay. If multiple consumers need the same report, [stage a SARIF receipt](/operators/evidence/) with the full list of files the tool checked. For a check that writes a report to disk for a single local reader, pass a reader such as `'["cat","lint.sarif"]'` and generate the report before the ratchet in both environments.
+2. Install your check's tool locally and in the generated workflow before the ratchet step. For the Ruff example, this workflow step uses the same Ruff version as the example replay. For a check that writes a report to disk, pass a reader such as `'["cat","lint.sarif"]'` and generate the report before the ratchet in both environments.
 
    ```yaml
    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

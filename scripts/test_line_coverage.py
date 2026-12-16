@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 import sys
 from threading import Event
+import time
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -129,26 +130,104 @@ class LineCoverageTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             mock.patch.object(publisher, "revision", return_value="a" * 40),
             mock.patch.object(publisher, "collect", return_value=records) as collect,
-            mock.patch.object(publisher, "task_digest", return_value="b" * 64),
-            contextlib.redirect_stderr(io.StringIO()),
+            mock.patch.dict(os.environ, GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="2", GITHUB_JOB="self",
+                            RUSTFLAGS="do-not-log", GITHUB_TOKEN="private-token"),
+            mock.patch.object(subprocess, "check_output", return_value="tool 1.2.3 private-path"),
+            contextlib.redirect_stderr(io.StringIO()) as diagnostics,
         ):
             dest = Path(directory) / "capture"
             publisher.publish(dest, rust_only=True)
             plan = json.loads((dest / "plan.json").read_bytes())
             self.assertEqual(plan["checkout"], "a" * 40)
+            self.assertEqual(plan["format"], "internal-self-plan")
+            self.assertNotIn("mode", plan)
+            self.assertEqual(plan["portal"], "seikika")
+            self.assertEqual(plan["root"], str(publisher.ROOT.resolve()))
+            self.assertEqual(plan["job"], ["42", "2", "self"])
             [source] = plan["sources"]
             self.assertEqual(source["expected"]["crate-coverage"], [f"crate:{n}" for n in CRATES])
             [part] = source["parts"]
+            self.assertEqual(part["path"], "rust-coverage.json")
+            self.assertEqual(part["producer"], "seikika-self-portal")
             raw = (dest / part["path"]).read_bytes()
             self.assertEqual(part["sha256"], sha256(raw).hexdigest())
             receipt = json.loads(raw)
+            self.assertEqual(receipt["format"], "internal-self-receipt")
+            self.assertEqual(receipt["attempt"], part["attempt"])
             self.assertEqual(receipt["status"], "completed")
             self.assertEqual(receipt["task"], source["task"])
             self.assertEqual(receipt["subject"], plan["checkout"])
             self.assertEqual(receipt["records"], records)
+            provenance = json.loads((dest / "provenance.json").read_bytes())["rust-coverage"]
+            self.assertEqual(provenance["tools"], {"rustc": "1.2.3", "cargo": "1.2.3"})
+            self.assertEqual(provenance["platform"]["os"], sys.platform)
+            self.assertEqual(provenance["expected"], source["expected"])
+            self.assertEqual(provenance["task"], source["task"])
+            self.assertEqual(provenance["attempt"], part["attempt"])
+            for secret in ("do-not-log", "private-token", "private-path"):
+                self.assertNotIn(secret, diagnostics.getvalue())
+                for path in dest.glob("*.json"):
+                    self.assertNotIn(secret, path.read_text())
             collect.assert_called_once_with("rust-coverage", dest, mock.ANY)
             with self.assertRaises(FileExistsError):
                 publisher.publish(dest, rust_only=True)
+            again = Path(directory) / "new-attempt"
+            publisher.publish(again, rust_only=True)
+            self.assertEqual(collect.call_count, 2)
+            [retry] = json.loads((again / "plan.json").read_bytes())["sources"]
+            self.assertEqual(retry["task"], source["task"])
+            self.assertNotEqual(retry["parts"][0]["attempt"], part["attempt"])
+            self.assertNotEqual(retry["parts"][0]["sha256"], part["sha256"])
+
+    def test_private_capture_flag_only_reaches_the_python_lint_child(self):
+        import self_evidence as publisher
+
+        key = "SEIKIKA_INTERNAL_SELF_CAPTURE"
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
+            subprocess, "check_output", return_value=b""
+        ) as run:
+            for name in ("maintainer-python", "maintainer-shell", "py-coverage", "js-coverage"):
+                publisher.collect(name, Path("/capture"), Event())
+                env = run.call_args.kwargs.get("env", os.environ)
+                binaries = publisher.ROOT / "target/debug"
+                self.assertEqual(env["SEIKIKA_CONNECTORS_DIR"], str(binaries))
+                self.assertEqual(run.call_args.args[0][0], str(binaries / "seikika"))
+                self.assertEqual(env.get(key), name if name == "maintainer-python" else None)
+                self.assertNotIn(key, os.environ)
+
+    def test_private_capture_retains_the_native_time_outside_actions(self):
+        import self_evidence as publisher
+
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 60))
+        row = {"type": "record", "kind": "file", "externalId": "file:a", "data": {}, "observed_at": stamp}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch.object(publisher, "revision", return_value="a" * 40),
+            mock.patch.object(publisher, "rosters", return_value={"maintainer-shell": {"file": ["file:a"]}}),
+            mock.patch.object(publisher, "collect", return_value=[row]),
+            mock.patch.object(publisher, "task_identity", return_value=("b" * 64, {})),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            dest = Path(directory) / "capture"
+            publisher.publish(dest)
+            self.assertEqual(json.loads((dest / "plan.json").read_bytes())["job"], ["", "", ""])
+            receipt = json.loads((dest / "maintainer-shell.json").read_bytes())
+            self.assertEqual(receipt["records"], [row])
+            self.assertLess(stamp, receipt["observedAt"])
+
+    def test_private_capture_rejects_ambient_overrides_before_launch(self):
+        import self_evidence as publisher
+
+        for key in ("SEIKIKA_CONNECTOR_CONFIG_OVERRIDES", "SEIKIKA_INTERNAL_SELF_CAPTURE"):
+            with (
+                tempfile.TemporaryDirectory() as directory,
+                mock.patch.dict(os.environ, {key: "secret"}),
+                mock.patch.object(subprocess, "check_output") as run,
+                self.assertRaisesRegex(ValueError, key),
+            ):
+                publisher.publish(Path(directory) / "inputs")
+            run.assert_not_called()
 
     def test_publisher_rejects_redirected_git_checkout_before_measuring(self):
         import self_evidence as publisher
@@ -236,7 +315,7 @@ class LineCoverageTest(unittest.TestCase):
             mock.patch.object(publisher, "revision", return_value="a"),
             mock.patch.object(publisher, "rosters", return_value={"rust-coverage": {}, "lint": {}}),
             mock.patch.object(publisher, "collect", side_effect=collect),
-            mock.patch.object(publisher, "task_digest", return_value="b" * 64),
+            mock.patch.object(publisher, "task_identity", return_value=("b" * 64, {})),
         ):
             dest = Path(directory) / "capture"
             with self.assertRaises(subprocess.CalledProcessError) as failure:
@@ -248,13 +327,15 @@ class LineCoverageTest(unittest.TestCase):
         import self_evidence as publisher
 
         row = {"type": "record", "kind": "metric", "externalId": "item:1", "data": {}}
-        for rows, revision in [([], "a"), ([row, row], "a"), ([row], "b")]:
+        future = dict(row, observed_at="2099-01-01T00:00:00Z")
+        stale = dict(row, observed_at="1970-01-01T00:00:00Z")
+        for rows, revision in [([], "a"), ([row, row], "a"), ([row], "b"), ([future], "a"), ([stale], "a")]:
             with (
                 tempfile.TemporaryDirectory() as directory,
                 mock.patch.object(publisher, "revision", side_effect=["a", revision]),
                 mock.patch.object(publisher, "rosters", return_value={"test": {"metric": ["item:1"]}}),
                 mock.patch.object(publisher, "collect", return_value=rows),
-                mock.patch.object(publisher, "task_digest", return_value="b" * 64),
+                mock.patch.object(publisher, "task_identity", return_value=("b" * 64, {})),
                 contextlib.redirect_stderr(io.StringIO()),
             ):
                 dest = Path(directory) / "capture"

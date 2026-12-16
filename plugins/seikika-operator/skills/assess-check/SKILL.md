@@ -9,15 +9,10 @@ description: >-
 1. Run the command on the portal. A plain listing runs only the connectors that create the judged
    entities and supply their versions, and names the ones it leaves out, so a slow runner costs
    nothing unless a rubric reads it. A `--queue` or `--campaign` run reads scorecard results and
-   needs the full input set: there, skip the slow ones the portal's CI skips.
+   runs every connector: there, skip the slow ones the portal's CI skips.
 2. Read fresh, stale and missing. Fresh means the subject version and any recorded rubric hash match. Stale means at least one version changed. Missing means no file.
 3. Brief stale entities for the review you are performing. Routine CI reports staleness. Use
    `--require-fresh` for the release preflight or an explicitly high-risk change.
-
-For measurements shared with a report, use the same trusted `--evidence-plan PATH`
-and `SEIKIKA_EVIDENCE_SHA256` for the queue. Check `evidence.planSha256` and the
-connector statuses in the run manifest. Keep these settings scoped to the check.
-[Evidence plan guide](https://seikika.com/operators/evidence/).
 
 ```
 seikika assess check .seikika

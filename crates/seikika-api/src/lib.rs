@@ -110,7 +110,7 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
             state.manifest.portal.name
         );
     }
-    connectors::try_spawn_in_image(&state)?;
+    connectors::spawn_in_image(&state);
     surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
     axum::serve(listener, routes::router(state)).await
 }

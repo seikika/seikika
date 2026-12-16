@@ -37,9 +37,6 @@ pub struct Check {
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
     fixtures: bool,
-    /// Import required snapshots from a trusted evidence plan (mixed or evidence-only).
-    #[arg(long, env="SEIKIKA_EVIDENCE_PLAN", hide_env_values=true, conflicts_with_all=["fixtures"])]
-    evidence_plan: Option<PathBuf>,
     /// Connectors not to run (comma-separated), e.g. a slow runner.
     #[arg(long, value_delimiter = ',')]
     skip: Vec<String>,
@@ -490,20 +487,18 @@ pub fn check(mut options: Check) -> ExitCode {
         return check_error(&options, started, "scope", None, error);
     }
     let options = &options;
-    let plan = match crate::report::evidence::Plan::read(options.evidence_plan.as_deref()) {
+    let plan = match crate::report::evidence::Plan::read(
+        options.fixtures || options.run_manifest.is_some(),
+    ) {
         Ok(plan) => plan,
         Err(error) => return check_error(options, started, "evidence", None, error),
     };
-    let mut effective_skip = Vec::new();
     let (root, m, inputs) = match crate::report::live_inputs_skipping(
         &options.portal,
         options.fixtures,
         &plan,
         &options.skip,
-        |m| {
-            effective_skip = check_skip(options, m);
-            effective_skip.clone()
-        },
+        |m| check_skip(options, m),
     ) {
         Ok(inputs) => inputs,
         Err(error) => {
@@ -538,8 +533,6 @@ pub fn check(mut options: Check) -> ExitCode {
             path,
             run::Record {
                 options,
-                plan: &plan,
-                effective_skip: &effective_skip,
                 root: &root,
                 manifest: &m,
                 inputs: &inputs,
@@ -571,7 +564,7 @@ fn check_scope(options: &mut Check) -> Result<(), String> {
 }
 
 /// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing
-/// (no queue or campaign, which read scorecard results and briefs), every live or imported connector
+/// (no queue or campaign, which read scorecard results and briefs), every in-image connector
 /// none of the in-scope rubrics needs. A slow one, such as a runner that tests every crate, then
 /// costs nothing when no rubric's subjects or versions come from it.
 fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
@@ -585,8 +578,7 @@ fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
     let unneeded: Vec<String> = m
         .connectors
         .iter()
-        .filter(|c| c.runtime == "in-image" || options.evidence_plan.is_some())
-        .filter(|c| !needed.contains(&c.name))
+        .filter(|c| c.runtime == "in-image" && !needed.contains(&c.name))
         .filter(|c| !skip.contains(&c.name))
         .map(|c| c.name.clone())
         .collect();

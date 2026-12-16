@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish same-job inputs for this repository's report, tree and assessment queue.
+"""Private CI experiment for this repository's report, tree and assessment queue.
 
 Only the workflow chooses the producers and the expected subjects. A new directory
 outside the checkout keeps the raw traces private and isolates failed attempts.
@@ -12,6 +12,8 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import platform
+import re
 import runpy
 import signal
 import subprocess
@@ -23,6 +25,9 @@ from uuid import uuid4
 import yaml
 
 from rust_coverage import CRATES, ROOT
+
+MAX_AGE = 7200
+UTC_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def revision() -> str:
@@ -51,8 +56,8 @@ def rosters(rust_only: bool) -> dict:
     return sources
 
 
-def task_digest(name: str, subject: str, expected: dict) -> str:
-    """Bind this checkout's producer, selection and toolchain without logging environment values."""
+def task_identity(name: str, subject: str, expected: dict) -> tuple[str, dict]:
+    """Hash full probe outputs and settings, retaining only safe version labels for diagnosis."""
     probes = {
         "rust-coverage": [["rustc", "-vV"], ["cargo", "--version"]],
         "maintainer-shell": [["shellcheck", "--version"], ["shfmt", "--version"]],
@@ -60,13 +65,21 @@ def task_digest(name: str, subject: str, expected: dict) -> str:
         "py-coverage": [["coverage", "--version"]],
         "js-coverage": [["node", "--version"]],
     }
-    versions = [subprocess.check_output(cmd, text=True) for cmd in probes[name]]
+    versions = {cmd[0]: subprocess.check_output(cmd, text=True) for cmd in probes[name]}
+    tools = {}
+    for tool, output in versions.items():
+        version = re.search(r"[0-9]+\.[0-9]+\.[0-9]+", output)
+        if not version:
+            raise ValueError(f"{name}: cannot determine {tool} version")
+        tools[tool] = version.group()
+    host = {"os": sys.platform, "machine": platform.machine(), "python": platform.python_version()}
     settings = {k: os.environ.get(k) for k in (
         "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_TARGET", "RUSTC_WRAPPER",
         "CARGO_PROFILE_TEST_DEBUG", "CARGO_PROFILE_TEST_OPT_LEVEL", "NODE_OPTIONS",
     )}
-    identity = [name, subject, expected, versions, sys.version, settings]
-    return sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    identity = [name, subject, expected, versions, sys.version, host, settings]
+    task = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    return task, {"tools": tools, "platform": host, "expected": expected, "checkout": subject}
 
 
 def rust_command() -> list[str]:
@@ -122,16 +135,21 @@ def collect(name: str, dest: Path, stop: Event) -> list[dict]:
     if name == "rust-coverage":
         output = rust_output(dest, stop)
     else:
-        command = ["seikika", "connector", "records", "--portal", ".seikika", "--name", name]
-        output = subprocess.check_output(command)
+        binaries = ROOT / "target/debug"
+        command = [str(binaries / "seikika"), "connector", "records", "--portal", ".seikika", "--name", name]
+        env = {**os.environ, "SEIKIKA_CONNECTORS_DIR": str(binaries)}
+        if name == "maintainer-python":
+            env["SEIKIKA_INTERNAL_SELF_CAPTURE"] = name
+        output = subprocess.check_output(command, env=env)
     return [json.loads(line) for line in output.splitlines()]
 
 
-def capture(dest: Path, subject: str, name: str, expected: dict, stop: Event) -> dict:
+def capture(dest: Path, subject: str, name: str, expected: dict, stop: Event) -> tuple[dict, dict]:
     started = time.monotonic()
-    task = task_digest(name, subject, expected)
+    task, details = task_identity(name, subject, expected)
     records = collect(name, dest, stop)
-    if task != task_digest(name, subject, expected):
+    observed = datetime.now(timezone.utc).replace(microsecond=0)
+    if task != task_identity(name, subject, expected)[0]:
         raise ValueError(f"{name}: toolchain changed during collection")
     required = [(kind, key) for kind, keys in expected.items() for key in keys]
     actual = [(row["kind"], row["externalId"]) for row in records]
@@ -139,29 +157,40 @@ def capture(dest: Path, subject: str, name: str, expected: dict, stop: Event) ->
         raise ValueError(f"{name}: expected {len(required)} distinct subjects, got {len(actual)} "
                          f"(missing {sorted(set(required) - set(actual))[:5]}, "
                          f"extra {sorted(set(actual) - set(required))[:5]})")
+    for row in records:
+        if "observed_at" in row:
+            stamp = datetime.strptime(row["observed_at"], UTC_FORMAT).replace(tzinfo=timezone.utc)
+            if not 0 <= (observed - stamp).total_seconds() <= MAX_AGE:
+                raise ValueError(f"{name}: stale or future observation")
     attempt = str(uuid4())
     producer = "seikika-self-portal"
     receipt = {
-        "format": "seikika-evidence/v1", "producer": producer, "attempt": attempt,
+        "format": "internal-self-receipt", "producer": producer, "attempt": attempt,
         "subject": subject, "task": task, "status": "completed", "records": records,
-        "observedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "observedAt": observed.strftime(UTC_FORMAT),
     }
     raw = json.dumps(receipt, separators=(",", ":")).encode()
+    if len(raw) > 32 * 1024 * 1024:
+        raise ValueError(f"{name}: capture exceeds 32 MiB")
     path = dest / f"{name}.json"
     path.write_bytes(raw)
     digest = sha256(raw).hexdigest()
     print(json.dumps({"event": "capture", "connector": name, "task": task, "sha256": digest,
                       "elapsedMs": round((time.monotonic() - started) * 1000),
                       "bytes": len(raw), "records": len(records)}), file=sys.stderr)
-    return {
+    source = {
         "component": ".", "connector": name, "subject": subject, "task": task,
-        "maxAgeSeconds": 7200, "expected": expected,
+        "maxAgeSeconds": MAX_AGE, "expected": expected,
         "parts": [{"path": path.name, "sha256": digest, "producer": producer, "attempt": attempt}],
     }
+    return source, {**details, "task": task, "attempt": attempt}
 
 
 def publish(dest: Path, rust_only: bool = False) -> None:
     """Finalize only after every producer succeeds, with a single atomic commit marker."""
+    for key in ("SEIKIKA_CONNECTOR_CONFIG_OVERRIDES", "SEIKIKA_INTERNAL_SELF_CAPTURE"):
+        if key in os.environ:
+            raise ValueError(f"unset {key} before publishing")
     if dest.resolve().is_relative_to(ROOT):
         raise ValueError("publish outside the measured checkout")
     dest.mkdir(mode=0o700)
@@ -178,13 +207,20 @@ def publish(dest: Path, rust_only: bool = False) -> None:
             for job in jobs:
                 job.cancel()
             raise
-        sources = [job.result() for job in jobs]
+        results = [job.result() for job in jobs]
     if revision() != subject:
         raise ValueError("checkout changed during collection")
-    plan = {"format": "seikika-evidence-plan/v1", "mode": "mixed", "portal": "seikika",
-            "checkout": subject, "sources": sources}
+    job_id = [os.environ.get(key, "") for key in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")]
+    plan = {"format": "internal-self-plan", "portal": "seikika", "job": job_id,
+            "root": str(ROOT.resolve()), "checkout": subject, "sources": [source for source, _ in results]}
+    raw = (json.dumps(plan, indent=2) + "\n").encode()
+    if len(raw) > 4 * 1024 * 1024:
+        raise ValueError("capture plan exceeds 4 MiB")
+    # This sidecar never supplies scoring inputs. Only the plan references the measured records.
+    provenance = {source["connector"]: details for source, details in results}
+    (dest / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     draft = dest / "plan.tmp"
-    draft.write_text(json.dumps(plan, indent=2) + "\n")
+    draft.write_bytes(raw)
     draft.rename(dest / "plan.json")
 
 

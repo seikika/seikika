@@ -24,10 +24,6 @@
 //! line with `"error": true` is an error, and a line with `"declared": true` only declares the key,
 //! so keys nothing used are reported with zero calls); the file is removed before each run.
 
-//!
-//! A read-only instance can instead declare `evidence` (one trusted source, staged
-//! under `root`). It supports complete resyncs only, never action verification.
-
 mod lint;
 mod scorecard;
 
@@ -63,6 +59,14 @@ struct Job {
 }
 
 impl Job {
+    #[cfg(debug_assertions)]
+    fn is_ruff_capture(&self, connector: &str) -> bool {
+        connector == "maintainer-python"
+            && self.name == connector
+            && self.parse == "sarif"
+            && std::env::var("SEIKIKA_INTERNAL_SELF_CAPTURE").as_deref() == Ok(connector)
+    }
+
     /// Jobs whose record ids carry the job name (`<job>:<…>`), as opposed to `ndjson` jobs.
     fn prefixed(&self) -> bool {
         self.per_crate || self.parse != "ndjson"
@@ -74,7 +78,6 @@ struct Runner {
     name: String,
     root: PathBuf,
     jobs: Vec<Job>,
-    evidence: Option<seikika_connect::evidence::Source>,
 }
 
 /// Captured output of one command.
@@ -86,39 +89,71 @@ struct Run {
     millis: u64,
 }
 
-/// File output must be written by this invocation. Leave existing files intact.
-fn sarif_output_stamp(
-    root: &std::path::Path,
-    job: &Job,
-) -> Result<Option<(std::time::SystemTime, u64)>, String> {
-    let Some(path) = job.output.as_ref().filter(|_| job.parse == "sarif") else {
-        return Ok(None);
-    };
-    let metadata = match root.join(path).metadata() {
-        Ok(m) => m,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(format!("SARIF: {path}: {e}")),
-    };
-    let time = metadata
-        .modified()
-        .map_err(|e| format!("SARIF: {path}: {e}"))?;
-    Ok(Some((time, metadata.len())))
-}
-
-/// A partial or empty report after a tool failure cannot certify clean files.
-/// Some tools return 1 for findings unless configured to return zero.
-fn check_sarif_exit(job: &Job, run: &Run, findings: bool) -> Result<(), String> {
-    let zero_only = job
+/// The self-portal reuses Ruff's stdout several times. Check this particular
+/// invocation before the ordinary file projection fills in clean files.
+#[cfg(debug_assertions)]
+fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
+    let zero = job
         .command
         .iter()
-        .take_while(|arg| *arg != "--")
-        .any(|arg| matches!(arg.as_str(), "--exit-zero" | "--no-exit-codes"));
-    match run.exit_code {
-        Some(0) => Ok(()),
-        Some(1) if findings && !zero_only => Ok(()),
-        Some(code) => Err(format!("SARIF tool failed with exit code {code}")),
-        None => Err("SARIF tool terminated without an exit code".into()),
+        .take_while(|s| *s != "--")
+        .any(|s| s == "--exit-zero");
+    if !zero || job.output.is_some() {
+        return Err("Ruff capture requires --exit-zero and SARIF on stdout".into());
     }
+    if !run.ok {
+        let status = run
+            .exit_code
+            .map_or_else(|| "no exit code".to_owned(), |code| format!("exit {code}"));
+        return Err(format!(
+            "Ruff capture failed ({status}) {}",
+            tail(&run.stderr, 500).trim(),
+        ));
+    }
+    let doc: Value = serde_json::from_str(&run.stdout).map_err(|e| format!("Ruff SARIF: {e}"))?;
+    let runs = doc["runs"]
+        .as_array()
+        .filter(|r| !r.is_empty() && doc["version"] == "2.1.0")
+        .ok_or("Ruff capture requires a SARIF 2.1.0 run")?;
+    for run in runs {
+        if let Some(invocations) = run.get("invocations") {
+            for invocation in invocations.as_array().ok_or("invalid Ruff invocations")? {
+                if invocation["executionSuccessful"] != true {
+                    return Err("Ruff invocation did not succeed".into());
+                }
+            }
+        }
+        for result in run["results"].as_array().ok_or("missing Ruff results")? {
+            check_ruff_finding(result)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn check_ruff_finding(result: &Value) -> Result<(), String> {
+    let locations = result["locations"]
+        .as_array()
+        .filter(|a| a.len() == 1)
+        .ok_or("expected one location per Ruff finding")?;
+    let uri = locations[0]["physicalLocation"]["artifactLocation"]["uri"]
+        .as_str()
+        .unwrap_or("");
+    if uri.trim().is_empty() || uri.ends_with('/') {
+        return Err("missing Ruff file URI".into());
+    }
+    if let Some(list) = result.get("suppressions") {
+        for suppression in list.as_array().ok_or("invalid Ruff suppressions")? {
+            if !matches!(suppression["kind"].as_str(), Some("inSource" | "external"))
+                || suppression.get("status").is_some_and(|s| {
+                    !matches!(s.as_str(), Some("accepted" | "underReview" | "rejected"))
+                })
+            {
+                return Err("invalid Ruff suppression".into());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The last `max` characters of `s`, on a line boundary.
@@ -343,33 +378,6 @@ impl Runner {
             &std::env::var("SEIKIKA_CONNECTOR_CONFIG").unwrap_or_else(|_| "{}".into()),
         )
         .map_err(|e| format!("SEIKIKA_CONNECTOR_CONFIG: {e}"))?;
-        let name = cfg["name"].as_str().unwrap_or("runner").to_owned();
-        let evidence: Option<seikika_connect::evidence::Source> = cfg
-            .get("evidence")
-            .map(|v| serde_json::from_value(v.clone()))
-            .transpose()
-            .map_err(|e| format!("runner evidence: {e}"))?;
-        if let Some(source) = &evidence {
-            if cfg.get("jobs").is_some()
-                || cfg["name"] != source.connector
-                || source.component != "."
-            {
-                return Err(
-                    "runner evidence requires a matching root connector without jobs".into(),
-                );
-            }
-            let kinds = source.kinds().map(str::to_owned).collect::<Vec<_>>();
-            source.validate_binding(&name, &kinds)?;
-        }
-        Ok(Runner {
-            name,
-            evidence,
-            root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
-            jobs: Self::jobs_from_config(&cfg)?,
-        })
-    }
-
-    fn jobs_from_config(cfg: &Value) -> Result<Vec<Job>, String> {
         let mut jobs = Vec::new();
         for j in cfg["jobs"].as_array().into_iter().flatten() {
             let name = j["name"]
@@ -434,14 +442,18 @@ impl Runner {
                 kinds,
             });
         }
-        Ok(jobs)
+        Ok(Runner {
+            name: cfg["name"].as_str().unwrap_or("runner").to_owned(),
+            root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
+            jobs,
+        })
     }
 
-    async fn run(&self, job: &str, argv: &[String]) -> Run {
-        self.run_in(job, argv, &self.root).await
+    async fn run(&self, argv: &[String]) -> Run {
+        self.run_in(argv, &self.root).await
     }
 
-    async fn run_in(&self, job: &str, argv: &[String], dir: &std::path::Path) -> Run {
+    async fn run_in(&self, argv: &[String], dir: &std::path::Path) -> Run {
         let start = Instant::now();
         // Source builds and release bundles put the CLI and the first-party tools (`seikika-*`,
         // such as `seikika-meta-signals`) next to this connector.
@@ -461,14 +473,6 @@ impl Runner {
             .output()
             .await;
         let millis = start.elapsed().as_millis() as u64;
-        if std::env::var("SEIKIKA_EVIDENCE_TRACE").as_deref() == Ok("1") {
-            eprintln!(
-                "{}",
-                json!({"event":"execution","connector":self.name,"job":job,"elapsedMs":millis,
-                "started":out.is_ok(),"exit":out.as_ref().ok().and_then(|o| o.status.code()),
-                "stdoutBytes":out.as_ref().map_or(0,|o|o.stdout.len())})
-            );
-        }
         match out {
             Ok(o) => Run {
                 ok: o.status.success(),
@@ -490,10 +494,7 @@ impl Runner {
     /// Workspace members: name → manifest path.
     async fn crates(&self) -> Result<BTreeMap<String, String>, String> {
         let run = self
-            .run(
-                "cargo metadata",
-                &["cargo", "metadata", "--no-deps", "--format-version", "1"].map(String::from),
-            )
+            .run(&["cargo", "metadata", "--no-deps", "--format-version", "1"].map(String::from))
             .await;
         if !run.ok {
             return Err(format!("cargo metadata: {}", run.stderr.trim()));
@@ -518,7 +519,7 @@ impl Runner {
             .iter()
             .map(|a| a.replace("{crate}", name))
             .collect();
-        let run = self.run(&format!("{}:{name}", job.name), &argv).await;
+        let run = self.run(&argv).await;
         let mut data = match job.parse.as_str() {
             "cargo-test" => parse_cargo_test(&run),
             _ => parse_clippy(&run, manifest),
@@ -534,8 +535,11 @@ impl Runner {
         let Some(argv) = with_files(&job.command, &files) else {
             return Ok(()); // `{files}` and nothing to lint: no records, nothing failed
         };
-        let prior = sarif_output_stamp(&self.root, job)?;
-        let run = self.run(&job.name, &argv).await;
+        let run = self.run(&argv).await;
+        #[cfg(debug_assertions)]
+        if job.is_ruff_capture(&self.name) {
+            check_ruff_capture(job, &run)?;
+        }
         if run.stderr.starts_with("cannot run ") {
             if job.optional {
                 out.log(
@@ -546,12 +550,6 @@ impl Runner {
             }
             return Err(format!("job {}: {}", job.name, run.stderr));
         }
-        if prior.is_some() && prior == sarif_output_stamp(&self.root, job)? {
-            return Err(format!(
-                "job {}: unchanged SARIF output from an earlier run",
-                job.name
-            ));
-        }
         // A tool that writes its report to a file (`output`) is read from there, else stdout.
         let text = match &job.output {
             Some(f) => std::fs::read_to_string(self.root.join(f))
@@ -559,10 +557,7 @@ impl Runner {
             None => run.stdout.clone(),
         };
         let parsed = match job.parse.as_str() {
-            "sarif" => lint::sarif(&text, &self.root).and_then(|findings| {
-                check_sarif_exit(job, &run, findings.values().any(|v| !v.is_empty()))?;
-                Ok(findings)
-            }),
+            "sarif" => lint::sarif(&text, &self.root),
             "zizmor" => lint::zizmor(&text),
             "semgrep" => lint::semgrep(&text, &self.root),
             _ => lint::actionlint(&text),
@@ -609,7 +604,7 @@ impl Runner {
         );
         let path = self.root.join(file);
         let _ = std::fs::remove_file(&path);
-        let run = self.run(&job.name, &job.command).await;
+        let run = self.run(&job.command).await;
         if !run.ok {
             return Err(format!(
                 "job {}: {}",
@@ -652,7 +647,6 @@ impl Runner {
         };
         let run = self
             .run_in(
-                &job.name,
                 &job.command,
                 export
                     .as_ref()
@@ -692,7 +686,7 @@ impl Runner {
 
     /// Run a repository check whose ordinary exit code is its verdict.
     async fn run_exit(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
-        let run = self.run(&job.name, &job.command).await;
+        let run = self.run(&job.command).await;
         let Some(code) = run.exit_code else {
             if job.optional && run.stderr.starts_with("cannot run ") {
                 out.log(
@@ -727,7 +721,7 @@ impl Runner {
     }
 
     async fn run_ndjson(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
-        let run = self.run(&job.name, &job.command).await;
+        let run = self.run(&job.command).await;
         if !run.ok {
             return Err(format!(
                 "job {}: {}",
@@ -758,32 +752,6 @@ impl Runner {
         out: &mut Sink<'_>,
         resync: bool,
     ) -> Result<(), String> {
-        if let Some(source) = &self.evidence {
-            if !resync {
-                return Err("staged evidence cannot verify a fresh read".into());
-            }
-            let kinds = source.kinds().map(str::to_owned).collect::<Vec<_>>();
-            if out
-                .kinds
-                .as_ref()
-                .is_some_and(|requested| requested.iter().any(|kind| !kinds.contains(kind)))
-            {
-                return Err("resync requested a kind outside the staged evidence".into());
-            }
-            let records = source.read(&self.root, &kinds, seikika_connect::hub::now())?;
-            for row in records {
-                out.record_at(
-                    row["kind"].as_str().ok_or("missing kind")?,
-                    row["externalId"].as_str().ok_or("missing ID")?,
-                    row["data"].clone(),
-                    row["observed_at"].as_str().and_then(parse_rfc3339),
-                );
-            }
-            for kind in &kinds {
-                out.snapshot_complete(kind);
-            }
-            return Ok(());
-        }
         // Only per-crate jobs need Cargo: zizmor, actionlint and NDJSON jobs run in any repository.
         let crates = if self
             .jobs
@@ -879,9 +847,6 @@ impl Source for Runner {
     }
 
     fn capabilities(&self) -> Value {
-        if let Some(source) = &self.evidence {
-            return json!({"refresh":{},"resync":source.kinds().collect::<Vec<_>>(),"max_concurrency":1});
-        }
         let kinds: Vec<&str> = self.jobs.iter().flat_map(|j| self.kinds_of(j)).collect();
         let refresh: serde_json::Map<String, Value> = kinds
             .iter()

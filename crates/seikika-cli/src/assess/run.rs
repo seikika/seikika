@@ -32,8 +32,6 @@ impl Phases {
 
 pub(super) struct Record<'a> {
     pub options: &'a Check,
-    pub plan: &'a crate::report::evidence::Plan,
-    pub effective_skip: &'a [String],
     pub root: &'a Path,
     pub manifest: &'a Manifest,
     pub inputs: &'a InputSnapshot,
@@ -57,11 +55,10 @@ pub(super) fn json_digest(value: &impl serde::Serialize) -> String {
     hex(Sha256::digest(bytes))
 }
 
-fn binary_digest(allow_process: bool) -> Option<String> {
+fn binary_digest() -> Option<String> {
     let path = std::env::current_exe().ok()?;
     // On hosts with coreutils, hashing a large debug build is much cheaper in sha256sum.
-    if allow_process
-        && let Ok(output) = Command::new("sha256sum").arg("--").arg(&path).output()
+    if let Ok(output) = Command::new("sha256sum").arg("--").arg(&path).output()
         && output.status.success()
         && let Ok(text) = std::str::from_utf8(&output.stdout)
         && let Some(digest) = text.split_ascii_whitespace().next()
@@ -99,7 +96,7 @@ fn common(options: &Check, started: Instant, code: u8) -> Value {
     json!({
         "schemaVersion": 1,
         "seikikaVersion": env!("CARGO_PKG_VERSION"),
-        "mode": if options.fixtures {"fixtures"} else if options.evidence_plan.is_some() {"evidence"} else {"live"},
+        "mode": if options.fixtures {"fixtures"} else {"live"},
         "skippedConnectors": options.skip,
         "scope": {
             "campaign": options.campaign, "rubric": options.rubric, "entities": options.entities,
@@ -142,8 +139,6 @@ fn connector_coverage(
     options: &Check,
     manifest: &Manifest,
     inputs: &InputSnapshot,
-    plan: &crate::report::evidence::Plan,
-    effective_skip: &[String],
 ) -> (Value, Value) {
     let mut counts = BTreeMap::new();
     for record in &inputs.records {
@@ -163,14 +158,8 @@ fn connector_coverage(
                 }
             } else if options.skip.contains(&connector.name) {
                 "skipped"
-            } else if effective_skip.contains(&connector.name) {
-                "pruned"
-            } else if plan.contains(".", name) {
-                "reused"
             } else if connector.runtime != "in-image" {
                 "remote"
-            } else if count == 0 {
-                "collected-empty"
             } else {
                 "collected"
             };
@@ -204,8 +193,6 @@ fn tool_versions<'a>(options: &Check, manifest: &'a Manifest) -> BTreeMap<&'a St
 
 pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     let Record {
-        plan,
-        effective_skip,
         options,
         root,
         manifest,
@@ -217,8 +204,7 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         started,
         phases,
     } = run;
-    let (coverage, extra_records) =
-        connector_coverage(options, manifest, inputs, plan, effective_skip);
+    let (coverage, extra_records) = connector_coverage(options, manifest, inputs);
     let rubrics: BTreeMap<_, _> = manifest
         .rubrics
         .iter()
@@ -227,16 +213,12 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     let mut doc = common(options, started, code);
     doc["status"] = json!("checked");
     doc["portal"] = json!(manifest.portal.name);
-    doc["binarySha256"] = json!(binary_digest(!plan.only()));
-    doc["repository"] = if plan.only() {
-        Value::Null
-    } else {
-        json!({
-            "commit": capture(root, &["rev-parse", "HEAD"]),
-            "tree": capture(root, &["rev-parse", "HEAD^{tree}"]),
-            "dirty": capture(root, &["status", "--porcelain"]).map(|s| !s.is_empty()),
-        })
-    };
+    doc["binarySha256"] = json!(binary_digest());
+    doc["repository"] = json!({
+        "commit": capture(root, &["rev-parse", "HEAD"]),
+        "tree": capture(root, &["rev-parse", "HEAD^{tree}"]),
+        "dirty": capture(root, &["status", "--porcelain"]).map(|s| !s.is_empty()),
+    });
     doc["manifestSha256"] = json!(json_digest(manifest));
     doc["inputsSha256"] = json!(json_digest(&(&inputs.records, &inputs.native)));
     doc["parsedAssessmentFilesSha256"] = json!(files_hash);
@@ -247,12 +229,7 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     doc["connectors"] = coverage;
     doc["additionalInputRecords"] = extra_records;
     doc["rubricHashes"] = json!(rubrics);
-    plan.annotate(&mut doc, manifest);
-    doc["tools"] = if plan.only() {
-        json!({})
-    } else {
-        json!(tool_versions(options, manifest))
-    };
+    doc["tools"] = json!(tool_versions(options, manifest));
     let prepared = Instant::now();
     doc["elapsedMs"] = json!((prepared - started).as_millis());
     doc["phaseElapsedMs"] = phases.elapsed_ms(started, prepared);

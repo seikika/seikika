@@ -345,35 +345,6 @@ pub fn resolve_config(connector: &str, cfg: &Value) -> Value {
     seikika_secrets::resolve_config(connector, cfg, seikika_secrets::global())
 }
 
-/// Check the resolved runner configuration against the receiving manifest before registration.
-/// A staged runner advertises the kinds from the source itself. Intersecting those with the
-/// manifest first could silently skip a required kind, or even skip the entire read.
-///
-/// # Errors
-///
-/// Rejects invalid staged bindings. Other packages own the meaning of their configuration.
-pub fn staged_runner(
-    c: &seikika_model::manifest::Connector,
-    config: &Value,
-) -> Result<bool, String> {
-    if c.package != "builtin:runner" || config.get("evidence").is_none() {
-        return Ok(false);
-    }
-    let source: seikika_connect::evidence::Source =
-        serde_json::from_value(config["evidence"].clone())
-            .map_err(|_| format!("connector {}: invalid runner evidence", c.name))?;
-    if config["name"] != c.name || config.get("jobs").is_some() || source.component != "." {
-        return Err(format!(
-            "connector {}: runner evidence requires a matching config.name, root component and no jobs",
-            c.name
-        ));
-    }
-    source
-        .validate_binding(&c.name, &c.records)
-        .map_err(|e| format!("connector {}: {e}", c.name))?;
-    Ok(true)
-}
-
 /// Build the process-wide secret resolver from the environment before any connector starts.
 ///
 /// Returns the configuration error, such as a refused `SEIKIKA_SECRETS_DIR`
@@ -463,16 +434,9 @@ pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> b
 
 /// Start a supervisor for every in-image connector (unless `SEIKIKA_CONNECTORS=off`).
 pub fn spawn_in_image(s: &Arc<AppState>) {
-    if let Err(error) = try_spawn_in_image(s) {
-        tracing::error!(%error, "cannot start in-image connectors");
-    }
-}
-
-/// Reject an invalid staged runner before starting any connector processes.
-pub(crate) fn try_spawn_in_image(s: &Arc<AppState>) -> io::Result<()> {
     if disabled() {
         tracing::info!("in-image connectors disabled (SEIKIKA_CONNECTORS=off)");
-        return Ok(());
+        return;
     }
     let mut in_image = s
         .manifest
@@ -487,15 +451,10 @@ pub(crate) fn try_spawn_in_image(s: &Arc<AppState>) -> io::Result<()> {
             "connector confinement"
         );
     }
-    let mut instances = Vec::new();
     for c in in_image {
-        let config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
-        staged_runner(c, &config).map_err(io::Error::other)?;
-        instances.push((c, config));
-    }
-    for (c, mut config) in instances {
         let (state, name) = (s.clone(), c.name.clone());
         let program = connector_program(c);
+        let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
         // Forward only the existing GitHub credential, and only to the trusted organization reader.
         if is_github_org(c)
             && let Some(org) = config["githubOrg"].as_object_mut()
@@ -510,7 +469,6 @@ pub(crate) fn try_spawn_in_image(s: &Arc<AppState>) -> io::Result<()> {
         }
         tokio::spawn(async move { supervise(state, name, program, config).await });
     }
-    Ok(())
 }
 
 /// What an in-image connector inherits from the server's environment. The server holds
@@ -938,43 +896,6 @@ mod tests {
     use seikika_store::{MemStore, SharedMem};
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
-
-    #[test]
-    fn staged_runner_must_bind_the_complete_receiving_instance_before_registration() {
-        let mut c: seikika_model::manifest::Connector = serde_json::from_value(json!({
-            "name":"inventory", "package":"builtin:runner", "runtime":"in-image",
-            "records":["service","note"]
-        }))
-        .unwrap();
-        let config = json!({"name":"inventory","evidence":{
-            "component":".","connector":"inventory","subject":"tenant-a","task":"inventory",
-            "expected":{"note":[],"service":["service:a"]},"maxAgeSeconds":60,
-            "parts":[{"path":"export.json","producer":"vendor","attempt":"7","sha256":"a"}]
-        }});
-        assert!(staged_runner(&c, &config).unwrap());
-        assert!(!staged_runner(&c, &json!({"jobs":[]})).unwrap());
-        for records in [
-            vec!["other"],
-            vec!["note"],
-            vec!["service", "note", "extra"],
-        ] {
-            let mut mismatched = c.clone();
-            mismatched.records = records.into_iter().map(str::to_owned).collect();
-            assert!(staged_runner(&mismatched, &config).is_err());
-        }
-        for (field, value) in [("name", json!("other")), ("jobs", json!([]))] {
-            let mut invalid = config.clone();
-            invalid[field] = value;
-            assert!(staged_runner(&c, &invalid).is_err());
-        }
-        let mut swapped = config.clone();
-        swapped["evidence"]["connector"] = json!("other");
-        assert!(staged_runner(&c, &swapped).is_err());
-        c.name = "another-instance".into();
-        assert!(staged_runner(&c, &config).is_err());
-        c.package = "custom".into();
-        assert!(!staged_runner(&c, &config).unwrap());
-    }
 
     /// Only the federation connector's GitHub organization mode is handed a GitHub token
     /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.

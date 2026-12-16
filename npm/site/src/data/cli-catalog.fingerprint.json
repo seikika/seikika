@@ -120,11 +120,6 @@
           "positional": false
         },
         {
-          "name": "evidence_plan",
-          "long": "evidence-plan",
-          "positional": false
-        },
-        {
           "name": "skip",
           "long": "skip",
           "positional": false
@@ -1382,11 +1377,6 @@
         {
           "name": "fixtures",
           "long": "fixtures",
-          "positional": false
-        },
-        {
-          "name": "evidence_plan",
-          "long": "evidence-plan",
           "positional": false
         },
         {

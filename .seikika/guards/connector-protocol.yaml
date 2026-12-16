@@ -132,10 +132,8 @@ records:
     decision: D01M9ZWZK2XX72EYER1X4DBZCXS
     decisionDoc: docs/decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md
     statement: >-
-      Required evidence must match its destination, pins, freshness and
-      roster. A failed import stops evaluation before a connector can run.
+      The self-portal pilot validates the job, checkout, age, pins and roster
+      before dispatching live work.
     basis: measured
     check: crates/seikika-cli/tests/evidence.rs
-    scope:
-    - crates/seikika-cli/src/report
-    - crates/seikika-connect/src/evidence.rs
+    scope: [crates/seikika-cli/src/report, scripts/self_evidence.py]

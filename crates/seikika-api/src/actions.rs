@@ -11,7 +11,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_exec::federation;
-use seikika_exec::prepare::{Prepared, Refused, Request};
+use seikika_exec::prepare::{Prepared, Refused, Request, prepare};
 use seikika_exec::run::{self as lifecycle, Observer, Run};
 use seikika_model::manifest::Expect;
 use serde::Deserialize;
@@ -373,65 +373,6 @@ async fn action_context(
     Ok((caller, snapshot.ok_or_else(synchronizing)?))
 }
 
-/// An immutable receipt cannot establish the result of a subsequent write. Use the same
-/// refresh scopes as the served observer, defaulting to the records behind the target.
-///
-/// # Errors
-///
-/// Rejects a verification scope backed by a staged runner, including a configuration override.
-pub fn require_live_verification(
-    m: &seikika_model::Manifest,
-    d: &seikika_derive::Derived,
-    entity: &str,
-    expect: &Expect,
-) -> Result<(), String> {
-    for c in &m.connectors {
-        if c.package != "builtin:runner" || c.runtime != "in-image" {
-            continue;
-        }
-        let requested = if expect.refresh.is_empty() {
-            d.entities
-                .get(entity)
-                .is_some_and(|e| e.records.iter().any(|(name, _, _)| name == &c.name))
-        } else {
-            expect.refresh.iter().any(|r| r.connector == c.name)
-        };
-        if requested {
-            let config = crate::connectors::resolve_config(
-                &c.name,
-                c.config.as_ref().unwrap_or(&Value::Null),
-            );
-            if crate::connectors::staged_runner(c, &config)? {
-                return Err(format!(
-                    "connector {} reads staged evidence and cannot verify an action effect. Use a live source for verification",
-                    c.name
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Prepare an action for a served or local portal, withholding confirmation if its
-/// verification would read staged evidence. Repeat the check when observing a saved run.
-///
-/// # Errors
-///
-/// Returns the shared executor's refusal when it cannot prepare the action.
-pub fn prepare(
-    m: &seikika_model::Manifest,
-    d: &seikika_derive::Derived,
-    req: Request<'_>,
-) -> Result<Prepared, Refused> {
-    let mut p = seikika_exec::prepare::prepare(m, d, req)?;
-    if let Some(expect) = &p.offered.action.expect
-        && let Err(reason) = require_live_verification(m, d, &p.entity, expect)
-    {
-        p.blockers.push(reason);
-    }
-    Ok(p)
-}
-
 /// Authorize and prepare: the shared step of a preview and a run.
 async fn prepared(
     s: &Arc<AppState>,
@@ -638,7 +579,6 @@ impl Served {
 impl Observer for Served {
     fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String> {
         let p = self.s.snapshot().ok_or("no snapshot")?;
-        require_live_verification(&self.s.manifest, &p.derived, &run.entity, expect)?;
         let entity = p
             .derived
             .entity_json(&run.entity)
@@ -1325,64 +1265,6 @@ pub async fn runs_loop(s: Arc<AppState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn staged_runner_cannot_verify_an_action_effect() {
-        let mut manifest: seikika_model::Manifest = serde_json::from_value(json!({
-            "apiVersion":"seikika.com/v1",
-            "portal":{"name":"test","owner":"team:a","seikika":"*"},
-            "connectors":[{"name":"inventory","package":"builtin:runner","runtime":"in-image",
-                "records":["note"],"config":{"name":"inventory","evidence":{
-                    "component":".","connector":"inventory","subject":"tenant-a","task":"inventory",
-                    "expected":{"note":["note:1"]},"maxAgeSeconds":60,
-                    "parts":[{"path":"export.json","producer":"vendor","attempt":"7","sha256":"a"}]
-                }}}],
-            "actions":[{"name":"release","kind":"Repository","description":"Release",
-                "executor":{"type":"command","run":["release"]},"inputs":{"type":"object"},
-                "expect":{"postcondition":"entity.ready","within":"1s"}}]
-        }))
-        .unwrap();
-        let mut d = seikika_derive::Derived::default();
-        d.entities.insert(
-            "repository:a".into(),
-            seikika_derive::Entity {
-                kind: "Repository".into(),
-                fields: Map::from_iter([("ready".into(), json!(false))]),
-                provenance: Default::default(),
-                inbound: Default::default(),
-                records: vec![("inventory".into(), "note".into(), "note:1".into())],
-            },
-        );
-        let preview = |m: &seikika_model::Manifest, d: &seikika_derive::Derived| {
-            prepare(
-                m,
-                d,
-                Request {
-                    action: "release",
-                    entity: Some("repository:a"),
-                    inputs: Map::new(),
-                    actor: "user:bob",
-                    cwd: Default::default(),
-                    program: std::path::Path::new("seikika"),
-                },
-            )
-            .unwrap()
-        };
-        let blocked = preview(&manifest, &d);
-        assert!(blocked.blockers.iter().any(|msg| msg.contains("inventory")));
-        assert!(blocked.doc("test")["confirm_token"].is_null());
-
-        d.entities.get_mut("repository:a").unwrap().records.clear();
-        assert!(preview(&manifest, &d).blockers.is_empty());
-        let action = &mut manifest.actions[0];
-        action.expect.as_mut().unwrap().refresh = serde_json::from_value(json!([
-            {"connector":"inventory","kind":"note","ids":"['note:1']"}
-        ]))
-        .unwrap();
-        assert!(!preview(&manifest, &d).blockers.is_empty());
-        manifest.connectors[0].config = Some(json!({"name":"inventory","jobs":[]}));
-        assert!(preview(&manifest, &d).blockers.is_empty());
-    }
 
     #[test]
     fn approval_request_accepts_only_known_decisions() {

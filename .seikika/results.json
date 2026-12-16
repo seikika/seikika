@@ -7158,9 +7158,6 @@
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/operators/evidence.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
         "level": "gold"
       },
@@ -8334,9 +8331,6 @@
         "level": "gold"
       },
       "task:mise:test:docs-simulators": {
-        "level": "gold"
-      },
-      "task:mise:test:evidence-replay": {
         "level": "gold"
       },
       "task:mise:test:github-connector": {

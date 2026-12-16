@@ -10,9 +10,8 @@
 //! (`federation.acceptApprovalsFrom`, `seikika_exec::grant`). A parent's checkout is such a
 //! portal: it keeps runs that wait for approval and takes `--approve` (federated-actions.md T4).
 
-use seikika_api::actions::prepare;
 use seikika_exec::federation::{self, Offered};
-use seikika_exec::prepare::{Refused, Request};
+use seikika_exec::prepare::{Refused, Request, prepare};
 use seikika_exec::run::{self as lifecycle, Observer, Run};
 use seikika_model::manifest::Expect;
 use serde_json::{Map, Value, json};
@@ -307,8 +306,8 @@ struct Local {
 }
 
 impl Observer for Local {
-    fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String> {
-        let (m, d) = match run.outputs.get("base").and_then(Value::as_str) {
+    fn observe(&mut self, run: &Run, _: &Expect) -> Result<(Value, String), String> {
+        let d = match run.outputs.get("base").and_then(Value::as_str) {
             Some(base) if run.executor == "change" => {
                 if !is_ref(base) {
                     return Err(format!("{base:?} is not a branch name"));
@@ -320,14 +319,10 @@ impl Observer for Local {
                         .current_dir(dir)
                         .status();
                 }
-                crate::report::live_at(&self.portal, self.fixtures, &self.skip, base)?
+                crate::report::live_at(&self.portal, self.fixtures, &self.skip, base)?.1
             }
-            _ => {
-                let (_, m, d) = crate::report::live(&self.portal, self.fixtures, &self.skip)?;
-                (m, d)
-            }
+            _ => crate::report::live(&self.portal, self.fixtures, &self.skip)?.2,
         };
-        seikika_api::actions::require_live_verification(&m, &d, &run.entity, expect)?;
         let e = d
             .entity_json(&run.entity)
             .ok_or_else(|| format!("{} is gone", run.entity))?;

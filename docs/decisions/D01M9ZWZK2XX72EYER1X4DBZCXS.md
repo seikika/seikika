@@ -3,30 +3,23 @@ id: D01M9ZWZK2XX72EYER1X4DBZCXS
 decided: 2026-12-16T17:04:00Z
 ---
 
-# Reuse complete observations across independent evaluations
+# Reuse measurements inside one self-portal job
 
-The connector and CLI maintainers own the boundary between measurement and evaluation.
-**A consumer can require a complete, pinned connector snapshot. If admission fails, the
-operation fails before live collection.** Re-evaluate policy, assessments and ratchets each
-time. Live collection remains the default.
+**Share the expensive measurements for this checkout across independent evaluations.**
+The maintainers own the publisher and reader together. The experiment runs with the
+debug CLI and the repository's five selected coverage and lint jobs. Live collection
+remains the default. Each independent measurement needs a fresh producer attempt.
 
-Each self-portal report used to start all six instrumented Cargo suites. Staging a report,
-composing the tree, inspecting the assessment queue and enforcing the baseline can share
-those observations on the same checkout. They need different outputs and can read different
-side inputs. A rendered tree is unsuitable as a root ratchet input. Reusing the local
-[report cache](./D01M94KN8R42HC18AW9MQAXDDP3.md) would admit ignored inputs and tool changes
-outside its key. Running a central scheduling service would impose infrastructure on offline
-users. Instead, the caller selects producers, authenticates a plan and supplies the bytes.
+The local report cache omits ignored inputs and tool changes from its key.
+Sharing a rendered report would couple the root gate to tree publication policy.
+Instead, check pinned records from a single trusted job before evaluating each policy.
+An invalid required input stops collection. A staged observation cannot replace fresh
+verification of an action.
 
-Keep the acquisition contract independent of storage and execution. A staged local file, a
-remote connector and a sharded CI export can share validation. Admission conveys no authority
-to run commands, refresh actions, change identity, or publish private data. Each portal keeps
-its permissions and policies. The self-portal uses only same-job evidence.
+The private handoff may change with its reader. This decision grants no external
+write or deletion authority and establishes no public producer format. Reopen
+if sharing changes a verdict, loses provenance or crosses a trust boundary. A public
+contract needs a separate decision based on interoperability and recovery trials.
 
-Reopen if an admitted snapshot can silently rerun a producer, delete subjects after an
-incomplete read, or change an otherwise identical verdict. Revisit durable multi-job imports
-when a consumer needs them and has an authenticated generation and retention policy.
-
-See [evidence admission](../design/evidence-admission.md), the
-[CLI tests](../../crates/seikika-cli/tests/evidence.rs) and the
-[admission tests](../../crates/seikika-connect/tests/evidence.rs).
+See the [pilot design](../design/evidence-admission.md) and
+[regression tests](../../crates/seikika-cli/tests/evidence.rs).
