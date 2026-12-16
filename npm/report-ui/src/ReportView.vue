@@ -3,6 +3,8 @@ import FederationSummary from "./views/FederationSummary.vue";
 import CheckHistory from "./views/CheckHistory.vue";
 import RelationshipPaths from "./views/RelationshipPaths.vue";
 import ReaderEvidence from "./views/ReaderEvidence.vue";
+import StandardsGuide from "./views/StandardsGuide.vue";
+import SoftwareGuide from "./views/SoftwareGuide.vue";
 import Briefing from "./views/ReportBriefing.vue";
 import OutcomeMap from "./views/OutcomeMap.vue";
 import { briefing } from "./lib/briefing";
@@ -326,6 +328,12 @@ const scoredBy = computed(() => {
         <slot name="entity-tools" v-bind="context" />
       </template>
     </MetaCatalogDetails>
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'standards'" class="view">
+    <StandardsGuide :data="data" :query="route.query" />
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'guide'" class="view">
+    <SoftwareGuide :data="data" :query="route.query" />
   </div>
   <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
     <OutcomeMap v-if="route.query.role === 'meta'" :data="data" :brief="meta" :query="route.query" />

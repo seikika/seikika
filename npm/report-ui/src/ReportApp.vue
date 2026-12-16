@@ -25,9 +25,11 @@ import { fmt, plural } from "./lib/words";
 import { routingMode } from "./lib/nav";
 import FederationSummary from "./views/FederationSummary.vue";
 import { directoryFirst, link } from "./lib/federation-directory";
+import { provideIdentity } from "./lib/snapshot-identity";
 import { shareView, type Destination } from "./lib/share-view";
 import SavedViews from "./views/SavedViews.vue";
 import ReportView from "./ReportView.vue";
+import ReportJourneys from "./views/ReportJourneys.vue";
 import ReportActions from "./ReportActions.vue";
 import ActionRunView from "./ActionRunView.vue";
 import FederationExplorer from "./FederationExplorer.vue";
@@ -66,6 +68,8 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+provideIdentity(() => props.pending || props.requestAction || props.filterCatalog || props.extraViews?.length ||
+  props.data.viewer || props.data.publicCatalog ? undefined : props.data);
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));
 const brandingColors = useBrandingColors(root, branding);
@@ -769,6 +773,9 @@ onUnmounted(() => {
             <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">{{ "The " + plural(roleCounts(located).meta, "meta-standard") + " that rate these standards →" }}</a></p>
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
+          <ReportJourneys v-if="!pending && !data.publicCatalog && !extra && ((route.mode === 'overview' &&
+            ['', 'brief', 'guide', 'standards'].includes(route.query?.view ?? '')) || actionsMode)"
+            :data="data" :query="route.query ?? {}" :live="Boolean(requestAction)" :actions="actionsMode" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>
           <ActionRunView v-else-if="actionsMode && requestAction && (route.query?.view === 'runs' || route.query?.run)"

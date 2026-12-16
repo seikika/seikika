@@ -90,6 +90,7 @@ const health = computed(() => {
   <div class="meta-health">
     <section class="sk-meta-surface" data-focus="">
       <div class="head"><h2 tabindex="-1"><RoleMark role="meta" />Health</h2><span class="sub">How well this install keeps its own standards</span></div>
+      <a :href="hrefTo('overview?view=standards')">Find a rule or scorecard and inspect its quality →</a>
       <p class="lede">Meta-standards rate the portal's standards and model, not the work: whether each rule, scorecard, kind and field is tested, explained and decided, and whether judged rules have current, independent assessments. Gold here means well-formed, not that the work passed.</p>
       <template v-if="health.checks.sum.total">
         <p><b>{{ fmt(health.checks.sum.pass) }} of {{ fmt(health.checks.sum.total) }} meta-standard checks passed</b></p>

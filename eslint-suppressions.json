@@ -85,11 +85,6 @@
       "count": 2
     }
   },
-  "npm/report-ui/src/entity-page/blocks/OwnBlock.vue": {
-    "vue/attributes-order": {
-      "count": 1
-    }
-  },
   "npm/report-ui/src/entity-page/blocks/RelationsBlock.vue": {
     "vue/attributes-order": {
       "count": 1
@@ -146,11 +141,6 @@
   "npm/report-ui/src/lib/rings.ts": {
     "no-var": {
       "count": 28
-    }
-  },
-  "npm/report-ui/src/lib/routes.ts": {
-    "no-var": {
-      "count": 13
     }
   },
   "npm/report-ui/src/lib/rules.ts": {
@@ -214,11 +204,6 @@
   "npm/report-ui/src/views/ReportCard.vue": {
     "vue/attributes-order": {
       "count": 1
-    }
-  },
-  "npm/report-ui/src/views/ScorecardBody.vue": {
-    "vue/attributes-order": {
-      "count": 2
     }
   },
   "npm/report-ui/src/views/ScorecardEntityGroup.vue": {

@@ -9,7 +9,6 @@
  * level. A search also matches member names, and then a card lists the members it matched.
  */
 import { targetKinds } from "../lib/scorecard-target";
-import { share } from "../lib/summary";
 import { computed } from "vue";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
@@ -72,18 +71,18 @@ function named(n: number) {
 // While searching, a card names up to this many of the members that matched.
 const MATCHED = 12;
 const rated = computed(() => {
-  const out: Record<string, { name: string; title: string; share: number; href: string }[]> = {};
+  const out: Record<string, { name: string; title: string; summary: string; href: string }[]> = {};
   for (const r of props.summary.rows) {
     if (r.compare || !r.scored) continue;
     for (const kind of targetKinds(r.sc)) {
-      let topShare = r.topShare;
-      if (r.sc.trait) {
-        const scores = D.value.scores[r.name] ?? {};
-        const levels = (D.value.catalog[kind] ?? []).map(id => scores[id]?.level).filter(level => level && level !== "skipped");
-        if (!levels.length) continue;
-        topShare = share(levels.filter(level => level === r.top).length, levels.length);
-      }
-      (out[kind] ??= []).push({ name: r.name, title: r.sc.title || r.name, share: topShare, href: hrefTo("scorecard/" + enc(r.name)) });
+      const scores = D.value.scores[r.name] ?? {};
+      const eligible = (D.value.catalog[kind] ?? []).map(id => scores[id]).filter(s => s && s.level !== "skipped");
+      if (!eligible.length) continue;
+      const top = eligible.filter(s => s.level === r.top).length;
+      const missing = eligible.filter(s => Object.values(s.rules ?? {}).includes("unknown")).length;
+      const summary = fmt(top) + " of " + fmt(eligible.length) + " at " + r.top +
+        (missing ? " · " + fmt(missing) + " with unrun checks" : "");
+      (out[kind] ??= []).push({ name:r.name, title:r.sc.title || r.name, summary, href:hrefTo("scorecard/" + enc(r.name)) });
     }
   }
   return out;
@@ -216,7 +215,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
               </template>
               <small v-else class="kmix">{{ t.count }}</small>
               <ul v-if="!preview && t.standards.length" class="kcard-s" aria-label="Scorecards and the share of entities at their top level">
-                <li v-for="s in t.standards" :key="s.name"><a :href="s.href">{{ s.title }}</a><b :class="s.share === 100 ? 'kcard-all' : s.share < 25 ? 'kcard-few' : ''">{{ s.share + "%" }}</b></li>
+                <li v-for="s in t.standards" :key="s.name"><a :href="s.href">{{ s.title }}</a><span>{{ s.summary }}</span></li>
               </ul>
             </article>
           </div>

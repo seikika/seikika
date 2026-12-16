@@ -4,6 +4,7 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { hrefTo } from "./lib/nav";
 import { kindTitle } from "./lib/kind-title";
 import { actionRunHref, type ActionRequest } from "./action-request";
+import ActionDefinitions from "./views/ActionDefinitions.vue";
 import ActionValues from "./ActionValues.vue";
 import { entityLabel } from "./lib/explore";
 import type { ActionInput, ReportAction, ReportData } from "./types";
@@ -247,7 +248,8 @@ async function checkRun() {
       <p>Target <a :href="hrefTo('entity/' + encodeURIComponent(entity))">{{ label(entity) }}</a></p>
       <a :href="hrefTo('actions')">All actions</a>
     </div>
-    <p v-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
+    <ActionDefinitions v-if="!actions.length && !entity && !id" :data="data" :connected="Boolean(request)" />
+    <p v-else-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
     <template v-else>
       <label v-if="actions.length > 1" class="report-field">Find actions
         <input v-model="actionSearch" type="search" placeholder="Name, description, target kind or portal" :disabled="busy" />
@@ -263,6 +265,7 @@ async function checkRun() {
       <p v-if="!action" class="empty">This action is unavailable in this snapshot.</p>
       <SectionCard v-else :title="action.name" heading="h3">
         <p v-if="action.description" class="action-description">{{ action.description }}</p>
+        <p v-if="live" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
         <details class="action-config">
           <summary>Action configuration</summary>
           <dl class="action-facts">

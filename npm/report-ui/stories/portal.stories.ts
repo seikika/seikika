@@ -222,6 +222,8 @@ export const ActionCancelDelegatedRun = {
     await canvas.findByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.");
   },
 };
+export const ActionHome = story("overview", actionReport);
+export const ActionGuide = story("overview?view=guide", actionReport);
 export const RequestReview = story("actions", actionReport);
 export const ActionPreview = {
   ...RequestReview,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EditionLabel from "./EditionLabel.vue";
 import { ref, watch } from "vue";
 import { currentRoute, hrefTo, routingMode } from "../lib/nav";
 import { savedViews, type SavedView } from "../lib/portfolio";
@@ -55,6 +56,11 @@ async function copyLink() {
 <template>
   <div class="saved">
     <p v-if="destination"><strong>{{ destination.label }}</strong></p>
+    <template v-if="destination">
+      <EditionLabel />
+      <p v-if="destination.route.includes('&edition=')">This finding opens only with matching report data. Keep the original report file in case this address changes.</p>
+      <p v-else>The link reopens a selection. Its evidence may change when the report is replaced.</p>
+    </template>
     <textarea ref="address" aria-label="View link" :value="share" readonly rows="3" @focus="address?.select()" />
     <p v-if="share.startsWith('#')">Append this fragment to the same report file.</p>
     <button type="button" class="sk-button" @click="copyLink">Copy link</button>

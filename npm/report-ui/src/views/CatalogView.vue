@@ -159,6 +159,11 @@ const kind = computed(() => {
       <p v-else class="sub">No scorecard rates this kind.</p>
       </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
+      <p v-if="selected === 'Action' && data.kinds?.Action?.reserved && !data.publicCatalog" class="lede">
+        These are definitions. “Verified” means the action specifies a check on the result of a run.
+        <span v-if="!data.actions?.length">This report offers no requests.</span>
+        <a :href="hrefTo('actions')">Check availability and next steps →</a>
+      </p>
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState" @search="search" />
     </section>
   </div>

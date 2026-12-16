@@ -71,7 +71,7 @@ const filterId = "sk-scope-filter-" + useId();
       <input :id="filterId" v-model="query" class="sk-input sk-tree-filter" type="search" :placeholder="'Filter ' + label.toLowerCase() + '…'" autocomplete="off" />
     </template>
     <TreeViewRoot v-model:selected-value="selection" v-model:expanded-value="expanded" :collection="collection" selection-mode="single" class="sk-tree">
-      <TreeViewLabel :class="showLabel ? 'sk-tree-heading' : 'sk-sr'">{{ label }}</TreeViewLabel>
+      <TreeViewLabel as-child><div :class="showLabel ? 'sk-tree-heading' : 'sk-sr'">{{ label }}</div></TreeViewLabel>
       <TreeViewTree class="sk-tree-list">
         <ScopeTreeNode v-for="(node, index) in collection.rootNode.children" :key="node.value" :node="node" :index-path="[index]" />
       </TreeViewTree>

@@ -6,6 +6,7 @@ import { campaignStanding } from "../lib/campaigns";
 import { hrefTo } from "../lib/nav";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
+import EditionLabel from "./EditionLabel.vue";
 import ScopeSummary from "./ScopeSummary.vue";
 import OutcomeHighlights from "./OutcomeHighlights.vue";
 import { enc } from "../lib/href";
@@ -55,6 +56,7 @@ function printBrief() { window.print(); }
       <h2>{{ category }} <span v-if="data.snapshot != null">· Snapshot #{{ data.snapshot }}</span></h2>
       <button type="button" class="sk-button" data-size="sm" @click="printBrief">Print brief / PDF</button>
     </div>
+    <EditionLabel />
     <p v-if="data.editionNote">{{ data.editionNote }}</p>
     <p v-if="scope">{{ data.sources?.[scope]?.title ?? scope }}</p>
     <div class="spread">
