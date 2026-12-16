@@ -13,6 +13,7 @@ import OutcomeHighlights from "./OutcomeHighlights.vue";
 import PracticeBar from "./PracticeBar.vue";
 import DirectorySearch from "./DirectorySearch.vue";
 import DirectoryPager from "./DirectoryPager.vue";
+import FieldGuide from "./FieldGuide.vue";
 import FederationCatalog from "./FederationCatalog.vue";
 import FederationSubject from "./FederationSubject.vue";
 import PracticeDefinition from "./PracticeDefinition.vue";
@@ -55,7 +56,8 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
   <div class="fd" data-focus>
     <div v-if="scope" class="fd-scope">Showing only {{ data.sources?.[scope]?.title }} · <a :href="link('overview')">Return to whole federation</a></div>
     <div v-if="missing" class="fd-scope">{{ missing }} unavailable. <a :href="link('overview',{view:'sources'})">Inspect sources</a></div>
-    <FederationCatalog v-if="catalog && route" :index="index" :route="route" :data="data" />
+    <FieldGuide v-if="query.view === 'guide' && route" :data="data" :index="index" :query="query" />
+    <FederationCatalog v-else-if="catalog && route" :index="index" :route="route" :data="data" />
     <FederationSubject v-else-if="subject" :key="subject.id" :index="index" :subject="subject" :data="data" :page="query.page" />
     <PracticeDefinition v-else-if="definition" :data="data" :index="index" :card="definition" :rule="route?.rule" :query="query" />
     <template v-else-if="query.card">
@@ -73,6 +75,7 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
         <DirectorySearch v-model="text" label="Search checks and sources" placeholder="Find a record, check or source" />
       </div>
       <template v-if="!text && !checks">
+        <a v-if="route" :href="link('overview',{view:'guide',scope})">Software guide · Explore terms shared across projects →</a>
         <div class="fd-grid">
           <a v-for="k in index.inventory" :key="k.kind" class="fd-tile" :href="link('catalog/'+encodeURIComponent(k.kind),{scope})">
             <span>{{ k.title }} <span aria-hidden="true">→</span></span>

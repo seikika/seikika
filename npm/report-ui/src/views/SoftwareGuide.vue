@@ -19,6 +19,7 @@ const counts = computed(() => {
 });
 const groups = computed(() => kindGroupsOf(props.data).map(group =>
   ({...group,kinds:group.kinds.filter(k => counts.value.has(k))})).filter(g => g.kinds.length));
+const hasPaths = computed(() => entries.value.some(e => e.path));
 const results = computed(() => browse(entries.value,props.query));
 const filtering = computed(() => Boolean(props.query.q || props.query.group || props.query.focus));
 const pageSize = 12;
@@ -39,8 +40,9 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
   <section class="guide" aria-labelledby="inside">
     <header>
       <h2 id="inside">Inside {{ data.portal }}</h2>
-      <p>Follow a component to its records, checks and connections. Search by topic to find reading material and source paths together.</p>
-      <GuideFilter view="guide" :query="query" label="Find a topic, name or path" />
+      <p v-if="hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
+      <p v-else>Find a record by name or description. Open it for details, checks and available actions.</p>
+      <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
     <UnitGuide v-if="!filtering" :data="data" :entries="entries" :query="query" />
     <div class="layout">
@@ -54,7 +56,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
             {{ kindTitle(data,kind) }} <span>{{ fmt(counts.get(kind)) }}</span>
           </a>
         </details>
-        <p>Totals count records of each type before filtering. Several checks can describe the same path.</p>
+        <p>Totals count records of each type before filtering. <template v-if="hasPaths">Several checks can describe the same path.</template></p>
         <a :href="scopedHref('catalog',query.scope)">Open full catalog →</a>
       </aside>
       <div class="places">
@@ -63,8 +65,8 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
         </h3>
         <p v-if="query.group && counts.has(query.group)">{{ kindDescription(data,query.group) }}</p>
         <p v-if="query.focus">Within <strong>{{ query.focus }}/</strong> · <a :href="refine({focus:undefined})">All folders</a></p>
-        <h3 aria-live="polite">{{ plural(results.records,"record") }} · {{ plural(results.paths,"distinct path") }}</h3>
-        <p v-if="results.records">Paths come from matching records in each source. Some records have no path. This is a partial inventory. A shared path or name alone cannot establish a dependency.</p>
+        <h3 aria-live="polite">{{ plural(results.records,"record") }}<template v-if="hasPaths"> · {{ plural(results.paths,"distinct path") }}</template></h3>
+        <p v-if="results.records && hasPaths">Paths come from matching records in each source. Some records have no path. This is a partial inventory. A shared path or name alone cannot establish a dependency.</p>
         <template v-if="results.folders.length">
           <nav aria-label="Folders by distinct path count" class="folders">
             <a v-for="[name,n] in results.folders.slice(0,6)" :key="name" :href="folder(name)">

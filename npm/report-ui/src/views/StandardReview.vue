@@ -21,7 +21,7 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
   <article>
     <h3>{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
     <div>{{ item.id }}</div>
-    <p><a :href="scopedHref(catalogEntityPath(data,item.id),query.scope)">Open definition →</a>
+    <p class="definition-links"><a :href="scopedHref(catalogEntityPath(data,item.id),query.scope)">Open definition →</a>
       <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
     </p>
     <p v-if="!item.totals.total">No applicable quality results here. The quality of this definition is unknown.</p>
@@ -48,7 +48,8 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
 article { max-width:76ch; }
 h3,h4 { font-weight:650; color:var(--fg); text-transform:none; letter-spacing:-.015em; font-size:20px; margin:1.2rem 0 .35rem; }
 h4 { font-size:18px; }
-a { display:inline-block; margin-right:12px; min-height:30px; }
+.definition-links { display:flex; flex-wrap:wrap; gap:6px 14px; }
+a { display:inline-flex; align-items:center; min-height:36px; }
 details { border-top:1px solid var(--line); padding:0 12px; }
 details[open] { background:var(--color-tint); padding-bottom:8px; }
 summary { font-weight:600; cursor:pointer; padding:12px 0; }

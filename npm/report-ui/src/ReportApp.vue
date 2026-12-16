@@ -180,6 +180,7 @@ const directoryRoute = computed(() => {
 const directoryPage = computed(() => {
   if (!directoryAvailable.value) return false;
   const r = directoryRoute.value;
+  if (r.mode === "overview" && r.query?.view === "guide") return true;
   if (!["","practices","sources","map","full","names"].includes(r.query?.view ?? "")) return false;
   if (r.mode === "assessments") return !data.value.assessmentIds?.length;
   if (r.mode === "catalog") return !r.kind || Array.isArray(data.value.catalog[r.kind]) && data.value.catalog[r.kind].some(id => !data.value.metaDetails[id]);
@@ -188,12 +189,13 @@ const directoryPage = computed(() => {
 });
 const directoryTab = computed(() => {
   const r = directoryRoute.value;
+  if (r.query?.view === "guide") return "Guide";
   if (r.query?.source || ["map","sources"].includes(r.query?.view ?? "")) return "Sources";
   if (r.mode === "catalog" || r.mode === "entity") return "Catalog";
   return r.mode === "overview" && !r.query?.card && r.query?.view !== "practices" ? "Overview" : "Checks";
 });
 const directoryLinks = {
-  Overview: link("overview"), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
+  Overview: link("overview"), Guide: link("overview",{view:"guide"}), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
 };
 const sharing = ref(false);
 const destination = ref<Destination>();

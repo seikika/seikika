@@ -50,6 +50,24 @@
         "name": "Understand restricted ownership",
         "note": "Entity \u00b7 ownership explanation restricted",
         "state": "restricted"
+      },
+      {
+        "id": "pages-openfga--software-guide",
+        "name": "Read an unfamiliar project",
+        "note": "Trace the primary language to a unit and a document.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-openfga--check-files",
+        "name": "Look up a feature",
+        "note": "Separate a path match from a dependency.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-seikika-for-seikika--software-guide",
+        "name": "Explore a workspace",
+        "note": "Find the boundaries of a project with many units.",
+        "state": "populated"
       }
     ]
   },
@@ -140,6 +158,18 @@
         "name": "Handle an unconfirmed submission",
         "note": "Action \u00b7 submission outcome unknown",
         "state": "error"
+      },
+      {
+        "id": "pages-seikika-for-seikika--quality-of-standards",
+        "name": "Find weak definitions",
+        "note": "Separate failed evaluations from gaps in evidence.",
+        "state": "populated"
+      },
+      {
+        "id": "pages-seikika-for-seikika--rule-quality",
+        "name": "Test a passing rule",
+        "note": "Find the missing expectation for a positive example.",
+        "state": "populated"
       }
     ]
   },
@@ -147,6 +177,24 @@
     "title": "Understand access and availability",
     "purpose": "A visitor or operator distinguishes a public view, a sign-in requirement, and a service problem.",
     "scenarios": [
+      {
+        "id": "pages-seikika-for-seikika--action-definitions",
+        "name": "Read an action definition",
+        "note": "Identify the owner and whether requests are possible.",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-home",
+        "name": "Start a request",
+        "note": "Find the action entry on a connected portal.",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-guide",
+        "name": "Choose a target in the inventory",
+        "note": "Follow the selected service to its preview.",
+        "state": "populated"
+      },
       {
         "id": "hosted-portal--public-catalog",
         "name": "Browse publicly",

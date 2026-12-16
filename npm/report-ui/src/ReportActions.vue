@@ -323,6 +323,7 @@ async function checkRun() {
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" class="action-preview" role="region" aria-labelledby="action-preview-heading">
           <h3 id="action-preview-heading" ref="previewHeading" tabindex="-1">Review request</h3>
+          <p v-if="live && !busy && !run && !uncertainSubmission">Preview only. No request has been submitted yet.</p>
           <dl v-if="preview.entity || target" class="action-facts">
             <dt>Target</dt><dd>{{ label(target || preview.entity || "") }}</dd>
             <template v-if="target && preview.entity && preview.entity !== target">

@@ -104,3 +104,22 @@ test("a snapshot number cannot identify data and an unavailable hash cannot vali
   assert.equal(await fingerprint({...a,publicCatalog:true}),"");
   assert.equal(parseHash("#overview?view=outcomes&edition="+first).query.edition,first);
 });
+
+test("a field guide counts exact labels once per record with empty lists in scope", async () => {
+  const {fieldGroups} = await import("../src/lib/field-guide.ts");
+  const kind = "Component";
+  const definition = {type:"list",items:"string",description:"Build tools detected in source."};
+  const shape = {Component:{fields:{tools:definition}}};
+  const rows = [["Go","Go","long".repeat(20),"https://example.org"],["Go","go","long".repeat(20),"https://example.org"],[],["Go"]]
+    .map((tools,i)=>({id:String(i),source:String(i),fields:{tools}}));
+  const index = {inventory:[{kind,rows}]};
+  const data = {sourceKinds:{0:shape,1:shape,2:shape},kinds:shape};
+  const [group] = fieldGroups(data,index);
+  assert.equal(group.population.length,3);
+  assert.equal(group.observed,2);
+  assert.deepEqual([...group.values.keys()],["Go"]);
+  assert.deepEqual(group.values.get("Go").map(x => x.id),["0","1"]);
+  data.sourceKinds["2"] = {Component:{fields:{tools:{...definition,description:"Observed executions."}}}};
+  assert.deepEqual(fieldGroups(data,index),[]);
+  assert.deepEqual(fieldGroups({kinds:shape},index),[]);
+});

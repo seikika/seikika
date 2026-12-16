@@ -9,8 +9,8 @@ const props = defineProps<{ query: Query; view: string; label: string }>();
 const term = ref("");
 watch(() => props.query, q => { term.value = q.q ?? ""; }, {immediate:true});
 function submit() {
-  const {focus,group,outcome} = props.query;
-  go(guideRoute(props.view,props.query,{focus,group,outcome,q:term.value.trim() || undefined}));
+  const {focus,group,outcome,filter} = props.query;
+  go(guideRoute(props.view,props.query,{focus,group,outcome,filter,q:term.value.trim() || undefined}));
 }
 </script>
 

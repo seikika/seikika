@@ -24,7 +24,7 @@ const current = (view: string) => props.query.view === view ? "page" : undefined
     </a>
     <a :href="guideHref('standards',query)" :aria-current="current('standards')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>
-      Rate the standards
+      Review standards
     </a>
     <a :href="scopedHref('actions',query.scope)" :aria-current="actions ? 'page' : undefined">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 5 5-5 5m8 0h8"/></svg>

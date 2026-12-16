@@ -298,7 +298,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <details><summary>Verification record</summary><ActionValues :value="run.verification" /></details>
       </section>
       <section v-if="run.effects?.length"><h3>Requested changes</h3><ActionValues :value="run.effects" /></section>
-      <details v-if="run.inputs && Object.keys(run.inputs).length"><summary>Submitted inputs</summary><ActionValues :value="run.inputs" /></details>
+      <details v-if="run.inputs && Object.keys(run.inputs).length" :open="run.state === 'awaiting_approval' && availableDecision('approve', run)"><summary>Submitted inputs</summary><ActionValues :value="run.inputs" /></details>
       <p v-if="reviewProblem" role="alert">{{ reviewProblem }}</p>
       <p v-if="reviewStatus" role="status">{{ reviewStatus }}</p>
       <section v-if="availableDecision('approve', run) || availableDecision('cancel', run)" aria-labelledby="review-action-heading">

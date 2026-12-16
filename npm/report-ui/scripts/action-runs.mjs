@@ -80,7 +80,10 @@ async function discoverAction(browser, origin) {
 async function firstRequest(browser, origin, release = "v41") {
   const ann = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    await ann.goto(origin + "/report/?as=ann&return_hint=local-only#actions?entity=service%3Apayments");
+    await ann.goto(origin + "/report/?as=ann&return_hint=local-only#overview");
+    await ann.getByRole("link", { name: "Software guide" }).click();
+    const payments = ann.locator(".guide li").filter({hasText:"Payments"});
+    await payments.getByRole("link", { name: "Preview actions" }).click();
     await ann.getByRole("link", { name: /Payments · service:payments/ }).waitFor();
     assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     const releaseInput = ann.getByLabel("Release (required)", { exact: false });

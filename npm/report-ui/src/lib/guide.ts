@@ -49,6 +49,7 @@ export function inventory(data: CatalogReport) {
   for (const [kind,ids] of Object.entries(data.catalog)) {
     if (kindRole(kind,data.kinds) === "meta") continue;
     for (const id of ids) {
+      if (data.metaDetails?.[id]) continue;
       const fields = data.entities?.[id]?.fields ?? {};
       const summary = data.entityOverview?.[id] ?? {};
       const source = data.entitySources?.[id]?.source ?? "local";
