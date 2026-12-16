@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { labels, mapHref } from "../lib/briefing";
+import { inject, computed } from "vue";
+import { shareView } from "../lib/share-view";
+import { useIdentity } from "../lib/snapshot-identity";
+import { labels, mapHref, mapRoute } from "../lib/briefing";
 import { guideHref, scopedHref } from "../lib/guide";
 import { catalogEntityPath, type Query } from "../lib/routes";
 import { title } from "../lib/rings";
@@ -10,6 +12,8 @@ import type { CatalogReport } from "../types";
 import RichText from "../components/RichText.vue";
 
 const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query }>();
+const share = inject(shareView);
+const digest = useIdentity();
 const parent = computed(() => props.item.parent && props.data.metaDetails &&
   Object.keys(props.data.metaDetails).find(id => {
     const detail = props.data.metaDetails[id];
@@ -40,6 +44,11 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
           <p v-if="!check.evidence.length">The evaluator supplied the result without a separate evidence note.</p>
         </template>
         <p v-if="check.outcome === 'fail' && check.definition?.fix"><b>How to improve it</b> · <RichText :text="check.definition.fix" /></p>
+        <button v-if="share && check.outcome === 'fail'" type="button" class="sk-button" data-size="sm"
+          aria-haspopup="dialog" :disabled="digest === undefined" @click="share({
+            route:mapRoute({scope:query.scope,role:'meta'},review.name,check.outcome,check.rule,1,item.id),
+            label:[title(data,review.name),ruleTitle(review.name,check.rule),labels[check.outcome],item.id].join(' · '),
+          })">Share finding</button>
         <a :href="mapHref({scope:query.scope,role:'meta'},review.name,check.outcome,check.rule,1,item.id)">Inspect this check and its scope →</a>
       </details>
     </section>
@@ -51,6 +60,7 @@ article { max-width:76ch; }
 h3,h4 { font-weight:650; color:var(--fg); text-transform:none; letter-spacing:-.015em; font-size:20px; margin:1.2rem 0 .35rem; }
 h4 { font-size:18px; }
 .definition-links { display:flex; flex-wrap:wrap; gap:6px 14px; }
+button { margin-right:12px; }
 a { display:inline-flex; align-items:center; min-height:36px; }
 details { border-top:1px solid var(--line); padding:0 12px; }
 details[open] { background:var(--color-tint); padding-bottom:8px; }

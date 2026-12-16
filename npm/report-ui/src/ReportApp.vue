@@ -812,7 +812,7 @@ onUnmounted(() => {
         </div>
       </component>
     </AppShell>
-    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" title="Share this view" size="narrow"
+    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" :title="destination ? 'Share finding' : 'Share this view'" size="narrow"
       description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
       <SavedViews v-if="sharing" :storage="savedKey" :destination="destination" />
     </SideSheet>

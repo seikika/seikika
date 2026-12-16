@@ -10,6 +10,7 @@ import { fmt, plural } from "../lib/words";
 import GuideFilter from "./GuideFilter.vue";
 import ItemChecks from "./ItemChecks.vue";
 import ReadingPath from "./ReadingPath.vue";
+import UnitFileNote from "./UnitFileNote.vue";
 import UnitGuide from "./UnitGuide.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
@@ -49,8 +50,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
       <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
     <ReadingPath v-if="!filtering" :data="data" :entries="entries" :scope="query.scope" />
-    <p v-if="overlap" class="overlap"><strong>Counts overlap.</strong>
-      <a :href="link({group:overlap.first})">{{ kindTitle(data,overlap.first) }}</a> covers {{ plural(overlap.size,'path') }}.
+    <p v-if="overlap" class="overlap"><strong>Counts overlap.</strong> <a :href="link({group:overlap.first})">{{ kindTitle(data,overlap.first) }}</a> covers {{ plural(overlap.size,'path') }}.
       <a :href="link({group:overlap.second})">{{ kindTitle(data,overlap.second) }}</a> covers {{ fmt(overlap.other) }}.
       They share {{ plural(overlap.shared,'path') }}. Each check can cover a different set of files.</p>
     <UnitGuide v-if="!filtering" :data="data" :entries="entries" :query="query" />
@@ -77,9 +77,11 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
         </h3>
         <p v-if="query.group && counts.has(query.group)">{{ kindDescription(data,query.group) }}</p>
         <p v-if="query.focus">Within <strong>{{ query.focus }}/</strong> · <a :href="refine({focus:undefined})">All folders</a></p>
-        <h3 aria-live="polite">{{ plural(results.records,"record") }}<template v-if="hasPaths"> · {{ plural(results.paths,"distinct path") }}</template></h3>
+        <h3 aria-live="polite">{{ plural(results.records,"record") }}<template v-if="results.paths"> · {{ plural(results.paths,"distinct path") }}</template></h3>
         <p v-if="!filtering && excluded">This guide covers work records. Another {{ fmt(excluded) }} records describe standards and portal configuration. <a :href="scopedHref('catalog',query.scope)">See all types →</a></p>
-        <p v-if="results.records && hasPaths">Each source counts its own paths. Some records have no path. Shared paths don’t prove a dependency.</p>
+        <UnitFileNote v-if="query.group === 'Unit'" :data="data" />
+        <p v-if="results.records && hasPaths && !results.paths">No individual paths are listed for these records. Records at the repository root can still describe many files.</p>
+        <p v-else-if="results.paths">Each source counts its own paths. Some records have no path. Shared paths don’t prove a dependency.</p>
         <details v-if="results.folders.length" :key="query.q" :open="!filtering">
           <summary>Browse folders · Share of {{ plural(results.paths,"path") }}</summary>
           <nav aria-label="Folders by distinct path count" class="folders">

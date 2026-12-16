@@ -3,6 +3,7 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
+import UnitFileNote from "./UnitFileNote.vue";
 import VerificationSummary from "./VerificationSummary.vue";
 import { decisionFor } from "../lib/verification";
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
@@ -146,6 +147,7 @@ const kind = computed(() => {
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
+      <UnitFileNote v-if="selected === 'Unit'" :data="data" />
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <VerificationSummary v-if="kind.decisions" :kind="selected" :data="data" />
       <template v-else>

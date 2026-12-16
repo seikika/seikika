@@ -437,6 +437,10 @@ const contracts = {
   "pages-openfga--software-guide": async page => {
     const guide = page.locator(".guide");
     assert.match(await guide.innerText(), /493 files in the language inventory/);
+    await guide.getByRole("link",{name:/All 2 units/}).click();
+    await guide.getByText(/Unit totals include tracked files across languages/).waitFor();
+    assert.doesNotMatch(await guide.innerText(),/0 distinct paths/);
+    await guide.getByRole("link",{name:"Reset filters"}).click();
     await guide.getByRole("textbox").fill("check");
     await guide.getByRole("button", {name:"Search",exact:true}).click();
     await guide.getByText("docs/check/README.md",{exact:true}).waitFor();
@@ -451,6 +455,12 @@ const contracts = {
     await article.waitFor();
     assert.match(await article.innerText(), /no expectation pins maintainer-docs\/cites-sources == 'pass'/);
     assert.match(await article.innerText(), /10 of 11 checks passed/);
+    await article.getByRole("button",{name:"Share finding"}).click();
+    const drawer = page.getByRole("dialog",{name:"Share finding"});
+    const link = await drawer.getByLabel("View link").inputValue();
+    assert.match(link,/role=meta/);
+    assert.match(link,/rule=pins-both-outcomes/);
+    assert.match(link,/entity=.*cites-sources&edition=[a-f0-9]{64}/);
   },
   "pages-seikika-for-seikika--action-definitions": async page => {
     assert.match(await page.locator(".report-actions").innerText(), /No action can be submitted/);
