@@ -1,9 +1,28 @@
 // A publication adapter. Keep study judgments tied to the build that was reviewed.
+import { parse } from "yaml";
 import { readFileSync } from "node:fs";
 const base = new URL("../../../../docs/audits/evidence/portfolio-2026-12-13/", import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file + ".json", base), "utf8"));
 
-export function withStudy(report) {
+// The historical example reversed the regression caught by a negative
+// test. Correct that explanation only when the actual check still matches.
+// Keep archived scores and the object passed in by the publisher intact.
+function correctExplanation(report) {
+  const card = report.scorecards?.["meta-rule"];
+  const name = "pins-both-outcomes";
+  const original = card?.rules?.[name];
+  if (!original?.rationale?.includes("pin only failing can start passing everything")) return report;
+  const file = new URL("../../../../packages/meta-scoring/fragments/catalog.yaml",import.meta.url);
+  const current = parse(readFileSync(file,"utf8")).scorecards
+    .find(c => c.name === "meta-rule")?.rules.find(r => r.name === name);
+  if (!current || current.check !== original.check || current.level !== original.level) return report;
+  const rationale = "Publisher correction · " + current.rationale;
+  const rules = { ...card.rules, [name]: { ...original, rationale } };
+  return { ...report, scorecards:{ ...report.scorecards, "meta-rule":{...card,rules} } };
+}
+
+export function withStudy(input) {
+  const report = correctExplanation(input);
   if (report.portalName !== "seikika" || report.publicCatalog || report.viewer) return report;
   const before = read("baseline").current.reviews;
   const after = read("quality").current.reviews;

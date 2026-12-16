@@ -21,3 +21,9 @@ test("an extension field reads as its owner labelled the namespace and the fact"
   assert.equal(kindFieldLabel(D, "Language", "ci.coverage"), "Ci coverage");
   assert.equal(kindFieldLabel(D, "Language", "ungovernedFiles"), "Ungoverned files");
 });
+
+test("a reserved action describes verification policy without implying a successful run", () => {
+  const label = reserved => kindFieldLabel({ kinds: { Action: { reserved } } }, "Action", "verified");
+  assert.equal(label(true), "Verification configured");
+  assert.equal(label(false), "Verified");
+});

@@ -191,7 +191,8 @@ function sentence(edge: Connection) {
 .peer small { font-weight:var(--font-weight-regular); }
 .focus-card { border-inline-start-width:4px; border-color:var(--accent); background:var(--accent-bg); }
 .more,.ledger { margin-block-start:var(--space-3); }
-.ledger summary { color:var(--accent); font-weight:var(--font-weight-semibold); cursor:pointer; }
+.ledger a { display:inline-block; min-height:30px; max-width:100%; }
+.ledger summary { padding-block:8px; color:var(--accent); font-weight:var(--font-weight-semibold); cursor:pointer; }
 .ledger li { margin-block-start:var(--space-2); border-block-start:1px solid var(--line); padding-block-start:var(--space-2); }
 .mobile-edge { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @container (max-width:44rem) {

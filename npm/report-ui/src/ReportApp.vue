@@ -778,7 +778,7 @@ onUnmounted(() => {
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
           <ReportJourneys v-if="!pending && !data.publicCatalog && !extra && ((route.mode === 'overview' &&
-            ['', 'brief', 'guide', 'standards'].includes(route.query?.view ?? '')) || actionsMode)"
+            ['', 'brief', 'guide', 'standards'].includes(route.query?.view ?? '')) || (actionsMode && !requestAction))"
             :data="data" :query="route.query ?? {}" :live="Boolean(requestAction)" :actions="actionsMode" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>

@@ -33,6 +33,7 @@ const docs = computed(() => props.entries.filter(e => e.kind === "Doc" && e.path
       <p v-if="lead">Primary language of {{ units[0].unit.label }} · <a :href="detail(lead.id)">{{ lead.label }}</a>
         <template v-if="typeof files === 'number'"> · {{ plural(files,"file") }} in the language inventory</template>
       </p>
+      <p v-if="units.some(row => row.parent)">Nested units can include the same files. Count each location once when estimating size.</p>
       <ol>
         <li v-for="{unit,language,parent,manifest} in units.slice(0,4)" :key="unit.id">
           <span v-if="parent">Within <a :href="detail(parent.id)">{{ parent.label }}</a> → </span>
@@ -63,5 +64,5 @@ ol,ul { padding:0; list-style:none; }
 ol { border-inline-start:2px solid var(--line); padding-left:1rem; }
 li { padding-block:4px; }
 li small { margin-inline:6px; }
-a { display:inline-block; min-height:26px; max-width:100%; }
+a { display:inline-block; min-width:24px; min-height:30px; max-width:100%; }
 </style>

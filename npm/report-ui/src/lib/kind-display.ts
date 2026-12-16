@@ -43,6 +43,9 @@ export function fieldLabel(name: string): string {
  * ("Reviewed by Open Code Review: Code"), so two extensions' `code` stay apart.
  */
 export function kindFieldLabel(D: Pick<CatalogReport, "kinds">, kind: string, name: string): string {
+  // The reserved Action is a definition. Only run evidence can establish
+  // that a particular request succeeded.
+  if (kind === "Action" && D.kinds?.Action?.reserved && name === "verified") return "Verification configured";
   const dot = name.indexOf(".");
   if (dot < 0) return fieldLabel(name);
   const namespace = D.kinds?.[kind]?.namespaces?.[name.slice(0, dot)];

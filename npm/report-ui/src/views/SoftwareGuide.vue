@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import { catalogEntityPath, type Query } from "../lib/routes";
-import { browse, guideHref, inventory, scopedHref } from "../lib/guide";
+import { browse, guideHref, inventory, pathOverlap, scopedHref } from "../lib/guide";
 import { kindDescription, kindGroupsOf, kindTitle } from "../lib/kinds";
 import { entityMapHref } from "../lib/entity-connections";
 import { sourceLabel } from "../lib/federation";
@@ -25,6 +25,7 @@ const groups = computed(() => kindGroupsOf(props.data).map(group =>
 const hasPaths = computed(() => entries.value.some(e => e.path));
 const results = computed(() => browse(entries.value,props.query));
 const filtering = computed(() => Boolean(props.query.q || props.query.group || props.query.focus));
+const overlap = computed(() => !filtering.value && pathOverlap(results.value.rows));
 const pageSize = 12;
 const pages = computed(() => Math.ceil(results.value.rows.length / pageSize));
 const page = computed(() => Math.max(1,Math.min(pages.value,Math.floor(Number(props.query.page)) || 1)));
@@ -48,6 +49,10 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
       <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
     <ReadingPath v-if="!filtering" :data="data" :entries="entries" :scope="query.scope" />
+    <p v-if="overlap" class="overlap"><strong>Counts overlap.</strong>
+      <a :href="link({group:overlap.first})">{{ kindTitle(data,overlap.first) }}</a> covers {{ plural(overlap.size,'path') }}.
+      <a :href="link({group:overlap.second})">{{ kindTitle(data,overlap.second) }}</a> covers {{ fmt(overlap.other) }}.
+      They share {{ plural(overlap.shared,'path') }}. Each check can cover a different set of files.</p>
     <UnitGuide v-if="!filtering" :data="data" :entries="entries" :query="query" />
     <div class="layout">
       <aside aria-label="Inventory by area">
@@ -84,7 +89,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
             </a>
           </nav>
           <details v-if="results.folders.length>6">
-            <summary>{{ results.folders.length-6 }} more folders</summary>
+            <summary>{{ results.folders.length-6 }} more {{ results.folders.length === 7 ? 'folder' : 'folders' }}</summary>
             <div class="folders"><a v-for="[name,n] in results.folders.slice(6)" :key="name" :href="folder(name)">{{ name }}/ <span>{{ fmt(n) }}</span></a></div>
           </details>
         </details>
@@ -94,14 +99,14 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
             <small v-if="data.sources">{{ sourceLabel(data,group[0].source) || data.portal }}</small>
             <strong>{{ group[0].path || group[0].label }}</strong>
             <div v-for="item in group" :key="item.id" class="record">
-              <span v-if="item.path && !item.path.endsWith(item.label)">{{ item.label }}</span>
+              <span v-if="item.path && item.path.split('/').at(-1) !== item.label">{{ item.label }}</span>
               <p v-if="item.description">{{ item.description }}</p>
               <div class="actions">
                 <a :href="detail(item.id)">{{ kindTitle(data,item.kind) }} record →</a>
                 <a v-if="data.entities?.[item.id]?.relations" :href="entityMapHref(item.id,query.scope)">Connections</a>
                 <a v-if="hasActions.has(item.id)" :href="scopedHref('actions?entity=' + encodeURIComponent(item.id),query.scope)">Preview actions</a>
+                <ItemChecks v-if="filtering" :id="item.id" compact :data="data" :scope="query.scope" />
               </div>
-              <ItemChecks v-if="filtering" :id="item.id" :data="data" :scope="query.scope" />
             </div>
           </li>
         </ul>
@@ -118,6 +123,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
 <style scoped>
 .guide { overflow-wrap:anywhere; container-type:inline-size; }
 header { margin-bottom:18px; }
+.guide .overlap { padding:10px 16px; font-size:15px; color:var(--fg); border-inline-start:3px solid var(--line); }
 .guide h2,.guide h3 { text-transform:none; letter-spacing:-.02em; line-height:1.2; color:var(--fg); }
 h2 { font-size:clamp(22px,4cqi,36px); }
 h3 { font-size:19px; }

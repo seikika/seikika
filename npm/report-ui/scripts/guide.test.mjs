@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { browse, guideHref, inventory, readingPath } = await import("../src/lib/guide.ts");
+const { browse, guideHref, inventory, pathOverlap, readingPath } = await import("../src/lib/guide.ts");
 const { standardReviews } = await import("../src/lib/standard-review.ts");
 const { fingerprint, matchEdition, findingLink } = await import("../src/lib/snapshot-identity.ts");
 const { configureRouting } = await import("../src/lib/nav.ts");
@@ -17,6 +17,8 @@ function report(name) {
 
 test("OpenFGA lookup connects the check document to places to read without counting every Staticcheck result", () => {
   const entries = inventory(report("openfga"));
+  const overlap = pathOverlap(browse(entries,{}).rows);
+  assert.deepEqual(overlap,{first:"StaticcheckFile",size:493,second:"GoFile",other:286,shared:286});
   const topic = browse(entries,{q:"Check"});
   assert.equal(topic.rows[0][0].path,"docs/check/README.md");
   assert.equal(topic.rows[0][0].label,"Check Implementation");
@@ -57,6 +59,7 @@ test("only visible work enters the guide and matching names, paths and sources a
   const {rows,paths:count,folders} = browse(entries,{});
   assert.equal(entries.length,8);
   assert.equal(count,2);
+  assert.equal(pathOverlap(rows),undefined);
   assert.deepEqual(folders,[["src",2]]);
   assert.equal(rows.length,7);
   assert.equal(browse(entries,{focus:"src"}).records,3);

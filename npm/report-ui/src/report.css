@@ -402,6 +402,9 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .action-run-view > section { padding: 1rem; }
 }
 .action-description { max-width: 68ch; }
+.report-actions summary, .action-run-view summary { min-block-size: 36px; padding-block: 6px; cursor: pointer; }
+.action-preview h3 { scroll-margin-top: 1.5rem; }
+.catalog-schema-link a { display: inline-block; min-block-size: 30px; }
 .action-config { margin-block: 0 1rem; }
 .action-target-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1rem; }
 .action-target-bar p { margin: 0; }
@@ -444,7 +447,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .bar.bar-linked { overflow: visible; }
 .bar.bar-linked > [data-href] { position: relative; border-radius: inherit; cursor: pointer; }
 .bar.bar-linked > [data-href]:hover { transform: scaleY(1.6); z-index: 1; }
-.legend a.legend-link { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; }
+.legend a.legend-link { min-height: 30px; color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; }
 .legend a.legend-link b { text-decoration: underline; text-underline-offset: 2px; }
 .legend a.legend-link:hover { color: var(--fg); }
 .kmix a { color: inherit; }

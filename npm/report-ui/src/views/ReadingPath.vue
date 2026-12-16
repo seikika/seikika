@@ -17,7 +17,7 @@ const tour = computed(() => readingPath(props.data,props.entries,props.scope));
         <div class="step"><span aria-hidden="true">{{ i+1 }}</span><strong>{{ step.title }}</strong></div>
         <p>{{ step.note }}</p>
         <a :href="step.href">{{ step.entry.path || step.entry.label }}</a>
-        <a v-if="step.source" :href="step.source.url" :aria-label="'Read source for ' + step.title" rel="noreferrer">Read source ↗</a>
+        <a v-if="step.source" :href="step.source.url" :aria-label="'Read source for ' + step.title" rel="noreferrer">Read source</a>
       </li>
     </ol>
   </div>

@@ -98,7 +98,7 @@ function shareFinding(id: string) {
     <p v-else-if="query.card && !selection" role="status">That selection is unavailable in this snapshot. Choose a count below.</p>
     <div v-if="selection" class="branch" :data-bucket="selection.key">
       <p v-if="selection.entity && edition === 'match'" role="status"><strong>Matching report data.</strong> The full data ID matches the shared link.</p>
-      <p v-else-if="selection.entity" role="status">This address has no data ID. You’re seeing the finding in the open report.</p>
+      <p v-else-if="selection.entity" role="status">This view follows the current report. <template v-if="digest && share">Use Share finding to link this exact data.</template></p>
       <h2>{{ title(data, selection.row.name) }}</h2>
       <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
         across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>
@@ -176,6 +176,7 @@ function shareFinding(id: string) {
 </template>
 
 <style scoped>
+summary { cursor:pointer; min-height:32px; }
 .outcomes { overflow-wrap:anywhere; font-size:14px; font-variant-numeric:tabular-nums; }
 .crumbs,.choices { display:flex; align-items:center; gap:6px 14px; flex-wrap:wrap; margin-bottom:12px; }
 .crumbs a,li a,th a { display:inline-block; min-height:26px; }

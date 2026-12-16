@@ -22,7 +22,7 @@ interface ActionPreview {
   executor?: string; entity?: string; postcondition?: { check: string; within: string } | null;
   child?: ActionPreview;
 }
-const preview = ref<ActionPreview>();
+const preview = ref<ActionPreview & { entered?: Record<string, unknown> }>();
 const executionPreview = computed(() => {
   let current = preview.value;
   // A forwarding portal wraps its child's own preview.
@@ -152,6 +152,11 @@ function show(v: unknown) {
   return typeof v === "string" ? v : JSON.stringify(v, null, 2);
 }
 
+function reviewPreview() {
+  previewHeading.value?.focus({ preventScroll:true });
+  previewHeading.value?.scrollIntoView({ block:"start" });
+}
+
 async function submit(dispatch: boolean) {
   const item = action.value;
   if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token || preview.value.blockers?.length))) return;
@@ -172,7 +177,7 @@ async function submit(dispatch: boolean) {
       preview.value = { effects: { action: item.name, target: target.value && label(target.value), inputs: parameters, executor: item.executor },
         approval: item.approval, executor_preview: false };
       await nextTick();
-      previewHeading.value?.focus();
+      if (id === revision) reviewPreview();
       return;
     }
     const uri = "/v1/actions/" + encodeURIComponent(item.name) + (dispatch ? "/runs" : "/previews");
@@ -199,9 +204,10 @@ async function submit(dispatch: boolean) {
       await nextTick();
       if (id === revision) receiptHeading.value?.focus();
     } else {
-      preview.value = body;
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("The portal did not return a preview.");
+      preview.value = { ...body, entered:parameters };
       await nextTick();
-      if (id === revision) previewHeading.value?.focus();
+      if (id === revision) reviewPreview();
     }
   } catch (reason) {
     if (id === revision) {
@@ -330,6 +336,10 @@ async function checkRun() {
               <dt>Portal execution target</dt><dd>{{ preview.entity }}</dd>
             </template>
           </dl>
+          <details v-if="live && preview.entered && Object.keys(preview.entered).length" :open="Object.keys(preview.entered).length <= 3">
+            <summary>Values for this request</summary>
+            <ActionValues :value="preview.entered" />
+          </details>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
           <p v-else-if="executionPreview?.executor_preview === false" class="sub">The executor did not provide a preview of its effects.</p>
           <template v-if="preview.blockers?.length">

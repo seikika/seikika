@@ -75,6 +75,23 @@ export function locations(entries: Entry[]) {
   return [...rows.values()];
 }
 
+/** Count distinct locations per kind. Show just one actual overlap with
+ * the largest inventory so a reader can see why these counts are not additive. */
+export function pathOverlap(rows: Entry[][]) {
+  const places = rows.filter(group => group[0]?.path).map(group => new Set(group.map(row => row.kind)));
+  const counts = new Map<string,number>();
+  for (const kinds of places) for (const kind of kinds) counts.set(kind,(counts.get(kind) ?? 0)+1);
+  const [first] = [...counts].sort((a,b) => b[1]-a[1]);
+  if (!first) return;
+  const common = new Map<string,number>();
+  for (const kinds of places) {
+    if (!kinds.has(first[0])) continue;
+    for (const kind of kinds) if (kind !== first[0]) common.set(kind,(common.get(kind) ?? 0)+1);
+  }
+  const [second] = [...common].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  if (second) return {first:first[0], size:first[1], second:second[0], other:counts.get(second[0])!, shared:second[1]};
+}
+
 /** A literal search over names and published facts. Results with a title
  * match precede path-only matches. Location is never a dependency claim. */
 export function browse(entries: Entry[], {q,group,focus}: Query) {
