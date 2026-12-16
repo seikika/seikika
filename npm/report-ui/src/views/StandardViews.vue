@@ -103,9 +103,9 @@ const hints = computed(() => {
     <DefinitionAbout v-if="active === 'definition' && !model" :ctx="{data,query}" :def="def" />
     <section v-else-if="active === 'quality'" class="review">
       <h3>Quality of this {{ def.kind }}</h3>
-      <p v-if="testGap">{{ testGap }}</p>
       <StandardReview v-if="item" :data="data" :item="item" :query="query ?? {}" inline />
       <p v-else>Unrated. No quality checks were published for this {{ def.kind }}.</p>
+      <p v-if="testGap">{{ testGap }}</p>
       <p v-if="!item?.totals.total">To evaluate it, publish checks against the {{ def.kind }} definition. Results for {{ target }} records cannot establish its quality.</p>
     </section>
     <p v-else-if="active === 'results'" class="subject">Results for <strong>{{ target }}</strong> records under this {{ def.kind }}.</p>

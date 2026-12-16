@@ -526,7 +526,14 @@ const contracts = {
     const review = page.locator(".standard-views .review");
     await review.getByText("least-privilege-token",{exact:true}).first().waitFor();
     for (const name of ["Every rule tested","Fixtures reach every level","No open findings","Passes review"]) {
-      assert.ok((await review.innerText()).includes(name),name);
+      const jump = review.getByRole("button",{name,exact:true});
+      await jump.click();
+      assert.equal(await page.evaluate(() => document.activeElement?.parentElement?.id),await jump.getAttribute("aria-controls"));
+    }
+    assert.equal(await review.getByRole("link",{name:/Assessment with matching criteria/}).count(),2);
+    assert.match(await review.innerText(),/same 3 items/);
+    for (const passed of await review.locator("summary").filter({hasText:"Passed checks"}).all()) {
+      assert.equal(await passed.evaluate(el => el.parentElement.open),false);
     }
     const source = review.getByRole("link",{name:/Read assessment · scorecard-quality/});
     assert.equal(await source.count(),1,"two published edges refer to one assessment");

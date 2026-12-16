@@ -57,6 +57,10 @@ Three independent agents per round used the [design rubric](../../plugins/seikik
 | First revision 2 | 3 3 2 3 3 3 4 4 3 3 | 3 3 4 3 | P · P · P · P · P |
 | First revision 3 | 3 3 2 3 3 3 3 3 3 3 | 3 3 3 3 | P · P · P · P · P |
 | **First revision median** | **3 3 2 3 3 3 3 3 3 3** | **3 3 3 3** | P · P · P · P · P |
+| Second revision 1 | 3 3 2 3 3 3 4 3 3 2 | 3 3 4 3 | P · P · P · P · P |
+| Second revision 2 | 3 3 2 3 3 3 4 3 3 3 | 3 3 4 3 | P · P · P · P · P |
+| Second revision 3 | 3 3 3 3 3 3 3 3 3 2 | 3 3 3 3 | P · P · P · P · P |
+| **Second revision median** | **3 3 2 3 3 3 4 3 3 2** | **3 3 4 3** | P · P · P · P · P |
 
 ## What changed after the second panel
 
@@ -67,6 +71,14 @@ All three readers could complete all five tasks on the first revision. They inde
 - The definition had a long half-empty column. Give the requirements the full row. Collapse the raw fields initially, keep them available on Results and distinguish having tests from covering every rule. Label the dots in the list as definition ratings.
 
 We also tried five simulated publishers of the same repository hygiene scorecard, each omitting model records. A directory can read their explicit definitions without those records. At 320 and 1280 pixels, the scorecard and rule retained the publisher on return, with no horizontal overflow or page errors. This is synthetic evidence of a boundary condition.
+
+## What changed after the third panel
+
+At `88f5ea37` all three reviewers completed B and C. The evidence now included the opened assessment and return. This lets a reader verify more than in the first walkthrough. It does not prove that a person could reach it unassisted.
+
+The median for wayfinding rose from 3 to 4, but density on narrow screens fell from 3 to 2. All three reviewers identified the same severity 3 problem on C. The author had to read past eight passing rows to reach the next pair of failures. Two checks cited the same three criteria. Four failed checks could look like four distinct problems.
+
+We added the failed check names under each evaluator at the top. Selecting one opens and focuses its evidence. Passed checks fold under a count. When every failure in a group cites the same items, we say which items overlap. A link beside a failure requires a published assessment relationship and a matching criterion. The browser test checks focus for all four jumps and verifies that exactly two checks reference the matching assessment.
 
 ## Metrics and limits
 
