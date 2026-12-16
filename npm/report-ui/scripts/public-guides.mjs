@@ -79,6 +79,14 @@ export async function checkPublicGuides(page, origin, root) {
     if (path === '/report/' || path === '/organization-report/') continue;
     const anchors = [...fragments.keys()].filter(Boolean);
     if (!anchors.length) continue;
+    if (path === '/reports/openfga.html') {
+      for (const hash of anchors) {
+        assert.equal(hash, '#overview?view=guide');
+        await page.goto(new URL(path + hash, origin).href);
+        await page.getByRole('region', { name: /Can Sam read this document/ }).waitFor();
+      }
+      continue;
+    }
     if (path === '/standards/verification.html') {
       for (const hash of anchors) {
         assert.equal(hash, '#catalog/Verification?view=cards');
