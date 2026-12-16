@@ -16,9 +16,13 @@ export async function checkReadingJourney(page, origin) {
   const search = page.getByRole("search", { name: "Find a topic, name or path" }).locator("input");
   await search.fill("release.yaml");
   await search.press("Enter");
-  await page.getByRole("link", { name: "Connections", exact: true }).first().click();
-  await page.locator(".item-checks summary").first().press("Enter");
-  await page.getByRole("link", { name: /Failed · Pinned to SHA/i }).first().click();
+  const workflow = page.locator(".guide li").filter({ hasText: ".github/workflows/release.yaml" });
+  await workflow.getByRole("link", { name: "Connections", exact: true }).click();
+  // Search results also have a checks disclosure. Wait for the destination
+  // before pressing Enter so we cannot activate a control about to unmount.
+  const checks = page.locator(".connections .item-checks");
+  await checks.locator("summary").press("Enter");
+  await checks.getByRole("link", { name: /Failed · Pinned to SHA/i }).click();
   const item = page.locator(".tree li").filter({ hasText: "release.yaml" });
   await item.getByRole("button", { name: "Share finding" }).click();
   const url = new URL(await page.getByLabel("View link").inputValue());
