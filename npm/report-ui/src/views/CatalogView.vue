@@ -162,7 +162,7 @@ const kind = computed(() => {
       <p v-if="selected === 'Action' && data.kinds?.Action?.reserved && !data.publicCatalog" class="lede">
         These are definitions. “Verified” means the action specifies a check on the result of a run.
         <span v-if="!data.actions?.length">This report offers no requests.</span>
-        <a :href="hrefTo('actions')">Check availability and next steps →</a>
+        <br /><a :href="hrefTo('actions')">Check availability and next steps →</a>
       </p>
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState" @search="search" />
     </section>

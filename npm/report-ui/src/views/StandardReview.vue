@@ -21,6 +21,7 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
   <article>
     <h3>{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
     <div>{{ item.id }}</div>
+    <p>These checks rate the definition. A well-tested rule can still measure the wrong thing.</p>
     <p class="definition-links"><a :href="scopedHref(catalogEntityPath(data,item.id),query.scope)">Open definition →</a>
       <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
     </p>
@@ -34,6 +35,7 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
         <p v-if="check.outcome === 'vacuous'">No assessment establishes that this requirement holds.</p>
         <p v-else-if="check.outcome === 'unknown'">The check did not run. Quality remains unknown.</p>
         <template v-else>
+          <p v-if="check.definition?.rationale"><RichText :text="check.definition.rationale" /></p>
           <p v-for="(line,i) in check.evidence" :key="i">{{ line }}</p>
           <p v-if="!check.evidence.length">The evaluator supplied the result without a separate evidence note.</p>
         </template>

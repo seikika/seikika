@@ -20,6 +20,7 @@ import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
+import ItemChecks from "./views/ItemChecks.vue";
 import EntityConnections from "./EntityConnections.vue";
 import { entityMapHref } from "./lib/entity-connections";
 import type { BlockContext } from "./entity-page/types";
@@ -250,6 +251,7 @@ const scoredBy = computed(() => {
         <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
+      <ItemChecks v-if="scoredBy.length && !decision" :id="entity.id" :data="data" :scope="route.query?.scope" />
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <VerificationDecision v-if="decision" :result="decision" detail />
       <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>

@@ -137,7 +137,7 @@ test("a snapshot number cannot identify data and an unavailable hash cannot vali
 });
 
 test("a field guide counts exact labels once per record with empty lists in scope", async () => {
-  const {fieldGroups} = await import("../src/lib/field-guide.ts");
+  const {fieldGroups,termExample} = await import("../src/lib/field-guide.ts");
   const kind = "Component";
   const definition = {type:"list",items:"string",description:"Build tools detected in source."};
   const shape = {Component:{fields:{tools:definition}}};
@@ -147,6 +147,12 @@ test("a field guide counts exact labels once per record with empty lists in scop
   const data = {sourceKinds:{0:shape,1:shape,2:shape},kinds:shape};
   const [group] = fieldGroups(data,index);
   assert.equal(group.population.length,3);
+  rows[0].fields.notes = ["Go test · A different term"];
+  rows[1].fields.notes = ["Go · Toolchain"];
+  const example = termExample(group.values.get("Go"),"Go");
+  assert.equal(example.row.id,"1");
+  assert.deepEqual(example.fields,{notes:["Go · Toolchain"]});
+  assert.equal(termExample([rows[0]],"Go"),undefined);
   assert.equal(group.observed,2);
   assert.deepEqual([...group.values.keys()],["Go"]);
   assert.deepEqual(group.values.get("Go").map(x => x.id),["0","1"]);

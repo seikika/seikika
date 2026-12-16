@@ -12,6 +12,19 @@ export interface FieldGroup {
   values: Map<string,Subject[]>;
 }
 
+/** Show a publisher's own annotation next to a term. Match a complete
+ * label in a visible record and keep the example attributed to that record. */
+export function termExample(rows: Subject[], term?: string) {
+  if (!term) return;
+  for (const row of rows) {
+    for (const [key,values] of Object.entries(row.fields)) {
+      if (!Array.isArray(values)) continue;
+      const line = values.find(v => typeof v === "string" && v.startsWith(term + " · "));
+      if (line) return {row,fields:{[key]:[line]}};
+    }
+  }
+}
+
 function dictionary(field: KindField) {
   return JSON.stringify([field.type,field.items,field.description,field.unit,field.values,
     field.definitionSource?.package,field.definitionSource?.version]);

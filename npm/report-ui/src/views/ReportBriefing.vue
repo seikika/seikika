@@ -67,7 +67,7 @@ function printBrief() { window.print(); }
         </div>
         <ScopeSummary :total="brief.sum.total" :counts="brief.sum" :states="brief.columns" :labels="labels"
           :link="k => mapHref({scope},undefined,k)" />
-        <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Skips are excluded.</p>
+        <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded. <template v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but its evidence is missing.</template></p>
       </div>
       <div class="priority">
         <template v-if="repo">

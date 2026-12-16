@@ -85,6 +85,10 @@ function shareFinding(id: string) {
       <h2 v-if="edition === 'pending'">Checking report data…</h2>
       <template v-else>
         <h2>{{ edition === 'different' ? "Different report data" : "Cannot compare report data" }}</h2>
+        <div v-if="edition === 'different'">
+          <p>Link needs <code>{{ query.edition?.slice(0,12) }}</code> · Open file <code>{{ digest?.slice(0,12) }}</code></p>
+          <details><summary>Compare full IDs</summary><p>Link · {{ query.edition }}</p><p>File · {{ digest }}</p></details>
+        </div>
         <p>The shared finding is hidden. Ask the sender for the original report file or open the current check map separately.</p>
         <a :href="mapHref(context)">Check map for this report →</a>
       </template>

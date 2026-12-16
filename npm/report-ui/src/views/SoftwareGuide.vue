@@ -8,11 +8,13 @@ import { entityMapHref } from "../lib/entity-connections";
 import { sourceLabel } from "../lib/federation";
 import { fmt, plural } from "../lib/words";
 import GuideFilter from "./GuideFilter.vue";
+import ItemChecks from "./ItemChecks.vue";
 import ReadingPath from "./ReadingPath.vue";
 import UnitGuide from "./UnitGuide.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
 const entries = computed(() => inventory(props.data));
+const excluded = computed(() => Object.values(props.data.catalog).reduce((n,ids) => n+ids.length,0) - entries.value.length);
 const counts = computed(() => {
   const result = new Map<string,number>();
   for (const row of entries.value) result.set(row.kind,(result.get(row.kind) ?? 0) + 1);
@@ -41,8 +43,8 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
   <section class="guide" aria-labelledby="inside">
     <header>
       <h2 id="inside">Inside {{ data.portal }}</h2>
-      <p v-if="hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
-      <p v-else>Find a record by name or description. Open it for details, checks and available actions.</p>
+      <p v-if="!filtering && hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
+      <p v-else-if="!filtering">Find a record by name or description. Open it for details, checks and available actions.</p>
       <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
     <ReadingPath v-if="!filtering" :data="data" :entries="entries" :scope="query.scope" />
@@ -54,9 +56,12 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
         <details v-for="(g,i) in groups" :key="g.name" :open="query.group ? g.kinds.includes(query.group) : i === 0 && groups.length < 10">
           <summary>{{ g.title }}</summary>
           <p v-if="g.description">{{ g.description }}</p>
-          <a v-for="kind in g.kinds" :key="kind" :href="refine({group:query.group === kind ? undefined : kind})" :aria-current="query.group === kind ? 'true' : undefined">
+          <div v-for="kind in g.kinds" :key="kind">
+            <a :href="refine({group:query.group === kind ? undefined : kind})" :aria-current="query.group === kind ? 'true' : undefined">
             {{ kindTitle(data,kind) }} <span>{{ fmt(counts.get(kind)) }}</span>
-          </a>
+            </a>
+            <p v-if="kindDescription(data,kind)">{{ kindDescription(data,kind) }}</p>
+          </div>
         </details>
         <p>Totals count records of each type before filtering. <template v-if="hasPaths">Several checks can describe the same path.</template></p>
         <a :href="scopedHref('catalog',query.scope)">Open full catalog →</a>
@@ -68,19 +73,21 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
         <p v-if="query.group && counts.has(query.group)">{{ kindDescription(data,query.group) }}</p>
         <p v-if="query.focus">Within <strong>{{ query.focus }}/</strong> · <a :href="refine({focus:undefined})">All folders</a></p>
         <h3 aria-live="polite">{{ plural(results.records,"record") }}<template v-if="hasPaths"> · {{ plural(results.paths,"distinct path") }}</template></h3>
-        <p v-if="results.records && hasPaths">Paths come from matching records in each source. Some records have no path. This is a partial inventory. A shared path or name alone cannot establish a dependency.</p>
-        <template v-if="results.folders.length">
+        <p v-if="!filtering && excluded">This guide covers work records. Another {{ fmt(excluded) }} records describe standards and portal configuration. <a :href="scopedHref('catalog',query.scope)">See all types →</a></p>
+        <p v-if="results.records && hasPaths">Each source counts its own paths. Some records have no path. Shared paths don’t prove a dependency.</p>
+        <details v-if="results.folders.length" :key="query.q" :open="!filtering">
+          <summary>Browse folders · Share of {{ plural(results.paths,"path") }}</summary>
           <nav aria-label="Folders by distinct path count" class="folders">
             <a v-for="[name,n] in results.folders.slice(0,6)" :key="name" :href="folder(name)">
               {{ name }}/ <span>{{ fmt(n) }}</span>
-              <i aria-hidden="true" :style="{width:100*n/results.folders[0][1]+'%'}"></i>
+              <i aria-hidden="true" :style="{width:100*n/results.paths+'%'}"></i>
             </a>
           </nav>
           <details v-if="results.folders.length>6">
             <summary>{{ results.folders.length-6 }} more folders</summary>
             <div class="folders"><a v-for="[name,n] in results.folders.slice(6)" :key="name" :href="folder(name)">{{ name }}/ <span>{{ fmt(n) }}</span></a></div>
           </details>
-        </template>
+        </details>
         <p v-if="!rows.length">No visible records match. <a :href="link()">Start over</a> or <a :href="scopedHref('catalog',query.scope)">browse the catalog</a>.</p>
         <ul>
           <li v-for="group in rows" :key="group[0].id">
@@ -94,6 +101,7 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
                 <a v-if="data.entities?.[item.id]?.relations" :href="entityMapHref(item.id,query.scope)">Connections</a>
                 <a v-if="hasActions.has(item.id)" :href="scopedHref('actions?entity=' + encodeURIComponent(item.id),query.scope)">Preview actions</a>
               </div>
+              <ItemChecks v-if="filtering" :id="item.id" :data="data" :scope="query.scope" />
             </div>
           </li>
         </ul>
@@ -116,6 +124,7 @@ h3 { font-size:19px; }
 p,small { color:var(--muted); font-size:14px; line-height:1.5; margin:.35rem 0 .75rem; }
 .layout { display:grid; grid-template-columns:minmax(190px,28%) minmax(0,1fr); gap:24px; }
 aside { min-width:0; }
+aside details div p { margin:0 8px 12px; }
 summary { cursor:pointer; font-weight:600; padding:10px 0; }
 details,li { border-block-start:1px solid var(--line); }
 aside details:first-of-type { margin-top:.7rem; }

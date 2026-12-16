@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { entityPath, link, paginate, type Directory } from "../lib/federation-directory";
-import { fieldGroups } from "../lib/field-guide";
+import ObservationFields from "./ObservationFields.vue";
+import { fieldGroups, termExample } from "../lib/field-guide";
 import { fieldLabel } from "../lib/kind-display";
 import { kindTitle } from "../lib/kind-title";
 import type { Query } from "../lib/routes";
@@ -21,6 +22,7 @@ const values = computed(() => entries.value.filter(([value]) => value.toLowerCas
 const selection = computed(() => current.value?.values.get(props.query.focus ?? ""));
 const matches = computed(() => (selection.value ?? []).filter(row => row.label.toLowerCase().includes(term.value))
   .sort((a,b) => a.label.localeCompare(b.label)));
+const example = computed(() => termExample(matches.value,props.query.focus));
 const path = (params: Record<string,string> = {}) => link("overview",{view:"guide", scope:scope.value,
   group:current.value?.kind ?? "",filter:current.value?.key ?? "",...params});
 const pageLink = (params: Record<string,string>) => path({...params,focus:props.query.focus ?? "",q:props.query.q ?? ""});
@@ -31,12 +33,19 @@ const topics = computed(() => paginate(values.value,props.query.page));
 <template>
   <p class="fd-overline">Software guide · {{ plural(index.subjects.size,"record") }}</p>
   <h2>What’s in these projects?</h2>
-  <p>Explore terms repeated in a published list. Open a term to see the records that mention it and the evidence each source supplied.</p>
+  <p v-if="columns.length">Explore terms repeated in a published list. Open a term to see the records that mention it and the evidence each source supplied.</p>
   <nav class="fd-links" aria-label="Inventory fields">
     <a v-for="c in columns" :key="c.kind + '/' + c.key" :href="path({group:c.kind,filter:c.key})"
        :aria-current="current === c ? 'true' : undefined">{{ kindTitle(data,c.kind) }} · {{ fieldLabel(c.key) }}</a>
     <a :href="link('catalog',{scope})">Browse all records →</a>
   </nav>
+  <details :open="!columns.length">
+    <summary>What does each record describe?</summary>
+    <div v-for="group in index.inventory" :key="group.kind">
+      <a :href="link('catalog/'+encodeURIComponent(group.kind),{scope})">{{ group.title }} · {{ plural(group.rows.length,"record") }} →</a>
+      <p v-if="group.description">{{ group.description }}</p>
+    </div>
+  </details>
   <template v-if="current">
     <h3>{{ fieldLabel(current.key) }} · {{ kindTitle(data,current.kind) }}</h3>
     <p>{{ current.definition.description }}</p>
@@ -47,6 +56,10 @@ const topics = computed(() => paginate(values.value,props.query.page));
       <a :href="path()">← Back to all terms</a>
       <template v-if="selection">
         <h3>{{ query.focus }} · {{ fmt(selection.length) }} of {{ fmt(current.population.length) }}</h3>
+        <aside v-if="example" class="example">
+          <strong>Example from <a :href="link(entityPath(example.row.id),{scope})">{{ example.row.label }}</a></strong>
+          <ObservationFields :fields="example.fields" />
+        </aside>
         <GuideFilter :query="query" view="guide" label="Find a matching record" />
         <p role="status">{{ plural(matches.length,"record") }} matching</p>
         <a v-for="row in pager.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id),{scope})">
@@ -68,7 +81,8 @@ const topics = computed(() => paginate(values.value,props.query.page));
       <DirectoryPager :pager="topics" :change="pageLink" />
     </template>
   </template>
-  <p v-else>This scope has no matching group. Look for a described list with recurring terms and matching definitions across publishers.</p>
+  <p v-else-if="query.group">That field has no comparable group in this scope. <a :href="link('overview',{scope,view:'guide'})">Reset guide</a></p>
+  <p v-else>No shared list of recurring terms is available here. Explore the record types above.</p>
   <details>
     <summary>Where are actions and reviews of these standards?</summary>
     <p>This directory publishes observations. It offers no requests and provides no separate verdict on how well each standard was written or tested.
@@ -82,7 +96,10 @@ const topics = computed(() => paginate(values.value,props.query.page));
 .term-meter { display:block; height:14px; border-radius:6px; background:var(--color-tint); overflow:hidden; }
 .term-meter i { display:block; background:currentColor; height:100%; }
 .term span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
-details { margin-top:24px; }
+details { margin-block:18px; }
+details a { display:inline-block; min-height:30px; }
+.example { padding:1rem; background:var(--color-tint); border-radius:12px; margin-block:1rem; }
+.example :deep(dl) { margin-bottom:0; }
 @container directory (max-width:560px) {
   .term { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
   .term-meter { grid-area:2/1/3/3; height:9px; }

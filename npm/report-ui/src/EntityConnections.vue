@@ -8,6 +8,7 @@ import { kindTitle } from "./lib/kind-title";
 import { hrefTo } from "./lib/nav";
 import { catalogEntityPath } from "./lib/routes";
 import { plural } from "./lib/words";
+import ItemChecks from "./views/ItemChecks.vue";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; name: string; scope?: string; previous?: string; origin?: string }>();
@@ -95,6 +96,7 @@ function sentence(edge: Connection) {
       </div>
       <a class="sk-button" :href="recordHref">Open record</a>
     </header>
+    <ItemChecks :id="id" :data="data" :scope="scope" />
     <a v-if="previous && previousName && previous !== id" :href="entityMapHref(previous, scope)" class="previous">‹ Return to {{ previousName }}</a>
     <p v-if="!observed.published" role="status">Relationship observations are unavailable for this entity in this scope.</p>
     <p v-else-if="!observed.edges.length" role="status">No visible connections for this entity in this scope.</p>

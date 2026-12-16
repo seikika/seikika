@@ -694,7 +694,9 @@ onUnmounted(() => {
         <button v-if="tabs.length > 1" ref="sectionsButton" type="button" class="section-picker sk-button"
           :aria-expanded="sectionsOpen" aria-controls="report-sections" @click="sectionsOpen = !sectionsOpen"
           @keydown.esc="closeSections">
-          <strong>{{ metaInside ? "Meta · " : "" }}{{ currentSection?.label ?? "Report" }}</strong>
+          <strong>{{ metaInside ? "Meta · " : "" }}{{ route.mode === 'overview' && route.query?.view === 'guide' ? 'Software guide' :
+            route.mode === 'overview' && route.query?.view === 'standards' ? 'Review standards' :
+            actionsMode ? 'Actions' : currentSection?.label ?? "Report" }}</strong>
           <span>All sections <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" />
           </svg></span>
