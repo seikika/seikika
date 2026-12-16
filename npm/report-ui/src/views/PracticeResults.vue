@@ -33,7 +33,7 @@ const population = computed(() => !props.query.focus ? rows.value :
 const counts = computed(() => count(population.value));
 const rate = computed(() => {
   const n = population.value.length;
-  if (!n || counts.value.skipped === n) return null;
+  if (!n || !counts.value.pass && !counts.value.fail) return null;
   if (counts.value.pass === n) return 100;
   return Math.min(99.9,Math.round(1000 * counts.value.pass / n) / 10);
 });
@@ -56,7 +56,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
     <p v-if="origin" class="fd-small">Comparing with <a :href="link(entityPath(origin.id))">{{ origin.label }}</a> · {{ labels[origin.state] }}</p>
     <div v-if="population.length" class="fd-context">
       <strong v-if="rate !== null">{{ query.focus ? query.focus + " · " : "" }}{{ counts.pass }} / {{ population.length }} passed · {{ rate }}%</strong>
-      <strong v-else>No results evaluated in this group</strong>
+      <strong v-else>No verdicts reported for this group</strong>
       <ScopeSummary :total="population.length" :counts="counts" :states="states" :labels="labels"
         :current="selection" :link="k => change({outcome:k})" />
     </div>
@@ -68,7 +68,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
     <p v-if="group.description" class="fd-lead">{{ group.description }}</p>
     <p v-if="selection === 'skipped'">The report marks {{ plural(matches.length,"result") }} as skipped in this selection. Missing inputs or exclusions can cause a skip.</p>
     <p v-else-if="selection === 'unknown'">The source supplied no definitive verdict.</p>
-    <p v-else-if="group.rule.fix && selection !== 'pass'"><strong>If this fails</strong> · {{ group.rule.fix }}</p>
+    <p v-else-if="group.rule.fix && counts.fail && selection !== 'pass'"><strong>If this fails</strong> · {{ group.rule.fix }}</p>
     <details class="fd-note">
       <summary>Why this check and when it applies</summary>
       <p v-if="group.why">{{ group.why }}</p>
@@ -113,7 +113,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
       <div class="fd-between"><a :href="link(entityPath(r.id))"><strong>{{ r.label }}</strong></a>
         <span><i :data-state="r.state" />{{ labels[r.state] }}</span></div>
       <div class="fd-links"><a :href="publication(r.source)">Publication · {{ r.publisher }}</a>
-        <a :href="link('scorecard/'+encodeURIComponent(r.card))">Rule and result</a></div>
+        <a :href="link('rule/'+encodeURIComponent(r.card)+'/'+encodeURIComponent(group.key))">Rule and result</a></div>
       <details><summary>What supports this result?</summary>
         <RuleEvidence :group="group" :item="r" />
       </details>

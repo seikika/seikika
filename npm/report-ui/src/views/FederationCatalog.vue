@@ -19,8 +19,9 @@ import type { CatalogReport } from "../types";
 import type { Route } from "../lib/routes";
 import { kindTitle } from "../lib/kind-title";
 import { fieldLabel } from "../lib/kind-display";
-import { compare, count, entityPath, facets, includes, link, paginate, publication, type Directory } from "../lib/federation-directory";
+import { compare, count, entityPath, facets, includes, link, paginate, type Directory } from "../lib/federation-directory";
 import { directoryQuery } from "../lib/directory-query";
+import { chooseSource, compareSources } from "../lib/publication-comparison";
 import DirectorySearch from "./DirectorySearch.vue";
 import DirectoryPager from "./DirectoryPager.vue";
 import PracticeBar from "./PracticeBar.vue";
@@ -48,25 +49,41 @@ const matches = computed(() => records.value.filter(r =>
 const results = computed(() => paginate(matches.value,page.value));
 const publications = computed(() => props.index.sources.filter(([key,s]) =>
   includes([s.title,s.name,key,s.digest,s.commit].join(" "),text.value)));
+const first = computed(() => props.index.sources.find(([key,s]) => key === (query.value.left || query.value.right) && !s.error));
+function select(key:string) {
+  if (!first.value) return chooseSource(key,query.value.scope);
+  return query.value.right ? compareSources(key,first.value[0],query.value.scope)
+    : compareSources(first.value[0],key,query.value.scope);
+}
 const listed = computed(() => paginate(publications.value,page.value));
 </script>
 
 <template>
   <div v-if="sources && !query.source">
-    <h2>Report sources</h2>
-    <p class="fd-lead">Inspect a publication, its records and its revision. A linked report may be an external observation.</p>
+    <h2>{{ first ? 'Choose a second publication' : 'Report sources' }}</h2>
+    <p v-if="first" class="fd-selection">Comparing with <strong>{{ first[1].title }}</strong>
+      <a :href="chooseSource('',query.scope)">Start over</a></p>
+    <p v-else-if="query.left || query.right" role="status">The first publication is unavailable. Choose again.</p>
+    <p v-else class="fd-lead">Open a publication to inspect its records and revision. Choose two to compare their checks.</p>
     <DirectorySearch v-model="text" label="Search sources or revisions" />
     <p role="status">{{ publications.length }} of {{ plural(index.sources.length,"source") }} including the parent when in scope</p>
-    <a v-for="[key,s] in listed.rows" :key="key" :href="publication(key)" class="fd-row">
-      <strong>{{ s.title }}</strong>
-      <span>{{ s.error ? 'Unavailable' : s.local ? 'Parent' : 'Linked' }}</span>
-      <span>{{ plural(index.bySource.get(key)?.length || 0,"record") }} · {{ s.commit ? 'Commit ' + s.commit.slice(0,12) : s.digest ? 'Artifact ' + s.digest.slice(0,12) : 'No revision supplied' }}</span>
-    </a>
+    <div v-for="[key,s] in listed.rows" :key="key" class="publisher">
+      <a :href="link('overview',{source:key,scope:query.scope || ''})" class="fd-row">
+        <strong>{{ s.title }}</strong>
+        <span>{{ s.error ? 'Unavailable' : s.local ? 'Parent' : 'Linked' }}</span>
+        <span>{{ plural(index.bySource.get(key)?.length || 0,"record") }} · {{ s.commit ? 'Commit ' + s.commit.slice(0,12) : s.digest ? 'Artifact ' + s.digest.slice(0,12) : 'No revision supplied' }}</span>
+      </a>
+      <span v-if="first?.[0] === key">Selected</span>
+      <a v-else-if="!s.error && index.sources.length > 1" class="fd-compare"
+         :href="select(key)"
+         :aria-label="(first ? 'Compare with this publication · ' : 'Compare · ') + s.title">{{ first ? 'Compare with this' : 'Compare' }}</a>
+    </div>
+    <button v-if="!publications.length && text" @click="text=''">Show all sources</button>
     <DirectoryPager :pager="listed" :change="change" />
   </div>
   <div v-else>
     <template v-if="query.source">
-      <p class="fd-overline"><a :href="link('overview',{view:'sources'})">All sources</a> / {{ source?.local ? 'Parent' : 'Publication' }}</p>
+      <p class="fd-overline"><a :href="chooseSource('',query.scope)">All sources</a> / {{ source?.local ? 'Parent' : 'Publication' }}</p>
       <h2>{{ source?.title || "Publication unavailable" }}</h2>
       <p class="fd-small">This identifies a report, not the person who collected the evidence. The observer is unverified.</p>
       <div v-if="source" class="fd-panel" :data-publication="query.source" aria-current="true">
@@ -74,6 +91,7 @@ const listed = computed(() => paginate(publications.value,page.value));
         <p v-if="source.commit">Commit <code>{{ source.commit }}</code></p>
         <p v-if="source.digest">Artifact SHA-256 <code>{{ source.digest }}</code></p>
         <p v-if="source.snapshot">Report snapshot {{ source.snapshot }}</p>
+        <a v-if="!source.error && index.sources.length > 1" class="fd-compare" :href="chooseSource(query.source,query.scope)">Compare with another publication</a>
         <a v-if="!source.error" :href="link('overview',{scope:query.source})">Inspect only this source →</a>
       </div>
     </template>
@@ -114,3 +132,12 @@ const listed = computed(() => paginate(publications.value,page.value));
     <DirectoryPager :pager="results" :change="change" />
   </div>
 </template>
+
+<style scoped>
+.publisher { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem; border-top:1px solid var(--line); }
+.publisher .fd-row { border:0; }
+@container directory (max-width:36rem) {
+  .publisher { grid-template-columns:minmax(0,1fr); gap:0; padding-bottom:.7rem; }
+  .publisher .fd-row { padding-bottom:.4rem; }
+}
+</style>

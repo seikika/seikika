@@ -39,14 +39,28 @@ const topics = computed(() => paginate(values.value,props.query.page));
 
 <template>
   <p class="fd-overline">Software guide · {{ plural(index.subjects.size,"record") }}</p>
-  <h2>What’s in these projects?</h2>
-  <p v-if="columns.length">Explore terms repeated in a published list. Open a term to see the records that mention it and the evidence each source supplied.</p>
-  <nav class="fd-links" aria-label="Inventory fields">
+  <template v-if="current && query.focus">
+    <a :href="path()">← Back to all terms</a>
+    <template v-if="selection">
+      <h2>{{ query.focus }}</h2>
+      <p><strong>{{ fmt(selection.length) }} of {{ fmt(current.population.length) }}</strong> {{ kindTitle(data,current.kind).toLowerCase() }} records mention this term. {{ current.definition.description }}</p>
+      <aside v-if="example" class="example">
+        <strong>Example from <a :href="link(entityPath(example.row.id),{scope})">{{ example.row.label }}</a></strong>
+        <ObservationFields :fields="example.fields" />
+        <a :href="link('overview',{source:example.row.source,scope})">Source · {{ data.sources?.[example.row.source]?.title || example.row.source }}</a>
+      </aside>
+    </template>
+  </template>
+  <template v-else>
+    <h2>What’s in these projects?</h2>
+    <p v-if="columns.length">Explore terms repeated in a published list. Open a term to see the records that mention it and the evidence each source supplied.</p>
+  </template>
+  <nav v-if="!query.focus" class="fd-links" aria-label="Inventory fields">
     <a v-for="c in columns" :key="c.kind + '/' + c.key" :href="path({group:c.kind,filter:c.key})"
        :aria-current="current === c ? 'true' : undefined">{{ kindTitle(data,c.kind) }} · {{ fieldLabel(c.key) }}</a>
     <a :href="link('catalog',{scope})">Browse all records →</a>
   </nav>
-  <details :open="!columns.length">
+  <details v-if="!query.focus" :open="!columns.length">
     <summary>What does each record describe?</summary>
     <div v-for="group in index.inventory" :key="group.kind">
       <a :href="link('catalog/'+encodeURIComponent(group.kind),{scope})">{{ group.title }} · {{ plural(group.rows.length,"record") }} →</a>
@@ -54,19 +68,13 @@ const topics = computed(() => paginate(values.value,props.query.page));
     </div>
   </details>
   <template v-if="current">
-    <h3>{{ fieldLabel(current.key) }} · {{ kindTitle(data,current.kind) }}</h3>
-    <p>{{ current.definition.description }}</p>
+    <h3 v-if="!query.focus">{{ fieldLabel(current.key) }} · {{ kindTitle(data,current.kind) }}</h3>
+    <p v-if="!query.focus">{{ current.definition.description }}</p>
     <p class="fd-small">Each term counts once per record, even when a source mentions it twice.
       {{ fmt(current.observed) }} of {{ plural(current.population.length,"record") }} with this field supplied a nonempty list.
       Lists can overlap. Missing entries do not establish absence.</p>
     <template v-if="query.focus">
-      <a :href="path()">← Back to all terms</a>
       <template v-if="selection">
-        <h3>{{ query.focus }} · {{ fmt(selection.length) }} of {{ fmt(current.population.length) }}</h3>
-        <aside v-if="example" class="example">
-          <strong>Example from <a :href="link(entityPath(example.row.id),{scope})">{{ example.row.label }}</a></strong>
-          <ObservationFields :fields="example.fields" />
-        </aside>
         <GuideFilter :query="query" view="guide" label="Find a matching record" />
         <p role="status">{{ plural(matches.length,"record") }} matching</p>
         <a v-for="row in pager.rows" :key="row.id" class="fd-row" :href="link(entityPath(row.id),{scope})">

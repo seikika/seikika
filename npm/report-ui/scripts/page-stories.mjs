@@ -75,7 +75,8 @@ export function destination(route, routes) {
   if (name === "actions" && params.has("run")) return "actions.run";
   if (name === "overview" && view === "standards" && params.has("entity")) return "overview.standards.detail";
   if (name === "overview" && params.has("source")) return "federation.source";
-  if (name === "overview" && params.has("card") && !view) return "federation.practice";
+  if (name === "overview" && params.has("card") && (!view || view === "practices")) return "federation.practice";
+  if (name === "overview" && view === "practices" && params.has("right")) return "federation.pair";
   if (name === "catalog" && params.has("collection")) return "catalog.collection";
   if (view && !["cards","grid","names","brief"].includes(view)) {
     if (name === "overview" && view === "sources") return "federation.sources";

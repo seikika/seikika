@@ -151,6 +151,49 @@ const contracts = {
     for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
   },
   // Federated pages (entity-pages.md §8.1): what each level of federation must tell its reader.
+  "pages-federation--shared-term": async page => {
+    await page.getByRole("heading",{name:"go test",exact:true}).waitFor();
+    assert.match(await page.locator(".example").innerText(),/Runs package tests/);
+  },
+  "pages-federation--sources": async page => {
+    await page.getByRole("link",{name:"Compare · Garden"}).press("Enter");
+    const search = page.getByRole("textbox",{name:"Search sources or revisions"});
+    await search.fill("harbor");
+    await page.getByRole("link",{name:"Compare with this publication · Harbor"}).press("Enter");
+    await page.getByRole("heading",{name:"Compare publications"}).waitFor();
+    assert.equal(await page.locator(".comparison").count(),2);
+  },
+  "pages-federation--source": async page => {
+    assert.match(await page.locator("[data-publication]").innerText(),/Commit ab21ce70/);
+    await page.getByRole("link",{name:"Compare with another publication"}).waitFor();
+  },
+  "pages-federation--practices": async page => {
+    await page.getByRole("link",{name:"Compare two publications →"}).waitFor();
+    const row = await page.locator(".fd-question").filter({hasText:"Publish test instructions"}).innerText();
+    assert.match(row,/2 passed/);
+    for (const state of ["1 failed","1 unknown","1 not evaluated"]) assert.ok(row.includes(state),state);
+  },
+  "pages-federation--compared-sources": async page => {
+    const shared = page.locator(".comparison").filter({hasText:"Publish test instructions"});
+    assert.match(await shared.innerText(),/1 passed[\s\S]*1 not evaluated/);
+    const [left,right] = await shared.locator(".cell").evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect()));
+    assert.equal(left.top,right.top,"both publications stay on the same row");
+    assert.ok(left.right <= right.left,"the two columns never overlap");
+    await page.locator(".comparison").filter({hasText:"No result published"}).click();
+    await page.getByText(/No result published for this definition/).waitFor();
+    await page.getByRole("link",{name:/Back to comparison/}).click();
+    await shared.waitFor();
+  },
+  "pages-federation--compared-evidence": async page => {
+    const detail = page.locator(".pair .evidence");
+    assert.match(await detail.innerText(),/README.md/);
+    assert.match(await detail.innerText(),/skipped this check/);
+    assert.equal(await detail.getByRole("link",{name:/Read the published rule/}).count(),2);
+  },
+  "pages-federation--missing-source": async page => {
+    await page.getByRole("heading",{name:"Comparison unavailable"}).waitFor();
+    assert.equal(await page.locator(".comparison,.fd-question").count(),0);
+  },
   "pages-federation--leaf-portal": async (page) => {
     await page.locator(".namespace-card").first().waitFor();
     assert.deepEqual(await namespaces(page), ["design", "ci"], "commerce's namespaces.order");
@@ -1067,7 +1110,7 @@ async function check(page, story, view) {
     const root = document.querySelector("#storybook-root");
     if (!root || !root.firstElementChild) return false;
     const report = root.querySelector("#report-body");
-    return !report || !!report.querySelector(".view, .report-actions, .portal-decisions")?.firstElementChild;
+    return !report || !!report.querySelector(".view, .report-actions, .portal-decisions, .fd")?.firstElementChild;
   }, null, { timeout: 15000 });
   await page.waitForTimeout(100);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

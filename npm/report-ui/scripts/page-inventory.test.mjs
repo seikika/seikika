@@ -111,6 +111,9 @@ test("real portal declares every observed page and the guide has a route-specifi
   assert.deepEqual(pages.flatMap(p=>p.problems),[]);
   assert.deepEqual(pages.filter(p=>!(p.task && p.audience && p.purpose && p.alternativeExists && p.reason)).map(p=>p.id),[]);
   const ids = new Set(pages.map(p=>p.id));
+  for (const id of ["overview.practices","federation.guide","federation.sources","federation.source","federation.practice","federation.pair"]) {
+    assert.ok(pages.find(p=>p.id===id)?.mapped.length,id);
+  }
   for (const id of ["overview.guide","federation.guide","actions.run","search","entity.map","catalog.map","scorecard.definition","rule.definition","scorecard.quality","rule.quality"]) assert.ok(ids.has(id),id);
   assert.ok(pages.find(p=>p.id==="overview.guide").mapped.includes("pages-openfga--software-guide"));
   assert.equal(new Set(stories.map(s=>s.id)).size,stories.length);

@@ -155,3 +155,5 @@
 @media(max-width:540px){
   .federation-explorer .grid-scroll{border-inline-end:3px solid var(--line-strong)}
 }
+.fd a.fd-compare { display:inline-flex; align-items:center; min-height:42px; width:fit-content; padding:.5rem .9rem; margin:.25rem .75rem .25rem 0; background:var(--color-accent-bg); border-radius:.55rem; text-decoration:none; font-weight:650 }
+.fd a.fd-compare:hover { text-decoration:underline }

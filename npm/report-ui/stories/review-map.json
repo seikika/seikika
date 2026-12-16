@@ -406,5 +406,53 @@
         "state": "populated"
       }
     ]
+  },
+  {
+    "title": "Compare two publications",
+    "purpose": "A maintainer compares like checks, traces their evidence and separates gaps from failures.",
+    "scenarios": [
+      {
+        "id": "pages-federation--shared-term",
+        "name": "Learn a recurring term",
+        "note": "Find an example and its publisher",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--practices",
+        "name": "Compare published checks",
+        "note": "Count results by outcome",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--sources",
+        "name": "Choose sources",
+        "note": "Search by name or revision",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--source",
+        "name": "Check the publication",
+        "note": "Identify the supplied revision",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--compared-sources",
+        "name": "Compare two publications",
+        "note": "Separate shared and one-sided results",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--compared-evidence",
+        "name": "Inspect both results",
+        "note": "Distinguish a skipped check from a failure",
+        "state": "populated"
+      },
+      {
+        "id": "pages-federation--missing-source",
+        "name": "Recover a stale link",
+        "note": "Choose a replacement without silently widening scope",
+        "state": "unavailable"
+      }
+    ]
   }
 ]
