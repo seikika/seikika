@@ -93,14 +93,14 @@
     {
       "kind": "Scorecard",
       "name": "meta-rule",
-      "definitionSha256": "54f2cd2f0d69d2ceeb113785fbf3fe2a2ac5bf01ee1c9002b513df3a77bdb780",
+      "definitionSha256": "d07c415fcc68b07c7201524e6e218ce09ffadd13028c454b1b5dd87d78ce3947",
       "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
         "name": "Codex",
         "model": "GPT-6",
-        "config": "package author review, definition and counterexample"
+        "config": "Package author review with a failure-only fixture, a padded fix and a paired repair"
       },
       "at": "2026-12-17",
       "verdicts": [
@@ -108,11 +108,11 @@
           "criterion": "one-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The author of one rule gets a construction check independent of whether any live entity happens to pass.",
+          "reason": "Rule authors can check how they wrote and tested a rule before scoring any live project. Each level concerns the construction of that rule.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Whether each rule is built properly: explained, tested, seen both passing and failing on fixtures, with evidence and a readable check. Gold here means well-formed, not good; whether a rule is good is the agents' review, Rules, reviewed by agents (D71, D01M831P"
+              "text": "Whether each rule is built properly"
             }
           ]
         },
@@ -120,8 +120,8 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "fail",
-          "reason": "Five words measure length. The sentence \u201cDo something about this problem\u201d clears explains-fix without explaining a repair.",
-          "suggestion": "Label this as a length floor and ask reviewers to try the proposed repair.",
+          "reason": "The CLI counts words separated by whitespace. In the package fixture, explains-fix accepted \u201cPlease do something about this\u201d even though it gives no action or location.",
+          "suggestion": "Describe the five words as a length check and ask a reader to carry out the fix before crediting its usefulness.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -133,20 +133,8 @@
           "criterion": "hard-to-game",
           "revision": 1,
           "verdict": "fail",
-          "reason": "Padding a fix and adding a token path can satisfy both text heuristics while leaving the reader stuck.",
-          "suggestion": "Keep the counterexample in author guidance and require a demonstrated repair in review.",
-          "quotes": [
-            {
-              "path": "fragments/catalog.yaml",
-              "text": "entity.fixWords >= 5"
-            }
-          ]
-        },
-        {
-          "criterion": "fixes-lead-to-pass",
-          "revision": 1,
-          "verdict": "pass",
-          "reason": "The tested fix gives the literal result to assert. The fixture repair points directly at the missing record.",
+          "reason": "On rule:seikika/meta-rule/tested, replacing \u201cfix this\u201d with \u201cPlease do something about this\u201d changed explains-fix from fail to pass. The missing passing assertion stayed missing.",
+          "suggestion": "Pair the padded instruction with a repair that names the failing check and the file to edit. Check whether following it resolves the finding.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -155,14 +143,26 @@
           ]
         },
         {
-          "criterion": "levels-justified",
+          "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The rationale explains the cost of running untested checks and reserves exhaustive outcome assertions for gold.",
+          "reason": "The package fixture for meta-rule/tested pinned only failure. In a scratch copy, adding pass to its observed outcomes turned pins-both-outcomes green. The cited fixture test also checks the missing expectation by name.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Every score in the portal is only as trustworthy as the rule behind it, and an untested or unexplained rule can pass everything, or fail for the wrong reason, unnoticed. Bronze is the floor every new rule must meet (tested, explained, decided on fixtures); sil"
+              "text": "'pass' in entity.testedOutcomes && 'fail' in entity.testedOutcomes"
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A rule can run on fixtures without a test asserting what it should do. Silver asks for both outcomes on fixtures. Gold also catches an implementation that rejects every example by requiring a positive assertion.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "A rule that rejects every example can still pass tests that expect only"
             }
           ]
         },
@@ -170,11 +170,11 @@
           "criterion": "covers-the-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Coverage spans missing explanations, unknown results, nested iteration and tests that never require the stated result.",
+          "reason": "The checks cover explanations, decisive fixture results, explicit assertions, readable conditions and evidence. The paired assertions close a gap that simply observing both outcomes leaves open.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.meta.fixNamesPlace"
+              "text": "Assert both outcomes so either regression breaks a test"
             }
           ]
         }
