@@ -5,6 +5,16 @@ Use the [project charter](npm/site/src/content/docs/philosophy/index.md) to guid
 what matters, what the evidence establishes, and how a team can improve from its actual baseline.
 At first adoption, audit the team's existing software, checks, and review practice before choosing tools or targets.
 
+Our Phase 1 goal is to turn professional judgment into executable knowledge. When a review
+uncovers a failure, save the smallest example that exposes it and a healthy control. Reuse
+an existing tool or add a check for the part those examples let you decide. Keep the remaining
+question in the rubric with its evidence and limits. Reopen it when a real case escapes.
+
+Apply standards to standards. When setting up a portal, start with
+[meta-scoring](packages/meta-scoring/README.md) or explain the equivalent review you chose.
+Try the advice in a fresh consumer. Show which evidence came from the package and which
+judgments depend on local use. Never treat an absent assessment as approval.
+
 When authoring a standard, state the obligation, scope, rationale, owner, and evidence that would
 show conformance. Prefer a reproducible check where it can decide the question. Use a rubric with
 observable criteria when judgment is required. Give people and agents a supported path to comply,

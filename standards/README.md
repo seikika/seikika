@@ -2,6 +2,11 @@
 
 A clause is short enough to share unchanged. A teammate inheriting the work needs to know **what someone could get wrong**. Start with the decision at risk. For example, a green backup job can coexist with an unusable restore. Ask the next on-call engineer to recover yesterday’s bytes. A link to a runbook cannot answer that question.
 
+The goal is to turn professional judgment into executable knowledge. Keep the failed restore
+as a test case. Try it beside a successful restore, check the recovered bytes and record the
+conditions you tested. Ask the owner which other failures matter. Apply the same discipline
+to the clause itself if a team can satisfy its wording while losing data.
+
 We maintain professional standards as a small, versioned handbook in the repository. People can read the source in a review. A local reader and an agent get the same obligations, examples, limits, owners and related decisions. No portal account, remote service or generated website is required. The linked edition also includes the current maintainer portals. The [portable definition](../openclausespec/README.md) stays usable without the handbook.
 
 For a bounded inspection plan, see [how we inspect changes and releases](../docs/design/assurance.md#how-to-inspect-the-work).
