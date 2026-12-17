@@ -210,5 +210,5 @@ packages:
       records: [storybook]
   - name: meta-scoring
     description: Check the portal's kinds, rules, scorecards, and assessment evidence.
-    revision: 9bab641c2759a7c03b4fb88731bd5f08e10d3445
+    revision: 7696eb813526303b46f87dc8900a4a6a786e9f71
     uses: [runner]
