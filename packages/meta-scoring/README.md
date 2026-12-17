@@ -23,10 +23,21 @@ include:
     reviews: true
     with:
       owner: group:platform
+      track: standards
+tracks:
+  - name: standards
+    title: Standards that check themselves
+    owner: group:platform
+    description: Give every standard a tested example, a counterexample and a review of what passing means.
+    links:
+      - title: Standards for standards
+        url: https://seikika.com/packages/meta-scoring/
 ```
 
-Use the matching CLI and package from this checkout for `reviews: true`. Older releases
-can use the package without this option. Inspect [reviews.json](reviews.json) before opting in.
+If you already have a track for standards, use its name and keep its existing definition.
+Use the matching CLI and package from this checkout. The connector check needs
+`PortalConnector.withoutFixtures`. Regenerate older portal descriptions to report coverage
+by record kind. A total alone leaves every kind unverified. Inspect [reviews.json](reviews.json) before opting in.
 The author reviewed 18 cards and three rubrics. A fresh review can report a defect.
 An adopter still judges the local portal, its goals and locally authored standards.
 

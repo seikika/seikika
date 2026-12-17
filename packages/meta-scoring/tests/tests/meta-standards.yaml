@@ -437,6 +437,18 @@ assert:
       score('meta-field',
       'field:demo/Tiny.size').rules['populated-in-fixtures'] == 'pass' &&
       entity('field:demo/Bare.blob').fieldType == 'object'
+  - name: ten records of one kind cannot substitute for the missing second kind
+    expect: >-
+      score('meta-connector', 'connector:demo/partial').rules['has-fixtures']
+      == 'fail' && score('meta-connector',
+      'connector:demo/partial').evidence['has-fixtures'] == ['extra'] &&
+      score('meta-connector', 'connector:demo/complete').rules['has-fixtures']
+      == 'pass'
+  - name: a legacy total leaves both kinds unverified
+    expect: >-
+      score('meta-connector', 'connector:demo/legacy').rules['has-fixtures']
+      == 'fail' && score('meta-connector',
+      'connector:demo/legacy').evidence['has-fixtures'] == ['item', 'extra']
   - name: connectors need mappings and fixtures, then freshness, then refresh
     expect: >-
       score('meta-connector', 'connector:demo/feed').rules['records-mapped']

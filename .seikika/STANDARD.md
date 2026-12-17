@@ -999,7 +999,7 @@ Scorecard `meta-field` over `Field` entities, owned by group:maintainers. `seiki
 
 ## Connectors are well-formed
 
-Each connector a portal configures: every record mapped, fixtures for tests, freshness declared and refresh by id (docs/design/scorecards-for-scorecards.md §5).
+Each connector a portal configures: a mapping and retained fixture for each record kind, declared freshness and declared refresh by id (docs/design/scorecards-for-scorecards.md §5).
 
 **Why:** Every fact enters the portal through a connector, so its gaps become the portal's: unmapped records are lost, untested mappings break on live data, and stale data reads as current. The starter shipped without freshness or refresh, which pilots copying it would have inherited; a mapping and fixtures are the floor, freshness and refresh sit above it.
 
@@ -1010,9 +1010,9 @@ Scorecard `meta-connector` over `PortalConnector` entities, owned by group:maint
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `records-mapped` | bronze | measured | `entity.unmapped.size() == 0` | Records of a kind no map rule reads never become entities, so the portal silently lacks those facts while the connector appears to cover them. | Map each listed record kind to a kind (`map: - from: <connector>/<record>`), or stop declaring it. |
-| `has-fixtures` | bronze | measured | `entity.fixtureRecords > 0` | Without fixture records, the connector's mappings run only against the live system, so tests and CI never exercise them. | Add representative records for a declared kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest. |
+| `has-fixtures` | bronze | measured | `entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0` | Ten records of one kind leave the next kind untested. Retaining one of each lets a test exercise every mapping. Assert the mapped values separately to catch incorrect transformations. | Add a representative record for each listed kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest. |
 | `freshness-declared` | silver | measured | `entity.withoutFreshness.size() == 0` | With no freshness bound, data from a connector that stopped syncing reads as current, and rules pass or fail on stale facts. | Declare a `freshness:` bound for each listed record kind in the portal manifest. For automatic resync, the connector must also register resync support for that kind. |
-| `refreshable` | gold | measured | `entity.records.all(r, r in entity.refreshable)` | An agent that fixes something needs to refresh that one entity to see the rule pass; without refresh by id it waits for a full sync, or can't confirm the fix at all. | Declare `external_ids` in the connector's `refresh:` scopes in the portal manifest for each listed record kind. Run `seikika connector test` to check that the package registers and supports that scope. |
+| `refreshable` | gold | measured | `entity.records.all(r, r in entity.refreshable)` | Declaring targeted refresh lets an agent request fresh evidence for one entity after a fix. Only a conformance test can establish whether the connector honors that request. | Declare `external_ids` in the connector's `refresh:` scopes in the portal manifest for each listed record kind. Run `seikika connector test` to check that the package registers and supports that scope. |
 
 ## Scorecards, reviewed by agents
 

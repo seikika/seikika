@@ -267,9 +267,21 @@ fn connector_record(
         })
         .collect();
     let freshness: BTreeSet<&str> = c.freshness.keys().map(String::as_str).collect();
-    let fixtures: usize = local
-        .fixture_records
-        .get(&c.name)
+    // Package evidence is credited only for an identical interface with every kind retained.
+    let counts = local.fixture_records.get(&c.name);
+    let missing: Vec<_> = c
+        .records
+        .iter()
+        .filter(|kind| {
+            shipped == 0
+                && counts
+                    .and_then(|by_kind| by_kind.get(*kind))
+                    .copied()
+                    .unwrap_or_default()
+                    == 0
+        })
+        .collect();
+    let fixtures: usize = counts
         .into_iter()
         .flat_map(|counts| c.records.iter().filter_map(|kind| counts.get(kind)))
         .sum();
@@ -280,7 +292,7 @@ fn connector_record(
         "refreshable": c.refresh.iter()
             .filter(|(_, modes)| modes.iter().any(|mode| mode == "external_ids"))
             .map(|(kind, _)| kind).collect::<Vec<_>>(),
-        "fixtureRecords": fixtures.max(shipped), "hash": connector_hash(c),
+        "withoutFixtures": missing, "fixtureRecords": fixtures.max(shipped), "hash": connector_hash(c),
     })
 }
 

@@ -533,8 +533,8 @@ scorecards:
     title: Connectors are well-formed
     kind: PortalConnector
     description: >-
-      Each connector a portal configures: every record mapped, fixtures for
-      tests, freshness declared and refresh by id
+      Each connector a portal configures: a mapping and retained fixture for
+      each record kind, declared freshness and declared refresh by id
       (docs/design/scorecards-for-scorecards.md §5).
     rationale: >-
       Every fact enters the portal through a connector, so its gaps become the
@@ -564,16 +564,15 @@ scorecards:
         silently lacks those facts while the connector appears to cover them.
     - name: has-fixtures
       level: bronze
-      check: entity.fixtureRecords > 0
-      evidence: >-
-        ['no retained records in fixtures/' + entity.name + '.ndjson in portal '
-        + entity.portal]
+      check: entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0
+      evidence: entity.withoutFixtures
       fix: >-
-        Add representative records for a declared kind to
+        Add a representative record for each listed kind to
         fixtures/<connector>.ndjson and keep them in the fixture after ingest.
       rationale: >-
-        Without fixture records, the connector's mappings run only against the
-        live system, so tests and CI never exercise them.
+        Ten records of one kind leave the next kind untested. Retaining one of
+        each lets a test exercise every mapping. Assert the mapped values
+        separately to catch incorrect transformations.
     - name: freshness-declared
       level: silver
       check: entity.withoutFreshness.size() == 0
@@ -594,9 +593,9 @@ scorecards:
         portal manifest for each listed record kind. Run `seikika connector
         test` to check that the package registers and supports that scope.
       rationale: >-
-        An agent that fixes something needs to refresh that one entity to see
-        the rule pass; without refresh by id it waits for a full sync, or can't
-        confirm the fix at all.
+        Declaring targeted refresh lets an agent request fresh evidence for one
+        entity after a fix. Only a conformance test can establish whether the
+        connector honors that request.
     facets: {summary: public, details: public}
 
   # Advisory: reported, never gating. An assessment goes stale when its subject changes, and the

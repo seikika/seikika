@@ -489,6 +489,10 @@ kinds:
         type: list
         items: string
         description: Record kinds it can refresh by id.
+      withoutFixtures:
+        type: list
+        items: string
+        description: Declared record kinds without retained fixture evidence.
       fixtureRecords:
         type: integer
         description: Messages in the portal's fixture file for it.
@@ -504,7 +508,9 @@ kinds:
         record.runtime, 'package': record.package, 'records': record.records,
         'unmapped': record.unmapped, 'withoutFreshness':
         record.withoutFreshness, 'refreshable': record.refreshable,
-        'fixtureRecords': record.fixtureRecords, 'hash': record.hash}
+        'withoutFixtures': has(record.withoutFixtures) ? record.withoutFixtures
+        : record.records, 'fixtureRecords': record.fixtureRecords, 'hash':
+        record.hash}
     reserved: true
   - name: Rubric
     description: >-

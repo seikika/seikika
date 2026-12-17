@@ -454,7 +454,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-connector",
-      "definitionSha256": "914e5dea1a1d1b43541d2da1d9940afb18a0e135574ae57749a464c7e9eb85a1",
+      "definitionSha256": "f47d7a53bb77041f6ea7be24d7c67ba11d71eb991e82fb8ac53b9143836e389c",
       "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
       "rubric": "scorecard-quality",
       "assessor": {
@@ -473,7 +473,7 @@
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Each connector a portal configures: every record mapped, fixtures for tests, freshness declared and refresh by id (docs/design/scorecards-for-scorecards.md \u00a75)."
+              "text": "Each connector a portal configures: a mapping and retained fixture for each record kind, declared freshness and declared refresh by id"
             }
           ]
         },
@@ -481,24 +481,27 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The unmapped list and refreshable set test different stages of delivery. Neither claims a live run succeeded.",
+          "reason": "Each check compares declared kinds with mapping, retained records or declared capabilities. The refresh rule explicitly directs runtime verification to conformance tests.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.fixtureRecords > 0"
+              "text": "Only a conformance test can establish whether the connector honors that request."
             }
           ]
         },
         {
           "criterion": "hard-to-game",
           "revision": 1,
-          "verdict": "fail",
-          "reason": "One fixture for a multi-record producer satisfies has-fixtures even when a second record mapping is broken.",
-          "suggestion": "Count retained records per declared kind and add a missing-second-kind fixture.",
+          "verdict": "pass",
+          "reason": "Holding the total at ten, the partial connector fails on extra and the complete connector passes. Repeating one kind cannot buy coverage for another. The check establishes retained examples only, so mapped values still need assertions.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.fixtureRecords > 0"
+              "text": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-connector', 'connector:demo/partial').evidence['has-fixtures'] == ['extra']"
             }
           ]
         },
@@ -510,7 +513,7 @@
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Add representative records for a declared kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest."
+              "text": "Add a representative record for each listed kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest."
             }
           ]
         },
@@ -522,7 +525,7 @@
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Every fact enters the portal through a connector, so its gaps become the portal's: unmapped records are lost, untested mappings break on live data, and stale data reads as current. The starter shipped without freshness or refresh, which pilots copying it would"
+              "text": "a mapping and fixtures are the floor, freshness and refresh sit above it."
             }
           ]
         },
@@ -530,7 +533,7 @@
           "criterion": "covers-the-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Mapping, retained samples, freshness and refresh cover the declared delivery contract.",
+          "reason": "The declaration covers mapping, per-kind fixture availability, freshness and refresh scope. The card distinguishes a declared capability from a successful refresh.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
