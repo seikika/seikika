@@ -245,7 +245,12 @@ fn kind_record(
     })
 }
 
-fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local: &Local) -> Value {
+fn connector_record(
+    portal: &str,
+    c: &seikika_model::manifest::Connector,
+    local: &Local,
+    shipped: usize,
+) -> Value {
     let mapped: BTreeSet<&str> = local
         .manifest
         .kinds
@@ -275,7 +280,7 @@ fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local:
         "refreshable": c.refresh.iter()
             .filter(|(_, modes)| modes.iter().any(|mode| mode == "external_ids"))
             .map(|(kind, _)| kind).collect::<Vec<_>>(),
-        "fixtureRecords": fixtures, "hash": connector_hash(c),
+        "fixtureRecords": fixtures.max(shipped), "hash": connector_hash(c),
     })
 }
 
@@ -293,11 +298,11 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
     hash(&declared)
 }
 
-/// Valid assessments, each with whether it answers the current version of its rubric. Omit
+/// Valid local assessments, each with whether it answers the current version of its rubric. Omit
 /// ambiguous subjects entirely when more than one file claims the same rubric and entity.
 pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
     let mut subjects = BTreeMap::new();
-    for doc in crate::assess::assessment_files(&local.root, &local.manifest)
+    for doc in crate::assess::local_documents(&local.root, &local.manifest, false)
         .into_iter()
         .filter_map(|(_, doc)| doc.ok())
     {
@@ -681,7 +686,7 @@ pub fn records(
         out.push((
             "connector".into(),
             format!("connector:{portal}/{}", c.name),
-            connector_record(portal, c, local),
+            connector_record(portal, c, local, evidence.connector(c)),
         ));
     }
     out

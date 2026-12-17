@@ -300,10 +300,12 @@ pub(super) fn pending(
         }
     }
 
-    let path = file.map_or_else(
-        || assess::assessment_path(scope.manifest, &rubric.name, &id),
-        |file| file.path.clone(),
-    );
+    let path = file
+        .filter(|f| !f.path.starts_with("package:"))
+        .map_or_else(
+            || assess::assessment_path(scope.manifest, &rubric.name, &id),
+            |file| file.path.clone(),
+        );
     row["rubric"] = json!(rubric.name);
     row["action"] = json!(action);
     row["reasons"] = json!(reasons);
@@ -364,6 +366,19 @@ fn add_briefs(
         };
         match assess::brief(manifest, &body, row["rubric"].as_str()) {
             Ok(mut brief) => {
+                if let Some(trace) = row.get("observationTrace") {
+                    brief["observationTrace"] = trace.clone();
+                }
+                if let Some((_, name)) = id.split_once('/')
+                    && let Some(pin) = seikika_connect::assessment::package::pins(
+                        manifest,
+                        body["kind"].as_str().unwrap_or_default(),
+                        name,
+                        row["rubric"].as_str().unwrap_or_default(),
+                    )
+                {
+                    brief["definitionReview"] = pin;
+                }
                 brief["file"] = row["assessmentPath"].clone();
                 share_rubric(&mut brief, options, &mut rubrics);
                 row["brief"] = brief;
@@ -413,7 +428,7 @@ fn primary_brief(
         .ok_or_else(|| format!("no original assessment subject {assessed}"))?;
     let mut brief = assess::brief(manifest, &body, Some(rubric))?;
     let file = files.by_key.get(&(rubric.to_owned(), assessed.to_owned()));
-    if let Some(file) = file {
+    if let Some(file) = file.filter(|f| !f.path.starts_with("package:")) {
         brief["file"] = json!(file.path);
     }
     let recorded = file.map(|file| &file.doc);
@@ -460,8 +475,10 @@ pub(super) fn report(
             Some("independent-review") => 3,
             _ => 4,
         };
-        key(a)
-            .cmp(&key(b))
+        // Work an adopter can do must survive the default queue limit.
+        let priority = |item: &Value| (item.get("packageReview").is_some(), key(item));
+        priority(a)
+            .cmp(&priority(b))
             .then_with(|| a["rubric"].as_str().cmp(&b["rubric"].as_str()))
             .then_with(|| a["entity"].as_str().cmp(&b["entity"].as_str()))
     });
@@ -622,6 +639,15 @@ fn write_briefs(out: &mut String, row: &Value) {
 }
 
 fn write_recorded_assessor(out: &mut String, row: &Value) {
+    if let Some(source) = row["packageReview"].as_str() {
+        let _ = writeln!(
+            out,
+            "  Package author review `{source}`. Keep the installed package intact. Record any independent judgment locally."
+        );
+    }
+    if let Some(trace) = row.get("observationTrace") {
+        let _ = writeln!(out, "  Verified inputs: {trace}");
+    }
     if let Some(author) = row["recordedAssessor"].as_str() {
         let contributors = row["recordedContributors"]
             .as_array()

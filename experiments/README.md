@@ -11,6 +11,7 @@ an entry in [docs/research-log/](../docs/research-log/README.md).
 
 | Experiment | Question | Cited in |
 |---|---|---|
+| [evidence-contract](./evidence-contract) | Can a separate producer preserve measurement identity through reordered delivery, retries and recovery? Run `mise run test:evidence-contract`. | [Design](../docs/design/evidence-contract.md) |
 | [full-recompute](./full-recompute) | Is a naive full recompute of CEL scorecard rules fast enough at 100k entities? Run: `cargo run --release -- <entities> <rules>` | [adversarial-critique.md](../docs/adversarial-critique.md) §7 |
 | [derived-state-scale](./derived-state-scale) | At 100k entities and 2M relations, how long does a full recompute of every derived value (merge, 100 CEL rules, cross-entity aggregates, closures, roll-ups, authz tuples, permission view) take in Rust, and as Postgres materialised views? Can an unmodified OpenFGA read derived tuples through a Postgres view? Run: `cargo run --release -- 100000 4`, `./run-postgres.sh`, `./openfga/run.sh` | [technology-critique.md](../docs/technology-critique.md) §7.1–7.2 |
 | [federation-load](./federation-load) | Does a federation whose layers keep their own storage hold its latency, freshness and failure behavior under concurrent reads, writes, polling parents and a Postgres outage? Ten bars set before the first run; 4 then 7 pass after the fixes. Run: `python3 load.py --soak 120 --out results.json`. Results: [RESULTS.md](./federation-load/RESULTS.md) | [design/federated-storage.md](../docs/design/federated-storage.md) §9.1 |

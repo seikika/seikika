@@ -89,6 +89,14 @@ kindExtensions:
         computed: >-
           inbound.reviewsPortal.size() == 0 ? [] :
           inbound.reviewsPortal[0].failing
+      reviewEvidenceGaps:
+        type: list
+        items: string
+        description: Uncited criteria and quotes that no longer resolve in the root review.
+        computed: >-
+          inbound.reviewsPortal.size() == 0 ? [] :
+          inbound.reviewsPortal[0].uncited +
+          inbound.reviewsPortal[0].unverifiedQuotes
       reviewUnsure:
         type: list
         items: string

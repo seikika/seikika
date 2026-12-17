@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 119b5e390ab4
+subjectHash: cde162078746
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
 contributors:
@@ -15,7 +15,7 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-14
+at: 2026-12-15
 verdicts:
   - criterion: one-responsibility
     verdict: pass

@@ -1,0 +1,100 @@
+---
+title: Reuse measurements in reports
+description: Score existing coverage and lint results, check them against a live run and stop unsafe imports.
+availability:
+  requires: [portable-observations]
+---
+
+If CI already ran coverage and lint, you can score those results in several reports without running the tools again. Each report evaluates the current portal rules. The report reads the measurements into memory and leaves the deployed portal unchanged.
+
+You need an operator who controls the portal, the measurement jobs and the reader. Use [Seikika 0.13.0 or later](/start/install/) and matching connector versions. Ordinary reports continue to collect live data. A release before 0.13.0 can still run the original command without observation options.
+
+## Score two existing files
+
+In a trusted checkout of the [Seikika repository](https://github.com/seikika/seikika), start at the root with Python 3.11 or later and `seikika` on your path. Run the [worked example](https://github.com/seikika/seikika/tree/main/examples/portable-observations) on Linux.
+
+```bash
+python3 -B examples/portable-observations/smoke.py
+```
+
+All five tests should pass. The example reads an LCOV file and a Ruff SARIF file with no measurement connectors installed in the test directory. It checks that a missed line fails the coverage rule and a lint finding fails the clean code rule. A successful report can contain failing rules.
+
+Follow the example's handoff to inspect the files. A trusted script checks the job results and writes one observation file per connector. The plan lists which files the reader may use, which subjects to expect and how old each measurement may be.
+
+## Choose who runs the tools
+
+| Your situation | Select with `--collection` | What happens |
+| --- | --- | --- |
+| A job already measured every source | `require-existing` | The reader checks every file. This is the default with a plan. |
+| Some measurements must run here | `prefer-existing` | Only sources without pins run. A missing or damaged pinned file stops the report. |
+| You want to compare against live data | `observe-only` | The reader compares pinned facts with a live run and scores live data on agreement. |
+| Several reports need one new run | `live` | Start with an unpinned request and capture the results once. |
+
+For live capture, prepare a [request](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md#use-the-report-plan) for your own portal. Run from the repository root in Bash. Set `STATE` from the inputs you expect to measure, such as `tree:` followed by a digest of the effective source tree. Set `DEST` to a new directory under a private parent for this attempt. Check the installed tool versions before capture.
+
+For a Runner job that parses SARIF, use this argument order with `.py` or `.pyi` files. Runner replaces `{files}` with the explicit paths. You can insert `--select` and a list of rule codes immediately after `--isolated`.
+
+```yaml
+command: [ruff, check, --isolated, --no-cache, --exit-zero, --output-format, sarif, --, "{files}"]
+```
+
+Verify the file list independently and test a file with a known finding. Directory scans can silently skip excluded files. Capture rejects paths starting with `@`, unsupported arguments and warnings on standard error. Isolation ignores project configuration. If you need that configuration or a different linter, use a checked NDJSON adapter. Never change lint policy just to enable reuse.
+
+```bash
+skip=seikika,seikika-assessments
+seikika report .seikika --skip "$skip" -o json \
+  --observations request.json --observation-state "$STATE" \
+  --collection live --capture-observations "$DEST"
+```
+
+Use the resulting `plan.json` and its neighboring files. For a private local capture you control, you can omit `--observations-sha256 "$PIN"`. If a job transfers the files, obtain the plan's SHA-256 digest in `PIN` from a protected channel independent of the download. Verify the job, portal and expected state separately. Never run a downloaded script or accept the digest and state supplied by an untrusted build.
+
+```bash
+skip=seikika,seikika-assessments
+seikika report .seikika --skip "$skip" -o json \
+  --observations "$DEST/plan.json" --observations-sha256 "$PIN" \
+  --observation-state "$STATE"
+```
+
+Look for a `reused` event on standard error for each selected connector. Check the expected subjects and rules in the JSON output. The report leaves `sourceRevision` empty. Retain the verified state, plan digest and rule revision with your decision.
+
+## Review the same measurements
+
+Use a build where `seikika assess check --help` lists `--observations`. Choose a portal
+with a rubric on a subject in the plan. Use the same variables and skipped connectors as
+the report above. Both commands require the independent plan digest even for local files.
+
+```bash
+seikika assess check .seikika --queue -o json --skip "$skip" \
+  --observations "$DEST/plan.json" --observations-sha256 "$PIN" \
+  --observation-state "$STATE"
+```
+
+For one subject, replace `check .seikika --queue` with
+`brief "$ENTITY" --portal .seikika` using the entity ID from the queue.
+Compare `observationTrace.planSha256` with your pin. Check the direct record IDs, field
+sources and criterion inputs. Keep additional sources for computed values and quoted files
+with the review. A missing or changed packet stops the command. Rerun the trusted producer
+to replace it. Replay never starts measurement jobs. Use a clean checkout. The offline
+reader scans local assessment directories directly, including Git-ignored files.
+
+## Decide what to trust
+
+- Include each selected user-defined in-image connector exactly once. Explicitly skip reserved connectors as in the example. Also skip `seikika-languages` when enabled and any remote connectors by name. Skipping a source can leave a rule unknown. Keep a separate live check for any required rule you cannot evaluate.
+- Record the tool version, options, configuration, environment and platform in the task identity. Include ignored inputs that affect the result. Bind the expected subjects to an independent inventory, including files with no findings. Check how record fields map to identities in the portal.
+- For a database, use a consistent snapshot and a state that identifies both the database and snapshot. For a service export, include the account, window and completion marker. Preserve original row times. Retain the current authorized revision and plan digest outside backups so restoring old data cannot restore access.
+- Run the reader where you control access. Revoking a digest stops future authorized reads only if each reader checks the current grant. It cannot recall exported copies.
+
+## Share a report with a parent portal
+
+For the [three-level federation example](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/operation.py), replace `-o json` in the replay command with `-o web --out out`. The child portal must have no identity configuration or federation report sources. Review the publication for its intended audience and share `out/report.json` through your approved channel. A parent can read this publication using its existing report source. Keep the private plan and observation files at the child.
+
+Check authorization and original measurement age at every hop. For a source with `timestamped: false`, the row times do not contribute to `publication.asOf`. A recent confirmation or a timestamp from another source can hide old data. Withhold the report from a gate if the parent cannot verify the age of every required source.
+
+## Switch one check at a time
+
+Keep your [existing gate](/operators/ci/) while you compare the same subjects, times, rule outcomes and unknowns. For connectors you can run locally, try `observe-only` against a pinned plan. A changed explicit row timestamp also counts as drift. For import-only sources, compare with an independent job on the same snapshot. Count actual tool starts, retries, bytes transferred and elapsed time.
+
+Switch one job to `require-existing` after the results agree and reuse saves work. Keep original inputs through rollback. Exit 2 signals an input or execution problem, including expired data or an unsupported requirement. On drift, a missing subject or an unexpected unknown, stop the rollout. Withdraw the pin, isolate the files and rerun the original live gate on trusted inputs. Use ordinary reports to update baselines.
+
+The [version 1 profile](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.

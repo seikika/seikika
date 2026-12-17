@@ -13,6 +13,10 @@ doesn't list is **not in v1**.
 
 ## 1. What v1 is
 
+The [Phase 1 goal](plan.md) is to turn professional judgment into executable knowledge.
+Use the reference examples to show what each check establishes and what remains open for
+review. The implementation requirements below define the v1 contract.
+
 One Rust server, shipped as **one container image plus Postgres** (G1), that:
 
 1. ingests records from connectors (GitHub, git catalog files, an IdP) and asks them for scoped

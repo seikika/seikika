@@ -15,6 +15,7 @@ AMPL
 ANTLR
 API Blueprint
 APL
+ARM Assembly
 ASL
 ASN.1
 ASP.NET
@@ -39,6 +40,7 @@ Apollo Guidance Computer
 AppleScript
 Arc
 ArkTS
+Artistic Style Configuration
 AsciiDoc
 AspectJ
 Assembly
@@ -55,6 +57,7 @@ B (Formal Method)
 B4X
 BAML
 BASIC
+BBC BASIC
 BBCode
 BIRD2
 BQN
@@ -93,6 +96,7 @@ C3
 CAP CDS
 CIL
 CLIPS
+CLLE
 CMake
 COBOL
 CODEOWNERS
@@ -137,6 +141,7 @@ ColdFusion
 ColdFusion CFC
 Common Lisp
 Common Workflow Language
+Compact
 Component Pascal
 Cooklang
 Cool
@@ -156,6 +161,7 @@ Cython
 D
 D-ObjDump
 D2
+DAX
 DIGITAL Command Language
 DM
 DNS Zone
@@ -164,9 +170,11 @@ Dafny
 Darcs Patch
 Dart
 Daslang
+DataFlex
 DataWeave
 Debian Package Control File
 DenizenScript
+Device Modeling Language
 Dhall
 Diff
 DirectX 3D File
@@ -282,6 +290,7 @@ GtkRC
 HAProxy
 HCL
 HIP
+HLASM
 HLSL
 HOCON
 HTML
@@ -317,6 +326,7 @@ Ignore List
 ImHex Pattern Language
 ImageJ Macro
 Imba
+Indent Profile
 Inform 7
 Ink
 Inno Setup
@@ -409,6 +419,7 @@ LookML
 LoomScript
 Lua
 Luau
+Lumerical Script
 M
 M3U
 M4
@@ -425,6 +436,7 @@ MUF
 Macaulay2
 Makefile
 Mako
+Maple
 Markdown
 Marko
 Mask
@@ -528,6 +540,7 @@ P4
 PDDL
 PEG.js
 PHP
+PL/I
 PLSQL
 PLpgSQL
 POV-Ray SDL
@@ -670,8 +683,11 @@ ShellCheck Config
 ShellSession
 Shen
 Sieve
+Silverstripe Templates
 Simple File Verification
 Singularity
+Skip
+Skript
 Slang
 Slash
 Slice
@@ -763,10 +779,12 @@ Velocity Template Language
 Vento
 Verilog
 Verse
+Veryl
 Vespa Schema Definition
 Vim Help File
 Vim Snippet
 Vim script
+Vim9 Script
 Visual Basic .NET
 Visual Basic 6.0
 Volt
@@ -829,11 +847,13 @@ desktop
 dircolors
 eC
 edn
+env-spec
 fish
 hoon
 iCalendar
 jq
 kvlang
+lsFusion
 mIRC Script
 mcfunction
 mdsvex

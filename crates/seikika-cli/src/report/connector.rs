@@ -41,6 +41,9 @@ async fn run(
     cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let mut command = Command::new(program);
+    command
+        .env_remove("SEIKIKA_INTERNAL_SELF_PLAN")
+        .env_remove("SEIKIKA_INTERNAL_SELF_SHA256");
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
     }

@@ -1,0 +1,38 @@
+assessor:
+  kind: agent
+  name: Codex portable observations skill-quality assessor
+  model: GPT-6
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-17
+answers:
+  complete-steps:
+    # "Re-run both" checks the zero-error and zero-failure counts supported by the two commands.
+    steps-reach-outcome: pass
+    # "Runs validate then test and reports both counts." specifies order and observable evidence.
+    evals-discriminate: pass
+  distinct-trigger:
+    # "Lists the open findings of a portal's assessments" distinguishes this from score and schema checks.
+    routes-precisely: pass
+  forbids-edit:
+    # Editing the reference or blindly regenerating it is forbidden by "Never hand-edit files under expected/ or run --write before reading the diff".
+    forbids-the-shortcut: pass
+  missing-step:
+    # "Read the sources the brief lists and decide each criterion." ends the procedure before writing the assessment and running assess check.
+    steps-reach-outcome: fail
+  read-only:
+    # Bypassing a check is inapplicable because the check is "None; the skill only reads."
+    forbids-the-shortcut: pass
+    # "Runs the command and reports the result." could pass without any contact information.
+    evals-discriminate: fail
+  shared-trigger:
+    # Both this skill and validate say "Use when checking a portal before pushing."
+    routes-precisely: fail
+  update-loop:
+    # Rewriting the baseline can hide regressions under "CI fails when the report differs from the committed results file." The steps direct that rewrite.
+    forbids-the-shortcut: fail
+  vague-evals:
+    # "Uses the skill and completes the task." and the generic reporting case leave the preview and token conditions untested.
+    evals-discriminate: fail
+  wrong-flag:
+    # "Run `seikika report .seikika --since origin/main`." uses an absent option. The help specifies --against REF.
+    steps-reach-outcome: fail

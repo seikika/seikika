@@ -1,0 +1,58 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-writing
+rubric: scorecard-quality
+subjectHash: 0b499c65f5cc
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex
+  model: GPT-6
+  config: assess-entity@c98948f8
+at: 2026-12-17
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Maintainers have one decision in .seikika/standards/writing.yaml. Each
+      enrolled file must be clean under its selected profile. The audience
+      changes the applicable terms while the verdict stays the same.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The no-findings rule counts the errors and warnings that Vale emits.
+      scripts/test-writing.mjs compares the Git inventory and native JSON
+      diagnostics against the SARIF records, including location and severity.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      scripts/test-writing.mjs rejects inline Vale switches and checks
+      same-count substitutions. A writer can still hide ordinary prose from
+      no-findings by formatting it as code. The code control in
+      .vale/styles/Shared/Wordiness.yml demonstrates this boundary.
+    suggestion: >-
+      Inspect changes from plain text to code spans for real identifiers or
+      commands. Preserve a misuse example if one escapes review.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      The writing trial in scripts/test-writing.mjs removes the reported ease
+      claim, updates the baseline, then detects its return. The fixture in
+      .seikika/tests/standards.test.yaml checks the full repair message.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/writing.md defines clean as zero errors and warnings, keeps
+      suggestions advisory and distinguishes new files from existing findings.
+      The ratchet leaves unrelated work possible.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      scripts/test-writing.mjs exercises all three profiles and the boundary
+      with historical records. docs/design/writing.md reserves the reader's
+      actual result and the quality of evidence for review.

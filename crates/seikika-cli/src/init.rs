@@ -255,6 +255,10 @@ struct Draft {
     scorecards: Vec<Value>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     include: Vec<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tracks: Vec<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tests: Vec<String>,
 }
 
 impl Draft {
@@ -266,6 +270,8 @@ impl Draft {
             kinds: Vec::new(),
             scorecards: Vec::new(),
             include: Vec::new(),
+            tracks: Vec::new(),
+            tests: Vec::new(),
         }
     }
 
@@ -282,6 +288,10 @@ impl Draft {
         if !connector.config.is_empty() {
             declaration["config"] = config;
         }
+        if name == DEFAULT_CONNECTOR {
+            declaration["refresh"] = json!({"doc":["external_ids"]});
+            declaration["freshness"] = json!({"doc":"5m"});
+        }
         self.connectors.push(declaration);
         self.kinds.extend(connector.kinds.iter().cloned());
         self.scorecards
@@ -289,6 +299,51 @@ impl Draft {
                 card["owner"] = self.portal["owner"].clone();
                 card
             }));
+    }
+
+    fn add_package(
+        &mut self,
+        package: &Package,
+        default_revision: &str,
+        settings: Map<String, Value>,
+    ) {
+        let name = &package.choice.name;
+        let revision = package.revision.as_deref().unwrap_or(default_revision);
+        let reference = format!("github:seikika/seikika/packages/{name}@{revision}");
+        let mut include = json!({"package": reference});
+        if !settings.is_empty() {
+            include["with"] = Value::Object(settings);
+        }
+        if name == "meta-scoring" {
+            include["reviews"] = json!(true);
+            include["with"]["track"] = json!("standards");
+            include["with"]["owner"] = self.portal["owner"].clone();
+            self.tracks.push(json!({"name":"standards","title":"Standards that check themselves",
+                "owner":self.portal["owner"],"description":"Give every standard a tested example, a counterexample and a review of what passing means.",
+                "links":[{"title":"Standards for standards","url":"https://seikika.com/packages/meta-scoring/"}]}));
+        }
+        self.include.push(include);
+    }
+
+    fn complete(&mut self) {
+        if self.kinds.is_empty() {
+            self.kinds.push(json!({
+                "name": "Service", "identityFrom": ["native"],
+                "fields": {"title": {"type": "string"}}, "sources": {"default": ["native"]},
+            }));
+        }
+
+        let starter = self
+            .scorecards
+            .iter_mut()
+            .find(|card| card["name"] == "docs");
+        if let Some(card) = starter {
+            card["track"] = json!("documentation");
+            self.tracks.push(json!({"name":"documentation","title":"Usable documentation",
+            "owner":self.portal["owner"],"description":"Readers can follow relative links to the pages they need.",
+            "links":[{"title":"Writing links","url":"https://docs.github.com/en/get-started/writing-on-github"}]}));
+            self.tests.push("tests/docs.yaml".into());
+        }
     }
 
     fn render(&self, manifest: &Path) -> Result<String, String> {
@@ -412,16 +467,7 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
                 .extend(additions.records.iter().cloned());
         }
         let settings = prompt.settings(&package.choice)?;
-        let revision = package
-            .revision
-            .as_deref()
-            .unwrap_or(&catalog.package_revision);
-        let reference = format!("github:seikika/seikika/packages/{name}@{revision}");
-        let mut include = json!({"package": reference});
-        if !settings.is_empty() {
-            include["with"] = Value::Object(settings);
-        }
-        draft.include.push(include);
+        draft.add_package(package, &catalog.package_revision, settings);
         binaries.extend(package.uses.iter().map(String::as_str));
         package_names.push(name.as_str());
     }
@@ -430,19 +476,56 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
         draft.add_connector(connector, prompt.settings(&connector.choice)?);
         binaries.insert(connector.choice.name.as_str());
     }
-    if draft.kinds.is_empty() {
-        draft.kinds.push(json!({
-            "name": "Service", "identityFrom": ["native"],
-            "fields": {"title": {"type": "string"}}, "sources": {"default": ["native"]},
-        }));
-    }
-
+    draft.complete();
     let manifest = path.join("seikika.yaml");
     let text = draft.render(&manifest)?;
     check_destination(path)?;
+    if !draft.tests.is_empty() {
+        write_examples(path)?;
+    }
     write_new(path, &manifest, &text).map_err(|e| format!("{}: {e}", manifest.display()))?;
     writeln!(prompt.output, "\nCreated {}", manifest.display())?;
     next_steps(&mut prompt.output, path, &draft, &binaries, &package_names)?;
+    Ok(())
+}
+
+/// Never follow a pre-existing directory symlink or overwrite an operator's examples.
+fn write_examples(path: &Path) -> Result<(), String> {
+    let examples = [
+        (
+            "fixtures",
+            "workspace.ndjson",
+            r#"{"type":"record","kind":"doc","externalId":"doc:guide.md","data":{"path":"guide.md","title":"Guide","brokenLinks":[]}}
+{"type":"record","kind":"doc","externalId":"doc:index.md","data":{"path":"index.md","title":"Index","brokenLinks":["moved.md"]}}
+"#,
+        ),
+        (
+            "tests",
+            "docs.yaml",
+            r#"name: docs
+assert:
+  - name: reachable links meet the standard
+    expect: score('docs', 'doc:guide.md').rules['links-resolve'] == 'pass' && score('docs', 'doc:guide.md').level == 'bronze'
+  - name: a moved page names the target to restore
+    expect: score('docs', 'doc:index.md').rules['links-resolve'] == 'fail' && score('docs', 'doc:index.md').evidence['links-resolve'] == ['moved.md'] && score('docs', 'doc:index.md').level == 'none'
+"#,
+        ),
+    ];
+    for (dir, file, _) in examples {
+        let root = path.join(dir);
+        if root.symlink_metadata().is_ok_and(|m| !m.is_dir())
+            || root.join(file).symlink_metadata().is_ok()
+        {
+            return Err(format!(
+                "cannot create {} safely, choose a new portal directory",
+                root.join(file).display()
+            ));
+        }
+    }
+    for (dir, file, text) in examples {
+        let root = path.join(dir);
+        write_new(&root, &root.join(file), text).map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
@@ -475,12 +558,27 @@ fn next_steps(
             writeln!(output, "  https://seikika.com/packages/{name}/")?;
         }
     }
+    if packages.contains(&DEFAULT_PACKAGE) {
+        writeln!(
+            output,
+            "Install the matching seikika-meta-signals beside the runner. Inspect the pinned reviews.json before relying on the package author's judgments."
+        )?;
+    }
     writeln!(output, "Check the manifest with `seikika validate{arg}`.")?;
     if !draft.connectors.is_empty() || !draft.include.is_empty() {
         writeln!(output, "Check dependencies with `seikika doctor{arg}`.")?;
     }
     if !draft.scorecards.is_empty() || !draft.include.is_empty() {
         writeln!(output, "Score the checkout with `seikika report{arg}`.")?;
+    }
+    if !draft.tests.is_empty() {
+        writeln!(output, "Run both fixture cases with `seikika test{arg}`.")?;
+    }
+    if packages.contains(&DEFAULT_PACKAGE) {
+        writeln!(
+            output,
+            "Review local standards with `seikika assess check --queue --with-briefs{arg}`. Try a shortcut, pin the failure and test the real repair before publishing."
+        )?;
     }
     writeln!(output, "Start the portal with `seikika serve{arg}`.")
 }

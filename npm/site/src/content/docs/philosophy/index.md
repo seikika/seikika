@@ -5,6 +5,8 @@ description: Why Seikika exists and how teams can make standards auditable, easy
 
 Seikika exists to help people and agents make good software by improving the standards they rely on. Most standards are too vague to use. A team can agree to “switch from npm to pnpm” and still disagree about which repositories move, when the change takes effect, whether Bun is allowed, and what counts as a regression. Good standards make those choices explicit, explain why they matter, and give people a way to tell whether the change worked.
 
+Our first goal is to **turn professional judgment into executable knowledge**. A lesson from one review should help the next team catch the same mistake. We want people and agents to be able to try the check, see why it matters and recognize where it stops working.
+
 Three ideas guide Seikika. Make standards auditable. Make the approved way easy to follow and enforce requirements where the evidence supports a gate. Make standards easier to write, adopt, and share. The command-line interface (CLI) lets a team examine evidence in one repository. A catalog and a shared developer portal help teams find that evidence and decide which standards to adopt. [Two-team release policy hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
 
 ## Start by auditing one repository
@@ -38,6 +40,14 @@ GitHub Agentic Workflows recommends deterministic jobs for builds and tests and 
 Reviewers once had to catch mistakes that type checkers, linters, borrow checkers, coverage tools, and static analyzers can now identify reliably. Each answers a specific question. Coverage, for instance, can tell you which lines ran. A reviewer still has to decide whether the tests cover the failure a user cares about.
 
 Consider a guide that tells a reader to find the score in the `level` field of a `seikika skills check` response. Start with a rubric for whether a reader can complete the task. A person or an agent can follow the guide, cite the response they saw, and explain where the instructions helped or failed. Once the field has a stable contract, test its presence directly. Keep a reader trial for whether the explanation helps someone interpret the value. For instructions aimed at a coding agent, watch whether the agent can apply them to a real change. As better checks emerge, share them so other teams can use them and keep judgment where the evidence still requires it. [Documentation review guide](/maintainers/writing/)
+
+### Decide when to retire a manual check
+
+Think of a Java compiler. You could ask a reviewer to trace how a class would translate to bytecode. For every build, let the compiler check whether it can compile the class. The team can then spend its review on harder questions, such as whether a retry might charge a customer twice.
+
+When a reviewer spots a duplicate charge, keep a failing example and a successful one. Try a test that simulates a lost response after payment. Check that a retry leaves exactly one charge. Compare the test with review on other cases before retiring that part of the review. If a payment through a second provider escapes the test, keep the new case and revisit the scope. [Deterministic operations in GitHub Agentic Workflows](https://github.github.com/gh-aw/patterns/deterministic-ops/)
+
+Standards need standards too. A scorecard could reward every service that has a retry test, even when the test never counts charges. Challenge the scorecard with that shortcut. Our goal is for authors to share the evidence behind their advice with each version, so adopters can tell which claims they can reuse and which they need to verify in their own software. [Review a scorecard](/packages/meta-scoring/)
 
 ## Raise the floor from the real baseline
 

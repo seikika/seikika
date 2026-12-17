@@ -10,6 +10,22 @@ Run the same checks on a portal’s own definitions that it runs on the work it 
 generates catalog entities from the manifest, reads the portal’s fixture assertions and tracks the
 review evidence behind its scorecards.
 
+## Review your first standard
+
+In a source build with package reviews, `seikika init --yes` includes the matching package
+and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
+using them. For a manual include, set `reviews: true` alongside `package` only when your
+CLI and package support this option. Omit the option for the older release below.
+
+After installation run `seikika test .seikika`. The starter exercises a working page and a
+broken link. Try deleting the link. The link check can pass even though the reader lost a
+necessary step. Restore the destination and ask a reviewer to follow the page.
+
+Run `seikika assess check .seikika --queue --with-briefs` to see open work. A current author
+review can contain a failure. Read its evidence before publishing. A local review takes
+precedence. Changing a threshold withdraws the matching package review. Your team still
+reviews the portal and the cards it writes.
+
 ## Add the package
 
 You need the [published Seikika CLI](/start/install/) with the Workspace and Runner connectors, and the

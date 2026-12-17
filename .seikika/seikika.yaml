@@ -98,7 +98,7 @@ kindGroups:
     description: >-
       What people and agents read: design and reference docs, the public site,
       examples and agent instruction files.
-    kinds: [Doc, SitePage, Example, AgentDoc, SdkDocs]
+    kinds: [Doc, SitePage, Example, AgentDoc, SdkDocs, ProseFile]
   - name: delivery
     title: CI and supply chain
     description: >-
@@ -375,8 +375,44 @@ languages:
         mise:
           paths: [mise.toml]
           tools: [{tool: check-pins, role: linter, mode: file, source: agents}]
+    INI:
+      dialects:
+        vale-config:
+          paths: [.vale.ini]
+          tools: [{tool: vale, role: tests, mode: repository, source: agents}]
+    Go Template:
+      dialects:
+        vale-output:
+          paths: [.vale/styles/config/templates/*.tmpl]
+          tools: [{tool: vale, role: tests, mode: repository, source: agents}]
     Markdown:
       dialects:
+        writing:
+          paths:
+            - README.md
+            - actions/*/README.md
+            - crates/*/README.md
+            - examples/*/README.md
+            - npm/*/README.md
+            - packages/*/README.md
+            - plugins/*/README.md
+            - docs/design/**/*.md
+            - docs/README.md
+            - docs/RELEASING.md
+            - docs/plan.md
+            - docs/v1-spec.md
+            - docs/sdlc.md
+            - docs/glossary.md
+            - AGENTS.md
+            - CLAUDE.md
+            - plugins/**/SKILL.md
+            - npm/site/src/content/docs/**/*.md
+          tools:
+            - tool: vale
+              role: linter
+              mode: file
+              source: assignment:maintainer-writing
+          standards: {viaLanguage: [maintainer-writing]}
         decision:
           paths: [docs/decisions/*.md]
           tools:
@@ -416,7 +452,12 @@ languages:
       dialects:
         site-page:
           paths: [npm/site/src/content/docs/**]
-          standards: {viaLanguage: [maintainer-site]}
+          tools:
+            - tool: vale
+              role: linter
+              mode: file
+              source: assignment:maintainer-writing
+          standards: {viaLanguage: [maintainer-site, maintainer-writing]}
           skill: write-seikika-docs
     OpenFGA:
       tools:
@@ -793,6 +834,7 @@ include:
   - standards/*.yaml
   - writing-rubric.yaml
   - package: ../packages/meta-scoring
+    reviews: true
     with:
       track: standards
       reviewScope: entity.portal == 'seikika'

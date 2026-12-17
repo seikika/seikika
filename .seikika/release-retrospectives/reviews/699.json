@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/699",
+  "revision": "58a437dbcdf65ae18821717392f9f50e8dbad127",
+  "observation": "8085753ff960b5ec86eb924c7b4bceeac374276be9908c0a7c13523414278806",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex release reviewer",
+  "reviewed": "2026-12-17",
+  "source": "https://github.com/seikika/seikika/pull/699",
+  "intervention": "The 0.12.2 candidate passed PR CI 49617124266 after #704 refreshed nine assessments and an independent reviewer checked their verdicts and 24 quotations. On the merged revision, Rust publication 49621792845 stopped at the main CI gate at 19:20 UTC on December 15. Packaging, publication, registry smoke and tagging were skipped. Main CI 49621793155 still reports failure. Its macos-15 embedded UI job 152834173751 was cancelled without recorded steps and merge-readiness job 152846737243 failed. The available job evidence does not establish the cause of cancellation. The December 17 audit 50093991982 recorded one publisher attempt and no verified distribution or Stable docs promotion.",
+  "action": "Release maintainers should follow the exact merged revision from main CI through publication. On cancellation, inspect job steps and runner diagnostics, then retry affected CI jobs only after reconciling the failure. For a still-current release, resume the original gated publisher once main CI passes. For changed sources, prepare a newly reviewed candidate. Verify all five registry smoke jobs, the tag, installer checks and linked Stable docs deployment before reporting delivery.",
+  "prior": "The candidate review from #691 helped identify changes that needed another judgment. Main CI still blocked an unverified release. The registry recovery procedure could not address this earlier CI failure because no registry check ran. This portable-only release did not exercise npm or PyPI. The 20 minutes from merge to publisher failure measure a stopped attempt. Distribution and Stable docs latency remain unknown."
+}

@@ -92,7 +92,9 @@ fn git_files(root: &Path) -> Option<Vec<String>> {
     Some(paths)
 }
 
-fn walk_disk(root: &Path) -> Vec<String> {
+/// Lists regular files directly from disk in sorted order without invoking Git.
+/// Includes ignored files. Skips unreadable entries and [`SKIP_DIRS`].
+pub fn walk_disk(root: &Path) -> Vec<String> {
     let mut out: Vec<String> = walkdir::WalkDir::new(root)
         .into_iter()
         .filter_entry(|e| {

@@ -1,0 +1,17 @@
+{
+  "format": "seikika.observations/1",
+  "requires": [],
+  "extensions": {},
+  "scope": "team-a",
+  "portal": "example",
+  "connector": "tests",
+  "issuer": "ci",
+  "id": "capture-1",
+  "attempt": "run-15",
+  "state": {"scheme": "git", "value": "revision-1"},
+  "task": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "artifact": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "procedure": "coverage.v1",
+  "observed": 1800000000,
+  "records": [{"kind":"crate","externalId":"core","observed":1800000000,"data":{"hits":2}}]
+}
