@@ -105,6 +105,24 @@ Neither workflow can substitute imported facts for its authoritative inputs.
 The [trial notes](../research-log/2026-12-17-typed-observation-candidate.md)
 record which failures were exercised and what still needs deployment evidence.
 
+## What must survive an upgrade?
+
+The [portable candidate](../../experiments/evidence-contract/compatibility/profile.md)
+describes one connector measurement using an explicit source state. The
+[compatibility suite](../../experiments/evidence-contract/compatibility.test.mjs)
+rebuilds a pinned v1 reader, tests a prospective reader and routes original
+bytes through both. A state can identify a SQL snapshot or effective tree.
+Only an operator can establish that a particular snapshot is reproducible.
+A later cursor or a query with the same text is insufficient.
+
+The matrix covers a prior reader, a simulated future and a return to v1.
+These are separately built programs in one repository. Preserve each
+released reader and verify against its actual distribution too. Before
+retirement, support overlapping representations, rehearse an offline
+migration, verify rollback and announce the compatibility window specified
+in the profile. Retain the original packet for the authorized lifetime.
+Do not produce a weaker assertion by deleting an unfamiliar requirement.
+
 ## Release decision
 
 Keep external readers and writers off. A proposed public version needs a separate

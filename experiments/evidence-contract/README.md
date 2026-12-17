@@ -4,6 +4,23 @@ This maintainer experiment exercises the [draft contract](../../docs/design/evid
 from a repository to a central portal. It creates disposable keys, workers and
 stores. The production CLI has no import path for these packets.
 
+## Exercise upgrades and rollback
+
+The [portable profile](compatibility/profile.md) separates the source state
+from the Git-specific early prototype. Use the pinned Go 1.27 toolchain,
+Python and Node from the setup below.
+
+```bash
+node --test experiments/evidence-contract/compatibility.test.mjs
+```
+
+The test builds the hash-pinned [original reader](compatibility/frozen.go)
+and runs the [prospective reader](compatibility/future.py) as separate
+processes. Both must relay optional metadata byte for byte. A reader that
+cannot handle a required extension must refuse it, then read the historical
+fixture again. The new reader understands a stream offset and a measurement
+precision extension. CI also runs this matrix in the full rehearsal.
+
 ## Run the complete trial
 
 Start in the repository root on Linux with the [maintainer setup](../../.seikika/README.md).
