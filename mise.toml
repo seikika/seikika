@@ -354,9 +354,46 @@ usage = 'arg "<destination>" help="A new directory outside this checkout"'
 run = "python3 -B scripts/self_evidence.py {{usage.destination | quote}}"
 tags = ["seikika:maintainer:test"]
 
+[tasks."evidence:pin"]
+description = "Hash the native self-portal measurements for later comparison"
+usage = '''
+arg "<inputs>" help="Self-portal capture directory"
+'''
+run = "node experiments/evidence-contract/candidate/measurement.mjs {{usage.inputs | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."evidence:pages"]
+description = "Select six live coverage results from a Pages report"
+usage = '''
+arg "<report>" help="Pages report JSON"
+arg "<output>" help="New JSON file"
+'''
+run = "node experiments/evidence-contract/candidate/live.mjs {{usage.report | quote}} {{usage.output | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."evidence:handoff"]
+description = "Bind a local observation file to a PR or verify and retrieve the paired files in CI"
+usage = '''
+arg "<operation>" help="wrap or fetch"
+arg "<path>" help="File to wrap or new directory for verified files"
+'''
+run = "python3 -B experiments/evidence-contract/candidate/handoff.py {{usage.operation | quote}} {{usage.path | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."evidence:compare"]
+description = "Check the verified observations against the independent Pages results"
+usage = '''
+arg "<inputs>" help="Directory of verified observations and results"
+'''
+run = "node experiments/evidence-contract/candidate/shadow.mjs {{usage.inputs | quote}}"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:evidence-contract"]
 description = "Exercise the unpublished evidence contract with isolated producers and a disposable store"
-run = "node --test experiments/evidence-contract/*.test.mjs"
+run = """
+node --test experiments/evidence-contract/*.test.mjs experiments/evidence-contract/candidate/*.test.mjs
+python3 -B experiments/evidence-contract/candidate/handoff_test.py
+"""
 tags = ["seikika:maintainer:test"]
 
 [tasks."rehearse:evidence"]

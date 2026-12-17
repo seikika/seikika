@@ -7,6 +7,10 @@ import { conformance } from './conformance.mjs'
 import { compareDesigns } from './alternatives/compare.mjs'
 import { measured } from './alternatives/corpus.mjs'
 import { qualify } from './alternatives/qualifications.mjs'
+import { conformance as typedExchange } from './candidate/conformance.mjs'
+import { measure, provenance } from './candidate/measurement.mjs'
+import { exerciseRetention } from './candidate/retention.mjs'
+import { replay } from './candidate/shadow.mjs'
 import { verifySites } from './sites/verify.mjs'
 import { check } from './model.mjs'
 import { shadow } from './shadow.mjs'
@@ -45,7 +49,7 @@ function score(summary) {
   // Preserve the CI regression gate independently of the generated fixtures.
   // Deliberate improvements require reviewing the evidence and this inventory.
   const expected = [
-    'observation-semantics', 'observation-evolution', 'native-semantics', 'native-operations',
+    'observation-semantics', 'observation-interoperability', 'observation-evolution', 'native-semantics', 'native-operations',
     'signature-security', 'delivery-semantics', 'delivery-interoperability', 'delivery-operations',
     'delivery-evolution', 'delivery-security',
   ]
@@ -57,11 +61,29 @@ function score(summary) {
 
 // Keep private inputs and assertion diagnostics out of CI artifacts and logs.
 function compareInputs(revision) {
-  if (inputs === undefined && pin === undefined) return { shadow: [], ...compareDesigns() }
+  const { SEIKIKA_TRIAL_EXPORT: dest, SEIKIKA_TRIAL_NATIVE: nativePin } = process.env
+  if (inputs === undefined && pin === undefined) {
+    assert(dest === undefined && nativePin === undefined)
+    const { pairs, rejections } = typedExchange()
+    const candidate = { pairs, rejections, captured: 0, retention: exerciseRetention() }
+    return { shadow: [], candidate, ...compareDesigns() }
+  }
   const extra = []
+  let capture
   try {
-    const results = shadow(inputs, pin, revision, (name, raw) => extra.push(measured(name, raw)))
-    return { shadow: results, ...compareDesigns(extra) }
+    const results = shadow(inputs, pin, revision, (name, raw) => {
+      extra.push(measured(name, raw))
+      if (name === 'rust-coverage') capture = measure(inputs, JSON.parse(raw), nativePin)
+    })
+    const { values, retention } = capture
+    const { pairs, packets, rejections } = typedExchange(values)
+    replay(values, revision, Math.floor(Date.now() / 1000), nativePin ?? provenance(values))
+    if (dest !== undefined) {
+      assert(nativePin && realpathSync(dirname(dest)) === realpathSync(dirname(inputs)))
+      writeFileSync(dest, JSON.stringify(packets) + '\n', { flag: 'wx', mode: 0o600 })
+    }
+    const candidate = { pairs, rejections, captured: values.length, retention }
+    return { shadow: results, candidate, ...compareDesigns(extra) }
   } catch {
     throw new Error('Private receipt or comparison failed. Inspect the pinned inputs in the capture job.')
   }
@@ -75,7 +97,9 @@ const start = performance.now()
 run('bats', ['implementations/produce.bats'])
 run('cargo', ['test', '--locked', '--quiet', '--manifest-path', 'implementations/rust/Cargo.toml',
   '--target-dir', join(root, 'target/evidence-trial')])
-const tests = readdirSync(here).filter(name => name.endsWith('.test.mjs'))
+run('python3', ['-B', 'candidate/handoff_test.py'])
+const tests = ['', 'candidate'].flatMap(folder => readdirSync(join(here, folder))
+  .filter(name => name.endsWith('.test.mjs')).map(name => join(folder, name)))
 execFileSync(process.execPath, ['--test', ...tests], { cwd: here, env, stdio: 'inherit', timeout: 120000 })
 const scenarios = await simulate(seed)
 const interop = conformance()
@@ -99,6 +123,7 @@ const template = readFileSync(join(here, 'dashboard.html'), 'utf8')
 const payload = JSON.stringify(summary).replaceAll('<', '\\u003c')
 writeFileSync(join(output, 'index.html'), template.replace('/*TRIAL_DATA*/null', () => payload))
 console.log('Trial report', join(output, 'index.html'))
+console.table(summary.candidate.pairs)
 console.table(summary.designs)
 console.table(summary.sites)
 console.table(summary.qualifications.map(({ title, dimension, exercised }) => ({ title, dimension, exercised })))

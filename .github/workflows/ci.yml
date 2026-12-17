@@ -278,6 +278,11 @@ jobs:
       - name: seikika validate, test and derive on the reference portal
         run: mise run check:reference:cli
   rust-self-portal:
+    outputs:
+      native: ${{ steps.coverage.outputs.native }}
+      attempt: ${{ steps.coverage.outputs.attempt }}
+      artifact: ${{ steps.candidate.outputs.artifact-id }}
+      digest: ${{ steps.candidate.outputs.artifact-digest }}
     # Seikika for Seikika (D65): the standards' own tests, assessments and the ratchet.
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -345,14 +350,36 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/self-evidence"
           mise run evidence:self "$dir"
-          echo "sha256=$(sha256sum "$dir/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          native=$(mise run evidence:pin "$dir")
+          {
+            echo "native=$native"
+            echo "attempt=$GITHUB_RUN_ATTEMPT"
+            echo "sha256=$(sha256sum "$dir/plan.json" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version: 1.27.4, cache: false}
       - name: Rehearse evidence delivery against this job's existing measurements
         env:
           SEIKIKA_TRIAL_INPUTS: "${{ runner.temp }}/self-evidence"
           SEIKIKA_TRIAL_SHA256: "${{ steps.coverage.outputs.sha256 }}"
-        run: mise run rehearse:evidence "$RUNNER_TEMP/evidence-lab"
+          SEIKIKA_TRIAL_NATIVE: "${{ steps.coverage.outputs.native }}"
+        run: |
+          export SEIKIKA_TRIAL_EXPORT="$RUNNER_TEMP/observation.json"
+          mise run rehearse:evidence "$RUNNER_TEMP/evidence-lab"
+      - name: Bind the minimized observations to this pull request
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id && contains(github.event.pull_request.body, '[observation-shadow]') }}
+        run: >-
+          mise run evidence:handoff wrap
+          "$RUNNER_TEMP/observation.json"
+      - name: Share the CI shadow input
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id && contains(github.event.pull_request.body, '[observation-shadow]') }}
+        id: candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/observation.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Keep the offline evidence trial report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1057,6 +1084,42 @@ jobs:
           pnpm --filter @seikika/ui --filter @seikika/astro-report --filter @seikika/connector pack --pack-destination "$RUNNER_TEMP/npm-packages"
           read -r -a selection <<< "$APPROVED_PACKAGES"
           mise run check:npm-packed -- "$RUNNER_TEMP/npm-packages" "${selection[@]}"
+  observation-shadow:
+    # Compare two live workflows. Never use a packet for publication or a product decision.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id && contains(github.event.pull_request.body, '[observation-shadow]') }}
+    needs: rust-self-portal
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions: {contents: read, actions: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 24}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Verify both artifact identities and contents
+        id: exchange
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ATTEMPT: ${{ needs.rust-self-portal.outputs.attempt }}
+          CI_ARTIFACT_ID: ${{ needs.rust-self-portal.outputs.artifact }}
+          CI_DIGEST: ${{ needs.rust-self-portal.outputs.digest }}
+        run: |
+          if mise run evidence:handoff fetch "$RUNNER_TEMP/verified"; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" != 2 ]; then exit "$status"; fi
+            echo "::warning::Inconclusive shadow comparison. A fresh, unique pair of artifacts was unavailable."
+            echo "Inconclusive. The artifact pair was unavailable, stale or ambiguous." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Compare the independent Pages decisions with the CI observations
+        if: steps.exchange.outputs.available == 'true'
+        env:
+          SEIKIKA_TRIAL_NATIVE: ${{ needs.rust-self-portal.outputs.native }}
+        run: |
+          set -o pipefail
+          mise run evidence:compare "$RUNNER_TEMP/verified" | tee -a "$GITHUB_STEP_SUMMARY"
   merge-readiness:
     if: ${{ always() }}
     needs:
@@ -1064,6 +1127,7 @@ jobs:
       - rust
       - rust-rehearsals
       - rust-self-portal
+      - observation-shadow
       - rust-workspace
       - crates-archives
       - otel-testbed

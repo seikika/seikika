@@ -7,7 +7,7 @@ stores. The production CLI has no import path for these packets.
 ## Run the complete trial
 
 Start in the repository root on Linux with the [maintainer setup](../../.seikika/README.md).
-Use Node 24, Python 3.11 or newer, the pinned Rust and Go toolchains, Bash, Bats,
+Use Node 24.4 or later in the 24 series, Python 3.11 or newer, the pinned Rust and Go toolchains, Bash, Bats,
 jq, coreutils and OpenSSL 3. Allow child processes and loopback connections.
 The first build needs the locked Cargo dependencies. The tests use local exports
 and open no provider connections.
@@ -50,6 +50,11 @@ fails the other. Both sites are local and share a controller.
 
 A failed rehearsal exits nonzero. Treat a directory without a completed
 report as incomplete.
+
+The [typed observation trial](./candidate/README.md) adds two independent
+implementations of one profile, a native retention drill and an opt-in
+comparison across CI and Pages. Its typed interoperability result is
+separate from the older scalar matrix and the four design alternatives.
 
 ## Isolate a failure
 
