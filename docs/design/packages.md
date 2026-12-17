@@ -479,3 +479,42 @@ gh-aw's dependency page were read only through search excerpts.
 - This repo: [federation.md](./federation.md), [typescript-builder.md](./typescript-builder.md),
   [repo-portals.md](./repo-portals.md), [agent-plugins.md](./agent-plugins.md),
   [scorecards-for-scorecards.md](./scorecards-for-scorecards.md), [decisions.md](../decisions/README.md) D53–D54, D68–D69, D79, Q1, Q15.
+
+## Publish a review of a definition
+
+The [assessment decision](../decisions/D01MA2Q3P580S5HSE10AZF0K7Q7.md) adds an optional
+`reviews.json` at the package root. The reader requires explicit `reviews: true` on the
+package include. Treat that switch as trust in the publisher at the selected revision.
+Check the package lock or inspect vendored changes before enabling it. A digest identifies
+bytes. Publisher authentication and independent review remain separate responsibilities.
+
+1. In the package test portal, load the package at its defaults. Leave review import off
+   while preparing an initial bundle. Run `seikika test` against that portal. Collect a
+   JSON brief with `seikika assess brief "$ENTITY" --portal "$PORTAL" -o json`.
+2. Read the subject, exercise a failure and the repair, then write reasons and exact
+   package-relative quotes. Include a proposed repair for each failure or doubt. Use the
+   criterion revisions from the brief and retain the actual author and date.
+3. Follow [the shipped example](../../packages/meta-scoring/reviews.json). The format is
+   `seikika.definition-reviews/1`. Each row names the definition's `kind`, `name`, evaluating
+   `rubric`, `assessor`, `at` and `verdicts`. Copy `definitionSha256` and `rubricSha256` from
+   `definitionReview` in the brief. The latter covers the entire rubric including guidance.
+   The ordinary `rubricHash` in a recorded assessment can remain stable across editorial edits.
+4. Enable the include and run `seikika assess check "$PORTAL" -o json`. Check every intended
+   subject for a `packageReview` reference, freshness and the expected verdict. Repeat in
+   a clean consumer. Test a threshold change, an unrelated local card and a local dissent.
+   Keep failures visible. A definition change calls for a new review before updating a pin.
+
+The [reader](../../crates/seikika-connect/src/assessment/package.rs) admits only a scorecard
+or rubric and an evaluating rubric from the same opted-in package. It supports the default
+hash subject without scope fields, lifecycle or calibration. It ignores scorecard ownership
+and track placement for reuse. Adopters judge local goal alignment separately. Scope,
+threshold, remediation and question changes withdraw credit. Each matching document gets
+the consumer's subject ID and hash. Its package citations stay rooted at the package.
+The queue lists local work first and points repairs to a local assessment path.
+A local assessment takes precedence even when stale. A duplicate, escaped citation or other
+malformed matching review fails validation. Keep the bundle under 4 MiB.
+
+Fixture counts for connector records transfer when name, runtime, package and declared
+record kinds match and every declared kind has an example. This measures coverage of the
+record interface. Exercise the actual deployment separately, including configuration,
+credentials and any command that produces those records.

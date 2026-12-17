@@ -102,8 +102,7 @@ type Inputs = (
     seikika_store::InputSnapshot,
 );
 
-pub(super) fn collect(o: &Options) -> Result<Inputs, String> {
-    let args = &o.portable;
+fn check_environment() -> Result<(), String> {
     if [
         "SEIKIKA_INTERNAL_SELF_PLAN",
         "SEIKIKA_INTERNAL_SELF_SHA256",
@@ -117,6 +116,101 @@ pub(super) fn collect(o: &Options) -> Result<Inputs, String> {
             "observations are incompatible with connector overrides and the internal pilot".into(),
         );
     }
+    Ok(())
+}
+
+/// Assessment consumers may only replay a complete, independently pinned plan.
+#[derive(clap::Args)]
+pub(crate) struct Replay {
+    /// Trusted observation plan. Never starts measurement jobs.
+    #[arg(long, requires_all=["observation_state","observations_sha256"], conflicts_with="fixtures")]
+    observations: Option<PathBuf>,
+    /// Independently expected source snapshot as SCHEME:VALUE.
+    #[arg(long, requires = "observations")]
+    observation_state: Option<String>,
+    /// Trusted SHA-256 of the exact plan bytes, supplied by the controller.
+    #[arg(long, requires = "observations")]
+    observations_sha256: Option<String>,
+}
+
+#[derive(Default)]
+pub(crate) struct Trace {
+    digest: Option<String>,
+    packets: BTreeMap<String, Value>,
+}
+
+impl Trace {
+    pub(crate) fn for_subject(
+        &self,
+        id: &str,
+        entity: &seikika_derive::Entity,
+        rubric: &seikika_model::manifest::Rubric,
+    ) -> Option<Value> {
+        let digest = self.digest.as_ref()?;
+        let rows: Vec<_> = entity.records.iter().map(|(connector,kind,id)| {
+            json!({"connector":connector,"kind":kind,"externalId":id,"packet":self.packets.get(connector)})
+        }).collect();
+        let criteria: BTreeMap<_, _> = rubric
+            .criteria
+            .iter()
+            .map(|c| {
+                let fields: Vec<&str> = if c.evidence_fields.is_empty() {
+                    vec![rubric.subject()]
+                } else {
+                    c.evidence_fields.iter().map(String::as_str).collect()
+                };
+                let input =
+                    seikika_connect::assessment::criterion_input(rubric, c, id, &entity.fields);
+                (&c.name, json!({"fields":fields,"inputHash":input}))
+            })
+            .collect();
+        Some(
+            json!({"planSha256":digest,"criteria":criteria,"records":rows,"fieldSources":entity.provenance}),
+        )
+    }
+}
+
+impl Replay {
+    pub(crate) fn digest(&self) -> Option<&str> {
+        self.observations_sha256.as_deref()
+    }
+
+    pub(crate) fn load(
+        &self,
+        path: &Path,
+        skip: &[String],
+        trace: &mut Trace,
+    ) -> Result<Option<Inputs>, String> {
+        let Some(file) = &self.observations else {
+            return Ok(None);
+        };
+        check_environment()?;
+        let digest = self.digest().ok_or("missing trusted plan digest")?;
+        let plan = Plan::load(file, Some(digest))?;
+        let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
+        let m = crate::portal::manifest_from(&src)?;
+        let state = self
+            .observation_state
+            .as_deref()
+            .ok_or("missing observation state")?;
+        let jobs = plan.bind(&m, skip, state)?;
+        let dir = file.parent().ok_or("missing observation directory")?;
+        let snapshot = evaluate(
+            &plan,
+            &jobs,
+            dir,
+            Collection::RequireExisting,
+            &src.root,
+            Some(trace),
+        )?;
+        trace.digest = Some(digest.to_owned());
+        Ok(Some((src.root, m, snapshot)))
+    }
+}
+
+pub(super) fn collect(o: &Options) -> Result<Inputs, String> {
+    check_environment()?;
+    let args = &o.portable;
     let src = seikika_model::load::load(&o.path).map_err(|e| e.to_string())?;
     let m = crate::portal::manifest_from(&src)?;
     if (o.html.is_some() || matches!(o.output.as_deref(), Some("html" | "web" | "snapshot")))
@@ -145,7 +239,7 @@ pub(super) fn collect(o: &Options) -> Result<Inputs, String> {
         dir = dest;
         mode = Collection::RequireExisting;
     }
-    let snapshot = evaluate(&plan, &jobs, dir, mode, &src.root)?;
+    let snapshot = evaluate(&plan, &jobs, dir, mode, &src.root, None)?;
     Ok((src.root, m, snapshot))
 }
 
@@ -155,6 +249,7 @@ fn evaluate(
     dir: &Path,
     mode: Collection,
     root: &Path,
+    mut trace: Option<&mut Trace>,
 ) -> Result<seikika_store::InputSnapshot, String> {
     // Validate all imported inputs before dispatching any permitted live work.
     let mut packets = Vec::new();
@@ -214,6 +309,12 @@ fn evaluate(
     let at = now();
     for (s, p) in plan.sources.iter().zip(selected) {
         s.validate(plan, &p, at)?;
+        if let Some(trace) = trace.as_deref_mut() {
+            trace.packets.insert(s.connector.clone(),json!({
+                "sha256":s.sha256,"issuer":p.issuer,"id":p.id,"attempt":p.attempt,"task":p.task,
+                "artifact":p.artifact,"procedure":p.procedure,"observed":p.observed,"state":p.state,"scope":p.scope
+            }));
+        }
         store.ingest(&s.connector, &frames(p, s.timestamped)?);
     }
     Ok(store.snapshot())

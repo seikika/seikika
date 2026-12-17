@@ -460,3 +460,93 @@ fn require_existing_cannot_run_publication_commands_or_git() {
     refused(consumer(root).args(["--html", "snapshot.html"]));
     assert!(!root.join("invoked").exists());
 }
+
+#[test]
+fn assessment_and_scorecard_share_one_verified_measurement() {
+    let dir = setup();
+    let root = dir.path();
+    let manifest = MANIFEST
+        .replace(
+            "hits: {type: integer}",
+            "hits: {type: integer}, hash: {type: string}",
+        )
+        .replace("record.hits}", "record.hits, 'hash': '0123456789ab'}")
+        + r#"
+tools: {probe: {version: "1.0.0"}}
+rubrics:
+  - name: coverage-review
+    kind: Crate
+    lifecycle: {pre-edit: advisory, draft: advisory, pre-commit: required, pre-pr: required, ci: required, audit: advisory}
+    criteria:
+      - {name: meaningful, revision: 1, evidenceFields: [hits], question: Are the covered cases representative?}
+"#;
+    fs::write(root.join("seikika.yaml"), manifest).unwrap();
+    check(capture(root).output().unwrap(), "pass");
+    let file = root.join("captured/plan.json");
+    let pin = digest(&fs::read(&file).unwrap());
+    for name in ["git", "sha256sum", "probe"] {
+        fs::write(root.join(name), "#!/bin/sh\ntouch invoked\n").unwrap();
+        fs::set_permissions(root.join(name), fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let assess = |args: &[&str]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        cmd.current_dir(root)
+            .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+            .arg("assess")
+            .args(args)
+            .args([
+                "--observations",
+                "captured/plan.json",
+                "--observation-state",
+                "tree:rev",
+                "--skip",
+                "seikika,seikika-assessments",
+                "-o",
+                "json",
+            ])
+            .env("SEIKIKA_CONNECTORS_DIR", root);
+        cmd
+    };
+    let brief = ["brief", "crate:core", "--portal", "."];
+    let queue = [
+        "check",
+        ".",
+        "--queue",
+        "--with-briefs",
+        "--run-manifest",
+        "run.json",
+    ];
+    refused(&mut assess(&brief));
+    let read = |args: &[&str]| -> Value {
+        let out = assess(args)
+            .args(["--observations-sha256", &pin])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let b = read(&brief);
+    let t = &b["observationTrace"];
+    assert_eq!(t["records"][0]["packet"]["issuer"], "ci");
+    assert_eq!(
+        t["records"][0]["packet"]["sha256"],
+        json_file(&file)["sources"][0]["sha256"]
+    );
+    assert_eq!(t["criteria"]["meaningful"]["fields"], json!(["hits"]));
+    assert!(t["criteria"]["meaningful"]["inputHash"].is_string());
+    assert_eq!(b["facts"]["hits"], 2);
+    let result = read(&queue);
+    assert!(!root.join("invoked").exists());
+    let run = json_file(&root.join("run.json"));
+    assert_eq!(run["mode"], "observations");
+    assert_eq!(run["connectors"]["tests"]["status"], "replayed");
+    assert_eq!(result["queue"][0]["brief"]["observationTrace"], *t);
+    assert_eq!(
+        json_file(&root.join("run.json"))["observationPlanSha256"],
+        pin
+    );
+    fs::write(file, "{}").unwrap();
+    refused(assess(&brief).args(["--observations-sha256", &pin]));
+    refused(assess(&queue).args(["--observations-sha256", &pin]));
+    assert_eq!(executions(root), 1);
+}

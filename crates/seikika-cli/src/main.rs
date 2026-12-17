@@ -415,6 +415,8 @@ enum AssessWhat {
     /// What to judge an entity on: the rubric's criteria, the entity's facts, its subject hash, and
     /// a template and file path for the assessment.
     Brief {
+        #[command(flatten)]
+        replay: report::portable::Replay,
         /// Entity id, e.g. rule:portal/user-mcp/contract-tested.
         entity: String,
         /// Rubric name (default: the only rubric for the entity's kind).
@@ -1476,6 +1478,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
 fn assess_command(what: AssessWhat) -> ExitCode {
     match what {
         AssessWhat::Brief {
+            replay,
             entity,
             rubric,
             portal,
@@ -1483,6 +1486,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             skip,
             output,
         } => assess::brief(
+            &replay,
             &portal,
             &entity,
             rubric.as_deref(),

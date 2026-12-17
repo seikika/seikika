@@ -25,7 +25,7 @@ mod connector;
 mod coverage;
 pub(crate) mod evidence;
 pub(crate) mod findings;
-mod portable;
+pub(crate) mod portable;
 mod ratchet;
 pub(crate) mod tree;
 pub(crate) use compare::Change;

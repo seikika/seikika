@@ -661,3 +661,91 @@ assert:
       score('meta-rule',
       'rule:seikika/maintainer-ci-security/no-medium-findings').rules['pins-both-outcomes']
       == 'pass'
+  - name: meta-field accepts field:demo/Tiny.size for described
+    expect: score('meta-field', 'field:demo/Tiny.size').rules['described'] == 'pass'
+  - name: >-
+      meta-finding accepts
+      finding:crate-design/crate:seikika-expr#replaceable-defaults for
+      shows-evidence
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['shows-evidence']
+      == 'pass'
+  - name: meta-kind accepts kind:demo/Kitchen for described
+    expect: score('meta-kind', 'kind:demo/Kitchen').rules['described'] == 'pass'
+  - name: meta-kind accepts kind:demo/Kitchen for fields-described
+    expect: >-
+      score('meta-kind', 'kind:demo/Kitchen').rules['fields-described'] ==
+      'pass'
+  - name: meta-kind accepts kind:demo/Kitchen for tested
+    expect: score('meta-kind', 'kind:demo/Kitchen').rules['tested'] == 'pass'
+  - name: meta-rule accepts rule:demo/sprawling/hides-the-list for always-explains
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/hides-the-list').rules['always-explains'] == 'pass'
+  - name: >-
+      meta-rule accepts rule:acme/github-app-hygiene/only-approved-apps for
+      both-outcomes-on-fixtures
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['both-outcomes-on-fixtures']
+      == 'pass'
+  - name: >-
+      meta-rule accepts rule:acme/github-app-hygiene/only-approved-apps for
+      readable
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['readable'] ==
+      'pass'
+  - name: meta-scorecard accepts scorecard:demo/compact for every-rule-tested
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/compact').rules['every-rule-tested'] == 'pass'
+  - name: meta-voice accepts portal:demo-costly for answered-on-time
+    expect: >-
+      score('meta-voice', 'portal:demo-costly').rules['answered-on-time'] ==
+      'pass'
+  - name: meta-voice accepts portal:seikika for charter-adopted
+    expect: score('meta-voice', 'portal:seikika').rules['charter-adopted'] == 'pass'
+  - name: meta-waiver accepts waiver:demo/ready/tested/service:covered for bounded
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['bounded'] == 'pass'
+  - name: >-
+      meta-waiver accepts waiver:demo/ready/tested/service:covered for
+      not-lapsed
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['not-lapsed'] ==
+      'pass'
+  - name: >-
+      meta-waiver accepts waiver:demo/ready/tested/service:covered for
+      still-needed
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['still-needed'] ==
+      'pass'
+  - name: a rule exercised only on passing subjects stops at bronze
+    expect: >-
+      score('meta-rule',
+      'rule:seikika/maintainer-ci-security/no-medium-findings-partial').level
+      == 'bronze'
+  - name: a ladder missing its highest fixture stops at silver
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/compact-partial').level ==
+      'silver'
+  - name: a favorable root verdict without evidence cannot reach gold
+    expect: >-
+      score('review-portal', 'portal:seikika-uncited').level == 'silver' &&
+      score('review-portal', 'portal:seikika-uncited').rules['passes-review']
+      == 'fail' && score('review-portal',
+      'portal:seikika-uncited').evidence['passes-review'] ==
+      ['serves-the-goals (check evidence)']
+  - name: creating a track leaves the card failing until it names the track
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/compact-unassigned').rules['in-track'] == 'fail' &&
+      score('meta-scorecard',
+      'scorecard:demo/compact-unassigned').evidence['in-track'] == ['scorecard
+      compact-unassigned names no track'] && score('meta-scorecard',
+      'scorecard:demo/compact').rules['in-track'] == 'pass'

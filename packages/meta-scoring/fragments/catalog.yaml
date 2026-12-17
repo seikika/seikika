@@ -315,9 +315,9 @@ scorecards:
       check: has(entity.track) && entity.track != null && entity.track != ''
       evidence: "['scorecard ' + entity.name + ' names no track']"
       fix: >-
-        Set `track:` on the scorecard in the portal's manifest to the track
-        whose goal it measures, or add a track under `tracks:` that states that
-        goal.
+        Choose a track whose goal this card measures. If needed, declare it
+        under `tracks:` first. Set `track:` on the failing scorecard to that
+        track's name and check the goal with its owner.
       rationale: >-
         A track states why a group of standards exists (GQM: goal, then
         question, then metric). A scorecard outside every track measures
@@ -1193,9 +1193,12 @@ rubrics:
       revision: 1
       question: Is the cheapest way to pass each rule to do the right thing?
       guidance: >-
-        Fail and name the rule when an empty doc comment, a renamed item, a
-        trivial test, a suppression or an edit to a list the rule trusts would
-        pass it.
+        Try the cheapest plausible shortcut on a bad subject. Record what still
+        goes wrong if it passes. Turn a reproducible shortcut into a failing
+        fixture and pair it with a genuine repair. Preserve the behavior the
+        standard protects when you test the repair. Fail and name the rule when
+        an empty doc comment, a renamed item, a trivial test, a suppression or
+        an edit to a list the rule trusts would pass it.
       examples:
       - verdict: pass
         case: >-
@@ -1216,7 +1219,11 @@ rubrics:
         meta-rule already checks that a fix names a place and that a failure
         explains itself; this asks whether the named change is enough. Fail and
         name the rule when following its fix leaves it failing, or when it needs
-        data the fix doesn't mention. Try one failing entity where there is one.
+        data the fix doesn't mention. Run a failing example and the repair when
+        available. Cite both outcomes. Judge whether the instructions identify
+        the necessary change without relying on unstated knowledge. If the
+        repair cannot be exercised and the evidence is inconclusive, record
+        unsure and name the missing example.
       examples:
       - verdict: pass
         case: >-

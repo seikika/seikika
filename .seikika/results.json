@@ -2885,51 +2885,6 @@
           "d7928223"
         ]
       },
-      "rule:seikika/meta-field/described": {
-        "pins-both-outcomes": [
-          "fa9cfa33"
-        ]
-      },
-      "rule:seikika/meta-finding/shows-evidence": {
-        "pins-both-outcomes": [
-          "123b7425"
-        ]
-      },
-      "rule:seikika/meta-kind/described": {
-        "pins-both-outcomes": [
-          "fc9a5565"
-        ]
-      },
-      "rule:seikika/meta-kind/fields-described": {
-        "pins-both-outcomes": [
-          "d315a55b"
-        ]
-      },
-      "rule:seikika/meta-kind/tested": {
-        "pins-both-outcomes": [
-          "d6750aed"
-        ]
-      },
-      "rule:seikika/meta-rule/always-explains": {
-        "pins-both-outcomes": [
-          "851c1562"
-        ]
-      },
-      "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
-        "pins-both-outcomes": [
-          "49528796"
-        ]
-      },
-      "rule:seikika/meta-rule/readable": {
-        "pins-both-outcomes": [
-          "7de5aaf8"
-        ]
-      },
-      "rule:seikika/meta-scorecard/every-rule-tested": {
-        "pins-both-outcomes": [
-          "497c02da"
-        ]
-      },
       "rule:seikika/meta-voice/answered-on-time": {
         "pins-both-outcomes": [
           "0730b51f"
@@ -2938,21 +2893,6 @@
       "rule:seikika/meta-voice/charter-adopted": {
         "pins-both-outcomes": [
           "6a52a2fb"
-        ]
-      },
-      "rule:seikika/meta-waiver/bounded": {
-        "pins-both-outcomes": [
-          "0d838b9d"
-        ]
-      },
-      "rule:seikika/meta-waiver/not-lapsed": {
-        "pins-both-outcomes": [
-          "758ba69d"
-        ]
-      },
-      "rule:seikika/meta-waiver/still-needed": {
-        "pins-both-outcomes": [
-          "11ec2ace"
         ]
       },
       "rule:seikika/operator-cli/args-described": {
@@ -3176,16 +3116,6 @@
       "scorecard:seikika/maintainer-task-runner": {
         "fixtures-reach-every-level": [
           "b2c06f55",
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/meta-rule": {
-        "fixtures-reach-every-level": [
-          "91f7a9f7"
-        ]
-      },
-      "scorecard:seikika/meta-scorecard": {
-        "fixtures-reach-every-level": [
           "d2da8e5e"
         ]
       },
@@ -5314,6 +5244,9 @@
       "doc:docs/design/dashboards.md": {
         "level": "silver"
       },
+      "doc:docs/design/decision-assessors.md": {
+        "level": "silver"
+      },
       "doc:docs/design/decision-citations.md": {
         "level": "silver"
       },
@@ -6842,7 +6775,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 879
+          "lines-covered": 875
         },
         "level": "bronze"
       },
@@ -8715,6 +8648,9 @@
       "assessment:scorecard-quality/scorecard:seikika/cli-skill": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/health-campaign": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-action-deps": {
         "level": "gold"
       },
@@ -8805,13 +8741,22 @@
       "assessment:scorecard-quality/scorecard:seikika/meta-assessment": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/meta-campaign": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/meta-connector": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-field": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/meta-finding": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/meta-kind": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-portal": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-rubric": {
@@ -8821,6 +8766,12 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-scorecard": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-track": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-waiver": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/operator-cli": {
@@ -10773,6 +10724,9 @@
         "level": "gold"
       },
       "field:seikika/Portal.meta.metaLevels": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.meta.reviewEvidenceGaps": {
         "level": "gold"
       },
       "field:seikika/Portal.meta.reviewFailing": {
@@ -13002,10 +12956,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-field/described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-field/has-shape": {
         "level": "gold"
@@ -13017,22 +12968,13 @@
         "level": "gold"
       },
       "rule:seikika/meta-finding/shows-evidence": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/fields-described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/fields-within-budget": {
         "level": "gold"
@@ -13041,10 +12983,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-kind/tested": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-language/has-standards": {
         "level": "gold"
@@ -13086,16 +13025,10 @@
         "level": "gold"
       },
       "rule:seikika/meta-rule/always-explains": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/decided-on-fixtures": {
         "level": "gold"
@@ -13119,10 +13052,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-rule/readable": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/tested": {
         "level": "gold"
@@ -13137,10 +13067,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-scorecard/every-rule-tested": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-scorecard/explains-why": {
         "level": "gold"
@@ -13188,25 +13115,16 @@
         "level": "gold"
       },
       "rule:seikika/meta-waiver/bounded": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-waiver/mitigated-is-checked": {
         "level": "gold"
       },
       "rule:seikika/meta-waiver/not-lapsed": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-waiver/still-needed": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/operator-cli/args-described": {
         "failing": {
@@ -13788,16 +13706,10 @@
         "level": "gold"
       },
       "scorecard:seikika/meta-rule": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/meta-scorecard": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/meta-track": {
         "level": "gold"
