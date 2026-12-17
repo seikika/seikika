@@ -1,6 +1,6 @@
 # Rehearse a report reader rollback
 
-**Status** — Maintainer SDLC. The report reader ships these queries with the static reader. The SQLite example runs in tests. There is no new service, database migration, public API or scoring algorithm.
+*Status:* Implemented in the maintainer SDLC. The report reader ships these queries with the static reader. The SQLite example runs in tests. There is no new service, database migration, public API or scoring algorithm.
 
 ## What belongs in a reader?
 
@@ -45,3 +45,10 @@ The [browser rehearsal](../../npm/report-ui/scripts/reader-compatibility.mjs) ch
 1. Pause release approval. If the site changed, restore the complete known-good deployment or rebuild it in staging, then run the rehearsal and the site's normal checks. Do not deploy a partial archive. Verify the served report hash if restoring the exact report.
 2. Undo dependent changes newest first. At this checkpoint the order is reader boundaries, comparison, standard views, page inventory, software guide, then the CNCF reference. Keep newer unrelated work. Recheck the portal baseline and generated files. A clean Git reversal cannot undo published packages or copied reports.
 3. If a version already shipped, pin known-good clients and issue a corrected version through the normal release process. Retain the original report for shared evidence. Reopen this review if an old link shows the wrong result, a private record becomes visible, or the in-memory and database answers disagree.
+
+## Sources
+
+- The [page inventory](page-inventory.md) describes the reader tasks. The [federation comparison audit](../audits/federation-comparison-2026-12-16.md) records the snapshot population and the limits of adjacent-pair checks.
+- The [standalone builder](../../npm/site/src/lib/report-edition.mjs) embeds the reader and report. The [share policy](../../npm/report-ui/src/lib/snapshot-identity.ts) defines edition identity and limits. The [routing tests](../../npm/report-ui/scripts/guide.test.mjs) cover missing and mismatched pins.
+- The [Pages workflow](../../.github/workflows/pages.yml) builds and deploys the website. The [version workflow](../../.github/workflows/version-packages.yml) controls the release candidate separately.
+- The [SQLite test](../../npm/report-ui/scripts/reader-model.test.mjs) uses the [Node SQLite API](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) to query a temporary database.
