@@ -87,7 +87,7 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
     <PublicationComparison v-else-if="pair" :pair="pair" :data="data" :query="query" />
     <template v-else-if="query.card">
       <p><a :href="indexLink">← All published checks</a> <span v-if="query.filter"> · Matching “{{ query.filter }}”</span></p>
-      <PracticeResults v-if="active" :data="data" :key="JSON.stringify([query.card,query.rule])" :group="active" :query="query" :title="kindTitle(data,active.kind)" />
+      <PracticeResults v-if="active" :key="JSON.stringify([query.card,query.rule])" :data="data" :group="active" :query="query" :title="kindTitle(data,active.kind)" />
       <h2 v-else>This check has no results in the selected scope.</h2>
     </template>
     <template v-else>

@@ -36,7 +36,7 @@ const names = computed(() => {
   return titles[0] !== titles[1] ? titles : props.pair.sources.map(([key,s]) => s.title + " · " + key);
 });
 const summary = computed(() => pairSummary(props.pair,names.value));
-const variant = computed(() => props.pair.rows.find(row => row.card === props.query.card && row.key === props.query.rule)?.variant);
+const activeVariant = computed(() => props.pair.rows.find(row => row.card === props.query.card && row.key === props.query.rule)?.variant);
 const active = computed(() => props.pair.detail);
 const sides = computed(() => active.value?.sides ?? []);
 const pageLink = (options:Record<string,string>) => checkLink(active.value!.card,active.value!.key,{
@@ -56,7 +56,7 @@ const pageLink = (options:Record<string,string>) => checkLink(active.value!.card
         <div v-for="({total,counts,common},i) in sides" :key="i">
           <small>{{ names[i] }}</small>
           <PracticeBar v-if="total" :counts="counts" />
-          <span v-else-if="variant">Different definition · <a :href="checkLink(variant.card,active.key,{scope,left:pair.sources[0][0],right:pair.sources[1][0]})">Inspect its results →</a></span>
+          <span v-else-if="activeVariant">Different definition · <a :href="checkLink(activeVariant.card,active.key,{scope,left:pair.sources[0][0],right:pair.sources[1][0]})">Inspect its results →</a></span>
           <span v-else>No result published</span>
           <div v-if="common">{{ common.field }} = {{ common.value }}{{ total > 1 ? ' on every record' : '' }}</div>
           <PublicationTrace :trace="pair.traces[i]" />
@@ -66,7 +66,7 @@ const pageLink = (options:Record<string,string>) => checkLink(active.value!.card
         <section v-for="{key,source,total,pager} in sides" :key="key" class="fd-panel">
           <h3><a :href="link('overview',{source:key,scope})">{{ source.title }}</a></h3>
           <small v-if="pair.sources[0][1].title === pair.sources[1][1].title">{{ key }}</small>
-          <p v-if="!total && variant">This source published a different definition of the same rule.</p>
+          <p v-if="!total && activeVariant">This source published a different definition of the same rule.</p>
           <p v-else-if="!total">No result published for this definition. Check the publication’s scope before drawing a conclusion.</p>
           <p v-if="total > 1">{{ plural(total,'result') }} · Page {{ pager.page }} of {{ pager.pages }}</p>
           <article v-for="item in pager.rows" :key="item.id">
