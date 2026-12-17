@@ -48,6 +48,22 @@ a remote worker built that digest or that a signer ran a tool honestly.
 | Federation | A simulated child can append observations without permission to replace the parent inventory. | Test real export consent, audience filtering, delegated key rotation and revocation through a second operator. |
 | SaaS and streaming | A simulated paginated adapter checks cursor, window, account and an independent roster. Deltas use ordered generations. | Prove provider-specific consistency, pagination, rate limiting, late data and atomic cursor recovery. With no trustworthy inventory, permit observations only. |
 
+## Readiness evidence
+
+The [rehearsal](../../experiments/evidence-contract/README.md) now includes an
+interactive replay of 14 topologies, an independent state model, concurrent
+processes and a [Seikika scorecard](../../experiments/evidence-contract/portal/seikika.yaml).
+The [trial record](../research-log/2026-12-16-evidence-topology-and-conformance.md)
+distinguishes observed inputs from simulated providers. Four independently
+written readers and five producers exercised the same portable subset. The
+reader and writer implementations share a repository and release process.
+
+Three test minors exercise selection, rejection and fallback. Draft 0.2 orders
+extension keys lexically and uses a fixed packet and row layout. The earlier
+experimental reader remains permissive on legacy compact JSON for minors 0
+and 1. Independent clients use the [stricter profile](../../experiments/evidence-contract/profile.md)
+across all three minors. This test agreement does not promise public compatibility.
+
 ## Release decision
 
 Keep external readers and writers off. A proposed public version needs a separate

@@ -1,66 +1,114 @@
-# Exercise the evidence contract draft
+# Rehearse evidence delivery
 
-Can an independent encoder deliver the same observations in a different order,
-while a reader rejects unauthorized or incomplete updates? This maintainer
-experiment tests the [proposed rules](../../docs/design/evidence-contract.md)
-in a disposable SQLite database. It has no path into a report or a hosted store.
+This maintainer experiment exercises the [draft contract](../../docs/design/evidence-contract.md)
+from a repository to a central portal. It creates disposable keys, workers and
+stores. The production CLI has no import path for these packets.
 
-## Reproduce
+## Run the complete trial
 
-Use Node 24, Python 3.11 or newer and mise from the repository root.
+Start in the repository root on Linux with the [maintainer setup](../../.seikika/README.md).
+Use Node 24, Python 3.11 or newer, the pinned Rust and Go toolchains, Bash, Bats,
+jq, coreutils and OpenSSL 3. Allow child processes and loopback connections.
+The first build needs the locked Cargo dependencies. The tests use local exports
+and open no provider connections.
+
+```bash
+work=$(mktemp -d)
+mise run rehearse:evidence "$work/report"
+```
+
+Open `index.html` in that directory. Select **Distributed CI** and step back
+from the last event. The retry adds a delivery while the sample count stays at
+four. Move back one more step and the missing shard has prevented publication.
+Select **Enterprise lifecycle** to follow a team moving divisions. The event
+counts distinguish original executions from copies accepted by each destination.
+
+The offline run leaves the pilot criterion open. To include real measurements,
+use the [self-portal example](../../examples/evidence-replay/README.md). Its
+publisher requires a clean checkout. In CI download the **evidence-lab**
+artifact from the self-portal job. It contains the interactive report, per-run
+`results.json` and a standalone portal with scoring inputs. To check the score
+again, point the CLI at its portal.
+
+```bash
+target/debug/seikika report "$work/report/portal" --fixtures
+```
+
+The [scorecard](./portal/seikika.yaml) measures this rehearsal. Bronze requires
+the five existing captures. Silver adds the scenario, model and recovery checks.
+Gold requires all 20 producer and reader pairs across three drafts. Platinum
+requires evidence from at least two independently administered deployments.
+Local and CI runs always leave that obligation open. A failed rehearsal exits
+nonzero. Treat a directory without a completed report as incomplete.
+
+## Isolate a failure
+
+Run a smaller check from the repository root. The model prints the failing seed,
+sequence and actions on disagreement. Substitute the seed in the last command
+to reproduce a different trial in a new directory.
 
 ```bash
 mise run test:evidence-contract
+node experiments/evidence-contract/topologies.mjs 708
+node experiments/evidence-contract/model.mjs
+node experiments/evidence-contract/conformance.mjs
+node experiments/evidence-contract/deployment.mjs
+node experiments/evidence-contract/readiness.mjs "$work/second" 37
 ```
 
-To include actual Rust observations, use the private directory from the
-[self-portal example](../../examples/evidence-replay/README.md) during the same job.
-Set `work` to the directory it printed.
+| Check | What it exercises |
+| --- | --- |
+| [Topology simulator](./topologies.mjs) | Local, offline, CI, matrix, distributed, remote, artifact, polling, webhook, federation, tenant, history, air gap and hybrid cases |
+| [Provider simulation](./provider.mjs) | Loopback HTTP, interrupted pagination, quotas, mutable tickets, expiring artifacts, late metrics, partial uploads and asynchronous analysis |
+| [Enterprise trial](./enterprise.mjs) | One parent, three divisions and twelve teams with distinct keys and stores, upgrades, transfer, revocation and restore |
+| [State model](./model.mjs) | Bounded reachability and 100,000 seeded traces against the reducer, with a signed subset through SQLite |
+| [Operational drill](./deployment.mjs) | Concurrent process writers, lost acknowledgements, restart, tenant isolation and a reader restricted to an older draft |
+| [Native exports](./native.test.mjs) | JUnit, SARIF, npm lockfiles and GitHub Actions attempts |
+| [Shadow comparison](./shadow.mjs) | Reuses existing coverage and lint data, retaining a digest of native material and comparing selected values, times and failing IDs |
+
+## Try an independent implementation
+
+Give an implementer the [NDJSON profile](./profile.md) and [inputs](./vectors.json)
+without the reference source. Build their candidate locally. Run the harness as
+shown with an absolute executable path replacing the example. Each example here
+uses an existing client as an additional participant to check the handoff.
 
 ```bash
-SEIKIKA_TRIAL_INPUTS="$work/inputs" \
-  SEIKIKA_TRIAL_SHA256="$(sha256sum "$work/inputs/plan.json" | cut -d' ' -f1)" \
-  mise run test:evidence-contract
+node experiments/evidence-contract/conformance.mjs reader python3 -B implementations/python.py
+node experiments/evidence-contract/conformance.mjs writer bash implementations/produce.sh
 ```
 
-CI passes the original plan digest through a separate step output.
-The second run adds one test. It checks the pinned Rust receipt, invokes the
-[Python encoder](./producer.py) for each expected crate and signs the packets
-with an ephemeral Ed25519 key. The [Node reader](./interop.test.mjs) rejects
-a missing shard, accepts reversed order, retries in the original order and
-compares each subject, percentage and timestamp. It never starts a Rust test.
+The command runs under this directory, with the caller's permissions. Use only
+trusted programs in an isolated environment without credentials. Writers receive
+a disposable test key. Readers receive public grants. Each writer must match the
+signed bytes and pass every reader. Each reader must reject the negative cases,
+preserve exact bytes and recover on the next valid request. Capture the exact
+revision, toolchain, reproduction command, disagreements and any clarifications.
+The [original results](../../docs/research-log/2026-12-16-evidence-topology-and-conformance.md)
+record what failed before the fixes.
 
-## How to read the vectors
+## Independent deployment review
 
-- [The interoperability test](./interop.test.mjs) fixes one exact draft 0.0
-  example. Its trusted request contains an ordered address, subject, task digest,
-  delivery, generation, mode, parts and approved drops. Each part names a
-  producer, source measurement and expected IDs. Arrays are ordered.
-- [The decoder](./wire.mjs) binds the selected minor and request with SHA-256
-  over the UTF-8 prefix `seikika-trial\n` followed by compact JSON with recursively
-  sorted keys. Request labels use a restricted ASCII alphabet. The signature
-  covers the exact compact UTF-8 packet. The trial accepts only JSON that survives
-  a Node parse and stringify byte for byte. This rejects duplicate keys.
-- A packet supplies version, required features (currently none), request digest,
-  zero-based shard index, completion, capture time, rows and optional metadata
-  inside `extensions`. Time is Unix seconds. A row carries ID, time and an integer
-  percentage, or null for a tombstone. Draft 0.1 exercises negotiation only.
-- [The ledger](./admission.mjs) stores the signed bytes alongside the controller
-  request and derives current values from the latest checkpoint and subsequent
-  changes. Retry identity ignores arrival order. Repartitioning an entire
-  measurement preserves its identity. The sample count measures distinct
-  producer IDs paired with measurement IDs in one scope.
-- [Failure scenarios](./admission.test.mjs) include process exit on either side
-  of a commit, damaged restore, revocation, replay, approval of an empty inventory,
-  paginated provider responses and restricted child publication.
+An operator can run the same trial locally and shadow an existing read-only
+source. Separately record the administrator, backend, transport, trust policy,
+coverage window, source cursor and inventory authority. Compare the original
+and replayed rows and decisions under the same policy. Measure executions,
+elapsed time and bytes. Withhold promotion on any unexplained difference.
+Revoke a test key, recover a backup and replay an interrupted delivery. Record
+whether consumers can identify every affected decision and resume live collection.
+Review only sanitized summaries with the operator's consent. Do not upload keys,
+native reports or tenant records. Two independent reviews and a new release
+decision are required before changing the operator criterion.
 
 ## Limits
 
-The controller, clock, database and grants are trusted. Keys live for one test.
-The model limits each publication to 32 packets of at most 1 MiB and 1,000 IDs
-each. It requires a checkpoint after 32 state changes. Logical pruning drops
-old payloads and observations but retains deduplication metadata. It cannot
-prove physical erasure, detect a wholesale rewind of trusted storage or bound
-the lifetime of that metadata. History access is for a trusted auditor only.
-The [research log](../../docs/research-log/2026-12-16-evidence-contract-compatibility-and-recovery.md)
-records what passed and what remains untested.
+The [ledger](./admission.mjs) trusts the controller, clock and database.
+It caps each publication at 32 packets of 1 MiB and 1,000 IDs each. A checkpoint
+is required after 32 state changes. The signed profile carries scalar projections.
+Repartitioning one measurement preserves its identity. Observations from the same
+source at different destinations count separately at each destination.
+
+Logical pruning retains deduplication metadata. The trial cannot establish
+physical erasure, detect a wholesale storage rewind, or establish transitive
+revocation. The three draft minors share a test payload. They do not establish
+compatibility across independently released products.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { digest, intent, verifyBatch } from './wire.mjs'
 
-function apply(state, plan, parts, replay = false) {
+export function apply(state, plan, parts, replay = false) {
   if (plan.mode === 'observe') {
     assert(!plan.drops.length)
     return
@@ -25,12 +25,15 @@ function apply(state, plan, parts, replay = false) {
   if (plan.mode === 'delete') assert.equal(removals.length, ids.size)
   assert(parts.every(p => p.captured >= state.captured), 'older capture')
   state.captured = Math.max(...parts.map(p => p.captured))
+  // Omitted IDs use the snapshot clock, even when folding without a restart.
+  const times = snapshot ? new Map() : state.times
   for (const row of rows) {
     const floor = state.times.get(row.id) ?? state.inventory ?? 0
     assert(row.at >= floor, 'older measurement')
-    state.times.set(row.id, row.at)
+    times.set(row.id, row.at)
     view.set(row.id, row.value)
   }
+  state.times = times
   if (snapshot) state.inventory = state.captured
   for (const id of removals) view.delete(id)
   assert(view.size <= 32000, 'snapshot capacity exceeded')

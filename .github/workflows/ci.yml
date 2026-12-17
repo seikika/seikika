@@ -346,11 +346,20 @@ jobs:
           dir="$RUNNER_TEMP/self-evidence"
           mise run evidence:self "$dir"
           echo "sha256=$(sha256sum "$dir/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Check the experimental contract against the measured Rust rows
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version: 1.27.4, cache: false}
+      - name: Rehearse evidence delivery against this job's existing measurements
         env:
           SEIKIKA_TRIAL_INPUTS: "${{ runner.temp }}/self-evidence"
           SEIKIKA_TRIAL_SHA256: "${{ steps.coverage.outputs.sha256 }}"
-        run: mise run test:evidence-contract
+        run: mise run rehearse:evidence "$RUNNER_TEMP/evidence-lab"
+      - name: Keep the offline evidence trial report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-lab
+          path: ${{ runner.temp }}/evidence-lab
+          if-no-files-found: error
+          retention-days: 7
       - name: >-
           The Cloudflare preview build (Workers Builds) stages this repository's
           self-report

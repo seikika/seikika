@@ -8225,6 +8225,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:rehearse:evidence": {
+        "level": "gold"
+      },
       "task:mise:rehearse:image:stage": {
         "failing": {
           "portable": 1

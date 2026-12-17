@@ -359,6 +359,13 @@ description = "Exercise the unpublished evidence contract with isolated producer
 run = "node --test experiments/evidence-contract/*.test.mjs"
 tags = ["seikika:maintainer:test"]
 
+[tasks."rehearse:evidence"]
+description = "Test the unpublished evidence protocol and write an offline readiness report to a new directory"
+depends = ["build:rust"]
+usage = 'arg "<destination>" help="New directory outside this checkout"'
+run = "node experiments/evidence-contract/readiness.mjs {{usage.destination | quote}}"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:coverage-records"]
 description = "Unit-test the conversion of Python and JavaScript line coverage into portal records"
 run = ["python3 scripts/test_line_coverage.py", "node --test scripts/js-coverage.test.mjs"]
