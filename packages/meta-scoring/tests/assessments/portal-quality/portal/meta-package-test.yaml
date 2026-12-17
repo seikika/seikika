@@ -1,0 +1,72 @@
+apiVersion: seikika.com/assessment/v1
+entity: portal:meta-package-test
+rubric: portal-quality
+subjectHash: eaef7fd7591c
+rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
+assessor:
+  kind: agent
+  name: Codex
+  model: GPT-6
+  config: source checkout fixture portal review
+at: 2026-12-17
+verdicts:
+  - criterion: serves-the-goals
+    revision: 1
+    verdict: pass
+    reason: >-
+      The single standards track asks for examples, counterexamples and
+      judgment. The rule card tests both outcomes and the review cards expose
+      unresolved judgments. Missing operator governance remains visible on
+      meta-voice.
+    quotes:
+    - path: packages/meta-scoring/tests/seikika.yaml
+      text: >-
+        Give every standard a tested example, a counterexample and a review of
+        what passing means.
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: Pinning both outcomes catches a change in either direction.
+  - criterion: judges-what-needs-it
+    revision: 1
+    verdict: pass
+    reason: >-
+      A word count cannot tell an author whether a repair works.
+      Scorecard-quality asks the reviewer to try it and name the failing rule.
+      The open meta-rule finding records a case that passes form while still
+      leaving a reader stuck.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: Run a failing example and the repair when available.
+    - path: packages/meta-scoring/reviews.json
+      text: Please resolve this matter in config.yaml
+  - criterion: judges-at-the-root
+    revision: 1
+    verdict: pass
+    reason: >-
+      The portal brief lists no parent for Scorecard, Rubric or Portal. One
+      scorecard review names individual rules. A separate judgment per rule
+      would repeat the same evidence and lose the level context.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: Name the rule in every finding about one.
+  - criterion: worth-its-cost
+    revision: 1
+    verdict: pass
+    reason: >-
+      Scorecard-quality accounts for 108 of the 126 verdicts before this
+      review. Its connector finding led to commit 9bab641c, which replaced
+      total-only credit with per-kind coverage and tested equal totals.
+    quotes:
+    - path: packages/meta-scoring/tests/tests/meta-standards.yaml
+      text: ten records of one kind cannot substitute for the missing second kind
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0
+  - criterion: honest-exceptions
+    revision: 1
+    verdict: pass
+    reason: >-
+      The source fixture portal declares no waivers or campaigns and the
+      resolved brief lists neither. The campaign and waiver examples in
+      fixtures exercise the rules without exempting this portal.
+    quotes:
+    - path: packages/meta-scoring/tests/seikika.yaml
+      text: 'include: [{package: .., reviews: true, with: {track: standards}}]'

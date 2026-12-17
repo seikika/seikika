@@ -495,7 +495,14 @@ bytes. Publisher authentication and independent review remain separate responsib
    package-relative quotes. Include a proposed repair for each failure or doubt. Use the
    criterion revisions from the brief and retain the actual author and date.
 3. Follow [the shipped example](../../packages/meta-scoring/reviews.json). The format is
-   `seikika.definition-reviews/1`. Each row names the definition's `kind`, `name`, evaluating
+   `seikika.definition-reviews/2`. Each verdict needs a quote from the reviewed definition.
+   Choose text that survives parameter substitution. Quote the rule, its repair or rationale,
+   the definition's description, or the rubric question, guidance or example. Explain why
+   that evidence supports the verdict. Copying the question, criterion name or quote as the
+   reason fails verification. A reviewer still checks relevance. The CLI accepts earlier
+   `seikika.definition-reviews/1` bundles under their original citation rules.
+
+   Each row names the definition's `kind`, `name`, evaluating
    `rubric`, `assessor`, `at` and `verdicts`. Copy `definitionSha256` and `rubricSha256` from
    `definitionReview` in the brief. The latter covers the entire rubric including guidance.
    The ordinary `rubricHash` in a recorded assessment can remain stable across editorial edits.

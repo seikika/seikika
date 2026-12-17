@@ -45,6 +45,30 @@ replaces an imported one, even when stale. Older descriptions count all reviews 
 The portal-wide budget still counts every verdict across both groups.
 The author reviewed 18 cards and three rubrics. A fresh review can report a defect.
 An adopter still judges the local portal, its goals and locally authored standards.
+The assessment under `tests/assessments` concerns the source checkout's fixture portal.
+Its references point into this repository. Installing the package never applies that
+portal assessment to a consumer.
+
+## Challenge a passing standard
+
+Run `seikika test packages/meta-scoring/tests` from the source checkout. Then run
+`seikika report packages/meta-scoring/tests --skip seikika-languages -o failures` to
+inspect the definitions themselves. This second command leaves out language inventory.
+A passing test can demonstrate that a flawed standard fails exactly where expected.
+
+| Trial | What passing establishes | What a reviewer still needs to check |
+| --- | --- | --- |
+| Copy a field description to a sibling in the same namespace | Distinct text and a typed fixture value | Compare the documented unit with the producer and the value a rule reads. |
+| Put opposite labels on the same rubric example | No identical normalized case gets opposing labels | Ask another reviewer to classify a near miss without seeing the answer. |
+| Replace a family's only rule with a constant | One rule has both fixture outcomes | Change a relevant field and verify that the verdict changes for the right reason. |
+| Repeat a campaign's final percentage as its only checkpoint | A long campaign has a target strictly between zero and its goal | Schedule a review early enough to act. A percentage carries no date. |
+| Give a rule the fix “Please resolve this matter in config.yaml” | The text can pass the length and location checks | Try the fix on a failing example. Keep the finding open if the required edit is missing. |
+
+Version 2 of the review file requires a quote from the reviewed definition for each verdict.
+The verifier rejects a reason copied from the question or quote. It cannot tell whether
+a real excerpt supports the conclusion. Try replacing it with an unrelated passage from
+the same subject and ask what evidence would change the decision. Version 1 remains readable
+under its original rules. See [review authoring](../../docs/design/packages.md).
 
 ## Write the first card
 

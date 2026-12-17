@@ -3,6 +3,29 @@
 # for the definitions they test (D01M99N8QYMHMHDV1N7H97AV9EZ).
 name: meta-standards
 assert:
+  - name: a path cannot rescue padded advice or an empty evidence list
+    expect: >-
+      score('meta-rule','rule:demo/sprawling/padding').rules['explains-fix']
+      == 'fail' &&
+      score('meta-rule','rule:demo/sprawling/padding').rules['always-explains']
+      == 'fail' &&
+      score('meta-rule','rule:demo/sprawling/repair').rules['explains-fix'] ==
+      'pass' &&
+      score('meta-rule','rule:demo/sprawling/repair').rules['always-explains']
+      == 'pass'
+  - name: a final target alone cannot replace an intermediate checkpoint
+    expect: >-
+      score('meta-campaign','campaign:demo/final-only').rules['has-milestone']
+      == 'fail' &&
+      score('meta-campaign','campaign:demo/sprint').rules['has-milestone'] ==
+      'pass'
+  - name: switching to draft cannot erase an overdue or completed campaign
+    expect: >-
+      score('health-campaign','campaign:demo/overdue-draft').rules['closed-on-time']
+      == 'fail' &&
+      score('health-campaign','campaign:demo/overdue-draft').rules['closes-when-met']
+      == 'fail' && score('health-campaign','campaign:demo/ended-draft').level
+      == 'bronze'
   - name: >-
       a described track with a scorecard, a link and few open campaigns
       reaches gold
@@ -52,7 +75,7 @@ assert:
       score('meta-campaign', 'campaign:demo/quarter').rules['has-milestone']
       == 'fail' && score('meta-campaign',
       'campaign:demo/quarter').evidence['has-milestone'] == ['90 days with no
-      milestone; add one when a campaign runs over 30']
+      intermediate milestone; add one when a campaign runs over 30']
   - name: a campaign longer than the limit stops at bronze
     expect: >-
       score('meta-campaign', 'campaign:demo/marathon').level == 'bronze' &&
@@ -187,15 +210,15 @@ assert:
       score('meta-portal', 'portal:demo-unscored').rules['scores-standards']
       == 'fail' && score('meta-portal',
       'portal:demo-unscored').evidence['scores-standards'] == ['its own
-      manifest has no scorecard on its scorecard nodes', 'its own manifest has
-      no scorecard on its rule nodes'] && score('meta-portal',
-      'portal:demo-nested').level == 'bronze' && score('meta-portal',
-      'portal:demo-nested').rules['scores-standards'] == 'pass' &&
-      score('meta-portal', 'portal:demo-nested').rules['scores-every-part'] ==
-      'fail' && score('meta-portal',
-      'portal:demo-nested').evidence['scores-every-part'] == ['its own
-      manifest has no scorecard on its campaign nodes'] &&
-      score('meta-portal',
+      manifest has no rule with both fixture outcomes on its scorecard nodes',
+      'its own manifest has no rule with both fixture outcomes on its rule
+      nodes'] && score('meta-portal', 'portal:demo-nested').level == 'bronze'
+      && score('meta-portal', 'portal:demo-nested').rules['scores-standards']
+      == 'pass' && score('meta-portal',
+      'portal:demo-nested').rules['scores-every-part'] == 'fail' &&
+      score('meta-portal', 'portal:demo-nested').evidence['scores-every-part']
+      == ['its own manifest has no rule with both fixture outcomes on its
+      campaign nodes'] && score('meta-portal',
       'portal:demo-nested').rules['judges-each-chain-once'] == 'fail' &&
       score('meta-portal',
       'portal:demo-nested').evidence['judges-each-chain-once'] ==

@@ -309,10 +309,48 @@ fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
     save(&manifest);
     assert!(reviews().unwrap().is_empty());
     manifest["include"][0]["reviews"] = json!(true);
+    manifest["include"][0]["with"]
+        .as_object_mut()
+        .unwrap()
+        .remove("titleChars");
     save(&manifest);
     let file = vendored.join("reviews.json");
     let mut data: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
     let first = data["reviews"][0].clone();
+    assert_eq!(data["format"], "seikika.definition-reviews/2");
+    // A real quote on another subject used to pass. Replaying the old
+    // format also checks that installations pinned to it remain readable.
+    let verdict = "/reviews/0/verdicts/0";
+    let unrelated = data["reviews"][1]["verdicts"][0]["quotes"].clone();
+    data.pointer_mut(verdict).unwrap()["quotes"] = unrelated;
+    fs::write(&file, data.to_string()).unwrap();
+    assert!(
+        reviews()
+            .err()
+            .unwrap()
+            .contains("quote the reviewed definition")
+    );
+    data["format"] = json!("seikika.definition-reviews/1");
+    fs::write(&file, data.to_string()).unwrap();
+    assert_eq!(reviews().unwrap().len(), 21);
+    data["format"] = json!("seikika.definition-reviews/2");
+    let manifest = load();
+    let question = &manifest
+        .rubrics
+        .iter()
+        .find(|r| r.name == "scorecard-quality")
+        .unwrap()
+        .criteria[0]
+        .question;
+    for copied in [
+        json!(question.to_uppercase()),
+        first["verdicts"][0]["quotes"][0]["text"].clone(),
+    ] {
+        data["reviews"][0] = first.clone();
+        data.pointer_mut(verdict).unwrap()["reason"] = copied;
+        fs::write(&file, data.to_string()).unwrap();
+        assert!(reviews().is_err());
+    }
     for (pointer, invalid) in [
         ("/verdicts/0/quotes/0/path", json!("../outside")),
         ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),

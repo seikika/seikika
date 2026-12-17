@@ -33,13 +33,22 @@ scorecards:
     rules:
     - name: explains-fix
       level: bronze
-      check: entity.fixWords >= 5
-      evidence: "['fix has ' + string(entity.fixWords) + ' words']"
-      fix: Write at least five words naming what to change and where to change it.
+      check: >-
+        entity.fixWords >= 5 &&
+        !entity.fixText.matches('(?i)\\b(do\\s+something|fix\\s+(this|the)\\s+(issue|problem)|todo|tbd)\\b')
+      evidence: >-
+        [entity.fixWords < 5 ? 'fix has ' + string(entity.fixWords) + ' words' :
+        'replace the placeholder instruction in: ' + entity.fixText]
+      fix: >-
+        Write at least five words naming the edit and its location. Replace
+        placeholder instructions with a concrete operation such as setting the
+        field named in the evidence.
       rationale: >-
-        A failing rule without a usable fix leaves the reader to
-        reverse-engineer the check. A fresh agent raised a scorecard to gold
-        using only fix texts that said what and where (lesson L1).
+        Length and placeholder checks catch unfinished instructions. The
+        scorecard reviewer still needs to try the repair. A failing rule without
+        a usable fix leaves the reader to reverse-engineer the check. A fresh
+        agent raised a scorecard to gold using only fix texts that said what and
+        where (lesson L1).
       links:
       - title: Thresholds and levels
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
@@ -135,9 +144,13 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
     - name: always-explains
       level: silver
-      check: entity.hasEvidence
-      evidence: "['no evidence expression']"
-      fix: "Add `evidence:` even for simple checks: it is what an agent reads first."
+      check: >-
+        entity.hasEvidence &&
+        !entity.evidenceCel.matches('^\\s*(null|\\[\\s*\\])?\\s*$')
+      evidence: "['missing or empty evidence expression']"
+      fix: >-
+        Set `evidence:` to a list naming the failing resource or value. Pin the
+        returned list on a failing fixture.
       rationale: >-
         Without evidence, an agent needed one `explain` call per rule per entity
         to find what failed; evidence shown with the fix removed that step
@@ -406,8 +419,8 @@ scorecards:
         field, a relation or a score).
       rationale: >-
         Fixture entities no expectation reads can change without any test
-        failing; one expectation pins the kind's mapping. Three kinds were in no
-        test on the first run.
+        failing. A passing lookup establishes reachability. Test each mapping
+        and its computed values separately to verify their behavior.
     - name: described
       level: silver
       check: entity.described
@@ -443,7 +456,8 @@ scorecards:
       evidence: entity.undescribedFields
       fix: >-
         Give each listed field a `description:`: what it means, its unit, and
-        where it comes from.
+        where it comes from. Distinguish sibling fields in the same namespace.
+        Identical descriptions leave both fields unresolved.
       rationale: >-
         An undescribed field leaves its meaning, unit and origin to guesswork,
         and every rule and agent that reads it inherits the guess; 16 kinds had
@@ -478,22 +492,23 @@ scorecards:
       check: entity.fixtureWithValue > 0
       evidence: >-
         ['none of ' + string(entity.fixtureEntities) + ' fixture ' + entity.kind
-        + ' entities has a value']
+        + ' entities has a usable value of the declared type']
       fix: >-
         In the kind's map, find the connector, record kind and source keys used
-        by this field. Set those keys on a matching record in
-        fixtures/<connector>.ndjson. For a computed field, populate the fields
-        or relations its expression reads.
+        by this field. Supply a value of the declared type in
+        fixtures/<connector>.ndjson. Use nonblank text and check each list item
+        against its declared type. For a computed field, populate the fields or
+        relations its expression reads.
       rationale: >-
         A field no fixture sets has a mapping or computation that no test runs,
         so it can be empty or wrong on every entity without anyone noticing.
     - name: described
       level: silver
       check: entity.described
-      evidence: "[entity.kind + '.' + entity.name + ' has no description']"
+      evidence: "[entity.kind + '.' + entity.name + ' needs a distinct description']"
       fix: >-
         Add a `description:` to the field: what it means, its unit, and where it
-        comes from.
+        comes from. Replace placeholders and descriptions copied from siblings.
       rationale: >-
         A field's meaning, unit and source aren't visible from its name, and a
         rule written against a misread field measures the wrong thing.
@@ -846,8 +861,9 @@ scorecards:
       check: entity.unguided.size() == 0
       evidence: entity.unguided
       fix: >-
-        Give each listed criterion `guidance:` saying what counts as fail, so
-        assessors agree.
+        Write at least ten words of `guidance:` for each listed criterion. Name
+        a verdict and a condition. For example, fail when the restore skips any
+        file listed in the signed backup manifest.
       rationale: >-
         Without guidance on what counts as fail, assessors draw the line in
         different places and their verdicts can't be compared. Blank guidance
@@ -955,7 +971,8 @@ scorecards:
         Under each listed criterion in the rubric's YAML, add `examples:` with a
         representative `case` whose `verdict` is pass and one whose verdict is
         fail. Describe each subject in at least 8 words and give a `reason` of
-        at least 3 words saying why it lands on that side.
+        at least 3 words saying why it lands on that side. Remove contradictory
+        labels for the same case. Change the decisive fact between examples.
       rationale: >-
         Representative fixtures show where a criterion draws its line, and
         assessment briefs show them to assessors. Counting real assessments

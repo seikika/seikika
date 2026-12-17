@@ -25,7 +25,9 @@ kinds:
       unscoredFamilies:
         type: list
         items: string
-        description: Families with nodes and no scorecard over the kind they map into.
+        description: >-
+          Populated families without a rule that both passes and fails on
+          fixtures.
       judgedFamilies:
         type: list
         items: string
@@ -626,6 +628,9 @@ kinds:
         type: integer
         description: Days from start to end, when both are set.
       milestones: {type: integer, description: Milestones declared.}
+      intermediateMilestones:
+        type: integer
+        description: Milestones strictly between zero and the campaign target percentage.
       includes: {type: integer, description: Scorecard goals it includes.}
       targetPercent:
         type: integer
@@ -658,12 +663,13 @@ kinds:
         {'portal': record.portal, 'name': record.name, 'title': record.title,
         'owner': record.owner, 'track': record.track, 'described':
         record.described, 'start': record.start, 'end': record.end, 'days':
-        record.days, 'milestones': record.milestones, 'includes':
-        record.includes, 'targetPercent': record.targetPercent, 'draft':
-        record.draft, 'declaredStatus': record.declaredStatus, 'daysPastEnd':
-        record.daysPastEnd, 'inScope': has(record.inScope) ? record.inScope :
-        null, 'short': has(record.short) ? record.short : null, 'hash':
-        record.hash}
+        record.days, 'milestones': record.milestones, 'intermediateMilestones':
+        has(record.intermediateMilestones) ? record.intermediateMilestones : 0,
+        'includes': record.includes, 'targetPercent': record.targetPercent,
+        'draft': record.draft, 'declaredStatus': record.declaredStatus,
+        'daysPastEnd': record.daysPastEnd, 'inScope': has(record.inScope) ?
+        record.inScope : null, 'short': has(record.short) ? record.short : null,
+        'hash': record.hash}
     reserved: true
   - name: Assessment
     description: >-

@@ -36,12 +36,12 @@ scorecards:
         entity.unscoredFamilies)
       evidence: >-
         entity.unscoredFamilies.filter(f, f == 'scorecard' || f ==
-        'rule').map(f, 'its own manifest has no scorecard on its ' + f + '
-        nodes')
+        'rule').map(f, 'its own manifest has no rule with both fixture outcomes
+        on its ' + f + ' nodes')
       fix: >-
         Include the meta-scoring package in the portal's manifest, or declare a
         scorecard on the kinds the `describe portal` scorecard and rule records
-        map into.
+        map into. Show one rule passing and failing on fixtures for each kind.
       rationale: >-
         Scorecards and rules are the standards themselves; a portal that scores
         neither has no meta-standard at all. Each portal is judged by its own
@@ -51,11 +51,12 @@ scorecards:
       level: silver
       check: entity.unscoredFamilies.size() == 0
       evidence: >-
-        entity.unscoredFamilies.map(f, 'its own manifest has no scorecard on its
-        ' + f + ' nodes')
+        entity.unscoredFamilies.map(f, 'its own manifest has no rule with both
+        fixture outcomes on its ' + f + ' nodes')
       fix: >-
-        Declare a scorecard on the kind each listed family maps into, or stop
-        mapping the family: the meta-scoring package has one for each.
+        Declare a scorecard on the kind each listed family maps into. Test one
+        rule on both sides of its boundary. Separate rules that always pass and
+        always fail give no coverage.
       rationale: >-
         A family with nodes and no scorecard can grow without anyone noticing
         its form; the meta-scoring package ships a deterministic card for every
