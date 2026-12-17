@@ -14,7 +14,7 @@ You need the [published Seikika CLI](/start/install/) with the [Runner](/connect
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/open-code-review@v0.11.0
+  - package: github:seikika/seikika/packages/open-code-review@v0.12.1
     with:
       exclude: [vendor/]
       skipLanguages: [json]
@@ -56,7 +56,7 @@ The `<name>-checklist` rubric covers what the report cannot decide: whether each
 
 ## Upgrade to 0.11
 
-From Seikika 0.11, the scorecard rates the portal's own `Language` entities, the ones the core creates from the manifest's `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package no longer declares a separate **Reviewed language** kind, so each language has one page.
+Since 0.11, the scorecard rates the portal's own `Language` entities, the ones the core creates from the manifest's `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package no longer declares a separate **Reviewed language** kind, so each language has one page.
 
 1. Add `languages: {}` to the manifest that includes the package, if it has no `languages` section.
 2. Write `skipLanguages` as Linguist slugs, the part of a language's ID after `language:`. tokei's `sh` is `shell`, and `json` stays `json`.
