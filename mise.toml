@@ -254,6 +254,12 @@ description = "M2 acceptance: Postgres, the ingest API and reads (needs Postgres
 run = "scripts/m2-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:observations"]
+description = "Verify SQL snapshots, restore and federated observation replay in a disposable PostgreSQL 16 cluster"
+depends = ["build:rust"]
+run = "python3 -B experiments/evidence-contract/operation.py --postgres"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:m3"]
 description = "M3 acceptance: Postgres and OpenFGA (needs SEIKIKA_OPENFGA_BIN)"
 run = "scripts/m3-acceptance.sh"

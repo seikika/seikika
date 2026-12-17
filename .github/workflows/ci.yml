@@ -663,6 +663,8 @@ jobs:
             sudo apt-get install -y -q postgresql-16
           fi
           /usr/lib/postgresql/16/bin/initdb --version
+      - name: PostgreSQL snapshot recovery, observation replay and three portal levels
+        run: mise run acceptance:observations
       - name: M2 acceptance (Postgres, ingest API, read-your-writes, restart)
         run: PGDIR=$RUNNER_TEMP/pg mise run acceptance:m2
       - name: >-

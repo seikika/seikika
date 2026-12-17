@@ -7964,6 +7964,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:observations": {
+        "level": "gold"
+      },
       "task:mise:acceptance:port": {
         "failing": {
           "portable": 1
