@@ -157,8 +157,13 @@ const contracts = {
   },
   "pages-federation--sources": async page => {
     await page.getByRole("link",{name:"Compare · Garden"}).press("Enter");
+    // Both routes share the search box. Wait for the first selection before
+    // typing, or search can replace the previous route during hash navigation.
+    await page.getByRole("heading",{name:"Choose a second publication"}).waitFor();
+    await page.locator(".fd-selection").getByText("Garden",{exact:true}).waitFor();
     const search = page.getByRole("textbox",{name:"Search sources or revisions"});
     await search.fill("harbor");
+    await page.getByRole("status").filter({hasText:/^1 of .*sources/}).waitFor();
     await page.getByRole("link",{name:"Compare with this publication · Harbor"}).press("Enter");
     await page.getByRole("heading",{name:"Compare publications"}).waitFor();
     assert.equal(await page.locator(".comparison").count(),2);
