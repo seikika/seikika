@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 2bec627630c7
+subjectHash: 828b570c2ed8
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
 assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-15
+at: 2026-12-17
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -102,3 +102,4 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
+  - Codex v0.13.0 release assessor
