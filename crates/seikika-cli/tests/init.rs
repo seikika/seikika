@@ -296,6 +296,7 @@ fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
                 && r.document["entity"] != "portal:portal")
     );
     assert_local_priority(&temp, &bound);
+    check_guidance_versions(load(), &vendored.join("reviews.json"));
     manifest["include"][0]["with"]["titleChars"] = json!(15);
     save(&manifest);
     let changed = reviews().unwrap();
@@ -370,6 +371,19 @@ fn assert_local_priority(
         .find(|r| r["entity"] == "scorecard:portal/meta-rule")
         .unwrap();
     assert!(inherited["packageReview"].is_string());
+    // The publisher refreshes inherited judgments. A local override transfers
+    // that obligation even when the local judgment is stale.
+    let review_cost = || {
+        let row = temp
+            .ok(&["describe", "portal", ".seikika"], "")
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|r| r["externalId"] == "rubric:portal/scorecard-quality")
+            .unwrap();
+        let data = &row["data"];
+        (data["assessments"].clone(), data["refreshVerdicts"].clone())
+    };
+    assert_eq!(review_cost(), (json!(0), json!(0)));
     assert!(
         inherited["assessmentPath"]
             .as_str()
@@ -395,4 +409,55 @@ fn assert_local_priority(
         .unwrap();
     assert_eq!(row["state"], "stale");
     assert!(row.get("packageReview").is_none());
+    assert_eq!(review_cost(), (json!(1), json!(6)));
+}
+
+fn check_guidance_versions(mut m: seikika_model::Manifest, file: &Path) {
+    use seikika_connect::assessment::package::{pins, reviews};
+    use sha2::{Digest, Sha256};
+    let pin = |m: &seikika_model::Manifest| {
+        pins(m, "Scorecard", "meta-rubric", "scorecard-quality").unwrap()
+    };
+    let original = pin(&m);
+    let index = m
+        .scorecards
+        .iter()
+        .position(|s| s.name == "meta-rubric")
+        .unwrap();
+    let mut legacy = m.scorecards[index].clone();
+    legacy.owner.clear();
+    legacy.track = None;
+    let exact = Sha256::digest(serde_json::to_vec(&legacy).unwrap());
+    let bytes = fs::read(file).unwrap();
+    let mut bundle: Value = serde_json::from_slice(&bytes).unwrap();
+    let row = bundle["reviews"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["name"] == "meta-rubric")
+        .unwrap();
+    row["definitionSha256"] = json!(exact.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    fs::write(file, bundle.to_string()).unwrap();
+    assert_eq!(reviews(&m).unwrap().len(), 21);
+
+    let guidance = m.scorecards[index].guidance.as_mut().unwrap();
+    guidance.source.as_mut().unwrap().version = "99.0.0".into();
+    assert_eq!(
+        reviews(&m).unwrap().len(),
+        20,
+        "legacy pins require an exact match"
+    );
+    fs::write(file, bytes).unwrap();
+    let bumped = pin(&m);
+    assert_ne!(original["subjectHash"], bumped["subjectHash"]);
+    assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
+    assert_eq!(reviews(&m).unwrap().len(), 21);
+
+    m.scorecards[index]
+        .guidance
+        .as_mut()
+        .unwrap()
+        .procedure
+        .push_str(" Changed.");
+    assert_eq!(reviews(&m).unwrap().len(), 20);
 }

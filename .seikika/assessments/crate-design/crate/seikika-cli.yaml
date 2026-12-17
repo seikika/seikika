@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 678fcf18ea64
+subjectHash: 96ecf8090f95
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex portable observations crate-design assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -20,32 +17,48 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex portable observations crate-design assessor
+  - Codex v0.13.0 crate-design assessor
 at: 2026-12-17
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The binary in crates/seikika-cli/src/main.rs serves the role in
-      docs/v1-spec.md §4. In src/report.rs, an explicit plan changes how the
-      CLI obtains the inputs for its existing offline report.
+      The CLI reuses pinned report inputs for assessment briefs and checks in
+      crates/seikika-cli/src/assess.rs. Its portal description in src/model.rs
+      counts local assessments to estimate the refresh workload.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/main.rs
       line: 1
       text: //! The `seikika` binary (docs/v1-spec.md §7.7).
-    - path: crates/seikika-cli/src/report.rs
-      line: 1439
-      text: let (root, manifest, inputs) = if o.portable.enabled() {
+    - path: crates/seikika-cli/src/assess.rs
+      line: 114
+      text: let (root, m, d) = match replay.load(portal, skip, &mut trace) {
+    - path: crates/seikika-cli/src/assess.rs
+      line: 656
+      text: >-
+        let (root, m, inputs) = match options.replay.load(&options.portal,
+        &options.skip, trace) {
+    - path: crates/seikika-cli/src/model.rs
+      line: 305
+      text: >-
+        for doc in crate::assess::local_documents(&local.root, &local.manifest,
+        false)
   - criterion: small-contract
     verdict: pass
     reason: >-
-      The crate-design brief lists no dependent crates. The report module
-      keeps the observation reader private in crates/seikika-cli/src/report.rs
-      and limits the collection modes to the report code in
-      src/report/portable.rs.
+      The crate-design brief lists one binary and no dependent crates. The CLI
+      shares Replay internally with assessment commands in
+      crates/seikika-cli/src/report/portable.rs and keeps the collection modes
+      scoped to report.
     revision: 1
     quotes:
-    - {path: crates/seikika-cli/src/report.rs, line: 28, text: mod portable;}
+    - path: crates/seikika-cli/src/report.rs
+      line: 28
+      text: pub(crate) mod portable;
+    - path: crates/seikika-cli/src/report/portable.rs
+      line: 124
+      text: pub(crate) struct Replay {
     - path: crates/seikika-cli/src/report/portable.rs
       line: 18
       text: pub(super) enum Collection {
@@ -67,11 +80,12 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      In crates/seikika-cli, src/server.rs tests remote authentication
-      defaults and src/report/portable/codec/tests.rs rejects duplicate keys.
-      The v1 fixture in tests/observations.rs accepts both omitted and false
-      timestamped flags, rejects a changed connector definition and checks
-      that the producer never runs.
+      Tests cover remote authentication, duplicate keys, replay without a
+      producer, equal traces and changed plans. In
+      crates/seikika-cli/tests/init.rs a stale local override adds six
+      verdicts to a portal with only inherited reviews. A release label change
+      preserves the portable definition digest while changing the local
+      subject hash.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/server.rs
@@ -90,14 +104,26 @@ verdicts:
         require_existing_reads_a_v1_capture_with_the_original_connector_definition()
         {
     - path: crates/seikika-cli/tests/observations.rs
-      line: 160
-      text: '"definition":"4c682a84efbe134ccdeae7f94357eef9aefb0a818253f2bbb61e0767118e09f2"'
-    - path: crates/seikika-cli/tests/observations.rs
-      line: 178
-      text: .remove("timestamped");
-    - path: crates/seikika-cli/tests/observations.rs
-      line: 181
-      text: assert_eq!(read(&plan).status.code(), Some(2));
-    - path: crates/seikika-cli/tests/observations.rs
       line: 182
       text: assert!(!root.join("executions").exists());
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 539
+      text: assert!(!root.join("invoked").exists());
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 543
+      text: assert_eq!(result["queue"][0]["brief"]["observationTrace"], *t);
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 550
+      text: refused(assess(&queue).args(["--observations-sha256", &pin]));
+    - path: crates/seikika-cli/tests/init.rs
+      line: 386
+      text: assert_eq!(review_cost(), (json!(0), json!(0)));
+    - path: crates/seikika-cli/tests/init.rs
+      line: 412
+      text: assert_eq!(review_cost(), (json!(1), json!(6)));
+    - path: crates/seikika-cli/tests/init.rs
+      line: 410
+      text: assert_eq!(row["state"], "stale");
+    - path: crates/seikika-cli/tests/init.rs
+      line: 452
+      text: assert_ne!(original["subjectHash"], bumped["subjectHash"]);

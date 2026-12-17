@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 47147855a117
+subjectHash: c17d0f67c94f
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -13,36 +13,57 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.13.0 crate-design assessor
+at: 2026-12-17
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-connect/src/lib.rs describes the connector runtime and
-      SDK. Its assessment module now fingerprints criterion evidence for
-      offline lifecycle planning via crates/seikika-api/src/assess.rs and
-      crates/seikika-cli/src/lifecycle.rs, a separate responsibility from
-      connector protocol handling.
+      The SDK role in crates/seikika-connect/src/lib.rs covers connector
+      transport and conformance. The crate also fingerprints criterion inputs
+      for the CLI and decides which package judgments apply to local
+      definitions in src/assessment/package.rs.
     suggestion: >-
       Give shared judgment validation and fingerprinting a documented home
       that both the CLI and portal can consume independently of the connector
       runtime.
     revision: 1
     since: 2026-12-01
+    quotes:
+    - path: crates/seikika-connect/src/lib.rs
+      line: 1
+      text: //! Write and test connectors that supply records to a Seikika portal.
+    - path: crates/seikika-cli/src/report/portable.rs
+      line: 163
+      text: >-
+        seikika_connect::assessment::criterion_input(rubric, c, id,
+        &entity.fields);
+    - path: crates/seikika-connect/src/assessment/package.rs
+      line: 184
+      text: "pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {"
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/lifecycle.rs calls
-      seikika_connect::assessment::schema_problems directly, and
-      crates/seikika-connector-assessments/src/main.rs consumes the assessment
-      and file modules. These contracts extend beyond the Source and transport
-      interface documented in crates/seikika-connect/src/lib.rs.
+      The CLI planner calls assessment schema helpers directly in
+      crates/seikika-cli/src/lifecycle.rs. The assessment reader also chooses
+      between two connector file walkers and calls the package review loader
+      separately.
     suggestion: >-
       Document one shared assessment interface for the planner and connector,
       and restrict internal validation and file helpers to their intended
       consumers.
     revision: 1
     since: 2026-12-01
+    quotes:
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 124
+      text: let problems = seikika_connect::assessment::schema_problems(&doc);
+    - path: crates/seikika-cli/src/assess.rs
+      line: 191
+      text: let list = if offline { walk_disk } else { walk };
+    - path: crates/seikika-cli/src/assess.rs
+      line: 233
+      text: match seikika_connect::assessment::package::reviews(manifest) {
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
@@ -50,20 +71,51 @@ verdicts:
       crates/seikika-connect/src/sdk.rs allow one source implementation to
       switch transport. Its on-wire boundary is the connector messages schema.
     revision: 1
+    quotes:
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 613
+      text: "pub async fn run_stdio(mut src: impl Source) {"
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 788
+      text: pub async fn run_remote(
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 789
+      text: "mut src: impl Source,"
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/sdk.rs tests cancellation, deadlines, partial
-      results and batch sequence reuse. crates/seikika-connect-core/src/hub.rs
-      tests scoped delivery and lost sessions, and
-      crates/seikika-connect-core/src/conformance.rs rejects incomplete,
-      duplicate and unrelated refresh results.
-      crates/seikika-connect/src/conformance.rs checks that a connector
-      exiting before registration produces an explicit diagnostic.
-      crates/seikika-connect-core/src/hub.rs now checks remote replies against
-      both dispatched and newly opened command scopes. The reconciliation
-      failure test verifies that storage errors fail the command without
-      advancing its cursor. The Git walk test in
-      crates/seikika-connect/src/files.rs now requires an ignored subdirectory
-      to stay empty, even when Git finds no eligible files there.
+      Tests in crates/seikika-connect/src/sdk.rs check cancellation,
+      deadlines, partial results and batch numbering after a lost batch. The
+      package consumer test in crates/seikika-cli/tests/init.rs checks that
+      changed definitions lose review credit and rejects fabricated quotes and
+      duplicate reviews. A procedure edit withdraws the inherited review. The
+      version label alone affects only the local subject and legacy pins.
     revision: 1
+    quotes:
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1002
+      text: >-
+        async fn
+        the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results()
+        {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1237
+      text: async fn a_batch_after_a_dropped_one_takes_its_number() {
+    - path: crates/seikika-cli/tests/init.rs
+      line: 303
+      text: assert_eq!(changed.len(), 20);
+    - path: crates/seikika-cli/tests/init.rs
+      line: 319
+      text: ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
+    - path: crates/seikika-cli/tests/init.rs
+      line: 327
+      text: assert!(reviews().is_err(), "{pointer}");
+    - path: crates/seikika-cli/tests/init.rs
+      line: 332
+      text: assert!(reviews().is_err());
+    - path: crates/seikika-cli/tests/init.rs
+      line: 453
+      text: assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
+    - path: crates/seikika-cli/tests/init.rs
+      line: 462
+      text: assert_eq!(reviews(&m).unwrap().len(), 20);

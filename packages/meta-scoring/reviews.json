@@ -810,7 +810,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-rubric",
-      "definitionSha256": "26862b341db4e7bb84c1d9c5776ade4a40b07574d2bc650b87d044062c477c9a",
+      "definitionSha256": "2f0b7fb612c73ee623b7db7a8dcd5ae5a36759aef5d068b1f7c671474f7bc4a8",
       "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
       "rubric": "scorecard-quality",
       "assessor": {

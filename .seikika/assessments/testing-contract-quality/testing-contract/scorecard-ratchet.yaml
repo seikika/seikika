@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: fcf8960d96a6
+subjectHash: 1105bed4d75b
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor:
   kind: agent
-  name: Codex portable observations testing assessor
+  name: Codex v0.13.0 portal and ratchet assessor
   model: GPT-6
 contributors:
   - Codex release contract reviewer
@@ -18,16 +18,17 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex portable observations testing assessor
+  - Codex v0.13.0 portal and ratchet assessor
 at: 2026-12-17
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      ratchet.rs accepts unchanged debt, then checks that growing evidence and
-      a newly failing rule both appear in the CI failure. It also keeps an
-      advisory failure visible in Markdown and counts a skipped input as
-      unknown even when strict mode permits the run.
+      ratchet.rs accepts existing debt, then checks that --ci rejects growing
+      evidence and a new rule failure together. The advisory case requires a
+      visible finding in Markdown, and skipping the input must leave one
+      unknown rule even with --fail-on-unknown.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 225
@@ -58,11 +59,11 @@ verdicts:
     verdict: pass
     reason: >-
       The rust-workspace job runs cargo test --locked through test:rust in
-      mise.toml. All 21 ratchet tests passed locally using the compiled test
-      executable, the current CLI and temporary fixture portals.
+      mise.toml. I ran the compiled ratchet suite against the 0.13.0 CLI using
+      temporary fixture portals and all 21 tests passed.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 509
+      line: 514
       text: "run: mise run test:rust"
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 54

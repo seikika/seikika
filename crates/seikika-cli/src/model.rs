@@ -298,11 +298,11 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
     hash(&declared)
 }
 
-/// Valid assessments, each with whether it answers the current version of its rubric. Omit
+/// Valid local assessments, each with whether it answers the current version of its rubric. Omit
 /// ambiguous subjects entirely when more than one file claims the same rubric and entity.
 pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
     let mut subjects = BTreeMap::new();
-    for doc in crate::assess::assessment_files(&local.root, &local.manifest)
+    for doc in crate::assess::local_documents(&local.root, &local.manifest, false)
         .into_iter()
         .filter_map(|(_, doc)| doc.ok())
     {
