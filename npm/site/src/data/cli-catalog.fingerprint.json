@@ -39,6 +39,21 @@
       "mcpTool": null,
       "args": [
         {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
+        {
           "name": "entity",
           "long": null,
           "positional": true
@@ -109,6 +124,21 @@
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,
       "args": [
+        {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
         {
           "name": "portal",
           "long": null,

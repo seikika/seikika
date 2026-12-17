@@ -58,6 +58,26 @@ seikika report .seikika --skip "$skip" -o json \
 
 Look for a `reused` event on standard error for each selected connector. Check the expected subjects and rules in the JSON output. The report leaves `sourceRevision` empty. Retain the verified state, plan digest and rule revision with your decision.
 
+## Review the same measurements
+
+Use a build where `seikika assess check --help` lists `--observations`. Choose a portal
+with a rubric on a subject in the plan. Use the same variables and skipped connectors as
+the report above. Both commands require the independent plan digest even for local files.
+
+```bash
+seikika assess check .seikika --queue -o json --skip "$skip" \
+  --observations "$DEST/plan.json" --observations-sha256 "$PIN" \
+  --observation-state "$STATE"
+```
+
+For one subject, replace `check .seikika --queue` with
+`brief "$ENTITY" --portal .seikika` using the entity ID from the queue.
+Compare `observationTrace.planSha256` with your pin. Check the direct record IDs, field
+sources and criterion inputs. Keep additional sources for computed values and quoted files
+with the review. A missing or changed packet stops the command. Rerun the trusted producer
+to replace it. Replay never starts measurement jobs. Use a clean checkout. The offline
+reader scans local assessment directories directly, including Git-ignored files.
+
 ## Decide what to trust
 
 - Include each selected user-defined in-image connector exactly once. Explicitly skip reserved connectors as in the example. Also skip `seikika-languages` when enabled and any remote connectors by name. Skipping a source can leave a rule unknown. Keep a separate live check for any required rule you cannot evaluate.

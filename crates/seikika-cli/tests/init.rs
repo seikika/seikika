@@ -94,6 +94,9 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
         assert!(output.contains(&format!("seikika-connector-{name}")));
     }
     assert!(output.contains("seikika install .seikika"));
+    assert!(output.contains("seikika-meta-signals"));
+    assert!(output.contains("seikika test .seikika"));
+    assert!(output.contains("seikika assess check --queue --with-briefs .seikika"));
     let path = temp.0.join(".seikika/seikika.yaml");
     let contents = fs::read_to_string(&path).unwrap();
     assert!(contents.contains("builtin:workspace"));
@@ -260,4 +263,136 @@ fn init_combines_connectors_and_packages_into_an_installable_portal() {
 
     install_packages(&temp, "new portal", &manifest);
     temp.ok(&["validate", "new portal"], "");
+}
+
+#[test]
+fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
+    let temp = Scratch::new();
+    temp.ok(&["init", "--yes"], "");
+    let path = temp.0.join(".seikika/seikika.yaml");
+    let mut manifest: Value = serde_norway::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    install_packages(&temp, ".seikika", &manifest);
+    temp.ok(&["test", ".seikika"], "");
+    let load = || {
+        let src = seikika_model::load::load(path.parent().unwrap()).unwrap();
+        let (m, errors) = seikika_model::validate_source(&src);
+        assert!(errors.is_empty(), "{errors:?}");
+        m.unwrap()
+    };
+    // Resolve packages from this consumer's offline cache in the CLI subprocess.
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/meta-scoring");
+    let vendored = temp.0.join(".seikika/packages/meta-scoring");
+    copy_package(&package, &vendored);
+    manifest["include"][0]["package"] = json!("packages/meta-scoring");
+    let save = |v: &Value| fs::write(&path, serde_norway::to_string(v).unwrap()).unwrap();
+    save(&manifest);
+    let reviews = || seikika_connect::assessment::package::reviews(&load());
+    let bound = reviews().unwrap();
+    assert_eq!(bound.len(), 21);
+    assert!(
+        bound
+            .iter()
+            .all(|r| r.document["entity"] != "scorecard:portal/docs"
+                && r.document["entity"] != "portal:portal")
+    );
+    assert_local_priority(&temp, &bound);
+    manifest["include"][0]["with"]["titleChars"] = json!(15);
+    save(&manifest);
+    let changed = reviews().unwrap();
+    assert_eq!(changed.len(), 20);
+    assert!(
+        changed
+            .iter()
+            .all(|r| r.document["entity"] != "scorecard:portal/meta-scorecard")
+    );
+    manifest["include"][0]["reviews"] = json!(false);
+    save(&manifest);
+    assert!(reviews().unwrap().is_empty());
+    manifest["include"][0]["reviews"] = json!(true);
+    save(&manifest);
+    let file = vendored.join("reviews.json");
+    let mut data: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    let first = data["reviews"][0].clone();
+    for (pointer, invalid) in [
+        ("/verdicts/0/quotes/0/path", json!("../outside")),
+        ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
+        ("/name", json!("docs")),
+        ("/verdicts", json!([])),
+        ("/assessor/name", json!("")),
+    ] {
+        data["reviews"][0] = first.clone();
+        *data["reviews"][0].pointer_mut(pointer).unwrap() = invalid;
+        fs::write(&file, data.to_string()).unwrap();
+        assert!(reviews().is_err(), "{pointer}");
+    }
+    data["reviews"][0] = first.clone();
+    data["reviews"].as_array_mut().unwrap().push(first);
+    fs::write(file, data.to_string()).unwrap();
+    assert!(reviews().is_err());
+}
+
+#[test]
+fn init_preserves_existing_starter_files() {
+    let temp = Scratch::new();
+    fs::create_dir_all(temp.0.join(".seikika/tests")).unwrap();
+    let path = temp.0.join(".seikika/tests/docs.yaml");
+    fs::write(&path, "operator data").unwrap();
+    assert!(!temp.command(&["init", "--yes"], "").status.success());
+    assert_eq!(fs::read_to_string(path).unwrap(), "operator data");
+    assert!(!temp.0.join(".seikika/seikika.yaml").exists());
+}
+
+fn assert_local_priority(
+    temp: &Scratch,
+    bound: &[seikika_connect::assessment::package::BoundReview],
+) {
+    let portal = temp.0.join(".seikika");
+    let mut rows = Vec::new();
+    for name in ["meta-rule", "docs"] {
+        let hash = bound
+            .iter()
+            .find(|r| r.document["entity"] == format!("scorecard:portal/{name}"))
+            .map(|r| r.document["subjectHash"].clone())
+            .unwrap_or(json!("0123456789ab"));
+        rows.push(json!({"type":"record","kind":"scorecard","externalId":format!("scorecard:portal/{name}"),"data":{"described":true,"explained":true,"fixtureLevels":{"none":1,"ready":1},"hash":hash,"kind":"Thing","levels":["ready"],"links":1,"maxRulesPerLevel":1,"meta":false,"name":name,"owner":"group:demo","portal":"portal","rules":1,"rulesPerLevel":{"ready":1},"tested":true,"title":"Fixture","titleChars":7,"track":"standards"}}).to_string());
+    }
+    fs::write(portal.join("fixtures/seikika.ndjson"), rows.join("\n")).unwrap();
+    let read = |args: &[&str]| -> Value {
+        let mut cmd = vec!["assess", "check", ".seikika", "--fixtures", "-o", "json"];
+        cmd.extend_from_slice(args);
+        serde_json::from_str(&temp.ok(&cmd, "")).unwrap()
+    };
+    let queue = read(&["--queue", "--with-briefs"]);
+    let items = queue["queue"].as_array().unwrap();
+    assert_eq!(items[0]["entity"], "scorecard:portal/docs");
+    let inherited = items
+        .iter()
+        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
+        .unwrap();
+    assert!(inherited["packageReview"].is_string());
+    assert!(
+        inherited["assessmentPath"]
+            .as_str()
+            .unwrap()
+            .starts_with("assessments/")
+    );
+    let mut local = bound
+        .iter()
+        .find(|r| r.document["entity"] == inherited["entity"])
+        .unwrap()
+        .document
+        .clone();
+    local["assessor"]["name"] = json!("local");
+    local["subjectHash"] = json!("000000000000");
+    fs::create_dir_all(portal.join("assessments")).unwrap();
+    fs::write(portal.join("assessments/local.json"), local.to_string()).unwrap();
+    let listing = read(&[]);
+    let row = listing["rubrics"]["scorecard-quality"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["entity"] == inherited["entity"])
+        .unwrap();
+    assert_eq!(row["state"], "stale");
+    assert!(row.get("packageReview").is_none());
 }

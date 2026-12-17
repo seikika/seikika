@@ -828,6 +828,7 @@ include:
   - standards/*.yaml
   - writing-rubric.yaml
   - package: ../packages/meta-scoring
+    reviews: true
     with:
       track: standards
       reviewScope: entity.portal == 'seikika'

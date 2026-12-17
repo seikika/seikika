@@ -228,6 +228,7 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
     let (mut m, mut errors) = validate_manifest(&src.document, &src.manifest_file);
     if let Some(manifest) = m.as_mut() {
         manifest.field_origins = src.field_origins();
+        manifest.review_sources = src.review_sources();
         src.resolve_connector_paths(manifest);
         if let Some(branding) = manifest.portal.branding.as_mut()
             && let Err(message) = branding.resolve_logo(&src.root)

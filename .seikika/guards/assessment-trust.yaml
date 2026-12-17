@@ -201,3 +201,25 @@ records:
     route: rubric-asks-for-judgement
     policy: .seikika/assessment-pr.json
     scope: [.seikika/standards, packages/meta-scoring/fragments]
+  - id: replay-without-execution
+    name: assessment_and_scorecard_share_one_verified_measurement
+    decision: D01MA2Q3P580S5HSE10AZF0K7Q7
+    decisionDoc: docs/decisions/D01MA2Q3P580S5HSE10AZF0K7Q7.md
+    statement: A changed plan must stop assessment replay without executing a producer.
+    basis: measured
+    check: crates/seikika-cli/tests/observations.rs
+    scope:
+    - crates/seikika-cli/src/report/portable.rs
+    - crates/seikika-cli/src/assess.rs
+  - id: package-definition-reviews
+    name: default_portal_inherits_only_package_definitions_and_tests_local_docs
+    decision: D01MA2Q3P580S5HSE10AZF0K7Q7
+    decisionDoc: docs/decisions/D01MA2Q3P580S5HSE10AZF0K7Q7.md
+    statement: >-
+      A package cannot certify local subjects or transfer a verdict to a
+      changed threshold.
+    basis: measured
+    check: crates/seikika-cli/tests/init.rs
+    scope:
+    - crates/seikika-connect/src/assessment/package.rs
+    - packages/meta-scoring
