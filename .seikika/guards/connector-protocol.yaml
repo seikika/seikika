@@ -127,3 +127,13 @@ records:
     basis: measured
     check: crates/seikika-connector-singer/tests/faults.rs
     scope: [crates/seikika-connector-singer/src]
+  - id: required-evidence-fails-closed
+    name: an_absent_stale_or_corrupt_part_cannot_fall_back_to_live_execution
+    decision: D01M9ZWZK2XX72EYER1X4DBZCXS
+    decisionDoc: docs/decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md
+    statement: >-
+      The self-portal pilot validates the job, checkout, age, pins and roster
+      before dispatching live work.
+    basis: measured
+    check: crates/seikika-cli/tests/evidence.rs
+    scope: [crates/seikika-cli/src/report, scripts/self_evidence.py]

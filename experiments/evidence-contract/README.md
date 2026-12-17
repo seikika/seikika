@@ -1,0 +1,126 @@
+# Rehearse evidence delivery
+
+This maintainer experiment exercises the [draft contract](../../docs/design/evidence-contract.md)
+from a repository to a central portal. It creates disposable keys, workers and
+stores. The production CLI has no import path for these packets.
+
+## Run the complete trial
+
+Start in the repository root on Linux with the [maintainer setup](../../.seikika/README.md).
+Use Node 24, Python 3.11 or newer, the pinned Rust and Go toolchains, Bash, Bats,
+jq, coreutils and OpenSSL 3. Allow child processes and loopback connections.
+The first build needs the locked Cargo dependencies. The tests use local exports
+and open no provider connections.
+
+```bash
+work=$(mktemp -d)
+mise run rehearse:evidence "$work/report"
+```
+
+Open `index.html` in that directory. Select **Distributed CI** and step back
+from the last event. The retry adds a delivery while the sample count stays at
+four. Move back one more step and the missing shard has prevented publication.
+Select **Enterprise lifecycle** to follow a team moving divisions. The event
+counts distinguish original executions from copies accepted by each destination.
+
+The offline run leaves the pilot criterion open. To include real measurements,
+use the [self-portal example](../../examples/evidence-replay/README.md). Its
+publisher requires a clean checkout. In CI download the **evidence-lab**
+artifact from the self-portal job. It contains the interactive report, per-run
+`results.json` and a standalone portal with scoring inputs. To check the score
+again, point the CLI at its portal.
+
+```bash
+target/debug/seikika report "$work/report/portal" --fixtures
+```
+
+Select **Immutable observations** to inspect semantics, interoperability,
+operations, evolution, security and adoption separately. Change the selection
+to **Draft delivery**. The 20 reader and writer pairs apply only to that
+signed scalar profile. The [scorecard](./portal/seikika.yaml) records 24
+independent questions. Each result shows one exercised check or an open
+question. This replaces the earlier overall medal. No score grants admission.
+
+Compare **Attestation** with **Hybrid**. Both carry an incorrect claim in
+one fault probe. Only one retains the original line counts. Follow the
+[comparison guide](./alternatives/README.md) for the four restricted formats
+and their [standards review](./alternatives/standards.md). Inspect the
+[two sites](./sites/README.md) to see why 82% passes one evaluation and
+fails the other. Both sites are local and share a controller.
+
+A failed rehearsal exits nonzero. Treat a directory without a completed
+report as incomplete.
+
+## Isolate a failure
+
+Run a smaller check from the repository root. The model prints the failing seed,
+sequence and actions on disagreement. Substitute the seed in the last command
+to reproduce a different trial in a new directory.
+
+```bash
+mise run test:evidence-contract
+node experiments/evidence-contract/topologies.mjs 708
+node experiments/evidence-contract/model.mjs
+node experiments/evidence-contract/conformance.mjs
+node experiments/evidence-contract/deployment.mjs
+node experiments/evidence-contract/alternatives/compare.mjs
+node --test experiments/evidence-contract/sites/index.test.mjs
+node experiments/evidence-contract/readiness.mjs "$work/second" 37
+```
+
+| Check | What it exercises |
+| --- | --- |
+| [Topology simulator](./topologies.mjs) | Local, offline, CI, matrix, distributed, remote, artifact, polling, webhook, federation, tenant, history, air gap and hybrid cases |
+| [Provider simulation](./provider.mjs) | Loopback HTTP, interrupted pagination, quotas, mutable tickets, expiring artifacts, late metrics, partial uploads and asynchronous analysis |
+| [Enterprise trial](./enterprise.mjs) | One parent, three divisions and twelve teams with distinct keys and stores, upgrades, transfer, revocation and restore |
+| [State model](./model.mjs) | Bounded reachability and 100,000 seeded traces against the reducer, with a signed subset through SQLite |
+| [Operational drill](./deployment.mjs) | Concurrent process writers, lost acknowledgements, restart, tenant isolation and a reader restricted to an older draft |
+| [Native exports](./native.test.mjs) | JUnit, SARIF, npm lockfiles and GitHub Actions attempts |
+| [Shadow comparison](./shadow.mjs) | Reuses existing coverage and lint data, retaining a digest of native material and comparing selected values, times and failing IDs |
+
+## Try an independent implementation of the signed scalar draft
+
+Give an implementer the [NDJSON profile](./profile.md) and [inputs](./vectors.json)
+without the reference source. Build their candidate locally. Run the harness as
+shown with an absolute executable path replacing the example. Each example here
+uses an existing client as an additional participant to check the handoff.
+
+```bash
+node experiments/evidence-contract/conformance.mjs reader python3 -B implementations/python.py
+node experiments/evidence-contract/conformance.mjs writer bash implementations/produce.sh
+```
+
+The command runs under this directory, with the caller's permissions. Use only
+trusted programs in an isolated environment without credentials. Writers receive
+a disposable test key. Readers receive public grants. Each writer must match the
+signed bytes and pass every reader. Each reader must reject the negative cases,
+preserve exact bytes and recover on the next valid request. Capture the exact
+revision, toolchain, reproduction command, disagreements and any clarifications.
+The [original results](../../docs/research-log/2026-12-16-evidence-topology-and-conformance.md)
+record what failed before the fixes.
+
+## Independent deployment review
+
+An operator can run the same trial locally and shadow an existing read-only
+source. Separately record the administrator, backend, transport, trust policy,
+coverage window, source cursor and inventory authority. Compare the original
+and replayed rows and decisions under the same policy. Measure executions,
+elapsed time and bytes. Withhold promotion on any unexplained difference.
+Revoke a test key, recover a backup and replay an interrupted delivery. Record
+whether consumers can identify every affected decision and resume live collection.
+Review only sanitized summaries with the operator's consent. Do not upload keys,
+native reports or tenant records. The proposal requires two independent reviews and a new release
+decision before changing the adoption result.
+
+## Limits
+
+The [ledger](./admission.mjs) trusts the controller, clock and database.
+It caps each publication at 32 packets of 1 MiB and 1,000 IDs each. A checkpoint
+is required after 32 state changes. The signed profile carries scalar projections.
+Repartitioning one measurement preserves its identity. Observations from the same
+source at different destinations count separately at each destination.
+
+Logical pruning retains deduplication metadata. The trial cannot establish
+physical erasure, detect a wholesale storage rewind, or establish transitive
+revocation. The three draft minors share a test payload. They do not establish
+compatibility across independently released products.

@@ -10,6 +10,7 @@ each crate in `CRATES`, counting only lines under that crate's own `src/`.
 A crate is listed only when its tests need no Postgres, OpenFGA, network or
 tool on PATH, so a laptop and CI count the same lines. Pass crate names to
 measure only those: `python3 scripts/rust_coverage.py seikika-model`.
+Pass --lcov-dir NEW_DIRECTORY to keep the native traces of the full run.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from line_coverage import coverage_records, rust_sources
 
@@ -113,7 +115,9 @@ def report_missing_sources(name: str, lcov: str, target: Path) -> None:
         )
 
 
-def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) -> list[dict] | int:
+def measure(
+    name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path, dest: Path | None = None,
+) -> list[dict] | int:
     """Run one crate's tests instrumented; its records, or a failing exit code."""
     profiles = tmp / name
     profiles.mkdir()
@@ -147,6 +151,8 @@ def measure(name: str, args: tuple[str, ...], env: dict[str, str], tmp: Path) ->
     if exported.returncode != 0:
         sys.stderr.write(exported.stderr)
         return exported.returncode or 1
+    if dest:
+        (dest / f"{name}.lcov").write_text(exported.stdout)
     path = f"crates/{name}"
     records = coverage_records(
         exported.stdout,
@@ -170,6 +176,21 @@ def coverage_target_dir(env: dict[str, str]) -> Path:
 
 
 def main(names: list[str]) -> int:
+    dest = None
+    if names[:1] == ["--lcov-dir"]:
+        if len(names) != 2:
+            print("usage: rust_coverage.py --lcov-dir NEW_DIRECTORY", file=sys.stderr)
+            return 2
+        dest = Path(names[1]).resolve()
+        if dest.is_relative_to(ROOT):
+            print("keep native coverage outside the measured checkout", file=sys.stderr)
+            return 2
+        try:
+            dest.mkdir(mode=0o700)
+        except OSError as error:
+            print(error, file=sys.stderr)
+            return 2
+        names = []
     unknown = [name for name in names if name not in CRATES]
     if unknown:
         print(f"not in CRATES: {', '.join(unknown)}", file=sys.stderr)
@@ -182,16 +203,26 @@ def main(names: list[str]) -> int:
     env["CARGO_TARGET_DIR"] = str(coverage_target_dir(env))
     with tempfile.TemporaryDirectory(prefix="seikika-rust-cov-") as tmp:
         for name in dict.fromkeys(names) or CRATES:
-            records = measure(name, CRATES[name], env, Path(tmp))
+            started = time.monotonic()
+            records = measure(name, CRATES[name], env, Path(tmp), dest)
+            if dest:
+                print(json.dumps({"event": "execution", "connector": "rust-coverage", "crate": name,
+                                  "elapsedMs": round((time.monotonic() - started) * 1000),
+                                  "exit": records if isinstance(records, int) else 0}), file=sys.stderr)
             if isinstance(records, int):
                 return records
-            for record in records:
-                print(json.dumps({
-                    "type": "record",
-                    "kind": "crate-coverage",
-                    "externalId": f"crate:{record['name']}",
-                    "data": record,
-                }), flush=True)
+            if len(records) != 1 or records[0].get("name") != name:
+                print(f"expected one coverage record for {name}", file=sys.stderr)
+                return 1
+            row = {
+                "type": "record",
+                "kind": "crate-coverage",
+                "externalId": f"crate:{name}",
+                "data": records[0],
+            }
+            if dest:
+                row["observed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            print(json.dumps(row), flush=True)
     return 0
 
 

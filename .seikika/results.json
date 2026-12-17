@@ -5347,6 +5347,12 @@
       "doc:docs/design/entity-pages.md": {
         "level": "silver"
       },
+      "doc:docs/design/evidence-admission.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/evidence-contract.md": {
+        "level": "silver"
+      },
       "doc:docs/design/example-standards.md": {
         "level": "silver"
       },
@@ -5665,6 +5671,9 @@
       "doc:examples/enterprise-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/evidence-replay/README.md": {
+        "level": "silver"
+      },
       "doc:examples/federated-actions/README.md": {
         "level": "silver"
       },
@@ -5762,6 +5771,9 @@
         "level": "silver"
       },
       "doc:experiments/durable-schema/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/evidence-contract/README.md": {
         "level": "silver"
       },
       "doc:experiments/federation-load/README.md": {
@@ -6123,6 +6135,9 @@
       "example:examples/enterprise-federation/README.md": {
         "level": "gold"
       },
+      "example:examples/evidence-replay/README.md": {
+        "level": "gold"
+      },
       "example:examples/federated-actions/README.md": {
         "level": "gold"
       },
@@ -6323,6 +6338,15 @@
         "level": "gold"
       },
       "example:experiments/durable-schema/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/alternatives/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/sites/README.md": {
         "level": "gold"
       },
       "example:experiments/federation-load/README.md": {
@@ -8165,6 +8189,12 @@
       "task:mise:docs:release-inventory": {
         "level": "gold"
       },
+      "task:mise:evidence:rust": {
+        "level": "gold"
+      },
+      "task:mise:evidence:self": {
+        "level": "gold"
+      },
       "task:mise:friction:audit": {
         "level": "gold"
       },
@@ -8200,6 +8230,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:rehearse:evidence": {
+        "level": "gold"
       },
       "task:mise:rehearse:image:stage": {
         "failing": {
@@ -8316,6 +8349,9 @@
         "level": "gold"
       },
       "task:mise:test:docs-simulators": {
+        "level": "gold"
+      },
+      "task:mise:test:evidence-contract": {
         "level": "gold"
       },
       "task:mise:test:github-connector": {

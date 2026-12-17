@@ -59,6 +59,14 @@ struct Job {
 }
 
 impl Job {
+    #[cfg(debug_assertions)]
+    fn is_ruff_capture(&self, connector: &str) -> bool {
+        connector == "maintainer-python"
+            && self.name == connector
+            && self.parse == "sarif"
+            && std::env::var("SEIKIKA_INTERNAL_SELF_CAPTURE").as_deref() == Ok(connector)
+    }
+
     /// Jobs whose record ids carry the job name (`<job>:<…>`), as opposed to `ndjson` jobs.
     fn prefixed(&self) -> bool {
         self.per_crate || self.parse != "ndjson"
@@ -79,6 +87,73 @@ struct Run {
     stdout: String,
     stderr: String,
     millis: u64,
+}
+
+/// The self-portal reuses Ruff's stdout several times. Check this particular
+/// invocation before the ordinary file projection fills in clean files.
+#[cfg(debug_assertions)]
+fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
+    let zero = job
+        .command
+        .iter()
+        .take_while(|s| *s != "--")
+        .any(|s| s == "--exit-zero");
+    if !zero || job.output.is_some() {
+        return Err("Ruff capture requires --exit-zero and SARIF on stdout".into());
+    }
+    if !run.ok {
+        let status = run
+            .exit_code
+            .map_or_else(|| "no exit code".to_owned(), |code| format!("exit {code}"));
+        return Err(format!(
+            "Ruff capture failed ({status}) {}",
+            tail(&run.stderr, 500).trim(),
+        ));
+    }
+    let doc: Value = serde_json::from_str(&run.stdout).map_err(|e| format!("Ruff SARIF: {e}"))?;
+    let runs = doc["runs"]
+        .as_array()
+        .filter(|r| !r.is_empty() && doc["version"] == "2.1.0")
+        .ok_or("Ruff capture requires a SARIF 2.1.0 run")?;
+    for run in runs {
+        if let Some(invocations) = run.get("invocations") {
+            for invocation in invocations.as_array().ok_or("invalid Ruff invocations")? {
+                if invocation["executionSuccessful"] != true {
+                    return Err("Ruff invocation did not succeed".into());
+                }
+            }
+        }
+        for result in run["results"].as_array().ok_or("missing Ruff results")? {
+            check_ruff_finding(result)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn check_ruff_finding(result: &Value) -> Result<(), String> {
+    let locations = result["locations"]
+        .as_array()
+        .filter(|a| a.len() == 1)
+        .ok_or("expected one location per Ruff finding")?;
+    let uri = locations[0]["physicalLocation"]["artifactLocation"]["uri"]
+        .as_str()
+        .unwrap_or("");
+    if uri.trim().is_empty() || uri.ends_with('/') {
+        return Err("missing Ruff file URI".into());
+    }
+    if let Some(list) = result.get("suppressions") {
+        for suppression in list.as_array().ok_or("invalid Ruff suppressions")? {
+            if !matches!(suppression["kind"].as_str(), Some("inSource" | "external"))
+                || suppression.get("status").is_some_and(|s| {
+                    !matches!(s.as_str(), Some("accepted" | "underReview" | "rejected"))
+                })
+            {
+                return Err("invalid Ruff suppression".into());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The last `max` characters of `s`, on a line boundary.
@@ -461,6 +536,10 @@ impl Runner {
             return Ok(()); // `{files}` and nothing to lint: no records, nothing failed
         };
         let run = self.run(&argv).await;
+        #[cfg(debug_assertions)]
+        if job.is_ruff_capture(&self.name) {
+            check_ruff_capture(job, &run)?;
+        }
         if run.stderr.starts_with("cannot run ") {
             if job.optional {
                 out.log(

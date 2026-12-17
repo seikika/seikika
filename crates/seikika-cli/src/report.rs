@@ -23,6 +23,7 @@ mod cache;
 mod compare;
 mod connector;
 mod coverage;
+pub(crate) mod evidence;
 pub(crate) mod findings;
 mod ratchet;
 pub(crate) mod tree;
@@ -175,22 +176,27 @@ fn inputs(
     root: &std::path::Path,
     m: &seikika_model::Manifest,
     cwd: Option<&std::path::Path>,
+    imported: Option<&BTreeMap<String, Vec<Value>>>,
 ) -> Result<seikika_store::MemStore, EvaluationError> {
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
     }
-    for c in m.connectors.iter().filter(|c| c.runtime != "in-image") {
-        eprintln!(
-            "seikika report: skipping remote connector {} (it pushes to a server)",
-            c.name
-        );
-    }
-    let jobs: Vec<_> = m
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !skip.contains(&c.name))
-        .collect();
     let mut store = seikika_store::MemStore::new();
+    let mut jobs = Vec::new();
+    for c in &m.connectors {
+        if skip.contains(&c.name) {
+            continue;
+        } else if let Some(batch) = imported.and_then(|i| i.get(&c.name)) {
+            store.ingest(&c.name, batch);
+        } else if c.runtime == "in-image" {
+            jobs.push(c);
+        } else {
+            eprintln!(
+                "seikika report: skipping remote connector {} (it pushes to a server)",
+                c.name
+            );
+        }
+    }
     collect_connectors(&mut store, &jobs, root, cwd)?;
     Ok(store)
 }
@@ -1071,13 +1077,17 @@ pub(crate) fn live_inputs(
     ),
     EvaluationError,
 > {
-    live_inputs_skipping(path, fixtures, |_| skip.to_vec())
+    live_inputs_skipping(path, fixtures, &evidence::Plan::default(), skip, |_| {
+        skip.to_vec()
+    })
 }
 
 /// [`live_inputs`], with the connectors to skip chosen once the manifest is loaded.
 pub(crate) fn live_inputs_skipping(
     path: &std::path::Path,
     fixtures: bool,
+    plan: &evidence::Plan,
+    explicit_skip: &[String],
     skip: impl FnOnce(&seikika_model::Manifest) -> Vec<String>,
 ) -> Result<
     (
@@ -1090,11 +1100,29 @@ pub(crate) fn live_inputs_skipping(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
+    let skip = skip(&manifest);
+    let pruned = skip
+        .iter()
+        .filter(|n| !explicit_skip.contains(n))
+        .cloned()
+        .collect::<Vec<_>>();
+    let cwd = plan
+        .directory(path)
+        .map_err(|e| EvaluationError::at("evidence", e))?;
+    let imports = plan
+        .prepare(&manifest, explicit_skip, &pruned)
+        .map_err(|e| EvaluationError::at("evidence", e))?;
     if !fixtures {
         warn_off_pin_tools(&manifest);
     }
-    let skip = skip(&manifest);
-    let store = inputs(fixtures, &skip, &src.root, &manifest, None)?;
+    let store = inputs(
+        fixtures,
+        &skip,
+        &src.root,
+        &manifest,
+        cwd.as_deref(),
+        Some(&imports),
+    )?;
     Ok((src.root, manifest, store.snapshot()))
 }
 
@@ -1393,6 +1421,9 @@ impl Options {
 }
 
 fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
+    let plan = evidence::Plan::read(
+        o.fixtures || o.cache || o.against.is_some() || o.proposes_update() || !o.accept.is_empty(),
+    )?;
     if o.tree {
         if o.output
             .as_deref()
@@ -1400,10 +1431,11 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         {
             return Err("--tree supports -o snapshot, html or web".into());
         }
-        return tree::evaluate(o);
+        return tree::evaluate(o, &plan);
     }
     let (root, manifest, inputs) =
-        live_inputs(&o.path, o.fixtures, &o.skip).map_err(|e| e.message)?;
+        live_inputs_skipping(&o.path, o.fixtures, &plan, &o.skip, |_| o.skip.clone())
+            .map_err(|e| e.message)?;
     let started = std::time::Instant::now();
     let derived = derive_live(&manifest, &inputs);
     timing("scoring", started, "");

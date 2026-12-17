@@ -8,8 +8,17 @@ use std::process::{Command, Stdio};
 
 /// Resync the runner in `dir` with `jobs`; return the messages it printed.
 fn resync(dir: &std::path::Path, jobs: Value) -> Vec<Value> {
-    let cfg = serde_json::json!({"name": "t", "root": dir, "jobs": jobs});
-    let mut child = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"))
+    run(dir, "t", jobs, None)
+}
+
+fn run(dir: &std::path::Path, name: &str, jobs: Value, capture: Option<&str>) -> Vec<Value> {
+    let cfg = serde_json::json!({"name": name, "root": dir, "jobs": jobs});
+    let mut runner = Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"));
+    runner.env_remove("SEIKIKA_INTERNAL_SELF_CAPTURE");
+    if let Some(marker) = capture {
+        runner.env("SEIKIKA_INTERNAL_SELF_CAPTURE", marker);
+    }
+    let mut child = runner
         .current_dir(dir)
         .env("SEIKIKA_CONNECTOR_CONFIG", cfg.to_string())
         .stdin(Stdio::piped())
@@ -27,6 +36,80 @@ fn resync(dir: &std::path::Path, jobs: Value) -> Vec<Value> {
         .lines()
         .filter_map(|l| serde_json::from_str(l).ok())
         .collect()
+}
+
+#[test]
+fn only_the_debug_self_capture_requires_a_complete_ruff_scan() {
+    use serde_json::json;
+    let dir = std::env::temp_dir().join(format!("seikika-runner-ruff-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.py"), "import os\n").unwrap();
+    let pilot = "maintainer-python";
+    let lint = |name: &str, marker, runs: Value, status: i32, flag: &str| {
+        let report = json!({"version":"2.1.0","runs":runs});
+        let script = format!("echo '{report}'; exit {status}");
+        let jobs = json!([{"name":name,"parse":"sarif","files":["*.py"],
+                           "command":["sh","-c",script,flag,"--","{files}"]}]);
+        run(&dir, name, jobs, marker)
+    };
+    let clean = json!([{"results":[]}]);
+    let loc = json!({"physicalLocation":{"artifactLocation":{"uri":"a.py"}}});
+    let one = json!([{"results":[{"locations":[loc],"ruleId":"F401"}]}]);
+    for (runs, status, flag) in [
+        (clean.clone(), 2, "--exit-zero"),
+        (clean.clone(), 0, "--"),
+        (json!([]), 0, "--exit-zero"),
+        (json!([{}]), 0, "--exit-zero"),
+        (
+            json!([{"results":[],"invocations":[{"executionSuccessful":false}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (json!([{"results":[{}]}]), 0, "--exit-zero"),
+        (
+            json!([{"results":[{"locations":[loc,loc]}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (
+            json!([{"results":[{"locations":[loc],"suppressions":[{}]}]}]),
+            0,
+            "--exit-zero",
+        ),
+        (
+            json!([{"results":[{"locations":[loc],"suppressions":[{"kind":"inSource","status":"unknown"}]}]}]),
+            0,
+            "--exit-zero",
+        ),
+    ] {
+        let msgs = lint(pilot, Some(pilot), runs, status, flag);
+        if cfg!(debug_assertions) {
+            assert!(msgs.iter().any(|m| m["status"] == "failed"), "{msgs:?}");
+            assert!(
+                !msgs
+                    .iter()
+                    .any(|m| m["type"] == "record" || m["type"] == "snapshot_complete")
+            );
+        } else {
+            assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
+        }
+    }
+    for (name, marker) in [
+        (pilot, None),
+        (pilot, Some("other")),
+        ("other", Some(pilot)),
+    ] {
+        let msgs = lint(name, marker, json!([]), 2, "--exit-zero");
+        assert!(msgs.iter().any(|m| m["status"] == "succeeded"), "{msgs:?}");
+    }
+    for (runs, active) in [(clean, 0), (one, 1)] {
+        let msgs = lint(pilot, Some(pilot), runs, 0, "--exit-zero");
+        assert!(
+            msgs.iter().any(|m| m["data"]["active"] == active),
+            "{msgs:?}"
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
