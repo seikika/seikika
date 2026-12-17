@@ -15,6 +15,17 @@ function report(name) {
   return withMetaCatalog(JSON.parse(readFileSync(new URL("../fixtures/" + name + ".json",import.meta.url))));
 }
 
+test("inventory keeps comment-like source text literal for escaped display and search", () => {
+  const description = "<!--draft--> <b>pending</b> <!--unfinished";
+  const [entry] = inventory({
+    catalog:{Unit:["a"]},
+    entities:{a:{fields:{title:"  Build  ",description:"  "+description+"  "}}},
+  });
+  assert.equal(entry.label,"Build");
+  assert.equal(entry.description,description);
+  assert.ok(entry.terms.includes(description));
+});
+
 test("OpenFGA lookup connects the check document to places to read without counting every Staticcheck result", () => {
   const entries = inventory(report("openfga"));
   const overlap = pathOverlap(browse(entries,{}).rows);
