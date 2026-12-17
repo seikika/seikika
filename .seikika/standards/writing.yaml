@@ -1,0 +1,114 @@
+# The built-in SARIF slot with a stable key per Vale diagnostic (docs/design/writing.md).
+tools:
+  vale:
+    version: 3.32.0
+    install: {mise: aqua:vale-cli/vale, aqua: vale-cli/vale}
+    versionArgs: [--version]
+
+connectors:
+  - name: maintainer-writing
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: maintainer-writing
+      root: .
+      jobs:
+        - name: maintainer-writing
+          parse: sarif
+          command:
+          - vale
+          - --no-global
+          - --config=.vale.ini
+          - --minAlertLevel=warning
+          - --output=sarif.tmpl
+          - "{files}"
+          files:
+          - README.md
+          - actions/*/README.md
+          - crates/*/README.md
+          - examples/*/README.md
+          - npm/*/README.md
+          - packages/*/README.md
+          - plugins/*/README.md
+          - npm/site/src/content/docs/**/*.md
+          - npm/site/src/content/docs/**/*.mdx
+          - docs/design/**/*.md
+          - docs/README.md
+          - docs/RELEASING.md
+          - docs/plan.md
+          - docs/v1-spec.md
+          - docs/sdlc.md
+          - docs/glossary.md
+          - AGENTS.md
+          - CLAUDE.md
+          - plugins/**/SKILL.md
+    records: [maintainer-writing]
+    refresh: {maintainer-writing: [external_ids]}
+    freshness: {maintainer-writing: 5m}
+
+kinds:
+  - name: ProseFile
+    title: Prose file
+    description: A maintained Markdown or MDX file and its Vale errors and warnings.
+    identityFrom: [connector:maintainer-writing]
+    display: {facts: [{field: total, label: Vale findings}]}
+    fields:
+      path:
+        type: string
+        description: Checkout-relative path that selects the Vale profile.
+      total:
+        type: integer
+        description: Number of Vale errors and warnings in this file.
+      findings:
+        type: list
+        items: object
+        description: >-
+          SARIF diagnostics from Vale. Each has a ruleId, severity, line and
+          message. Keep the line for display only.
+      command:
+        type: string
+        description: Standalone Vale command to reproduce this file’s SARIF results.
+    sources: {default: [connector:maintainer-writing]}
+    map:
+    - from: maintainer-writing/maintainer-writing
+      id: "'maintainer-writing:' + record.path"
+      set: >-
+        {'path': record.path, 'total': record.total, 'findings':
+        record.findings, 'command': record.command}
+
+scorecards:
+  - name: maintainer-writing
+    title: Writing for readers
+    kind: ProseFile
+    owner: group:maintainers
+    track: docs
+    description: >-
+      Each enrolled file has no Vale errors or warnings under its audience
+      profile. Suggestions stay with the author.
+    rationale: >-
+      Readers need meaningful links and familiar terms. Maintainers need
+      traceable evidence and agents need precise actions. Separate profiles
+      preserve those differences while the baseline protects past repairs.
+    links:
+    - title: Writing profiles and repairs
+      url: https://github.com/seikika/seikika/blob/main/docs/design/writing.md
+    levels: [clean]
+    ratchet: {newEntitiesAtLeast: clean}
+    rules:
+    - name: no-findings
+      level: clean
+      dataFrom: maintainer-writing
+      check: entity.total == 0
+      measure: entity.total
+      findingIdentity: true
+      evidence: >-
+        entity.findings.map(f, {'key': f.ruleId + ': ' + f.message, 'text':
+        'line ' + string(f.line) + ': ' + f.ruleId + ' ' + f.message})
+      fix: >-
+        Run `mise run check:writing PATH` from the checkout root. Follow the
+        rule's message and docs/design/writing.md. Preserve exact commands and
+        evidence. Add a focused test for a false positive.
+      rationale: >-
+        A different warning in the same file can hide behind an unchanged count.
+        Match the rule and message while allowing line moves.
+    facets: {summary: public, details: public}

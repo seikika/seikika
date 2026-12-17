@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr oras registry crane)
+#   (tools: openfga actionlint vale fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr oras registry crane)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 #
@@ -38,6 +38,12 @@ for tool in "$@"; do
       sha=bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
       current && continue
       fetch zizmor
+      ;;
+    vale)
+      url=https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz
+      sha=2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252
+      current && continue
+      fetch vale
       ;;
     actionlint)
       url=https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz

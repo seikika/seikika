@@ -109,6 +109,13 @@ When a connector fails during file preflight, fix its prerequisite or use the pr
 
 Before designing or revising a benchmark, use the [benchmark authoring skill](.agents/skills/author-benchmark/SKILL.md) to register the task, challenge its grader and request an independent claim-fit review.
 
+For prose edits, use the [writing profiles](docs/design/writing.md). Run
+`mise run check:writing PATH` on the saved draft from the checkout root. Fix errors and
+new warnings. Check suggestions against the evidence. Preserve commands, citations and
+historical records. For a rule change add failing and passing cases, run
+`mise run test:writing` and inspect the full `maintainer-writing` ratchet before updating
+the baseline. A clean lint result leaves example verification and reader review open.
+
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 
 For first-party standard packages, run `pnpm --silent verify:package SLUG` to check fixtures and follow the published guide from a fresh build.

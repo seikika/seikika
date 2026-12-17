@@ -319,6 +319,11 @@ jobs:
           made with
         env: {SEIKIKA_CI_TOOLS: "${{ runner.temp }}/tools"}
         run: mise run report:self -- --setup-only
+      - name: Test writing profiles and lint prose before the per-file ratchet
+        run: |
+          mise run test:writing
+          mise run check:writing
+          mise run test:writing:portal
       - name: Portal tool pins agree with mise.toml
         run: mise run check:pins:portal
       - name: Seikika for Seikika (D65) — the standards' own tests
