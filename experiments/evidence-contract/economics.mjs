@@ -18,7 +18,7 @@ const digest = value => sha256(JSON.stringify(value))
 const command = ['python3', '-I', '-c',
   'import os,sys; open("invocations","ab",buffering=0).write(b"x"); os.execvp("ruff",sys.argv[1:])',
   'ruff', 'check', '--isolated', '--select', 'F401', '--no-cache', '--exit-zero',
-  '--output-format', 'sarif', '{files}']
+  '--output-format', 'sarif', '--', '{files}']
 
 function prepare(dir) {
   const files = {}
@@ -132,13 +132,31 @@ export function measure() {
     // Valid JSON from a failed tool cannot be projected as clean files.
     const manifest = join(cwd, 'seikika.yaml')
     const portal = JSON.parse(readFileSync(manifest))
-    portal.connectors[0].config.jobs[0].command = [
-      'python3', '-c', `import sys; print('{"version":"2.1.0","runs":[{"results":[]}]}'); sys.exit(2)`, '--exit-zero',
-    ]
-    writeFileSync(manifest, JSON.stringify(portal))
-    assert.throws(() => execFileSync(cli, ['report', '.', '--skip', 'seikika,seikika-assessments',
-      '--observations', 'request.json', '--observation-state', state, '--collection', 'live',
-      '--capture-observations', 'failed'], { cwd, env, stdio: 'pipe' }), e => e.status === 2 && /Ruff capture failed/.test(e.stderr))
+    function reject(argv, reason, dest) {
+      portal.connectors[0].config.jobs[0].command = argv
+      writeFileSync(manifest, JSON.stringify(portal))
+      assert.throws(() => execFileSync(cli, ['report', '.', '--skip', 'seikika,seikika-assessments',
+        '--observations', 'request.json', '--observation-state', state, '--collection', 'live',
+        '--capture-observations', dest], { cwd, env, stdio: 'pipe' }), e => e.status === 2 && reason.test(e.stderr))
+    }
+    reject([
+      'python3', '-c', `import sys; print('{"version":"2.1.0","runs":[{"results":[]}]}'); sys.exit(2)`,
+      ...command.slice(4),
+    ], /Ruff capture failed/, 'failed')
+    // Directory discovery excludes the known failing file. Zero exit cannot prove it was clean.
+    writeFileSync(join(cwd, 'ruff.toml'), 'exclude = ["control.py"]\n')
+    reject(['ruff', 'check', '--no-cache', '--exit-zero', '--output-format', 'sarif', '.'],
+      /explicit Ruff/, 'excluded')
+    reject([...command.slice(4, -2), '--force-exclude', '--', '{files}'], /explicit Ruff/, 'force')
+    // Ruff interprets a leading @ as an argument file even after the delimiter.
+    writeFileSync(join(cwd, '@app.py'), 'import os\n')
+    writeFileSync(join(cwd, 'app.py'), 'clean.py\n')
+    portal.connectors[0].config.jobs[0].files = ['@app.py']
+    const request = join(cwd, 'request.json')
+    const plan = JSON.parse(readFileSync(request))
+    plan.sources[0].expected.lint = ['lint:@app.py']
+    writeFileSync(request, JSON.stringify(plan))
+    reject(command, /explicit Ruff/, 'response')
     return { state, ruff, packetBytes, runs }
   } finally {
     work.remove()

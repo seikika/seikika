@@ -5,11 +5,18 @@ availability:
   requires: [connector:workspace, connector:runner, connector:assessments]
 ---
 
+import AvailableDocs from '../../../components/AvailableDocs.astro';
 import RatchetSteps from '../../../components/RatchetSteps.astro';
 
 A ratchet lets a team enforce a standard today even when its repository has known failures. Save the current scorecard results as a **baseline** in Git. Seikika compares each proposed change with that baseline. Existing findings can stay while the team fixes them in smaller changes. Once the team records an improvement, the next check protects it.
 
 You can use Seikika just for ratchets. A repository needs the CLI, a manifest that defines at least one scorecard, any connectors and tools that supply its evidence, and a committed baseline. Run the same comparison in continuous integration (CI). The repository workflow runs without a server, database, or hosted portal.
+
+<AvailableDocs requires={['portable-observations']}>
+
+If CI already ran coverage or lint, [reuse the measurements in a report](/operators/observations/). Compare with your existing gate before switching. Keep the ordinary live command for baseline updates.
+
+</AvailableDocs>
 
 ## What the ratchet compares
 
