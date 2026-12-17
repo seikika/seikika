@@ -8,6 +8,10 @@ Good standards say what applies, explain why, and give teams a way to check and 
 The [project charter](https://seikika.com/philosophy/) explains how we make standards auditable,
 easier to adopt, and easier to share.
 
+Our first goal is to **turn professional judgment into executable knowledge**. When a reviewer
+catches a recurring mistake, keep the example, test a fix, and share the check. Explain what
+still needs a reviewer. Apply that same test to [the standards themselves](packages/meta-scoring/README.md).
+
 Use the open-source CLI in one repository or run a shared developer portal with a catalog,
 service ownership, scorecards, and self-service actions.
 

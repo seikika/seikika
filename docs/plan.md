@@ -22,6 +22,10 @@ The resulting server exposes **the same capabilities through four interfaces (AP
 generated from one definition, with one authorization model. Agents are the primary user. Humans get
 the same truth through a fast, mostly read-only UI.
 
+Our Phase 1 goal is to turn professional judgment into executable knowledge. The three
+architecture goals below serve that purpose. A team should be able to carry what it learned
+from one review into the next repository and challenge it there.
+
 ### Charter goals (added 2026-11-20, D33–D35)
 
 These three architecture goals constrain how we deliver on the project charter. Where an older section of this plan conflicts
@@ -81,6 +85,10 @@ derived state by full recompute, and action runs recorded in Postgres while exec
    - shipped dashboards, alerts and runbooks
    - **replaceable monitoring vendors**: Grafana and PostHog are the reference backends, not
      dependencies
+
+7. A standard can improve as teams learn. Preserve the case that motivated a judgment,
+   trace the decision to its evidence, and move proven checks into routine use. Keep
+   unanswered questions visible to the next reviewer.
 
 ### Non-goals
 - **Runtime configuration stored in a database.** There is no admin UI for blueprints, scorecards or
@@ -1047,6 +1055,13 @@ real organisation.
   deployment, with measurements.
 
 ### Phase 1 — Ownership and standards for agents (first release, `v0.1`)
+
+**Adoption goal for Phase 1.** A fresh team can use a published standard to catch a known
+defect, verify the repair and explain a nearby case that still needs judgment. Demonstrate
+this on a scorecard that evaluates other standards. The adopter can trace the package author's
+evidence to the version it covers, see which local judgments remain open and challenge the
+advice with a counterexample. This goal guides current work on the original scope below.
+
 - **Ingest:**
   - `git-files` (catalog-info.yaml incl. Backstage format)
   - GitHub (repos, CODEOWNERS, webhooks)
